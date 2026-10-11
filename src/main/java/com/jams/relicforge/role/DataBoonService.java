@@ -33,7 +33,7 @@ import java.util.Map;
 public final class DataBoonService {
     private DataBoonService() {}
 
-    /** How often a held data boon shows itself (rf253), in ticks: a multiple of the second it's renewed on. */
+    /** How often a held data boon shows itself (rf254), in ticks: a multiple of the second it's renewed on. */
     private static final int CUE_TICKS = 60;
 
     private static void cue(ServerPlayer wearer, RelicGenome g, LivingEntity on) {
@@ -54,7 +54,7 @@ public final class DataBoonService {
             if (!entry.effects().isEmpty()) {
                 CastContext ctx = CastContext.of(player, g, profile, 1.0, false, 0);
                 for (EffectSpec fx : entry.effects()) EffectPrimitives.apply(ctx, DataBoons.held(fx, magnitude), null, player.position());
-                // rf253: a held boon shows, faintly, every few seconds: on the wearer, and on every ally it covers.
+                // rf254: a held boon shows, faintly, every few seconds: on the wearer, and on every ally it covers.
                 if (player.tickCount % CUE_TICKS == 0) {
                     boolean allies = entry.effects().stream().anyMatch(fx -> fx.target().equals("allies"));
                     cue(player, g, player);

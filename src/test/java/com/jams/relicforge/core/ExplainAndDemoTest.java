@@ -61,6 +61,20 @@ class ExplainAndDemoTest {
         for (Object a : k.args()) checkArg(a, lang);
     }
 
+    /** rf253: every shipped entry has a lang name, so no tooltip falls back to a prettified id ("Hunters Sight"). */
+    @Test
+    void everyShippedEntryHasALangName() throws IOException {
+        Map<String, String> lang = lang();
+        List<String> missing = new java.util.ArrayList<>();
+        for (AxisType axis : AxisType.values()) {
+            for (var e : pool.entries(axis)) {
+                String key = "relicforge." + axis.id() + "." + e.id();
+                if (!lang.containsKey(key)) missing.add(key);
+            }
+        }
+        assertTrue(missing.isEmpty(), "entries without a lang name: " + missing);
+    }
+
     @Test
     void demosAreValidAndExplained() throws IOException {
         Map<String, String> lang = lang();

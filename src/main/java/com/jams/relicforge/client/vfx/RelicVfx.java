@@ -678,7 +678,7 @@ public final class RelicVfx {
         line(f, from, to, beam, false);
     }
 
-    /** A line or beam; {@code forceJagged} draws it crackling whatever the element (a chain's hops, rf253). */
+    /** A line or beam; {@code forceJagged} draws it crackling whatever the element (a chain's hops, rf254). */
     static void line(Fx f, Vec3 from, Vec3 to, boolean beam, boolean forceJagged) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();

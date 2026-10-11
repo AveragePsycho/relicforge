@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf253: cues and VFX at the bar (player-side package 3)
+## rf254: cues and VFX at the bar (player-side package 3)
 
 Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewed offline.
 - One cue system for the powers the gaps added: `core.visual.PowerCue` (37 cues), sent with
@@ -4393,6 +4393,25 @@ Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewe
 - `RelicLook` (seed, rarity, delivery, elements; saves to NBT) keeps a lasting effect in its relic's look.
 - Deliveries: chains draw ARC_HOP between targets; new looks "swing" (cleave) and "cataclysm".
 - Left: immune-blow chime (package 2), fallen-soul marker in Revival. Tests: ProcThemeTest (6).
+## rf253: names and the Smith's Guide (player-side package 4)
+
+Package 4 of relic-powers/player-side-plan.md. Not playtested.
+- Lang names for all 162 shipped entries that had none (old and new: deliveries, payloads, motifs, modifiers,
+  elements, boons, payoffs, resources), so no tooltip shows a prettified id. ExplainAndDemoTest
+  .everyShippedEntryHasALangName fails on any new entry without `relicforge.<axis>.<id>`.
+- Resource names: `relicforge.resource.<id>` (ResourceSpec.langKey) wins over the JSON name in messages, the
+  explanation (PowerExplainer.Named, rendered with translatableWithFallback) and the HUD strip's initial.
+- EXPLAINED_MODIFIERS gives the shot, tweak and rule modifiers (piercing, rebounding, splintering, overcharged,
+  featherweight, broadened, smouldering, thrifty, staggering) a "Name: flavour" line; numbers stay in the shot,
+  tweak and rule lines.
+- Rank growth line: Scaling.byTier + "scale.ranks" ("Better at a higher rank: its radius +4 a rank"), beside the
+  level line.
+- Guide pages: relics "ways" (CastWays: tap/hold, sneak, kit, aim), "resources" (ResourceStrips: the four HUD
+  strips), "sky" (SkyDemo: time and weather, the 20:00/5:00 waits, the game rule); death "revive" (ReviveDemo:
+  undying and revive). RoleDemo's reactive panel takes turns with struck, hit (opportune) and pulse. The anatomy
+  modifier line and the reactive tip name the new kinds.
+- Previews: project files smiths-guide/rf253/.
+
 ## rf252: data forms get their own look, plus eight new forms (player-side package 5)
 
 Plan: /mnt/project-files/relic-powers/player-side-plan.md package 5. Not playtested; whole mod compiles (--release 17).

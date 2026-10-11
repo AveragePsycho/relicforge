@@ -243,7 +243,7 @@ Every effect is built from three layers, all derived on the client from the reli
   the vanilla Particles option. New client setting `screenEffects` (0 to 2) scales shake and flashes.
 - Relic item icons are tinted with the relic's own procedural primary colour.
 - Not yet: distortion shaders (would need Veil), procedurally generated item textures.
-- Power cues (rf253): every power that used to fall back on a vanilla particle or sound has its own cue
+- Power cues (rf254): every power that used to fall back on a vanilla particle or sound has its own cue
   (`PowerCue`, one `VfxPacket.Kind.CUE`, drawn by `PowerCueVfx` in the relic's colours): taunt, pacify, tame,
   reveal, scry, images, shapes, mends, undying, revive, bound summons, item works, sky calls, resources
   (gain, spend, full, overheat, venting), held casts, kit steps, aim marks, rule procs, refunds and data boons.

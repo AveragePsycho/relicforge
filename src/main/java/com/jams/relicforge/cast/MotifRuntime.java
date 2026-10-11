@@ -98,7 +98,7 @@ public final class MotifRuntime {
                 switch (a.type()) {
                     case "power" -> {
                         power *= a.num("multiplier", 1);
-                        // rf253: the swell shows in the look of the rule that gave the most (the moon for a nocturne...).
+                        // rf254: the swell shows in the look of the rule that gave the most (the moon for a nocturne...).
                         if (a.num("multiplier", 1) > strongest) {
                             strongest = a.num("multiplier", 1);
                             theme = ProcTheme.ofConditions(r.conditions());
@@ -179,7 +179,7 @@ public final class MotifRuntime {
         if (ctx.sustained() || t.refundable <= 0) return;
         EffectPrimitives.restore(ctx.caster(), ctx.profile().resource(), t.refundable * share);
         t.refundable = 0;
-        // rf253: what comes back is mana (or stamina) gathering into the chest, not a heal.
+        // rf254: what comes back is mana (or stamina) gathering into the chest, not a heal.
         LivingEntity c = ctx.caster();
         Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.REFUND, c.getBoundingBox().getCenter(), c.position(),
                 ctx.profile().resource() == com.jams.relicforge.core.cast.ResourceKind.STAMINA ? 1 : 0, 0);
@@ -230,7 +230,7 @@ public final class MotifRuntime {
                 Visuals.burst(ctx, target.getBoundingBox().getCenter(), 10);
                 com.jams.relicforge.effect.RelicSounds.play(ctx.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
             } else {
-                // rf253: a rule's hit flashes in its own look (holy on the undead, a cut out of shadow from behind...).
+                // rf254: a rule's hit flashes in its own look (holy on the undead, a cut out of shadow from behind...).
                 Visuals.proc(ctx, target, ctx.caster().getEyePosition(), theme);
             }
             onCrit(ctx, target);
@@ -252,7 +252,7 @@ public final class MotifRuntime {
         }
     }
 
-    /** rf253: a rule that did something to a creature flashes on it in its look, when it has one (core.visual.ProcTheme). */
+    /** rf254: a rule that did something to a creature flashes on it in its look, when it has one (core.visual.ProcTheme). */
     private static void procFlash(CastContext ctx, MotifRule r, LivingEntity target) {
         ProcTheme theme = ProcTheme.of(r);
         if (theme != ProcTheme.NONE) Visuals.proc(ctx, target, ctx.caster().getEyePosition(), theme);
