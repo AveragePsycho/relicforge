@@ -101,7 +101,7 @@ public final class Revival {
         risen.teleportTo(level, spot.x, spot.y, spot.z, f.yRot(), 0);
         risen.setHealth(MendRules.leftOn(risen.getMaxHealth(), health));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> risen), new RevivePacket());
-        com.jams.relicforge.cast.Visuals.cue(level, genome, com.jams.relicforge.core.visual.PowerCue.REVIVE, spot, spot, 0, 0); // rf254
+        com.jams.relicforge.cast.Visuals.cue(level, genome, com.jams.relicforge.core.visual.PowerCue.REVIVE, spot, spot, 0, 0); // rf255
         RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.9f, 0.9f);
         risen.displayClientMessage(Component.translatable("message.relicforge.revived", reviver.getDisplayName()), true);
         reviver.displayClientMessage(Component.translatable("message.relicforge.revived_other", risen.getDisplayName()), true);

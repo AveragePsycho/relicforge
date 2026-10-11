@@ -109,7 +109,7 @@ public final class Illusions {
         d.setYBodyRot(p.yBodyRot);
         d.bind(p, Math.max(20, ticks), 0);
         d.makeDecoy(e.integer("hits", 1));
-        d.getPersistentData().put(LOOK, RelicLook.of(ctx.genome()).save()); // rf254: it breaks in the relic's colours
+        d.getPersistentData().put(LOOK, RelicLook.of(ctx.genome()).save()); // rf255: it breaks in the relic's colours
         // It wears what you wear, for the look of it: it drops none of it (Doppelganger drop chances are 0).
         for (EquipmentSlot s : EquipmentSlot.values()) d.setItemSlot(s, p.getItemBySlot(s).copy());
         var hp = d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
@@ -135,7 +135,7 @@ public final class Illusions {
         return level.noCollision(e.getType().getDimensions().makeBoundingBox(spot)) ? spot : at;
     }
 
-    /** Where a decoy keeps the look of the relic that made it (rf254). */
+    /** Where a decoy keeps the look of the relic that made it (rf255). */
     private static final String LOOK = "RelicforgeLook";
 
     private static RelicLook look(Doppelganger d) {
@@ -155,7 +155,7 @@ public final class Illusions {
     public static void shatter(Doppelganger d) {
         if (d.isRemoved()) return;
         if (d.level() instanceof ServerLevel level) {
-            // rf254: the doppelganger's own dissolve (rank.Doppelgangers), in the colours of the relic that made it.
+            // rf255: the doppelganger's own dissolve (rank.Doppelgangers), in the colours of the relic that made it.
             RelicLook look = look(d);
             Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, look.seed(), look.rarity(), look.delivery(), look.elements(),
                     d.position(), d.position(), d.getBbHeight(), 0);
@@ -226,7 +226,7 @@ public final class Illusions {
                     < from.distanceToSqr(p.getX() + best[0], p.getY(), p.getZ() + best[1])) best = o;
         }
         double x = p.getX() + best[0], z = p.getZ() + best[1];
-        // rf254: the image comes apart as a doppelganger does, in the relic's colours.
+        // rf255: the image comes apart as a doppelganger does, in the relic's colours.
         Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, im.look.seed(), im.look.rarity(), im.look.delivery(), im.look.elements(),
                 new Vec3(x, p.getY(), z), p.position(), p.getBbHeight(), 0);
         if (--im.count <= 0) end(p);

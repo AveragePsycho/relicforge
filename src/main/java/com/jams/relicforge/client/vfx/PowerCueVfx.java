@@ -24,7 +24,7 @@ import static com.jams.relicforge.client.vfx.Fx.jitter;
 import static com.jams.relicforge.client.vfx.Fx.randomDir;
 
 /**
- * The newer powers' small moments (rf254, core.visual.PowerCue), each with its own recipe in the relic's colours:
+ * The newer powers' small moments (rf255, core.visual.PowerCue), each with its own recipe in the relic's colours:
  * taunts and calms, senses and shapes, mends broken and deaths refused, summons bound and fading, items turned, the
  * sky called, resources filling and venting, holds, kits and aim marks, and rules going off in a look of their own
  * (core.visual.ProcTheme). Built from the same layers as every other relic visual: element sprites, solid shapes
@@ -61,11 +61,9 @@ final class PowerCueVfx {
             case SUMMON_BOUND -> summonBound(f, a, b, r, theme);
             case SUMMON_FADE -> summonFade(f, a, r);
             case TRANSMUTE -> transmute(f, a, r);
-            case ENCHANT -> enchant(f, a);
             case REPAIR -> repair(f, a);
             case STEAL -> steal(f, a, b);
             case GIVE -> give(f, a);
-            case SKY -> sky(f, a, theme);
             case RESOURCE_GAIN -> resourceGain(f, a, rgb);
             case RESOURCE_SPEND -> resourceSpend(f, a, rgb, r >= 0.5f);
             case RESOURCE_FULL -> resourceFull(f, a, rgb);
@@ -375,19 +373,6 @@ final class PowerCueVfx {
         sound(f, () -> SoundEvents.BREWING_STAND_BREW, at, 0.4f, 1.6f);
     }
 
-    /** An enchantment lent: runes rise round the body and sink into what it carries. */
-    private static void enchant(Fx f, Vec3 middle) {
-        int rune = ColorMath.mix(f.highlight(), RUNE_BLUE, 0.4f);
-        for (int i = 0; i < f.count(16); i++) {
-            double ang = i * Math.PI * 2 / 8;
-            Vec3 p = around(middle.add(0, -0.8 + i * 0.1, 0), 0.8, ang);
-            sprite(ModParticles.GLYPH, rune, f.primary(), 0.14f, 20).setMotion(-Math.sin(ang) * 0.04 - Math.cos(ang) * 0.02, 0.02, Math.cos(ang) * 0.04 - Math.sin(ang) * 0.02).spawn(f.level, p.x, p.y, p.z);
-        }
-        WorldFx.edge(f.onGround(middle.add(0, -1, 0)).add(0, 0.05, 0), 1f, rune, 20);
-        WorldFx.flash(middle, 0.7f, rune, 8);
-        sound(f, () -> SoundEvents.ENCHANTMENT_TABLE_USE, middle, 0.9f, 1.2f);
-    }
-
     /** Gear mended: hot sparks fly off, and a ring of the relic's light passes down the body. */
     private static void repair(Fx f, Vec3 middle) {
         for (int i = 0; i < f.count(10); i++) {
@@ -423,62 +408,6 @@ final class PowerCueVfx {
     }
 
     // --- the sky -------------------------------------------------------------------------------------
-
-    /** The sky called: a column into the clouds and, at its top, what was asked for. */
-    private static void sky(Fx f, Vec3 feet, int what) {
-        Vec3 ground = f.onGround(feet);
-        Vec3 top = ground.add(0, 24, 0);
-        int col = switch (what) {
-            case 0 -> ColorMath.mix(f.highlight(), GOLD, 0.5f);
-            case 1 -> ColorMath.mix(f.primary(), SEA, 0.5f);
-            case 2 -> ColorMath.mix(f.highlight(), STORM, 0.5f);
-            default -> ColorMath.mix(f.highlight(), SILVER, 0.4f);
-        };
-        WorldFx.pillar(ground, 26f, 0.9f, col, 24);
-        WorldFx.shockwave(ground.add(0, 0.05, 0), 4f, col, 18);
-        WorldFx.edge(ground.add(0, 0.05, 0), 2.5f, f.primary(), 30);
-        switch (what) {
-            case 0 -> { // clear: the sun breaks through, rays fanning out
-                WorldFx.flash(top, 4f, col, 16);
-                for (int i = 0; i < 16; i++) {
-                    double ang = i * Math.PI / 8;
-                    f.streak(2.5f, 1.2f, 18).setColorData(Fx.color(0xFFFFFF, col)).setMotion(Math.cos(ang) * 0.5, -0.1, Math.sin(ang) * 0.5).spawn(f.level, top.x, top.y, top.z);
-                }
-                sound(f, () -> SoundEvents.BEACON_ACTIVATE, feet, 1f, 1.2f);
-            }
-            case 1 -> { // rain: a cloud gathers round the column's top and the first drops fall
-                int dark = ColorMath.mix(col, 0x202430, 0.6f);
-                for (int i = 0; i < 24; i++) {
-                    double ang = i * Math.PI / 12, rr = 3 + RANDOM.nextDouble() * 3;
-                    Vec3 p = around(top, rr, ang);
-                    f.smoke(dark, 6f, 0.4f, 40).setMotion(-Math.sin(ang) * 0.12, jitter(0.01), Math.cos(ang) * 0.12).spawn(f.level, p.x, p.y, p.z);
-                }
-                for (int i = 0; i < 20; i++) {
-                    f.streak(0.8f, 0.3f, 24).setColorData(Fx.color(0xDDEEFF, col)).setMotion(0, -0.9, 0).spawn(f.level, top.x + jitter(5), top.y - 1, top.z + jitter(5));
-                }
-                sound(f, () -> SoundEvents.WEATHER_RAIN_ABOVE, feet, 1f, 0.8f);
-            }
-            case 2 -> { // thunder: forked light climbs the column and the sky answers
-                for (int i = 0; i < 3; i++) {
-                    Vec3 end = top.add(jitter(4), jitter(2), jitter(4));
-                    WorldFx.beam(ground.add(0, 2 + i * 6, 0), end, 0.14f, 0xFFFFFF, col, 8, true);
-                }
-                WorldFx.flash(top, 5f, col, 10);
-                ScreenFx.impact(ground, col, 0.3f, 24);
-                sound(f, () -> SoundEvents.LIGHTNING_BOLT_THUNDER, feet, 1.2f, 0.7f);
-            }
-            default -> { // the hour: a disc of light arcs over, east to west
-                MartialFx.start(age -> {
-                    double t = age / 20.0 * Math.PI;
-                    Vec3 p = ground.add(Math.cos(t) * 12, 6 + Math.sin(t) * 14, 0);
-                    WorldFx.flash(p, 1.6f, col, 4);
-                    mote(f, col, f.primary(), 0.8f, 16).setMotion(0, -0.01, 0).spawn(f.level, p.x, p.y, p.z);
-                    return age < 20;
-                });
-                sound(f, () -> SoundEvents.BEACON_POWER_SELECT, feet, 1f, 0.6f);
-            }
-        }
-    }
 
     // --- resources ----------------------------------------------------------------------------------
 

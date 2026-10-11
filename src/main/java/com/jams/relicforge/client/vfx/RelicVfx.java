@@ -151,6 +151,7 @@ public final class RelicVfx {
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
             case SHOT -> shot(f, a, b, r, Math.round(s));
             case CUE -> PowerCueVfx.play(f, p);
+            case WORKS -> WorksFx.play(f, a, b, r, Math.round(s));
         }
     }
 
@@ -678,7 +679,7 @@ public final class RelicVfx {
         line(f, from, to, beam, false);
     }
 
-    /** A line or beam; {@code forceJagged} draws it crackling whatever the element (a chain's hops, rf254). */
+    /** A line or beam; {@code forceJagged} draws it crackling whatever the element (a chain's hops, rf255). */
     static void line(Fx f, Vec3 from, Vec3 to, boolean beam, boolean forceJagged) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();

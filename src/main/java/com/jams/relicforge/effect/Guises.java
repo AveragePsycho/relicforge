@@ -92,7 +92,7 @@ public final class Guises {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new GuisePacket(p.getId(), id));
     }
 
-    /** rf254: ink swallows the body as the shape goes on, and peels away as it comes off (PowerCueVfx, with its sound). */
+    /** rf255: ink swallows the body as the shape goes on, and peels away as it comes off (PowerCueVfx, with its sound). */
     private static void puff(ServerLevel level, ServerPlayer p, RelicLook look, boolean takes) {
         Visuals.cue(level, look, PowerCue.SHAPE, p.getBoundingBox().getCenter(), p.position(), p.getBbHeight(), takes ? 1 : 0);
     }

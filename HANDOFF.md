@@ -4372,18 +4372,18 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf254: cues and VFX at the bar (player-side package 3)
+## rf255: cues and VFX at the bar (player-side package 3)
 
 Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewed offline.
-- One cue system for the powers the gaps added: `core.visual.PowerCue` (37 cues), sent with
+- One cue system for the powers the gaps added: `core.visual.PowerCue` (35 cues), sent with
   `Visuals.cue(level|ctx|look, cue, theme, a, b, radius)` as `VfxPacket.Kind.CUE` (strength packs cue + 256*theme)
   and drawn by `client.vfx.PowerCueVfx` in the relic's colours. Idle cues (bound summons, venting, held aim,
   boons, resource gain) go out to 32 blocks, the rest to 72. Content packages: use these, not vanilla particles.
 - Replaced vanilla fallbacks: taunt (war cry area roars), pacify (+ break when struck), tame, reveal, scry,
   mirror images (relic-coloured shimmer over every figure, real one too; break uses DOPPELGANGER), decoys,
   guises (take/shed), mend pulses (HEAL) and interruption, undying arm/save (totem event + beacon), revive,
-  bound summons (tether pulse with time left, fade), transmute/enchant/repair/steal (victim gets a message),
-  sky calls (clear/rain/thunder/sun).
+  bound summons (tether pulse with time left, fade), transmute/repair/steal (victim gets a message). Sky calls
+  and enchant use package 8's WORKS cues (rf254, client.vfx.WorksFx) instead; their PowerCue twins were dropped.
 - Resources: `Visuals.resource` in the resource's colour for gain (throttled), spend, full, overheat, venting.
 - Presses: HOLD_READY on a gathered hold, KIT_STEP/KIT_FINISH, AIM_MARK and AIM_HELD.
 - Rule procs: `ProcTheme` reads a rule's look from its conditions then actions (undead HOLY, behind SHADOW,
@@ -5419,3 +5419,19 @@ Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's 
 - **Shuffles**: `BackroomsShuffle.pinned` also holds still any region with a living outpost Heart within 16 (`Outposts.pins`). After the Hive dies the pin lifts and shuffling clears the room.
 - **Holds**: `Hold.outpost()` (dim is a Backrooms level). Floor 0 goes to the pocket at cell slot 0 (no shaft, no stair, no REFILL); its way up is a pocket UP seal; the way in is `Hold.gate` (saved "Gate"): an always-open DOWN seal set into the room's floor next to the Heart with its SealFrame pillars/crown, placed at dig time (`Holds.gate`). `travel` handles gate→floor 0 and floor 0→gate; `Hold.surface()` is where people are brought up (collapse, Crucible abandon). On collapse the gate turns to chitin. Outpost Holds have Facsimiles among their creatures and crown a Facsimile Sovereign.
 - Tests: `OutpostRoomTest`. Renders: /mnt/project-files/blight/works/rf235/ (scratch tools build/outpost/). Not playtested. Outposts started before rf235 keep their old dug floor 0.
+
+## rf254: world, damage, sky and item content (player-side package 8)
+
+- 22 new payloads in `DefaultAxisPool` (rf254 block): vex_swarm, iron_sentinel, earthen_pillar (pillar shape), bulwark_wall (wall),
+  dome_of_stone (dome), blink_bolt (teleport point), titans_grip, swift_hands, leaden, waystone (recall as a sneak move),
+  featherfall, lightning_rod, witchward, hex_of_ruin, martyr, blood_oath, moonrise (time on sneak), day_of_reckoning (aim + storm),
+  fortunes_favour, keen_edge, frost_stride, philosophers_stone. Helpers `landed` and `skyMove`.
+- 11 condition motifs: underdark (y), inferno/outer_dark (dimension), dunes/tundra (biome), hunters_moon, unravelling
+  (target_stacks), adrenal (self_effect), vigour (health_above), bounty (emerald on kill), tempest (lightning in storms).
+- `full_moon`/`new_moon` now only hold at night (RuleFacts).
+- Cues: one new `VfxPacket.Kind.WORKS` (codes `Visuals.WORKS_*`, client `WorksFx`): sky calls, lent enchantments,
+  attribute boons/curses, resist shells/weaknesses.
+- PvP: data effects never land on a player the caster may not harm (`EffectPrimitives.applyToTarget`); relic lightning
+  (`Summons.BOLT`) spares players the caster may not harm and their allies; summons don't pick such players.
+- Every entry has a name, a demo note and a demo relic; `WorldWorksContentTest` checks names, sky gating and roll validity.
+- Not playtested.

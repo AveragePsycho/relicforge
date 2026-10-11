@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.visual;
 
 /**
- * Small moments of the newer powers (rf254), each drawn by its own recipe in the colours of the relic it comes
+ * Small moments of the newer powers (rf255), each drawn by its own recipe in the colours of the relic it comes
  * from (client.vfx.PowerCueVfx), sent through cast.Visuals#cue as one VfxPacket of kind CUE whose strength is the
  * cue. What a and b, radius and the theme mean depends on the cue; each says below. Content that adds a power
  * adds its moment here rather than raw vanilla particles.
@@ -49,18 +49,12 @@ public enum PowerCue {
     // --- items (effect.ItemWorks) ------------------------------------------------------------------
     /** Things turned to other things: a where, radius how far it reached. */
     TRANSMUTE,
-    /** An enchantment lent to what you carry: a the caster's middle. */
-    ENCHANT,
     /** Gear mended: a the wearer's middle. */
     REPAIR,
     /** Something taken: a from where, b to whom. */
     STEAL,
     /** Something made in your hands: a the hand. */
     GIVE,
-
-    // --- the sky (effect.SkyWorks) -----------------------------------------------------------------
-    /** Weather or the hour called: a the caster's feet, theme 0 clear, 1 rain, 2 thunder, 3 the sun moved. */
-    SKY,
 
     // --- resources (cast.Resources; the seed is the resource's colour) -----------------------------------
     /** Some gained: a the chest. */

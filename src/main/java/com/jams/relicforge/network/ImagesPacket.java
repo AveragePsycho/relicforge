@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf225, effect.Illusions): how many mirror images circle a player now (0: none left), and (rf254)
+ * Server to client (rf225, effect.Illusions): how many mirror images circle a player now (0: none left), and (rf255)
  * the relic's colours for their shimmer.
  */
 public record ImagesPacket(int entityId, int count, int color, int highlight) {

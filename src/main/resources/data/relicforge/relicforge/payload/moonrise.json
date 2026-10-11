@@ -1,0 +1,18 @@
+{
+  "order": 197,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic", "sky", "sneak_move", "utility"],
+  "excludes": ["channel", "sneak_bound", "toggle"],
+  "effects": [
+    {
+      "type": "mob_effect",
+      "effect": "minecraft:night_vision",
+      "seconds": 30,
+      "amplifier": 0,
+      "target": "self",
+      "input": "tap"
+    },
+    {"type": "time", "to": "dusk", "target": "self", "input": "sneak"}
+  ]
+}

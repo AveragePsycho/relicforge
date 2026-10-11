@@ -1,0 +1,10 @@
+{
+  "order": 199,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["buff", "utility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "enchant", "enchantment": "minecraft:looting", "level": 2, "seconds": 30, "target": "self"}
+  ]
+}

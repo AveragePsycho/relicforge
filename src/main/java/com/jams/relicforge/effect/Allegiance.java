@@ -102,7 +102,7 @@ public final class Allegiance {
         mob.getPersistentData().remove(PACIFY);
         hold(mob, TAUNT, caster, ctx.level().getGameTime() + ticks);
         aim(mob, caster);
-        Visuals.cue(ctx, PowerCue.TAUNT, mob.getEyePosition().add(0, 0.3, 0), caster.getEyePosition(), mob.getBbWidth(), 0); // rf254
+        Visuals.cue(ctx, PowerCue.TAUNT, mob.getEyePosition().add(0, 0.3, 0), caster.getEyePosition(), mob.getBbWidth(), 0); // rf255
         RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.35f, 1.6f);
     }
 
@@ -126,10 +126,10 @@ public final class Allegiance {
         Mob mob = (Mob) target;
         mob.getPersistentData().remove(TAUNT);
         hold(mob, PACIFY, caster, ctx.level().getGameTime() + ticks);
-        mob.getPersistentData().getCompound(PACIFY).put("look", RelicLook.of(ctx.genome()).save()); // rf254: for its breaking
+        mob.getPersistentData().getCompound(PACIFY).put("look", RelicLook.of(ctx.genome()).save()); // rf255: for its breaking
         LivingEntity hunted = target(mob);
         if (hunted != null && spared(caster, hunted)) forget(mob);
-        Visuals.cue(ctx, PowerCue.PACIFY, mob.getEyePosition().add(0, 0.3, 0), mob.getEyePosition(), mob.getBbWidth(), 0); // rf254
+        Visuals.cue(ctx, PowerCue.PACIFY, mob.getEyePosition().add(0, 0.3, 0), mob.getEyePosition(), mob.getBbWidth(), 0); // rf255
     }
 
     /** Whether a pacifier's peace covers {@code who}: the pacifier, their allies, their pets. */
@@ -183,7 +183,7 @@ public final class Allegiance {
         }
         forget((Mob) target);
         level.broadcastEntityEvent(target, (byte) 7); // hearts
-        Visuals.cue(ctx, PowerCue.TAME, target.getBoundingBox().getCenter(), target.position(), target.getBbWidth(), 0); // rf254
+        Visuals.cue(ctx, PowerCue.TAME, target.getBoundingBox().getCenter(), target.position(), target.getBbWidth(), 0); // rf255
         RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
         p.displayClientMessage(Component.translatable("message.relicforge.mobs.tamed", target.getDisplayName()), true);
     }
@@ -216,7 +216,7 @@ public final class Allegiance {
         if (pacifier != null && spared(pacifier, by)) {
             CompoundTag tag = e.getPersistentData().getCompound(PACIFY);
             e.getPersistentData().remove(PACIFY);
-            // rf254: the peace visibly breaks.
+            // rf255: the peace visibly breaks.
             if (e.level() instanceof ServerLevel level) {
                 RelicLook look = tag.contains("look") ? RelicLook.load(tag.getCompound("look")) : new RelicLook(0, 0, "", java.util.List.of());
                 Visuals.cue(level, look, PowerCue.PACIFY_BREAK, e.getEyePosition().add(0, 0.3, 0), e.getEyePosition(), e.getBbWidth(), 0);

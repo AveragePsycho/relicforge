@@ -164,7 +164,7 @@ public final class Targeting {
                 Vec3 from = ctx.hand();
                 for (LivingEntity t : picked) {
                     Vec3 to = t.getBoundingBox().getCenter();
-                    // rf254: a chain jumps creature to creature, crackling whatever its element.
+                    // rf255: a chain jumps creature to creature, crackling whatever its element.
                     if (chained) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.ARC_HOP, from, to, 0, 0);
                     else Visuals.line(ctx, ctx.hand(), to, density);
                     Visuals.burst(ctx, to, 8);
@@ -260,7 +260,7 @@ public final class Targeting {
                     return to.lengthSqr() < 1.0 || to.normalize().dot(dir) > arcCos;
                 }).toList();
                 if (set.look().equals("swing")) {
-                    // rf254: a heavy weapon's swing (cleave), not the element's sweep.
+                    // rf255: a heavy weapon's swing (cleave), not the element's sweep.
                     Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.SWING, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, (float) radius,
                             (int) Math.round(set.num("angle", tier, 140)));
                 } else if (set.has("angle")) Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius, set.num("angle", tier, 140));
