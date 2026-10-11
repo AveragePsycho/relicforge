@@ -33,7 +33,7 @@ public final class CastRelicGoal extends Goal {
     public boolean canUse() {
         if (mob.tickCount % THINK_INTERVAL != 0) return false;
         RelicBearer b = RelicBearer.get(mob).orElse(null);
-        if (b == null || !b.bears() || b.busy()) return false; // rf259: busy counts a kit stepping on and a marked strike
+        if (b == null || !b.bears() || b.busy()) return false; // rf260: busy counts a kit stepping on and a marked strike
         // A Facsimile in the middle of one of its own moves finishes it first.
         if (mob instanceof com.jams.relicforge.entity.Facsimile f && (f.move() != null || f.stilled())) return false;
         if (mob.level().getGameTime() - b.lastCast < MIN_GAP) return false;

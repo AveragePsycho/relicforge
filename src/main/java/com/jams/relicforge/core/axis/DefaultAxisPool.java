@@ -721,7 +721,7 @@ public final class DefaultAxisPool {
         // renewal, deathless, soulfire) or with the caster's level ("per_level", respite, wrathful).
         // --- rf226: healing over time and coming back (core.compose.MendRules, effect.Mending, effect.Revival) ---
         // Healing that takes its time: shared about, or a long rest that a blow breaks...
-        // rf259: a toggle renews it every second (rf249), so it rolls on toggles too, a slow steady mend while it's on;
+        // rf260: a toggle renews it every second (rf249), so it rolls on toggles too, a slow steady mend while it's on;
         // a channel's quarter-power pulses would make it a trickle, so not on those.
         pool.add(new AxisEntry("renewal", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("heal"), none(), tags("channel"), List.of(),
                 List.of(fx("mend", "share", grow("base", 0.5, "per_tier", 0.1), "seconds", 10, "target", "allies")), List.of(), ""));
@@ -780,7 +780,7 @@ public final class DefaultAxisPool {
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
                 MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
 
-        // --- rf259: package 9, putting mob control, senses, healing, inputs and resources to use ------------------
+        // --- rf260: package 9, putting mob control, senses, healing, inputs and resources to use ------------------
         // More shapes to wear: a bat's (light as one, sees in the dark, phantoms let it be), a creeper's (its kind won't
         // stalk you and blasts barely touch you) and an enderman's (endermen don't take your stare as a challenge).
         p(pool, "batform", 2, Rarity.RARE, tags("mobility", "exotic"),

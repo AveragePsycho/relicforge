@@ -92,12 +92,12 @@ public final class PressRules {
         if (!sneak && !finisher) return provides;
         Set<String> out = new java.util.LinkedHashSet<>(provides);
         if (sneak) out.add(SNEAK_MOVE_TAG);
-        if (finisher) out.add(FINISHER_TAG); // rf259: the finisher motifs roll only where there is one
+        if (finisher) out.add(FINISHER_TAG); // rf260: the finisher motifs roll only where there is one
         return out;
     }
 
     /**
-     * rf259: a finisher is the last step of a kit, or a hold let go. Motif rules on {@code "finisher"} go off then (a
+     * rf260: a finisher is the last step of a kit, or a hold let go. Motif rules on {@code "finisher"} go off then (a
      * cast's own moment, not a reaction, so they belong on active relics); a payload with a kit or a hold provides
      * {@link #FINISHER_TAG}, which the finisher motifs require.
      */

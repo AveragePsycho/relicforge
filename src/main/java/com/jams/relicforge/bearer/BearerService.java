@@ -220,7 +220,7 @@ public final class BearerService {
     /** A hard enough hit during the wind-up breaks it: the light gutters out and half the cooldown is spent. */
     public static void interrupt(Mob mob, RelicBearer b) {
         int slot = b.windupSlot;
-        if (slot < 0 && b.pressing()) { // rf259: a kit's later steps or a marked strike break off
+        if (slot < 0 && b.pressing()) { // rf260: a kit's later steps or a marked strike break off
             b.kitSlot = b.markSlot = -1;
             if (mob.level() instanceof ServerLevel level) {
                 Vec3 hand = Casters.hand(mob);
@@ -244,7 +244,7 @@ public final class BearerService {
     static void tick(Mob mob, RelicBearer b) {
         b.tickResources();
         if (com.jams.relicforge.entity.MimicFacsimile.hiding(mob)) {
-            b.kitSlot = b.markSlot = -1; // rf259: a disguise shows no relic at work, nor keeps a strike waiting
+            b.kitSlot = b.markSlot = -1; // rf260: a disguise shows no relic at work, nor keeps a strike waiting
             return;
         }
         MotifRuntime.track(mob);
@@ -275,7 +275,7 @@ public final class BearerService {
             }
         }
         if (com.jams.relicforge.effect.NullZones.nullified(mob)) {
-            b.kitSlot = b.markSlot = -1; // rf259: a kit or a marked strike breaks off inside a nullification zone
+            b.kitSlot = b.markSlot = -1; // rf260: a kit or a marked strike breaks off inside a nullification zone
             if (b.windupSlot >= 0) interrupt(mob, b);
             if (b.channeling >= 0) endSustained(mob, b, b.channeling);
             if (b.toggled >= 0) endSustained(mob, b, b.toggled);
@@ -287,7 +287,7 @@ public final class BearerService {
         tickToggle(mob, b, fighting);
     }
 
-    // --- more presses (rf259) -----------------------------------------------------------------------
+    // --- more presses (rf260) -----------------------------------------------------------------------
 
     /**
      * An instant cast with the presses players have (core.cast.PressRules): an aimed relic marks where its target

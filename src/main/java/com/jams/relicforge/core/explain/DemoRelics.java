@@ -280,7 +280,7 @@ public final class DemoRelics {
             spec("quickdraw", Rarity.RARE, "bolt", p("burst_damage", "quickdraw"), none(), none(), e("force")),
             spec("overdrive", Rarity.RARE, "bolt", p("burst_damage", "overdrive"), none(), none(), e("fire")),
             spec("wrathful", Rarity.RARE, "bolt", p("burst_damage"), mo("wrathful"), none(), e("blood")),
-            // --- rf259: package 9 (mobs, senses, healing, inputs and resources put to use) -------------------
+            // --- rf260: package 9 (mobs, senses, healing, inputs and resources put to use) -------------------
             spec("batform", Rarity.RARE, "bolt", p("burst_damage", "batform"), none(), none(), e("void")),
             spec("creeper_cloak", Rarity.RARE, "bolt", p("burst_damage", "creeper_cloak"), none(), none(), e("verdant")),
             spec("endermask", Rarity.RARE, "bolt", p("burst_damage", "endermask"), none(), none(), e("spatial")),

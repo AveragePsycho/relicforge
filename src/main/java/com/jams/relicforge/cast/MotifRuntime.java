@@ -93,7 +93,7 @@ public final class MotifRuntime {
         double power = 1, strongest = 1;
         ProcTheme theme = ProcTheme.NONE;
         CastContext out = ctx;
-        // rf259: a kit's last step or a hold let go is a finisher, and the "finisher" rules go off with it.
+        // rf260: a kit's last step or a hold let go is a finisher, and the "finisher" rules go off with it.
         boolean finisher = PressRules.finisher(ctx.press(), EffectPrimitives.payloadEffects(ctx.genome()));
         boolean finished = false;
         for (MotifRule r : rules) {

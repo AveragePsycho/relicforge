@@ -145,7 +145,7 @@ public final class Guises {
     }
 
     /**
-     * rf259: an enderman doesn't take the stare of one wearing a shape it lets be (endermask) as a challenge, so it
+     * rf260: an enderman doesn't take the stare of one wearing a shape it lets be (endermask) as a challenge, so it
      * neither screams nor comes for them; the target hook alone would still let it start the stare.
      */
     @SubscribeEvent

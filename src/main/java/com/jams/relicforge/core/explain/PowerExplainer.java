@@ -1210,7 +1210,7 @@ public final class PowerExplainer {
                 String amount = num(e.num("amount", 1));
                 if (!com.jams.relicforge.core.resource.ResourceRules.all(e)) yield Key.of("effect.spend", amount, name);
                 double per = e.num("power_per", 0);
-                if (per >= 0.05) { // rf259: a few points at a time (combo points, souls, charges): each one counts
+                if (per >= 0.05) { // rf260: a few points at a time (combo points, souls, charges): each one counts
                     yield Key.of("effect.spend.all.power_each", name, amount, pct(per), num(com.jams.relicforge.core.resource.ResourceRules.MAX_POWER));
                 }
                 yield per > 0 ? Key.of("effect.spend.all.power", name, amount, pct(per * 10), num(com.jams.relicforge.core.resource.ResourceRules.MAX_POWER))
@@ -1342,7 +1342,7 @@ public final class PowerExplainer {
                 int hits = Math.max(1, e.integer("hits", 1));
                 String secs = num(e.num("seconds", 8)), r = num(e.num("radius", 10));
                 int count = Math.max(1, Math.min(com.jams.relicforge.core.compose.IllusionRules.MAX_DECOY_COUNT, e.integer("count", 1)));
-                if (count > 1) { // rf259: a ring of doubles (hall_of_mirrors)
+                if (count > 1) { // rf260: a ring of doubles (hall_of_mirrors)
                     String n = String.valueOf(count);
                     yield hits == 1 ? Key.of("effect.decoy.ring." + where, n, secs, r) : Key.of("effect.decoy.ring." + where + ".hits", n, secs, r, String.valueOf(hits));
                 }
