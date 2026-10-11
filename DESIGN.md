@@ -944,7 +944,11 @@ first); only the first step pays, steps come 0.4 s apart, and the full cooldown 
 the window lapses (less the time since the last step). `aim` [range (4 to 64), window (at most 10)] makes the relic
 aim then confirm: the first press (affordable, nothing paid) marks the block looked at, telegraphed as a ring every
 half second; a second press within window pays and brings the power down there on everything within its radius;
-sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Triggers as data (rf241, core.role.TriggerSpec): a trigger entry may carry a `"settings"` block saying what sets its
+sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Forms as data (rf242, core.conjure.FormSpec): a form entry may carry a `"settings"` block: `"like"` names the built-in
+form it is made like (its item, model, handling and the delivery it needs), `"trick"` gives a melee weapon another
+weapon's trick (flurry, cleave, shockwave, combo, backstab, rift, draw_cut, thrust, reap, crush, brace or none), and
+damage, speed, reach, share, lifetime and charges set its own numbers (growing with rarity at most). A form the mod
+doesn't know by id must have one. Triggers as data (rf241, core.role.TriggerSpec): a trigger entry may carry a `"settings"` block saying what sets its
 reactive relic off: `"on"` a happening (struck, low_health, kill, block, landing, sprint_start, element_hit, hit for
 your own melee blows, interval for a pulse), `"aim"` (source, self, ahead or victim), `"cooldown"` in seconds,
 `"health"`, `"fall"` or `"every"` for the happenings that take a number, and an `"if"` of rule conditions (chance,

@@ -13,7 +13,8 @@ import java.util.Set;
  * the item runtime and the plain-language explanation so they can't disagree.
  *
  * @param kind           wielded weapon, throwable, trap device or placeable structure
- * @param form           the form id (greataxe, glyph...)
+ * @param form           the built-in form it looks and works like (greataxe, glyph...): its own id, or for a form
+ *                       written as data (rf242, FormSpec) the one it's made like
  * @param lifetimeTicks  how long the conjured item lasts before it dissolves
  * @param charges        throws, traps or structures per cast (1 for weapons: they never run out of hits)
  * @param weaponDamage   melee attack damage on top of the fist (vanilla half-hearts)
@@ -22,9 +23,11 @@ import java.util.Set;
  * @param hitIntensity   share of a full relic hit each melee hit, throw, trap or rise delivers
  * @param deviceTicks    how long a placed trap waits or a structure stands (0 for weapons and throwables)
  * @param shared         allies may pick up and use it (shared_conjuring); otherwise only the caster can
+ * @param trick          what a weapon's hits do beside landing the relic (FormSpec.TRICKS; "none" for anything else)
  */
 public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charges, double weaponDamage,
-                           double attackSpeed, double reachBonus, double hitIntensity, int deviceTicks, boolean shared) {
+                           double attackSpeed, double reachBonus, double hitIntensity, int deviceTicks, boolean shared,
+                           String trick) {
 
     public enum Kind { WIELDED, THROWABLE, TRAP, PLACEABLE }
 
@@ -118,9 +121,12 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
         boolean honed = g.activeModifiers().contains("honed");
         boolean stockpiled = g.activeModifiers().contains("stockpiled");
         boolean shared = g.activeModifiers().contains("shared_conjuring");
-        String f = g.form();
+        // rf242: a form written as data looks and works like a built-in one, then sets its own numbers and trick.
+        String f = FormSpec.look(pool, g.form());
+        FormSpec set = FormSpec.of(pool, g.form());
+        String trick = kind == Kind.WIELDED ? FormSpec.trick(pool, g.form()) : "none";
 
-        return switch (kind) {
+        ConjuredSpec base = switch (kind) {
             case WIELDED -> {
                 double speed = attackSpeed(f);
                 double damage = baseDamage(f) + tier + (honed ? 3 : 0);
@@ -130,18 +136,35 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
                     case "chakram" -> CHAKRAM_SHARE;
                     default -> Math.min(0.9, 0.4 * 1.6 / speed);   // slower weapons deliver more per hit
                 };
-                yield new ConjuredSpec(kind, f, life, 1, damage, speed, reach(f), share, 0, shared);
+                yield new ConjuredSpec(kind, f, life, 1, damage, speed, reach(f), share, 0, shared, trick);
             }
             case THROWABLE -> new ConjuredSpec(kind, f, (int) Math.round(600 * dur),
-                    3 + (rarePlus ? 1 : 0) + (stockpiled ? 2 : 0), 0, 0, 0, THROW_SHARE, 0, shared);
+                    3 + (rarePlus ? 1 : 0) + (stockpiled ? 2 : 0), 0, 0, 0, THROW_SHARE, 0, shared, trick);
             case TRAP -> new ConjuredSpec(kind, f, (int) Math.round(900 * dur),
                     2 + (rarePlus ? 1 : 0) + (stockpiled ? 2 : 0), 0, 0, 0,
                     f.equals("mine") ? MINE_SHARE : f.equals("totem") ? TOTEM_SHARE : TRAP_SHARE,
-                    (int) Math.round((f.equals("totem") ? 200 : DeliveryRules.TRAP_TICKS) * dur), shared);
+                    (int) Math.round((f.equals("totem") ? 200 : DeliveryRules.TRAP_TICKS) * dur), shared, trick);
             case PLACEABLE -> new ConjuredSpec(kind, f, (int) Math.round(900 * dur),
                     2 + (rarePlus ? 1 : 0) + (stockpiled ? 2 : 0), 0, 0, 0, RISE_SHARE,
-                    (int) Math.round(DeliveryRules.TERRAIN_TICKS * 2 * dur), shared);
+                    (int) Math.round(DeliveryRules.TERRAIN_TICKS * 2 * dur), shared, trick);
         };
+        return set.isEmpty() ? base : base.with(set, tier, dur, honed, stockpiled);
+    }
+
+    /**
+     * This spec with a form's own numbers (rf242, FormSpec): set ones replace its look's, before the modifiers that change
+     * them (honed's extra damage and shorter life, stockpiled's extra charges, a duration's stretch).
+     */
+    private ConjuredSpec with(FormSpec set, int tier, double dur, boolean honed, boolean stockpiled) {
+        double damage = set.has("damage") ? set.num("damage", tier, 0) + tier + (honed ? 3 : 0) : weaponDamage;
+        int life = set.has("lifetime") ? (int) Math.round(20 * set.num("lifetime", tier, 20) * dur * (honed && kind == Kind.WIELDED ? 0.75 : 1.0))
+                : lifetimeTicks;
+        int n = set.has("charges") ? (int) Math.round(set.num("charges", tier, 1)) + (stockpiled ? 2 : 0) : charges;
+        double speed = set.num("speed", tier, attackSpeed);
+        // A weapon set to swing at another speed lands its share the way the built-in ones do: slower, more per hit.
+        double share = set.has("share") ? set.num("share", tier, hitIntensity)
+                : kind == Kind.WIELDED && set.has("speed") && !FormSpec.NO_TRICK.contains(form) ? Math.min(0.9, 0.4 * 1.6 / speed) : hitIntensity;
+        return new ConjuredSpec(kind, form, life, n, damage, speed, set.num("reach", tier, reachBonus), share, deviceTicks, shared, trick);
     }
 
     public static Kind kindOf(Set<String> deliveryTags) {

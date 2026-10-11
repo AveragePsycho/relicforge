@@ -38,6 +38,8 @@ import java.util.Set;
  *                    {@code DeliverySpec.NONE} for everything else (and for deliveries that leave it to their tags)
  * @param trigger     for triggers (rf241, core.role.TriggerSpec): what sets it off, as data; {@code TriggerSpec.NONE} for
  *                    everything else (and for the built-in triggers, whose behaviour is found by id)
+ * @param conjure     for forms (rf242, core.conjure.FormSpec): the built-in form it's made like, its trick and numbers;
+ *                    {@code FormSpec.NONE} for everything else (and for built-in forms as they come)
  */
 public record AxisEntry(
         String id,
@@ -57,7 +59,8 @@ public record AxisEntry(
         com.jams.relicforge.core.role.Boons.Spec boon,
         com.jams.relicforge.core.resource.ResourceSpec resource,
         com.jams.relicforge.core.cast.DeliverySpec settings,
-        com.jams.relicforge.core.role.TriggerSpec trigger
+        com.jams.relicforge.core.role.TriggerSpec trigger,
+        com.jams.relicforge.core.conjure.FormSpec conjure
 ) {
     public AxisEntry {
         provides = Set.copyOf(provides);
@@ -73,6 +76,18 @@ public record AxisEntry(
         if (resource == null) resource = com.jams.relicforge.core.resource.ResourceSpec.NONE;
         if (settings == null) settings = com.jams.relicforge.core.cast.DeliverySpec.NONE;
         if (trigger == null) trigger = com.jams.relicforge.core.role.TriggerSpec.NONE;
+        if (conjure == null) conjure = com.jams.relicforge.core.conjure.FormSpec.NONE;
+    }
+
+    /** An entry that isn't a form written as data (every entry before rf242). */
+    public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
+                     Set<String> excludes, List<String> words, List<EffectSpec> effects, List<MotifRule> rules, String description,
+                     com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile, com.jams.relicforge.core.element.ElementSpec element,
+                     List<com.jams.relicforge.core.compose.ProfileModifier> tweaks, com.jams.relicforge.core.role.Boons.Spec boon,
+                     com.jams.relicforge.core.resource.ResourceSpec resource, com.jams.relicforge.core.cast.DeliverySpec settings,
+                     com.jams.relicforge.core.role.TriggerSpec trigger) {
+        this(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, element,
+                tweaks, boon, resource, settings, trigger, com.jams.relicforge.core.conjure.FormSpec.NONE);
     }
 
     /** An entry that isn't a trigger written as data (every entry before rf241). */
@@ -135,42 +150,48 @@ public record AxisEntry(
 
     /** The same entry shaping the relic's shot with {@code tweak}. */
     public AxisEntry withProjectile(com.jams.relicforge.core.cast.ProjectileSpec.Tweak tweak) {
-        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak, element, tweaks, boon, resource, settings, trigger);
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak, element, tweaks, boon, resource, settings, trigger, conjure);
     }
 
     /** The same element with {@code spec} as its element block. */
     public AxisEntry withElement(com.jams.relicforge.core.element.ElementSpec spec) {
-        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, spec, tweaks, boon, resource, settings, trigger);
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, spec, tweaks, boon, resource, settings, trigger, conjure);
     }
 
     /** The same entry changing its relic's numbers by {@code changes}. */
     public AxisEntry withTweaks(List<com.jams.relicforge.core.compose.ProfileModifier> changes) {
         return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
-                element, changes, boon, resource, settings, trigger);
+                element, changes, boon, resource, settings, trigger, conjure);
     }
 
     /** The same boon with {@code spec} as its price and strength. */
     public AxisEntry withBoon(com.jams.relicforge.core.role.Boons.Spec spec) {
         return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
-                element, tweaks, spec, resource, settings, trigger);
+                element, tweaks, spec, resource, settings, trigger, conjure);
     }
 
     /** The same resource with {@code spec} as its resource block. */
     public AxisEntry withResource(com.jams.relicforge.core.resource.ResourceSpec spec) {
         return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
-                element, tweaks, boon, spec, settings, trigger);
+                element, tweaks, boon, spec, settings, trigger, conjure);
     }
 
     /** The same delivery with {@code spec} as its settings. */
     public AxisEntry withSettings(com.jams.relicforge.core.cast.DeliverySpec spec) {
         return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
-                element, tweaks, boon, resource, spec, trigger);
+                element, tweaks, boon, resource, spec, trigger, conjure);
     }
 
     /** The same trigger with {@code spec} as its settings. */
     public AxisEntry withTrigger(com.jams.relicforge.core.role.TriggerSpec spec) {
         return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
-                element, tweaks, boon, resource, settings, spec);
+                element, tweaks, boon, resource, settings, spec, conjure);
+    }
+
+    /** The same form with {@code spec} as its settings. */
+    public AxisEntry withConjure(com.jams.relicforge.core.conjure.FormSpec spec) {
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
+                element, tweaks, boon, resource, settings, trigger, spec);
     }
 
     /** True for entries defined by data (effects or rules) rather than built-in behaviour. */

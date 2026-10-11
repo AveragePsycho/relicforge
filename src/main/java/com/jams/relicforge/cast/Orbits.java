@@ -65,7 +65,7 @@ public final class Orbits {
     private static final Map<Key, Ring> RINGS = new ConcurrentHashMap<>();
 
     public static OrbitSpec spec(RelicGenome g) {
-        return OrbitSpec.of(g.form(), g.rarity().ordinal());
+        return OrbitSpec.of(com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), g.form()), g.rarity().ordinal());
     }
 
     /** Where construct {@code i} is at {@code time}. */

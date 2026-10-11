@@ -153,7 +153,7 @@ public record EffectProfile(
         List<String> motifs = g.activeMotifs();
         // Grenades burst instead of leaving a puddle.
         boolean lingers = pool.get(AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains("lingers")).orElse(false)
-                && !g.form().equals("grenade");
+                && !com.jams.relicforge.core.conjure.FormSpec.look(pool, g.form()).equals("grenade");
         List<String> modifiers = g.activeModifiers();
         String element = g.elements().isEmpty() ? "" : g.elements().get(0);
         double durationScale = modifiers.contains("extended_duration") ? 1.5 : 1.0;

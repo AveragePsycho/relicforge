@@ -111,7 +111,8 @@ public final class ConjuredForms {
     public static void meleeHit(LivingEntity p, ItemStack stack, LivingEntity target) {
         ConjuredSpec spec = ConjuredItem.spec(stack);
         if (spec == null) return;
-        String form = spec.form();
+        // The weapon's trick (rf242: a form written as data may have another weapon's, FormSpec): dispatched as that weapon's.
+        String form = com.jams.relicforge.core.conjure.FormSpec.TRICKS.getOrDefault(spec.trick(), "");
         long now = p.level().getGameTime();
         Streak streak = STREAKS.computeIfAbsent(p.getUUID(), k -> new Streak());
         // Every creature a swing hits gets the relic, but the swing counts once towards streaks
@@ -170,7 +171,7 @@ public final class ConjuredForms {
                 if (draw) drawCut(ctx, p, target);
             }
             case "scythe" -> {
-                if (BetterCombatCompat.loaded()) break; // Better Combat's scythe swing already reaps the arc
+                if (BetterCombatCompat.loaded() && spec.form().equals("scythe")) break; // Better Combat's scythe swing already reaps the arc
                 CastContext arc = ctx.withIntensity(ctx.intensity() * ConjuredSpec.REAP_SHARE);
                 Vec3 look = p.getLookAngle().multiply(1, 0, 1).normalize();
                 List<LivingEntity> others = others(Targeting.inArea(arc, p.position(), ConjuredSpec.REAP_RADIUS), target)
@@ -207,7 +208,7 @@ public final class ConjuredForms {
                 }
             }
             case "greataxe" -> {
-                if (BetterCombatCompat.loaded()) break; // Better Combat's double-axe swing already cuts the arc
+                if (BetterCombatCompat.loaded() && spec.form().equals("greataxe")) break; // Better Combat's double-axe swing already cuts the arc
                 CastContext cleave = ctx.withIntensity(ctx.intensity() * ConjuredSpec.CLEAVE_SHARE);
                 Vec3 look = p.getLookAngle().multiply(1, 0, 1).normalize();
                 List<LivingEntity> others = others(Targeting.inArea(cleave, p.position(), ConjuredSpec.CLEAVE_RADIUS + spec.reachBonus()), target)
@@ -227,7 +228,7 @@ public final class ConjuredForms {
             }
             default -> {}
         }
-        if (g.activeMotifs().contains("aftershock") && HEAVY.contains(form)) {
+        if (g.activeMotifs().contains("aftershock") && HEAVY.contains(spec.form())) {
             aftershock(ctx, at);
         }
     }
@@ -423,7 +424,7 @@ public final class ConjuredForms {
     public static void onProjectileHit(CastContext ctx, Vec3 at, LivingEntity direct) {
         RelicGenome g = ctx.genome();
         if (direct == null || !g.hasForm() || ctx.depth() > 0) return;
-        if (g.form().equals("harpoon")) {
+        if (com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), g.form()).equals("harpoon")) {
             Vec3 pull = ctx.caster().position().subtract(direct.position());
             double d = pull.length();
             if (d > 1.5) {

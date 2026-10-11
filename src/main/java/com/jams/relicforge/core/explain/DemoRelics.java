@@ -124,6 +124,11 @@ public final class DemoRelics {
             conj("mine", Rarity.UNCOMMON, "conjured_trap", "mine", p("burst_damage"), none(), none(), e("fire")),
             conj("totem", Rarity.UNCOMMON, "conjured_trap", "totem", p("burst_damage"), none(), none(), e("lightning")),
             conj("snare", Rarity.UNCOMMON, "conjured_trap", "snare", p("burst_damage"), none(), none(), e("void")),
+            // rf242: forms written as data.
+            conj("nodachi", Rarity.UNCOMMON, "conjured_armament", "nodachi", p("burst_damage"), none(), none(), e("lightning")),
+            conj("war_fan", Rarity.UNCOMMON, "conjured_armament", "war_fan", p("burst_damage"), none(), none(), e("force")),
+            conj("hatchet", Rarity.UNCOMMON, "thrown_spear", "hatchet", p("burst_damage"), none(), none(), e("earth")),
+            conj("caltrops", Rarity.UNCOMMON, "conjured_trap", "caltrops", p("burst_damage"), none(), none(), e("corrosive")),
             // --- conjured forms: structures ------------------------------------------------------
             conj("pillar", Rarity.UNCOMMON, "conjured_structure", "pillar", p("burst_damage"), none(), none(), e("earth")),
             conj("barricade", Rarity.UNCOMMON, "conjured_structure", "barricade", p("knockback"), none(), none(), e("earth")),

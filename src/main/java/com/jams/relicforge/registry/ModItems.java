@@ -60,6 +60,8 @@ public final class ModItems {
     @Nullable
     public static Item conjured(String form) {
         RegistryObject<? extends ConjuredItem> ro = CONJURED.get(form);
+        // rf242: a form written as data is the item of the built-in form it's made like (core.conjure.FormSpec).
+        if (ro == null) ro = CONJURED.get(com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), form));
         return ro == null ? null : ro.get();
     }
 

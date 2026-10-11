@@ -65,7 +65,9 @@ public final class AxisJson {
                 axis == AxisType.DELIVERY ? com.jams.relicforge.core.cast.DeliverySpec.read(j.get("settings"))
                         : com.jams.relicforge.core.cast.DeliverySpec.NONE,
                 axis == AxisType.TRIGGER ? com.jams.relicforge.core.role.TriggerSpec.read(j.get("settings"))
-                        : com.jams.relicforge.core.role.TriggerSpec.NONE);
+                        : com.jams.relicforge.core.role.TriggerSpec.NONE,
+                axis == AxisType.FORM ? com.jams.relicforge.core.conjure.FormSpec.read(j.get("settings"))
+                        : com.jams.relicforge.core.conjure.FormSpec.NONE);
     }
 
     /** An entry's "tweaks": profile modifiers on its own relic (rf213). */
@@ -165,6 +167,11 @@ public final class AxisJson {
         // rf241: what sets a trigger off, as data.
         String trigger = com.jams.relicforge.core.role.TriggerSpec.problem(e.id(), e.trigger());
         if (trigger != null) return trigger;
+        // rf242: a form made like a built-in one, with its own numbers and trick.
+        if (e.axis() == AxisType.FORM) {
+            String form = com.jams.relicforge.core.conjure.FormSpec.problem(e);
+            if (form != null) return form;
+        }
         if (e.axis() == AxisType.TRIGGER && e.trigger().isEmpty() && com.jams.relicforge.core.role.Triggers.get(e.id()).isEmpty()) {
             return "a trigger the mod doesn't know by id needs a \"settings\" block saying what sets it off (\"on\": one of "
                     + com.jams.relicforge.core.role.Triggers.EVENTS + ")";
@@ -284,6 +291,7 @@ public final class AxisJson {
         if (!e.resource().isEmpty()) j.put("resource", e.resource().write());
         if (!e.settings().isEmpty()) j.put("settings", e.settings().write());
         if (!e.trigger().isEmpty()) j.put("settings", e.trigger().write());
+        if (!e.conjure().isEmpty()) j.put("settings", e.conjure().write());
         return j;
     }
 

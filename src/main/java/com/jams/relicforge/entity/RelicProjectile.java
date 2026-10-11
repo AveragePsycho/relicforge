@@ -454,7 +454,7 @@ public class RelicProjectile extends Projectile {
         Visuals.impact(hit, at, getDeltaMovement(), splash);
         EffectRunner.resolve(hit, targets, at);
         com.jams.relicforge.cast.ConjuredForms.onProjectileHit(hit, at, direct);
-        if (hit.depth() == 0 && hit.genome().form().equals("grenade") && hit.genome().activeMotifs().contains("aftershock")) {
+        if (hit.depth() == 0 && com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), hit.genome().form()).equals("grenade") && hit.genome().activeMotifs().contains("aftershock")) {
             com.jams.relicforge.cast.ConjuredForms.aftershock(hit, at);
         }
         Set<Integer> spared = new HashSet<>(struck);

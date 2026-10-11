@@ -417,7 +417,12 @@ public record ProjectileSpec(
         int tier = g.rarity().ordinal();
         ProjectileSpec s = BOLT;
         s = tweak(pool, AxisType.DELIVERY, g.delivery()).apply(s, tier);
-        if (g.hasForm()) s = tweak(pool, AxisType.FORM, g.form()).apply(s, tier);
+        if (g.hasForm()) {
+            // rf242: a form written as data flies like the form it's made like, unless it says otherwise.
+            Tweak form = tweak(pool, AxisType.FORM, g.form());
+            if (form.isEmpty()) form = tweak(pool, AxisType.FORM, com.jams.relicforge.core.conjure.FormSpec.look(pool, g.form()));
+            s = form.apply(s, tier);
+        }
         for (String m : g.activeMotifs()) s = tweak(pool, AxisType.MOTIF, m).apply(s, tier);
         for (String m : g.activeModifiers()) s = tweak(pool, AxisType.MODIFIER, m).apply(s, tier);
         return s;

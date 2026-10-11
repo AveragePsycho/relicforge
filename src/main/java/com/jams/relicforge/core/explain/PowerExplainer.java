@@ -377,7 +377,8 @@ public final class PowerExplainer {
             case "domain" -> out.add(Line.of(Section.DELIVERY, "delivery.domain", radius));
             case "orbiting_constructs" -> {
                 // rf89: real constructs that hit what they pass through; sneak-cast hurls one.
-                com.jams.relicforge.core.conjure.OrbitSpec o = com.jams.relicforge.core.conjure.OrbitSpec.of(g.form(), g.rarity().ordinal());
+                com.jams.relicforge.core.conjure.OrbitSpec o = com.jams.relicforge.core.conjure.OrbitSpec.of(
+                        com.jams.relicforge.core.conjure.FormSpec.look(POOL.get(), g.form()), g.rarity().ordinal());
                 out.add(Line.of(Section.DELIVERY, "delivery.orbiting_constructs." + o.form(), String.valueOf(o.count()), radius,
                         pct(o.hitShare())));
                 out.add(Line.of(Section.DELIVERY, "delivery.orbit_loose", num(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_RANGE),
@@ -621,7 +622,10 @@ public final class PowerExplainer {
 
     /** Conjured relics: what the cast hands you, then what its form does. */
     private static void conjuredLines(RelicGenome g, CastProfile cp, EffectProfile fx, ConjuredSpec spec, List<Line> out) {
-        Key form = new Key("relicforge.form." + spec.form());
+        // rf242: a form written as data goes by its own name, made like a built-in one (core.conjure.FormSpec).
+        boolean own = com.jams.relicforge.core.conjure.FormSpec.own(POOL.get(), g.form());
+        Key look = new Key("relicforge.form." + spec.form());
+        Object form = own && !g.form().equals(spec.form()) ? formName(g.form()) : look;
         String life = secs(spec.lifetimeTicks());
         String charges = String.valueOf(spec.charges());
         switch (spec.kind()) {
@@ -639,6 +643,15 @@ public final class PowerExplainer {
         String dmg = num(spec.weaponDamage() + 1);
         String speed = num(spec.attackSpeed());
         double widen = cp.radius() / 2.5;
+        if (own) {
+            if (!g.form().equals(spec.form())) out.add(Line.of(Section.DELIVERY, "form.like", form, look));
+            if (spec.kind() == ConjuredSpec.Kind.WIELDED && !OWN_HANDLING.contains(spec.form())) {
+                if (spec.reachBonus() > 0) out.add(Line.of(Section.DELIVERY, "form.data.numbers", dmg, speed, num(spec.reachBonus())));
+                else out.add(Line.of(Section.DELIVERY, "form.data.numbers.arm", dmg, speed));
+                trickLine(spec, out);
+                return;
+            }
+        }
         switch (spec.form()) {
             case "blade" -> out.add(Line.of(Section.DELIVERY, "form.blade", dmg, speed, String.valueOf(ConjuredSpec.FLURRY_EVERY),
                     num(ConjuredSpec.FLURRY_RADIUS), pct(ConjuredSpec.FLURRY_SHARE)));
@@ -688,6 +701,41 @@ public final class PowerExplainer {
                     String.valueOf(ConjuredSpec.BRIDGE_LENGTH + (g.activeModifiers().contains("extended_range") ? 4 : 0))));
             case "dome" -> out.add(Line.of(Section.DELIVERY, "form.dome",
                     String.valueOf(ConjuredSpec.DOME_RADIUS + (g.activeModifiers().contains("widened") ? 1 : 0))));
+            default -> {}
+        }
+    }
+
+    /** Weapons whose right-click is their own: a form made like one is explained as that weapon. */
+    private static final java.util.Set<String> OWN_HANDLING = java.util.Set.of("bow", "chakram", "shield", "staff", "claws");
+
+    /** A form's name: its first word (a datapack form has no name of its own in the lang file). */
+    private static Object formName(String form) {
+        AxisPool pool = POOL.get();
+        List<String> words = pool == null ? List.of() : pool.get(AxisType.FORM, form).map(AxisEntry::words).orElse(List.of());
+        return words.isEmpty() ? form : words.get(0);
+    }
+
+    /** rf242: what a weapon's trick does, apart from the weapon it comes from. */
+    private static void trickLine(ConjuredSpec spec, List<Line> out) {
+        switch (spec.trick()) {
+            case "flurry" -> out.add(Line.of(Section.DELIVERY, "form.trick.flurry", String.valueOf(ConjuredSpec.FLURRY_EVERY),
+                    num(ConjuredSpec.FLURRY_RADIUS), pct(ConjuredSpec.FLURRY_SHARE)));
+            case "cleave" -> out.add(Line.of(Section.DELIVERY, "form.trick.cleave", num(ConjuredSpec.CLEAVE_RADIUS + spec.reachBonus()),
+                    pct(ConjuredSpec.CLEAVE_SHARE)));
+            case "shockwave" -> out.add(Line.of(Section.DELIVERY, "form.trick.shockwave", num(ConjuredSpec.SHOCKWAVE_RADIUS),
+                    pct(ConjuredSpec.SHOCKWAVE_SHARE)));
+            case "combo" -> out.add(Line.of(Section.DELIVERY, "form.trick.combo", String.valueOf(ConjuredSpec.COMBO_HITS),
+                    num(ConjuredSpec.COMBO_MULTIPLIER)));
+            case "backstab" -> out.add(Line.of(Section.DELIVERY, "form.trick.backstab", num(ConjuredSpec.BACKSTAB_MULTIPLIER)));
+            case "rift" -> out.add(Line.of(Section.DELIVERY, "form.trick.rift", num(ConjuredSpec.RIFT_LENGTH), pct(ConjuredSpec.RIFT_SHARE)));
+            case "draw_cut" -> out.add(Line.of(Section.DELIVERY, "form.trick.draw_cut", secs(ConjuredSpec.SHEATHE_TICKS),
+                    num(ConjuredSpec.DRAW_MULTIPLIER), num(ConjuredSpec.DRAW_THROUGH)));
+            case "thrust" -> out.add(Line.of(Section.DELIVERY, "form.trick.thrust", String.valueOf(ConjuredSpec.THRUST_EVERY),
+                    num(ConjuredSpec.THRUST_MULTIPLIER)));
+            case "reap" -> out.add(Line.of(Section.DELIVERY, "form.trick.reap", num(ConjuredSpec.REAP_RADIUS), pct(ConjuredSpec.REAP_SHARE),
+                    num(ConjuredSpec.REAP_HEAL / 2.0)));
+            case "crush" -> out.add(Line.of(Section.DELIVERY, "form.trick.crush", secs(ConjuredSpec.CRUSH_STUN_TICKS)));
+            case "brace" -> out.add(Line.of(Section.DELIVERY, "form.trick.brace", num(ConjuredSpec.BRACE_MULTIPLIER)));
             default -> {}
         }
     }

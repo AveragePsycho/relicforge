@@ -70,7 +70,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         }
 
         Vec3 heading = entity.getDeltaMovement();
-        boolean ownModel = !entity.arms().isEmpty() || thrownAsItself(g.form());
+        boolean ownModel = !entity.arms().isEmpty() || thrownAsItself(com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), g.form()));
         if ((look == ProjectileSpec.Look.SPEAR || look == ProjectileSpec.Look.LANCE) && !ownModel && heading.lengthSqr() > 1e-6) {
             // A spear's shaft along its heading; a lance is a longer, thinner needle of white-hot light.
             boolean lance = look == ProjectileSpec.Look.LANCE;
@@ -95,7 +95,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         }
 
         // A thrown conjured javelin, harpoon, chakram, flask or grenade flies as the thing itself, inside a faint halo.
-        String form = g.form();
+        String form = com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), g.form());
         if (thrownAsItself(form) && ModItems.conjured(form) != null) {
             VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
             d.billboard(glow, pos, (0.45f + 0.05f * rarity) * pulse, v.primary(), 0.3f);

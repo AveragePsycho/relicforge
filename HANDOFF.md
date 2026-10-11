@@ -4372,6 +4372,27 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf242: forms as data (a conjured form made like a built-in one)
+
+Gap #13, the form half (the last gap in relic-powers/power-gaps.md). Not playtested. Format in DESIGN.md.
+- **core.conjure.FormSpec**: an optional `"settings"` block on form entries (AxisEntry.conjure): like (a built-in form
+  in FormSpec.BUILT_IN; its item, model, handling and the delivery tag it needs), trick (a melee weapon's: flurry,
+  cleave, shockwave, combo, backstab, rift, draw_cut, thrust, reap, crush, brace or none), damage, speed, reach
+  (weapons), share, lifetime (s), charges (throwables, traps, structures). per_tier growth, not per_level. Orbits take
+  like alone (the client rebuilds orbit rings from the look). A form id the mod doesn't know without settings is
+  refused at load.
+- ConjuredSpec.of: `form` is now the look (FormSpec.look), new `trick` component; set numbers replace the look's
+  before honed/stockpiled/duration; a re-speeded weapon re-derives its share like the built-ins.
+- Runtime goes through the look: ModItems.conjured falls back to the look's item (so BearerArms, Conjured, ArmouryFx,
+  OrbitRender all work), Orbits, RelicProjectileRenderer, harpoon pull, grenade checks, ProjectileSpec (a data form
+  with no projectile block flies like its look). ConjuredForms.meleeHit dispatches tricks by FormSpec.TRICKS; the
+  Better Combat skips only apply when the look itself is the scythe or greataxe.
+- PowerExplainer: "X: made like a Y.", weapon numbers and a trick line (form.trick.*) for melee looks; other looks keep
+  their own line. Item tooltip use line follows the trick (form_use.plain for none).
+- Shipped: nodachi (katana + cleave, 7 dmg, 1.1/s, +0.75 reach), war_fan (dagger + flurry, 2.4/s), hatchet (javelin,
+  4 +1/tier charges, 45%), caltrops (glyph, 4 charges, 50%, 60 s), each with a demo. Tests: FormSpecTest.
+- All gaps in power-gaps.md are now built.
+
 ## rf241: triggers as data (what sets a reactive relic off)
 
 Gap #13, the trigger half, of relic-powers/power-gaps.md (Jams: "Onto the last gap"). Not playtested. Format in DESIGN.md.

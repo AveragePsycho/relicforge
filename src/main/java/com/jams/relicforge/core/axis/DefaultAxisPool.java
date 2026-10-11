@@ -2,6 +2,7 @@ package com.jams.relicforge.core.axis;
 
 import com.jams.relicforge.core.cast.DeliverySpec;
 import com.jams.relicforge.core.cast.ProjectileSpec.Tweak;
+import com.jams.relicforge.core.conjure.FormSpec;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.resource.ResourceSpec;
@@ -341,6 +342,15 @@ public final class DefaultAxisPool {
         form(pool, "halberd", 6, tags("wielded"), tags("melee", "heavy", "reach"), "Halberd", "Poleaxe", "Bardiche");
         form(pool, "staff", 6, tags("wielded"), tags("melee", "focus"), "Staff", "Quarterstaff", "Crook");
         form(pool, "claws", 6, tags("wielded"), tags("melee", "combo"), "Claws", "Talons", "Katars");
+        // rf242: forms written as data (core.conjure.FormSpec): made like a built-in form, with their own numbers and trick.
+        dataForm(pool, "nodachi", 4, tags("wielded"), tags("melee", "heavy"), FormSpec.of("katana", "cleave", "damage", 7, "speed", 1.1,
+                "reach", 0.75), "Nodachi", "Longblade", "Zanbato");
+        dataForm(pool, "war_fan", 4, tags("wielded"), tags("melee", "finesse"), FormSpec.of("dagger", "flurry", "damage", 2, "speed", 2.4),
+                "Warfan", "Tessen", "Fan");
+        dataForm(pool, "hatchet", 4, tags("hurled"), tags("reach"), FormSpec.of("javelin", "", "charges", grow("base", 4, "per_tier", 1),
+                "share", 0.45), "Hatchet", "Tomahawk", "Francisca");
+        dataForm(pool, "caltrops", 4, tags("placed"), tags("sigil"), FormSpec.of("glyph", "", "charges", 4, "share", 0.5, "lifetime", 60),
+                "Caltrops", "Spikes", "Tacks");
         // Support (rf86), added last so every earlier entry keeps its order.
         composed(pool, "bolster", 4, tags("support", "defense"), none(), none(),
                 fx("mob_effect", "effect", "minecraft:resistance", "seconds", 8, "amplifier", 0, "target", "allies"),
@@ -894,6 +904,11 @@ public final class DefaultAxisPool {
 
     private static void delivery(AxisPool p, String id, int w, Rarity min, Set<String> provides, String... nouns) {
         p.add(new AxisEntry(id, AxisType.DELIVERY, w, min, provides, none(), none(), List.of(nouns)));
+    }
+
+    /** A form written as data (rf242): made like a built-in form, with its own numbers and trick. */
+    private static void dataForm(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> provides, FormSpec settings, String... nouns) {
+        p.add(new AxisEntry(id, AxisType.FORM, w, Rarity.COMMON, provides, requiresAny, none(), List.of(nouns)).withConjure(settings));
     }
 
     /** A trigger written as data (rf241): what sets it off is its settings, not its id. */

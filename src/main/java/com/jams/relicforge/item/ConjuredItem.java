@@ -218,6 +218,18 @@ public class ConjuredItem extends Item {
         return VisualProfile.of(g.seed(), g.elements(), g.delivery(), g.rarity().ordinal()).primary();
     }
 
+    /**
+     * Which use line a conjured item's tooltip shows: its look's, or (rf242) for a weapon with another weapon's trick,
+     * that weapon's ("plain" for none).
+     */
+    private static String useOf(ConjuredSpec spec) {
+        if (spec.kind() != ConjuredSpec.Kind.WIELDED || spec.trick().equals(com.jams.relicforge.core.conjure.FormSpec.trickOf(spec.form()))) {
+            return spec.form();
+        }
+        String from = com.jams.relicforge.core.conjure.FormSpec.TRICKS.getOrDefault(spec.trick(), "");
+        return from.isEmpty() ? "plain" : from;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         genome(stack).ifPresentOrElse(g -> {
@@ -229,7 +241,7 @@ public class ConjuredItem extends Item {
             tooltip.add(Component.translatable("tooltip.relicforge.conjured_time", String.format(Locale.ROOT, "%.0f", left / 20.0))
                     .withStyle(ChatFormatting.GRAY));
             if (spec != null) {
-                RelicItem.wrap(tooltip, Component.translatable("tooltip.relicforge.form_use." + g.form()).getString(), "", ChatFormatting.DARK_AQUA);
+                RelicItem.wrap(tooltip, Component.translatable("tooltip.relicforge.form_use." + useOf(spec)).getString(), "", ChatFormatting.DARK_AQUA);
                 if (spec.shared()) tooltip.add(Component.translatable("tooltip.relicforge.conjured_shared").withStyle(ChatFormatting.DARK_GRAY));
             }
             RelicItem.explain(g, tooltip);

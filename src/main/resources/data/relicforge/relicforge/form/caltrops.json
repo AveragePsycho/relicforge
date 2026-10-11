@@ -1,0 +1,8 @@
+{
+  "order": 311,
+  "weight": 4,
+  "provides": ["sigil"],
+  "requires_any": ["placed"],
+  "words": ["Caltrops", "Spikes", "Tacks"],
+  "settings": {"like": "glyph", "share": 0.5, "lifetime": 60, "charges": 4}
+}
