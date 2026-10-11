@@ -3983,6 +3983,7 @@
   "message.relicforge.sky.off": "The sky won't answer relics in this world.",
   "message.relicforge.sky.weather": "Only the Overworld's sky has weather to call.",
   "message.relicforge.sky.time": "There's no sun here to move.",
+  "message.relicforge.sky.cooldown": "The sky is still settling from the last relic that called it.",
   "explain.relicforge.boon.held.attribute.self": "While it's on, you have %s %s.",
   "explain.relicforge.boon.held.attribute.allies": "While it's on, you and allies within %s blocks have %s %s.",
   "explain.relicforge.boon.held.resist.immune.self": "While it's on, you're immune to %s.",

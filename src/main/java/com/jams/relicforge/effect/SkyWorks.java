@@ -27,7 +27,9 @@ import javax.annotation.Nullable;
  * day or on by some hours over three seconds, and when it has {@code seconds} holds it there and then sweeps back
  * to where the day would have been. One weather call and one time call at once: a newer one takes over, and still
  * gives back the sky from before the first. If anything else changes the sky meanwhile (a command, a night slept
- * through) the relic lets go and leaves it be. Players only; off with the game rule relicforgeSkyPowers. In memory
+ * through) the relic lets go and leaves it be. Players only; off with the game rule relicforgeSkyPowers (off from the
+ * start on dedicated servers, rf245), and after a call no relic may call that part of the sky again for a while
+ * (SkyRules cooldowns; operators may). In memory
  * only: a server that stops mid-call keeps the sky as it was set, and its timers end it as usual.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -39,6 +41,38 @@ public final class SkyWorks {
 
     /** Loads the class, so the game rule is registered before worlds load. */
     public static void init() {}
+
+    /**
+     * rf245: a dedicated server starts its worlds with the sky powers off (one player shouldn't own everyone's day);
+     * an operator turns them on with /gamerule relicforgeSkyPowers true. Done once per world, so the choice sticks.
+     */
+    @SubscribeEvent
+    public static void started(net.minecraftforge.event.server.ServerStartedEvent event) {
+        MinecraftServer server = event.getServer();
+        if (!server.isDedicatedServer()) return;
+        Seeded seeded = server.overworld().getDataStorage().computeIfAbsent(t -> new Seeded(true), () -> new Seeded(false), Seeded.NAME);
+        if (seeded.done) return;
+        server.getGameRules().getRule(RULE).set(false, server);
+        seeded.done = true;
+        seeded.setDirty();
+        RelicForge.LOGGER.info("Relic sky powers are off on this dedicated server; /gamerule relicforgeSkyPowers true turns them on");
+    }
+
+    /** Whether a dedicated server has already had its sky rule set off once. */
+    private static final class Seeded extends net.minecraft.world.level.saveddata.SavedData {
+        static final String NAME = "relicforge_sky_rule";
+        boolean done;
+
+        Seeded(boolean done) {
+            this.done = done;
+        }
+
+        @Override
+        public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+            tag.putBoolean("done", true);
+            return tag;
+        }
+    }
 
     /** The Overworld's weather before the first call, and what the latest call set. */
     private record Weather(boolean raining, boolean thundering, int clearTime, int rainTime, int thunderTime, long since,
@@ -71,9 +105,17 @@ public final class SkyWorks {
         if (!level.getGameRules().getBoolean(RULE)) why = "off";
         else if (weatherCall && level != level.getServer().overworld()) why = "weather";
         else if (!weatherCall && level.dimensionType().hasFixedTime()) why = "time";
+        else if (!p.hasPermissions(2) && cooling(level, weatherCall)) why = "cooldown";
         if (why == null) return true;
         p.displayClientMessage(Component.translatable("message.relicforge.sky." + why), true);
         return false;
+    }
+
+    /** Whether a relic called this part of the sky too recently (rf245, SkyRules cooldowns). */
+    private static boolean cooling(ServerLevel level, boolean weatherCall) {
+        long last = weatherCall ? weatherCalled : timeCalled;
+        double seconds = weatherCall ? SkyRules.WEATHER_COOLDOWN_SECONDS : SkyRules.TIME_COOLDOWN_SECONDS;
+        return last != Long.MIN_VALUE && level.getGameTime() - last < seconds * 20;
     }
 
     public static void weather(CastContext ctx, EffectSpec e, int ticks) {

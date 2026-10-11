@@ -207,7 +207,7 @@ public final class DamageLinks {
         for (Link l : LINKS) {
             if (l.echo || l.until <= now || !l.caster.equals(caster.getUUID())) continue;
             LivingEntity linked = living(level, l.linked);
-            if (linked == null || linked.distanceTo(caster) > DamageRules.LINK_RANGE) continue;
+            if (linked == null || linked.distanceTo(caster) > DamageRules.LINK_RANGE || !Allies.pvp(caster, linked)) continue;
             mine.add(l);
             bodies.add(linked);
         }
@@ -237,6 +237,7 @@ public final class DamageLinks {
                 if (!to.echo || to.until <= now || !to.caster.equals(from.caster) || to.linked.equals(victim.getUUID())) continue;
                 LivingEntity other = living(level, to.linked);
                 if (other == null || other.distanceTo(victim) > DamageRules.LINK_RANGE) continue;
+                if (other instanceof net.minecraft.world.entity.player.Player && (caster == null || !Allies.pvp(caster, other))) continue;
                 DamageSource src = caster != null ? other.damageSources().indirectMagic(caster, caster) : other.damageSources().magic();
                 other.hurt(src, (float) (amount * to.share));
                 thread(level, to.look, victim, other);

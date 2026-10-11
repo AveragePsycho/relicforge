@@ -915,7 +915,7 @@ at most 600; then the weather from before comes back with what was left of its t
 there and sweeps back to exactly where the day would be, without them the day runs on from there, always forward).
 Players only (a relic-bearing mob never touches the sky), one weather and one time call at a time (a newer one takes
 over), and anything else that changes the sky meanwhile (a command, a night slept through) wins. Game rule
-`relicforgeSkyPowers` (default true) turns both off. Give them `"target": "self"` to call the sky as the power is
+`relicforgeSkyPowers` (default true; a dedicated server sets it false once on first start, rf245) turns both off. After a call no relic may call weather again for 300 s or move the sun for 1200 s (operators may). Give them `"target": "self"` to call the sky as the power is
 cast, hit or miss. Items (rf220, core.compose.ItemRules, effect.ItemWorks; players only, never a relic-bearing
 mob): `steal` [mode, chance] (`held`: what the creature hit holds, a player's only where you may fight them;
 `pickpocket`: its loot as if it had died, once per creature ever; never bosses; target `target`), `transmute`
