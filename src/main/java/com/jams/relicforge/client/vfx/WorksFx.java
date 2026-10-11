@@ -9,7 +9,7 @@ import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
 
 /**
- * The world primitives' own cues on the client (rfNNN; the WORKS_* codes in cast.Visuals).
+ * The world primitives' own cues on the client (rf254; the WORKS_* codes in cast.Visuals).
  *
  * <ul>
  *   <li>The sky: the relic's light climbs from the caster high into the air and spreads into what it called: a sun's

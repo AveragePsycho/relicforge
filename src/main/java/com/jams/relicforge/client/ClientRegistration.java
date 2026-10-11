@@ -86,6 +86,8 @@ public final class ClientRegistration {
         tile(event, ModBlocks.BLIGHT_PLATING.get(), com.jams.relicforge.client.blight.TiledModel.Mode.CONNECTED, 4);
         tile(event, ModBlocks.BLIGHT_CHITIN.get(), com.jams.relicforge.client.blight.TiledModel.Mode.LARGE, 2);
         tile(event, ModBlocks.BLIGHT_GLYPH.get(), com.jams.relicforge.client.blight.TiledModel.Mode.GLYPH, 4);
+        // rf252: a conjured item draws its relic's own form model when the form, written as data, has one.
+        com.jams.relicforge.client.form.FormModels.wrap(event);
     }
 
     private static void tile(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event, net.minecraft.world.level.block.Block block,
@@ -102,6 +104,8 @@ public final class ClientRegistration {
     @SubscribeEvent
     public static void registerAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(com.jams.relicforge.client.blight.RotorRenderer.RING);
+        com.jams.relicforge.client.form.FormModels.register(event); // rf252: the forms written as data
+
     }
 
     @SubscribeEvent

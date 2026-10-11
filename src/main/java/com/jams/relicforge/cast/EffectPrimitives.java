@@ -60,7 +60,7 @@ public final class EffectPrimitives {
 
     /** Effects aimed at the creature hit (and areas around it). Damage is part of the hit itself, so skipped here. */
     public static void applyToTarget(CastContext ctx, List<EffectSpec> effects, LivingEntity target) {
-        // rfNNN: nothing written as data lands on a player the caster may not harm (PvP off, the same team).
+        // rf254: nothing written as data lands on a player the caster may not harm (PvP off, the same team).
         if (!com.jams.relicforge.support.Allies.pvp(ctx.caster(), target)) return;
         for (EffectSpec e : effects) {
             String t = e.target();
@@ -108,7 +108,7 @@ public final class EffectPrimitives {
         };
     }
 
-    /** Attributes where less is better for whoever has them (rfNNN): a gravity or a fall's damage cut is a boon. */
+    /** Attributes where less is better for whoever has them (rf254): a gravity or a fall's damage cut is a boon. */
     private static boolean lowerIsBetter(String attribute) {
         return attribute.endsWith("entity_gravity") || attribute.endsWith("fall_damage_multiplier");
     }
@@ -362,7 +362,7 @@ public final class EffectPrimitives {
                             e.str("operation", "add"), ticks, ctx.genome().seed());
                 }
                 if (any && !held(e) && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
-                    // rfNNN: the body's own cue, rising for a boon and sinking for a curse (a lowered cost or wait counts as a boon).
+                    // rf254: the body's own cue, rising for a boon and sinking for a curse (a lowered cost or wait counts as a boon).
                     boolean up = (e.num("amount", 0) >= 0) != lowerIsBetter(e.str("attribute", ""));
                     for (LivingEntity r : recipients(ctx, e, target)) Visuals.worksOn(ctx, Visuals.WORKS_BODY, r, up ? 1 : -1);
                     com.jams.relicforge.effect.RelicSounds.play(level, caster.getX(), caster.getY(), caster.getZ(),
@@ -402,7 +402,7 @@ public final class EffectPrimitives {
                     if (share < 0 ? r == caster || !Targeting.isValidTarget(ctx, r) : r != caster && !com.jams.relicforge.support.Allies.of(caster, r)) continue;
                     com.jams.relicforge.effect.DamageLinks.resist(r, words, share, ticks, ctx.genome().seed());
                     if (held(e)) continue;
-                    Visuals.worksOn(ctx, Visuals.WORKS_WARD, r, share); // rfNNN: a ward's shell, or a weakness cracking it
+                    Visuals.worksOn(ctx, Visuals.WORKS_WARD, r, share); // rf254: a ward's shell, or a weakness cracking it
                 }
             }
             case "guard" -> {

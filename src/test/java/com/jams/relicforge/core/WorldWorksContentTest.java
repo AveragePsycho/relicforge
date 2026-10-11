@@ -20,7 +20,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rfNNN: the world, damage, sky and item powers and the new condition motifs roll only where they can work. */
+/** rf254: the world, damage, sky and item powers and the new condition motifs roll only where they can work. */
 class WorldWorksContentTest {
     private final AxisPool pool = DefaultAxisPool.create();
 

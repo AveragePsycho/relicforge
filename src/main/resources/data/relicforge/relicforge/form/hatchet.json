@@ -1,12 +1,15 @@
 {
   "order": 346,
   "weight": 4,
-  "provides": ["reach"],
+  "provides": ["missile", "reach"],
   "requires_any": ["hurled"],
   "words": ["Hatchet", "Tomahawk", "Francisca"],
+  "projectile": {"look": "spear", "speed": 1.9, "gravity": 0.03, "bounces": 1, "bounciness": 0.6},
   "settings": {
     "like": "javelin",
     "share": 0.45,
-    "charges": {"base": 4, "per_tier": 1}
+    "charges": {"base": 4, "per_tier": 1},
+    "sound": "relicforge:form.hatchet",
+    "spin": "tumble"
   }
 }

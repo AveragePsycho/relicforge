@@ -53,7 +53,7 @@ public final class Visuals {
             SHOT_FIZZLE = 6;
 
     /**
-     * What a {@link Kind#WORKS} cue shows (rfNNN): the sky called (radius the sky it turns to: 0 clear, 1 rain, 2 thunder,
+     * What a {@link Kind#WORKS} cue shows (rf254): the sky called (radius the sky it turns to: 0 clear, 1 rain, 2 thunder,
      * 3 sun, 4 moon; a the caster's feet); an enchantment lent (a the caster's feet, b their look, radius 0 the held item,
      * 1 the armour); a body made stronger or weaker (a its feet, b (width, height, 0), radius 1 up or -1 down); a
      * damage resisted or a weakness laid (a its feet, b (width, height, 0), radius the share, negative a weakness).

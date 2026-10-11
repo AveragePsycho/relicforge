@@ -200,7 +200,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * the burst, b the normal it splits round, radius how many fragments. Fizzle: a where it gave out.
          */
         SHOT,
-        /** The world primitives' own cues (rfNNN): strength says which (the WORKS_* codes in cast.Visuals, with their fields). */
+        /** The world primitives' own cues (rf254): strength says which (the WORKS_* codes in cast.Visuals, with their fields). */
         WORKS
     }
 

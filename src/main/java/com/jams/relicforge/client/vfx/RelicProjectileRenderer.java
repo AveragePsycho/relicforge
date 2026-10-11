@@ -70,7 +70,9 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         }
 
         Vec3 heading = entity.getDeltaMovement();
-        boolean ownModel = !entity.arms().isEmpty() || thrownAsItself(com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), g.form()));
+        // rf252: a thrown form written as data with a model of its own flies as that model, turning as its "spin" says.
+        boolean ownForm = g.hasForm() && com.jams.relicforge.client.form.FormModels.of(g.form()) != null && ModItems.conjured(g.form()) != null;
+        boolean ownModel = ownForm || !entity.arms().isEmpty() || thrownAsItself(com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), g.form()));
         if ((look == ProjectileSpec.Look.SPEAR || look == ProjectileSpec.Look.LANCE) && !ownModel && heading.lengthSqr() > 1e-6) {
             // A spear's shaft along its heading; a lance is a longer, thinner needle of white-hot light.
             boolean lance = look == ProjectileSpec.Look.LANCE;
@@ -89,6 +91,37 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             poseStack.pushPose();
             float spin = ArmouryFx.spins(arms) ? -time * 0.9f : 0f;
             ArmouryFx.draw(poseStack, buffers, ArmouryFx.stack(g, arms), dir, spin, light, mc.level);
+            poseStack.popPose();
+            super.render(entity, yaw, partialTick, poseStack, buffers, light);
+            return;
+        }
+
+        if (ownForm) {
+            VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+            d.billboard(glow, pos, (0.4f + 0.05f * rarity) * pulse, v.primary(), 0.25f);
+            Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);
+            ItemStack item = ArmouryFx.stack(g, com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), g.form()));
+            poseStack.pushPose();
+            switch (com.jams.relicforge.core.conjure.FormSpec.spinOf(com.jams.relicforge.RelicContent.pool(), g.form())) {
+                case "flat" -> {
+                    // A shuriken: flat, whirling in its own plane.
+                    poseStack.mulPose(Axis.YP.rotation(-time * 1.4f));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(90));
+                    poseStack.scale(0.7f, 0.7f, 0.7f);
+                    renderItem(poseStack, buffers, item, light, mc);
+                }
+                case "tumble" -> {
+                    // A hatchet or a knife: end over end about an axis across its flight, head first at the start.
+                    Vec3 across = dir.cross(new Vec3(0, 1, 0));
+                    if (across.lengthSqr() < 1e-6) across = new Vec3(1, 0, 0);
+                    across = across.normalize();
+                    poseStack.mulPose(new org.joml.Quaternionf().rotateAxis(-time * 0.9f, (float) across.x, (float) across.y, (float) across.z));
+                    poseStack.mulPose(ArmouryFx.along(dir));
+                    poseStack.scale(0.75f, 0.75f, 0.75f);
+                    renderItem(poseStack, buffers, item, light, mc);
+                }
+                default -> ArmouryFx.draw(poseStack, buffers, item, dir, 0f, 0.9f, light, mc.level);
+            }
             poseStack.popPose();
             super.render(entity, yaw, partialTick, poseStack, buffers, light);
             return;

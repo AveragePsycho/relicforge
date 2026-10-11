@@ -222,7 +222,10 @@ public class ConjuredItem extends Item {
      * Which use line a conjured item's tooltip shows: its look's, or (rf242) for a weapon with another weapon's trick,
      * that weapon's ("plain" for none).
      */
-    private static String useOf(ConjuredSpec spec) {
+    private static String useOf(RelicGenome g, ConjuredSpec spec) {
+        // rf252: a form written as data may have a use line of its own.
+        if (!com.jams.relicforge.core.conjure.FormSpec.builtIn(g.form())
+                && net.minecraft.locale.Language.getInstance().has("tooltip.relicforge.form_use." + g.form())) return g.form();
         if (spec.kind() != ConjuredSpec.Kind.WIELDED || spec.trick().equals(com.jams.relicforge.core.conjure.FormSpec.trickOf(spec.form()))) {
             return spec.form();
         }
@@ -241,7 +244,7 @@ public class ConjuredItem extends Item {
             tooltip.add(Component.translatable("tooltip.relicforge.conjured_time", String.format(Locale.ROOT, "%.0f", left / 20.0))
                     .withStyle(ChatFormatting.GRAY));
             if (spec != null) {
-                RelicItem.wrap(tooltip, Component.translatable("tooltip.relicforge.form_use." + useOf(spec)).getString(), "", ChatFormatting.DARK_AQUA);
+                RelicItem.wrap(tooltip, Component.translatable("tooltip.relicforge.form_use." + useOf(g, spec)).getString(), "", ChatFormatting.DARK_AQUA);
                 if (spec.shared()) tooltip.add(Component.translatable("tooltip.relicforge.conjured_shared").withStyle(ChatFormatting.DARK_GRAY));
             }
             RelicItem.explain(g, tooltip);

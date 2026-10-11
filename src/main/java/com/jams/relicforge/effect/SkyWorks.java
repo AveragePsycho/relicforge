@@ -241,11 +241,11 @@ public final class SkyWorks {
 
     // --- cues --------------------------------------------------------------------------------------
 
-    /** What the sky turns to; its ordinal is the variant {@link Visuals#works} draws (rfNNN). */
+    /** What the sky turns to; its ordinal is the variant {@link Visuals#works} draws (rf254). */
     private enum Cue { CLEAR, RAIN, THUNDER, SUN, MOON }
 
     /**
-     * rfNNN: the relic's light climbing into the sky and spreading into what it calls (a sun's flare, clouds closing,
+     * rf254: the relic's light climbing into the sky and spreading into what it calls (a sun's flare, clouds closing,
      * a storm's fork, the moon's pale ring), and a sound for the change; nothing when the sky already was so.
      */
     private static final class LivingCue {

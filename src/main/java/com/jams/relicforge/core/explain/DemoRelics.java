@@ -129,6 +129,15 @@ public final class DemoRelics {
             conj("war_fan", Rarity.UNCOMMON, "conjured_armament", "war_fan", p("burst_damage"), none(), none(), e("force")),
             conj("hatchet", Rarity.UNCOMMON, "thrown_spear", "hatchet", p("burst_damage"), none(), none(), e("earth")),
             conj("caltrops", Rarity.UNCOMMON, "conjured_trap", "caltrops", p("burst_damage"), none(), none(), e("corrosive")),
+            // rf252: more forms written as data, each with its own model and sound.
+            conj("earthsplitter", Rarity.UNCOMMON, "conjured_armament", "earthsplitter", p("burst_damage"), none(), none(), e("earth")),
+            conj("kusarigama", Rarity.UNCOMMON, "conjured_armament", "kusarigama", p("burst_damage"), none(), none(), e("void")),
+            conj("sai", Rarity.UNCOMMON, "conjured_armament", "sai", p("burst_damage"), none(), none(), e("ice")),
+            conj("cestus", Rarity.UNCOMMON, "conjured_armament", "cestus", p("burst_damage"), none(), none(), e("force")),
+            conj("throwing_knives", Rarity.UNCOMMON, "thrown_spear", "throwing_knives", p("burst_damage"), none(), none(), e("blood")),
+            conj("shuriken", Rarity.UNCOMMON, "thrown_spear", "shuriken", p("burst_damage"), none(), none(), e("lightning")),
+            conj("bear_trap", Rarity.UNCOMMON, "conjured_trap", "bear_trap", p("burst_damage"), none(), none(), e("necrotic")),
+            conj("minefield", Rarity.UNCOMMON, "conjured_trap", "minefield", p("burst_damage"), none(), none(), e("fire")),
             // --- conjured forms: structures ------------------------------------------------------
             conj("pillar", Rarity.UNCOMMON, "conjured_structure", "pillar", p("burst_damage"), none(), none(), e("earth")),
             conj("barricade", Rarity.UNCOMMON, "conjured_structure", "barricade", p("knockback"), none(), none(), e("earth")),
@@ -270,7 +279,7 @@ public final class DemoRelics {
             spec("forking_chain", Rarity.RARE, "forking_chain", p("burst_damage"), none(), none(), e("lightning")),
             spec("cataclysm", Rarity.RARE, "cataclysm", p("burst_damage"), none(), none(), e("earth")),
             spec("cleave", Rarity.UNCOMMON, "cleave", p("burst_damage"), none(), none(), e("void")),
-            // --- rfNNN: world, damage, sky and item payloads, and the motifs that ask what nothing asked yet ------------
+            // --- rf254: world, damage, sky and item payloads, and the motifs that ask what nothing asked yet ------------
             spec("vex_swarm", Rarity.RARE, "bolt", p("burst_damage", "vex_swarm"), none(), none(), e("void")),
             spec("iron_sentinel", Rarity.RARE, "bolt", p("burst_damage", "iron_sentinel"), none(), none(), e("earth")),
             spec("earthen_pillar", Rarity.RARE, "bolt", p("burst_damage", "earthen_pillar"), none(), none(), e("earth")),
