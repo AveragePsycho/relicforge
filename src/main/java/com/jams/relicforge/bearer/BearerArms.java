@@ -10,7 +10,6 @@ import com.jams.relicforge.cast.Targeting;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.conjure.ConjuredSpec;
 import com.jams.relicforge.core.relic.RelicGenome;
-import com.jams.relicforge.entity.RelicProjectile;
 import com.jams.relicforge.item.ConjuredItem;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
@@ -77,7 +76,8 @@ public final class BearerArms {
                 boolean bow = spec.form().equals("bow");
                 double share = bow ? ConjuredSpec.BOW_SHARE : ConjuredSpec.THROW_SHARE;
                 Visuals.conjure(level, g, hand, ctx.look());
-                RelicProjectile.launch(ctx, ctx.look(), ctx.intensity() * spec.hitIntensity() * share);
+                // As a player throws or looses it (the shot's count and share, extra targets, a split).
+                com.jams.relicforge.cast.ConjuredForms.throwShots(ctx, ctx.look(), ctx.intensity() * spec.hitIntensity() * share, 1.0);
                 boolean lobbed = spec.form().equals("flask") || spec.form().equals("grenade");
                 com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(),
                         bow ? SoundEvents.ARROW_SHOOT : lobbed ? SoundEvents.SPLASH_POTION_THROW : SoundEvents.TRIDENT_THROW,

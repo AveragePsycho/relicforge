@@ -67,7 +67,7 @@ public final class BearerService {
     public static boolean usable(Mob mob, RelicGenome g) {
         // Reactive and passive relics (phase 3): only the boons a creature can use, and nothing
         // that needs hands it doesn't have.
-        if (!BearerRules.rolesSuitMob(g)) return false;
+        if (!BearerRules.rolesSuitMob(g, com.jams.relicforge.RelicContent.pool())) return false;
         // A Sunken Facsimile (or anything else that lives in the water) never rolls water walking.
         if (mob instanceof com.jams.relicforge.entity.Facsimile f && f.traits().aquatic() && BearerRules.wrongForSwimmer(g)) return false;
         if (mob instanceof net.minecraft.world.entity.animal.WaterAnimal && BearerRules.wrongForSwimmer(g)) return false;
@@ -289,7 +289,7 @@ public final class BearerService {
         mob.getNavigation().stop();
         if (mob.tickCount % CHANNEL_PULSE == 0) {
             CastContext ctx = CastContext.of(mob, b.genome(slot), p, power(mob) * CHANNEL_PULSE / 20.0, true, CHANNEL_PULSE);
-            EffectRunner.fire(ctx.aimed(aim(mob, target, b.genome(slot))));
+            EffectRunner.fire(ctx.aimed(aim(mob, target, b.genome(slot), p)));
         }
     }
 
@@ -350,7 +350,7 @@ public final class BearerService {
                 return;
             }
         }
-        CastContext ctx = CastContext.of(mob, g, p, power, false, 0).aimed(aim(mob, target, g));
+        CastContext ctx = CastContext.of(mob, g, p, power, false, 0).aimed(aim(mob, target, g, p));
         switch (p.mode()) {
             case INSTANT -> {
                 EffectRunner.fire(ctx);
@@ -392,6 +392,11 @@ public final class BearerService {
      * feet for anything that lands on the ground, and a touch high for lobbed flasks and grenades.
      */
     public static Vec3 aim(Mob mob, LivingEntity target, RelicGenome g) {
+        return aim(mob, target, g, CastProfile.of(g, com.jams.relicforge.RelicContent.pool()));
+    }
+
+    /** As above, with the relic's profile at hand (its range quickens the shot, as RelicProjectile launches it). */
+    public static Vec3 aim(Mob mob, LivingEntity target, RelicGenome g, CastProfile profile) {
         Vec3 eye = mob.getEyePosition();
         ConjuredSpec spec = BearerArms.spec(g);
         boolean ground;
@@ -410,7 +415,7 @@ public final class BearerService {
         // rf201: lead and loft by how the relic's shot really flies (a bolt is quick and flat, an orb slow and heavy).
         com.jams.relicforge.core.cast.ProjectileSpec shot = com.jams.relicforge.entity.RelicProjectile.specFor(g);
         lobbed |= shot.gravity() >= 0.03;
-        double speed = Math.max(0.5, shot.speed());
+        double speed = Math.max(0.5, shot.speed() * profile.range() / 24.0);
         Vec3 point = ground ? target.position().add(0, 0.1, 0) : target.getBoundingBox().getCenter();
         double dist = eye.distanceTo(point);
         if (!ground) {
@@ -425,7 +430,7 @@ public final class BearerService {
     /** An echo a mob cast fires later: aim it at whatever the mob is fighting now. */
     public static CastContext reaim(CastContext ctx) {
         if (ctx.caster() instanceof Mob mob && mob.getTarget() != null && mob.getTarget().isAlive()) {
-            return ctx.aimed(aim(mob, mob.getTarget(), ctx.genome()));
+            return ctx.aimed(aim(mob, mob.getTarget(), ctx.genome(), ctx.profile()));
         }
         return ctx;
     }

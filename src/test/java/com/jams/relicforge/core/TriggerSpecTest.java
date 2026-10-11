@@ -102,6 +102,14 @@ class TriggerSpecTest {
         assertTrue(com.jams.relicforge.core.role.RoleProfile.of(demo("cratering"), pool).triggerCooldownTicks() >= 40);
     }
 
+    @Test
+    void aDataTriggerOnSprintingIsKeptOffMobsLikeTheBuiltInOne() {
+        RelicGenome g = demo("opportune");
+        assertTrue(com.jams.relicforge.core.bearer.BearerRules.rolesSuitMob(g, pool));
+        AxisEntry dash = pool.require(AxisType.TRIGGER, "opportune").withTrigger(TriggerSpec.of("sprint_start", "", Map.of()));
+        assertFalse(com.jams.relicforge.core.bearer.BearerRules.rolesSuitMob(g, poolWith(dash)));
+    }
+
     private String problem(String id, Map<String, Object> settings) {
         return TriggerSpec.problem(id, TriggerSpec.read(settings));
     }

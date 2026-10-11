@@ -128,7 +128,7 @@ public final class Martial {
             if (w > 0) {
                 float amount = (float) (Martial.weaponDamage(caster, target) * w);
                 target.invulnerableTime = 0;
-                target.hurt(source(caster), amount);
+                com.jams.relicforge.role.ReactiveService.relicBlow(() -> target.hurt(source(caster), amount));
                 if (felt.add(target.getUUID()) && caster instanceof Player p && !stack.isEmpty()) {
                     // A real hit with the weapon: it wears, and a conjured weapon delivers its own relic.
                     ItemStack held = p.getMainHandItem();

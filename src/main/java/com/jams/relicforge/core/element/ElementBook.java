@@ -89,6 +89,16 @@ public final class ElementBook {
         return s;
     }
 
+    /**
+     * Every element the live pool has: the built-in ones in the mod's order, then a datapack's (by id), for whatever
+     * picks an element at random (an artifact's "*" material, a forge essence) so pack elements roll there too.
+     */
+    public static List<String> all() {
+        List<String> out = new java.util.ArrayList<>(BUILT_IN);
+        for (String id : new java.util.TreeSet<>(specs().keySet())) if (!builtIn(id)) out.add(id);
+        return out;
+    }
+
     public static boolean builtIn(String element) {
         return BUILT_IN.contains(element);
     }

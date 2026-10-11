@@ -24,9 +24,12 @@ public record StatLine(String stat, double min, double max) {
         return new StatLine(stat, value, value);
     }
 
-    /** The stat with "{element}" filled in. */
+    /**
+     * The stat with "{element}" filled in. A datapack element has no stats of its own (attributes are registered at
+     * start-up), so it fills in its like's, which feed it as kin (core.element.ElementBook.kin).
+     */
     public String resolve(String element) {
-        return stat.replace("{element}", element.isEmpty() ? "force" : element);
+        return stat.replace("{element}", element.isEmpty() ? "force" : com.jams.relicforge.core.element.ElementBook.base(element));
     }
 
     public boolean elemental() {

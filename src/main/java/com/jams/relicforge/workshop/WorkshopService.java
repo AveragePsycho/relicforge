@@ -21,7 +21,6 @@ import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.stats.StatFormat;
-import com.jams.relicforge.core.stats.Stats;
 import com.jams.relicforge.core.workshop.Grading;
 import com.jams.relicforge.core.workshop.HeatGame;
 import com.jams.relicforge.core.workshop.JobKind;
@@ -384,7 +383,7 @@ public final class WorkshopService {
         long seed = r.nextLong();
         Rarity rarity = tier.maxRarity;
         List<String> elements = new ArrayList<>();
-        List<String> pool = new ArrayList<>(Stats.ELEMENTS);
+        List<String> pool = new ArrayList<>(com.jams.relicforge.core.element.ElementBook.all());
         int n = station.stage == Stage.RESONANCE ? 2 + r.nextInt(2) : 1 + r.nextInt(2);
         for (int i = 0; i < n && !pool.isEmpty(); i++) elements.add(pool.remove(r.nextInt(pool.size())));
         List<String> options = new ArrayList<>();
@@ -687,7 +686,7 @@ public final class WorkshopService {
         } else {
             String element = null;
             if (w.medium == Medium.ESSENCE) {
-                element = w.elements.isEmpty() ? new SeededRandom(w.seed).fork("essence").pick(Stats.ELEMENTS) : w.elements.get(0);
+                element = w.elements.isEmpty() ? new SeededRandom(w.seed).fork("essence").pick(com.jams.relicforge.core.element.ElementBook.all()) : w.elements.get(0);
             }
             ArtifactGenerator gen = RelicContent.artifactGenerator();
             // Rolled the way the inscription table rolled it (no forced element), so its affix slots
