@@ -72,7 +72,8 @@ public final class Allegiance {
 
     public static void taunt(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, int ticks) {
         LivingEntity caster = ctx.caster();
-        if (!takes(target, caster)) return;
+        // rf245: never the caster's own pets, thralls or allies: a taunt would turn them on it.
+        if (!takes(target, caster) || com.jams.relicforge.support.Allies.of(caster, target)) return;
         Mob mob = (Mob) target;
         mob.getPersistentData().remove(PACIFY);
         hold(mob, TAUNT, caster, ctx.level().getGameTime() + ticks);

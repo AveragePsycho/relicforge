@@ -406,7 +406,8 @@ public final class EffectPrimitives {
             case "link" -> {
                 boolean echo = e.str("mode", "split").equals("echo");
                 for (LivingEntity r : recipients(ctx, e, target)) {
-                    if (r == caster) continue;
+                    // rf245: a link puts the caster's wounds on whoever it holds, so another player only with PvP on.
+                    if (r == caster || !r.isAlive() || r.isSpectator() || !com.jams.relicforge.support.Allies.pvp(caster, r)) continue;
                     com.jams.relicforge.effect.DamageLinks.link(caster, r, echo, e.num("share", 0.4), ticks(ctx, e, 10), ctx.genome());
                     Visuals.tether(ctx, caster.position().add(0, caster.getBbHeight() * 0.6, 0), r.position().add(0, r.getBbHeight() * 0.6, 0));
                 }

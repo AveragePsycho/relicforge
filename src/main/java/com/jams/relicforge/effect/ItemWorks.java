@@ -83,6 +83,8 @@ public final class ItemWorks {
     public static void steal(CastContext ctx, EffectSpec e, @Nullable LivingEntity target) {
         ServerPlayer p = player(ctx);
         if (p == null || target == null || target == p || !target.isAlive() || EffectPrimitives.boss(target)) return;
+        // rf245: never from a friend, their pets or anyone PvP protects (no attacker shows up for vanilla to refuse).
+        if (!com.jams.relicforge.support.Allies.foe(p, target)) return;
         if (ctx.level().random.nextDouble() >= e.num("chance", 1)) return;
         List<ItemStack> got = e.str("mode", "held").equals("pickpocket") ? pickpocket(ctx.level(), p, target) : held(target);
         if (got.isEmpty()) return;
