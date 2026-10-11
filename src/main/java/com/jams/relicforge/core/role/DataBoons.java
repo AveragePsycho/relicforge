@@ -15,7 +15,8 @@ import java.util.Set;
  * on while its passive relic is equipped (reserving its {@code "boon"} block's cost), it
  * <ul>
  *   <li>keeps its {@code effects} up on you (or you and your allies): {@link #HELD} kinds only, the lasting
- *   ones, renewed every second and gone a moment after the relic comes off;</li>
+ *   ones, renewed every second; attributes and resists lapse about 2 s after the relic comes off, status effects up to
+ *   {@link #HELD_STATUS_SECONDS} s;</li>
  *   <li>runs its {@code rules} on {@code "interval"} (every {@code "seconds"}), with any primitive.</li>
  * </ul>
  * Numbers named in an effect's {@code "scales"} list grow with the boon's magnitude (its block's base,

@@ -257,7 +257,10 @@ public final class PowerExplainer {
                     String[] parts = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
                     Key name = new Key("effect." + parts[0] + "." + parts[1]);
                     Literal level = new Literal(roman(e.integer("amplifier", 0) + 1));
-                    yield all ? Key.of("boon.held.mob_effect.allies", allies, name, level) : Key.of("boon.held.mob_effect.self", name, level);
+                    // A status effect is renewed long (DataBoons.HELD_STATUS_SECONDS), so it outlasts the relic coming off.
+                    String linger = String.valueOf(com.jams.relicforge.core.role.DataBoons.HELD_STATUS_SECONDS);
+                    yield all ? Key.of("boon.held.mob_effect.allies", allies, name, level, linger)
+                            : Key.of("boon.held.mob_effect.self", name, level, linger);
                 }
             };
             out.add(new Line(Section.ROLE, k.key(), k.args()));
@@ -277,10 +280,24 @@ public final class PowerExplainer {
     private static void tweakLines(RelicGenome g, List<Line> out) {
         AxisPool pool = POOL.get();
         if (pool == null) return;
+        java.util.Set<String> tags = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         for (AxisEntry e : com.jams.relicforge.core.compose.RelicTweaks.entries(g, pool)) {
             for (com.jams.relicforge.core.compose.ProfileModifier t : e.tweaks()) {
+                // The profiles only apply a tweak whose "for" matches the relic, so only those get a line.
+                if (!t.scope().matches(tags)) continue;
                 Key stat = Key.of("tweak.stat." + t.stat());
-                if (t.add() != 0) out.add(Line.of(Section.MODIFIER, t.add() > 0 ? "tweak.add.up" : "tweak.add.down", stat, num(Math.abs(t.add()))));
+                if (t.add() != 0) {
+                    String dir = t.add() > 0 ? "up" : "down";
+                    double a = Math.abs(t.add());
+                    // An add is in the stat's own units: cost and stack duration are shares of 1, the waits are ticks,
+                    // reach and radius are blocks, the reserve is a share of the pool.
+                    switch (t.stat()) {
+                        case "cost", "stack_duration", "reserve" -> out.add(Line.of(Section.MODIFIER, "tweak.add." + dir + ".pct", stat, pct(a)));
+                        case "cooldown", "trigger_cooldown" -> out.add(Line.of(Section.MODIFIER, "tweak.add." + dir + ".secs", stat, secs(a)));
+                        case "range", "radius" -> out.add(Line.of(Section.MODIFIER, "tweak.add." + dir + ".blocks", stat, num(a)));
+                        default -> out.add(Line.of(Section.MODIFIER, "tweak.add." + dir, stat, num(a)));
+                    }
+                }
                 if (t.multiply() != 1) {
                     out.add(Line.of(Section.MODIFIER, t.multiply() > 1 ? "tweak.up" : "tweak.down", stat, pct(Math.abs(t.multiply() - 1))));
                 }
@@ -478,7 +495,8 @@ public final class PowerExplainer {
                 if (firesShots(g, POOL.get())) {
                     // rf201: a shot delivery (a datapack's too): how many fly and how hard each lands; shotLines says the rest.
                     ProjectileSpec shot = ProjectileSpec.of(g, POOL.get());
-                    int n = (shot.count() + cp.extraTargets()) * (fx.split() ? 2 : 1);
+                    // Same count as RelicProjectile.launch: a split doubles the shot count and drops the extra targets.
+                    int n = fx.split() ? shot.count() * 2 : shot.count() + cp.extraTargets();
                     double share = shot.share() * (fx.split() ? 0.5 : 1);
                     if (share < 0.999) out.add(Line.of(Section.DELIVERY, "delivery.missile.share", String.valueOf(n), range, pct(share)));
                     else out.add(Line.of(Section.DELIVERY, "delivery.missile", String.valueOf(n), range));
@@ -560,7 +578,9 @@ public final class PowerExplainer {
         if (s.bounces() > 0) out.add(Line.of(Section.DELIVERY, "shot.bounce", String.valueOf(s.bounces())));
         if (s.returns()) out.add(Line.of(Section.DELIVERY, "shot.returns", num(cp.range())));
         if (s.clings()) {
-            out.add(Line.of(Section.DELIVERY, "shot.cling", secs(s.fuseTicks()), num(s.splash())));
+            // Without a splash the burst hits only what it clung to (RelicProjectile.burst).
+            if (s.splash() > 0) out.add(Line.of(Section.DELIVERY, "shot.cling", secs(s.fuseTicks()), num(s.splash())));
+            else out.add(Line.of(Section.DELIVERY, "shot.cling.single", secs(s.fuseTicks())));
         } else if (s.splash() > 0 && !lobbedPreset(g)) {
             out.add(Line.of(Section.DELIVERY, "shot.splash", num(s.splash())));
         }
@@ -570,7 +590,13 @@ public final class PowerExplainer {
 
     /** Flasks and grenades say how wide they burst in their own lines. */
     private static boolean lobbedPreset(RelicGenome g) {
-        return g.delivery().equals("lobbed_flask") || g.form().equals("flask") || g.form().equals("grenade");
+        String look = look(g);
+        return g.delivery().equals("lobbed_flask") || look.equals("flask") || look.equals("grenade");
+    }
+
+    /** The built-in form {@code g}'s form works like (rf242: a data form goes by the one it's made like). */
+    private static String look(RelicGenome g) {
+        return g.hasForm() ? com.jams.relicforge.core.conjure.FormSpec.look(POOL.get(), g.form()) : g.form();
     }
 
     /**
@@ -703,6 +729,8 @@ public final class PowerExplainer {
                     String.valueOf(ConjuredSpec.DOME_RADIUS + (g.activeModifiers().contains("widened") ? 1 : 0))));
             default -> {}
         }
+        // A data form made like a shield, staff or claws keeps that weapon's right-click and may still carry a trick.
+        if (own && OWN_HANDLING.contains(spec.form())) trickLine(spec, out);
     }
 
     /** Weapons whose right-click is their own: a form made like one is explained as that weapon. */
@@ -1438,11 +1466,11 @@ public final class PowerExplainer {
         if (motifs.contains("aftershock")) out.add(Line.of(Section.MOTIF, "motif.aftershock", secs(ConjuredSpec.AFTERSHOCK_DELAY),
                 num(ConjuredSpec.AFTERSHOCK_RADIUS), pct(ConjuredSpec.AFTERSHOCK_SHARE)));
         if (motifs.contains("tether")) {
-            if (g.form().equals("snare")) out.add(Line.of(Section.MOTIF, "motif.tether.snare", num(2.5)));
+            if (look(g).equals("snare")) out.add(Line.of(Section.MOTIF, "motif.tether.snare", num(2.5)));
             else out.add(Line.of(Section.MOTIF, "motif.tether", secs(ConjuredSpec.TETHER_TICKS)));
         }
         if (motifs.contains("resonance")) {
-            if (g.form().equals("totem")) out.add(Line.of(Section.MOTIF, "motif.resonance.totem"));
+            if (look(g).equals("totem")) out.add(Line.of(Section.MOTIF, "motif.resonance.totem"));
             else out.add(Line.of(Section.MOTIF, "motif.resonance", secs(ConjuredSpec.RESONANCE_INTERVAL), pct(ConjuredSpec.RESONANCE_SHARE)));
         }
         if (motifs.contains("last_rites")) out.add(Line.of(Section.MOTIF, "motif.last_rites", num(ConjuredSpec.LAST_RITES_RADIUS)));
