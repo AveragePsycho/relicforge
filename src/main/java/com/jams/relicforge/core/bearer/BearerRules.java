@@ -32,6 +32,21 @@ public final class BearerRules {
     public static final double INTERRUPTED_COOLDOWN = 0.5;
     /** A channelled beam lasts at most this long for a mob before it lets go. */
     public static final int CHANNEL_TICKS = 60;
+    /**
+     * rf260: how a bearer presses a relic with more inputs (core.cast.PressRules). A kit's steps come this many ticks
+     * apart; an aimed relic marks where its target stands and the strike falls there after {@link #AIM_FALL_TICKS},
+     * telegraphed all the while, so a player can step out of it. A relic with a sneak move uses it
+     * {@link #SNEAK_CHANCE} of the time, one with a hold holds {@link #HOLD_CHANCE} of the rest (the wind-up is the hold).
+     */
+    public static final int KIT_GAP_TICKS = 12, AIM_FALL_TICKS = 30;
+    public static final double SNEAK_CHANCE = 0.35, HOLD_CHANCE = 0.65;
+
+    /** The input a bearer casts with, by a roll in [0, 1): a sneak move, a hold, or a tap. */
+    public static String input(double roll, boolean holds, boolean sneaks) {
+        if (sneaks && roll < SNEAK_CHANCE) return com.jams.relicforge.core.cast.PressRules.SNEAK;
+        double rest = sneaks ? (roll - SNEAK_CHANCE) / (1 - SNEAK_CHANCE) : roll;
+        return holds && rest < HOLD_CHANCE ? com.jams.relicforge.core.cast.PressRules.HOLD : com.jams.relicforge.core.cast.PressRules.TAP;
+    }
     /** A toggle switches off after this long without anything to fight. */
     public static final int TOGGLE_IDLE_TICKS = 100;
     /** Below this share of health a bearer prefers healing and protective powers. */
@@ -103,7 +118,7 @@ public final class BearerRules {
     }
 
     /**
-     * rf260: the level a creature casts at, for numbers that grow with their caster's level (core.compose.Scaling's
+     * rf261: the level a creature casts at, for numbers that grow with their caster's level (core.compose.Scaling's
      * per_level): harder worlds, the far lands and elites field stronger casters. 7 at normal difficulty by spawn, 10 on
      * hard, up to 15 more with distance (a level per 400 blocks out to 6000), 5 more for an elite; never past
      * {@link #MAX_CASTER_LEVEL}, well short of what a player can reach.
@@ -135,7 +150,7 @@ public final class BearerRules {
     public static final java.util.Set<String> MOB_BOONS = java.util.Set.of(
             "glide", "slow_fall", "swiftness", "fireproof", "thorns", "bulwark", "evasion", "bloodthirst");
 
-    /** rf260: a boon written as data that a creature can wear (core.role.DataBoons#mobUsable); none without a pool to look in. */
+    /** rf261: a boon written as data that a creature can wear (core.role.DataBoons#mobUsable); none without a pool to look in. */
     public static boolean mobDataBoon(String boon, com.jams.relicforge.core.axis.AxisPool pool) {
         if (pool == null) return false;
         return pool.get(com.jams.relicforge.core.axis.AxisType.BOON, boon)
@@ -145,16 +160,16 @@ public final class BearerRules {
 
     /**
      * rf259: effect primitives that only work for a player caster (the runtime does nothing for a bearer): the sky, items,
-     * shapes, taming, the senses and illusions, raising the fallen, and aiming then confirming.
+     * shapes, taming, the senses and illusions, and raising the fallen. (Aiming then confirming works for mobs since rf260:
+     * a bearer marks where its target stands and strikes there, BearerService.mark.)
      */
     public static final java.util.Set<String> PLAYER_ONLY_EFFECTS = java.util.Set.of(
             "weather", "time", "steal", "transmute", "enchant", "repair", "give", "shape", "tame", "reveal", "scry", "decoy",
-            "images", "revive", "aim");
+            "images", "revive");
 
     /**
      * rf259: whether a relic is for players only, so a mob never carries it (it is re-rolled): a payload, motif or modifier
-     * with a {@link #PLAYER_ONLY_EFFECTS player-only effect}, a payload with moves a mob can't press (holds, sneak moves,
-     * kit steps, aim; a mob's cast is a plain tap), or anything that spends, gains or reads a resource beside Mana and
+     * with a {@link #PLAYER_ONLY_EFFECTS player-only effect}, or anything that spends, gains or reads a resource beside Mana and
      * Stamina (a bearer keeps none, so a spend would be free).
      */
     public static boolean forPlayers(com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.axis.AxisPool pool) {
@@ -163,7 +178,8 @@ public final class BearerRules {
         for (String id : g.payloads()) {
             var e = pool.get(com.jams.relicforge.core.axis.AxisType.PAYLOAD, id).orElse(null);
             if (e == null) continue;
-            if (com.jams.relicforge.core.cast.PressRules.pressed(e.effects()) || playerOnly(e.effects())) return true;
+            // rf260: pressed moves (holds, sneak moves, kit steps, aim) stay: bearers press them (BearerService.pressInstant).
+            if (playerOnly(e.effects())) return true;
             for (com.jams.relicforge.core.compose.MotifRule r : e.rules()) if (playerOnly(r.actions())) return true;
         }
         for (var axis : java.util.List.of(com.jams.relicforge.core.axis.AxisType.MOTIF, com.jams.relicforge.core.axis.AxisType.MODIFIER)) {

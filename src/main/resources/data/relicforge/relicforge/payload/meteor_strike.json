@@ -1,0 +1,20 @@
+{
+  "order": 206,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["area", "damage", "sneak_move"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
+  "effects": [
+    {"type": "aim", "range": 40, "window": 6},
+    {
+      "type": "area",
+      "radius": 4,
+      "target": "point",
+      "effects": [
+        {"type": "damage", "share": 1.1},
+        {"type": "ignite", "seconds": 4},
+        {"type": "launch", "strength": 0.6}
+      ]
+    }
+  ]
+}

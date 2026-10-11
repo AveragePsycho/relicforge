@@ -1,0 +1,17 @@
+{
+  "order": 194,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["defense", "exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "shape", "entity": "minecraft:creeper", "seconds": 60, "target": "self"},
+    {
+      "type": "resist",
+      "damage": ["explosion"],
+      "share": 0.75,
+      "seconds": 60,
+      "target": "self"
+    }
+  ]
+}

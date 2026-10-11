@@ -335,7 +335,7 @@ public final class DefaultArtifactPool {
         gear(a, "of_momentum", 4, Rarity.UNCOMMON, TRINKET, "", "of Momentum", rule("boon_used", Map.of(), EffectSpec.of("restore", "resource", "stamina", "share", 0.2)));
         gear(a, "of_the_wind", 4, Rarity.UNCOMMON, EnumSet.of(ArtifactCategory.ARMOR, ArtifactCategory.TRINKET), "", "of the Wind",
                 rule("dodge", Map.of(), EffectSpec.of("mob_effect", "effect", "minecraft:invisibility", "seconds", 2, "amplifier", 0, "target", "self")));
-        // rf260: affixes that use the newer conditions and primitives, some naming the look of their flash ("cue", core.visual.ProcTheme).
+        // rf261: affixes that use the newer conditions and primitives, some naming the look of their flash ("cue", core.visual.ProcTheme).
         gear(a, "of_smiting", 4, Rarity.UNCOMMON, WEAPON, "", "of Smiting",
                 rule("hit", Map.of("target", "undead"), EffectSpec.of("damage", "share", 0.5, "cue", "holy")));
         gear(a, "of_ambush", 4, Rarity.UNCOMMON, WEAPON, "", "of Ambush",
@@ -368,7 +368,7 @@ public final class DefaultArtifactPool {
                 bonus(lines(StatLine.fixed("move_speed", 0.05)), mods(ProfileModifier.multiply("cooldown", 0.92, Scope.ALL))));
         set(s, "ironclad", "Ironclad",
                 bonus(lines(StatLine.fixed("resolve", 3))),
-                // rf260: and blasts barely move you (kept up, quietly, every second).
+                // rf261: and blasts barely move you (kept up, quietly, every second).
                 new ArtifactSet.Bonus(lines(StatLine.fixed("resistance", 0.06), StatLine.fixed("armor", 2)), List.of(),
                         List.of(rule("interval", Map.of("seconds", 1), EffectSpec.of("resist", "damage", List.of("explosion"), "share", 0.5,
                                 "seconds", 2, "target", "self", "held", true)))));
@@ -377,7 +377,7 @@ public final class DefaultArtifactPool {
                 bonus(lines(StatLine.fixed("healing_power", 0.15)), mods(ProfileModifier.multiply("reserve", 0.85, Scope.ALL))));
         set(s, "adamant", "Adamant",
                 bonus(lines(StatLine.fixed("vitality", 4))),
-                // rf260: and once a minute, a killing blow leaves you standing.
+                // rf261: and once a minute, a killing blow leaves you standing.
                 new ArtifactSet.Bonus(lines(StatLine.fixed("toughness", 0.15), StatLine.fixed("status_resist", 0.1)), List.of(),
                         List.of(rule("interval", Map.of("seconds", 60), EffectSpec.of("undying", "seconds", 60, "health", 0.25, "target", "self", "cue", "holy")))));
         set(s, "ashen", "Ashen",
@@ -392,7 +392,7 @@ public final class DefaultArtifactPool {
                 new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("kill", Map.of(), EffectSpec.of("heal", "share", 0.2, "target", "self")))));
         set(s, "pale", "Pale",
                 bonus(lines(StatLine.fixed("finesse", 4))),
-                // rf260: and at night every blow cuts deeper.
+                // rf261: and at night every blow cuts deeper.
                 new ArtifactSet.Bonus(lines(StatLine.fixed("crit_chance", 0.05), StatLine.fixed("crit_damage", 0.15)), List.of(),
                         List.of(rule("hit", Map.of("world", "night"), EffectSpec.of("damage", "share", 0.4, "cue", "moon")))));
         set(s, "attuned", "{Element}forged",

@@ -1,0 +1,13 @@
+{
+  "order": 204,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["damage", "finisher"],
+  "excludes": ["channel", "role:reactive", "self_only", "toggle"],
+  "effects": [
+    {"type": "burst", "radius": 1.5, "share": 0.35, "step": 1},
+    {"type": "burst", "radius": 1.5, "share": 0.45, "step": 2},
+    {"type": "burst", "radius": 2, "share": 0.8, "step": 3},
+    {"type": "knockback", "strength": 1.4, "step": 3}
+  ]
+}

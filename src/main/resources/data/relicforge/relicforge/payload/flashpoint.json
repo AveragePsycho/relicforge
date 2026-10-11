@@ -1,0 +1,27 @@
+{
+  "order": 214,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["area", "damage", "finisher"],
+  "excludes": ["channel", "role:reactive", "toggle"],
+  "effects": [
+    {"type": "gain", "resource": "heat", "amount": 25, "target": "self", "input": "tap"},
+    {
+      "type": "spend",
+      "resource": "heat",
+      "amount": 40,
+      "all": true,
+      "power_per": 0.008,
+      "input": "hold"
+    },
+    {"type": "burst", "radius": 3, "share": 1, "input": "hold"},
+    {
+      "type": "area",
+      "radius": 3,
+      "input": "hold",
+      "effects": [
+        {"type": "ignite", "seconds": 4}
+      ]
+    }
+  ]
+}

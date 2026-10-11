@@ -1,0 +1,25 @@
+{
+  "order": 193,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic", "mobility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "shape",
+      "entity": "minecraft:bat",
+      "seconds": 30,
+      "target": "self",
+      "ignored_by": ["minecraft:phantom"]
+    },
+    {
+      "type": "attribute",
+      "attribute": "forge:entity_gravity",
+      "amount": -0.6,
+      "operation": "multiply_total",
+      "seconds": 30,
+      "target": "self"
+    },
+    {"type": "mob_effect", "effect": "minecraft:night_vision", "seconds": 30, "amplifier": 0, "target": "self"}
+  ]
+}

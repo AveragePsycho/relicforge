@@ -1,0 +1,27 @@
+{
+  "order": 211,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["area", "damage", "finisher"],
+  "excludes": ["channel", "role:reactive", "toggle"],
+  "effects": [
+    {
+      "type": "spend",
+      "resource": "arcane",
+      "amount": 2,
+      "all": true,
+      "power_per": 0.25,
+      "input": "hold"
+    },
+    {
+      "type": "area",
+      "radius": 5,
+      "target": "self",
+      "input": "hold",
+      "effects": [
+        {"type": "damage", "share": 0.9},
+        {"type": "knockback", "strength": 1.2}
+      ]
+    }
+  ]
+}

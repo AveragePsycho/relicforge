@@ -89,10 +89,35 @@ public final class PressRules {
     public static final String SNEAK_MOVE_TAG = "sneak_move", SNEAK_BOUND_TAG = "sneak_bound";
 
     public static Set<String> provides(List<EffectSpec> effects, Set<String> provides) {
-        if (!sneaks(effects) && aim(effects) == null) return provides;
+        boolean sneak = sneaks(effects) || aim(effects) != null, finisher = finishes(effects);
+        if (!sneak && !finisher) return provides;
         Set<String> out = new java.util.LinkedHashSet<>(provides);
-        out.add(SNEAK_MOVE_TAG);
+        if (sneak) out.add(SNEAK_MOVE_TAG);
+        if (finisher) out.add(FINISHER_TAG); // rf260: the finisher motifs roll only where there is one
         return out;
+    }
+
+    /**
+     * rf260: a finisher is the last step of a kit, or a hold let go. Motif rules on {@code "finisher"} go off then (a
+     * cast's own moment, not a reaction, so they belong on active relics); a payload with a kit or a hold provides
+     * {@link #FINISHER_TAG}, which the finisher motifs require.
+     */
+    public static final String FINISHER = "finisher", FINISHER_TAG = "finisher";
+
+    /** Whether a relic with these payload effects has a finisher: a kit of two or more steps, or a hold. */
+    public static boolean finishes(List<EffectSpec> effects) {
+        return steps(effects) > 1 || holds(effects);
+    }
+
+    /**
+     * Whether {@code press} of a relic with these payload effects is its finisher: the last step of a kit, or (on a relic
+     * that isn't a kit) a hold of one with hold moves. An overcharged or charged release reads as a hold too, but a relic
+     * without hold moves has no finisher there.
+     */
+    public static boolean finisher(Press press, List<EffectSpec> effects) {
+        int steps = steps(effects);
+        if (steps > 1) return press.step() >= steps;
+        return holds(effects) && HOLD.equals(press.input());
     }
 
     /** Whether a payload's effects need more than a plain tap to all go off: an aim, a kit step, or a hold or sneak move. */

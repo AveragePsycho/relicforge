@@ -1,0 +1,22 @@
+{
+  "order": 304,
+  "weight": 2,
+  "requires_any": ["finisher"],
+  "words": ["of the Thunderclap", "of Ringing Blows"],
+  "rules": [
+    {
+      "when": "finisher",
+      "do": [
+        {
+          "type": "area",
+          "radius": 3,
+          "target": "self",
+          "effects": [
+            {"type": "damage", "share": 0.5},
+            {"type": "knockback", "strength": 1.5}
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package com.jams.relicforge.cast;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.cast.PressRules;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.effect.EffectProfile;
@@ -86,14 +87,19 @@ public final class MotifRuntime {
         long now = ctx.level().getGameTime();
         Tally t = tally(p, ctx.genome());
         t.casts++;
-        MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast")));
+        MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast") || r.when().equals(PressRules.FINISHER)));
         t.refundable = costToHealth(ctx.effects()) > 0 ? 0 : ctx.profile().cost();
 
         double power = 1, strongest = 1;
         ProcTheme theme = ProcTheme.NONE;
         CastContext out = ctx;
+        // rf260: a kit's last step or a hold let go is a finisher, and the "finisher" rules go off with it.
+        boolean finisher = PressRules.finisher(ctx.press(), EffectPrimitives.payloadEffects(ctx.genome()));
+        boolean finished = false;
         for (MotifRule r : rules) {
-            if (!r.when().equals("cast") || !r.passes(s)) continue;
+            boolean finishing = finisher && r.when().equals(PressRules.FINISHER);
+            if (!r.when().equals("cast") && !finishing || !r.passes(s)) continue;
+            finished |= finishing;
             for (EffectSpec a : r.actions()) {
                 switch (a.type()) {
                     case "power" -> {
@@ -128,12 +134,22 @@ public final class MotifRuntime {
             }
         }
         t.lastCast = now;
+        if (finished) finisherCue(ctx);
         if (power > 1.001) {
             Visuals.charge(ctx, ctx.hand(), (float) Math.min(1, power - 1));
             if (theme != ProcTheme.NONE) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.EMPOWER, p.position(), p.position(), 0, theme.ordinal());
             else com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.7f);
         }
         return power == 1 ? out : out.withIntensity(out.intensity() * power);
+    }
+
+    /** A finisher lands: a ring breaks out from the caster's feet with a ringing crack. */
+    private static void finisherCue(CastContext ctx) {
+        LivingEntity p = ctx.caster();
+        Visuals.ring(ctx, ctx.feet().add(0, 0.1, 0), 1.8);
+        Visuals.burst(ctx, ctx.hand(), 14);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 0.6f);
     }
 
     /** Channel and toggle pulses take the rules that need no bookkeeping (focus, last stand...). */

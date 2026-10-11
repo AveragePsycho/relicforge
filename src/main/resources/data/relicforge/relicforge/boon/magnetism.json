@@ -1,5 +1,5 @@
 {
-  "order": 415,
+  "order": 445,
   "weight": 7,
   "provides": ["boon", "boon:work"],
   "words": ["Lodestone", "Pull", "Tide"]

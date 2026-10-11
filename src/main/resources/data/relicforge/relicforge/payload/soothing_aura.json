@@ -1,0 +1,16 @@
+{
+  "order": 201,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["heal", "support"],
+  "requires_any": ["toggle"],
+  "excludes": ["channel"],
+  "effects": [
+    {
+      "type": "mend",
+      "share": {"base": 0.6, "per_tier": 0.1},
+      "seconds": 4,
+      "target": "allies"
+    }
+  ]
+}

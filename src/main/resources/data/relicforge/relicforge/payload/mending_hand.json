@@ -1,0 +1,11 @@
+{
+  "order": 208,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["finisher", "heal"],
+  "excludes": ["channel", "role:reactive", "toggle"],
+  "effects": [
+    {"type": "heal", "share": 0.5, "target": "self", "input": "tap"},
+    {"type": "mend", "share": 1, "seconds": 6, "target": "allies", "input": "hold"}
+  ]
+}

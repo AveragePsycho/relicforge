@@ -1,0 +1,18 @@
+{
+  "order": 213,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["finisher", "heal"],
+  "excludes": ["channel", "role:reactive", "toggle"],
+  "effects": [
+    {
+      "type": "spend",
+      "resource": "souls",
+      "amount": 2,
+      "all": true,
+      "power_per": 0.15,
+      "input": "hold"
+    },
+    {"type": "heal", "share": 0.8, "target": "self", "input": "hold"}
+  ]
+}

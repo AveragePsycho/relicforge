@@ -34,7 +34,7 @@ public record ProfileModifier(String stat, double add, double multiply, Scope sc
     }
 
     /**
-     * rf260: {@code "per_tier"} grows the change with its relic's rarity (Common 0 to Mythic 4): the add, or else the
+     * rf261: {@code "per_tier"} grows the change with its relic's rarity (Common 0 to Mythic 4): the add, or else the
      * multiply, goes up by that much a tier (negative to go down): {@code {"stat": "damage", "multiply": 1.2, "per_tier": 0.05}}
      * is x1.2 at Common and x1.4 at Mythic. Only a relic's own tweaks grow; it reads as written anywhere else.
      */

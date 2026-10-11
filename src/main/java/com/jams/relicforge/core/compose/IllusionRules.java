@@ -14,9 +14,10 @@ import java.util.regex.Pattern;
  *   as ore sense and life sense draw them.</li>
  *   <li>{@code scry} [seconds]: your sight goes into the creature hit and you see what it sees for seconds,
  *   standing still meanwhile. Sneaking, being hurt, or it dying or going far brings you back.</li>
- *   <li>{@code decoy} [seconds, radius, hits]: a double of you stands where the power lands ("point") or where you
- *   are ("self"); creatures within radius hunting you (and monsters hunting nobody) go after it instead, and won't
- *   be drawn off it while it stands. hits blows break it. Truesight isn't fooled.</li>
+ *   <li>{@code decoy} [seconds, radius, hits, count]: a double of you stands where the power lands ("point") or where
+ *   you are ("self"); creatures within radius hunting you (and monsters hunting nobody) go after it instead, and won't
+ *   be drawn off it while it stands. hits blows break it. Truesight isn't fooled. With count (rf260), that many stand
+ *   in a ring there, and each creature goes for the double nearest it.</li>
  *   <li>{@code images} [count, seconds]: count mirror images of you circle you for seconds; each blow aimed at you
  *   by a creature or a shot has count in count + 1 odds of striking one instead, which breaks.</li>
  * </ul>
@@ -31,7 +32,17 @@ public final class IllusionRules {
     public static final double MAX_DECOY_RADIUS = 16;
     public static final int MAX_HITS = 5, MAX_IMAGES = 5;
     /** Doubles one player can have standing at once; a new one sends the oldest away. */
-    public static final int MAX_DECOYS = 3;
+    public static final int MAX_DECOYS = 5;
+    /** A single double (phantom_double, sleight) keeps the old cap of three standing at once. */
+    public static final int MAX_SINGLE_DECOYS = 3;
+
+    /** How many doubles a player may have standing once a decoy of {@code count} is raised. */
+    public static int decoyCap(int count) {
+        return count > 1 ? MAX_DECOYS : MAX_SINGLE_DECOYS;
+    }
+    /** Most doubles one decoy effect raises at once (rf260), and how far from where it lands they stand. */
+    public static final int MAX_DECOY_COUNT = 4;
+    public static final double DECOY_RING = 2.5;
     /** How far a scried creature may be before the sight snaps back. */
     public static final double SCRY_RANGE = 96;
     /** How far mirror images stand from you, and how fast they circle (radians a tick). */
@@ -57,6 +68,16 @@ public final class IllusionRules {
     public static List<String> blocks(EffectSpec e) {
         return Conditions.words(e.params().get("blocks")).stream()
                 .map(w -> w.startsWith("#") ? "#" + MobRules.full(w.substring(1)) : MobRules.full(w)).toList();
+    }
+
+    /**
+     * Where double {@code i} of {@code count} stands from where a decoy lands: {x, z}, evenly in a ring of
+     * {@link #DECOY_RING}, turned by {@code yaw} (radians) so the first stands in front; one stands on the spot.
+     */
+    public static double[] decoyOffset(int i, int count, double yaw) {
+        if (count <= 1) return new double[]{0, 0};
+        double a = yaw + i * (Math.PI * 2 / count);
+        return new double[]{-Math.sin(a) * DECOY_RING, Math.cos(a) * DECOY_RING};
     }
 
     /** The odds a blow aimed at you strikes one of {@code count} images instead. */
@@ -109,6 +130,8 @@ public final class IllusionRules {
                 if (r < 0 || r > MAX_DECOY_RADIUS) return "a decoy draws creatures from 0 to " + (int) MAX_DECOY_RADIUS + " blocks";
                 int hits = e.integer("hits", 1);
                 if (hits < 1 || hits > MAX_HITS) return "a decoy takes 1 to " + MAX_HITS + " hits";
+                int count = e.integer("count", 1);
+                if (count < 1 || count > MAX_DECOY_COUNT) return "a decoy raises 1 to " + MAX_DECOY_COUNT + " doubles";
             }
             case "images" -> {
                 int count = e.integer("count", 3);

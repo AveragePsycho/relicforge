@@ -35,10 +35,11 @@ class ResourceRulesTest {
     @Test
     void theShippedResourcesAreSound() {
         List<AxisEntry> all = pool.entries(AxisType.RESOURCE);
-        assertEquals(Set.of("rage", "heat", "souls", "charges"), Set.copyOf(all.stream().map(AxisEntry::id).toList()));
+        assertEquals(Set.of("rage", "heat", "souls", "charges", "combo", "arcane"), Set.copyOf(all.stream().map(AxisEntry::id).toList()));
         for (AxisEntry e : all) assertNull(AxisJson.problem(e), e.id());
         assertTrue(spec("charges").perRelic() && spec("charges").keep() && spec("charges").pips());
         assertFalse(spec("rage").pips());
+        assertTrue(spec("combo").pips() && spec("arcane").pips(), "combo points and arcane charge show as pips");
     }
 
     @Test

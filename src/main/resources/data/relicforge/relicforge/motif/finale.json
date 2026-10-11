@@ -1,0 +1,14 @@
+{
+  "order": 303,
+  "weight": 3,
+  "requires_any": ["finisher"],
+  "words": ["of the Finale", "of the Last Word"],
+  "rules": [
+    {
+      "when": "finisher",
+      "do": [
+        {"type": "power", "multiplier": 1.4}
+      ]
+    }
+  ]
+}

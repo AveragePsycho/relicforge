@@ -306,7 +306,7 @@ public final class PowerExplainer {
         java.util.Set<String> tags = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         for (AxisEntry e : com.jams.relicforge.core.compose.RelicTweaks.entries(g, pool)) {
             for (com.jams.relicforge.core.compose.ProfileModifier raw : e.tweaks()) {
-                com.jams.relicforge.core.compose.ProfileModifier t = raw.at(g.rarity().ordinal()); // rf260: grown by rarity
+                com.jams.relicforge.core.compose.ProfileModifier t = raw.at(g.rarity().ordinal()); // rf261: grown by rarity
                 // The profiles only apply a tweak whose "for" matches the relic, so only those get a line.
                 if (!t.scope().matches(tags)) continue;
                 Key stat = Key.of("tweak.stat." + t.stat());
@@ -1022,7 +1022,7 @@ public final class PowerExplainer {
             return;
         }
         for (MotifRule raw : entry.rules()) {
-            // rf260: a chance (or any condition) that grows with rarity reads as this relic has it
+            // rf261: a chance (or any condition) that grows with rarity reads as this relic has it
             MotifRule r = new MotifRule(raw.when(), com.jams.relicforge.core.compose.Scaling.resolveConditions(raw.conditions(), scale(g)),
                     raw.actions(), raw.scope());
             Key when = whenPhrase(r);
@@ -1219,6 +1219,9 @@ public final class PowerExplainer {
                 String amount = num(e.num("amount", 1));
                 if (!com.jams.relicforge.core.resource.ResourceRules.all(e)) yield Key.of("effect.spend", amount, name);
                 double per = e.num("power_per", 0);
+                if (per >= 0.05) { // rf260: a few points at a time (combo points, souls, charges): each one counts
+                    yield Key.of("effect.spend.all.power_each", name, amount, pct(per), num(com.jams.relicforge.core.resource.ResourceRules.MAX_POWER));
+                }
                 yield per > 0 ? Key.of("effect.spend.all.power", name, amount, pct(per * 10), num(com.jams.relicforge.core.resource.ResourceRules.MAX_POWER))
                         : Key.of("effect.spend.all", name, amount);
             }
@@ -1258,7 +1261,7 @@ public final class PowerExplainer {
             case "area" -> {
                 List<EffectSpec> kids = e.children();
                 Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);
-                yield Key.of("effect.area", num(e.num("radius", 3)), first);
+                yield Key.of(t.equals("self") ? "effect.area.self" : "effect.area", num(e.num("radius", 3)), first);
             }
             case "self_damage" -> Key.of("effect.self_damage", pct(e.num("share", 0.05)));
             case "add_stacks" -> Key.of("effect.add_stacks", String.valueOf(e.integer("amount", 1)), new Literal(fx.stackName()));
@@ -1347,6 +1350,11 @@ public final class PowerExplainer {
                 String where = e.target().equals("self") ? "self" : "point";
                 int hits = Math.max(1, e.integer("hits", 1));
                 String secs = num(e.num("seconds", 8)), r = num(e.num("radius", 10));
+                int count = Math.max(1, Math.min(com.jams.relicforge.core.compose.IllusionRules.MAX_DECOY_COUNT, e.integer("count", 1)));
+                if (count > 1) { // rf260: a ring of doubles (hall_of_mirrors)
+                    String n = String.valueOf(count);
+                    yield hits == 1 ? Key.of("effect.decoy.ring." + where, n, secs, r) : Key.of("effect.decoy.ring." + where + ".hits", n, secs, r, String.valueOf(hits));
+                }
                 yield hits == 1 ? Key.of("effect.decoy." + where, secs, r) : Key.of("effect.decoy." + where + ".hits", secs, r, String.valueOf(hits));
             }
             case "images" -> {
@@ -1478,7 +1486,7 @@ public final class PowerExplainer {
     private static Object attributeName(String id) {
         String[] p = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
         if (p[0].equals("minecraft")) return new Key("attribute.name." + p[1]);
-        // rf260: the mod's own attributes and Forge's step height have names of their own.
+        // rf261: the mod's own attributes and Forge's step height have names of their own.
         if (p[0].equals("relicforge") || id.equals("forge:step_height_addition")) return new Key("attribute.name." + p[0] + "." + p[1]);
         return new Literal(humane(p[1]).replace('.', ' '));
     }
@@ -1616,7 +1624,7 @@ public final class PowerExplainer {
             "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed",
             // rf253: the shot, tweak and rule modifiers get a flavour line too; their numbers follow in the shot, tweak and rule lines.
             "piercing", "rebounding", "splintering", "overcharged", "featherweight", "broadened", "smouldering", "thrifty", "staggering",
-            // rf260: the player-side pass's modifiers.
+            // rf261: the player-side pass's modifiers.
             "barrage", "far_reaching", "lingering_hex", "hair_trigger", "frugal_boon", "chain_reacting", "frostbitten", "vampiric_echo",
             "stacking_hex", "overflow", "soul_harvest", "rattling", "bloodletting", "rallying_howl", "second_wind");
 

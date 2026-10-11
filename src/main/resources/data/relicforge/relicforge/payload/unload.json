@@ -1,0 +1,11 @@
+{
+  "order": 215,
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "provides": ["damage"],
+  "excludes": ["channel", "role:reactive", "toggle"],
+  "effects": [
+    {"type": "spend", "resource": "charges", "amount": 1, "all": true, "power_per": 0.35},
+    {"type": "knockback", "strength": 1}
+  ]
+}

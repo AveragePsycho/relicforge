@@ -77,11 +77,11 @@ public final class DataBoonService {
         }
     }
 
-    /** When each creature's interval rules may next fire, by rule (rf260). */
+    /** When each creature's interval rules may next fire, by rule (rf261). */
     private static final java.util.Map<net.minecraft.world.entity.Entity, java.util.Map<String, Long>> MOB_READY = new java.util.WeakHashMap<>();
 
     /**
-     * rf260: a relic-bearing creature's data boons (only those core.role.DataBoons#mobUsable lets it roll): held effects
+     * rf261: a relic-bearing creature's data boons (only those core.role.DataBoons#mobUsable lets it roll): held effects
      * kept up as on a player, interval rules only while it has a fight on, at its own cooldowns. Like its other boons,
      * free: a creature's small pools are for casting.
      */

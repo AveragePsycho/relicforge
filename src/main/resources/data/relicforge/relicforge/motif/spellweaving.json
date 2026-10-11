@@ -1,0 +1,17 @@
+{
+  "order": 301,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Spellweaving", "of the Weave"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {
+        "resource_above": {"arcane": 2}
+      },
+      "do": [
+        {"type": "power", "multiplier": 1.3}
+      ]
+    }
+  ]
+}

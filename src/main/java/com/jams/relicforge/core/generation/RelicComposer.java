@@ -195,7 +195,7 @@ public final class RelicComposer {
         for (com.jams.relicforge.core.compose.ProfileModifier t : modifier.tweaks()) {
             // A reserve is only held by an always-on boon; a magnitude only grows on a boon that has one to grow.
             if (t.stat().equals("reserve") && spec.usage() == com.jams.relicforge.core.role.Boons.Usage.ALWAYS) return true;
-            // rf260: and only a tweak that grows it; one that shrinks it is a price paid for something else (frugal).
+            // rf261: and only a tweak that grows it; one that shrinks it is a price paid for something else (frugal).
             if (t.stat().equals("boon_magnitude") && spec.cap() > spec.base() && (t.add() > 0 || t.multiply() > 1)) return true;
         }
         return false;

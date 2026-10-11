@@ -70,11 +70,13 @@ class DeadRollsTest {
     @Test
     void playerOnlyRelicsAreKeptOffBearers() {
         for (String id : List.of("rain_call", "eclipse", "quiver", "pickpocket", "wolfskin", "beast_bond", "hunters_sight", "clairvoyance",
-                "sleight", "mirror_image", "resurrection", "cadence", "heavy_hand", "feint", "heavens_mark", "soulfire", "overdrive", "quickdraw")) {
+                "sleight", "mirror_image", "resurrection", "soulfire", "overdrive", "quickdraw")) {
             RelicGenome g = bolt(List.of(id), List.of());
             assertTrue(BearerRules.forPlayers(g, pool), id + " should be for players only");
         }
-        for (String id : List.of("burst_damage", "challenge", "lull", "renewal", "deathless", "emberskin", "thunderhead")) {
+        // rf260: bearers press kits, holds, sneak moves and aims themselves.
+        for (String id : List.of("burst_damage", "challenge", "lull", "renewal", "deathless", "emberskin", "thunderhead",
+                "cadence", "heavy_hand", "feint", "heavens_mark", "blade_flurry", "meteor_strike")) {
             RelicGenome g = bolt(List.of(id), List.of());
             assertFalse(BearerRules.forPlayers(g, pool), id + " works on a mob");
         }

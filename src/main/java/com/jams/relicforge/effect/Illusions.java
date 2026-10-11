@@ -98,14 +98,40 @@ public final class Illusions {
         ServerPlayer p = player(ctx);
         if (p == null) return;
         ServerLevel level = ctx.level();
-        // A few at a time: the oldest goes for a new one.
+        int count = Math.max(1, Math.min(IllusionRules.MAX_DECOY_COUNT, e.integer("count", 1)));
+        // A few at a time: the oldest go for new ones.
         List<Doppelganger> mine = level.getEntitiesOfClass(Doppelganger.class, p.getBoundingBox().inflate(96),
                 d -> d.decoy() && d.ownerId().map(p.getUUID()::equals).orElse(false));
         mine.sort(Comparator.comparingInt(d -> -d.tickCount));
-        for (int i = 0; i <= mine.size() - IllusionRules.MAX_DECOYS; i++) shatter(mine.get(i));
+        for (int i = 0; i < mine.size() + count - IllusionRules.decoyCap(count); i++) shatter(mine.get(i));
 
+        // rf260: with a count they stand in a ring round where it lands (hall_of_mirrors), the first facing you.
+        List<Doppelganger> raised = new java.util.ArrayList<>();
+        double yaw = Math.toRadians(p.getYRot());
+        for (int i = 0; i < count; i++) {
+            double[] o = IllusionRules.decoyOffset(i, count, yaw);
+            Doppelganger d = raise(ctx, p, e, at.add(o[0], 0, o[1]), ticks);
+            if (d != null) raised.add(d);
+        }
+        if (raised.isEmpty()) return;
+
+        double r = e.num("radius", 10);
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(r + IllusionRules.DECOY_RING),
+                m -> (Allegiance.target(m) == p || m instanceof Enemy && Allegiance.target(m) == null)
+                        && !Summons.serves(m, p) && !com.jams.relicforge.support.Allies.of(p, m))) {
+            Doppelganger near = raised.stream().min(Comparator.comparingDouble(m::distanceToSqr)).orElseThrow();
+            if (m.distanceToSqr(near) <= r * r) Allegiance.lure(m, near, Math.max(20, ticks));
+        }
+        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.1f, count > 1 ? 0.8f : 1.0f);
+        if (count > 1) RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.3f);
+    }
+
+    /** One double of {@code p}, standing near {@code at}, wearing what they wear: null if none could be made. */
+    @Nullable
+    private static Doppelganger raise(CastContext ctx, ServerPlayer p, EffectSpec e, Vec3 at, int ticks) {
+        ServerLevel level = ctx.level();
         Doppelganger d = ModEntities.DOPPELGANGER.get().create(level);
-        if (d == null) return;
+        if (d == null) return null;
         Vec3 spot = standing(level, d, at);
         d.moveTo(spot.x, spot.y, spot.z, p.getYRot(), 0);
         d.setYHeadRot(p.getYHeadRot());
@@ -120,15 +146,8 @@ public final class Illusions {
         d.setHealth(p.getHealth());
         d.setCustomName(p.getDisplayName());
         level.addFreshEntity(d);
-
-        double r = e.num("radius", 10);
-        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(spot, spot).inflate(r),
-                m -> m.distanceToSqr(spot) <= r * r && (Allegiance.target(m) == p || m instanceof Enemy && Allegiance.target(m) == null)
-                        && !Summons.serves(m, p) && !com.jams.relicforge.support.Allies.of(p, m))) {
-            Allegiance.lure(m, d, Math.max(20, ticks));
-        }
         Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, ctx.genome(), spot, p.position(), d.getBbHeight(), 1);
-        RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.1f, 1.0f);
+        return d;
     }
 
     /** Where a double can stand near {@code at}: on the ground under it, else {@code at}. */

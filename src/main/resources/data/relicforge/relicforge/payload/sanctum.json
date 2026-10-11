@@ -1,0 +1,19 @@
+{
+  "order": 207,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["heal", "sneak_move", "support"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
+  "effects": [
+    {"type": "aim", "range": 32, "window": 8},
+    {
+      "type": "area",
+      "radius": 5,
+      "target": "point",
+      "effects": [
+        {"type": "pacify", "seconds": 12}
+      ]
+    },
+    {"type": "mend", "share": 0.8, "seconds": 8, "target": "allies"}
+  ]
+}

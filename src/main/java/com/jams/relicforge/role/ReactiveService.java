@@ -103,7 +103,7 @@ public final class ReactiveService {
     }
 
     /**
-     * rf260: the wearer slipped a blow (the evasion boon's dodge, or a dash): their dodge triggers answer, aimed at
+     * rf261: the wearer slipped a blow (the evasion boon's dodge, or a dash): their dodge triggers answer, aimed at
      * whoever swung ({@code attacker}, null after a dash).
      */
     public static void dodged(ServerPlayer player, @Nullable LivingEntity attacker) {
@@ -289,7 +289,7 @@ public final class ReactiveService {
         if (genome == null || profile == null || core.reactiveCooldown(slot) > 0) return;
         Triggers.Spec t = spec(r);
         if (!holds(t, player, source, genome.seed())) return;
-        // rf260: aimed at the nearest foe, it doesn't go off (or cost anything) with none about.
+        // rf261: aimed at the nearest foe, it doesn't go off (or cost anything) with none about.
         LivingEntity nearest = t.aim() == Triggers.Aim.NEAREST ? com.jams.relicforge.support.Allies.nearestFoe(player, Triggers.NEAREST_RANGE) : null;
         if (t.aim() == Triggers.Aim.NEAREST && nearest == null) return;
         ResourcePool pool = core.pool(rp.triggerResource());

@@ -21,7 +21,7 @@ public final class Triggers {
     /** Where the relic goes off: at what triggered it, at you, or ahead of you. */
     public enum Aim { SOURCE, SELF, AHEAD, VICTIM, NEAREST }
 
-    /** rf260: how far a trigger aimed "nearest" looks for a foe. */
+    /** rf261: how far a trigger aimed "nearest" looks for a foe. */
     public static final double NEAREST_RANGE = 16;
 
     /**
@@ -34,7 +34,7 @@ public final class Triggers {
      * @param fall        for landing: from at least this many blocks
      * @param every       for interval: ticks between pulses
      * @param conditions  rule conditions that must hold as well ({@code "if"}, with its chance)
-     * @param cue         rf260: the look its flash takes (a core.visual.ProcTheme name), "" for the one its conditions suggest
+     * @param cue         rf261: the look its flash takes (a core.visual.ProcTheme name), "" for the one its conditions suggest
      */
     public record Spec(String id, String event, Aim aim, int minCooldown, double health, double fall, int every,
                        Map<String, Object> conditions, String cue) {
@@ -84,14 +84,14 @@ public final class Triggers {
             // rf241: happenings only a trigger written as data answers (no built-in trigger rolls them).
             new Spec("hit", Aim.SOURCE, MIN_COOLDOWN),
             new Spec("interval", Aim.SELF, MIN_COOLDOWN),
-            // rf260: slipping a blow (the evasion boon's dodge, or a dash), aimed at whoever swung.
+            // rf261: slipping a blow (the evasion boon's dodge, or a dash), aimed at whoever swung.
             new Spec("dodge", Aim.SOURCE, MIN_COOLDOWN));
 
     /** Every happening a trigger can answer. */
     public static final List<String> EVENTS = SPECS.stream().map(Spec::id).toList();
     /** The happenings that are about a creature (who struck you, what you hit or killed). */
     public static final Set<String> HAS_TARGET = Set.of("struck", "kill", "block", "element_hit", "hit");
-    /** Happenings a creature never has: it doesn't sprint, raise a shield or dodge (rf260) like a player does. */
+    /** Happenings a creature never has: it doesn't sprint, raise a shield or dodge (rf261) like a player does. */
     public static final Set<String> PLAYER_ONLY = Set.of("sprint_start", "block", "dodge");
 
     /** A built-in trigger, or a happening's defaults. */

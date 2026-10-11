@@ -120,7 +120,7 @@ public final class ControlEffects {
         e.hurtMarked = true;
         // A relic being wound up gutters out, as if it had been struck.
         if (e instanceof Mob mob) {
-            com.jams.relicforge.bearer.RelicBearer.get(mob).filter(b -> b.windingUp())
+            com.jams.relicforge.bearer.RelicBearer.get(mob).filter(b -> b.windingUp() || b.pressing())
                     .ifPresent(b -> com.jams.relicforge.bearer.BearerService.interrupt(mob, b));
         }
     }

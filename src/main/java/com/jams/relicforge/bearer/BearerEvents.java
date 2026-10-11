@@ -186,7 +186,7 @@ public final class BearerEvents {
         if (victim.level().isClientSide()) return;
         // A hard hit during the wind-up breaks the cast.
         BearerService.bearer(victim).ifPresent(b -> {
-            if (b.windingUp() && event.getAmount() >= victim.getMaxHealth() * BearerRules.INTERRUPT_SHARE) {
+            if ((b.windingUp() || b.pressing()) && event.getAmount() >= victim.getMaxHealth() * BearerRules.INTERRUPT_SHARE) {
                 BearerService.interrupt((Mob) victim, b);
             }
         });
@@ -204,7 +204,7 @@ public final class BearerEvents {
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide()) return;
         BearerService.bearer(mob).ifPresent(b -> {
             BearerArms.restore(mob, b);
-            b.windupSlot = b.toggled = b.channeling = -1;
+            b.windupSlot = b.toggled = b.channeling = b.kitSlot = b.markSlot = -1;
             Infusions.forget(mob);
         });
     }

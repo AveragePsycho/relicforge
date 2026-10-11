@@ -1,0 +1,33 @@
+{
+  "order": 212,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["buff", "damage"],
+  "excludes": ["channel", "role:reactive", "toggle"],
+  "effects": [
+    {"type": "spend", "resource": "rage", "amount": 30, "all": true, "power_per": 0.01},
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.attack_damage",
+      "amount": 0.35,
+      "operation": "multiply_total",
+      "seconds": 10,
+      "target": "self"
+    },
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "amount": 0.15,
+      "operation": "multiply_total",
+      "seconds": 10,
+      "target": "self"
+    },
+    {
+      "type": "resist",
+      "damage": ["any"],
+      "share": -0.2,
+      "seconds": 10,
+      "target": "self"
+    }
+  ]
+}

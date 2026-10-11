@@ -1,0 +1,17 @@
+{
+  "order": 200,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["control", "defense"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "decoy",
+      "count": {"base": 2.5, "per_tier": 0.25, "max": 4},
+      "seconds": 12,
+      "radius": 12,
+      "hits": 1,
+      "target": "point"
+    }
+  ]
+}

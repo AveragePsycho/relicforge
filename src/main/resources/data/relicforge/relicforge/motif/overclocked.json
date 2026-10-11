@@ -1,0 +1,23 @@
+{
+  "order": 298,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Overclock", "of the Redline"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "gain", "resource": "heat", "amount": 15, "target": "self"}
+      ]
+    },
+    {
+      "when": "cast",
+      "if": {
+        "resource_above": {"heat": 70}
+      },
+      "do": [
+        {"type": "power", "multiplier": 1.4}
+      ]
+    }
+  ]
+}

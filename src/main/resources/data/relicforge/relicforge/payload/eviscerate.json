@@ -1,0 +1,18 @@
+{
+  "order": 210,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["damage", "finisher"],
+  "excludes": ["channel", "role:reactive", "toggle"],
+  "effects": [
+    {
+      "type": "spend",
+      "resource": "combo",
+      "amount": 2,
+      "all": true,
+      "power_per": 0.3,
+      "input": "hold"
+    },
+    {"type": "shred", "seconds": 6, "amplifier": 1, "input": "hold"}
+  ]
+}

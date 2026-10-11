@@ -1,0 +1,16 @@
+{
+  "order": 299,
+  "weight": 3,
+  "words": ["of Patience", "of the Still Mind"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "resource_below": {"rage": 15}
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.3}
+      ]
+    }
+  ]
+}
