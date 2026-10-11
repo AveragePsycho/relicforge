@@ -66,8 +66,12 @@ public final class Mending {
         if (!who.isAlive() || total <= 0) return;
         int pulses = MendRules.pulses(seconds);
         long now = ctx.level().getGameTime();
-        MENDS.computeIfAbsent(who.getUUID(), k -> new HashMap<>())
-                .put(ctx.genome().seed(), new Mend(who, MendRules.perSecond(total, pulses), pulses, interrupt, now + 20));
+        Map<Long, Mend> mine = MENDS.computeIfAbsent(who.getUUID(), k -> new HashMap<>());
+        // The same relic again (a recast, or a channel or toggle renewing it every few ticks) keeps the pulse it
+        // had going: pushing it a second on each time would mean a held mend never healed.
+        Mend old = mine.get(ctx.genome().seed());
+        long next = old != null ? Math.min(old.next, now + 20) : now + 20;
+        mine.put(ctx.genome().seed(), new Mend(who, MendRules.perSecond(total, pulses), pulses, interrupt, next));
         if (!ctx.sustained() || ctx.caster().tickCount % 20 == 0) {
             Visuals.heal(ctx, who);
             RelicSounds.play(ctx.level(), who.getX(), who.getY(), who.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.3f);

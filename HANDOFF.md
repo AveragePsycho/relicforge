@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf248: inputs and kits (implementation review package 3)
+## rf250: inputs and kits (implementation review package 3)
 
 Fixes from relic-powers/implementation-review.md section 3. Not playtested.
 - Sneak: shift+cast is a sneak press only when the relic has a sneak move (PressBindings bound SNEAK_ACTION); on any
@@ -4390,6 +4390,30 @@ Fixes from relic-powers/implementation-review.md section 3. Not playtested.
   (sustained relics' gated/aim/kit lines; sneak moves under a converting secondary or waymark), says "when its other
   sneak-cast has nothing to do" under detonate/world_shaper (PressRules.sneakClash), and aim_kept drops the let-go.
 - Left: the HUD counting hidden keys (unclear what it meant). Tests: PressRulesTest (4 new).
+## rf249: mob control, illusions, mend and revive fixes
+
+Package 6 of relic-powers/implementation-review.md. Not playtested.
+- Shapes and images: StartTracking always sends the state (an empty shape, 0 images), so a watcher who walked away
+  while one ended stops seeing the wolf or the images. A fresh cast of a shape is a fresh cover; only a sustained
+  (channel/toggle) renewal of the same shape keeps it blown.
+- Images: a blow that would do nothing anyway (creative, isInvulnerableTo, the frames after a hit) costs no image.
+- Mend: a recast from the same relic keeps the pulse it had going (`next` is never pushed later), so channel and
+  toggle mends heal.
+- Revive: the respawn spends a respawn anchor charge; it is given back. The safe-spot check also refuses a head
+  under water and fire, lava, magma or a lit campfire under or around the body.
+- Guard and split links reduce the blow only by what the carrier really lost (`DamageLinks.taken`: health and
+  absorption before and after `hurt`), so an invulnerable or just-struck carrier no longer eats it.
+- A data boon's held "allies" effect spreads from the wearer, not the support focus (`EffectPrimitives.recipients`).
+- Brain mobs: `Allegiance.target(mob)` reads the ATTACK_TARGET memory first (hoglins don't report it through
+  getTarget); `Allegiance.aim` sets the memory too and angers a warden; `forget` clears a warden's anger. Used by
+  taunt, lure, pacify, decoys and shapes.
+- Your own Doppelgangers (decoys and rite doubles) are never your powers' targets (`Targeting.isValidTarget`), and
+  the Doppelganger rite no longer removes decoys.
+- Loose: a Doppelganger whose owner isn't on the server waits up to 10 s for them (decoys and doubles survive a
+  restart); an owner online elsewhere still ends it at once. SkyWorks sends the time every tick while it sweeps or
+  holds (no stutter), and on ServerStoppingEvent gives back the weather and the sun before the world saves.
+  Damage links are still in memory only (short-lived, nothing left stuck).
+
 ## rf246: load-time validation (packs that load but do nothing)
 
 Package 4 of relic-powers/implementation-review.md. Entries that used to load and then quietly do nothing (or make a
