@@ -2150,7 +2150,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   shops are fitted out (clothes shops, arcades still lit and chirping, eateries with counters and tables), big
   crossings are food courts, payphones ring now and then, and some atriums hold a carousel instead of a fountain.
   Its mannequins turn to face you while you aren't looking; some shops hold nothing but a crowd of them.
-- **Department Heads** (rf279 step 1, rf282 step 2, rf289 step 3, of 5; design in project files backrooms/bosses/): each level's boss, a Mutant
+- **Department Heads** (rf279 step 1, rf282 step 2, rf289 step 3, rf291 step 4, of 5; design in project files backrooms/bosses/): each level's boss, a Mutant
   Facsimile built out of its level (fixture parts drawn in the level's own block textures), fighting with its room
   (room moves from its parts), stripping the room at each stage, carrying two relics of the level's provenance
   (axis entries with an `origin` that roll nowhere else) and leaving one of them. It waits in a lair (the Lobby's
