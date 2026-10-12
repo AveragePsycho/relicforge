@@ -160,7 +160,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         float time = (float) (e.level().getGameTime() % 72000L + pt);
         boolean[] alive = e.alive();
         double dist = Math.sqrt(entityRenderDispatcher.distanceToSqr(e)) - e.span() * 0.5;
-        int tier = dist < 24 ? NEAR : dist < 64 ? MID : FAR;
+        int tier = tier(e, dist);
         int c = e.aspect().colour;
         float[] colour = {((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f};
         int overlay = LivingEntityRenderer.getOverlayCoords(e, 0);
@@ -183,14 +183,46 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         // One buffer at a time: asking for the next one may close the last.
         Draw chitin = new Draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE)), tier, light, overlay, time, colour);
         chitin.sym = g.symmetry();
-        for (Posed p : posed) if (alive.length > p.index() && alive[p.index()] && !chitin.over(p.part())) chitin(chitin, p);
+        // The budget is spent once, on its chitin, and its light goes on exactly the parts drawn: the light's own count
+        // moves frame to frame (pulses, flakes), and spending it again cut the last parts in and out (rf274: the flicker
+        // on a big Spire's lower filaments).
+        // Which parts the budget covers is worked out once per tier and set of standing parts, then kept, so nothing
+        // that moves frame to frame can tip a part in and out.
+        Cut cut = CUTS.get(e);
+        boolean fresh = cut == null || cut.tier != tier || cut.alive != alive || cut.drawn.length != posed.size();
+        boolean[] drawn = fresh ? new boolean[posed.size()] : cut.drawn;
+        for (int i = 0; i < posed.size(); i++) {
+            Posed p = posed.get(i);
+            if (fresh) drawn[i] = alive.length > p.index() && alive[p.index()] && !chitin.over(p.part());
+            if (drawn[i]) chitin(chitin, p);
+        }
+        if (fresh) CUTS.put(e, new Cut(tier, alive, drawn));
         Draw lit = new Draw(pose, buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE)), tier, light, overlay, time, colour);
-        lit.boxes = chitin.boxes;
         lit.sym = g.symmetry();
-        for (Posed p : posed) if (alive.length > p.index() && alive[p.index()] && !lit.over(p.part())) lit(lit, p);
+        for (int i = 0; i < posed.size(); i++) if (drawn[i]) lit(lit, posed.get(i));
         flare(lit, e, posed, alive, (float) (e.level().getGameTime() + pt)); // its tells count from a game tick
         pose.popPose();
         super.render(e, yaw, pt, pose, buffers, light);
+    }
+
+    /** The parts a Hegemon's budget covers at a tier, for the standing parts it was worked out from. */
+    private record Cut(int tier, boolean[] alive, boolean[] drawn) {}
+
+    private static final java.util.Map<BlightHegemon, Cut> CUTS = new java.util.WeakHashMap<>();
+
+    /** Each Hegemon's detail tier last frame, so a player standing at a boundary doesn't flip it frame to frame. */
+    private static final java.util.Map<BlightHegemon, Integer> TIERS = new java.util.WeakHashMap<>();
+
+    /** Its detail tier at {@code dist}: near under 24, mid under 64, far beyond, with 4 blocks' grace to change back. */
+    static int tier(BlightHegemon e, double dist) {
+        int want = dist < 24 ? NEAR : dist < 64 ? MID : FAR;
+        Integer was = TIERS.get(e);
+        if (was != null && was != want) {
+            double edge = Math.min(want, was) == NEAR ? 24 : 64;
+            if (Math.abs(dist - edge) < 4) want = was;
+        }
+        TIERS.put(e, want);
+        return want;
     }
 
     /**

@@ -49,9 +49,10 @@ public final class HiveWorks {
     /**
      * The Works' shapes' version: 1 the first (rf208), 2 with the defences (rf214: Ward pylons, thorn fields on the
      * apron and terraces, mortars and ports, tether posts), 3 with bodies in the Siphon's bore and the Foundry's frame
-     * (rf219). A Work laid out with an older one is raised again by the builder (its ground too), not left to its Menders.
+     * (rf219), 4 with footings down to the ground (rf275). A Work laid out with an older one is raised again by the
+     * builder (its ground too), not left to its Menders.
      */
-    static final int SHAPES = 3;
+    static final int SHAPES = 4;
 
     /** Blocks the builder may set each sweep step (every 10 ticks), and cells it may look at per Work. */
     static final int PLACE = 12, LOOK = 400;
@@ -165,7 +166,11 @@ public final class HiveWorks {
         HivePlan.Plan p = plan(h);
         HivePlan.Site s = p.site(w.kind);
         List<Cell> out = new ArrayList<>();
-        for (Shape.Cell c : HiveLayout.shape(p, w.kind, w.shapeStrain).cells()) out.add(new Cell(s.x() + c.x(), w.y + c.y(), s.z() + c.z(), c.part()));
+        Shape shape = HiveLayout.shape(p, w.kind, w.shapeStrain);
+        for (Shape.Cell c : shape.cells()) out.add(new Cell(s.x() + c.x(), w.y + c.y(), s.z() + c.z(), c.part()));
+        // Its footing (rf275): chitin down to the ground under its floor, flaring out where the land falls away.
+        for (int[] c : HiveLayout.footing(shape, s.x(), w.y, s.z(), (x, y, z) -> footGround(level, h.heart, x, y, z)))
+            out.add(new Cell(c[0], c[1], c[2], Part.FILL));
         if (w.kind != HivePlan.Kind.APEX) {
             List<int[]> pipe = HiveLayout.conduit(p, s, w.y);
             for (int i = 0; i < pipe.size(); i++) {
@@ -349,6 +354,21 @@ public final class HiveWorks {
         w.jobAt = now + (k == HivePlan.Kind.SIPHON ? HivePlan.SIPHON_EVERY : k == HivePlan.Kind.FOUNDRY ? HivePlan.FOUNDRY_EVERY : 0);
         level.playSound(null, h.heart.offset(s.x(), w.y, s.z()), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2, 0.4f);
         return w;
+    }
+
+    /**
+     * Where a footing stops going down at (x, z) from the Heart (rf275): the first block at or below {@code y} that is
+     * neither open (air, plants, water) nor leaves, nor chitin it may already have set; unloaded ground counts as none.
+     */
+    static int footGround(ServerLevel level, BlockPos heart, int x, int y, int z) {
+        for (int d = 0; d <= HiveLayout.FOOT_DEEP; d++) {
+            BlockPos p = heart.offset(x, y - d, z);
+            if (!level.isLoaded(p) || level.isOutsideBuildHeight(p)) break;
+            BlockState b = level.getBlockState(p);
+            if (b.isAir() || b.canBeReplaced() || b.is(BlockTags.LEAVES) || b.is(ModBlocks.BLIGHT_CHITIN.get())) continue;
+            return y - d;
+        }
+        return y - HiveLayout.FOOT_DEEP - 1;
     }
 
     /** The top of the ground at (x, z) from the Heart, as a height from it: the first standing place down from above it. */
