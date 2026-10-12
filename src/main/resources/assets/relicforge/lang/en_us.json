@@ -4793,6 +4793,8 @@
   "annex.relicforge.no_forceload": "The Annex can't be held loaded.",
   "annex.relicforge.lantern_lit": "The Lantern is lit: the Annex looks away for two minutes",
   "annex.relicforge.lantern_one": "Only one Ward Lantern burns in a region at a time",
+  "annex.relicforge.lantern_rest": "The Annex won't look away again so soon: wait a few minutes after a Lantern burns out",
+  "annex.relicforge.cache_full": "%s's cache: took %s, %s still inside (make room)",
   "annex.relicforge.flare_outside": "A Recall Flare only burns in the Annex",
   "block.relicforge.annex_cache": "Death Cache",
   "block.relicforge.ward_lantern": "Ward Lantern",

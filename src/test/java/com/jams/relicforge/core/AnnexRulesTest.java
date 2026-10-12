@@ -18,6 +18,13 @@ class AnnexRulesTest {
     }
 
     @Test
+    void anotherLanternWaitsAfterOneBurnsOut() {
+        assertTrue(AnnexRules.canLight(0, 10), "never lit");
+        assertFalse(AnnexRules.canLight(5000, 5000 + AnnexRules.LANTERN_REST - 1));
+        assertTrue(AnnexRules.canLight(5000, 5000 + AnnexRules.LANTERN_REST));
+    }
+
+    @Test
     void placedBlocksStandAWhileBeforeTheyreTaken() {
         assertFalse(AnnexRules.taken(1000, 1000));
         assertFalse(AnnexRules.taken(1000, 1000 + AnnexRules.TAKE_AFTER - 1));

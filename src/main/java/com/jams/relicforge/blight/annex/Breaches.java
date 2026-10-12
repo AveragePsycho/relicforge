@@ -127,6 +127,8 @@ public final class Breaches extends SavedData {
         int empty;
         /** Blocks players placed here, oldest first, and when (step 2: the Annex takes them back). */
         final LinkedHashMap<Long, Long> placed = new LinkedHashMap<>();
+        /** Of those, the ones placed from the player's own things (not haul): mined again, they stay theirs. */
+        final Set<Long> placedOwn = new HashSet<>();
         /** Death caches waiting here: the region stays open for them. */
         final List<Cache> caches = new ArrayList<>();
         /** The lit Ward Lantern, if any, and when it burns out. */
@@ -194,13 +196,12 @@ public final class Breaches extends SavedData {
                 pl[i++] = e.getValue();
             }
             t.putLongArray("Placed", pl);
+            t.putLongArray("PlacedOwn", placedOwn.stream().mapToLong(Long::longValue).toArray());
             ListTag cs = new ListTag();
             for (Cache c : caches) cs.add(c.save());
             t.put("Caches", cs);
-            if (lantern != null) {
-                t.putLong("Lantern", lantern.asLong());
-                t.putLong("LanternUntil", lanternUntil);
-            }
+            if (lantern != null) t.putLong("Lantern", lantern.asLong());
+            t.putLong("LanternUntil", lanternUntil);
             return t;
         }
 
@@ -218,11 +219,10 @@ public final class Breaches extends SavedData {
             r.empty = t.getInt("Empty");
             long[] pl = t.getLongArray("Placed");
             for (int i = 0; i + 1 < pl.length; i += 2) r.placed.put(pl[i], pl[i + 1]);
+            for (long l : t.getLongArray("PlacedOwn")) r.placedOwn.add(l);
             for (Tag c : t.getList("Caches", Tag.TAG_COMPOUND)) r.caches.add(Cache.load((CompoundTag) c));
-            if (t.contains("Lantern")) {
-                r.lantern = BlockPos.of(t.getLong("Lantern"));
-                r.lanternUntil = t.getLong("LanternUntil");
-            }
+            if (t.contains("Lantern")) r.lantern = BlockPos.of(t.getLong("Lantern"));
+            r.lanternUntil = t.getLong("LanternUntil");
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
                 try {
@@ -417,14 +417,14 @@ public final class Breaches extends SavedData {
     }
 
     /**
-     * A party member with a cache still waiting in their region uses a shut gate empty-handed: it opens onto that
-     * region, no key needed (section 5.3). False if they have none.
+     * A player whose own cache still waits in a region uses a shut gate empty-handed: it opens onto that region, no key
+     * needed (section 5.3), and their party can come through with them. False if they have none.
      */
     public boolean reopenFor(ServerLevel level, BlockPos pos, ServerPlayer p) {
         if (gate(level.dimension(), pos) != null) return false;
         long now = level.getGameTime();
         for (Region r : regions) {
-            if (!r.party.contains(p.getUUID()) || r.caches.stream().noneMatch(c -> !AnnexRules.spent(c.until(), now))) continue;
+            if (r.caches.stream().noneMatch(c -> c.owner().equals(p.getUUID()) && !AnnexRules.spent(c.until(), now))) continue;
             gateOnto(level, pos, r);
             p.displayClientMessage(Component.translatable("annex.relicforge.gate_recover"), true);
             return true;
@@ -444,11 +444,12 @@ public final class Breaches extends SavedData {
         long now = level.getGameTime();
         boolean lit = r != null && r.lantern != null && !AnnexRules.spent(r.lanternUntil, now)
                 && level.getBlockState(r.lantern).getBlock() instanceof WardLanternBlock;
-        if (r == null || lit) {
+        boolean resting = r != null && !lit && !AnnexRules.canLight(r.lanternUntil, now);
+        if (r == null || lit || resting) {
             level.removeBlock(pos, false);
             if (by != null) {
                 if (!by.getAbilities().instabuild) by.getInventory().placeItemBackInInventory(new ItemStack(stack.getItem()));
-                by.displayClientMessage(Component.translatable("annex.relicforge.lantern_one"), true);
+                by.displayClientMessage(Component.translatable(resting ? "annex.relicforge.lantern_rest" : "annex.relicforge.lantern_one"), true);
             }
             return;
         }
@@ -622,6 +623,10 @@ public final class Breaches extends SavedData {
                 if (r.away.values().removeIf(when -> now - when >= AWAY_GRACE)) dirty = true;
                 anyone = !r.away.isEmpty();
             }
+            if (r.lantern != null && annex != null && annex.isLoaded(r.lantern) && !(annex.getBlockState(r.lantern).getBlock() instanceof WardLanternBlock)) {
+                r.lantern = null; // broken: its bubble goes with it
+                dirty = true;
+            }
             if (r.lantern != null && AnnexRules.spent(r.lanternUntil, now) && annex != null && annex.isLoaded(r.lantern)) {
                 // The Lantern burns out, and is gone.
                 if (annex.getBlockState(r.lantern).getBlock() instanceof WardLanternBlock) Settling.crumble(annex, r.lantern);
@@ -694,13 +699,21 @@ public final class Breaches extends SavedData {
             if (Haul.is(s)) lost += s.getCount();
             else own.add(s);
         }
-        event.getDrops().clear();
-        event.setCanceled(true);
         if (lost > 0) p.sendSystemMessage(Component.translatable("annex.relicforge.haul_lost", lost));
+        event.getDrops().removeIf(e -> Haul.is(e.getItem()));
         if (own.isEmpty()) return;
         BlockPos at = cacheSpot(annex, r, p.blockPosition());
-        annex.setBlock(at, ModBlocks.ANNEX_CACHE.get().defaultBlockState(), 3);
-        if (annex.getBlockEntity(at) instanceof AnnexCacheBlockEntity cache) cache.fill(own, p.getGameProfile().getName(), p.getUUID());
+        if (at == null || !annex.setBlock(at, ModBlocks.ANNEX_CACHE.get().defaultBlockState(), 3)
+                || !(annex.getBlockEntity(at) instanceof AnnexCacheBlockEntity cache)) {
+            // Nowhere to put a cache: the things stay on the ground where you fell, and don't despawn.
+            for (ItemEntity e : event.getDrops()) e.setUnlimitedLifetime();
+            return;
+        }
+        cache.fill(own, p.getGameProfile().getName(), p.getUUID());
+        event.getDrops().clear();
+        event.setCanceled(true);
+        r.placed.remove(at.asLong());
+        r.placedOwn.remove(at.asLong());
         long until = annex.getGameTime() + AnnexRules.CACHE_TICKS;
         r.caches.add(new Cache(at, p.getUUID(), until));
         b.setDirty();
@@ -708,7 +721,8 @@ public final class Breaches extends SavedData {
         p.sendSystemMessage(Component.translatable("annex.relicforge.cache_left", at.getX(), at.getY(), at.getZ()));
     }
 
-    /** Where a cache goes: where you fell if there's room, else beside the Beachhead's landing. */
+    /** Where a cache goes: where you fell if there's room, else beside the Beachhead's landing; null if nowhere. */
+    @Nullable
     private static BlockPos cacheSpot(ServerLevel annex, Region r, BlockPos fell) {
         if (at(r, fell) && fell.getY() > annex.getMinBuildHeight() + 1 && fell.getY() < WARD_TOP) {
             for (int up = 0; up < 12; up++) {
@@ -718,13 +732,15 @@ public final class Breaches extends SavedData {
         }
         Vec3 l = r.landing();
         BlockPos land = BlockPos.containing(l.x, l.y, l.z);
-        for (int[] d : new int[][]{{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {2, 2}, {-2, -2}, {2, -2}, {-2, 2}}) {
-            for (int up = 0; up < 6; up++) {
-                BlockPos q = land.offset(d[0], up, d[1]);
-                if (annex.getBlockState(q).isAir()) return q;
+        for (int ring = 2; ring <= 8; ring += 2) {
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}}) {
+                for (int up = 0; up < 8; up++) {
+                    BlockPos q = land.offset(d[0] * ring, up, d[1] * ring);
+                    if (annex.getBlockState(q).isAir()) return q;
+                }
             }
         }
-        return land.above(2);
+        return null;
     }
 
     private static boolean at(Region r, BlockPos pos) {

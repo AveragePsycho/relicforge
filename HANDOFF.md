@@ -5723,3 +5723,12 @@ the numbers (cache 3 days, Lantern 12 blocks / 2 min, take after 2 min, 6 takes/
   taken. It burns out and crumbles. Anywhere else it's a lamp.
 - Not done: Attention (step 3) and the cleared-site exit seals (step 4); items inside other mods' backpacks that keep
   contents outside item NBT can still carry haul out (known gap). Not playtested.
+- Review fixes (rf267): shift-crafting from haul marks the result in the inventory (every unmarked stack of that item,
+  so it can catch an own stack it merged into; no mixins in this mod), anvils working haul and smelting in the Annex make
+  haul; own blocks placed and mined again stay own (`Region.placedOwn`, drops thrown by the breaker), haul-placed ones
+  stay haul; takings never touch a cache or Lantern on an old spot, and past the cap the oldest are taken at once;
+  caches never overwrite a block (no spot: drops stay on the ground, unlimited lifetime), open hands over only what
+  fits and keep the rest, and spill their owner's things if broken in creative; only a cache's owner can reopen a gate
+  onto it; a Lantern broken in the Annex is gone (no drop), its bubble ends with it, and another can't be lit for 3 min
+  after one burns out (`LANTERN_REST`); outside the Annex it drops as a lamp. Known gaps: smithing/brewing outputs,
+  Curios slots, Forge chunk-loader tickets, and a gravestone mod that cancels drops before ours.

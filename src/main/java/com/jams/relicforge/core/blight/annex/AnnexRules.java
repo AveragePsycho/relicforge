@@ -11,6 +11,8 @@ public final class AnnexRules {
     public static final int CACHE_TICKS = 3 * 24000;
     /** A Ward Lantern's bubble: how far it reaches and how long it burns. */
     public static final int LANTERN_RADIUS = 12, LANTERN_TICKS = 2 * 60 * 20;
+    /** After a Lantern burns out, how long before the region lets another be lit (no endless shelter). */
+    public static final int LANTERN_REST = 3 * 60 * 20;
     /**
      * How long a block you placed stands before the Annex takes it. The design takes once Attention passes 25 (step 3);
      * until Attention exists this stands in for it.
@@ -31,6 +33,11 @@ public final class AnnexRules {
     /** Whether a block placed at {@code placedAt} is the Annex's to take at {@code now}. */
     public static boolean taken(long placedAt, long now) {
         return now - placedAt >= TAKE_AFTER;
+    }
+
+    /** Whether a new Lantern may be lit, the last having burned until {@code lastUntil} (0 for never). */
+    public static boolean canLight(long lastUntil, long now) {
+        return lastUntil == 0 || now >= lastUntil + LANTERN_REST;
     }
 
     /** Whether a cache (or a Lantern) lit until {@code until} has run out at {@code now}. */
