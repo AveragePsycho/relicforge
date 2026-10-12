@@ -1,0 +1,201 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:hotel",
+  "doors"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6
+ },
+ "affinity": [
+  "blink",
+  "rampart",
+  "element:void"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "hinge",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.4,
+      -3,
+      -0.2
+     ],
+     "to": [
+      1.4,
+      14,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_door_casing"
+    }
+   ]
+  },
+  {
+   "name": "door0",
+   "parent": "hinge",
+   "pivot": [
+    -1.2,
+    0,
+    0.6
+   ],
+   "rot": [
+    0,
+    28,
+    8
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -8.4,
+      -2,
+      0
+     ],
+     "to": [
+      0,
+      6.5,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut",
+     "tex_faces": {
+      "south": "relicforge:block/hotel_room_door_lower",
+      "north": "relicforge:block/hotel_room_door_lower"
+     },
+     "fit": [
+      "north",
+      "south"
+     ]
+    },
+    {
+     "from": [
+      -8.4,
+      6.5,
+      0
+     ],
+     "to": [
+      0,
+      15,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut",
+     "tex_faces": {
+      "south": "relicforge:block/hotel_room_door_upper_1",
+      "north": "relicforge:block/hotel_room_door_lower"
+     },
+     "fit": [
+      "north",
+      "south"
+     ]
+    },
+    {
+     "from": [
+      -7.0,
+      5.6,
+      0.8
+     ],
+     "to": [
+      -6.2,
+      7.0,
+      1.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "door1",
+   "parent": "hinge",
+   "pivot": [
+    1.2,
+    0,
+    0.6
+   ],
+   "rot": [
+    0,
+    -28,
+    -8
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      0,
+      -2,
+      0
+     ],
+     "to": [
+      8.4,
+      6.5,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut",
+     "tex_faces": {
+      "south": "relicforge:block/hotel_room_door_lower",
+      "north": "relicforge:block/hotel_room_door_lower"
+     },
+     "fit": [
+      "north",
+      "south"
+     ]
+    },
+    {
+     "from": [
+      0,
+      6.5,
+      0
+     ],
+     "to": [
+      8.4,
+      15,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut",
+     "tex_faces": {
+      "south": "relicforge:block/hotel_room_door_upper_3",
+      "north": "relicforge:block/hotel_room_door_lower"
+     },
+     "fit": [
+      "north",
+      "south"
+     ]
+    },
+    {
+     "from": [
+      6.2,
+      5.6,
+      0.8
+     ],
+     "to": [
+      7.0,
+      7.0,
+      1.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  }
+ ]
+}

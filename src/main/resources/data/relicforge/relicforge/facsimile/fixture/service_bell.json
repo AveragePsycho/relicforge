@@ -1,0 +1,101 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:hotel",
+  "bell"
+ ],
+ "affinity": [
+  "summon",
+  "element:sound"
+ ],
+ "attach": [
+  "side_r",
+  "side_l",
+  "crown",
+  "back",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "bell",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.8,
+      0,
+      -2.8
+     ],
+     "to": [
+      2.8,
+      1.0,
+      2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut"
+    },
+    {
+     "from": [
+      -2.2,
+      1.0,
+      -2.2
+     ],
+     "to": [
+      2.2,
+      2.4,
+      2.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.5,
+      2.4,
+      -1.5
+     ],
+     "to": [
+      1.5,
+      3.2,
+      1.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.3,
+      3.2,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      4.2,
+      0.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.6,
+      4.2,
+      -0.6
+     ],
+     "to": [
+      0.6,
+      4.6,
+      0.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  }
+ ]
+}

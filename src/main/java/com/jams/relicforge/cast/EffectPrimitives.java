@@ -232,6 +232,10 @@ public final class EffectPrimitives {
             }
             case "root" -> status(target, ModEffects.ROOTED.get(), ticks(ctx, e, 3), 0, caster);
             case "disarm" -> status(target, ModEffects.DISARMED.get(), ticks(ctx, e, 4), 0, caster);
+            // rf284: Silenced, no relic casting (effect.NullZones#silenced).
+            case "silence" -> {
+                if (target != null && !boss(target)) status(target, ModEffects.SILENCED.get(), ticks(ctx, e, 3), 0, caster);
+            }
             case "vulnerable" -> status(target, ModEffects.VULNERABLE.get(), ticks(ctx, e, 6), e.integer("amplifier", 0), caster);
             case "mark" -> status(target, ModEffects.MARKED.get(), ticks(ctx, e, 8), 0, caster);
             case "shred" -> status(target, ModEffects.SHREDDED.get(), ticks(ctx, e, 8), Math.min(3, e.integer("amplifier", 0)), caster);
@@ -577,7 +581,7 @@ public final class EffectPrimitives {
     private static int playerCap(MobEffect effect) {
         if (effect == ModEffects.PUPPETED.get()) return 40;
         if (effect == ModEffects.STUNNED.get()) return 30;
-        if (effect == ModEffects.FEARED.get() || effect == ModEffects.CONFUSED.get()) return 60;
+        if (effect == ModEffects.FEARED.get() || effect == ModEffects.CONFUSED.get() || effect == ModEffects.SILENCED.get()) return 60;
         if (effect == ModEffects.ROOTED.get() || effect == ModEffects.TIME_SLOWED.get() || effect == ModEffects.DISARMED.get()) return 50;
         return Integer.MAX_VALUE;
     }

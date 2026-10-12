@@ -26,6 +26,7 @@ import static com.jams.relicforge.client.vfx.Fx.upward;
  *       StarfallFx's)</li>
  *   <li>rope (rf282): a lane rope strung from one to the next, sagging, red and white floats with a blue one now and
  *       then, a splash where it catches</li>
+ *   <li>door (rf284): a doorway of warm light at each end of a blink, a door shut behind and one opened ahead, a bell</li>
  * </ul>
  */
 final class DeliveryLooks {
@@ -47,8 +48,37 @@ final class DeliveryLooks {
                 else meteorLanding(f, a, r);
             }
             case "rope" -> rope(f, a, b);
+            case "door" -> door(f, a, b);
             default -> { }
         }
+    }
+
+    /**
+     * rf284: Room Service. A doorway of warm light where you left, its frame and lintel, swinging shut; another where you
+     * come in, swinging open, and the desk bell rung.
+     */
+    private static void door(Fx f, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        Vec3 dir = new Vec3(delta.x, 0, delta.z);
+        dir = dir.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : dir.normalize();
+        Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(0.55);
+        for (int end = 0; end < 2; end++) {
+            Vec3 at = end == 0 ? from.add(dir.scale(0.3)) : to.subtract(dir.scale(0.3));
+            Vec3 l0 = at.subtract(side), r0 = at.add(side), l1 = l0.add(0, 2.1, 0), r1 = r0.add(0, 2.1, 0);
+            int life = end == 0 ? 14 : 22;
+            WorldFx.beam(l0, l1, 0.09f, 0xFFE7B0, 0xC08A3A, life, false);
+            WorldFx.beam(r0, r1, 0.09f, 0xFFE7B0, 0xC08A3A, life, false);
+            WorldFx.beam(l1, r1, 0.09f, 0xFFE7B0, 0xC08A3A, life, false);
+            for (int i = 0; i < 14; i++) {
+                double u = RANDOM.nextDouble() * 2 - 1, v = RANDOM.nextDouble() * 2.0;
+                Vec3 p = at.add(side.scale(u)).add(0, v, 0);
+                f.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0f, 0.82f, 0.48f), 1.1f),
+                        p.x, p.y, p.z, 0, 0, 0);
+            }
+        }
+        f.sound(() -> SoundEvents.WOODEN_DOOR_CLOSE, from, 0.7f, 0.9f);
+        f.sound(() -> SoundEvents.WOODEN_DOOR_OPEN, to, 0.7f, 0.9f);
+        f.sound(() -> SoundEvents.NOTE_BLOCK_BELL.value(), to, 0.6f, 1.5f);
     }
 
     /** A lane rope strung between two it caught: a sagging white cord, its floats along it, a splash where it bites. */

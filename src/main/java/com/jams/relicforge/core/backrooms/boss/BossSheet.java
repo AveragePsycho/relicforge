@@ -119,12 +119,41 @@ public record BossSheet(String level, String role, String origin, double health,
         public static final String LINE_SPEED = "line_speed", STAMP = "stamp", SCALD = "scald", BATCH = "batch", PRESSURE = "pressure";
     }
 
+    /**
+     * rf284: the Hotel's Night Manager (design 3.6), tall and stooping in a velvet tailcoat. Its crowns: a guest door for
+     * a chest with the lit room in miniature behind it, wall sconces on brass arms (Jams's revision, no chandelier), or a
+     * luggage cart for a body with its legs folded under (the cart's legs and its frame come together). Section 5's
+     * numbers: 420 health, attack x1.1, Rare relics, 4 parts and 4 moves to start.
+     */
+    public static final BossSheet HOTEL = new BossSheet("hotel", "night_manager", "relicforge:hotel", 420, 1.1, Rarity.RARE, 4,
+            List.of("fixture:door_chest", "fixture:brass_sconces", "legs:luggage_cart+fixture:cart_frame"),
+            List.of("fixture:brass_sconces", "head:dumbwaiter_head", "fixture:key_fobs", "fixture:dnd_card", "fixture:service_bell",
+                    "fixture:guest_doors"),
+            Map.of("fixture:door_chest", HotelMoves.CHECK_OUT, "legs:luggage_cart", HotelMoves.CHECK_OUT,
+                    "fixture:cart_frame", HotelMoves.CHECK_OUT, "fixture:guest_doors", HotelMoves.CHECK_OUT,
+                    "fixture:brass_sconces", HotelMoves.LIGHTS_DOWN, "head:dumbwaiter_head", HotelMoves.WAKE_UP_CALL,
+                    "fixture:service_bell", HotelMoves.WAKE_UP_CALL, "fixture:key_fobs", HotelMoves.DO_NOT_DISTURB,
+                    "fixture:dnd_card", HotelMoves.DO_NOT_DISTURB),
+            HotelMoves.ROOM_SERVICE,
+            // The doors off their frames, the chandeliers, then the reception desk (its bell, then its keys).
+            List.of("fixture:guest_doors", "fixture:brass_sconces", "fixture:service_bell", "fixture:key_fobs"),
+            "relicforge:hotel_room_key", "the Night Manager of Room %s");
+
+    /** The Hotel's level moves (design 3.6). */
+    public static final class HotelMoves {
+        private HotelMoves() {}
+
+        public static final String ROOM_SERVICE = "room_service", DO_NOT_DISTURB = "do_not_disturb", CHECK_OUT = "check_out",
+                WAKE_UP_CALL = "wake_up_call", LIGHTS_DOWN = "lights_down";
+    }
+
     /** Every level's sheet, by level id (rf282: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
             "lobby", LOBBY,
             "pool_rooms", POOL_ROOMS,
             "parkade", PARKADE,
-            "boiler_rooms", BOILER);
+            "boiler_rooms", BOILER,
+            "hotel", HOTEL);   // rf284
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {

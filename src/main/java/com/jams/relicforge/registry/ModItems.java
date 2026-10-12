@@ -104,6 +104,11 @@ public final class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_BOILER_ROOMS = ITEMS.register("requisition_boiler_rooms",
             () -> new com.jams.relicforge.item.RequisitionItem("boiler_rooms", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    /** rf284: the Night Manager's brass room key and the Hotel's Requisition. */
+    public static final RegistryObject<Item> HOTEL_ROOM_KEY = ITEMS.register("hotel_room_key",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_HOTEL = ITEMS.register("requisition_hotel",
+            () -> new com.jams.relicforge.item.RequisitionItem("hotel", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",

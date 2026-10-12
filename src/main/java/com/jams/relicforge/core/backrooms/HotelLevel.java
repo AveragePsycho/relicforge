@@ -87,7 +87,7 @@ public final class HotelLevel extends GridLevel {
         Mood mood = mood(rx, rz, epoch, floor);
         Flight[] fl = flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1);
         Flight up = floor + 1 < FLOORS ? fl[floor] : null, down = floor > 0 ? fl[floor - 1] : null;
-        Span atrium = span(rx, rz, epoch, fl, 3, 3, FLOORS, ATRIUMS, "atrium");
+        Span atrium = atrium(rx, rz, epoch, fl);
         Span ballroom = atrium != null ? atrium : span(rx, rz, epoch, fl, 3, 3, 2, 0.5, "ballroom");
         Span lounge = lounge(rx, rz, epoch, floor, fl, ballroom);
         List<int[]> forced = new ArrayList<>();
@@ -172,6 +172,11 @@ public final class HotelLevel extends GridLevel {
             out.set(x, b + 4, z, CROWN);
             if (wall == 3) {
                 for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.AIR);
+            } else if (wall >= 0 && (wall & 7) == RING_DOOR) {
+                // rf284: a lair atrium's ring of numbered doors, all shut (the Night Manager comes and goes by them).
+                int number = (int) (hash(ep, x, z, f, 47) * 4);
+                out.set(x, b + 1, z, Tile.roomDoor(false, wall >> 3, false, true, false, number));
+                out.set(x, b + 2, z, Tile.roomDoor(true, wall >> 3, false, true, false, number));
             } else if ((wall & 7) == 4) {
                 // The room's own door (rf165): hinged against the room's side wall, now and then left open, and
                 // now and then with a card on the handle asking you not to.
@@ -237,18 +242,26 @@ public final class HotelLevel extends GridLevel {
             Part part = part(ax, az);
             if (part == Part.INSIDE) continue;
             int wall = solid(cache, cache.get(Math.floorDiv(nx, span()), Math.floorDiv(nz, span()), f), f, ax, az, part);
-            if (wall < 0 || wall == 3 || (wall & 7) == 4) return true;
+            if (wall < 0 || wall == 3 || (wall & 7) == 4 || (wall & 7) == RING_DOOR) return true;
         }
         return false;
     }
 
     /**
      * A wall-line column: 0 open, 1 wall, 3 an archway (open under the crown moulding), 4 a guest room's doorway (its
-     * door's facing, the side the room opens on, in the bits from 3 up),
+     * door's facing, the side the room opens on, in the bits from 3 up), rf284 {@link #RING_DOOR} a lair atrium's door
+     * (its facing, into the atrium, likewise),
      * or negative for a door, {@code -1 - (kind | facing << 2 | style << 4)}: a room's door (most walls have one),
      * or now and then a lift.
      */
     private int solid(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part) {
+        int wall = wallLine(cache, st, f, ax, az, part);
+        if (wall != 1 || part == Part.POST || part == Part.INSIDE) return wall;
+        int ring = ringDoor(cache, st, f, ax, az, part);
+        return ring >= 0 ? RING_DOOR | ring << 3 : wall;
+    }
+
+    private int wallLine(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part) {
         int cx = ax[0], cz = az[0], ep = st.epoch();
         if (part == Part.POST) {
             int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
@@ -282,6 +295,114 @@ public final class HotelLevel extends GridLevel {
         int door = lift ? wallDoor(ep, cx, cz, f, alongZ, pos, len, 1.0, 0.04, 0.4) : wallDoor(ep, cx, cz, f, alongZ, pos, len, 0.55, 0.008, 0.015);
         if (door < 0) return 1;
         return -1 - (door | (lift ? Tile.STYLE_ELEVATOR : Tile.STYLE_HOTEL) << 4);
+    }
+
+    // ---- the Night Manager's lair (rf284, Backrooms bosses step 3) ------------------------------------------
+
+    /** Regions are grouped this many to a side; one of each group is the group's lair region, open at this share of its epochs. */
+    public static final int LAIR_GROUP = 4;
+    public static final double LAIR_OPEN = 0.6;
+    /** A wall-line code: one of the numbered doors round a lair atrium's lobby ({@link #solid}). */
+    static final int RING_DOOR = 6;
+
+    /** Whether a region holds the Night Manager's lair at an epoch: its atrium, always drawn there then. */
+    public boolean lair(int rx, int rz, int epoch) {
+        return LevelPlan.lairRegion(seed, rx, rz, epoch, LAIR_GROUP, LAIR_OPEN);
+    }
+
+    /**
+     * The region's atrium (rf172), or null: three cells square, open through every storey, clear of the flights. A lair
+     * region (rf284) always has one: the same roll with the chance taken out, so an atrium that was there anyway stays as
+     * it was, and if the flights crowd that one out, the first place it fits from a seeded start.
+     */
+    Span atrium(int rx, int rz, int epoch, Flight[] fl) {
+        boolean lair = lair(rx, rz, epoch);
+        Span s = span(rx, rz, epoch, fl, 3, 3, FLOORS, lair ? 1 : ATRIUMS, "atrium");
+        if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, 1);
+        if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, 0);
+        return s;
+    }
+
+    /** A lair's atrium where the roll found none: every place tried in turn, kept {@code ring} cells clear of the flights. */
+    private Span lairAtrium(int rx, int rz, int epoch, Flight[] fl, int ring) {
+        int places = CELLS - 4, start = rand(rx, rz, epoch, 0, "lair atrium").nextInt(places * places);
+        for (int i = 0; i < places * places; i++) {
+            int p = (start + i) % (places * places), x0 = 1 + p % places, z0 = 1 + p / places;
+            boolean clash = false;
+            for (Flight f : fl) {
+                if (f == null) continue;
+                for (int z = z0 - ring; z < z0 + 3 + ring; z++) for (int x = x0 - ring; x < x0 + 3 + ring; x++) clash |= f.touches(x, z);
+            }
+            if (!clash) return new Span(0, FLOORS, x0, z0, x0 + 3, z0 + 3);
+        }
+        return null;
+    }
+
+    /**
+     * rf284: the lair's arena: the atrium from its lobby floor to the laylight, its wall ring included (so a stage can
+     * pull the doors out of it), the balconies of every storey inside.
+     */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (!lair(rx, rz, epoch)) return null;
+        Span a = atrium(rx, rz, epoch, flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1));
+        if (a == null) return null;
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        int ox = rx * span(), oz = rz * span();
+        return new int[] {ox + cx[a.cx0()], base(a.floor()), oz + cz[a.cz0()], ox + cx[a.cx1()], base(FLOORS - 1) + STOREY - 1,
+                oz + cz[a.cz1()]};
+    }
+
+    /**
+     * The side a lair atrium's ring door at this wall-line column opens on (into the atrium), or -1 for plain wall: one
+     * in the middle of each cell's length of the lobby's west, south and east walls (the reception desk keeps the north),
+     * where plain corridor lies behind the wall.
+     */
+    private int ringDoor(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part) {
+        Span s = st.ballroom();
+        if (s == null || !st.atrium() || f != s.floor() || !lair(Math.floorDiv(ax[0], CELLS), Math.floorDiv(az[0], CELLS), st.epoch())) return -1;
+        int lx = Math.floorMod(ax[0], CELLS), lz = Math.floorMod(az[0], CELLS);
+        boolean alongZ = part == Part.WALL_Z;
+        int pos = alongZ ? az[1] : ax[1], len = alongZ ? az[2] : ax[2];
+        if (pos != len / 2) return -1;
+        int side, bx = ax[0], bz = az[0];
+        if (alongZ && lz >= s.cz0() && lz < s.cz1() && lx == s.cx0()) {
+            side = Tile.E;
+            bx--;
+        } else if (alongZ && lz >= s.cz0() && lz < s.cz1() && lx == s.cx1()) {
+            side = Tile.W;
+        } else if (!alongZ && lx >= s.cx0() && lx < s.cx1() && lz == s.cz1()) {
+            side = Tile.N;
+        } else {
+            return -1;
+        }
+        return corridor(cache, f, bx, bz) ? side : -1;
+    }
+
+    /**
+     * rf284: the lair atrium's ring doors, each {x, y, z, side}: the lobby floor's column in front of the door (at feet
+     * height) and the side it opens on. Empty where the region holds no lair.
+     */
+    public List<int[]> lairDoors(int rx, int rz, int epoch) {
+        List<int[]> out = new ArrayList<>();
+        int[] a = lairArena(rx, rz, epoch);
+        if (a == null) return out;
+        Cache<Storey> cache = new Cache<>((x, z) -> epoch, this::storey);
+        int f = cache.get(rx, rz, 0).ballroom().floor();
+        for (int x = a[0]; x <= a[3]; x++) {
+            for (int z = a[2]; z <= a[5]; z++) {
+                if (x != a[0] && x != a[3] && z != a[2] && z != a[5]) continue;
+                int[] ax = locate(true, x), az = locate(false, z);
+                Part part = part(ax, az);
+                if (part == Part.POST || part == Part.INSIDE) continue;
+                int wall = solid(cache, cache.get(rx, rz, f), f, ax, az, part);
+                if (wall < 0 || (wall & 7) != RING_DOOR) continue;
+                int side = wall >> 3;
+                int fx = x + (side == Tile.E ? 1 : side == Tile.W ? -1 : 0), fz = z + (side == Tile.S ? 1 : side == Tile.N ? -1 : 0);
+                out.add(new int[] {fx, base(f) + 1, fz, side});
+            }
+        }
+        return out;
     }
 
     /** The side a guest room opens on (its one way out), or -1 if cell (cx, cz) isn't one. */

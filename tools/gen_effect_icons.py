@@ -167,4 +167,15 @@ for name, col, fn in [
     ('elixir_mana_regen', (0x5D, 0xAD, 0xE2), elixir), ('elixir_stamina_regen', (0xF5, 0xB0, 0x41), elixir),
     ('elixir_status_resist', (0xAA, 0xB7, 0xB8), elixir)]:
     icon(name, col, fn)
+# --- rf284: Silenced (the Night Manager's Do Not Disturb) ----------------------------------------------
+
+def silenced(d, c, k):     # a do-not-disturb card on its door handle
+    d.ellipse(P((6.5, 1), (11.5, 6)), outline=c, width=int(1.4 * S))
+    d.rectangle(P((4, 5), (14, 17)), fill=k)
+    d.rectangle(P((5, 6), (13, 16)), fill=c)
+    d.line(P((6.5, 9), (11.5, 9)), fill=k, width=int(1.2 * S))
+    d.line(P((6.5, 11.5), (11.5, 11.5)), fill=k, width=int(1.2 * S))
+    d.line(P((6.5, 14), (10, 14)), fill=k, width=int(1.2 * S))
+
+icon('silenced', (0x8C, 0xA6, 0xD2), silenced)
 print('ok')

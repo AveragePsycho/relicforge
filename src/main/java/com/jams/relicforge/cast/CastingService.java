@@ -129,6 +129,12 @@ public final class CastingService {
             endSustained(player, core, slot, profile, null);
             return;
         }
+        if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf284: Do Not Disturb
+            actionBar(player, Component.translatable("message.relicforge.silenced").withStyle(ChatFormatting.DARK_GRAY));
+            com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
+                    .add(player.getLookAngle().scale(0.6)));
+            return;
+        }
         if (com.jams.relicforge.effect.NullZones.nullified(player)) {
             actionBar(player, Component.translatable("message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY));
             com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
@@ -336,7 +342,8 @@ public final class CastingService {
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (h == null || genome == null || profile == null || genome.seed() != h.seed()) return;
-        if (com.jams.relicforge.effect.NullZones.nullified(player) || core.cooldown(slot) > 0) return;
+        if (com.jams.relicforge.effect.NullZones.nullified(player) || com.jams.relicforge.effect.NullZones.silenced(player)
+                || core.cooldown(slot) > 0) return;
         fireInstant(player, core, slot, genome, profile, com.jams.relicforge.core.cast.PressRules.timed(player.level().getGameTime() - h.start()), null);
     }
 
@@ -490,6 +497,10 @@ public final class CastingService {
             }
             if (com.jams.relicforge.effect.NullZones.nullified(player)) {
                 endSustained(player, core, slot, profile, Component.translatable("message.relicforge.nullified"));
+                continue;
+            }
+            if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf284
+                endSustained(player, core, slot, profile, Component.translatable("message.relicforge.silenced"));
                 continue;
             }
             ResourcePool pool = core.pool(profile.resource());

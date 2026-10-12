@@ -67,6 +67,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.NAME_BADGE.get());
                 output.accept(ModItems.REQUISITION_POOL_ROOMS.get());   // rf282
                 output.accept(ModItems.LANE_ROPE_FLOAT.get());
+                output.accept(ModItems.REQUISITION_HOTEL.get());   // rf284
+                output.accept(ModItems.HOTEL_ROOM_KEY.get());
                 output.accept(ModItems.ASSIMILATION_TONIC.get());
                 for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
                     output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));

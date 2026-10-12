@@ -83,6 +83,11 @@ public final class NullZones {
         return nullified(e.level(), e.position());
     }
 
+    /** rf284: under Silenced (the Night Manager's Do Not Disturb): its relics don't answer. */
+    public static boolean silenced(Entity e) {
+        return e instanceof net.minecraft.world.entity.LivingEntity l && l.hasEffect(com.jams.relicforge.registry.ModEffects.SILENCED.get());
+    }
+
     /** A cast that came to nothing: a dry click and a puff of dust at the hand. */
     public static void fizzle(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 6, 0.12, 0.12, 0.12, 0.01);

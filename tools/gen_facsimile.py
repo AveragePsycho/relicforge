@@ -2029,6 +2029,166 @@ part("fixture", "scald_vat", provides=[BOILER, "vat"], stats={"health": 6, "spee
      ])])
 
 # ---------------------------------------------------------------------------------------------
+# The Hotel: the Night Manager (rf284, Backrooms bosses step 3). Tall and thin on a long neck, stooping in a velvet
+# tailcoat as if to show you to your room. Everything in the Hotel's own textures: the guest doors' walnut and brass
+# number plates, the sconces' lit shades, the damask, the green guest-room carpet, the luggage cart's brass and leather,
+# the dumbwaiter's hatch, the do-not-disturb card. Most parts hang off a root bone turned back to the torso's own frame
+# (+Y up, -Z forward), so a door's face and its number plate read upright.
+HOTEL = "level:hotel"
+BRASS, WALNUT, VELVET = B("hotel_brass"), B("hotel_walnut"), B("hotel_velvet")
+SHADE_ON = B("hotel_shade_on")
+UPRIGHT_FROM_FRONT, UPRIGHT_FROM_BACK = (90, 0, 0), (-90, 0, 0)
+
+# A guest room's door for a chest, standing open on its hinge, and behind it the room in miniature, lit: damask walls,
+# the green carpet, a made bed with its pillow, a lamp on the nightstand. The lapels of its velvet tailcoat frame it.
+# (On the chest; the root bone is upright: +Y up, -Z out of the chest.)
+room = [cube((-4.6, -8.5, 2.4), (4.6, 8.5, 3.0), "dark", tex=B("hotel_wall_0"), glow=["north"]),
+        cube((-4.6, -8.5, -0.6), (4.6, -7.7, 2.4), "dark", tex=B("hotel_carpet_6"), glow=["up"]),
+        cube((-4.6, 7.7, -0.6), (4.6, 8.5, 2.4), "dark", tex=B("hotel_ceiling_2"), glow=["down"]),
+        cube((-3.8, -7.7, 0.0), (1.4, -6.1, 2.4), "dark", tex=B("hotel_duvet"), glow=True),
+        cube((-3.4, -6.1, 1.3), (1.0, -5.3, 2.3), "dark", tex=B("hotel_pillow"), glow=True),
+        cube((-3.9, -7.7, 2.0), (1.5, -3.6, 2.4), "dark", tex=B("hotel_tufted"), glow=["north"]),
+        cube((2.4, -7.7, 1.0), (3.8, -6.3, 2.4), "dark", tex=WALNUT),
+        cube((2.6, -6.3, 1.2), (3.6, -4.9, 2.2), "dark", tex=SHADE_ON, glow=True)]
+jambs = [cube((-5.6, -8.5, -1.2), (-4.6, 9.4, 3.0), "dark", tex=B("hotel_door_casing")),
+         cube((4.6, -8.5, -1.2), (5.6, 9.4, 3.0), "dark", tex=B("hotel_door_casing")),
+         cube((-5.6, 8.5, -1.2), (5.6, 9.4, 3.0), "dark", tex=B("hotel_door_casing"))]
+lapels = [cube((-8.4, -9.5, -0.6), (-5.6, 6.5, 1.8), "dark", tex=VELVET), cube((5.6, -9.5, -0.6), (8.4, 6.5, 1.8), "dark", tex=VELVET),
+          cube((-8.4, 6.5, -0.6), (-3.0, 8.0, 1.8), "dark", tex=VELVET), cube((3.0, 6.5, -0.6), (8.4, 8.0, 1.8), "dark", tex=VELVET)]
+part("fixture", "door_chest", provides=[HOTEL, "door"], requires_any=["family:biped"], stats={"armor": 3, "health": 8},
+     affinity=["blink", "banish", "element:void"], attach=["chest"],
+     bones=[bone("frame", room + jambs + lapels, pivot=(0, -0.6, -1.0), rot=UPRIGHT_FROM_FRONT),
+            bone("door", [cube((0, -8.5, -0.8), (9.2, 0, 0), "dark", tex=WALNUT,
+                               tex_faces={"north": B("hotel_room_door_lower"), "south": B("hotel_room_door_lower")}, fit=["north", "south"]),
+                          cube((0, 0, -0.8), (9.2, 8.5, 0), "dark", tex=WALNUT,
+                               tex_faces={"north": B("hotel_room_door_upper_1"), "south": B("hotel_room_door_lower")},
+                               fit=["north", "south"]),
+                          cube((7.6, -0.8, -1.6), (8.4, 0.6, -0.8), "dark", tex=BRASS)],
+                 parent="frame", pivot=(-4.6, 0, -1.2), rot=(0, 55, 0))])
+
+# Wall sconces on brass arms (the design's revised crown, Jams: the chandelier looked scuffed): a velvet collar at the
+# nape, an arm curling out and up over each shoulder and one up over the brow, each holding a lit shade on a brass
+# cup. (On the nape or the back; the root bone is upright: +Y up, -Z forward.)
+def sconce_arm(name, parent, pivot, rot, length, lamp=False):
+    cubes = [cube((-0.45, 0, -0.45), (0.45, length, 0.45), "dark", tex=BRASS)]
+    if lamp:
+        cubes += [cube((-1.0, length - 0.4, -1.0), (1.0, length + 0.6, 1.0), "dark", tex=BRASS),
+                  cube((-1.9, length + 0.6, -1.9), (1.9, length + 3.4, 1.9), "dark", tex=SHADE_ON, glow=True),
+                  cube((-0.4, length + 3.4, -0.4), (0.4, length + 4.0, 0.4), "dark", tex=BRASS)]
+    return bone(name, cubes, parent=parent, pivot=pivot, rot=rot)
+sconces = [bone("collar", [cube((-4.5, -1.2, -1.6), (4.5, 1.4, 2.4), "dark", tex=VELVET),
+                           cube((-1.2, 1.4, -0.6), (1.2, 2.2, 1.6), "dark", tex=BRASS)], rot=UPRIGHT_FROM_BACK)]
+for s, side in enumerate((-1, 1)):
+    sconces.append(sconce_arm("reach%d" % s, "collar", (side * 3.8, 0.6, 0.6), (0, 0, -side * 62), 7))
+    sconces.append(sconce_arm("lamp%d" % s, "reach%d" % s, (0, 7, 0), (0, 0, side * 62), 4, lamp=True))
+sconces.append(sconce_arm("brow0", "collar", (0, 2.0, 0.6), (-12, 0, 0), 12))
+sconces.append(sconce_arm("brow1", "brow0", (0, 12, 0), (-62, 0, 0), 7))
+sconces.append(sconce_arm("brow2", "brow1", (0, 7, 0), (74, 0, 0), 1, lamp=True))
+part("fixture", "brass_sconces", provides=[HOTEL, "sconces", "lights"], stats={"health": 4},
+     affinity=["flare", "blind", "element:radiance"], attach=["nape", "back"], bones=sconces)
+
+# A luggage cart for legs: the cart's carpeted deck in two halves at its hips (they meet under the pelvis: it stands on
+# its own cart), a brass upright down the outside of each leg to a castor at the foot, and its own legs folded up under
+# the deck, flesh against the brass. Knee and ankle as on a human leg (the IK stands it the same). It glides.
+cart_post = lambda y0, y1: cube((-3.4, y0, -0.5), (-2.4, y1, 0.5), "dark", tex=BRASS)
+part("leg", "luggage_cart", 1, provides=[HOTEL, "casters", "cart"], requires_any=[HOTEL], stats={"health": 4, "speed": 0.02},
+     affinity=["dash_strike", "element:metal"],
+     bones=[bone("upper", [cube((-1.6, -6, -1.6), (1.6, 0, 1.6)),
+                           cube((-1.4, -7.5, -1.4), (1.4, -5.0, 4.5)),
+                           cube((-5.2, 0, -4.5), (1.9, 1.0, 4.5), "dark", tex=B("hotel_carpet_0")),
+                           cube((-5.6, -0.4, -4.9), (-4.8, 1.6, 4.9), "dark", tex=BRASS),
+                           cube((-5.6, -0.4, -4.9), (1.9, 1.6, -4.3), "dark", tex=BRASS),
+                           cube((-5.6, -0.4, 4.3), (1.9, 1.6, 4.9), "dark", tex=BRASS),
+                           cart_post(-12, 0)],
+                 stretch=(1.0, 1.1), role="upper"),
+            bone("lower", [cube((-0.6, -12, -0.6), (0.6, 0, 0.6), "dark", tex=BRASS),
+                           cube((-1.2, -2.5, 1.0), (1.2, 0, 3.5), "muscle"),
+                           cart_post(-12, 0)],
+                 parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.1), role="lower"),
+            bone("foot", [cube((-3.6, -0.6, -1.4), (0.6, 0, 1.4), "dark", tex=BRASS),
+                          cube((-2.8, -2.6, -0.6), (-2.0, -0.6, 0.6), "dark", tex=BRASS),
+                          cube((-3.2, -2.6, -1.3), (-1.6, -0.0, 1.3), "dark", tex=B("hotel_soot"))],
+                 parent="lower", pivot=(0, -12, 0), role="end")])
+
+# The cart's brass birdcage arch over its back, rising past its shoulders, a leather suitcase strapped across the rail
+# and a garment bag hung from the top bar. It comes with the cart. (On the back: -Z up the back, +Y out of it.)
+part("fixture", "cart_frame", provides=[HOTEL, "cart"], stats={"armor": 2, "health": 4},
+     affinity=["shield", "element:metal"], attach=["back", "nape"],
+     bones=[bone("arch", [cube((-6.6, 2.4, -17), (-5.6, 3.4, 6), "dark", tex=BRASS),
+                          cube((5.6, 2.4, -17), (6.6, 3.4, 6), "dark", tex=BRASS),
+                          cube((-6.6, 2.4, -18), (6.6, 3.4, -17), "dark", tex=BRASS),
+                          cube((-6.6, 0, 5), (6.6, 3.4, 6), "dark", tex=BRASS),
+                          cube((-4.8, 0.2, -3), (4.8, 3.6, 4), "dark", tex=B("hotel_leather")),
+                          cube((-1.2, 3.6, -0.5), (1.2, 4.2, 0.5), "dark", tex=BRASS)]),
+            bone("bag", [cube((-0.3, 0, -0.3), (0.3, 0.3, 2.0), "dark", tex=BRASS),
+                         cube((-3.2, -0.6, 2.0), (3.2, 0.6, 12.0), "dark", tex=B("hotel_tufted"))],
+                 parent="arch", pivot=(2.5, 2.9, -17.5), role="sway")])
+
+# A dumbwaiter for a head on a long neck: the walnut cabinet, its hatch the mouth, which drops open on a tray of teeth
+# and a dark shaft behind; two brass call buttons for eyes, lit. The head bone is the cabinet (it turns and nods like
+# any head); its crown is the cabinet's top.
+part("head", "dumbwaiter_head", 1, provides=[HOTEL, "dumbwaiter", "mouth"], requires_any=[HOTEL],
+     affinity=["summon", "pull", "element:void"],
+     bones=[NECK(5, (1.0, 1.6)),
+            bone("head", [cube((-4, 0, -3.5), (4, 9.5, 3.5), "dark", tex=WALNUT),
+                          cube((-3.2, 4.0, -3.7), (3.2, 8.6, -3.5), "dark", tex=B("hotel_dumbwaiter"), fit=True),
+                          cube((-3.0, 0.8, -3.4), (3.0, 3.8, 2.0), "dark"),
+                          cube((-2.4, 6.4, -3.9), (-1.2, 7.6, -3.6), "dark", tex=BRASS, glow=True),
+                          cube((1.2, 6.4, -3.9), (2.4, 7.6, -3.6), "dark", tex=BRASS, glow=True)]
+                 + [cube((x - 0.45, 2.6, -3.5), (x + 0.45, 3.8, -2.9), "teeth") for x in (-2.4, -1.2, 0, 1.2, 2.4)],
+                 parent="neck", pivot=(0, 5, 0), role="head"),
+            bone("jaw", [cube((-3.2, -0.4, -3.6), (3.2, 0.4, 0.4), "dark", tex=B("hotel_dumbwaiter"), fit=["down"]),
+                         cube((-2.8, 0.4, -3.2), (2.8, 1.0, 0), "gum")]
+                 + [cube((x - 0.4, 1.0, -3.2), (x + 0.4, 2.2, -2.5), "teeth") for x in (-2.0, -0.7, 0.7, 2.0)],
+                 parent="head", pivot=(0, 0.8, -0.2), rot=(28, 0, 0), role="jaw")],
+     sockets=CROWN(9.5))
+
+# Room keys on a brass ring off its flank, each on its long brass fob, jangling. (On a side socket: +X up the body, +Y
+# out of the flank.)
+fobs = [bone("ring", [cube((-1.6, 0, -0.3), (1.6, 2.2, 0.3), "dark", tex=BRASS),
+                      cube((-1.6, 2.2, -1.6), (1.6, 2.6, 1.6), "dark", tex=BRASS)])]
+for i, (z, ln, swing) in enumerate(((-1.2, 5, -12), (-0.2, 6.5, 4), (0.8, 4.5, 16), (1.6, 5.5, -2))):
+    fobs.append(bone("fob%d" % i, [cube((-0.15, -1.2, -0.15), (0.15, 0, 0.15), "dark", tex=BRASS),
+                                   cube((-0.9, -1.2 - ln, -0.25), (0.9, -1.2, 0.25), "dark", tex=BRASS),
+                                   cube((-0.25, -3.0 - ln, -0.2), (0.25, -1.2 - ln, 0.2), "dark", tex=B("hotel_gilt"))],
+                     parent="ring", pivot=(0, 2.4, z), rot=(swing, 0, 8), role="sway"))
+part("fixture", "key_fobs", provides=[HOTEL, "keys"], affinity=["chain", "element:metal"],
+     attach=["side_l", "side_r", "belly"], bones=fobs)
+
+# A do-not-disturb card hung on a cord under its jaw, swinging over its chest. (On the chest or the belly; the root
+# bone is upright: +Y up, -Z out.)
+part("fixture", "dnd_card", provides=[HOTEL, "card"], affinity=["disarm", "element:psychic"], attach=["chest", "belly"],
+     bones=[bone("cord", [cube((-0.15, 0, -0.6), (0.15, 7, -0.3), "dark")], pivot=(0, 0.8, 0), rot=UPRIGHT_FROM_FRONT),
+            bone("card", [cube((-2.4, -6.5, -0.3), (2.4, 0, 0), "dark", tex=B("hotel_dnd_card"), fit=["north", "south"])],
+                 parent="cord", pivot=(0, 0.2, -0.6), rot=(-8, 0, 4), role="sway")])
+
+# A front-desk service bell grown into it, the brass dome on its walnut base, the plunger up. (+Y out of the surface.)
+part("fixture", "service_bell", provides=[HOTEL, "bell"], affinity=["summon", "element:sound"],
+     attach=["side_r", "side_l", "crown", "back", "nape"],
+     bones=[bone("bell", [cube((-2.8, 0, -2.8), (2.8, 1.0, 2.8), "dark", tex=WALNUT),
+                          cube((-2.2, 1.0, -2.2), (2.2, 2.4, 2.2), "dark", tex=BRASS),
+                          cube((-1.5, 2.4, -1.5), (1.5, 3.2, 1.5), "dark", tex=BRASS),
+                          cube((-0.3, 3.2, -0.3), (0.3, 4.2, 0.3), "dark", tex=BRASS),
+                          cube((-0.6, 4.2, -0.6), (0.6, 4.6, 0.6), "dark", tex=BRASS)])])
+
+# Two numbered doors off the corridor hung on its back like folded wings, hinged at the spine and splayed back. (On
+# the back; the root bone is upright: +Y up, +Z out of the back.)
+def guest_door(i, side):
+    plate = B("hotel_room_door_upper_%d" % (i * 2 + 1))
+    x0, x1 = (0, 8.4) if side > 0 else (-8.4, 0)
+    return bone("door%d" % i, [cube((x0, -2, 0), (x1, 6.5, 0.8), "dark", tex=WALNUT,
+                                    tex_faces={"south": B("hotel_room_door_lower"), "north": B("hotel_room_door_lower")},
+                                    fit=["north", "south"]),
+                               cube((x0, 6.5, 0), (x1, 15, 0.8), "dark", tex=WALNUT,
+                                    tex_faces={"south": plate, "north": B("hotel_room_door_lower")}, fit=["north", "south"]),
+                               cube((side * 6.6 - 0.4, 5.6, 0.8), (side * 6.6 + 0.4, 7.0, 1.5), "dark", tex=BRASS)],
+                parent="hinge", pivot=(side * 1.2, 0, 0.6), rot=(0, -side * 28, -side * 8), role="sway")
+part("fixture", "guest_doors", provides=[HOTEL, "doors"], stats={"armor": 3, "health": 6},
+     affinity=["blink", "rampart", "element:void"], attach=["back"],
+     bones=[bone("hinge", [cube((-1.4, -3, -0.2), (1.4, 14, 1.0), "dark", tex=B("hotel_door_casing"))], rot=UPRIGHT_FROM_BACK),
+            guest_door(0, -1), guest_door(1, 1)])
+
+# ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 
 for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9efe0"], ["element:ice"]),

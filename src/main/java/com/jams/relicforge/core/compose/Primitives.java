@@ -169,7 +169,9 @@ public final class Primitives {
             "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images", "mend", "undying", "revive", "aim",
             "spend", "gain",
             // rf282: the Parkade's
-            "later", "cloud");
+            "later", "cloud",
+            // rf284: the Hotel's (Silenced: no relic casting)
+            "silence");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

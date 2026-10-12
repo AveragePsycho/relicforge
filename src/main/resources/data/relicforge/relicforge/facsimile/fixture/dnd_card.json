@@ -1,0 +1,81 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:hotel",
+  "card"
+ ],
+ "affinity": [
+  "disarm",
+  "element:psychic"
+ ],
+ "attach": [
+  "chest",
+  "belly"
+ ],
+ "bones": [
+  {
+   "name": "cord",
+   "pivot": [
+    0,
+    0.8,
+    0
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.15,
+      0,
+      -0.6
+     ],
+     "to": [
+      0.15,
+      7,
+      -0.3
+     ],
+     "mat": "dark"
+    }
+   ]
+  },
+  {
+   "name": "card",
+   "parent": "cord",
+   "pivot": [
+    0,
+    0.2,
+    -0.6
+   ],
+   "rot": [
+    -8,
+    0,
+    4
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -2.4,
+      -6.5,
+      -0.3
+     ],
+     "to": [
+      2.4,
+      0,
+      0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_dnd_card",
+     "fit": [
+      "north",
+      "south"
+     ]
+    }
+   ]
+  }
+ ]
+}

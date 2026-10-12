@@ -62,7 +62,8 @@ public interface RoomMoves {
             "lobby", new LobbyRoom(),
             "pool_rooms", new PoolRoom(),
             "parkade", new ParkadeRoom(),
-            "boiler_rooms", new BoilerRoom());
+            "boiler_rooms", new BoilerRoom(),
+            "hotel", new HotelRoom());   // rf284
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

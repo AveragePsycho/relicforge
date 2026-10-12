@@ -87,6 +87,13 @@ public final class ModEffects {
     public static final RegistryObject<MobEffect> BLIGHT_STATIC = EFFECTS.register("blight_static",
             () -> new RelicEffect(MobEffectCategory.HARMFUL, 0x8C8C9A));
 
+    /**
+     * rf284: Silenced (the Night Manager's Do Not Disturb): no relic casts while it holds, a player's or a bearer's
+     * (effect.NullZones#silenced; a held channel or toggle breaks off).
+     */
+    public static final RegistryObject<MobEffect> SILENCED = EFFECTS.register("silenced",
+            () -> new RelicEffect(MobEffectCategory.HARMFUL, 0x5A6E8C));
+
     static {
         AlchemyEffects.init(); // alchemy's effects (rf108) register on the same list
     }

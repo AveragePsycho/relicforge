@@ -86,6 +86,10 @@ public final class CalamityService {
             bar(player, Component.translatable("message.relicforge.nullified"), ChatFormatting.DARK_GRAY);
             return;
         }
+        if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf284
+            bar(player, Component.translatable("message.relicforge.silenced"), ChatFormatting.DARK_GRAY);
+            return;
+        }
         if (SingularMythics.quiet(player.server, g)) {
             bar(player, Component.translatable("message.relicforge.calamity.quiet", Calamities.name(calamity)), ChatFormatting.DARK_PURPLE);
             return;

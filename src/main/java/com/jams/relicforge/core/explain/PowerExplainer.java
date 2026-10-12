@@ -536,6 +536,8 @@ public final class PowerExplainer {
                     if (settings(g).look().equals("rope")) out.add(Line.of(Section.DELIVERY, "delivery.look.rope"));
                     // rf282: a ram raid throws what it hits aside.
                     if (settings(g).look().equals("ram")) out.add(Line.of(Section.DELIVERY, "delivery.look.ram"));
+                    // rf284: Room Service goes door to door.
+                    if (settings(g).look().equals("door")) out.add(Line.of(Section.DELIVERY, "delivery.look.door"));
                 } else {
                     out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
                 }
@@ -1268,7 +1270,7 @@ public final class PowerExplainer {
                             new Key("resource.relicforge." + e.str("resource", "mana")))
                     : Key.of("effect." + e.type(), num(cp.damage() * e.num("share", 0.3)),
                             new Key("resource.relicforge." + e.str("resource", "mana")));
-            case "root", "fear", "confuse", "disarm", "time_slow", "puppet", "mark" ->
+            case "root", "fear", "confuse", "disarm", "time_slow", "puppet", "mark", "silence" ->
                     Key.of("effect." + e.type(), secs(Primitives.seconds(e, 4, sus) * 20));
             case "stun" -> Key.of("effect.stun", secs(Primitives.seconds(e, 1.5, sus) * 20));
             case "vulnerable" -> Key.of("effect.vulnerable", secs(Primitives.seconds(e, 6, sus) * 20),

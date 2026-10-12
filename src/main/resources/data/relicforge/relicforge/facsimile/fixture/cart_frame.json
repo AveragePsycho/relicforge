@@ -1,0 +1,156 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:hotel",
+  "cart"
+ ],
+ "stats": {
+  "armor": 2,
+  "health": 4
+ },
+ "affinity": [
+  "shield",
+  "element:metal"
+ ],
+ "attach": [
+  "back",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "arch",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.6,
+      2.4,
+      -17
+     ],
+     "to": [
+      -5.6,
+      3.4,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      5.6,
+      2.4,
+      -17
+     ],
+     "to": [
+      6.6,
+      3.4,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -6.6,
+      2.4,
+      -18
+     ],
+     "to": [
+      6.6,
+      3.4,
+      -17
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -6.6,
+      0,
+      5
+     ],
+     "to": [
+      6.6,
+      3.4,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -4.8,
+      0.2,
+      -3
+     ],
+     "to": [
+      4.8,
+      3.6,
+      4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_leather"
+    },
+    {
+     "from": [
+      -1.2,
+      3.6,
+      -0.5
+     ],
+     "to": [
+      1.2,
+      4.2,
+      0.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "bag",
+   "parent": "arch",
+   "pivot": [
+    2.5,
+    2.9,
+    -17.5
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      0,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0.3,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -3.2,
+      -0.6,
+      2.0
+     ],
+     "to": [
+      3.2,
+      0.6,
+      12.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_tufted"
+    }
+   ]
+  }
+ ]
+}

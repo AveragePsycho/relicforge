@@ -207,6 +207,7 @@ public final class BearerService {
             }
         }
         if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf97e)
+        if (com.jams.relicforge.effect.NullZones.silenced(mob)) blocked = true; // rf284: nor under Silenced
         boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
         boolean on = b.toggled == slot || b.channeling == slot;
         boolean supportive = reach == BearerRules.Reach.SELF
@@ -293,7 +294,7 @@ public final class BearerService {
                 }
             }
         }
-        if (com.jams.relicforge.effect.NullZones.nullified(mob)) {
+        if (com.jams.relicforge.effect.NullZones.nullified(mob) || com.jams.relicforge.effect.NullZones.silenced(mob)) {
             b.kitSlot = b.markSlot = -1; // rf260: a kit or a marked strike breaks off inside a nullification zone
             if (b.windupSlot >= 0) interrupt(mob, b);
             if (b.channeling >= 0) endSustained(mob, b, b.channeling);

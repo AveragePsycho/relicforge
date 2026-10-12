@@ -1,0 +1,412 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:hotel",
+  "sconces",
+  "lights"
+ ],
+ "stats": {
+  "health": 4
+ },
+ "affinity": [
+  "flare",
+  "blind",
+  "element:radiance"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "collar",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4.5,
+      -1.2,
+      -1.6
+     ],
+     "to": [
+      4.5,
+      1.4,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_velvet"
+    },
+    {
+     "from": [
+      -1.2,
+      1.4,
+      -0.6
+     ],
+     "to": [
+      1.2,
+      2.2,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "reach0",
+   "parent": "collar",
+   "pivot": [
+    -3.8,
+    0.6,
+    0.6
+   ],
+   "rot": [
+    0,
+    0,
+    62
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.45,
+      0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      7,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "lamp0",
+   "parent": "reach0",
+   "pivot": [
+    0,
+    7,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -62
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.45,
+      0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      4,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.0,
+      3.6,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      4.6,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.9,
+      4.6,
+      -1.9
+     ],
+     "to": [
+      1.9,
+      7.4,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_shade_on",
+     "glow": true
+    },
+    {
+     "from": [
+      -0.4,
+      7.4,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      8.0,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "reach1",
+   "parent": "collar",
+   "pivot": [
+    3.8,
+    0.6,
+    0.6
+   ],
+   "rot": [
+    0,
+    0,
+    -62
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.45,
+      0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      7,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "lamp1",
+   "parent": "reach1",
+   "pivot": [
+    0,
+    7,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    62
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.45,
+      0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      4,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.0,
+      3.6,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      4.6,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.9,
+      4.6,
+      -1.9
+     ],
+     "to": [
+      1.9,
+      7.4,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_shade_on",
+     "glow": true
+    },
+    {
+     "from": [
+      -0.4,
+      7.4,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      8.0,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "brow0",
+   "parent": "collar",
+   "pivot": [
+    0,
+    2.0,
+    0.6
+   ],
+   "rot": [
+    -12,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.45,
+      0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      12,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "brow1",
+   "parent": "brow0",
+   "pivot": [
+    0,
+    12,
+    0
+   ],
+   "rot": [
+    -62,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.45,
+      0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      7,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "brow2",
+   "parent": "brow1",
+   "pivot": [
+    0,
+    7,
+    0
+   ],
+   "rot": [
+    74,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.45,
+      0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      1,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.0,
+      0.6,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      1.6,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.9,
+      1.6,
+      -1.9
+     ],
+     "to": [
+      1.9,
+      4.4,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_shade_on",
+     "glow": true
+    },
+    {
+     "from": [
+      -0.4,
+      4.4,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      5.0,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  }
+ ]
+}

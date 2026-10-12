@@ -5153,5 +5153,22 @@
   "relicforge.motif.wet_floor": "Wet Floor",
   "relicforge.motif.deep_end": "Deep End",
   "explain.relicforge.effect.gravity_well.drown": "Opens an undertow where it lands, dragging everything within %s blocks toward it for %ss; anything in water is dragged under too, and its breath runs out fast.",
-  "explain.relicforge.delivery.look.rope": "It strings what it hits on a floating lane rope and hauls them in together (one creature alone is hauled toward you)."
+  "explain.relicforge.delivery.look.rope": "It strings what it hits on a floating lane rope and hauls them in together (one creature alone is hauled toward you).",
+  "entity.relicforge.department_head.night_manager": "the Night Manager of Room %s",
+  "item.relicforge.name_badge.level.hotel": "The Hotel",
+  "item.relicforge.hotel_room_key": "Brass Room Key",
+  "item.relicforge.requisition_hotel": "Requisition (the Hotel)",
+  "item.relicforge.requisition_hotel.desc": "Fill it in inside the Hotel, under the atrium's laylight. Someone will be along to see you to your room.",
+  "item.relicforge.requisition_hotel.wrong_level": "This form is for the Hotel.",
+  "message.relicforge.backrooms.boss.wake.hotel": "Your wake-up call. The Night Manager will see you now.",
+  "message.relicforge.backrooms.boss.no_lair": "There's no Department Head's lair in this region.",
+  "relicforge.delivery.room_service": "Room Service",
+  "relicforge.payload.do_not_disturb": "Do Not Disturb",
+  "relicforge.payload.check_out": "Check-out",
+  "relicforge.motif.late_check_out": "Late Check-out",
+  "relicforge.motif.turndown": "Turndown",
+  "effect.relicforge.silenced": "Silenced",
+  "message.relicforge.silenced": "Do not disturb: your relics don't answer",
+  "explain.relicforge.effect.silence": "Silences what it hits for %ss: its relics don't answer (a cast fizzles, a held one breaks off).",
+  "explain.relicforge.delivery.look.door": "You go out by a door of light and come in by another where you aim, stepping through a wall up to 2 blocks thick between, and a desk bell rings where you arrive."
 }

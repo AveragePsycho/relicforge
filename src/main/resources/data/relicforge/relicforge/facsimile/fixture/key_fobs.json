@@ -1,0 +1,293 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:hotel",
+  "keys"
+ ],
+ "affinity": [
+  "chain",
+  "element:metal"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "belly"
+ ],
+ "bones": [
+  {
+   "name": "ring",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.6,
+      0,
+      -0.3
+     ],
+     "to": [
+      1.6,
+      2.2,
+      0.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -1.6,
+      2.2,
+      -1.6
+     ],
+     "to": [
+      1.6,
+      2.6,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    }
+   ]
+  },
+  {
+   "name": "fob0",
+   "parent": "ring",
+   "pivot": [
+    0,
+    2.4,
+    -1.2
+   ],
+   "rot": [
+    -12,
+    0,
+    8
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.15,
+      -1.2,
+      -0.15
+     ],
+     "to": [
+      0.15,
+      0,
+      0.15
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.9,
+      -6.2,
+      -0.25
+     ],
+     "to": [
+      0.9,
+      -1.2,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.25,
+      -8.0,
+      -0.2
+     ],
+     "to": [
+      0.25,
+      -6.2,
+      0.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_gilt"
+    }
+   ]
+  },
+  {
+   "name": "fob1",
+   "parent": "ring",
+   "pivot": [
+    0,
+    2.4,
+    -0.2
+   ],
+   "rot": [
+    4,
+    0,
+    8
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.15,
+      -1.2,
+      -0.15
+     ],
+     "to": [
+      0.15,
+      0,
+      0.15
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.9,
+      -7.7,
+      -0.25
+     ],
+     "to": [
+      0.9,
+      -1.2,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.25,
+      -9.5,
+      -0.2
+     ],
+     "to": [
+      0.25,
+      -7.7,
+      0.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_gilt"
+    }
+   ]
+  },
+  {
+   "name": "fob2",
+   "parent": "ring",
+   "pivot": [
+    0,
+    2.4,
+    0.8
+   ],
+   "rot": [
+    16,
+    0,
+    8
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.15,
+      -1.2,
+      -0.15
+     ],
+     "to": [
+      0.15,
+      0,
+      0.15
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.9,
+      -5.7,
+      -0.25
+     ],
+     "to": [
+      0.9,
+      -1.2,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.25,
+      -7.5,
+      -0.2
+     ],
+     "to": [
+      0.25,
+      -5.7,
+      0.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_gilt"
+    }
+   ]
+  },
+  {
+   "name": "fob3",
+   "parent": "ring",
+   "pivot": [
+    0,
+    2.4,
+    1.6
+   ],
+   "rot": [
+    -2,
+    0,
+    8
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.15,
+      -1.2,
+      -0.15
+     ],
+     "to": [
+      0.15,
+      0,
+      0.15
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.9,
+      -6.7,
+      -0.25
+     ],
+     "to": [
+      0.9,
+      -1.2,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.25,
+      -8.5,
+      -0.2
+     ],
+     "to": [
+      0.25,
+      -6.7,
+      0.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_gilt"
+    }
+   ]
+  }
+ ]
+}

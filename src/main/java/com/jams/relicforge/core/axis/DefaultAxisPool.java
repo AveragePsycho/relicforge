@@ -1223,6 +1223,7 @@ public final class DefaultAxisPool {
         poolRooms(pool);
         parkade(pool);
         boilerRooms(pool);
+        hotel(pool);   // rf284
         return pool;
     }
 
@@ -1384,6 +1385,43 @@ public final class DefaultAxisPool {
                         fx("summon", "entity", "relicforge:facsimile", "count", 1, "seconds", 20, "target", "point"))),
                 "A quarter of your kills come back as a wrapped form off the line: a small Facsimile that fights for you for 20 s.")
                 .withOrigin(Provenance.BOILER_ROOMS));
+    }
+
+    /**
+     * rf284: the Hotel's five (the Night Manager's own; core.axis.Provenance), Rare and up. They carry the origin
+     * "relicforge:hotel", so they only roll on a relic the Night Manager gives, or one forged from it. After the Boiler
+     * Rooms', so every earlier entry keeps its order.
+     */
+    private static void hotel(AxisPool pool) {
+        // Room Service: out by a door of light and in by another where you aim, through a wall between if need be; the
+        // payload goes off where you come in.
+        pool.add(new AxisEntry("room_service", AxisType.DELIVERY, 4, Rarity.RARE, tags("blink", "area", "mobility"), none(), none(),
+                List.of("Room Service", "Bellhop", "Door-to-Door"))
+                .withSettings(DeliverySpec.of("blink", "door", "range", 20, "through", 2, "cooldown", 6)).withOrigin(Provenance.HOTEL));
+        // Do Not Disturb: the card goes on the handle. Silenced (no relics answer) and its hands idle a moment.
+        pool.add(new AxisEntry("do_not_disturb", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Do-Not-Disturb", "Hushed"),
+                List.of(fx("silence", "seconds", 3),
+                        fx("disarm", "seconds", 2)), List.of(), "").withOrigin(Provenance.HOTEL));
+        // Check-out: a blow, and it's shown out of the world for a few seconds (it comes back where it was).
+        pool.add(new AxisEntry("check_out", AxisType.PAYLOAD, 5, Rarity.RARE, tags("damage", "control", "exotic"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Checked-Out", "Shown-Out"),
+                List.of(fx("damage", "share", 0.5),
+                        fx("banish", "seconds", 4)), List.of(), "").withOrigin(Provenance.HOTEL));
+        // Late check-out: struck when low, you don't leave yet; once in a long while.
+        pool.add(new AxisEntry("late_check_out", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
+                List.of("of Late Check-out", "of the Extended Stay"), List.of(),
+                List.of(MotifRule.of("struck", ordered("health_below", 0.35, "cooldown", 90),
+                        fx("undying", "seconds", 6, "health", 0.2, "target", "self"))),
+                "When you're struck below 35% health (at most once every 90 s), you're given a late check-out: for 6 s the next blow "
+                        + "that would kill you leaves you on 20% of your health instead.").withOrigin(Provenance.HOTEL));
+        // Turndown: a kill made while you're hurt turns the bed down: the harm washed off and a long mend.
+        pool.add(new AxisEntry("turndown", AxisType.MOTIF, 4, Rarity.RARE, none(), tags("damage"), none(),
+                List.of("of the Turndown", "of the Night Porter"), List.of(),
+                List.of(MotifRule.of("kill", ordered("health_below", 0.5), fx("cleanse", "target", "self"),
+                        fx("mend", "share", 0.5, "seconds", 6, "target", "self"))),
+                "A kill made while you're below half health turns the bed down: your harmful effects are washed off and you mend "
+                        + "half the cast's damage over 6 s.").withOrigin(Provenance.HOTEL));
     }
 
     /**
