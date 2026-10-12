@@ -78,7 +78,7 @@ final class AnnexDefences {
             if (near == null || foes == null) continue;
             foes.removeIf(p -> !p.isAlive() || p.level() != annex || p.isRemoved());
             if (foes.isEmpty()) continue;
-            int strain = com.jams.relicforge.core.blight.annex.AnnexPlan.strain(r.tier) + r.attention.strain();
+            int strain = r.strain() + r.attention.strain();
             List<ServerPlayer> seen = Defences.annex(annex, key(r.cell), Aspect.ANNEX.colour, strain, near, foes,
                     p -> Defence.TURRET_RANGE * (p.isShiftKeyDown() ? 0.5 : 1), now);
             for (ServerPlayer p : seen) {

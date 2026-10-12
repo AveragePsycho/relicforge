@@ -360,7 +360,7 @@ public final class AnnexSites {
         List<BlockPos> slots = new ArrayList<>();
         for (int[] q : s.slots()) slots.add(at(c, q));
         sov.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, annex.getRandom().nextFloat() * 360, 0);
-        int strain = AnnexPlan.strain(r.tier) + r.attention.strain() + s.kind().strain + Sovereign.BONUS;
+        int strain = r.strain() + r.attention.strain() + s.kind().strain + Sovereign.BONUS;
         sov.setup(host, strain, Aspect.ANNEX, Breaches.hive(r.cell), home, s.radius(), slots, r.kinds);
         sov.setPersistenceRequired();
         sov.getPersistentData().putInt(CELL, r.cell);
@@ -418,8 +418,14 @@ public final class AnnexSites {
             r.attention.add(Attention.SITE_STEP);
             tell(annex, r, Component.translatable("annex.relicforge.site_cleared", Component.translatable(s.kind().key())));
         }
-        // Its exit seal: now if it's loaded, else the next second someone is there (a Crucible won below).
-        st.seal = !open(annex, at(c, s.exit()));
+        // Its exit seal: now if it's loaded, else the next second someone is there (a Crucible won below). Sealed (a
+        // key risk, step 5): it stays shut.
+        if (r.has(com.jams.relicforge.core.blight.annex.KeyRisk.SEALED)) {
+            st.seal = false;
+            tell(annex, r, Component.translatable("annex.relicforge.sealed_stays"));
+        } else st.seal = !open(annex, at(c, s.exit()));
+        // The main site (step 5): its keys drop at its exit.
+        if (s.main()) Breaches.of(annex.getServer()).mainCleared(annex, r, at(c, s.exit()));
         Breaches.of(annex.getServer()).setDirty();
     }
 
@@ -477,7 +483,7 @@ public final class AnnexSites {
             State st = state(r, i);
             Crucibles.Crucible cr = st.crucible >= 0 ? Crucibles.of(server).byId(st.crucible) : null;
             if (cr == null) {
-                int strain = AnnexPlan.strain(r.tier) + r.attention.strain() + AnnexPlan.SiteKind.CRUCIBLE.strain;
+                int strain = r.strain() + r.attention.strain() + AnnexPlan.SiteKind.CRUCIBLE.strain;
                 BlockPos back = at(c, plan.spireLanding());
                 cr = Crucibles.spawn(server, Crucibles.Source.ANNEX, r.seed ^ 0xC2C1B1EL, strain, Aspect.ANNEX, Breaches.hive(r.cell),
                         null, Breaches.ANNEX, seal, Breaches.ANNEX, back);
@@ -494,6 +500,14 @@ public final class AnnexSites {
             return true;
         }
         return false;
+    }
+
+    /** The region whose Spire's Crucible {@code e} stands in, or null. */
+    @javax.annotation.Nullable
+    static Breaches.Region crucibleRegion(MinecraftServer server, net.minecraft.world.entity.Entity e) {
+        for (Breaches.Region r : Breaches.of(server).regions())
+            for (State st : r.sites.values()) if (st.crucible >= 0 && Crucibles.holds(server, st.crucible, e)) return r;
+        return null;
     }
 
     /** A Crucible's Hegemon is dead: if it was under an Annex Spire, that site is cleared. */

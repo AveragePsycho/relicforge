@@ -684,6 +684,12 @@ public final class Crucibles extends SavedData {
 
     // --- the fight ------------------------------------------------------------------------------------------------
 
+    /** Whether {@code e} stands in Crucible {@code id} (in the pocket dimension). */
+    public static boolean holds(MinecraftServer server, int id, Entity e) {
+        Crucible c = of(server).byId(id);
+        return c != null && e.level().dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET) && in(c, e);
+    }
+
     static boolean in(Crucible c, Entity e) {
         CruciblePlan.Plan plan = c.plan();
         double x = e.getX() - c.origin.getX(), z = e.getZ() - c.origin.getZ(), y = e.getY() - c.origin.getY();

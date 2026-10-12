@@ -67,6 +67,21 @@ public class LedgerPreview {
             // A pretend click on the first risk, to show it ticked on the board.
             ImageIO.write(c.img, "png", new File(out, s[0] + ".png"));
         }
+        // Annex step 5: the Annex page, as a legend sees it, and as anyone else does.
+        List<LedgerView.AnnexRecord> annex = List.of(
+                new LedgerView.AnnexRecord(7, com.jams.relicforge.core.blight.annex.KeyRisk.bits(EnumSet.of(com.jams.relicforge.core.blight.annex.KeyRisk.SWIFT,
+                        com.jams.relicforge.core.blight.annex.KeyRisk.SECOND_MIND)), "Jams, Mira, Oskar", 88),
+                new LedgerView.AnnexRecord(5, 0, "Jams", 61),
+                new LedgerView.AnnexRecord(2, com.jams.relicforge.core.blight.annex.KeyRisk.bits(EnumSet.of(com.jams.relicforge.core.blight.annex.KeyRisk.LIGHTLESS)), "Mira", 40));
+        for (int renown : new int[]{3200, 180}) {
+            LedgerView av = new LedgerView(new LedgerView.Data(renown, offers, contracts, null, names, unmade, ow, 0, 0, "", annex));
+            av.tab(LedgerView.Tab.ANNEX);
+            av.select(0);
+            GuidePreview.Img ac = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);
+            ac.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
+            av.draw(ac, 1, 1, -100, -100, 0);
+            ImageIO.write(ac.img, "png", new File(out, renown > 1000 ? "annex.png" : "annex_sealed.png"));
+        }
         // rf232: the Bargainer's book: only the big contracts, at his price.
         LedgerView b = new LedgerView(new LedgerView.Data(180, Board.big(offers), contracts, null, names, unmade, ow, 0, 0, LedgerView.BARGAINER));
         b.tab(LedgerView.Tab.BOARD);

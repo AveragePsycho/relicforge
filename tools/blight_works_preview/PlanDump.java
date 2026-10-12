@@ -21,12 +21,18 @@ import java.util.Map;
  *
  * <p>rf208: "hive" lays a whole Hive (Apex, Siphon, Foundry, conduits) on made-up rolling land the way the game's
  * builder does, and writes the land too ("x y z part"; land as grass, dirt, stone).
+ *
+ * <p>rf275: a fifth argument "steep" lays it on a hillside with a drop instead, and "flat-foot" (or "steep,flat-foot")
+ * leaves the footings out (how Hives stood before rf275), for before/after pictures.
  */
 public class PlanDump {
     public static void main(String[] a) throws Exception {
         String kind = a[0];
         int strain = Integer.parseInt(a[1]);
         long seed = Long.parseLong(a[2]);
+        String opt = a.length > 4 ? a[4] : "";
+        STEEP = opt.contains("steep");
+        FOOT = !opt.contains("flat-foot");
         try (PrintWriter out = new PrintWriter(a[3])) {
             switch (kind) {
                 case "hive" -> hive(strain, seed, out);
@@ -76,7 +82,11 @@ public class PlanDump {
         }
     }
 
+    static boolean STEEP, FOOT = true;
+
     static int land(int x, int z) {
+        // A hillside falling away to the south-east, with a ridge and a gully across it.
+        if (STEEP) return (int) Math.round(-0.38 * (x + z) + 4 * Math.sin(x / 9.0) + 3 * Math.cos(z / 7.0 + 1) - 6 * Math.exp(-Math.pow((x - z) / 8.0, 2)));
         return (int) Math.round(3.5 * Math.sin(x / 11.0 + 1) + 2.5 * Math.cos(z / 8.0) + 1.5 * Math.sin((x + z) / 17.0));
     }
 
@@ -111,6 +121,20 @@ public class PlanDump {
                     case AIR -> what.remove(k);
                     case FILL -> { if (cur == null) { what.put(k, "FILL"); at.put(k, new int[]{x, y, z}); } }
                     default -> { what.put(k, c.part().name()); at.put(k, new int[]{x, y, z}); }
+                }
+            }
+            // rf275: its footing down to the land, as HiveWorks lays it.
+            if (FOOT) {
+                HiveLayout.Ground g = (x, y, z) -> {
+                    for (int q = y; q >= y - HiveLayout.FOOT_DEEP; q--) {
+                        String cur = what.get(Shape.key(x, q, z));
+                        if (cur != null && !cur.equals("FILL")) return q;
+                    }
+                    return y - HiveLayout.FOOT_DEEP - 1;
+                };
+                for (int[] c : HiveLayout.footing(HiveLayout.shape(p, s.kind(), strain), s.x(), oy, s.z(), g)) {
+                    long k = Shape.key(c[0], c[1], c[2]);
+                    if (what.get(k) == null) { what.put(k, "FILL"); at.put(k, c); }
                 }
             }
             if (s.kind() != HivePlan.Kind.APEX) {

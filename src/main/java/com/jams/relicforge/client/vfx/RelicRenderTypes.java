@@ -72,6 +72,19 @@ public final class RelicRenderTypes extends RenderType {
                     .setDepthTestState(NO_DEPTH_TEST)
                     .createCompositeState(false));
 
+    /**
+     * A blended wall of colour in the world (rf276, the Annex's Collapse fog): it can darken what's behind it, depth
+     * tested so it stands in the world, no depth write so its layers show through each other.
+     */
+    public static final RenderType FOG_WALL = create("relicforge_fog_wall",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, true,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
     public static RenderType additive(ResourceLocation texture) {
         return ADDITIVE.apply(texture);
     }

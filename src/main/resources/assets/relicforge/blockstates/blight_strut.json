@@ -146,6 +146,24 @@
         "model": "relicforge:block/blight_strut_foot_hi",
         "x": 90
       }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "lo": "reach"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_reach_lo"
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "hi": "reach"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_reach_hi"
+      }
     }
   ]
 }

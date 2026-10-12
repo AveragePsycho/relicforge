@@ -2,7 +2,9 @@ package com.jams.relicforge.core.blight.works;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.IntBinaryOperator;
 
 /**
@@ -75,6 +77,64 @@ public final class HiveLayout {
 
     private static boolean open(Part p) {
         return p == null || p == Part.AIR || p == Part.CUT;
+    }
+
+    /** How far down a Work's footing looks for the ground (blocks), and how far its skirt flares out round it. */
+    public static final int FOOT_DEEP = 32, SKIRT = 6;
+
+    /** The land under a Work, for its footing. */
+    public interface Ground {
+        /**
+         * The height (from the Heart) of the top of the ground at (x, z), looking down from {@code y}: the first block
+         * at or below it that a footing stands on. Anything below {@code y - FOOT_DEEP} means none was found.
+         */
+        int below(int x, int y, int z);
+    }
+
+    /**
+     * The footing (rf275): chitin from the underside of a Work's floor all the way down to the ground, so a Hive on a
+     * slope, a cliff edge or over a dip stands on the land instead of hanging off a four-block slab. Every column of
+     * the Work whose lowest solid cell is on or under its floor is filled down to the ground; round them a skirt
+     * flares out and down (two blocks down for each one out), filling only where the land falls away under it, so it
+     * reads as a talus the Hive grew rather than a sheer prism. Columns that hang (a gallery, a gantry arm) get none.
+     * Cells from the Heart, the Work's floor at (ox, oy, oz); none where no ground is found within {@link #FOOT_DEEP}.
+     */
+    public static List<int[]> footing(Shape s, int ox, int oy, int oz, Ground g) {
+        // Each column's lowest cell, as {x, z, y, solid}: it stands on a footing only if that cell is solid (not a bore
+        // or a cut) and on or under the floor.
+        Map<Long, int[]> base = new HashMap<>();
+        for (Shape.Cell c : s.cells()) {
+            int[] b = base.computeIfAbsent(Shape.key(c.x(), 0, c.z()), k -> new int[]{c.x(), c.z(), Integer.MAX_VALUE, 0});
+            if (c.y() < b[2]) {
+                b[2] = c.y();
+                b[3] = floor(c.part()) ? 1 : 0;
+            }
+        }
+        java.util.Set<Long> columns = new java.util.HashSet<>(base.keySet());
+        base.values().removeIf(b -> b[3] == 0 || b[2] > -1);
+        List<int[]> out = new ArrayList<>();
+        Map<Long, int[]> skirt = new HashMap<>();
+        for (int[] b : base.values()) {
+            fill(out, g, ox + b[0], oy + b[2] - 1, oz + b[1]);
+            for (int dx = -SKIRT; dx <= SKIRT; dx++)
+                for (int dz = -SKIRT; dz <= SKIRT; dz++) {
+                    double d = Math.hypot(dx, dz);
+                    int x = b[0] + dx, z = b[1] + dz;
+                    if (d > SKIRT + 0.5 || columns.contains(Shape.key(x, 0, z))) continue;
+                    int top = -1 - (int) Math.round(2 * d); // from under the floor's plating
+                    int[] k = skirt.computeIfAbsent(Shape.key(x, 0, z), q -> new int[]{x, z, top});
+                    k[2] = Math.max(k[2], top);
+                }
+        }
+        for (int[] k : skirt.values()) fill(out, g, ox + k[0], oy + k[2], oz + k[1]);
+        return out;
+    }
+
+    /** A footing column at (x, z) from {@code top} down to the ground, if the ground is near enough. */
+    private static void fill(List<int[]> out, Ground g, int x, int top, int z) {
+        int ground = g.below(x, top, z);
+        if (ground < top - FOOT_DEEP) return;
+        for (int y = top; y > ground; y--) out.add(new int[]{x, y, z});
     }
 
     /**

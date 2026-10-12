@@ -6,6 +6,7 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
 import com.jams.relicforge.core.blight.annex.Attention;
+import com.jams.relicforge.core.blight.annex.KeyRisk;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -68,7 +69,7 @@ public final class Pressure {
             return;
         }
         Attention.Stage before = r.attention.stage();
-        r.attention.second(now, sneaking, sheltered, r.blind ? CROWN_BLIND : 1);
+        r.attention.second(now, sneaking, sheltered, (r.blind ? CROWN_BLIND : 1) * (r.has(KeyRisk.SWIFT) ? 2 : 1));
         // Every stage crossed this second (one at a time in play; a debug jump crosses several).
         for (Attention.Stage s : Attention.Stage.values())
             if (s.ordinal() > before.ordinal() && s.ordinal() <= r.attention.stage().ordinal()) reach(annex, r, here, s, now);
@@ -78,11 +79,20 @@ public final class Pressure {
             hunt(annex, r, here);
             if (now % 60 < 20) masts(annex, r, here);
         }
+        if (r.has(KeyRisk.CHOIR)) choir(annex, r, here);
+        if (r.has(KeyRisk.SECOND_MIND)) secondMind(annex, b, r, here, now);
         if (r.purgeStart >= 0) purge(annex, r, here, now);
         if (r.collapseStart >= 0) collapse(annex, b, r, here, now);
         districts(r, here);
-        for (ServerPlayer p : here) com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
-                new com.jams.relicforge.network.AnnexPacket((float) r.attention.value()));
+        com.jams.relicforge.network.AnnexPacket state = packet(r);
+        for (ServerPlayer p : here) com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), state);
+    }
+
+    /** What a player in the region is sent each second: its Attention, and where its Purge and Collapse are. */
+    static com.jams.relicforge.network.AnnexPacket packet(Breaches.Region r) {
+        int[] c = AnnexRegions.centre(r.cell);
+        return new com.jams.relicforge.network.AnnexPacket((float) r.attention.value(), c[0], c[1],
+                (float) Attention.purgeAngle(r.plan().heart(), r.purgeN), r.purgeStart, r.collapseStart, (float) Cataclysm.angle(r), r.risks);
     }
 
     /** A stage is crossed: everyone in the region is told, and what it brings begins. */
@@ -92,6 +102,8 @@ public final class Pressure {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
             p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable(key)));
             p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(key + ".sub")));
+            // Titles don't wrap: the short line on screen, the whole of it in chat.
+            p.sendSystemMessage(Component.translatable(key + ".info").withStyle(net.minecraft.ChatFormatting.AQUA));
             annex.playSound(null, p.blockPosition(), s == Attention.Stage.COLLAPSE ? SoundEvents.WARDEN_EMERGE : SoundEvents.SCULK_SHRIEKER_SHRIEK,
                     SoundSource.HOSTILE, 2f, 0.5f);
         }
@@ -127,8 +139,100 @@ public final class Pressure {
         })) {
             ServerPlayer p = nearest(open, m);
             if (p.distanceToSqr(m) > 64 * 64) continue;
+            // Hunted (step 5): it always knows where you are; anything near comes straight for you.
+            if (r.has(KeyRisk.HUNTED) && p.distanceToSqr(m) < HUNTED_NEAR * HUNTED_NEAR) {
+                m.setTarget(p);
+                continue;
+            }
             m.getNavigation().moveTo(p.getX() + annex.getRandom().nextInt(17) - 8, p.getY(), p.getZ() + annex.getRandom().nextInt(17) - 8, 0.9);
         }
+    }
+
+    // --- key risks (step 5) ------------------------------------------------------------------------------------------
+
+    /** Hunted: how near a creature with nothing to fight knows where you are. */
+    static final double HUNTED_NEAR = 32;
+    /** Choir: how far one creature's screech carries. */
+    static final double CHOIR_REACH = 40;
+    /** Second Mind: how much stronger than the region it is, and how long after the party lands it wakes. */
+    static final int MIND_STRAIN = 60, MIND_WAKES = 60 * 20;
+
+    /** In a creature's persistent data: it has screeched (Choir), or was woken by one that did; it won't again. */
+    static final String SCREECHED = "relicforge_annex_screeched";
+
+    /**
+     * Choir: a creature that finds one of the party screeches once, and everything within {@link #CHOIR_REACH} of it with
+     * nothing to fight comes for that player (and stays quiet itself, so one alert spreads once, not on and on).
+     */
+    private static void choir(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
+        long now = annex.getGameTime();
+        List<ServerPlayer> open = here.stream().filter(p -> !r.inBubble(p.position(), now)).toList();
+        if (open.isEmpty()) return;
+        net.minecraft.world.phys.AABB box = open.get(0).getBoundingBox();
+        for (ServerPlayer p : open) box = box.minmax(p.getBoundingBox());
+        int screeches = 0;
+        for (Mob m : annex.getEntitiesOfClass(Mob.class, box.inflate(64, 32, 64), m -> AnnexLife.annexBorn(m) && m.isAlive()
+                && !m.getPersistentData().getBoolean(SCREECHED) && m.getTarget() instanceof ServerPlayer p && open.contains(p) && at(r, m))) {
+            ServerPlayer p = (ServerPlayer) m.getTarget();
+            m.getPersistentData().putBoolean(SCREECHED, true);
+            for (Mob o : annex.getEntitiesOfClass(Mob.class, m.getBoundingBox().inflate(CHOIR_REACH, 16, CHOIR_REACH),
+                    o -> o != m && o.getTarget() == null && AnnexLife.annexBorn(o) && o.distanceToSqr(m) <= CHOIR_REACH * CHOIR_REACH)) {
+                o.setTarget(p);
+                o.getPersistentData().putBoolean(SCREECHED, true);
+            }
+            if (screeches++ < 2) annex.playSound(null, m.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 2.5f, 1.3f);
+        }
+    }
+
+    private static boolean at(Breaches.Region r, net.minecraft.world.entity.Entity e) {
+        return AnnexRegions.cell(e.getBlockX(), e.getBlockZ()) == r.cell;
+    }
+
+    /**
+     * Second Mind: a minute after the party lands, a Construct far stronger than the region's wakes out of sight of them,
+     * and hunts the nearest of the party from then on, wherever they are. Made once: killed, it stays dead.
+     */
+    private static void secondMind(ServerLevel annex, Breaches b, Breaches.Region r, List<ServerPlayer> here, long now) {
+        List<ServerPlayer> open = here.stream().filter(p -> !p.isCreative() && !p.isSpectator() && !r.inBubble(p.position(), now)).toList();
+        if (!r.mindMade) {
+            if (open.isEmpty() || r.landed < 0 || now - r.landed < MIND_WAKES) return;
+            ServerPlayer p = open.get(annex.getRandom().nextInt(open.size()));
+            BlockPos bed = AnnexLife.bed(annex, r, p, 40, 96);
+            if (bed == null) return;
+            Mob m = AnnexLife.construct(annex, r, bed, MIND_STRAIN, true);
+            if (m == null) return;
+            m.getPersistentData().putInt(HUNTER, r.cell);
+            m.setPersistenceRequired();
+            var follow = m.getAttribute(Attributes.FOLLOW_RANGE);
+            if (follow != null) follow.setBaseValue(Math.max(follow.getBaseValue(), 256));
+            m.setCustomName(Component.translatable("annex.relicforge.second_mind"));
+            m.setTarget(p);
+            r.mind = m.getUUID();
+            r.mindMade = true;
+            b.setDirty();
+            for (ServerPlayer q : here) {
+                q.sendSystemMessage(Component.translatable("annex.relicforge.second_mind_wakes").withStyle(net.minecraft.ChatFormatting.RED));
+                q.playNotifySound(SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1f, 0.6f);
+            }
+            return;
+        }
+        if (r.mind == null || open.isEmpty() || !(annex.getEntity(r.mind) instanceof Mob m) || !m.isAlive()) return; // unloaded, or dying
+        if (m.getTarget() != null && m.getTarget().isAlive()) return;
+        ServerPlayer near = nearest(open, m);
+        m.setTarget(near);
+        m.getNavigation().moveTo(near, 1.1);
+    }
+
+    /** The Second Mind is killed: its region forgets it (it isn't made again). */
+    @SubscribeEvent
+    public static void onMindDeath(LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof com.jams.relicforge.entity.AnnexConstruct c) || c.level().isClientSide) return;
+        Breaches b = Breaches.of(c.getServer());
+        for (Breaches.Region r : b.regions())
+            if (c.getUUID().equals(r.mind)) {
+                r.mind = null;
+                b.setDirty();
+            }
     }
 
     // --- Hunted: Hunters and Masts -------------------------------------------------------------------------------
@@ -180,6 +284,7 @@ public final class Pressure {
     /** Takes a region's Hunters away (it closed, or the party came back for a cache and it calmed). */
     static void dismiss(ServerLevel annex, Breaches.Region r) {
         for (java.util.UUID id : r.hunters) if (annex.getEntity(id) instanceof Mob m) m.discard();
+        if (r.mind != null && annex.getEntity(r.mind) instanceof Mob m) m.discard();
         r.hunters.clear();
     }
 
@@ -233,24 +338,12 @@ public final class Pressure {
         double angle = Attention.purgeAngle(r.plan().heart(), r.purgeN), at = Attention.purgeAt(radius, t);
         int[] c = AnnexRegions.centre(r.cell);
         double ax = Math.cos(angle), az = Math.sin(angle);
-        DustParticleOptions dust = dust(2.2f);
+        // The wall itself is drawn by the client (client.blight.AnnexFx, rf276) from what it's sent each second.
         for (ServerPlayer p : here) {
             double x = p.getX() - c[0], z = p.getZ() - c[1];
-            double along = x * ax + z * az;
-            // Draw the wall where it passes near the player: lit lines across and up it.
-            if (Math.abs(along - at) < 72) {
-                double side = -x * az + z * ax;
-                for (int i = -20; i <= 20; i += 4) {
-                    for (int h = 0; h <= 24; h += 6) {
-                        double s = side + i;
-                        double wx = c[0] + ax * at - az * s, wz = c[1] + az * at + ax * s;
-                        p.serverLevel().sendParticles(p, dust, true, wx, p.getY() - 4 + h, wz, 1, 0, 0, 0, 0);
-                    }
-                }
-            }
             if (!Attention.inWall(x, z, angle, at) || p.isCreative() || p.isSpectator()) continue;
             if (r.inBubble(p.position(), now) || covered(annex, p)) continue;
-            float hurt = 6 + r.plan().strain() * 0.04f;
+            float hurt = 6 + r.strain() * 0.04f;
             p.hurt(annex.damageSources().magic(), hurt);
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
             annex.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 1, 0.5, 0.2);
@@ -274,57 +367,41 @@ public final class Pressure {
         long t = now - r.collapseStart;
         double edge = Attention.edge(AnnexRegions.RADIUS, t);
         int[] c = AnnexRegions.centre(r.cell);
-        DustParticleOptions dust = dust(2.4f);
+        // The fog is drawn by the client (client.blight.AnnexFx, rf276). Past its edge nothing living lasts: you
+        // are smothered, and what was printed there comes apart (Constructs, not living, wait in it).
         for (ServerPlayer p : here) {
             double x = p.getX() - c[0], z = p.getZ() - c[1], d = Math.sqrt(x * x + z * z);
             if (p.isCreative() || p.isSpectator()) continue;
-            // The edge where it's near you, and the ground falling away past it.
-            if (Math.abs(d - edge) < 64) {
-                double a0 = Math.atan2(z, x);
-                for (int i = -24; i <= 24; i += 2) {
-                    double a = a0 + i * 1.5 / Math.max(edge, 1);
-                    for (int h = 0; h <= 12; h += 6)
-                        p.serverLevel().sendParticles(p, dust, true, c[0] + Math.cos(a) * edge, p.getY() + h, c[1] + Math.sin(a) * edge, 1, 0, 0, 0, 0);
-                }
-                for (int i = 0; i < 2; i++) {
-                    double a = a0 + (annex.getRandom().nextDouble() - 0.5) * 48 / Math.max(edge, 8);
-                    double rr = edge + 1 + annex.getRandom().nextDouble() * 6;
-                    drop(annex, BlockPos.containing(c[0] + Math.cos(a) * rr, 0, c[1] + Math.sin(a) * rr));
-                }
-            }
             if (d > edge) {
                 p.hurt(annex.damageSources().magic(), 6);
                 p.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 2));
+                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
                 p.displayClientMessage(Component.translatable("annex.relicforge.collapse_caught"), true);
             }
+            if (Math.abs(d - edge) < 96) {
+                for (net.minecraft.world.entity.LivingEntity e : annex.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                        p.getBoundingBox().inflate(96, 48, 96), e -> !(e instanceof Player) && !(e instanceof com.jams.relicforge.entity.AnnexConstruct)
+                                && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                                && e.isAlive() && Math.hypot(e.getX() - c[0], e.getZ() - c[1]) > edge + 1)) {
+                    annex.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+                    // A pet or a mount is smothered as its owner is (it can still be led out); the rest die in it.
+                    boolean kept = (e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null)
+                            || e.hasExactlyOnePlayerPassenger() || e.isVehicle();
+                    if (kept) {
+                        e.hurt(annex.damageSources().magic(), 6);
+                        e.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 2));
+                    } else e.kill();
+                }
+            }
         }
+        Cataclysm.second(annex, r, here, edge, now);
         if (edge <= 0) {
+            Cataclysm.forget(r);
             // It's gone: anyone still here goes with it.
             for (ServerPlayer p : List.copyOf(here)) if (!p.isCreative() && !p.isSpectator()) p.hurt(annex.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
             r.collapseStart = -1;
             r.collapsed = true;
             b.setDirty();
-        }
-    }
-
-    /**
-     * The ground at a column past the Collapse's edge falls in: its top few blocks come away (falling, landing deeper
-     * and dropping nothing), leaving a hole. Blocks that hold anything (bodies, rotors, caches), seals and Lanterns stay.
-     */
-    private static void drop(ServerLevel annex, BlockPos col) {
-        if (!annex.isLoaded(col)) return;
-        BlockPos top = annex.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, col).below();
-        for (int k = 0; k < 4; k++) {
-            BlockPos q = top.below(k);
-            BlockState s = annex.getBlockState(q);
-            if (s.isAir() || s.hasBlockEntity() || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.getBlock() instanceof WardLanternBlock
-                    || s.getDestroySpeed(annex, q) < 0 || q.getY() <= annex.getMinBuildHeight() + 2) return;
-            annex.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-            if (k == 0) {
-                FallingBlockEntity f = FallingBlockEntity.fall(annex, q, s);
-                f.disableDrop();
-                f.dropItem = false;
-            }
         }
     }
 
@@ -393,6 +470,7 @@ public final class Pressure {
     /** The server stopped: who was where is forgotten. */
     static void clearAll() {
         WHERE.clear();
+        Cataclysm.clearAll();
     }
 
     /** Names the district a player has just crossed into, over the hotbar; the Beachhead and the ring are no district's. */

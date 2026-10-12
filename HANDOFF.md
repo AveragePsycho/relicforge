@@ -5938,3 +5938,89 @@ Hegemon grammar. Not the Works' `BlightConstruct` (rf211, Lancets folded togethe
   Spire's lower filaments) were cut in and out frame to frame. Now the budget is spent once on the chitin pass, the
   light pass draws exactly the parts drawn, and the cut is kept per Hegemon (`CUTS`) until its tier or standing parts
   change. The detail tier has 4 blocks of hysteresis (`tier`). Not playtested.
+
+## rf275: Hive footings (Jams: a Hive's base should put chitin all the way down to the ground)
+
+- `HiveLayout.footing` (pure): every column of a Work whose lowest cell is solid and on or under its floor is filled
+  with chitin down to the ground (up to `FOOT_DEEP` 32); round them a skirt flares out `SKIRT` 6 blocks, two down for
+  each one out from under the plating, filling only where the land falls away, so on a slope or a cliff edge the Work
+  stands on a talus instead of hanging off its 3-block terrace slab. Bores, cuts and hanging parts get none.
+- `HiveWorks.cells` adds the footing as FILL cells (placed only into air, plants or water; `footGround` looks through
+  leaves and the chitin already set). `SHAPES` is 4, so standing Works are raised again once to grow their footings.
+- Preview: `PlanDump hive <strain> <seed> <out> steep[,flat-foot]` lays a Hive on a hillside (before/after).
+  Pictures: /mnt/project-files/blight/footing/. Not playtested.
+## rf276: Annex playtest fixes: titles, Purge wall, recon beams, strut joins, the Collapse fog and the Cataclysm
+
+Jams's first look at the Annex: the Hunted and Purge titles ran off the screen, the Purge wall and recon tower beams
+looked thin, tank struts stopped short of the gantry catwalks over them, and the Collapse needed to look like
+something. Jams picked "Fog and Hegemon" for the Collapse.
+- Titles: each stage's subtitle is a few words ("Hunters are coming", "Get under a roof", ...); the long line is
+  `annex.relicforge.stage.<stage>.info`, sent to chat once by `Pressure.reach`.
+- `network/AnnexPacket` now carries the Purge's angle and start, the Collapse's start and the giant's angle
+  (`Pressure.packet(r)`); `client/blight/AnnexFx` draws from it. Protocol 64.
+- The Purge wall (`AnnexFx`, additive): a sheet of light in fading strips with bright edges and a ground line,
+  rising blueprint bars, filaments, a hex comb flickering near the camera, sparks and a hum. Its damage is unchanged
+  (the server no longer spams dust).
+- The Collapse: a rolling wall of fog closing in (an opaque back sheet and four translucent rolling layers,
+  `RelicRenderTypes.FOG_WALL`), the view's fog pulled in near and past it, smoke, ink and lightning along it. Past the
+  edge a player takes magic damage, Wither and Blindness; any other living thing (not Constructs) past it near a
+  player is unmade in smoke. The ground no longer drops away.
+- The Cataclysm (`blight/annex/Cataclysm` on the server, `AnnexFx` on the client): a giant Strider grown from the
+  region's cell (strain 400, 1.8 scale) strides round the fog's edge (16 blocks a second toward the player furthest
+  out), half seen through it, and every 7 to 10 seconds reaches out of the fog at a player within 56 blocks of the edge:
+  a limb with a claw, a closing hex on the ground, 2 seconds to move, then 10 + strain x 0.06 magic damage within 4.5
+  blocks and a fling toward the fog (`AnnexReachPacket`, an action-bar warning, a roar). Client only for the body:
+  nothing to hit. Forgotten when the region resets.
+- Recon towers (`TurretRenderer`): dashes of light run down the sight line, a hex mark closes on the target as it
+  charges (white and doubled when held), and the shot is a `WorldFx` beam with a white-hot core, flashes at both ends,
+  a ring and sparks where it lands.
+- Struts: `BlightStrutBlock.End.REACH`: an upright strut under a top-hung gantry (or over a floor gantry) runs on
+  through that block's open part to the grate with a flange (models `blight_strut_reach_hi/lo`), so tank and other
+  catwalks stand on their posts. `HiveWorks` re-joins old struts as its builders pass.
+- Not playtested; no offline preview of the fog, wall or giant yet.
+- Review fixes (same commit): the turret's shot shows even when its update arrives late (lag); the Collapse kills
+  (not discards) what it catches and only smothers pets, mounts and ridden things, never armour stands; a giant's blow
+  whose moment passed while no one was there is dropped, not landed unwarned; a closed region forgets its giant.
+
+## rf277: the Annex, step 5: key risks, key drops, the Annex records page, key imprints (Jams: "Then onto step 5")
+
+Design: project files blight/blight-annex-design.md section 6.
+- `core/blight/annex/KeyRisk`: the Ledger's three (No Healing, One Life, Hunted) and the Annex's five (Lightless, Swift,
+  Sealed, Choir, Second Mind), each with its pay (x1.3 to x1.6) and strain (`(pay - 1) x 50`, 15 to 30). `roll(seed,
+  tier)`: three chances at 10% + 6% a tier (at most 80%); `add` (at most `MAX` = 4) and `reroll` for imprints.
+- Keys carry them (`BreachKeyItem` "Risks" bits; the tooltip lists them and the pay). A region keeps its key's
+  (`Region.risks`, saved) and `Region.strain()` (tier's + risks') is what every print, Construct, guard, boss, turret
+  and blow now uses (Attention's share still on top).
+- What each does: No Healing cancels heals in the region; One Life bars someone who died there from going back in
+  (gate, cache reopening); Hunted starts the region just short of Noticed, and creatures within 32 blocks with
+  nothing to fight come for you; Lightless pulls the client's fog in to 22 blocks, near black (`AnnexPacket` carries
+  the bits, protocol 65); Swift doubles Attention's rise; Sealed keeps cleared sites' exit seals shut; Choir: a
+  creature hunting one of you wakes everything within 40 blocks with nothing to fight (a screech); Second Mind: a
+  minute after the gate opens, a named Construct at +60 strain wakes 40 to 96 blocks from one of you (whatever the
+  region's Construct cap) and hunts the nearest of you from then on. Made once.
+- Key drops: clearing the main site (`Breaches.mainCleared`, from `AnnexSites.clear`) drops a key for tier + 1 at its
+  exit, and a second at this tier if no one in the party has died there (`Region.fallen`). Both rolled with risks,
+  glowing, never despawning, and haul (lost if you die before you're out). Once a region.
+- Records: `Breaches.records()` (saved; `core/blight/annex/AnnexRecords` keeps the 12 hardest: tier, then pay, then
+  earliest) with the party's names; the Ledger's new Annex tab shows them to legends (others see it sealed). Tabs are
+  narrower to fit four. Deepest Underbelly floor comes with step 6.
+- Key imprints (`KeyImprintItem`, `relicforge:key_imprint`, "Mode" add or reroll): use with one Breach Key in the
+  other hand. The Bargainer sells both at legend rank (36 and 28 ichor, two each).
+- Debug: `/relicforge annex key <tier> [risks...]` and `/relicforge annex open <tier> [risks...]` (names like
+  `swift second_mind`). Ledger sheets: tools/ledger_preview (annex.png, annex_sealed.png); copies in project files
+  blight/annex-step5/.
+- Not yet: the pay multiplier only shows; step 7's rewards will read it. Tests: `KeyRiskTest`. Not playtested.
+- Review fixes (same commit): deaths in a Spire's Crucible count for the region (One Life, the clean second key;
+  `AnnexSites.crucibleRegion`, `Crucibles.holds`); deaths count only for the region you're standing in; Second Mind
+  wakes a minute after the party first lands (`Region.landed`), goes with the region's Hunters when it's dismissed,
+  and is forgotten when killed; Choir: each creature screeches once and what it wakes stays quiet (no cascade, no n²);
+  the key message goes to the whole party (a Crucible clear); Ledger tabs a little wider, long labels shrink, the rank
+  name drawn smaller so the Renown count never runs into it.
+
+## rf278: the Collapse fog fills your view (Jams: it wasn't wide enough to cover the view)
+
+`AnnexFx.fog` drew a fixed arc of the ring (about 240 blocks either side of you), so looking along the wall, or with a
+wide FOV or a long view distance, you saw where it stopped. Now it draws every part of the ring within your view
+distance (`visibleHalf`: the ring's points within `gameRenderer.getRenderDistance()` + 24 of the camera, the whole
+ring when it all is), in segments of about 5 blocks, and its opaque back wall rises to y 720 so no sky shows over it
+when you look up. The Purge wall reaches as far as you can see too. Not playtested.
