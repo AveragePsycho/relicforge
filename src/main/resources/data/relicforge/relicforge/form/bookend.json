@@ -1,0 +1,9 @@
+{
+  "order": 539,
+  "weight": 4,
+  "provides": ["heavy", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Bookend", "Marble Bookend", "Paperweight"],
+  "settings": {"like": "hammer", "trick": "crush", "damage": 6, "speed": 0.9, "sound": "relicforge:form.bookend"},
+  "origin": "relicforge:floor/library"
+}

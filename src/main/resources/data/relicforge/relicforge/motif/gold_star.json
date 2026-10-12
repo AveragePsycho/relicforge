@@ -1,0 +1,16 @@
+{
+  "order": 396,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["of the Gold Star", "of Top Marks"],
+  "rules": [
+    {
+      "when": "crit",
+      "do": [
+        {"type": "hit_power", "multiplier": 1.25},
+        {"type": "refund", "share": 0.25}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/school"
+}

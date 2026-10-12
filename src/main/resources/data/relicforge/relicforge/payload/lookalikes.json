@@ -1,0 +1,11 @@
+{
+  "order": 255,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["defense", "exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "images", "count": 3, "seconds": 10, "target": "self"}
+  ],
+  "origin": "relicforge:floor/lobby"
+}

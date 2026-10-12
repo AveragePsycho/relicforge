@@ -1,7 +1,7 @@
 """Synthesises the sounds of the forms written as data (rf252, core.conjure.FormSpec "sound"): each form's own moment,
 a weapon's trick going off, a throw leaving the hand, a trap springing. Deterministic; needs numpy and ffmpeg (libvorbis).
 Run from the repo root: python3 tools/gen_form_sounds.py"""
-import os, subprocess, tempfile, wave
+import os, subprocess, sys, tempfile, wave
 import numpy as np
 
 RATE = 44100
@@ -144,6 +144,138 @@ SOUNDS = {"nodachi": nodachi, "war_fan": war_fan, "hatchet": hatchet, "caltrops"
           "bear_trap": bear_trap, "minefield": minefield}
 
 
+# --- Backrooms floor relics: the plain things each floor is made of -----------------------------
+
+def light_tube(rng):
+    t = t_of(0.7)
+    pop = band(rng.standard_normal(len(t)), 1500, 9000) * env(t, 0.0005, 0.02) * 2.2
+    glass = clicks(t, rng, sorted(rng.uniform(0.01, 0.3, 18)), [4300, 7100, 9800], 0.03) * 0.5
+    hum = np.sin(2 * np.pi * 120 * t) * env(t, 0.005, 0.12) * 0.15
+    return pop + glass + hum
+
+
+def wet_mop(rng):
+    t = t_of(0.6)
+    swing = whoosh(t, rng, 200, 1200, 0.12, 0.08) * 0.9
+    slop = band(rng.standard_normal(len(t)), 150, 1800) * env(t - 0.2, 0.004, 0.09) * (t > 0.2) * 2.0
+    drips = clicks(t, rng, sorted(rng.uniform(0.28, 0.55, 6)), [1100, 2300], 0.015) * 0.3
+    return swing + slop + drips
+
+
+def wheel_clamp(rng):
+    t = t_of(0.8)
+    clunk = band(rng.standard_normal(len(t)), 120, 1400) * env(t, 0.001, 0.05) * 2.4
+    ratchet = clicks(t, rng, [0.12 + 0.045 * k for k in range(6)], [2700, 4400], 0.01) * 0.6
+    lock = ring(t, [1500, 3300], 0.12, rng, start=0.45) * 0.5
+    return clunk + ratchet + lock
+
+
+def tyre_iron(rng):
+    t = t_of(0.9)
+    swing = whoosh(t, rng, 250, 1400, 0.1, 0.07)
+    clang = ring(t, [620, 1490, 2730, 4010], 0.4, rng, start=0.16) * 0.7
+    return swing + clang
+
+
+def meat_hook(rng):
+    t = t_of(0.8)
+    links = clicks(t, rng, sorted(rng.uniform(0.0, 0.35, 16)), [2200, 3600, 5800], 0.02) * 0.45
+    swing = whoosh(t, rng, 250, 1300, 0.1, 0.08)
+    thunk = band(rng.standard_normal(len(t)), 90, 700) * env(t - 0.42, 0.002, 0.06) * (t > 0.42) * 2.2
+    return links + swing + thunk
+
+
+def saw_blade(rng):
+    t = t_of(0.8)
+    f = 1400 + 900 * np.exp(-t * 3)
+    whine = np.sin(2 * np.pi * np.cumsum(f) / RATE) * (0.6 + 0.4 * np.sin(2 * np.pi * 37 * t)) * env(t, 0.02, 0.35) * 0.45
+    teeth = band(rng.standard_normal(len(t)), 2500, 8000) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 90 * t))) * env(t, 0.02, 0.3) * 0.5
+    return whine + teeth
+
+
+def pool_skimmer(rng):
+    t = t_of(0.9)
+    swing = whoosh(t, rng, 200, 1100, 0.12, 0.09) * 0.8
+    splash = band(rng.standard_normal(len(t)), 300, 6000) * env(t - 0.18, 0.01, 0.16) * (t > 0.18) * 1.6
+    drops = clicks(t, rng, sorted(rng.uniform(0.3, 0.8, 14)), [900, 1600, 2600], 0.02) * 0.3
+    return swing + splash + drops
+
+
+def life_ring(rng):
+    t = t_of(0.6)
+    swish = whoosh(t, rng, 200, 1500, 0.1, 0.07)
+    f = 110 * np.exp(-t * 6) + 60
+    whump = np.sin(2 * np.pi * np.cumsum(f) / RATE) * env(t - 0.25, 0.004, 0.1) * (t > 0.25) * 1.2
+    return swish + whump
+
+
+def mannequin_arm(rng):
+    t = t_of(0.7)
+    swing = whoosh(t, rng, 250, 1500, 0.1, 0.07)
+    knock = ring(t, [310, 720, 1180], 0.12, rng, start=0.17) * 0.9  # hollow fibreglass
+    rattle = clicks(t, rng, [0.2, 0.235, 0.27], [1900, 2900], 0.02) * 0.3
+    return swing + knock + rattle
+
+
+def roller_shutter(rng):
+    t = t_of(1.0)
+    times = list(np.linspace(0.0, 0.7, 26) + rng.uniform(-0.006, 0.006, 26))
+    slats = clicks(t, rng, times, [1300, 2400, 3900], 0.03) * 0.45
+    rumble = band(rng.standard_normal(len(t)), 60, 400) * env(t, 0.05, 0.6) * 1.2
+    slam = band(rng.standard_normal(len(t)), 100, 2500) * env(t - 0.74, 0.002, 0.06) * (t > 0.74) * 2.0
+    return slats + rumble + slam
+
+
+def room_key(rng):
+    t = t_of(0.5)
+    jingle = clicks(t, rng, sorted(rng.uniform(0.0, 0.18, 8)), [3400, 5100, 7300], 0.06) * 0.5
+    return jingle + whoosh(t, rng, 1500, 6000, 0.08, 0.03) * 0.8
+
+
+def service_bell(rng):
+    t = t_of(1.4)
+    plunger = band(rng.standard_normal(len(t)), 2000, 8000) * env(t, 0.0005, 0.006) * 1.0
+    ding = ring(t, [2093, 4990, 7880, 10370], 0.9, rng, start=0.003) * 0.8
+    return plunger + ding
+
+
+def geometry_compass(rng):
+    t = t_of(0.5)
+    scratch = band(rng.standard_normal(len(t)), 2500, 9000) * env(t, 0.01, 0.12) * (0.5 + 0.5 * np.sin(2 * np.pi * 60 * t)) * 1.4
+    tink = ring(t, [3800, 6900], 0.08, rng, start=0.0) * 0.35
+    return scratch + tink
+
+
+def metre_stick(rng):
+    t = t_of(0.4)
+    swish = whoosh(t, rng, 600, 4000, 0.06, 0.035)
+    rap = ring(t, [820, 1730, 2650], 0.04, rng, start=0.1) * 1.0
+    return swish + rap
+
+
+def hardback(rng):
+    t = t_of(0.6)
+    f = 90 * np.exp(-t * 8) + 50
+    thump = np.sin(2 * np.pi * np.cumsum(f) / RATE) * env(t, 0.003, 0.09) * 1.2
+    pages = band(rng.standard_normal(len(t)), 1500, 7000) * env(t - 0.03, 0.01, 0.12) * (t > 0.03) * 0.7
+    return thump + pages
+
+
+def bookend(rng):
+    t = t_of(0.8)
+    swing = whoosh(t, rng, 200, 1300, 0.1, 0.07)
+    knock = band(rng.standard_normal(len(t)), 200, 2600) * env(t - 0.16, 0.001, 0.03) * (t > 0.16) * 2.2
+    stone = ring(t, [1150, 2470], 0.06, rng, start=0.16) * 0.4
+    return swing + knock + stone
+
+
+FLOOR_SOUNDS = {"light_tube": light_tube, "wet_mop": wet_mop, "wheel_clamp": wheel_clamp, "tyre_iron": tyre_iron,
+                "meat_hook": meat_hook, "saw_blade": saw_blade, "pool_skimmer": pool_skimmer, "life_ring": life_ring,
+                "mannequin_arm": mannequin_arm, "roller_shutter": roller_shutter, "room_key": room_key,
+                "service_bell": service_bell, "geometry_compass": geometry_compass, "metre_stick": metre_stick,
+                "hardback": hardback, "bookend": bookend}
+
+
 def write(name, x):
     x = x - x.mean()
     tail = int(0.01 * RATE)
@@ -163,7 +295,13 @@ def write(name, x):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    only = set(sys.argv[1:])  # names to write; all when none are given
     for i, (name, fn) in enumerate(SOUNDS.items()):
+        if only and name not in only: continue
         for v in range(2):  # two takes of each, so a sound heard again isn't the same one
             write(f"{name}{v + 1}", fn(np.random.default_rng(252 + i * 7 + v)))
-    print("wrote", len(SOUNDS) * 2, "sounds to", os.path.normpath(OUT))
+    for i, (name, fn) in enumerate(FLOOR_SOUNDS.items()):
+        if only and name not in only: continue
+        for v in range(2):
+            write(f"{name}{v + 1}", fn(np.random.default_rng(900 + i * 7 + v)))
+    print("wrote sounds to", os.path.normpath(OUT))

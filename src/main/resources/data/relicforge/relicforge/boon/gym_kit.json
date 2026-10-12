@@ -1,0 +1,18 @@
+{
+  "order": 591,
+  "weight": 4,
+  "provides": ["boon", "boon:movement"],
+  "words": ["Gym Kit", "PE Kit"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:jump_boost", "amplifier": 0, "target": "self"},
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "amount": 0.05,
+      "operation": "multiply_total",
+      "target": "self",
+      "scales": ["amount"]
+    }
+  ],
+  "origin": "relicforge:floor/school"
+}

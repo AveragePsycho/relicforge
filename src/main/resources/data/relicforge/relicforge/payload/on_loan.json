@@ -1,0 +1,11 @@
+{
+  "order": 288,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["buff"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "enchant", "enchantment": "minecraft:efficiency", "level": 3, "seconds": 120, "target": "self"}
+  ],
+  "origin": "relicforge:floor/library"
+}

@@ -1,0 +1,12 @@
+{
+  "order": 618,
+  "weight": 3,
+  "provides": ["trigger:price_check"],
+  "words": ["Price-Checked", "Tagged", "Scanned"],
+  "settings": {
+    "on": "hit",
+    "if": {"target": "full_health"},
+    "cue": "sun"
+  },
+  "origin": "relicforge:floor/mall"
+}

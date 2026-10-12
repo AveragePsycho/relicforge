@@ -1,0 +1,18 @@
+{
+  "order": 264,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["buff", "defense"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "enchant",
+      "enchantment": "minecraft:blast_protection",
+      "level": 2,
+      "seconds": 60,
+      "slot": "armor",
+      "target": "self"
+    }
+  ],
+  "origin": "relicforge:floor/boiler_rooms"
+}

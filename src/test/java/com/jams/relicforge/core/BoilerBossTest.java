@@ -226,7 +226,9 @@ class BoilerBossTest {
         for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
             for (long seed = 0; seed < 600; seed++) {
                 RelicGenome g = gen.generate(r, seed, Set.of(), Provenance.BOILER_ROOMS);
-                assertEquals(Set.of(Provenance.BOILER_ROOMS), Provenance.originsOf(g, pool), "no boiler entry: " + g);
+                // rf281 (94A): the level's floor stock may join its own entries.
+                assertTrue(Provenance.originsOf(g, pool).contains(Provenance.BOILER_ROOMS), "no boiler entry: " + g);
+                assertTrue(Set.of(Provenance.BOILER_ROOMS, Provenance.floorOf(Provenance.BOILER_ROOMS)).containsAll(Provenance.originsOf(g, pool)), "another origin: " + g);
                 for (int i = 0; i < BOILER.size(); i++) {
                     String id = BOILER.get(i);
                     if (g.delivery().equals(id) || g.payloads().contains(id) || g.motifs().contains(id)) seen[i]++;

@@ -531,7 +531,10 @@ public class Facsimile extends Monster {
         java.util.Set<String> affinity = new java.util.TreeSet<>(s.affinity());
         affinity.addAll(com.jams.relicforge.core.bearer.BearerRules.facsimileBoonLean(s.speed() / BodyStats.BASE_SPEED, s.height(),
                 s.knockbackResistance(), s.attack() / BodyStats.BASE_ATTACK));
-        BearerEvents.arm(this, b, new SeededRandom(random.nextLong()), BearerData.config().settings(), distance, affinity, null);
+        // rf281: on a Backrooms floor, its relics may be built around the floor's own stock.
+        com.jams.relicforge.backrooms.BackroomsLevels.Def floor = com.jams.relicforge.backrooms.BackroomsLevels.of(level);
+        BearerEvents.arm(this, b, new SeededRandom(random.nextLong()), BearerData.config().settings(), distance, affinity, null,
+                floor == null ? null : com.jams.relicforge.core.backrooms.FloorStock.of(floor.id()));
     }
 
     @Nullable

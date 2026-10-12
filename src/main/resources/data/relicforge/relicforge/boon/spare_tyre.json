@@ -1,0 +1,16 @@
+{
+  "order": 584,
+  "weight": 4,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Spare Tyre", "Spare"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 30, "health_below": 0.5},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:absorption", "seconds": 10, "amplifier": 1, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/parkade"
+}

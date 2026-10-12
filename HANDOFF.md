@@ -6095,3 +6095,37 @@ Design: project files backrooms/bosses/backrooms-bosses-design.md (answers in se
   socket. Previews: tools/fixture_preview.py; project files backrooms/bosses/step1/.
 - Tests: DepartmentHeadTest (lair frequency, rolls, bodies fit the room), ProvenanceTest, FixtureTest.
 - Next: step 2 (Parkade, Boiler Rooms, Pool Rooms bosses) when Jams says; a playtest of the Custodian first would help.
+
+## rf281: Backrooms floor relics: 112 floor-themed entries for each floor's Facsimiles (Jams: 89C, 90A to 95A)
+
+Design: project files backrooms/floor-relics/floor-relics-design.md (answers in section 5, as built in section 6). Not
+playtested.
+- **Entries** (`core/axis/FloorEntries`, added last in `DefaultAxisPool`, exported): 14 per level, each with origin
+  `relicforge:floor/<level>` (`Provenance.floorOf/levelOf/isFloor`). Of those 14, 12 are stock: two conjured forms, a
+  delivery, three payloads, three motifs, a boon, a trigger and a modifier. The other 2 are player-only finds.
+  Like the Lobby's five, they never roll on ordinary relics.
+- **16 forms** have their own models (tools/gen_conjured_models.py `FLOOR_MODELS`; the hardback blocks like a shield)
+  and sounds (tools/gen_form_sounds.py `FLOOR_SOUNDS`, `form.<id>`). Preview: project files
+  backrooms/floor-relics/forms.png.
+- **`core/backrooms/FloorStock`**: per floor the origin, colour, lean and finds, plus chance 0.35 (elite 0.6) and the
+  home bonus (x1.15 power, 15% refund).
+- **`RelicGenerator.generateWith`** builds a relic around exactly one given entry on any axis. Deliveries it fits on
+  are favoured, and it reseeds until the entry is placed. `generate(..., origin)` also allows the level's floor stock
+  (94A).
+- **Arming**: `Facsimile.arm` passes its level's floor to `BearerEvents.arm(..., floor)`. Each relic has a 35% chance
+  (60% for elites) to be built around a weighted stock entry. `BearerService.carriesOrigins` lets a Facsimile carry
+  relics whose origins are all its own floor's stock.
+- **Home floor** (92B): `MotifRuntime.atHome` gives a player's relic with that level's provenance (stock or boss) the
+  bonus on that level.
+- **Shows** (93A): `RelicItem.floorLines` adds "Found on the X." or "Handed in at the X." in the floor's colour, plus
+  the home line, which is lit on that floor. `client/FloorTooltipTrim` colours the tooltip border.
+- **Lost Property** (91A): `backrooms/LostPropertyBlock` (floor 0-7, facing, empty; textures from
+  tools/gen_lost_property.py, preview at project files backrooms/floor-relics/lost-property.png) and
+  `backrooms/LostProperty` (SavedData). Rarely, a container appears against a wall out of sight, never within 128
+  blocks of another. Opening it gives one relic around a find, tagged `HandedIn`.
+  `/relicforge backrooms lost_property <floor>` places one.
+- `Twins.twinOf` prefers a boss origin over floor stock.
+- Tests: FloorStockTest (counts, valid entries, never ordinary, generateWith places one, Facsimiles can carry stock
+  but not finds, boss relics may roll stock). ProvenanceTest now allows the floor stock origin.
+- Next: playtest. Watch for floor relics showing up too often or too rarely on Facsimiles, and for Lost Property
+  spawning too often or too rarely.

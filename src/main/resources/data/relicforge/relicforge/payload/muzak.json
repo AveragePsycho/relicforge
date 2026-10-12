@@ -1,0 +1,17 @@
+{
+  "order": 270,
+  "weight": 3,
+  "provides": ["control", "zone"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "channel", "self_only", "toggle"],
+  "effects": [
+    {
+      "type": "area",
+      "radius": 4,
+      "effects": [
+        {"type": "time_slow", "seconds": 2}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/mall"
+}

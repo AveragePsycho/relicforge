@@ -1219,6 +1219,7 @@ public final class DefaultAxisPool {
         dataTrigger(pool, "last_breath", 1, Rarity.RARE, TriggerSpec.of("low_health", "self", Map.of(), "health", 0.15, "cooldown", 120).withCue("life"),
                 "Undying", "Last-Breath", "Defiant");
         lobby(pool);
+        FloorEntries.add(pool);
         poolRooms(pool);
         parkade(pool);
         boilerRooms(pool);

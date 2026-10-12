@@ -1,0 +1,10 @@
+{
+  "order": 460,
+  "weight": 4,
+  "tweaks": [
+    {"stat": "radius", "multiply": 1.25},
+    {"stat": "range", "multiply": 1.25},
+    {"stat": "cooldown", "multiply": 1.25}
+  ],
+  "origin": "relicforge:floor/library"
+}

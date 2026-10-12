@@ -1,0 +1,11 @@
+{
+  "order": 260,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "tame", "chance": 1}
+  ],
+  "origin": "relicforge:floor/parkade"
+}

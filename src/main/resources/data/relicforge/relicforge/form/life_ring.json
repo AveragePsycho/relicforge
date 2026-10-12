@@ -1,0 +1,9 @@
+{
+  "order": 531,
+  "weight": 3,
+  "provides": ["projectile", "returning"],
+  "requires_any": ["wielded"],
+  "words": ["Life Ring", "Lifebuoy", "Float"],
+  "settings": {"like": "chakram", "sound": "relicforge:form.life_ring"},
+  "origin": "relicforge:floor/pool_rooms"
+}

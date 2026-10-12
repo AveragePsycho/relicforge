@@ -49,6 +49,8 @@ public final class Twins {
         // rf279: a twin of a relic with a provenance shares it (the first, if it has several); an ordinary relic's never has one.
         java.util.Set<String> origins = com.jams.relicforge.core.axis.Provenance.originsOf(a, generator.pool());
         String origin = origins.isEmpty() ? "" : origins.iterator().next();
+        // rf281: a boss relic's own origin over the floor stock it may carry too (which generate adds back).
+        for (String o : origins) if (!com.jams.relicforge.core.axis.Provenance.isFloor(o)) origin = o;
         // A few rolls from the same seed, the first that shares the lead element (else the first of them).
         for (int k = 1; k <= TRIES; k++) {
             RelicGenome t = generator.generate(a.rarity(), Seeds.combine(a.seed(), SALT + k), lean, origin);

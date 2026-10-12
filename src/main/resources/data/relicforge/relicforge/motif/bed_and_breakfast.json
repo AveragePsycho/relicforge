@@ -1,0 +1,16 @@
+{
+  "order": 395,
+  "weight": 3,
+  "words": ["of Bed and Breakfast", "of the Early Tray"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"world": "dawn"},
+      "do": [
+        {"type": "power", "multiplier": 1.4},
+        {"type": "refund", "share": 0.2}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/hotel"
+}

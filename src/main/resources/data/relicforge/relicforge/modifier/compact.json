@@ -1,0 +1,10 @@
+{
+  "order": 454,
+  "weight": 4,
+  "tweaks": [
+    {"stat": "radius", "multiply": 0.75},
+    {"stat": "cost", "multiply": 0.8},
+    {"stat": "cooldown", "multiply": 0.85}
+  ],
+  "origin": "relicforge:floor/parkade"
+}

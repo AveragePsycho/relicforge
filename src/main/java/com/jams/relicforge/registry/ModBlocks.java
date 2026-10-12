@@ -385,6 +385,11 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.GuestDoorBlock> HOTEL_ROOM_DOOR = BLOCKS.register("hotel_room_door",
             () -> new com.jams.relicforge.backrooms.GuestDoorBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion()));
 
+    // --- rf281: each floor's Lost Property (backrooms.LostProperty). ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.LostPropertyBlock> LOST_PROPERTY = BLOCKS.register("lost_property",
+            () -> new com.jams.relicforge.backrooms.LostPropertyBlock(backrooms(MapColor.WOOD, SoundType.WOOD)));
+
     // --- rf172: the Hotel's lobbies, lounges, atriums and dumbwaiters. ---
 
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> HUNG_CHANDELIER = BLOCKS.register("hung_chandelier",

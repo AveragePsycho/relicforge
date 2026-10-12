@@ -1,0 +1,16 @@
+{
+  "order": 401,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["of the Paper Trail", "of Records"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.3},
+      "do": [
+        {"type": "mark", "seconds": 4}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/library"
+}

@@ -1,0 +1,16 @@
+{
+  "order": 390,
+  "weight": 3,
+  "excludes": ["blink", "channel", "conjured", "dash", "rite_cast", "self_only", "toggle", "touch"],
+  "words": ["Buy One Get One", "of the Offer"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.2},
+      "do": [
+        {"type": "afterimage", "delay": 6, "power": 1}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/mall"
+}

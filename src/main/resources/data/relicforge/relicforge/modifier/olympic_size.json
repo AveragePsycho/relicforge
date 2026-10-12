@@ -1,0 +1,10 @@
+{
+  "order": 456,
+  "weight": 4,
+  "tweaks": [
+    {"stat": "range", "multiply": 1.25},
+    {"stat": "cooldown", "multiply": 0.9},
+    {"stat": "cost", "multiply": 1.15}
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

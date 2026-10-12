@@ -303,6 +303,11 @@ public final class RelicCommand {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 com.jams.relicforge.core.backrooms.boss.BossSheet.ALL.keySet(), b))
                                         .executes(c -> backroomsBoss(c, StringArgumentType.getString(c, "level")))))
+                        .then(Commands.literal("lost_property")
+                                .then(Commands.argument("floor", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                com.jams.relicforge.core.backrooms.FloorStock.all().stream().map(f -> f.level()), b))
+                                        .executes(c -> backroomsLostProperty(c, StringArgumentType.getString(c, "floor")))))
                         .then(Commands.literal("piece")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1264,6 +1269,21 @@ public final class RelicCommand {
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal(h.title().getString() + ": parts " + h.parts() + ", moves " + h.roomMoves()), false);
+        return 1;
+    }
+
+    /** rf281: a floor's Lost Property two blocks in front of you, anywhere, to open and test. */
+    private static int backroomsLostProperty(CommandContext<CommandSourceStack> c, String level) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.core.backrooms.FloorStock.Floor floor = com.jams.relicforge.core.backrooms.FloorStock.of(level);
+        if (floor == null) {
+            c.getSource().sendFailure(Component.literal("No floor called " + level));
+            return 0;
+        }
+        net.minecraft.core.Direction facing = player.getDirection();
+        net.minecraft.core.BlockPos pos = player.blockPosition().relative(facing, 2);
+        player.serverLevel().setBlock(pos, com.jams.relicforge.registry.ModBlocks.LOST_PROPERTY.get().of(floor, facing.getOpposite()), 3);
+        c.getSource().sendSuccess(() -> Component.literal("Lost Property for the " + level + " at " + pos.toShortString()), false);
         return 1;
     }
 

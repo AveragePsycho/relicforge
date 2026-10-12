@@ -1,0 +1,14 @@
+{
+  "order": 619,
+  "weight": 3,
+  "provides": ["trigger:something_in_the_room"],
+  "words": ["Uneasy", "Watched", "Unsleeping"],
+  "settings": {
+    "on": "interval",
+    "aim": "nearest",
+    "every": 15,
+    "if": {"foes_within": 6, "light_below": 7},
+    "cue": "void"
+  },
+  "origin": "relicforge:floor/hotel"
+}

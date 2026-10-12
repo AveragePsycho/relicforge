@@ -1,0 +1,10 @@
+{
+  "order": 455,
+  "weight": 4,
+  "tweaks": [
+    {"stat": "cooldown", "multiply": 0.75},
+    {"stat": "damage", "multiply": 0.85},
+    {"stat": "cost", "multiply": 1.1}
+  ],
+  "origin": "relicforge:floor/boiler_rooms"
+}

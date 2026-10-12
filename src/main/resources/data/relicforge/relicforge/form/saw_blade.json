@@ -1,0 +1,9 @@
+{
+  "order": 529,
+  "weight": 3,
+  "provides": ["projectile", "returning"],
+  "requires_any": ["wielded"],
+  "words": ["Saw Blade", "Band Saw", "Disc"],
+  "settings": {"like": "chakram", "sound": "relicforge:form.saw_blade"},
+  "origin": "relicforge:floor/boiler_rooms"
+}

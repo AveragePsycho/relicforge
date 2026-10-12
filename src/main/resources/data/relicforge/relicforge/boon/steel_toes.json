@@ -1,0 +1,23 @@
+{
+  "order": 585,
+  "weight": 4,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Steel Toes", "Toecaps"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.knockback_resistance",
+      "amount": 0.3,
+      "target": "self",
+      "scales": ["amount"]
+    },
+    {
+      "type": "resist",
+      "damage": ["fall"],
+      "share": 0.25,
+      "target": "self",
+      "scales": ["share"]
+    }
+  ],
+  "origin": "relicforge:floor/boiler_rooms"
+}

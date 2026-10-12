@@ -48,7 +48,8 @@ class ConjurationTest {
                 assertFalse(g.activeMotifs().contains("echo_recast"), "echoes never roll on conjured relics");
             }
         }
-        for (AxisEntry f : pool.entries(AxisType.FORM)) assertTrue(seen.contains(f.id()), f.id() + " never rolled");
+        // (rf281: a floor's forms roll only on its own relics, FloorStockTest.)
+        for (AxisEntry f : pool.entries(AxisType.FORM)) if (!f.hasOrigin()) assertTrue(seen.contains(f.id()), f.id() + " never rolled");
     }
 
     @Test

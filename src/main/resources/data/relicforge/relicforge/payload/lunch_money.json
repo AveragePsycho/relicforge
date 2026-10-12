@@ -1,0 +1,11 @@
+{
+  "order": 283,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "steal", "mode": "held", "chance": 0.6}
+  ],
+  "origin": "relicforge:floor/school"
+}

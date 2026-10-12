@@ -1,5 +1,5 @@
 {
-  "order": 450,
+  "order": 543,
   "weight": 8,
   "provides": ["boon", "boon:movement", "physical_boon"],
   "words": ["Leap", "Bound", "Vault"]

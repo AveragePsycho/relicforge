@@ -1,0 +1,13 @@
+{
+  "order": 617,
+  "weight": 3,
+  "provides": ["trigger:echo_chamber"],
+  "words": ["Echoing", "Resounding", "Answering"],
+  "settings": {
+    "on": "struck",
+    "aim": "source",
+    "if": {"distance_above": 6},
+    "cue": "tide"
+  },
+  "origin": "relicforge:floor/pool_rooms"
+}

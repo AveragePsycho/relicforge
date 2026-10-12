@@ -1,0 +1,16 @@
+{
+  "order": 393,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["Complimentary", "of the House"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"still_for": 60},
+      "do": [
+        {"type": "refund", "share": 1}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/hotel"
+}

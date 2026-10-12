@@ -1,0 +1,15 @@
+{
+  "order": 384,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["of Piecework", "of the Line"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "crescendo", "per": 0.06, "max": 0.3, "window": 600}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/boiler_rooms"
+}

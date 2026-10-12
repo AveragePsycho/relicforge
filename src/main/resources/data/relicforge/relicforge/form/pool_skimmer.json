@@ -1,0 +1,9 @@
+{
+  "order": 530,
+  "weight": 4,
+  "provides": ["melee", "reach"],
+  "requires_any": ["wielded"],
+  "words": ["Pool Skimmer", "Skimmer", "Net Pole"],
+  "settings": {"like": "halberd", "trick": "reap", "damage": 4, "speed": 1, "sound": "relicforge:form.pool_skimmer"},
+  "origin": "relicforge:floor/pool_rooms"
+}

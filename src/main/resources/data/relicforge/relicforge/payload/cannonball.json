@@ -1,0 +1,18 @@
+{
+  "order": 266,
+  "weight": 4,
+  "provides": ["control", "zone"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "channel", "self_only", "toggle"],
+  "effects": [
+    {
+      "type": "area",
+      "radius": 3,
+      "effects": [
+        {"type": "knockback", "strength": 0.9},
+        {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 0}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

@@ -1,0 +1,8 @@
+{
+  "order": 89,
+  "weight": 4,
+  "provides": ["channel"],
+  "words": ["Sodium Lamp", "Streetlight", "Glare"],
+  "settings": {"shape": "beam", "range": 16, "look": "searing"},
+  "origin": "relicforge:floor/parkade"
+}

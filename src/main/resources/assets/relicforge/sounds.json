@@ -127,5 +127,69 @@
   "form.minefield": {
     "subtitle": "subtitles.relicforge.form.minefield",
     "sounds": ["relicforge:form/minefield1", "relicforge:form/minefield2"]
+  },
+  "form.light_tube": {
+    "subtitle": "subtitles.relicforge.form.light_tube",
+    "sounds": ["relicforge:form/light_tube1", "relicforge:form/light_tube2"]
+  },
+  "form.wet_mop": {
+    "subtitle": "subtitles.relicforge.form.wet_mop",
+    "sounds": ["relicforge:form/wet_mop1", "relicforge:form/wet_mop2"]
+  },
+  "form.wheel_clamp": {
+    "subtitle": "subtitles.relicforge.form.wheel_clamp",
+    "sounds": ["relicforge:form/wheel_clamp1", "relicforge:form/wheel_clamp2"]
+  },
+  "form.tyre_iron": {
+    "subtitle": "subtitles.relicforge.form.tyre_iron",
+    "sounds": ["relicforge:form/tyre_iron1", "relicforge:form/tyre_iron2"]
+  },
+  "form.meat_hook": {
+    "subtitle": "subtitles.relicforge.form.meat_hook",
+    "sounds": ["relicforge:form/meat_hook1", "relicforge:form/meat_hook2"]
+  },
+  "form.saw_blade": {
+    "subtitle": "subtitles.relicforge.form.saw_blade",
+    "sounds": ["relicforge:form/saw_blade1", "relicforge:form/saw_blade2"]
+  },
+  "form.pool_skimmer": {
+    "subtitle": "subtitles.relicforge.form.pool_skimmer",
+    "sounds": ["relicforge:form/pool_skimmer1", "relicforge:form/pool_skimmer2"]
+  },
+  "form.life_ring": {
+    "subtitle": "subtitles.relicforge.form.life_ring",
+    "sounds": ["relicforge:form/life_ring1", "relicforge:form/life_ring2"]
+  },
+  "form.mannequin_arm": {
+    "subtitle": "subtitles.relicforge.form.mannequin_arm",
+    "sounds": ["relicforge:form/mannequin_arm1", "relicforge:form/mannequin_arm2"]
+  },
+  "form.roller_shutter": {
+    "subtitle": "subtitles.relicforge.form.roller_shutter",
+    "sounds": ["relicforge:form/roller_shutter1", "relicforge:form/roller_shutter2"]
+  },
+  "form.room_key": {
+    "subtitle": "subtitles.relicforge.form.room_key",
+    "sounds": ["relicforge:form/room_key1", "relicforge:form/room_key2"]
+  },
+  "form.service_bell": {
+    "subtitle": "subtitles.relicforge.form.service_bell",
+    "sounds": ["relicforge:form/service_bell1", "relicforge:form/service_bell2"]
+  },
+  "form.geometry_compass": {
+    "subtitle": "subtitles.relicforge.form.geometry_compass",
+    "sounds": ["relicforge:form/geometry_compass1", "relicforge:form/geometry_compass2"]
+  },
+  "form.metre_stick": {
+    "subtitle": "subtitles.relicforge.form.metre_stick",
+    "sounds": ["relicforge:form/metre_stick1", "relicforge:form/metre_stick2"]
+  },
+  "form.hardback": {
+    "subtitle": "subtitles.relicforge.form.hardback",
+    "sounds": ["relicforge:form/hardback1", "relicforge:form/hardback2"]
+  },
+  "form.bookend": {
+    "subtitle": "subtitles.relicforge.form.bookend",
+    "sounds": ["relicforge:form/bookend1", "relicforge:form/bookend2"]
   }
 }

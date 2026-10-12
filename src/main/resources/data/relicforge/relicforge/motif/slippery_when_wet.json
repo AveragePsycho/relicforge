@@ -1,0 +1,19 @@
+{
+  "order": 387,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["Slippery When Wet", "of the Wet Tile"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "target": ["wet", "in_water"]
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.25},
+        {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 0}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

@@ -1,0 +1,16 @@
+{
+  "order": 588,
+  "weight": 4,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Food Court", "Snack"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 45},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 1, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/mall"
+}

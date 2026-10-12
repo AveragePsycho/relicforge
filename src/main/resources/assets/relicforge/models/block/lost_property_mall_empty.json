@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/lost_property_side_mall",
+    "north": "relicforge:block/lost_property_front_mall_empty",
+    "south": "relicforge:block/lost_property_side_mall",
+    "east": "relicforge:block/lost_property_side_mall",
+    "west": "relicforge:block/lost_property_side_mall",
+    "up": "relicforge:block/lost_property_side_mall",
+    "down": "relicforge:block/lost_property_side_mall"
+  }
+}

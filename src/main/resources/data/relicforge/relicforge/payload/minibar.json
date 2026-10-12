@@ -1,0 +1,12 @@
+{
+  "order": 275,
+  "weight": 3,
+  "provides": ["buff"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:regeneration", "seconds": 4, "amplifier": 0, "target": "self"},
+    {"type": "mob_effect", "effect": "minecraft:strength", "seconds": 4, "amplifier": 0, "target": "self"},
+    {"type": "self_damage", "share": 0.1}
+  ],
+  "origin": "relicforge:floor/hotel"
+}

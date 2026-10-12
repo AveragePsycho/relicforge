@@ -1,0 +1,11 @@
+{
+  "order": 277,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic", "support"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "revive", "radius": 6, "window": 60, "health": 0.3, "target": "self"}
+  ],
+  "origin": "relicforge:floor/hotel"
+}

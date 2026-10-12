@@ -1,0 +1,16 @@
+{
+  "order": 388,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Lap Count", "of Lengths"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 4},
+      "do": [
+        {"type": "refund", "share": 1}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

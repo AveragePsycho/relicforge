@@ -1,0 +1,16 @@
+{
+  "order": 383,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of the Ticket", "of the Fine"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target_effect": "relicforge:marked"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.3}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/parkade"
+}

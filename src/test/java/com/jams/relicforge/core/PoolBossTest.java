@@ -260,7 +260,9 @@ class PoolBossTest {
         for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
             for (long seed = 0; seed < 600; seed++) {
                 RelicGenome g = gen.generate(r, seed, Set.of(), Provenance.POOL_ROOMS);
-                assertEquals(Set.of(Provenance.POOL_ROOMS), Provenance.originsOf(g, axes), "no pool entry: " + g);
+                // rf281 (94A): the level's floor stock may join its own entries.
+                assertTrue(Provenance.originsOf(g, axes).contains(Provenance.POOL_ROOMS), "no pool entry: " + g);
+                assertTrue(Set.of(Provenance.POOL_ROOMS, Provenance.floorOf(Provenance.POOL_ROOMS)).containsAll(Provenance.originsOf(g, axes)), "another origin: " + g);
                 for (int i = 0; i < ENTRIES.size(); i++) {
                     String id = ENTRIES.get(i);
                     if (g.delivery().equals(id) || g.payloads().contains(id) || g.motifs().contains(id)) seen[i]++;

@@ -261,7 +261,9 @@ class ParkadeBossTest {
         for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
             for (long seed = 0; seed < 600; seed++) {
                 RelicGenome g = gen.generate(r, seed, Set.of(), Provenance.PARKADE);
-                assertEquals(Set.of(Provenance.PARKADE), Provenance.originsOf(g, pool), "no parkade entry: " + g);
+                // rf281 (94A): the level's floor stock may join its own entries.
+                assertTrue(Provenance.originsOf(g, pool).contains(Provenance.PARKADE), "no parkade entry: " + g);
+                assertTrue(Set.of(Provenance.PARKADE, Provenance.floorOf(Provenance.PARKADE)).containsAll(Provenance.originsOf(g, pool)), "another origin: " + g);
                 for (String id : ENTRIES) {
                     if (g.delivery().equals(id) || g.payloads().contains(id) || g.motifs().contains(id)) example.putIfAbsent(id, g);
                 }

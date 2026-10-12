@@ -1,0 +1,11 @@
+{
+  "order": 268,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 2},
+    {"type": "mob_effect", "effect": "minecraft:mining_fatigue", "seconds": 4, "amplifier": 0}
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

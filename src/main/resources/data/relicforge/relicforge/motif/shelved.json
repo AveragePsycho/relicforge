@@ -1,0 +1,15 @@
+{
+  "order": 400,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["of the Shelf", "of Reshelving"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:resistance", "seconds": 6, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/library"
+}
