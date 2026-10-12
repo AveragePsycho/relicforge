@@ -87,6 +87,8 @@ public final class AnnexSites {
         long printAt;
         /** Cleared, its exit seal still to be set (its chunk wasn't loaded then). */
         boolean seal;
+        /** Cleared, its prize (and, a main site, its keys) still to drop at its exit (step 7: its chunk wasn't loaded). */
+        boolean prize;
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -102,6 +104,7 @@ public final class AnnexSites {
             t.putBoolean("Guarded", guarded);
             t.putInt("Crucible", crucible);
             t.putBoolean("Seal", seal);
+            t.putBoolean("Prize", prize);
             return t;
         }
 
@@ -122,6 +125,7 @@ public final class AnnexSites {
             s.guarded = t.getBoolean("Guarded");
             s.crucible = t.contains("Crucible") ? t.getInt("Crucible") : -1;
             s.seal = t.getBoolean("Seal");
+            s.prize = t.getBoolean("Prize");
             return s;
         }
 
@@ -170,6 +174,11 @@ public final class AnnexSites {
             if (st.stage == State.CLEARED) {
                 if (st.seal && open(annex, at(c, s.exit()))) {
                     st.seal = false;
+                    dirty = true;
+                }
+                if (st.prize && annex.isLoaded(at(c, s.exit()))) {
+                    st.prize = false; // first, so a payout that fails partway isn't paid again every second
+                    pay(annex, r, i, s, c);
                     dirty = true;
                 }
                 // A Siphon Head's way down into the Underbelly (step 6), once its ground is loaded.
@@ -436,9 +445,18 @@ public final class AnnexSites {
             com.jams.relicforge.blight.Underbelly.openMouth(annex, mouth(c, s));
             tell(annex, r, Component.translatable("annex.relicforge.underbelly_opens"));
         }
-        // The main site (step 5): its keys drop at its exit.
-        if (s.main()) Breaches.of(annex.getServer()).mainCleared(annex, r, at(c, s.exit()));
+        // Its prize (step 7) and, the main site, its keys (step 5), at its exit: now if it's loaded, else once it is.
+        st.prize = !pay(annex, r, i, s, c);
         Breaches.of(annex.getServer()).setDirty();
+    }
+
+    /** Drops a cleared site's prize (and a main site's keys) at its exit; false if its chunk isn't loaded. */
+    private static boolean pay(ServerLevel annex, Breaches.Region r, int i, AnnexPlan.Site s, int[] c) {
+        BlockPos exit = at(c, s.exit());
+        if (!annex.isLoaded(exit)) return false;
+        AnnexPay.site(annex, r, i, s, exit);
+        if (s.main()) Breaches.of(annex.getServer()).mainCleared(annex, r, exit);
+        return true;
     }
 
     /** Sets a cleared site's exit seal; false if its chunk isn't loaded. */

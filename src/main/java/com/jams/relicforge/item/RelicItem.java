@@ -127,7 +127,8 @@ public class RelicItem extends Item {
                     // rf279: where it came from, for a relic given by a Department Head.
                     String from = provenance(stack);
                     if (!from.isEmpty()) {
-                        wrap(tooltip, Component.translatable("tooltip.relicforge.provenance", Component.translatable(from)).getString(), "",
+                        String said = stack.getTag() != null && stack.getTag().getBoolean(RECLAIMED) ? "tooltip.relicforge.reclaimed" : "tooltip.relicforge.provenance";
+                        wrap(tooltip, Component.translatable(said, Component.translatable(from)).getString(), "",
                                 ChatFormatting.DARK_AQUA);
                     }
                     floorLines(stack, g, level, from.isEmpty(), tooltip);
@@ -188,6 +189,15 @@ public class RelicItem extends Item {
         }
     }
 
+    /** The stack tag marking a relic as Reclaimed from the Annex's Index (step 7): its provenance says whose it was. */
+    public static final String RECLAIMED = "Reclaimed";
+
+    /** Marks a relic as Reclaimed from the Annex's Index, taken from {@code from} (a player's name, or a world's). */
+    public static void setReclaimed(ItemStack stack, String from) {
+        setProvenance(stack, from);
+        stack.getOrCreateTag().putBoolean(RECLAIMED, true);
+    }
+
     /** Who a relic came from, or "". */
     public static String provenance(ItemStack stack) {
         return stack.getTag() != null && stack.getTag().contains(PROVENANCE, net.minecraft.nbt.Tag.TAG_STRING)
@@ -240,6 +250,15 @@ public class RelicItem extends Item {
             wrap(tooltip, Component.translatable("bargain.relicforge.power",
                     com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.BARGAIN_POWER - 1)).getString(),
                     "• ", ChatFormatting.RED);
+        }
+        if (rank.hasGraft()) {
+            // The Annex, step 7c: what the Blight's touch gives, and what it costs.
+            int grown = (int) Math.round((com.jams.relicforge.core.rank.Grafts.growth(g.level()) - 1) * 100);
+            tooltip.add(Component.translatable("tooltip.relicforge.graft_header").withStyle(ChatFormatting.AQUA, ChatFormatting.UNDERLINE));
+            wrap(tooltip, Component.translatable("relicforge.graft." + rank.graft() + ".desc").getString(), "• ", ChatFormatting.AQUA);
+            if (grown > 0) wrap(tooltip, Component.translatable("tooltip.relicforge.graft_grown", grown).getString(), "• ", ChatFormatting.AQUA);
+            wrap(tooltip, Component.translatable("tooltip.relicforge.mark",
+                    com.jams.relicforge.core.rank.Grafts.MARK_NOTICE, com.jams.relicforge.core.rank.Grafts.MARK_STRAIN).getString(), "• ", ChatFormatting.DARK_AQUA);
         }
         if (com.jams.relicforge.core.rank.RankRules.awakened(g)) {
             wrap(tooltip, Component.translatable("tooltip.relicforge.awakened_explain",
@@ -375,6 +394,10 @@ public class RelicItem extends Item {
         if (rank.hasBargain()) {
             tooltip.add(Component.translatable("tooltip.relicforge.bargain",
                     Component.translatable("bargain.relicforge." + rank.bargain())).withStyle(ChatFormatting.RED));
+        }
+        if (rank.hasGraft()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.graft",
+                    Component.translatable("relicforge.graft." + rank.graft())).withStyle(ChatFormatting.AQUA));
         }
         if (g.rarity().atLeast(Rarity.FABLED)) {
             tooltip.add(com.jams.relicforge.core.rank.RankRules.awakened(g)

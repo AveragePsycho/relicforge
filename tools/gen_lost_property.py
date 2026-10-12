@@ -2,7 +2,7 @@
 
 One block, lost_property, with a floor (0-7, core.backrooms.FloorStock order), a facing and whether it's been emptied.
 Each floor's container has its own body (a beige filing cabinet in the Lobby, a ticket kiosk on the Parkade, a foreman's
-locker in the Boiler Rooms...) and a label in the floor's colour; emptied, its door hangs open on a dark, bare inside.
+locker in the Boiler Rooms...) and a label in the floor's colour; emptied, its door is gone, leaving a dark, bare inside framed evenly on both sides.
 """
 import os, sys
 
@@ -67,8 +67,6 @@ def front(body, label, kind, empty, seed):
             if x in (11, 12) and y in (10, 11):
                 return shade((190, 186, 170), 1.0)  # the handle
             return c
-        if empty and x in (13, 14) and 7 <= y <= 13:
-            return shade(body, 0.6)  # the door swung out
         return c
     return fn
 

@@ -121,6 +121,8 @@ public record EffectProfile(
         List<MotifRule> out = new ArrayList<>();
         for (String m : g.activeMotifs()) pool.get(AxisType.MOTIF, m).ifPresent(e -> out.addAll(e.rules()));
         for (String m : g.activeModifiers()) pool.get(AxisType.MODIFIER, m).ifPresent(e -> out.addAll(e.rules()));
+        // A touched relic's Graft (the Annex, step 7c) rides its casts, grown with its level.
+        if (g.rank().hasGraft()) out.addAll(com.jams.relicforge.core.rank.Grafts.live(g.rank().graft(), g.level()));
         return out;
     }
 

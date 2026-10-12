@@ -6173,6 +6173,93 @@ The rail model's hanger post reaches one block up, which meets the ceiling in an
 but stopped three blocks short in a lair's two-storey processing hall. `BoilerLevel.hanger`: two blocks of chain over
 every rail column there, from the post's top to the ceiling. Not playtested (the offline preview draws no chains;
 checked with a tile dump).
+## rf284: the Annex, step 7a and 7b: site prizes, Kernel Shards, Reclaimed relics, Lattice Ingots, trophies (Jams: "Start on 7")
+
+Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Grafts and Marks, section 8.1) next.
+
+- **Site prizes** (core `AnnexRewards`, server `AnnexPay`). Every cleared site drops a prize at its exit, glowing and
+  marked haul: relics (level 8), artifacts, ichor, Kernel Shards, Lattice Ingots, Reclaimed relics and sigil stones,
+  by kind (Printer Hall 1 relic + 1 artifact; Tank Breach adds shards and an ingot; Crown 2 artifacts; Vault Reclaimed
+  relics; Siphon Head 2 relics; Crucible shards and ingots on top of its Hegemon's own prize), growing with the tier.
+  The main site adds a relic, ingots and a sigil (`SigilDrops.annex`, the rf270 hook). Everything is multiplied by
+  the key's risk pay (`KeyRisk.pay`; fractions are a chance at one more): step 5's "pay waits for step 7" is done.
+  The party (anywhere in the region or below it) gets Assimilation XP (2000 + 100 × strain) and Renown (2 + tier, +3
+  for the main site), times the pay. Ranks: never Common or Uncommon; Rare falls and Mythic climbs with tier (8% at
+  tier 1, over half by tier 10). If the exit's chunk isn't loaded (a Crucible won below), the prize and any main-site
+  keys wait in `State.prize` until it is (this also fixes the step 5 keys dropping into an unloaded chunk).
+- **Kernel Shards**: Tank Breaches and Crucibles pay them, ordinary Constructs drop one 30% of the time, a Second
+  Mind two. Five shards make a Hegemon Kernel (shapeless recipe `hegemon_kernel.json`), so the Annex feeds its own keys.
+- **Reclaimed relics** (Vaults): Fabled or Mythic (Mythic 20% at tier 1 up to 70%), level 8, saying whose they were
+  (`RelicItem.setReclaimed`: "Reclaimed from the Annex's Index. It was X's."; X is a player whose effigy stands in a
+  Hive's Index, `Hives.fallen`, or the world's name). 7c makes some arrive Blight-touched.
+- **Lattice Ingot** (item `lattice_ingot`, Annex-only): the artifact material `annex_lattice`, tier 6, Fabled up,
+  forged at the Workshop Hearth like the Kernel, with its own set **Latticed** (2: might, spirit, element power; 4:
+  a quarter of hits burst in a 3-block area for 40%). Its power stays the Kernel's 1.4 (more breaks the armour-cap
+  test); it is tougher, longer-lasting and leans harder. Data re-exported.
+- **Trophies**: a Second Mind always drops its Model (`HegemonModelBlock.of` its Construct genome), other Constructs
+  5% of the time; clearing a tier higher than any in the world's records drops an **Annex Banner** per party member
+  (black, Hive-blue, "Annex Banner: tier N", lore naming the party and day).
+- `AnnexRewardsTest`. Not playtested.
+- rf284 review fixes: a party fighting in the Spire's Crucible now keeps its region open (it closed after 30 s with
+  everyone below, losing the site prize, keys and haul); a pending prize clears before it pays (no repeats if a
+  payout fails); Construct shards capped at 6 a region (`Region.shards`, saved) so Hunters can't be farmed; the
+  Second Mind's prize is found by its region (wherever it dies) and pets' kills count; Annex Renown goes through
+  `Ledger.earn` (rank-ups told, HUD kept up); prizes stop growing past tier 31 (`AnnexRewards.GROWTH_CAP`; pay still
+  multiplies); tooltip lines for material tiers 5 and 6.
+
+## rf285: a Facsimile looked at mid-stride stops dead (Jams: "a facsimile that was in motion doesn't fully freeze when looked at and they continue to slide towards their destination, IK breaking during the slide")
+
+- `Facsimile.tickHold` (was the middle of `aiStep`) now runs *before* `super.aiStep`, so a look freezes it the same tick
+  instead of after that tick's walk.
+- `Facsimile.travel`: while `holding()`/`stilled()` (and nobody rides it) it drops its walk input, speed, jump and
+  horizontal velocity, so nothing (MoveControl's last step, a lunge's carry, momentum) slides it on; it only falls.
+- `HoldStillGoal` ticks every tick (it ran every other tick).
+- Client: LimbRig/HandRig only freeze the feet once the drawn body has actually stopped (moved < 0.01 a tick); while
+  the client catches up to where the server stopped it, the feet keep stepping instead of being left behind.
+- Not playtested.
+## rf286: the Annex, step 7c: Blight-touched relics (Grafts and Marks)
+
+Design section 8.1 (61C), with its defaults. Sheets in project files blight/annex-step7/.
+
+- **Grafts** (core `Grafts`): Accretion, Recursion, Conduit, Blueprint, Hive Sight, Rewrite, written as motif rules
+  (the Blighted sigils' language) and grown 6% a relic level. Saved in `RankTraits.graft` (NBT `Rank.Graft`) like a
+  Bargain, kept by `fitted` at any rank; forging (`RankRules.inherit`) always carries the first input's touch.
+  Accretion, Recursion, Conduit and Blueprint ride the relic's own casts (`EffectProfile.rulesOf`); Hive Sight and
+  Rewrite answer the wearer from anywhere in the core (`ArtifactRules.grafts`, cooldown shared per Graft).
+  `MotifRuntime.attuned` now keeps the relic's rank (it dropped Bargains and would have dropped Grafts on
+  element-rotating casts).
+- **Touching**: put a Lattice Ingot on the Spatial Core's pyre with an untouched relic on the altar and press
+  Sacrifice (`Sacrifice.touchSlot/touch`; relics on the pyre still feed it as before). Once per relic. Reclaimed relics
+  from Vaults arrive touched a quarter of the time at tier 1, up to half (`Grafts.reclaimedChance`).
+- **Marks** (`blight/Marks`, counted once a second): each touched relic in the core and each Blighted sigil worn
+  (`SigilService.marks`, unused till now). Marked: a Hive's standing Works notice you from 64 blocks instead of 24
+  (`Defences.seen`, within its territory), blighted creatures sense you 1.5× farther (`BlightBrewEffects.sense`), their hits
+  on you count 20 strain higher (`Marks.onHurt`); two or more Marks on anyone in a region raise Annex Attention's rate
+  ×1.25 each (`Pressure.second`).
+- **Look**: `relic_touched` model (lattice ribs, a lit band and flakes over the crown; `relicforge:touched` property,
+  tools/gen_item_models.py), Hive-blue flakes off your hands on each cast (`CastingService.castSideEffects`), a
+  tooltip line and an explained block (power, growth, the Mark).
+- Debug: `/relicforge annex touch [graft|none]` on the held relic. `GraftsTest`. Not playtested.
+- rf286 review fixes: Recursion now buds its copy (kill rules run `afterimage` in `MotifRuntime.afterHit`, never
+  from a copy; delay in ticks); hit and kill rules with a "cooldown" honour it per caster on the cast path
+  (`MotifRuntime.ready`; also fixes data motifs that already said one); a marked player's notice is the Works' own
+  check with a longer reach, not a 64-block ring outside the territory (which re-hushed the Hive every two minutes);
+  Hive Sight's reveal is quiet (`held`); Rewrite heals 40% of max health (new `heal` param `max_share`, up to 60% with
+  level); a touching ingot isn't counted as an unused offering.
+
+## rf287: the Pool Rooms' lane rope outline runs along the rope (Jams: "Fix the hitbox of the pool lines as pictured, currently the hitbox is rotated 90 degrees off.")
+- `PoolFixtureBlock`: the lane rope's north shape was east-west (x 0-16) while its model runs north-south (x 6-10,
+  z 0-16), so the outline crossed the rope. Now `box(6, 0, 0, 10, 2, 16)`, turned with the facing like every piece.
+  Collision stays empty (you swim through the ropes). Not playtested.
+
+## rf288: pool lounger back props meet the backrest
+
+Jams (with a screenshot): the poolside lounger's back supports don't touch the reclined back. The two props in
+`gen_backrooms_levels.rf180_assets` stood at z 14-15 and stopped at y 12, a few pixels under and in front of the back's
+top straps. They now sit under the top strap (z 14.35) and rise into its side tubes (y ~16.75), with a low crossbar
+between them like the other leg pairs. Only `lounger_head.json` changed. Preview:
+/mnt/project-files/backrooms/lounger-props/before_after.png. Not playtested.
+
 
 ## rf289: Backrooms bosses, step 3: the Floorwalker (Mall) and the Night Manager (Hotel) (Jams: "continue with the next step")
 

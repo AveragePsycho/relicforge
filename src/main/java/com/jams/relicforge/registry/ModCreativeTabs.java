@@ -38,6 +38,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LEDGER_BOARD.get());
                 output.accept(ModItems.BREACH_GATE.get());
                 output.accept(ModItems.BREACH_KEY.get());
+                output.accept(ModItems.LATTICE_INGOT.get());
                 output.accept(ModItems.WARD_LANTERN.get());
                 output.accept(ModItems.RECALL_FLARE.get());
                 output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.ADD));

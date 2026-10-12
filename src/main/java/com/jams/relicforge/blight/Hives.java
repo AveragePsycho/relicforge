@@ -617,6 +617,14 @@ public final class Hives extends SavedData {
         level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.HOSTILE, 1, 0.5f);
     }
 
+    /** The names of the players whose effigies stand in any Hive's Index (the Annex's Reclaimed relics name them). */
+    public static java.util.List<String> fallen(net.minecraft.server.MinecraftServer server) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (ServerLevel level : server.getAllLevels())
+            for (Hive h : of(level).all()) for (CompoundTag e : h.effigies) if (!e.getString("Name").isEmpty()) out.add(e.getString("Name"));
+        return java.util.List.copyOf(out);
+    }
+
     /** How many effigies a Hive keeps (rf217). */
     static final int EFFIGIES = 3;
 

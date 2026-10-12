@@ -83,9 +83,10 @@ public final class ArtifactRules {
      * @param at     where it happened, if there's no target
      */
     public static void fire(ServerPlayer player, String when, @Nullable LivingEntity target, @Nullable Vec3 at) {
+        long now = player.level().getGameTime();
+        grafts(player, when, target, at, now);
         ArtifactLoadout l = ArtifactService.loadout(player);
         if (l.gearRules().isEmpty() && l.book().rules().isEmpty()) return;
-        long now = player.level().getGameTime();
         for (ArtifactLoadout.GearRule g : l.gearRules()) {
             if (!g.rule().when().equals(when)) continue;
             RelicGenome relic = g.relic();
@@ -134,6 +135,22 @@ public final class ArtifactRules {
             if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) fired++;
         }
         return new Firing(fired, waiting, waiting == 0 ? 0 : soonest);
+    }
+
+    /** A touched relic's reactive Graft (the Annex, step 7c: Hive Sight, Rewrite), from wherever it sits in the core. */
+    private static void grafts(ServerPlayer player, String when, @Nullable LivingEntity target, @Nullable Vec3 at, long now) {
+        if (Primitives.LIVE_WHEN.contains(when)) return; // those ride the relic's own casts (EffectProfile)
+        SpatialCore core = SpatialCore.get(player).orElse(null);
+        if (core == null) return;
+        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            RelicGenome g = core.genome(i);
+            if (g == null || !g.rank().hasGraft()) continue;
+            List<MotifRule> rules = com.jams.relicforge.core.rank.Grafts.reactive(g.rank().graft(), g.level());
+            for (int k = 0; k < rules.size(); k++) {
+                if (!rules.get(k).when().equals(when)) continue;
+                run(player, rules.get(k), "graft/" + g.rank().graft() + "/" + k, g, core.profile(i), target, at, now);
+            }
+        }
     }
 
     /** The selected relic if the rule's scope takes it, else the first that it does; -1 for none. */

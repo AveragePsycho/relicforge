@@ -63,9 +63,13 @@ public final class Sacrifice {
      */
     public static Optional<Plan> perform(ServerPlayer player, ItemStack target, List<ItemStack> fodder,
                                          java.util.function.IntConsumer clearFodder) {
+        // A Lattice Ingot on the pyre (the Annex, step 7c): the Blight touches the relic first.
+        int ingot = touchSlot(target, fodder);
+        boolean touched = ingot >= 0 && touch(player, target);
+        if (touched) clearFodder.accept(ingot);
         Optional<RelicGenome> genome = RelicNbt.fromStack(target);
         Optional<Plan> plan = preview(target, fodder);
-        if (genome.isEmpty() || plan.isEmpty() || plan.get().used() == 0) return Optional.empty();
+        if (genome.isEmpty() || plan.isEmpty() || plan.get().used() == 0) return touched ? plan : Optional.empty();
         int cleared = 0;
         List<RelicGenome> eaten = new java.util.ArrayList<>();
         for (int i = 0; i < fodder.size() && cleared < plan.get().used(); i++) {
@@ -85,6 +89,39 @@ public final class Sacrifice {
         if (player.level() instanceof ServerLevel level) feedback(player, level, genome.get(), plan.get());
         if (levels > 0) com.jams.relicforge.blight.LedgerErrands.tempered(player, plan.get().after().level()); // rf234
         return plan;
+    }
+
+    // --- the Blight's touch (the Annex, step 7c) -------------------------------------------------------------------
+
+    /** Whether a pyre offering is a Lattice Ingot, which touches the altar's relic instead of feeding it. */
+    public static boolean touches(ItemStack stack) {
+        return stack.is(com.jams.relicforge.registry.ModItems.LATTICE_INGOT.get());
+    }
+
+    /** The pyre slot of the Lattice Ingot that would touch {@code target}, or -1 (no ingot, or it's touched already). */
+    public static int touchSlot(ItemStack target, List<ItemStack> fodder) {
+        Optional<RelicGenome> g = RelicNbt.fromStack(target);
+        if (g.isEmpty() || !com.jams.relicforge.core.rank.Grafts.touchable(g.get().rank())) return -1;
+        for (int i = 0; i < fodder.size(); i++) if (touches(fodder.get(i))) return i;
+        return -1;
+    }
+
+    /** The Blight touches {@code target}: a Graft, rolled now, and its Mark with it. */
+    private static boolean touch(ServerPlayer player, ItemStack target) {
+        Optional<RelicGenome> g = RelicNbt.fromStack(target);
+        if (g.isEmpty() || !com.jams.relicforge.core.rank.Grafts.touchable(g.get().rank())) return false;
+        String graft = com.jams.relicforge.core.rank.Grafts.roll(player.getRandom().nextLong());
+        RelicGenome now = g.get().withRank(g.get().rank().withGraft(graft));
+        target.getOrCreateTag().put(RelicNbt.ROOT, RelicNbt.write(now));
+        player.sendSystemMessage(Component.translatable("message.relicforge.touched", name(g.get()),
+                Component.translatable("relicforge.graft." + graft)).withStyle(ChatFormatting.AQUA));
+        if (player.level() instanceof ServerLevel level) {
+            Vec3 chest = player.position().add(0, player.getBbHeight() * 0.6, 0);
+            level.playSound(null, player.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 1.2f, 0.7f);
+            level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8f, 1.4f);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, chest.x, chest.y, chest.z, 30, 0.4, 0.5, 0.4, 0.04);
+        }
+        return true;
     }
 
     /** Stack tag counting what a Forge Heart has eaten. */

@@ -111,6 +111,8 @@ public final class RelicCommand {
                                         .then(Commands.argument("risks", StringArgumentType.greedyString())
                                                 .executes(c -> annexKey(c, IntegerArgumentType.getInteger(c, "tier"), StringArgumentType.getString(c, "risks"))))))
                         .then(Commands.literal("leave").executes(RelicCommand::annexLeave))
+                        .then(Commands.literal("touch").executes(c -> annexTouch(c, ""))
+                                .then(Commands.argument("graft", StringArgumentType.word()).executes(c -> annexTouch(c, StringArgumentType.getString(c, "graft")))))
                         .then(Commands.literal("underbelly").executes(c -> annexUnderbelly(c, 0))
                                 .then(Commands.argument("floor", IntegerArgumentType.integer(1, 10000))
                                         .executes(c -> annexUnderbelly(c, IntegerArgumentType.getInteger(c, "floor")))))
@@ -634,6 +636,25 @@ public final class RelicCommand {
             }
         }
         return out;
+    }
+
+    /** Debug (step 7c): the Blight touches the relic in your main hand (with {@code graft}, or a rolled one; "none" untouches). */
+    private static int annexTouch(CommandContext<CommandSourceStack> c, String graft) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        ItemStack held = p.getMainHandItem();
+        var g = com.jams.relicforge.item.RelicNbt.fromStack(held).orElse(null);
+        if (g == null) {
+            c.getSource().sendFailure(Component.literal("Hold a relic."));
+            return 0;
+        }
+        String id = graft.equals("none") ? "" : graft.isEmpty() ? com.jams.relicforge.core.rank.Grafts.roll(p.getRandom().nextLong()) : graft;
+        if (!id.isEmpty() && !com.jams.relicforge.core.rank.Grafts.known(id)) {
+            c.getSource().sendFailure(Component.literal("No graft \"" + id + "\": " + com.jams.relicforge.core.rank.Grafts.ALL));
+            return 0;
+        }
+        held.getOrCreateTag().put(com.jams.relicforge.item.RelicNbt.ROOT, com.jams.relicforge.item.RelicNbt.write(g.withRank(g.rank().withGraft(id))));
+        c.getSource().sendSuccess(() -> Component.literal(id.isEmpty() ? "Untouched." : "Touched: " + id), false);
+        return 1;
     }
 
     /** Debug (step 6): describes the Underbelly under the region you're in, or takes you to floor {@code n} of it. */

@@ -164,6 +164,8 @@ public final class Breaches extends SavedData {
         boolean keyed;
         /** The deepest Underbelly floor its party has reached (step 6). */
         int deepest;
+        /** Kernel Shards its Constructs have dropped (step 7: capped, so Hunters can't be farmed for them). */
+        int shards;
         /** When the party first landed (game time; Second Mind wakes a minute after). */
         long landed = -1;
 
@@ -268,6 +270,7 @@ public final class Breaches extends SavedData {
             t.putBoolean("MindMade", mindMade);
             t.putBoolean("Keyed", keyed);
             t.putInt("Deepest", deepest);
+            t.putInt("Shards", shards);
             t.putLong("Landed", landed);
             return t;
         }
@@ -319,6 +322,7 @@ public final class Breaches extends SavedData {
             r.mindMade = t.getBoolean("MindMade");
             r.keyed = t.getBoolean("Keyed");
             r.deepest = t.getInt("Deepest");
+            r.shards = t.getInt("Shards");
             r.landed = t.contains("Landed") ? t.getLong("Landed") : r.opened;
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
@@ -838,6 +842,16 @@ public final class Breaches extends SavedData {
             }
             // Anyone down in its Underbelly (step 6) keeps it open too.
             if (!anyone) anyone = com.jams.relicforge.blight.Underbelly.anyone(server, r.cell);
+            // So does anyone fighting in the Crucible under its Spire (step 7: its prize and keys wait on them).
+            if (!anyone) {
+                ServerLevel pocket = server.getLevel(ModDimensions.POCKET);
+                if (pocket != null) for (ServerPlayer p : pocket.players()) {
+                    if (AnnexSites.crucibleRegion(server, p) == r) {
+                        anyone = true;
+                        break;
+                    }
+                }
+            }
             if (!anyone && !r.away.isEmpty()) {
                 // Someone logged out inside: the region waits for them a while.
                 if (r.away.values().removeIf(when -> now - when >= AWAY_GRACE)) dirty = true;
@@ -987,7 +1001,19 @@ public final class Breaches extends SavedData {
             if (q != null) names.add(q.getGameProfile().getName());
             else annex.getServer().getProfileCache().get(u).ifPresent(g -> names.add(g.getName()));
         }
-        records = AnnexRecords.keep(records, new LedgerView.AnnexRecord(r.tier, r.risks, String.join(", ", names), annex.getDayTime() / 24000L));
+        // A world record (step 7): the highest tier anyone has cleared here. A banner each, naming it.
+        int best = 0;
+        for (LedgerView.AnnexRecord x : records) best = Math.max(best, x.tier());
+        long day = annex.getDayTime() / 24000L;
+        if (r.tier > best) for (UUID u : r.party) {
+            ItemStack banner = AnnexPay.banner(r.tier, String.join(", ", names), day);
+            Haul.mark(banner, r.cell);
+            ItemEntity e = new ItemEntity(annex, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, banner, 0, 0.3, 0);
+            e.setUnlimitedLifetime();
+            e.setGlowingTag(true);
+            annex.addFreshEntity(e);
+        }
+        records = AnnexRecords.keep(records, new LedgerView.AnnexRecord(r.tier, r.risks, String.join(", ", names), day));
         setDirty();
     }
 

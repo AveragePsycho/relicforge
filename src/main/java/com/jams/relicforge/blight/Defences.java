@@ -135,12 +135,14 @@ public final class Defences {
 
     private static boolean seen(ServerLevel level, Hives.Hive h, ServerPlayer p) {
         var plan = HiveWorks.plan(h);
+        // Marked (the Annex, step 7c): the Works know them from 64 blocks, not 24.
+        int notice = Marks.marked(p) ? com.jams.relicforge.core.rank.Grafts.MARK_NOTICE : NOTICE;
         for (HiveWorks.Work w : h.works.values()) {
             if (!w.stood()) continue;
             var site = plan.site(w.kind());
             double dx = p.getX() - (h.heart.getX() + site.x() + 0.5), dz = p.getZ() - (h.heart.getZ() + site.z() + 0.5);
-            double reach = NOTICE + com.jams.relicforge.core.blight.works.HivePlan.siteRadius(w.kind(), plan.order(), plan.proportion());
-            if (dx * dx + dz * dz <= reach * reach && Math.abs(p.getY() - (h.heart.getY() + w.y)) <= NOTICE) return true;
+            double reach = notice + com.jams.relicforge.core.blight.works.HivePlan.siteRadius(w.kind(), plan.order(), plan.proportion());
+            if (dx * dx + dz * dz <= reach * reach && Math.abs(p.getY() - (h.heart.getY() + w.y)) <= notice) return true;
         }
         Vec3 eye = p.getEyePosition();
         for (BlockPos t : HiveWorks.parts(level, h, Part.TURRET)) {

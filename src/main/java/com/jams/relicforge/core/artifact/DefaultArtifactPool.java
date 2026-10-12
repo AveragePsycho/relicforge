@@ -230,6 +230,11 @@ public final class DefaultArtifactPool {
         material(m, "hegemon_kernel", 1, Rarity.FABLED, ALL, Set.of("hegemon"), "", "hive", "relicforge:hegemon_kernel", 0x5FB0FF,
                 nums("power", 1.4, "durability", 3.2, "tool_durability", 12, "toughness", 4, "knockback", 0.15, "mining_speed", 12, "tier", 5),
                 lines(StatLine.of("might", 3, 6), StatLine.of("spirit", 3, 6), StatLine.of("health_regen", 0.2, 0.4)), "Kernel", "Unmade");
+        // The Annex's Lattice Ingot (part 5, step 7): the one tier 6 material, found only there, its own set. Its power stays
+        // the Kernel's (more would carry armour past vanilla's cap of 30); it is tougher, lasts longer and leans harder.
+        material(m, "annex_lattice", 1, Rarity.FABLED, ALL, Set.of("annex"), "", "lattice", "relicforge:lattice_ingot", 0x7FD8FF,
+                nums("power", 1.4, "durability", 3.8, "tool_durability", 14, "toughness", 5, "knockback", 0.15, "mining_speed", 13, "tier", 6),
+                lines(StatLine.of("might", 4, 7), StatLine.of("spirit", 4, 7), StatLine.of("element_power", 0.04, 0.08)), "Lattice", "Annexed");
     }
 
     // --- affixes ----------------------------------------------------------------------------
@@ -410,6 +415,11 @@ public final class DefaultArtifactPool {
                 bonus(lines(StatLine.fixed("might", 4), StatLine.fixed("vitality", 4))),
                 new ArtifactSet.Bonus(lines(StatLine.fixed("toughness", 0.2)), List.of(),
                         List.of(rule("kill", Map.of(), EffectSpec.of("heal", "share", 0.4, "target", "self")))));
+        // The Annex's (step 7): two pieces hit harder, four leave lattice that bursts where you strike.
+        set(s, "lattice", "Latticed",
+                bonus(lines(StatLine.fixed("might", 5), StatLine.fixed("spirit", 5), StatLine.fixed("element_power", 0.05))),
+                new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("hit", Map.of("chance", 0.25),
+                        EffectSpec.of("area", "radius", 3, "effects", List.of(EffectSpec.of("damage", "share", 0.4)))))));
         set(s, "hive", "Hivebound",
                 bonus(lines(StatLine.fixed("might", 4), StatLine.fixed("health_regen", 0.2))),
                 new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("struck", Map.of("chance", 0.3),

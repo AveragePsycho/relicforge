@@ -12,13 +12,19 @@ import java.util.Objects;
  *
  * @param calamity the Mythic calamity ({@link Calamities}), {@link Rite#NONE} below Mythic
  * @param bargain  the price it was made with ({@link Bargains}), "" for none
+ * @param graft    the Annex's touch ({@link Grafts}, step 7c), "" for none: any rank may carry one
  */
-public record RankTraits(Rite calamity, String bargain) {
+public record RankTraits(Rite calamity, String bargain, String graft) {
     public static final RankTraits NONE = new RankTraits(Rite.NONE, "");
 
     public RankTraits {
         calamity = Objects.requireNonNullElse(calamity, Rite.NONE);
         bargain = Bargains.known(Objects.requireNonNullElse(bargain, "")) ? bargain : "";
+        graft = Grafts.known(Objects.requireNonNullElse(graft, "")) ? graft : "";
+    }
+
+    public RankTraits(Rite calamity, String bargain) {
+        this(calamity, bargain, "");
     }
 
     /** Everything a freshly made relic of this rank rolls from its seed. */
@@ -42,8 +48,18 @@ public record RankTraits(Rite calamity, String bargain) {
         return !bargain.isEmpty();
     }
 
-    /** The same traits fitted to a rarity: a calamity only stays on a Mythic, a price only from Fabled. */
+    /** Whether the Blight has touched it (the Annex, step 7c). */
+    public boolean hasGraft() {
+        return !graft.isEmpty();
+    }
+
+    /** The same traits, touched with {@code graft}. */
+    public RankTraits withGraft(String graft) {
+        return new RankTraits(calamity, bargain, graft);
+    }
+
+    /** The same traits fitted to a rarity: a calamity only stays on a Mythic, a price only from Fabled; a touch stays. */
     public RankTraits fitted(Rarity rarity) {
-        return new RankTraits(rarity == Rarity.MYTHIC ? calamity : Rite.NONE, rarity.atLeast(Rarity.FABLED) ? bargain : "");
+        return new RankTraits(rarity == Rarity.MYTHIC ? calamity : Rite.NONE, rarity.atLeast(Rarity.FABLED) ? bargain : "", graft);
     }
 }

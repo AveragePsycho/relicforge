@@ -186,8 +186,10 @@ public final class EffectPrimitives {
             }
             case "heal" -> {
                 double amount = ctx.profile().damage() * e.num("share", 0.2) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
+                // "max_share" (the Annex's Rewrite, step 7c): a share of the recipient's own max health instead.
+                double ofMax = e.num("max_share", 0) * com.jams.relicforge.stats.StatEffects.healing(caster);
                 for (LivingEntity r : recipients(ctx, e, target)) {
-                    VariantHealth.heal(r, amount);
+                    VariantHealth.heal(r, ofMax > 0 ? r.getMaxHealth() * ofMax : amount);
                     if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
                 }
             }

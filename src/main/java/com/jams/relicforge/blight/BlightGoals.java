@@ -38,7 +38,7 @@ final class BlightGoals {
             double range = crowned ? Math.max(Behaviour.HUNT_RANGE, Behaviour.senseRange(s.strain())) : Behaviour.HUNT_RANGE;
             // Blightward hides you until it's close; Hive Taint draws it from farther.
             double r0 = range;
-            TargetingConditions players = TargetingConditions.forCombat().range(range * com.jams.relicforge.core.alchemy.BlightBrews.TAINT_SENSE)
+            TargetingConditions players = TargetingConditions.forCombat().range(range * com.jams.relicforge.core.alchemy.BlightBrews.TAINT_SENSE * com.jams.relicforge.core.rank.Grafts.MARK_SENSE)
                     .selector(e -> e.distanceTo(mob) <= r0 * BlightBrewEffects.sense(e) || e == mob.getLastHurtByMob());
             if (crowned) players = players.ignoreLineOfSight();
             Player p = mob.level().getNearestPlayer(players, mob);

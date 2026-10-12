@@ -36,7 +36,8 @@ public final class BlightBrewEffects {
 
     /** How far the Blight notices {@code e}, times this. */
     public static double sense(LivingEntity e) {
-        return BlightBrews.sense(tainted(e), ward(e) >= 0);
+        // A Mark (the Annex, step 7c) draws it from farther too.
+        return BlightBrews.sense(tainted(e), ward(e) >= 0) * (Marks.marked(e) ? com.jams.relicforge.core.rank.Grafts.MARK_SENSE : 1);
     }
 
     /** How hard the Blight's threads pull {@code e}, times this. */

@@ -111,8 +111,8 @@ public final class Haul {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPickup(EntityItemPickupEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
-        // Down in a region's Underbelly (step 6) it's haul too.
-        int below = p.level().dimension().equals(Breaches.ANNEX) ? -1 : com.jams.relicforge.blight.Underbelly.cellAt(p.server, p);
+        // Down in a region's Underbelly (step 6), or in one of its Crucibles (a Hegemon's prize, step 7), it's haul too.
+        int below = p.level().dimension().equals(Breaches.ANNEX) ? -1 : cell(p);
         if (!p.level().dimension().equals(Breaches.ANNEX) && below < 0) return;
         // Thrown by a player: their own (or still marked haul, if it was).
         if (event.getItem().getOwner() instanceof Player) return;
