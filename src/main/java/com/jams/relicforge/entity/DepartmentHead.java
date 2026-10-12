@@ -113,6 +113,7 @@ public class DepartmentHead extends MutantFacsimile {
     @Nullable
     private String roomMove, lastMove;
     private int roomTicks, roomGap = 100;
+    private int rolls;
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -149,6 +150,18 @@ public class DepartmentHead extends MutantFacsimile {
         h.moveTo(at.x, at.y, at.z, target == null ? sl.getRandom().nextFloat() * 360 : (float) Math.toDegrees(Math.atan2(at.x - target.getX(), target.getZ() - at.z)), 0);
         h.finalizeSpawn(sl, sl.getCurrentDifficultyAt(h.home), MobSpawnType.EVENT, null, null);
         h.setCustomName(h.title());
+        if (!sl.noCollision(h)) {
+            // Its body is bigger than the spot checked for it: the nearest place round it that it fits.
+            Vec3 fit = null;
+            for (int r = 1; r <= 5 && fit == null; r++)
+                for (int dx = -r; dx <= r && fit == null; dx++)
+                    for (int dz = -r; dz <= r && fit == null; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        Vec3 c = at.add(dx, 0, dz);
+                        if (sl.noCollision(h, h.getBoundingBox().move(c.subtract(h.position())))) fit = c;
+                    }
+            if (fit != null) h.moveTo(fit.x, fit.y, fit.z, h.getYRot(), 0);
+        }
         sl.addFreshEntity(h);
         if (target != null) h.setTarget(target);
         h.warnFarAndWide(sl);
@@ -199,7 +212,8 @@ public class DepartmentHead extends MutantFacsimile {
     /** A Mutant's body (from the lair's seed) wearing the level's fittings. */
     @Override
     protected BodyGenome rollBody(BodyPool pool, long ignored) {
-        BossBodies.Rolled r = BossBodies.roll(pool, sheet(), parts, seed);
+        // A lair's boss is the same each time; a reroll (it didn't fit where it rose) takes the next body.
+        BossBodies.Rolled r = BossBodies.roll(pool, sheet(), parts, rolls++ == 0 ? seed : Seeds.combine(seed, rolls));
         parts.clear();
         parts.addAll(r.parts());
         return r.body();
@@ -533,12 +547,19 @@ public class DepartmentHead extends MutantFacsimile {
 
     // --- who fought it ---------------------------------------------------------------------------
 
+    /** Counted here, not in hurt(): the killing blow's loot is dropped inside hurt, and it has to count. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    protected void actuallyHurt(DamageSource source, float amount) {
         float before = getHealth();
-        boolean hit = super.hurt(source, amount);
-        if (hit && source.getEntity() instanceof ServerPlayer p) damage.merge(p.getUUID(), Math.max(0, before - getHealth()), Float::sum);
-        return hit;
+        super.actuallyHurt(source, amount);
+        if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+    }
+
+    /** Taken away without dying (Peaceful, a command): its lair waits for the next one rather than holding still. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
+        super.remove(reason);
     }
 
     @Override
@@ -561,7 +582,10 @@ public class DepartmentHead extends MutantFacsimile {
         for (float d : damage.values()) total += d;
         if (total <= 0) return;
         UUID top = null;
-        for (Map.Entry<UUID, Float> e : damage.entrySet()) if (top == null || e.getValue() > damage.get(top)) top = e.getKey();
+        for (Map.Entry<UUID, Float> e : damage.entrySet()) {
+            if (sl.getPlayerByUUID(e.getKey()) == null) continue;   // its own relic goes to someone still here
+            if (top == null || e.getValue() > damage.get(top)) top = e.getKey();
+        }
         RelicBearer b = RelicBearer.get(this).orElse(null);
         List<RelicGenome> own = new ArrayList<>();
         if (b != null) for (int i = 0; i < b.count(); i++) own.add(b.genome(i));

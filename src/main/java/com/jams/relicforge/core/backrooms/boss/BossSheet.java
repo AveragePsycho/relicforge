@@ -66,10 +66,13 @@ public record BossSheet(String level, String role, String origin, double health,
         return out;
     }
 
-    /** The part a stage takes from the room: the first of {@link #pulls} it hasn't got, else any part it hasn't. */
+    /**
+     * The part a stage takes from the room: the first of {@link #pulls} it hasn't got, else any fixture it hasn't (only
+     * fixtures: a new head or legs would take the fixtures already on the old ones with them).
+     */
     public String pull(List<String> has, int stage) {
-        for (String p : pulls) if (canAdd(has, p)) return p;
-        for (String p : parts) if (canAdd(has, p)) return p;
+        for (String p : pulls) if (canAdd(has, p) && slot(p).equals("fixture")) return p;
+        for (String p : parts) if (canAdd(has, p) && slot(p).equals("fixture")) return p;
         return null;
     }
 

@@ -45,6 +45,8 @@ public final class BossLairs extends SavedData {
         @Nullable
         UUID boss;
         long seen;
+        /** When the first entry found its boss missing (not saved), or -1 while it's been found. */
+        long missingSince = -1, lastMiss;
         boolean closed;
 
         Lair(int rx, int rz, int epoch) {
@@ -96,14 +98,22 @@ public final class BossLairs extends SavedData {
         Lair l = lairs.get(k);
         if (l != null && l.closed) return;
         if (l != null && l.boss != null) {
-            // It lives: if it's here, it's already coming. If it's gone (lost, or never saved), it comes again.
+            // It lives: if it's here, it's already coming. If it's gone (lost, or its chunk never saved it), it comes again,
+            // but only once it has been missing for a while on end: entities load after the blocks do.
             if (level.getEntity(l.boss) instanceof DepartmentHead h && h.isAlive()) {
+                l.missingSince = -1;
                 if (h.getTarget() == null) h.setTarget(player);
                 return;
             }
-            // It may just be in a chunk that's loading (and after a restart, give it a moment to check in).
-            if (l.seen == 0) l.seen = level.getGameTime();
-            if (level.getGameTime() - l.seen < 200) return;
+            long now = level.getGameTime();
+            if (now - l.seen < 40) {   // it checked in a moment ago: it's about, out of reach of getEntity
+                l.missingSince = -1;
+                return;
+            }
+            // Missing on every check (each second someone's in the room) for ten seconds running.
+            if (l.missingSince < 0 || now - l.lastMiss > 40) l.missingSince = now;
+            l.lastMiss = now;
+            if (now - l.missingSince < 200) return;
         }
         if (l == null) {
             l = new Lair(rx, rz, epoch);
@@ -117,6 +127,7 @@ public final class BossLairs extends SavedData {
         if (h == null) return;
         l.boss = h.getUUID();
         l.seen = level.getGameTime();
+        l.missingSince = -1;
         setDirty();
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(at) < 48 * 48) {
@@ -149,6 +160,16 @@ public final class BossLairs extends SavedData {
         if (l == null || l.closed) return;
         l.boss = h.getUUID();
         l.seen = level.getGameTime();
+    }
+
+    /** Its boss was taken away without dying: the lair is open again, for the next one to come up in. */
+    public static void gone(ServerLevel level, int[] lair, UUID boss) {
+        BossLairs d = get(level);
+        if (d == null) return;
+        Lair l = d.lairs.get(key(lair[0], lair[1], lair[2]));
+        if (l == null || l.closed || !boss.equals(l.boss)) return;
+        l.boss = null;
+        d.setDirty();
     }
 
     /** Its boss died: closed for refurbishment. */

@@ -99,7 +99,9 @@ public final class LentBlocks extends SavedData {
             if (!level.isLoaded(pos)) continue; // it goes back when its chunk is next loaded
             Entry e = data.entries.get(p);
             // The same block, even if it has since changed shape (a pane joining its neighbours, snow on grass).
-            if (level.getBlockState(pos).is(e.lent.getBlock())) data.giveBack(level, pos, e, true);
+            // A quiet lend (a Department Head's room) must be exactly as lent: the room may have been redrawn round it.
+            BlockState now0 = level.getBlockState(pos);
+            if (e.quiet ? now0 == e.lent : now0.is(e.lent.getBlock())) data.giveBack(level, pos, e, true);
             else {
                 data.entries.remove(p); // something else is there now: the lent block is already gone
                 data.setDirty();
