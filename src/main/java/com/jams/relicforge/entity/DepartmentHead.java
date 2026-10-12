@@ -93,6 +93,8 @@ public class DepartmentHead extends MutantFacsimile {
     static final double LEASH = 28, LEASH_HARD = 64;
 
     private String level = "lobby";
+    /** rf282: whether its level was given (a lair's call, or a saved one); if not, finalizeSpawn takes the level it stands in. */
+    private boolean levelSet;
     private long seed;
     private int number = 1;
     private final List<String> parts = new ArrayList<>();
@@ -142,6 +144,7 @@ public class DepartmentHead extends MutantFacsimile {
         DepartmentHead h = ModEntities.DEPARTMENT_HEAD.get().create(sl);
         if (h == null) return null;
         h.level = sheet.level();
+        h.levelSet = true;
         h.seed = seed;
         h.number = sheet.titleNumber(seed);
         h.parts.clear();
@@ -178,6 +181,12 @@ public class DepartmentHead extends MutantFacsimile {
                                                                    @Nullable net.minecraft.world.entity.SpawnGroupData data,
                                                                    @Nullable CompoundTag tag) {
         if (parts.isEmpty()) {
+            // rf282: a spawn egg or /summon in a Backrooms level with a Department Head of its own calls up that one.
+            if (!levelSet && world.getLevel() != null) {
+                com.jams.relicforge.backrooms.BackroomsLevels.Def def = com.jams.relicforge.backrooms.BackroomsLevels.of(world.getLevel());
+                if (def != null && BossSheet.of(def.id()) != null) level = def.id();
+            }
+            levelSet = true;
             seed = world.getRandom().nextLong();
             number = sheet().titleNumber(seed);
             parts.addAll(sheet().startParts(seed));
@@ -374,6 +383,17 @@ public class DepartmentHead extends MutantFacsimile {
         return arena;
     }
 
+    /**
+     * rf282: who its room moves leave alone: itself, the other Department Heads, the lesser Facsimiles it (or another
+     * Head) shed or stood up, and whatever its team makes an ally. Every boss area hit asks this.
+     */
+    public boolean spares(net.minecraft.world.entity.Entity e) {
+        if (e == this || e instanceof DepartmentHead) return true;
+        if (e instanceof Facsimile f && f.parentId() != null && (f.parentId().equals(getUUID())
+                || level() instanceof ServerLevel sl && sl.getEntity(f.parentId()) instanceof DepartmentHead)) return true;
+        return isAlliedTo(e);
+    }
+
     public Set<String> roomMoves() {
         return sheet().moves(parts);
     }
@@ -508,6 +528,7 @@ public class DepartmentHead extends MutantFacsimile {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         level = tag.getString("BossLevel").isEmpty() ? "lobby" : tag.getString("BossLevel");
+        levelSet = !tag.getString("BossLevel").isEmpty();
         seed = tag.getLong("BossSeed");
         number = Math.max(1, tag.getInt("BossNumber"));
         parts.clear();

@@ -85,6 +85,8 @@ public final class ParkadeRoom implements RoomMoves {
         Vec3 reverseDir;
         Vec3 cloud;
         int cloudTicks;
+        /** rf282: every lamp panel round the roof, found once (the whole roof loaded) and checked again as it's used; a stage looks again. */
+        List<BlockPos> lamps;
     }
 
     private record Fine(UUID who, long due, Vec3 at) {}
@@ -112,6 +114,8 @@ public final class ParkadeRoom implements RoomMoves {
     /** A stage that took cars leaves no half cars behind: what's left of one it took part of goes too. */
     @Override
     public void onStage(DepartmentHead h, ServerLevel sl, int stage) {
+        State st = states.get(h);
+        if (st != null) st.lamps = null;   // rf282: a stage may have pulled lamps off
         List<String> parts = h.parts();
         String last = parts.isEmpty() ? "" : BossSheet.id(parts.get(parts.size() - 1));
         if (!last.equals("car_doors") && !last.equals("car_shell")) return;
@@ -173,7 +177,7 @@ public final class ParkadeRoom implements RoomMoves {
         switch (move) {
             case ParkadeMoves.HIGH_BEAMS -> {
                 st.beam = null;
-                lampsOut(h, sl);
+                lampsOut(h, sl, st);
                 sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 2.5f, 0.6f);
             }
             case ParkadeMoves.BARRIER -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.HOSTILE, 2.0f, 0.5f);
@@ -289,7 +293,7 @@ public final class ParkadeRoom implements RoomMoves {
         sl.sendParticles(ParticleTypes.CLOUD, h.getX() - d.x * h.getBbWidth() * 0.5, h.getY() + 0.1, h.getZ() - d.z * h.getBbWidth() * 0.5, 2, 0.3, 0, 0.3, 0.01);
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.3);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(0.5))) {
-            if (e == h || e instanceof Facsimile || !st.run.add(e.getUUID())) continue;
+            if (h.spares(e) || !st.run.add(e.getUUID())) continue;   // rf282: its own lessers, not every Facsimile
             if (e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
             if (e.hurt(sl.damageSources().mobAttack(h), damage)) {
                 // Up and over: it keeps going underneath.
@@ -467,21 +471,32 @@ public final class ParkadeRoom implements RoomMoves {
     }
 
     /** The lamps on the roof go dark for a while (they come back by themselves). */
-    private static void lampsOut(DepartmentHead h, ServerLevel sl) {
+    private static void lampsOut(DepartmentHead h, ServerLevel sl, State st) {
         int[] a = h.arena();
         if (a == null) return;
+        List<BlockPos> lamps = st.lamps;
+        if (lamps == null) {
+            // rf282: the roof is big: it's searched once for its panels, not at every High Beams.
+            lamps = new ArrayList<>();
+            boolean whole = true;
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int y = a[1]; y <= a[4]; y++)
+                for (int x = a[0] - 1; x <= a[3] + 1; x++)
+                    for (int z = a[2] - 1; z <= a[5] + 1; z++) {
+                        p.set(x, y, z);
+                        if (!sl.isLoaded(p)) whole = false;
+                        else if (sl.getBlockState(p).getBlock() instanceof FluorescentPanelBlock) lamps.add(p.immutable());
+                    }
+            if (whole) st.lamps = lamps;
+        }
         LentBlocks lent = LentBlocks.get(sl);
         long due = sl.getGameTime() + BEAM_TELL + DARK_TICKS;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = a[1]; y <= a[4]; y++)
-            for (int x = a[0] - 1; x <= a[3] + 1; x++)
-                for (int z = a[2] - 1; z <= a[5] + 1; z++) {
-                    p.set(x, y, z);
-                    if (!sl.isLoaded(p)) continue;
-                    BlockState s = sl.getBlockState(p);
-                    if (!(s.getBlock() instanceof FluorescentPanelBlock) || !s.getValue(FluorescentPanelBlock.LIT) || lent.lent(p)) continue;
-                    lent.lendQuietly(sl, p.immutable(), s.setValue(FluorescentPanelBlock.LIT, false).setValue(FluorescentPanelBlock.FLICKERS, false), due);
-                }
+        for (BlockPos p : lamps) {
+            if (!sl.isLoaded(p)) continue;
+            BlockState s = sl.getBlockState(p);
+            if (!(s.getBlock() instanceof FluorescentPanelBlock) || !s.getValue(FluorescentPanelBlock.LIT) || lent.lent(p)) continue;
+            lent.lendQuietly(sl, p, s.setValue(FluorescentPanelBlock.LIT, false).setValue(FluorescentPanelBlock.FLICKERS, false), due);
+        }
     }
 
     /** Its two headlights: beams of light along {@code dir} from either side of its front. */

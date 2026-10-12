@@ -605,7 +605,9 @@ public final class EffectPrimitives {
                 Visuals.burst(ctx, center.add(0, 0.6, 0), 4);
             }
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
-                    e -> e != ctx.caster() && e.isAlive() && !e.isSpectator() && !boss(e) && !Casters.spares(ctx.caster(), e))) {
+                    // rf282: Allies.foe, not just Casters.spares (always false for a player): a player's well (and its
+                    // drown) leaves teammates, pets and, with PvP off, other players alone, as the other harmful areas do.
+                    e -> e != ctx.caster() && e.isAlive() && !e.isSpectator() && !boss(e) && com.jams.relicforge.support.Allies.foe(ctx.caster(), e))) {
                 Vec3 to = center.subtract(e.position());
                 double d = to.length();
                 if (d < 0.6 || d > radius) continue;

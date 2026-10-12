@@ -39,6 +39,8 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -229,9 +231,8 @@ public final class BoilerRoom implements RoomMoves {
         if (sq.length != 5) return;
         AABB box = new AABB(sq[0], sq[1] + 1, sq[2], sq[3] + 1, sq[1] + 5, sq[4] + 1);
         float hit = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * STAMP_HIT);
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != h && e.isAlive() && !(e instanceof DepartmentHead))) {
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !h.spares(e))) {   // rf282: never its own lessers
             if (e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
-            if (h.isAlliedTo(e)) continue;
             if (e.hurt(ModDamageTypes.source(sl, ModDamageTypes.MACHINERY, h), hit)) {
                 e.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ROOT_TICKS, 0), h);
                 e.addEffect(new MobEffectInstance(ModEffects.SHREDDED.get(), SHRED_TICKS, 1), h);
@@ -255,9 +256,8 @@ public final class BoilerRoom implements RoomMoves {
         double reach = (SCALD_REACH + h.stage()) * h.rangeScale();
         double cos = Math.cos(Math.toRadians(SCALD_HALF_ANGLE));
         float hit = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * SCALD_HIT);
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(reach), e -> e != h && e.isAlive())) {
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(reach), e -> e.isAlive() && !h.spares(e))) {
             if (e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
-            if (h.isAlliedTo(e) || e instanceof DepartmentHead) continue;
             Vec3 to = e.getBoundingBox().getCenter().subtract(from);
             double flat = Math.hypot(to.x, to.z);
             if (flat > reach + e.getBbWidth() * 0.5 || flat < 1e-3 || (to.x * dir.x + to.z * dir.z) / flat < cos) continue;
@@ -367,6 +367,7 @@ public final class BoilerRoom implements RoomMoves {
     /** Each valve bleeds it once more after a stage. */
     @Override
     public void onStage(DepartmentHead h, ServerLevel sl, int stage) {
+        FORMS.remove(h);   // rf282: a stage may have pulled forms off the rails
         h.roomData().remove("Used");
         h.roomData().remove("Valves");
     }
@@ -385,9 +386,8 @@ public final class BoilerRoom implements RoomMoves {
     private static void blast(DepartmentHead h, ServerLevel sl) {
         double r = BLAST_RADIUS * h.rangeScale();
         float hit = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * BLAST_HIT);
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(r), e -> e != h && e.isAlive())) {
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(r), e -> e.isAlive() && !h.spares(e))) {
             if (e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
-            if (h.isAlliedTo(e) || e instanceof DepartmentHead) continue;
             double dist = e.distanceTo(h);
             if (dist > r) continue;
             Vec3 away = e.position().subtract(h.position()).multiply(1, 0, 1);
@@ -480,10 +480,44 @@ public final class BoilerRoom implements RoomMoves {
         return out;
     }
 
+    /**
+     * rf282: where each Foreman's hall hangs its forms (lower halves), found once: a scan of the whole hall each move
+     * picked and every few ticks of Batch's wind-up was too much. Kept only once the whole hall was loaded for it; a
+     * stage looks again. Server side only.
+     */
+    private static final Map<DepartmentHead, List<BlockPos>> FORMS = new WeakHashMap<>();
+
+    private static boolean form(BlockState s) {
+        return s.getBlock() instanceof ProcessingBlock && ProcessingBlock.piece(s) == Tile.LINE_FORM_LOW;
+    }
+
     /** Up to {@code most} hung forms (their lower halves) still on the rails in its hall. */
     private static List<BlockPos> forms(DepartmentHead h, ServerLevel sl, int most) {
-        List<BlockPos> all = find(sl, h.arena(), s -> s.getBlock() instanceof ProcessingBlock && ProcessingBlock.piece(s) == Tile.LINE_FORM_LOW);
-        return all.size() > most ? new ArrayList<>(all.subList(0, most)) : all;
+        List<BlockPos> spots = FORMS.get(h);
+        int[] a = h.arena();
+        if (spots == null) {
+            spots = new ArrayList<>();
+            boolean whole = true;
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            if (a != null)
+                for (int y = a[1]; y <= a[4]; y++)
+                    for (int x = a[0] - 1; x <= a[3] + 1; x++)
+                        for (int z = a[2] - 1; z <= a[5] + 1; z++) {
+                            p.set(x, y, z);
+                            if (!sl.isLoaded(p)) whole = false;
+                            else if (form(sl.getBlockState(p))) spots.add(p.immutable());
+                        }
+            if (whole) FORMS.put(h, spots);
+        }
+        // Each spot checked again as it's used: a form dropped (lent away) is skipped until it's given back.
+        PlacedBlocks placed = PlacedBlocks.get(sl);
+        LentBlocks lent = LentBlocks.get(sl);
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos p : spots) {
+            if (out.size() >= most) break;
+            if (sl.isLoaded(p) && form(sl.getBlockState(p)) && !placed.placed(p) && !lent.lent(p)) out.add(p);
+        }
+        return out;
     }
 
     /** The solid block under {@code from} (itself if it's solid), at most eight down; {@code from} itself if none. */

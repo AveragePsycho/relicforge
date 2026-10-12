@@ -1754,6 +1754,12 @@ public class Facsimile extends Monster {
         return thrallOwner;
     }
 
+    /** rf282: the mutant (or brood sac's maker) it was shed or spawned by, or null for one of its own. */
+    @Nullable
+    public UUID parentId() {
+        return parentId;
+    }
+
     public long thrallRelic() {
         return thrallRelic;
     }

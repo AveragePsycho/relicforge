@@ -44,6 +44,8 @@ public final class BossLairs extends SavedData {
         @Nullable
         UUID boss;
         long seen;
+        /** rf282: where its boss was last found (a BlockPos as a long; saved), or Long.MIN_VALUE before it ever was. */
+        long lastPos = Long.MIN_VALUE;
         /** When the first entry found its boss missing (not saved), or -1 while it's been found. */
         long missingSince = -1, lastMiss;
         boolean closed;
@@ -52,6 +54,13 @@ public final class BossLairs extends SavedData {
             this.rx = rx;
             this.rz = rz;
             this.epoch = epoch;
+        }
+
+        /** Notes where its boss stands; whether that's a new chunk (worth saving). */
+        boolean at(DepartmentHead h) {
+            BlockPos was = lastPos == Long.MIN_VALUE ? null : BlockPos.of(lastPos);
+            lastPos = h.blockPosition().asLong();
+            return was == null || (was.getX() >> 4) != (h.getBlockX() >> 4) || (was.getZ() >> 4) != (h.getBlockZ() >> 4);
         }
     }
 
@@ -114,6 +123,7 @@ public final class BossLairs extends SavedData {
             // but only once it has been missing for a while on end: entities load after the blocks do.
             if (level.getEntity(l.boss) instanceof DepartmentHead h && h.isAlive()) {
                 l.missingSince = -1;
+                l.at(h);
                 if (h.getTarget() == null) h.setTarget(player);
                 return;
             }
@@ -121,6 +131,15 @@ public final class BossLairs extends SavedData {
             if (now - l.seen < 40) {   // it checked in a moment ago: it's about, out of reach of getEntity
                 l.missingSince = -1;
                 return;
+            }
+            // rf282: it only counts as missing where it could be found: on the Parkade's big roof it may stand in a section
+            // nobody has loaded, and coming again there would make two. Where it was last seen must be loaded, creatures too.
+            if (l.lastPos != Long.MIN_VALUE) {
+                BlockPos last = BlockPos.of(l.lastPos);
+                if (!level.isLoaded(last) || !level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(last))) {
+                    l.missingSince = -1;
+                    return;
+                }
             }
             // Missing on every check (each second someone's in the room) for ten seconds running.
             if (l.missingSince < 0 || now - l.lastMiss > 40) l.missingSince = now;
@@ -138,6 +157,7 @@ public final class BossLairs extends SavedData {
         l.boss = h.getUUID();
         l.seen = level.getGameTime();
         l.missingSince = -1;
+        l.at(h);
         setDirty();
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(at) < 64 * 64) {
@@ -171,8 +191,10 @@ public final class BossLairs extends SavedData {
         if (d == null) return;
         Lair l = d.lairs.get(key(lair[0], lair[1], lair[2]));
         if (l == null || l.closed) return;
+        if (!h.getUUID().equals(l.boss)) d.setDirty();
         l.boss = h.getUUID();
         l.seen = level.getGameTime();
+        if (l.at(h)) d.setDirty();
     }
 
     /** Its boss was taken away without dying: the lair is open again, for the next one to come up in. */
@@ -220,6 +242,7 @@ public final class BossLairs extends SavedData {
             t.putInt("RZ", l.rz);
             t.putInt("Epoch", l.epoch);
             if (l.boss != null) t.putUUID("Boss", l.boss);
+            if (l.boss != null && l.lastPos != Long.MIN_VALUE) t.putLong("LastPos", l.lastPos);
             t.putBoolean("Closed", l.closed);
             list.add(t);
         }
@@ -233,6 +256,7 @@ public final class BossLairs extends SavedData {
             CompoundTag c = (CompoundTag) t;
             Lair l = new Lair(c.getInt("RX"), c.getInt("RZ"), c.getInt("Epoch"));
             if (c.hasUUID("Boss")) l.boss = c.getUUID("Boss");
+            if (c.contains("LastPos", Tag.TAG_LONG)) l.lastPos = c.getLong("LastPos");
             l.closed = c.getBoolean("Closed");
             d.lairs.put(key(l.rx, l.rz, l.epoch), l);
         }

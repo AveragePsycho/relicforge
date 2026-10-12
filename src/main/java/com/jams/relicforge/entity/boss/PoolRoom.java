@@ -53,10 +53,14 @@ public final class PoolRoom implements RoomMoves {
     /** The water stays at most this long without it (half an hour), if nothing gives it back first. */
     static final long WATER_TICKS = 36000;
 
-    /** What one Lifeguard has going (server side only; lost on a reload, and nothing is stuck by that). */
+    /**
+     * What one Lifeguard has going (server side only; lost on a reload). rf282: a reload's fresh one re-kerbs the hall's
+     * arches to its stage (the doorways it was waiting on included), and a water layer held back for them is kept on the
+     * boss ({@link #LATER}), so nothing is stuck and no doorway is left open by that.
+     */
     private static final class State {
         int undertow, rope, flopFall, quiet, markFollows;
-        boolean onBoard;
+        boolean onBoard, fresh = true;
         LivingEntity roped;
         Vec3 mark;
         List<BlockPos> pool, tips;
@@ -64,6 +68,8 @@ public final class PoolRoom implements RoomMoves {
     }
 
     private final Map<DepartmentHead, State> states = new WeakHashMap<>();
+    /** rf282: the water layers (y) a stage raised but held back till every doorway is kerbed; in the boss's room data. */
+    static final String LATER = "PoolLater";
 
     private State state(DepartmentHead h) {
         return states.computeIfAbsent(h, k -> new State());
@@ -283,6 +289,8 @@ public final class PoolRoom implements RoomMoves {
         Vec3 from = h.position();
         sl.playSound(null, from.x, from.y, from.z, SoundEvents.LADDER_STEP, SoundSource.HOSTILE, 2.0f, 0.5f);
         for (BlockPos tip : tips(h, sl, st)) {
+            // rf282: the board may have been pulled off since (the high_board stage): only a tip still there will hold it.
+            if (!tip(sl, tip)) continue;
             Vec3 at = new Vec3(tip.getX() + 0.5, tip.getY() + 1, tip.getZ() + 0.5);
             if (!sl.noCollision(h, h.getBoundingBox().move(at.subtract(from)))) continue;
             h.teleportTo(at.x, at.y, at.z);
@@ -306,12 +314,17 @@ public final class PoolRoom implements RoomMoves {
                     for (int z = a[2]; z <= a[5]; z++) {
                         p.set(x, y, z);
                         if (!sl.isLoaded(p)) continue;
-                        BlockState s = sl.getBlockState(p);
-                        if (s.getBlock() == ModBlocks.POOL_FIXTURE.get() && BackroomsFurnitureBlock.piece(s) == Tile.POOL_BOARD_TIP) out.add(p.immutable());
+                        if (tip(sl, p)) out.add(p.immutable());
                     }
         }
         st.tips = out;
         return out;
+    }
+
+    private static boolean tip(ServerLevel sl, BlockPos p) {
+        if (!sl.isLoaded(p)) return false;
+        BlockState s = sl.getBlockState(p);
+        return s.getBlock() == ModBlocks.POOL_FIXTURE.get() && BackroomsFurnitureBlock.piece(s) == Tile.POOL_BOARD_TIP;
     }
 
     /** Off the board: over the mark, as high as the galleries let it be, and straight down on it (else a leap at it). */
@@ -350,7 +363,7 @@ public final class PoolRoom implements RoomMoves {
         h.fallDistance = 0;
         float hit = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.25);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(FLOP_WAVE))) {
-            if (e == h || e instanceof DepartmentHead || (e instanceof Player p && (p.isCreative() || p.isSpectator()))) continue;
+            if (h.spares(e) || (e instanceof Player p && (p.isCreative() || p.isSpectator()))) continue;   // rf282: and its lessers
             double d = Math.max(0, e.distanceTo(h) - h.getBbWidth() * 0.5);
             if (d > FLOP_WAVE) continue;
             if (d <= FLOP_HIT) e.hurt(sl.damageSources().mobAttack(h), hit);
@@ -398,13 +411,15 @@ public final class PoolRoom implements RoomMoves {
 
     @Override
     public void tick(DepartmentHead h, ServerLevel sl) {
-        State st = states.get(h);
-        if (st == null) {
-            if (h.isSilent()) h.setSilent(false);   // a Quiet a reload cut short
-            return;
-        }
-        // Grown into its pool: it never drowns in it.
+        // Grown into its pool: it never drowns in it (rf282: whatever its state, a reload's too).
         if (h.isInWater()) h.setAirSupply(h.getMaxAirSupply());
+        State st = state(h);
+        if (st.fresh) {
+            // rf282: new, or a reload's: a Quiet it cut short ends, and the arches are kerbed again to the water's stage.
+            st.fresh = false;
+            if (st.quiet <= 0 && h.isSilent()) h.setSilent(false);
+            if (h.stage() > 0 && hall(h, sl)) kerb(h, sl, ring(h.arena(), h.stage()), st);
+        }
         if (st.undertow > 0) undertow(h, sl, st);
         if (st.rope > 0) reel(h, sl, st);
         // The flop comes down (a few ticks in, so a leap's take-off doesn't count as landing).
@@ -425,7 +440,15 @@ public final class PoolRoom implements RoomMoves {
                 }
             }
         }
-        if (!st.kerbLater.isEmpty() && h.tickCount % 10 == 0) kerb(h, sl, new ArrayList<>(st.kerbLater), st);
+        if (h.tickCount % 10 == 0) {
+            if (!st.kerbLater.isEmpty()) kerb(h, sl, new ArrayList<>(st.kerbLater), st);
+            // rf282: every doorway kerbed: the water held back for them comes up now.
+            if (st.kerbLater.isEmpty() && h.roomData().contains(LATER)) {
+                int[] later = h.roomData().getIntArray(LATER);
+                h.roomData().remove(LATER);
+                if (hall(h, sl)) for (int y : later) flood(h, sl, y);
+            }
+        }
     }
 
     /** Everyone in the hall is pulled toward the deep end; in the water, dragged down, and their air goes fast. */
@@ -499,24 +522,47 @@ public final class PoolRoom implements RoomMoves {
      */
     @Override
     public void onStage(DepartmentHead h, ServerLevel sl, int stage) {
+        State st = state(h);
+        st.tips = null;   // rf282: a stage may have pulled the high board off: look for its tips again
         if (!hall(h, sl)) return;
         int[] a = h.arena();
-        State st = state(h);
+        // The kerb first, so the water has nowhere to go.
+        kerb(h, sl, ring(a, stage), st);
+        int y = a[1] + stage;
+        if (st.kerbLater.isEmpty()) {
+            flood(h, sl, y);
+        } else {
+            // rf282: someone stands in an arch: water there now would run out through it, so this layer waits for them.
+            int[] was = h.roomData().getIntArray(LATER);
+            int[] later = java.util.Arrays.copyOf(was, was.length + 1);
+            later[was.length] = y;
+            h.roomData().putIntArray(LATER, later);
+        }
+        for (int i = 0; i < 40; i++) {
+            double x = a[0] + 1 + h.getRandom().nextDouble() * (a[3] - a[0] - 1), z = a[2] + 1 + h.getRandom().nextDouble() * (a[5] - a[2] - 1);
+            sl.sendParticles(ParticleTypes.SPLASH, x, y + 1, z, 3, 0.3, 0, 0.3, 0);
+        }
+        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.HOSTILE, 3.0f, 0.4f);
+        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.AMBIENT_UNDERWATER_ENTER, SoundSource.HOSTILE, 3.0f, 0.6f);
+    }
+
+    /** The hall's wall ring (where arches and doorways get kerbed) from the deck up to the water's {@code stage}. */
+    private static List<BlockPos> ring(int[] a, int stage) {
+        List<BlockPos> ring = new ArrayList<>();
+        for (int y = a[1] + 1; y <= a[1] + stage; y++)
+            for (int x = a[0]; x <= a[3]; x++)
+                for (int z = a[2]; z <= a[5]; z++)
+                    if (x == a[0] || x == a[3] || z == a[2] || z == a[5]) ring.add(new BlockPos(x, y, z));
+        return ring;
+    }
+
+    /** One layer of water at {@code y} across the hall inside its walls, lent quietly. */
+    private static void flood(DepartmentHead h, ServerLevel sl, int y) {
+        int[] a = h.arena();
         LentBlocks lent = LentBlocks.get(sl);
         PlacedBlocks placed = PlacedBlocks.get(sl);
         long due = sl.getGameTime() + WATER_TICKS;
         BlockState water = Blocks.WATER.defaultBlockState();
-        List<BlockPos> ring = new ArrayList<>();
-        for (int y = a[1] + 1; y <= a[1] + stage; y++) {
-            for (int x = a[0]; x <= a[3]; x++)
-                for (int z = a[2]; z <= a[5]; z++) {
-                    BlockPos p = new BlockPos(x, y, z);
-                    if (x == a[0] || x == a[3] || z == a[2] || z == a[5]) ring.add(p);
-                }
-        }
-        // The kerb first, so the water has nowhere to go.
-        kerb(h, sl, ring, st);
-        int y = a[1] + stage;
         for (int x = a[0] + 1; x < a[3]; x++)
             for (int z = a[2] + 1; z < a[5]; z++) {
                 BlockPos p = new BlockPos(x, y, z);
@@ -524,12 +570,6 @@ public final class PoolRoom implements RoomMoves {
                 BlockState s = sl.getBlockState(p);
                 if (s.isAir() || floods(s)) lent.lendQuietly(sl, p, water, due);
             }
-        for (int i = 0; i < 40; i++) {
-            double x = a[0] + 1 + h.getRandom().nextDouble() * (a[3] - a[0] - 1), z = a[2] + 1 + h.getRandom().nextDouble() * (a[5] - a[2] - 1);
-            sl.sendParticles(ParticleTypes.SPLASH, x, y + 1, z, 3, 0.3, 0, 0.3, 0);
-        }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.HOSTILE, 3.0f, 0.4f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.AMBIENT_UNDERWATER_ENTER, SoundSource.HOSTILE, 3.0f, 0.6f);
     }
 
     /**
@@ -542,7 +582,10 @@ public final class PoolRoom implements RoomMoves {
                 && !(b instanceof LiquidBlockContainer);
     }
 
-    /** Tile in every gap of the hall's wall ring at these places; one with someone in it waits till they've gone. */
+    /**
+     * Tile in every gap of the hall's wall ring at these places; one with someone in it waits till they've gone (rf282:
+     * a creature or player only: a dropped item or an arrow is just pushed out of the tile's way).
+     */
     private void kerb(DepartmentHead h, ServerLevel sl, List<BlockPos> ring, State st) {
         LentBlocks lent = LentBlocks.get(sl);
         PlacedBlocks placed = PlacedBlocks.get(sl);
@@ -553,7 +596,7 @@ public final class PoolRoom implements RoomMoves {
             if (!sl.isLoaded(p) || lent.lent(p) || placed.placed(p)) continue;
             BlockState s = sl.getBlockState(p);
             if (!s.isAir() && !floods(s)) continue;
-            if (!sl.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(p)).isEmpty()) {
+            if (!sl.getEntitiesOfClass(LivingEntity.class, new AABB(p), e -> e.isAlive() && !e.isSpectator()).isEmpty()) {
                 st.kerbLater.add(p);
                 continue;
             }

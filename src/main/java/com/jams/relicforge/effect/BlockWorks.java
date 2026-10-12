@@ -188,7 +188,18 @@ public final class BlockWorks {
         if (!ground || LentBlocks.get(level).lent(pos)) return true;
         float hardness = here.getDestroySpeed(level, pos);
         if (!here.getFluidState().isEmpty() && here.getFluidState().isSource()) return true; // water and lava have no break event
-        return hardness >= 0 && hardness < 50 && !MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, here, p));
+        // rf282: the Backrooms are built unbreakable (strength -1), so a player's belt or wet floor could never go down
+        // there. Every set_block is lent and gives the floor back when it's done, so in a Backrooms level the top of the
+        // floor (open over it) may be borrowed; walls, ceilings and the ground under the floor stay refused.
+        boolean borrowed = hardness < 0 && backroomsFloor(level, pos);
+        return (borrowed || hardness >= 0 && hardness < 50) && !MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, here, p));
+    }
+
+    /** rf282: an unbreakable block a lent set_block may borrow: the walkable top of a Backrooms floor (air or water over it). */
+    private static boolean backroomsFloor(ServerLevel level, BlockPos pos) {
+        if (!com.jams.relicforge.backrooms.BackroomsLevels.is(level)) return false;
+        BlockState above = level.getBlockState(pos.above());
+        return above.canBeReplaced() && level.getBlockState(pos).isCollisionShapeFullBlock(level, pos);
     }
 
     /** Whether {@code pos} holds what the set_block may replace. */
@@ -201,9 +212,10 @@ public final class BlockWorks {
                 case "water" -> fluid.isSource() && fluid.is(FluidTags.WATER) && here.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock;
                 case "lava" -> fluid.isSource() && fluid.is(FluidTags.LAVA);
                 case "fluid" -> fluid.isSource() && here.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock;
-                // rf282: the top of solid ground, open to the air over it (nothing with storage).
+                // rf282: the top of solid ground with plain air over it (nothing with storage); not under a plant,
+                // torch or carpet, which replacing the block under would pop off.
                 case "ground" -> here.isCollisionShapeFullBlock(level, pos) && level.getBlockEntity(pos) == null
-                        && level.getBlockState(pos.above()).canBeReplaced() && level.getFluidState(pos.above()).isEmpty();
+                        && level.getBlockState(pos.above()).isAir();
                 default -> {
                     if (w.startsWith("#")) {
                         ResourceLocation tag = ResourceLocation.tryParse(w.substring(1));
