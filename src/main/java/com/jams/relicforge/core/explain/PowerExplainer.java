@@ -583,7 +583,13 @@ public final class PowerExplainer {
             case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch", String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
             case "dash" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
-            case "blink" -> out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
+            case "blink" -> {
+                // rf275: a blink that steps through walls says how thick a wall it takes.
+                double through = settings(g).num("through", g.rarity().ordinal(), 0);
+                if (through >= 1) out.add(Line.of(Section.DELIVERY, "delivery.blink.through", range, String.valueOf((int) through),
+                        num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
+                else out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
+            }
             case "self" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
             case "trap" -> out.add(Line.of(Section.DELIVERY, "delivery.ground_trap", range, radius,
                     secs(DeliveryRules.TRAP_TICKS * dur), String.valueOf(DeliveryRules.MAX_TRAPS)));

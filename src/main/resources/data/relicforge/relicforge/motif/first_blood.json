@@ -1,5 +1,5 @@
 {
-  "order": 285,
+  "order": 288,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of First Blood", "of Openings"],

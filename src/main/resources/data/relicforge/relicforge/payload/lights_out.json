@@ -1,0 +1,14 @@
+{
+  "order": 239,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["control", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Lights-Out", "Blackout"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:darkness", "seconds": 4, "amplifier": 0},
+    {"type": "mob_effect", "effect": "minecraft:blindness", "seconds": 1, "amplifier": 0},
+    {"type": "vulnerable", "seconds": 4, "amplifier": 0}
+  ],
+  "origin": "relicforge:lobby"
+}

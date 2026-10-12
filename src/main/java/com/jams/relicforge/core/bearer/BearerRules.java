@@ -173,7 +173,17 @@ public final class BearerRules {
      * Stamina (a bearer keeps none, so a spend would be free).
      */
     public static boolean forPlayers(com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.axis.AxisPool pool) {
+        return forPlayers(g, pool, false);
+    }
+
+    /**
+     * As above; rf275: a relic with a provenance (core.axis.Provenance) is for players too, unless {@code allowOrigin} (a
+     * Department Head carrying its own entries), since an ordinary bearer must never show one.
+     */
+    public static boolean forPlayers(com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.axis.AxisPool pool,
+                                     boolean allowOrigin) {
         if (pool == null) return false;
+        if (!allowOrigin && com.jams.relicforge.core.axis.Provenance.carriesAny(g, pool)) return true;
         if (!com.jams.relicforge.core.resource.ResourceRules.uses(g, pool).isEmpty()) return true;
         for (String id : g.payloads()) {
             var e = pool.get(com.jams.relicforge.core.axis.AxisType.PAYLOAD, id).orElse(null);

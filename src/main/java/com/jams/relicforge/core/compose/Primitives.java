@@ -71,7 +71,9 @@ import java.util.Set;
  *                                               for seconds: operation "add" (default), "multiply" (of the
  *                                               base) or "multiply_total"; casting again refreshes it
  *   teleport      [to]                          the caster moves: "point" (where the power landed, the
- *                                               default), "target" (beside the creature hit) or "behind" it
+ *                                               default), "target" (beside the creature hit), "behind" it,
+ *                                               or (rf275) "unseen": 6 to 10 blocks away, somewhere the
+ *                                               creature can't see (nothing if there's no such spot)
  *   recall        [seconds]                     the first firing leaves an anchor where the caster stands
  *                                               (for seconds); the next one brings the caster back to it
  * Damage rules and links (rf209; maths in core.compose.DamageRules, runtime in effect.DamageLinks):
@@ -178,7 +180,7 @@ public final class Primitives {
             "minecraft:boat", "minecraft:chest_boat", "minecraft:minecart", "minecraft:chest_minecart", "minecraft:furnace_minecart",
             "minecraft:hopper_minecart", "minecraft:tnt_minecart", "minecraft:spawner_minecart", "minecraft:command_block_minecart",
             "minecraft:armor_stand", "minecraft:item_frame", "minecraft:glow_item_frame", "minecraft:painting", "minecraft:leash_knot");
-    public static final Set<String> TELEPORT_TO = Set.of("point", "target", "behind");
+    public static final Set<String> TELEPORT_TO = Set.of("point", "target", "behind", "unseen");
     public static final Set<String> ATTRIBUTE_OPERATIONS = Set.of("add", "multiply", "multiply_total");
 
     /** Actions about this relic's stacks on the target: they need a target that carries them. */
@@ -198,7 +200,10 @@ public final class Primitives {
             // rf270: a sigil stone's rule, fired by the Invoke Sigil key
             "invoke");
 
-    /** Triggers the relic runtime fires today. */
+    /**
+     * Triggers the relic runtime fires today. (rf275: a motif's "struck" rules fire too, for every relic in the core, aimed
+     * at the attacker, on their "chance" and "cooldown" like a gear rule: role.ReactiveService.)
+     */
     public static final Set<String> LIVE_WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached", "finisher");
 
     /** Radius for "allies". */

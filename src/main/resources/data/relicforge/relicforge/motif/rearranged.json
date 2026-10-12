@@ -1,0 +1,17 @@
+{
+  "order": 323,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "words": ["of Rearrangement", "of the Shifting Halls"],
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"chance": 0.25, "cooldown": 20},
+      "do": [
+        {"type": "teleport", "to": "unseen"}
+      ]
+    }
+  ],
+  "description": "When you're struck, a quarter of the time (at most once every 20 s), you're moved 6 to 10 blocks away, to a spot your attacker can't see.",
+  "origin": "relicforge:lobby"
+}
