@@ -35,7 +35,7 @@ public class PoolFixtureBlock extends BackroomsFurnitureBlock {
                 Block.box(1, 0, 1, 15, 16, 15), // the chair's legs
                 Block.box(2, 0, 2, 14, 14, 14), // its seat
                 Block.box(1, 0, 0, 15, 9, 16), // lounger
-                Block.box(0, 0, 6, 16, 3, 10), // lane rope
+                Block.box(6, 0, 0, 10, 2, 16), // lane rope, running north-south like its model
                 Shapes.block(), // porthole
                 Shapes.block(), // lamp
                 Block.box(2, 4, 2, 14, 16, 14)); // pendant lamp

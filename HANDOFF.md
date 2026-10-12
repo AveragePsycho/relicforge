@@ -6246,3 +6246,8 @@ Design section 8.1 (61C), with its defaults. Sheets in project files blight/anne
   check with a longer reach, not a 64-block ring outside the territory (which re-hushed the Hive every two minutes);
   Hive Sight's reveal is quiet (`held`); Rewrite heals 40% of max health (new `heal` param `max_share`, up to 60% with
   level); a touching ingot isn't counted as an unused offering.
+
+## rf287: the Pool Rooms' lane rope outline runs along the rope (Jams: "Fix the hitbox of the pool lines as pictured, currently the hitbox is rotated 90 degrees off.")
+- `PoolFixtureBlock`: the lane rope's north shape was east-west (x 0-16) while its model runs north-south (x 6-10,
+  z 0-16), so the outline crossed the rope. Now `box(6, 0, 0, 10, 2, 16)`, turned with the facing like every piece.
+  Collision stays empty (you swim through the ropes). Not playtested.
