@@ -63,6 +63,9 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         return e.genome() != null && frustum.isVisible(e.getBoundingBoxForCulling());
     }
 
+    /** Beats a conduit pulse takes to run the length of a girder (rf266: it raced at one, and popped back). */
+    static final int PULSE_BEATS = 3;
+
     /** What's drawing now: the boxes drawn so far against the tier's budget. */
     static final class Draw {
         final PoseStack pose;
@@ -72,6 +75,8 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         final float[] c;
         /** The beat's count and where in it (0 to 1), on the shared clock: rotors step round once a beat. */
         final float step, phase;
+        /** Where a conduit pulse is on its slow run (0 to 1 over {@link #PULSE_BEATS} beats). */
+        final float slow;
         /** How many copies its arms come in: its crowns, rotor ticks and glyphs follow it. */
         int sym = 6;
         int boxes;
@@ -92,6 +97,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
             float e = Math.min(1, phase / 0.25f);
             this.step = (BlightClock.ticks() + partial - phase * Rot.BEAT) / Rot.BEAT
                     + e * e * (3 - 2 * e);
+            this.slow = (float) (((BlightClock.ticks() % (PULSE_BEATS * Rot.BEAT)) + partial) / (PULSE_BEATS * Rot.BEAT));
         }
 
         void box(Vector3f a, Vector3f b, float width, float[] t) {
@@ -148,8 +154,9 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
     public void render(BlightHegemon e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         HegemonGenome g = e.genome();
         if (g == null) return;
-        float time = (float) (e.level().getGameTime() + pt);
-        List<Posed> posed = e.pose(time);
+        List<Posed> posed = e.pose((float) (e.level().getGameTime() + pt));
+        // Its own spins and flakes on a short count: a float of the whole game time loses the partial tick and jitters.
+        float time = (float) (e.level().getGameTime() % 72000L + pt);
         boolean[] alive = e.alive();
         double dist = Math.sqrt(entityRenderDispatcher.distanceToSqr(e)) - e.span() * 0.5;
         int tier = dist < 24 ? NEAR : dist < 64 ? MID : FAR;
@@ -180,7 +187,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         lit.boxes = chitin.boxes;
         lit.sym = g.symmetry();
         for (Posed p : posed) if (alive.length > p.index() && alive[p.index()] && !lit.over(p.part())) lit(lit, p);
-        flare(lit, e, posed, alive, time);
+        flare(lit, e, posed, alive, (float) (e.level().getGameTime() + pt)); // its tells count from a game tick
         pose.popPose();
         super.render(e, yaw, pt, pose, buffers, light);
     }
@@ -646,13 +653,13 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         Vector3f half = new Vector3f(dir).mul(0.05f);
         for (int k = 1; k < n; k++) {
             Vector3f m = new Vector3f(a).lerp(b, k / (float) n);
-            d.lit(new Vector3f(m).sub(half), new Vector3f(m).add(half), r * 1.85f + 0.06f, d.beat);
+            d.lit(new Vector3f(m).sub(half), new Vector3f(m).add(half), r * 1.85f + 0.2f, d.beat); // well proud of its collar, or they fight
         }
         if (!fine) return;
-        // The pulse: from its far end to its root once a beat, brightest on the swell.
-        Vector3f m = new Vector3f(b).lerp(a, d.phase);
+        // The pulse: from its far end to its root, slowly, fading in and out at the ends so it never pops back.
+        Vector3f m = new Vector3f(b).lerp(a, d.slow);
         Vector3f pl = new Vector3f(dir).mul(Math.min(0.6f, len * 0.08f));
-        d.lit(new Vector3f(m).sub(pl), new Vector3f(m).add(pl), r * 0.75f, 1.2f + 0.6f * d.beat);
+        d.lit(new Vector3f(m).sub(pl), new Vector3f(m).add(pl), r * 0.75f, (1.2f + 0.6f * d.beat) * (float) Math.sin(Math.PI * d.slow));
         if (grille && n >= 3) {
             // A grille in its middle bay's top face: slats that breathe light on the beat.
             Vector3f[] f = frame(dir);
@@ -690,11 +697,11 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
                 int turns = 3, seg = fine ? 14 : 7;
                 pose.pushPose();
                 BlightDraw.orient(pose, at, axis);
-                float rr = r * 0.9f;
+                float rr = r * 1.05f; // clear of the rings' corners, which it cut through as it turned
                 Vector3f last = null;
                 for (int i = 0; i <= turns * seg; i++) {
                     float f = i / (float) (turns * seg);
-                    double ang = f * turns * 2 * Math.PI + d.step * 0.5;
+                    double ang = f * turns * 2 * Math.PI + d.step * 0.25;
                     float rad = rr * (1 - 0.25f * f);
                     Vector3f q = new Vector3f((float) Math.cos(ang) * rad, f * len, (float) Math.sin(ang) * rad);
                     if (last != null) d.lit(last, q, 0.11f, d.beat);
@@ -728,12 +735,12 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
                     Vector3f dir = new Vector3f(end).sub(at).div(Math.max(1e-3f, len));
                     Vector3f[] f = frame(dir);
                     int strands = fine ? 3 : 2, seg = Math.max(4, (int) (len / (fine ? 0.9f : 1.6f)));
-                    float rad = Math.max(0.14f, r * 0.5f);
+                    float rad = Math.max(0.05f, r * 0.3f); // inside its collars: they used to poke through them as they spun
                     for (int s = 0; s < strands; s++) {
                         Vector3f last = null;
                         for (int i = 0; i <= seg; i++) {
                             float t = i / (float) seg;
-                            double ang = s * 2 * Math.PI / strands + t * len * 0.7 + d.time * 0.03;
+                            double ang = s * 2 * Math.PI / strands + t * len * 0.7 + d.step * 0.3;
                             float rr = rad * (1 - 0.8f * t);
                             Vector3f q = new Vector3f(at).lerp(end, t).add(new Vector3f(f[0]).mul((float) Math.cos(ang) * rr))
                                     .add(new Vector3f(f[1]).mul((float) Math.sin(ang) * rr));
@@ -848,7 +855,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         for (int i = 1; i <= n; i++) {
             Vector3f m = new Vector3f(at).lerp(end, i / (n + 1f));
             Vector3f half = new Vector3f(dir).mul(0.09f);
-            d.lit(new Vector3f(m).sub(half), new Vector3f(m).add(half), r * 1.4f + 0.12f, d.beat);
+            d.lit(new Vector3f(m).sub(half), new Vector3f(m).add(half), r * 1.4f + 0.24f, d.beat);
         }
     }
 
