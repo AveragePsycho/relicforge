@@ -131,6 +131,11 @@ public final class AnnexPay {
     /** A relic off the Index's shelves: Fabled or better, saying whose it was (a player the Blight took, or this world). */
     static ItemStack reclaimed(MinecraftServer server, int tier, SeededRandom rng) {
         ItemStack st = relic(AnnexRewards.reclaimedRarity(tier, rng), rng.nextLong());
+        // Some come off the shelves already touched (step 7c): a quarter at tier 1, up to half.
+        if (rng.nextDouble() < com.jams.relicforge.core.rank.Grafts.reclaimedChance(tier)) {
+            RelicNbt.fromStack(st).ifPresent(g -> st.getOrCreateTag().put(RelicNbt.ROOT,
+                    RelicNbt.write(g.withRank(g.rank().withGraft(com.jams.relicforge.core.rank.Grafts.roll(rng.nextLong()))))));
+        }
         List<String> fallen = com.jams.relicforge.blight.Hives.fallen(server);
         String from = !fallen.isEmpty() && rng.nextDouble() < 0.5 ? fallen.get(rng.nextInt(fallen.size()))
                 : server.getWorldData().getLevelName();

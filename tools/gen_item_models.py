@@ -513,8 +513,8 @@ def rounded(m, cx, cy, cz, rx, ry, rz, mat, steps=((0, 0.55), (0.15, 0.85), (0.3
 
 # --- items --------------------------------------------------------------------------------------
 
-def relic():
-    m = Model('item/model', tints={'gem': 0}, glow={'gem'})
+def relic(touched=False):
+    m = Model('item/model', tints={'gem': 0}, glow={'gem', 'lattice'})
     # Claw mount: foot, stem, cup and four prongs gripping the gem's faces.
     m.box([5, 0, 5], [11, 0.75, 11], 'brass')
     m.box([6.75, 0.75, 6.75], [9.25, 2, 9.25], 'brass')
@@ -533,7 +533,20 @@ def relic():
     m.box([5.5, 9, 5.5], [10.5, 10.5, 10.5], 'gem', r)
     m.box([6.5, 10.5, 6.5], [9.5, 11.5, 9.5], 'gem', r)
     m.box([5.4, 6, 5.4], [10.6, 8.5, 10.6], 'gem')          # unturned girdle: the facets between
-    return item_json(m, object_display(1.0, (25, -30, 0), 0.5), 'gem')
+    if touched:
+        # Blight-touched (the Annex, step 7c): lattice ribs in the Hive's blue, a lit band round the girdle, and
+        # flakes lifting off the crown.
+        for x0, z0, x1, z1 in ((4.3, 4.3, 11.7, 4.65), (4.3, 11.35, 11.7, 11.7), (4.3, 4.65, 4.65, 11.35), (11.35, 4.65, 11.7, 11.35)):
+            m.box([x0, 6.9, z0], [x1, 7.3, z1], 'lattice')
+        for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            px, pz = 8 + sx * 3.55, 8 + sz * 3.55
+            m.box([px - 0.2, 3.6, pz - 0.2], [px + 0.2, 9.6, pz + 0.2], 'lattice')
+        m.box([7.1, 12.4, 7.6], [7.7, 13.0, 8.2], 'lattice')
+        m.box([8.6, 13.4, 8.1], [9.0, 13.8, 8.5], 'lattice')
+        m.box([7.9, 14.4, 7.2], [8.2, 14.7, 7.5], 'lattice')
+    j = item_json(m, object_display(1.0, (25, -30, 0), 0.5), 'gem')
+    if not touched: j['overrides'] = [{'predicate': {'relicforge:touched': 1}, 'model': 'relicforge:item/relic_touched'}]
+    return j
 
 def relic_shard():
     m = Model('item/model', tints={'crystal': 0, 'crystal_tip': 0}, glow={'crystal_tip'})
@@ -939,7 +952,7 @@ def brew_vessel():
 
 ITEMS = {
     'brew_vessel': brew_vessel,
-    'relic': relic, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
+    'relic': relic, 'relic_touched': lambda: relic(True), 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
     'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
     'facsimile_membrane': facsimile_membrane, 'facsimile_gill': facsimile_gill, 'facsimile_fin': facsimile_fin,
     'facsimile_rib': facsimile_rib, 'facsimile_bile': facsimile_bile, 'facsimile_cord': facsimile_cord,

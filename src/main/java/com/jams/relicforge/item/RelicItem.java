@@ -251,6 +251,15 @@ public class RelicItem extends Item {
                     com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.BARGAIN_POWER - 1)).getString(),
                     "• ", ChatFormatting.RED);
         }
+        if (rank.hasGraft()) {
+            // The Annex, step 7c: what the Blight's touch gives, and what it costs.
+            int grown = (int) Math.round((com.jams.relicforge.core.rank.Grafts.growth(g.level()) - 1) * 100);
+            tooltip.add(Component.translatable("tooltip.relicforge.graft_header").withStyle(ChatFormatting.AQUA, ChatFormatting.UNDERLINE));
+            wrap(tooltip, Component.translatable("relicforge.graft." + rank.graft() + ".desc").getString(), "• ", ChatFormatting.AQUA);
+            if (grown > 0) wrap(tooltip, Component.translatable("tooltip.relicforge.graft_grown", grown).getString(), "• ", ChatFormatting.AQUA);
+            wrap(tooltip, Component.translatable("tooltip.relicforge.mark",
+                    com.jams.relicforge.core.rank.Grafts.MARK_NOTICE, com.jams.relicforge.core.rank.Grafts.MARK_STRAIN).getString(), "• ", ChatFormatting.DARK_AQUA);
+        }
         if (com.jams.relicforge.core.rank.RankRules.awakened(g)) {
             wrap(tooltip, Component.translatable("tooltip.relicforge.awakened_explain",
                     com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.AWAKEN_SIGNATURE - 1)).getString(),
@@ -385,6 +394,10 @@ public class RelicItem extends Item {
         if (rank.hasBargain()) {
             tooltip.add(Component.translatable("tooltip.relicforge.bargain",
                     Component.translatable("bargain.relicforge." + rank.bargain())).withStyle(ChatFormatting.RED));
+        }
+        if (rank.hasGraft()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.graft",
+                    Component.translatable("relicforge.graft." + rank.graft())).withStyle(ChatFormatting.AQUA));
         }
         if (g.rarity().atLeast(Rarity.FABLED)) {
             tooltip.add(com.jams.relicforge.core.rank.RankRules.awakened(g)

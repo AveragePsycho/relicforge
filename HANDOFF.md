@@ -6206,3 +6206,33 @@ Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Gr
   Second Mind's prize is found by its region (wherever it dies) and pets' kills count; Annex Renown goes through
   `Ledger.earn` (rank-ups told, HUD kept up); prizes stop growing past tier 31 (`AnnexRewards.GROWTH_CAP`; pay still
   multiplies); tooltip lines for material tiers 5 and 6.
+
+## rf286: the Annex, step 7c: Blight-touched relics (Grafts and Marks)
+
+Design section 8.1 (61C), with its defaults. Sheets in project files blight/annex-step7/.
+
+- **Grafts** (core `Grafts`): Accretion, Recursion, Conduit, Blueprint, Hive Sight, Rewrite, written as motif rules
+  (the Blighted sigils' language) and grown 6% a relic level. Saved in `RankTraits.graft` (NBT `Rank.Graft`) like a
+  Bargain, kept by `fitted` at any rank; forging (`RankRules.inherit`) always carries the first input's touch.
+  Accretion, Recursion, Conduit and Blueprint ride the relic's own casts (`EffectProfile.rulesOf`); Hive Sight and
+  Rewrite answer the wearer from anywhere in the core (`ArtifactRules.grafts`, cooldown shared per Graft).
+  `MotifRuntime.attuned` now keeps the relic's rank (it dropped Bargains and would have dropped Grafts on
+  element-rotating casts).
+- **Touching**: put a Lattice Ingot on the Spatial Core's pyre with an untouched relic on the altar and press
+  Sacrifice (`Sacrifice.touchSlot/touch`; relics on the pyre still feed it as before). Once per relic. Reclaimed relics
+  from Vaults arrive touched a quarter of the time at tier 1, up to half (`Grafts.reclaimedChance`).
+- **Marks** (`blight/Marks`, counted once a second): each touched relic in the core and each Blighted sigil worn
+  (`SigilService.marks`, unused till now). Marked: a Hive's standing Works notice you from 64 blocks instead of 24
+  (`Defences.seen`, within its territory), blighted creatures sense you 1.5× farther (`BlightBrewEffects.sense`), their hits
+  on you count 20 strain higher (`Marks.onHurt`); two or more Marks on anyone in a region raise Annex Attention's rate
+  ×1.25 each (`Pressure.second`).
+- **Look**: `relic_touched` model (lattice ribs, a lit band and flakes over the crown; `relicforge:touched` property,
+  tools/gen_item_models.py), Hive-blue flakes off your hands on each cast (`CastingService.castSideEffects`), a
+  tooltip line and an explained block (power, growth, the Mark).
+- Debug: `/relicforge annex touch [graft|none]` on the held relic. `GraftsTest`. Not playtested.
+- rf286 review fixes: Recursion now buds its copy (kill rules run `afterimage` in `MotifRuntime.afterHit`, never
+  from a copy; delay in ticks); hit and kill rules with a "cooldown" honour it per caster on the cast path
+  (`MotifRuntime.ready`; also fixes data motifs that already said one); a marked player's notice is the Works' own
+  check with a longer reach, not a 64-block ring outside the territory (which re-hushed the Hive every two minutes);
+  Hive Sight's reveal is quiet (`held`); Rewrite heals 40% of max health (new `heal` param `max_share`, up to 60% with
+  level); a touching ingot isn't counted as an unused offering.

@@ -202,7 +202,7 @@ public final class MotifRuntime {
         rotated.addAll(e.subList(0, shift));
         return new RelicGenome(g.seed(), g.rarity(), g.level(), g.potency(), g.delivery(), g.form(), g.payloads(), g.motifs(),
                 g.modifiers(), rotated, g.dormant(), g.lineage(), g.name(), com.jams.relicforge.core.role.Roles.DEFAULT, "", "",
-                g.signature()); // the signature stays the relic's own whichever element leads
+                g.signature()).withRank(g.rank()); // the signature (and rank: a Bargain, a Graft) stays the relic's own whichever element leads
     }
 
     /**
@@ -306,6 +306,18 @@ public final class MotifRuntime {
     private static final java.util.Set<String> MOTIF_ONLY = java.util.Set.of("hit_power", "power", "crescendo", "cycle_element",
             "afterimage", "rewind", "cost_to_health", "refund", "sacrifice_thrall");
 
+    private static final java.util.Map<java.util.UUID, java.util.Map<MotifRule, Long>> READY = new java.util.HashMap<>();
+
+    /** A hit or kill rule with a "cooldown" (seconds) waits that long per caster before it goes off again (step 7c). */
+    private static boolean ready(CastContext ctx, MotifRule r) {
+        if (!r.has("cooldown")) return true;
+        long now = ctx.level().getGameTime();
+        var mine = READY.computeIfAbsent(ctx.caster().getUUID(), k -> new java.util.HashMap<>());
+        if (mine.getOrDefault(r, Long.MIN_VALUE) > now) return false;
+        mine.put(r, now + Math.round(r.cond("cooldown", 0) * 20));
+        return true;
+    }
+
     /** After a hit lands: the other "hit" actions, and the "kill" rules if it died. */
     public static void afterHit(CastContext ctx, LivingEntity target, boolean killed) {
         List<MotifRule> rules = ctx.effects().rules();
@@ -316,11 +328,15 @@ public final class MotifRuntime {
             if (r.when().equals("hit")) passes = hitPasses(ctx, r, target);
             else if (killed && r.when().equals("kill")) passes = r.passes(situation(ctx, 0, target));
             else continue;
-            if (!passes) continue;
+            if (!passes || !ready(ctx, r)) continue;
             boolean applied = false;
             for (EffectSpec a : r.actions()) {
                 switch (a.type()) {
-                    case "hit_power", "power", "crescendo", "cycle_element", "afterimage", "rewind", "cost_to_health", "sacrifice_thrall" -> {}
+                    // A kill that buds a copy (the Annex's Recursion, step 7c); never from a copy, or kills would chain.
+                    case "afterimage" -> {
+                        if (r.when().equals("kill") && !ctx.echo()) afterimage(ctx, (int) a.num("delay", 30), a.num("power", 0.6));
+                    }
+                    case "hit_power", "power", "crescendo", "cycle_element", "rewind", "cost_to_health", "sacrifice_thrall" -> {}
                     case "refund" -> refund(ctx, t, a.num("share", 0.5));
                     default -> {
                         EffectPrimitives.apply(ctx, a, target, target.position());

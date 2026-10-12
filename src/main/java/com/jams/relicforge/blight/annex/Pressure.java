@@ -69,7 +69,10 @@ public final class Pressure {
             return;
         }
         Attention.Stage before = r.attention.stage();
-        r.attention.second(now, sneaking, sheltered, (r.blind ? CROWN_BLIND : 1) * (r.has(KeyRisk.SWIFT) ? 2 : 1));
+        // Marks (step 7c): two or more on anyone here and the Annex hears them sooner.
+        double marked = 1;
+        for (ServerPlayer p : here) marked = Math.max(marked, com.jams.relicforge.core.rank.Grafts.attentionRate(com.jams.relicforge.blight.Marks.of(p)));
+        r.attention.second(now, sneaking, sheltered, (r.blind ? CROWN_BLIND : 1) * (r.has(KeyRisk.SWIFT) ? 2 : 1) * marked);
         // Every stage crossed this second (one at a time in play; a debug jump crosses several).
         for (Attention.Stage s : Attention.Stage.values())
             if (s.ordinal() > before.ordinal() && s.ordinal() <= r.attention.stage().ordinal()) reach(annex, r, here, s, now);

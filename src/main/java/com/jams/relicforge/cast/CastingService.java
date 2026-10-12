@@ -251,6 +251,14 @@ public final class CastingService {
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         com.jams.relicforge.rune.BodyArrays.cast(player); // worn and flesh arrays hear it
         Resources.event(player, "cast"); // rf238: resources that fill as you cast
+        // A Blight-touched relic (the Annex, step 7c): flakes rise off your hands as it goes.
+        com.jams.relicforge.core.relic.RelicGenome g = core.genome(slot);
+        if (g != null && g.rank().hasGraft() && player.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            net.minecraft.world.phys.Vec3 hand = player.position().add(player.getLookAngle().scale(0.4)).add(0, player.getBbHeight() * 0.55, 0);
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.25f, 0.82f, 1f), 0.7f),
+                    hand.x, hand.y, hand.z, 10, 0.2, 0.15, 0.2, 0.02);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, hand.x, hand.y, hand.z, 3, 0.15, 0.1, 0.15, 0.03);
+        }
     }
 
     /**

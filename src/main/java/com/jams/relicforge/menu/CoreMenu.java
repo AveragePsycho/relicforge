@@ -64,7 +64,7 @@ public class CoreMenu extends AbstractContainerMenu {
         addSlot(new RelicSlot(altar, 0, ALTAR_X, ALTAR_Y));
         for (int i = 0; i < PYRE; i++) {
             int[] p = pyrePos(i);
-            addSlot(new RelicSlot(altar, 1 + i, p[0], p[1]));
+            addSlot(new PyreSlot(altar, 1 + i, p[0], p[1]));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -177,7 +177,7 @@ public class CoreMenu extends AbstractContainerMenu {
         ItemStack original = stack.copy();
         if (index < INV_FIRST || index >= TRINKET_FIRST) {
             if (!moveItemStackTo(stack, INV_FIRST, TRINKET_FIRST, true)) return ItemStack.EMPTY;
-        } else if (isRelic(stack)) {
+        } else if (isRelic(stack) || Sacrifice.touches(stack)) {
             if (!moveItemStackTo(stack, PYRE_FIRST, INV_FIRST, false)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof com.jams.relicforge.artifact.ArtifactTrinketItem) {
             if (!moveItemStackTo(stack, TRINKET_FIRST, slots.size(), false)) return ItemStack.EMPTY;
@@ -198,6 +198,18 @@ public class CoreMenu extends AbstractContainerMenu {
     public void removed(Player who) {
         super.removed(who);
         if (!who.level().isClientSide()) clearContainer(who, altar); // offerings go back to the inventory
+    }
+
+    /** Pyre slots: relics, or (the Annex, step 7c) a Lattice Ingot to touch the altar's relic with; one each. */
+    private static class PyreSlot extends RelicSlot {
+        PyreSlot(Container container, int index, int x, int y) {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return isRelic(stack) || Sacrifice.touches(stack);
+        }
     }
 
     /** Altar and pyre slots: relics only, one each. */

@@ -215,6 +215,10 @@ public final class ClientRegistration {
                         new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "grown"),
                         (stack, level, entity, seed) -> com.jams.relicforge.sigil.SigilPowers.grown(stack) ? 1f : 0f);
             }
+            // A Blight-touched relic (the Annex, step 7c) wears lattice ribs (models/item/relic_touched.json, tools/gen_item_models.py).
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.RELIC.get(),
+                    new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "touched"),
+                    (stack, level, entity, seed) -> com.jams.relicforge.item.RelicNbt.fromStack(stack).map(g -> g.rank().hasGraft() ? 1f : 0f).orElse(0f));
             // ... and a Blighted sigil stone has its own lattice-seamed model.
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.SIGIL_STONE.get(),
                     new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "blighted"),

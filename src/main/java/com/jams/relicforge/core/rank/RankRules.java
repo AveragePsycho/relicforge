@@ -163,6 +163,12 @@ public final class RankRules {
             for (RelicGenome g : inputs) if (g.rank().hasBargain()) carried.add(g.rank().bargain());
             if (!carried.isEmpty() && rng.fork("bargain").chance(BARGAIN_CARRY)) bargain = rng.fork("carried").pick(carried);
         }
-        return new RankTraits(calamity, bargain);
+        // A touch (the Annex, step 7c) always carries over: the first input's that has one.
+        String graft = "";
+        for (RelicGenome g : inputs) if (g.rank().hasGraft()) {
+            graft = g.rank().graft();
+            break;
+        }
+        return new RankTraits(calamity, bargain, graft);
     }
 }

@@ -112,15 +112,21 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
 
     private boolean canSacrifice() {
         Optional<Sacrifice.Plan> plan = plan();
-        return !animating() && plan.isPresent() && plan.get().used() > 0;
+        return !animating() && plan.isPresent() && (plan.get().used() > 0 || touchSlot() >= 0);
+    }
+
+    /** The pyre slot of a Lattice Ingot that would touch the altar's relic (the Annex, step 7c), or -1. */
+    private int touchSlot() {
+        return Sacrifice.touchSlot(menu.altarStack(), menu.offerings());
     }
 
     /** Offerings on the pyre the relic can't take (it would hit the level cap). */
     private int unusedOfferings() {
         Optional<Sacrifice.Plan> plan = plan();
         if (plan.isEmpty()) return 0;
-        int offered = 0;
-        for (ItemStack s : menu.offerings()) if (!s.isEmpty()) offered++;
+        int offered = 0, touch = touchSlot();
+        List<ItemStack> offerings = menu.offerings();
+        for (int i = 0; i < offerings.size(); i++) if (!offerings.get(i).isEmpty() && i != touch) offered++; // a touching ingot is used
         return offered - plan.get().used();
     }
 
@@ -186,6 +192,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     }
 
     private static int colorOf(ItemStack stack) {
+        if (Sacrifice.touches(stack)) return 0x3FD0FF; // a Lattice Ingot: the Hive's blue
         return RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF) & 0xFFFFFF;
     }
 
@@ -197,13 +204,17 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
 
     private void startSacrifice() {
         Optional<Sacrifice.Plan> plan = plan();
-        if (animating() || plan.isEmpty() || plan.get().used() == 0) return;
+        int touch = touchSlot();
+        if (animating() || plan.isEmpty() || (plan.get().used() == 0 && touch < 0)) return;
         flights.clear();
         List<ItemStack> offerings = menu.offerings();
-        int order = 0;
-        for (int i = 0; i < offerings.size() && order < plan.get().used(); i++) {
+        int order = 0, relics = 0;
+        for (int i = 0; i < offerings.size(); i++) {
             ItemStack s = offerings.get(i);
-            if (RelicNbt.fromStack(s).isEmpty()) continue;
+            if (i != touch) {
+                if (RelicNbt.fromStack(s).isEmpty() || relics >= plan.get().used()) continue;
+                relics++;
+            }
             int[] p = CoreMenu.pyrePos(i);
             flights.add(new Flight(s.copy(), i, leftPos + p[0] + 8, topPos + p[1] + 8, colorOf(s), order++));
         }

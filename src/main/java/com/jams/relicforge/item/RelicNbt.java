@@ -111,6 +111,7 @@ public final class RelicNbt {
         CompoundTag rank = new CompoundTag();
         if (g.rank().hasCalamity()) rank.put("Rite", writeRite(g.rank().calamity()));
         if (g.rank().hasBargain()) rank.putString("Bargain", g.rank().bargain());
+        if (g.rank().hasGraft()) rank.putString("Graft", g.rank().graft());
         t.put("Rank", rank);
         return t;
     }
@@ -220,7 +221,7 @@ public final class RelicNbt {
     public static com.jams.relicforge.core.rank.RankTraits readRank(CompoundTag relic) {
         if (!relic.contains("Rank", Tag.TAG_COMPOUND)) return null;
         CompoundTag r = relic.getCompound("Rank");
-        return new com.jams.relicforge.core.rank.RankTraits(readRite(r), r.getString("Bargain"));
+        return new com.jams.relicforge.core.rank.RankTraits(readRite(r), r.getString("Bargain"), r.getString("Graft"));
     }
 
     public static Optional<RelicGenome> read(CompoundTag t) {
