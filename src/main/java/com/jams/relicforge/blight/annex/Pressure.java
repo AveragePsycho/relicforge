@@ -80,6 +80,7 @@ public final class Pressure {
         }
         if (r.purgeStart >= 0) purge(annex, r, here, now);
         if (r.collapseStart >= 0) collapse(annex, b, r, here, now);
+        districts(r, here);
         for (ServerPlayer p : here) com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
                 new com.jams.relicforge.network.AnnexPacket((float) r.attention.value()));
     }
@@ -366,7 +367,41 @@ public final class Pressure {
     private static void noise(ServerLevel level, BlockPos at, Attention.Noise n) {
         Breaches.Region r = Breaches.of(level.getServer()).at(at);
         if (r == null || r.inBubble(at, level.getGameTime())) return;
-        r.attention.noise(n);
+        int[] c = AnnexRegions.centre(r.cell);
+        // The Index Cloisters are the quiet district: loud there, and everything hears.
+        boolean cloister = r.plan().district(at.getX() - c[0], at.getZ() - c[1]) == AnnexPlan.District.INDEX_CLOISTERS;
+        r.attention.noise(n, cloister ? INDEX_NOISE : 1);
+    }
+
+    /** How much louder noise is in the Index Cloisters. */
+    static final double INDEX_NOISE = 1.5;
+
+    /** The district each player was last in (step 4), so crossing into another names it once. */
+    private static final java.util.Map<java.util.UUID, AnnexPlan.District> WHERE = new java.util.HashMap<>();
+
+    /** Someone arrived in a region: the first district they walk into is named again. */
+    static void arrived(ServerPlayer p) {
+        WHERE.remove(p.getUUID());
+    }
+
+    /** The server stopped: who was where is forgotten. */
+    static void clearAll() {
+        WHERE.clear();
+    }
+
+    /** Names the district a player has just crossed into, over the hotbar; the Beachhead and the ring are no district's. */
+    private static void districts(Breaches.Region r, List<ServerPlayer> here) {
+        int[] c = AnnexRegions.centre(r.cell);
+        AnnexPlan plan = r.plan();
+        for (ServerPlayer p : here) {
+            int x = p.getBlockX() - c[0], z = p.getBlockZ() - c[1];
+            if (Math.hypot(x, z) < AnnexPlan.RING + AnnexPlan.CAUSEWAY || plan.causeway(x, z)) continue;
+            AnnexPlan.District d = plan.district(x, z);
+            if (WHERE.put(p.getUUID(), d) == d) continue;
+            p.displayClientMessage(Component.translatable(d.key()).withStyle(net.minecraft.ChatFormatting.AQUA)
+                    .append(Component.literal("  "))
+                    .append(Component.translatable(d.key() + ".hint").withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC)), true);
+        }
     }
 
     private static DustParticleOptions dust(float size) {

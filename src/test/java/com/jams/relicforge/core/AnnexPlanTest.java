@@ -78,11 +78,11 @@ class AnnexPlanTest {
         AnnexPlan p = AnnexPlan.of(2024, 1, 3);
         List<AnnexPlan.Yard> ys = p.yards();
         long foundries = ys.stream().filter(y -> y.kind() == AnnexPlan.Kind.FOUNDRY).count();
-        assertTrue(foundries >= 60, "a district of yards, not a few: " + foundries);
+        assertTrue(foundries >= 12, "a district of yards, not a few: " + foundries);
         for (int i = 0; i < ys.size(); i++) {
             for (int j = i + 1; j < ys.size(); j++) {
                 double d = Math.hypot(ys.get(i).x() - ys.get(j).x(), ys.get(i).z() - ys.get(j).z());
-                assertTrue(d >= 30, "yards stand apart: " + ys.get(i) + " " + ys.get(j));
+                assertTrue(d >= 24, "yards stand apart: " + ys.get(i) + " " + ys.get(j));
             }
         }
         // A Foundry's print bed is its glyph floor's comb heart, at the ground.

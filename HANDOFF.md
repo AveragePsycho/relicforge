@@ -5804,3 +5804,45 @@ sigils/sigil_stones.png.
   surprise; a held weapon with Colossus and an invoke sigil fires both on one press.
 - Debug: `/relicforge sigil [any|blighted|<id>] [rarity]`; creative Artifacts tab lists each sigil.
 - Tests: `SigilTest`. Not playtested.
+
+## rf271: the Annex, step 4a: districts (Jams: "On to step 4")
+
+Design: project files blight/blight-annex-design.md section 2.3. Step 4 is split: 4a districts (this), 4b their raid
+sites with exit seals, 4c Constructs.
+- `AnnexPlan.District` (FOUNDRY_YARDS, REFINERY_FLATS, MAST_FOREST, INDEX_CLOISTERS, SIPHON_FIELDS, CONVERGENCE):
+  3 to 5 per region from the seed, Foundry Yards always, Convergence only at tier 3+ (40% there, +15% a tier), laid
+  as wedges round the Beachhead (`bounds`, wavy `border(i, r)`). `district(x, z)`, `toBorder`, `causeway`. Each has
+  its yard mix (`District.kind(roll)`) and the "fleck" lit in its ground.
+- `Kind` gains INDEX (HivePlan.index), SIPHON (HivePlan.siphon at `rise = -PIT`), TANK (`tankShape()` over the
+  ground's pool) and SPIRE (SpirePlan at strain + 30, `spireAt()`, `spire()`). `Yard` carries its district.
+  `ground(yard)` is how far its ground reaches; `yardsByChunk` (built in the constructor) is how `ground()` finds the
+  pits and tanks under a column. A pit column under another yard's plinth stays ground.
+- The Grid: causeways raised a block, `CAUSEWAY` 3 either side of every border from the ring (`RING`, round the
+  Beachhead) to the edge; pylons every 16 (`pylons()`). Yards keep `ground + CAUSEWAY + 2` off a border.
+- Refinery Flats: tanks (`TANK` mean 15): ichor (`Fill.ICHOR` = blight_resin) three deep to `ICHOR_TOP` (ground - 2),
+  a ledge a block up inside a membrane lip open on the spokes and at catwalks, two catwalks (gantry tops) crossing at
+  an island with a vent stack; vent stacks outside on the spokes. Trunk conduits only run through the Foundry Yards and
+  Refinery Flats (`District.trunks`).
+- Siphon Fields: pits (`PIT` 8 deep) stepping up 2 every `PIT_STEP` 3, a ramp up each spoke (`pitTop`), lit inner
+  edges and thorns on the steps (`pitFace`). Pits next to each other merge.
+- Mast Forest: extra Masts between the yards where their footings fit, pickets (truss, cap, lens turret) at the relay
+  spots and on the lines between rows (`forest()`). `turrets()` lists every TURRET cell.
+- Index Cloisters: walls 2 thick, 6 high along the lines between rows (`cloisters()`), comb shelves, pillars every 8
+  (lens on every other), a SPECIMEN case between, a gate every 32. The generator fills SPECIMEN cases with
+  `hold(kind)` from the region's kinds.
+- Convergence: the Spire half way out along the district's middle (no yard within radius + 36), lattice/vein fills
+  (`Fill.LATTICE`, `Fill.VEIN`), veins lit in the ground; its seal place is a glyph until 4b.
+- `spot(yard)`: where each kind prints (Foundry bed, tank island, Index court, terrace rims); `AnnexLife.bed` prints at
+  any yard's spot now.
+- Runtime: `AnnexDefences` (turrets near players each second, `Defences.annex` every tick with sight 40, halved for
+  sneaking; a lock is `Attention.Noise.SIGHT` 0.25 and an action bar line; state keyed `-0xA22E_0000 - cell`, forgotten
+  on close). `Pressure.districts` names the district on crossing (action bar, `annex.relicforge.district.*` and
+  `.hint`), reset on arrival. Noise in the Index Cloisters counts ×1.5 (`Pressure.INDEX_NOISE`,
+  `Attention.noise(n, scale)`).
+- Preview: `tools/annex_preview/render.sh <out> [seed] [tier] [cell]` draws the map (districts tinted) and one yard of
+  each kind (`KINDS="SPIRE MAST"` to pick). `AnnexDump near ... <KIND> [DISTRICT]`, `AnnexDump districts`.
+- Not yet: the Mast Forest's Static on relics, Convergence filaments to the Masts, the Ledger map page.
+- Tests: `AnnexDistrictsTest`. Not playtested.
+- Review fixes (same commit): no yard's ground reaches the ring causeway (pits dug through it before) and ring pylons
+  skip yards; `AnnexDefences.idle` lets go of locks and stops ticking a region nobody is in; turret and district
+  state cleared on server stop (`clearAll`); per-tick strain from `AnnexPlan.strain(tier)`.

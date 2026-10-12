@@ -16,14 +16,24 @@ public class AnnexDump {
     public static void main(String[] a) throws Exception {
         AnnexPlan p = AnnexPlan.of(Long.parseLong(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]));
         if (a[0].equals("near")) {
-            // The Foundry nearest (x, z): "x z" of its middle.
+            // The yard of a kind (FOUNDRY by default) nearest (x, z): "x z" of its middle.
             int x = Integer.parseInt(a[4]), z = Integer.parseInt(a[5]);
+            AnnexPlan.Kind kind = a.length > 6 ? AnnexPlan.Kind.valueOf(a[6]) : AnnexPlan.Kind.FOUNDRY;
+            AnnexPlan.District in = a.length > 7 ? AnnexPlan.District.valueOf(a[7]) : null;
             AnnexPlan.Yard best = null;
             for (AnnexPlan.Yard y : p.yards()) {
-                if (y.kind() != AnnexPlan.Kind.FOUNDRY) continue;
+                if (y.kind() != kind || (in != null && y.district() != in)) continue;
                 if (best == null || Math.hypot(y.x() - x, y.z() - z) < Math.hypot(best.x() - x, best.z() - z)) best = y;
             }
+            if (best == null) {
+                System.out.println("none");
+                return;
+            }
             System.out.println(best.x() + " " + best.z());
+            return;
+        }
+        if (a[0].equals("districts")) {
+            System.out.println(p.districts());
             return;
         }
         if (a[0].equals("map")) {
@@ -33,9 +43,10 @@ public class AnnexDump {
         int x0 = Integer.parseInt(a[4]), z0 = Integer.parseInt(a[5]), w = Integer.parseInt(a[6]), d = Integer.parseInt(a[7]);
         try (PrintWriter out = new PrintWriter(a[8])) {
             p.fill(x0, z0, w, d, (x, y, z, part, fill) -> {
-                if (y < AnnexPlan.GROUND - 1) return;
+                if (y < AnnexPlan.GROUND - AnnexPlan.PIT - 12) return;
                 switch (fill) {
                     case EXIT -> out.println(x + " " + y + " " + z + " EXIT");
+                    case ICHOR, LATTICE, VEIN -> out.println(x + " " + y + " " + z + " " + fill.name());
                     case PART -> {
                         if (part != Part.AIR && part != Part.CUT) out.println(x + " " + y + " " + z + " " + part.name());
                         else out.println(x + " " + y + " " + z + " AIR");
@@ -54,7 +65,7 @@ public class AnnexDump {
                 int top = -1;
                 Part part = null;
                 AnnexPlan.Fill fill = null;
-                for (int y = 140; y >= AnnexPlan.FLOOR; y--) {
+                for (int y = 170; y >= AnnexPlan.FLOOR; y--) {
                     AnnexPlan.Cell c = p.at(x, y, z);
                     if (c != null) {
                         top = y;
@@ -65,6 +76,9 @@ public class AnnexDump {
                 }
                 int rgb = 0x05060A;
                 if (fill == AnnexPlan.Fill.BARRIER) rgb = 0x2E9BFF;
+                else if (fill == AnnexPlan.Fill.ICHOR) rgb = 0xC86A1E;
+                else if (fill == AnnexPlan.Fill.LATTICE) rgb = 0x8090B8;
+                else if (fill == AnnexPlan.Fill.VEIN) rgb = 0x6FC8FF;
                 else if (fill == AnnexPlan.Fill.EXIT) rgb = 0xFFFFFF;
                 else if (part != null) {
                     int base = switch (part) {
@@ -74,7 +88,16 @@ public class AnnexDump {
                         case THORN -> 0x7A3050;
                         default -> 0x3A3848;
                     };
-                    double k = Math.min(1.6, 0.55 + (top - AnnexPlan.GROUND) / 18.0);
+                    // Each district's ground a little tinted, so the wedges read.
+                    if (top <= AnnexPlan.GROUND + 1 && base == 0x3A3848) base = switch (p.district(x, z)) {
+                        case FOUNDRY_YARDS -> 0x3A3848;
+                        case REFINERY_FLATS -> 0x483A30;
+                        case MAST_FOREST -> 0x30404A;
+                        case INDEX_CLOISTERS -> 0x40384A;
+                        case SIPHON_FIELDS -> 0x2E3A30;
+                        case CONVERGENCE -> 0x4A3038;
+                    };
+                    double k = Math.max(0.25, Math.min(1.6, 0.55 + (top - AnnexPlan.GROUND) / 18.0));
                     int rr = (int) Math.min(255, ((base >> 16) & 255) * k), gg = (int) Math.min(255, ((base >> 8) & 255) * k), bb = (int) Math.min(255, (base & 255) * k);
                     rgb = (rr << 16) | (gg << 8) | bb;
                 }

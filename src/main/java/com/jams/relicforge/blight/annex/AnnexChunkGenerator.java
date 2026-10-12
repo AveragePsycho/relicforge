@@ -75,6 +75,9 @@ public class AnnexChunkGenerator extends ChunkGenerator {
             case EXIT -> ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
                     .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.EXIT).setValue(BlightSealBlock.OPEN, true);
             case PART -> HiveWorks.block(part, aspect);
+            case ICHOR -> ModBlocks.BLIGHT_RESIN.get().defaultBlockState();
+            case LATTICE -> ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case VEIN -> ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         };
     }
 
@@ -123,6 +126,10 @@ public class AnnexChunkGenerator extends ChunkGenerator {
                 List<String> kinds = region.kinds();
                 String kind = kinds.get(Math.floorMod((int) (p.asLong() ^ plan.seed()), kinds.size()));
                 body.body(kind, Aspect.ANNEX.colour, outward(lx0, lz0, plan), Breaches.hive(cell));
+            } else if (be instanceof BlightSpecimenBlockEntity kept && part == Part.SPECIMEN) {
+                // Step 4: the Index's cases and the cloister walls keep one of what the world has printed.
+                List<String> kinds = region.kinds();
+                kept.hold(kinds.get(Math.floorMod((int) (p.asLong() * 31 ^ plan.seed()), kinds.size())), Aspect.ANNEX.colour);
             }
             chunk.setBlockEntity(be);
         });

@@ -544,6 +544,7 @@ public final class Breaches extends SavedData {
         r.empty = 0;
         b.setDirty();
         flash(annex, at);
+        Pressure.arrived(p);
         p.displayClientMessage(Component.translatable("annex.relicforge.arrived", r.tier, AnnexPlan.strain(r.tier)), true);
         com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
                 new com.jams.relicforge.network.AnnexPacket((float) r.attention.value()));
@@ -619,6 +620,7 @@ public final class Breaches extends SavedData {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
+        AnnexDefences.tick(server);
         if (server.getTickCount() % 20 != 0) return;
         Breaches b = of(server);
         long now = server.overworld().getGameTime();
@@ -691,7 +693,10 @@ public final class Breaches extends SavedData {
                 List<ServerPlayer> here = Pressure.in(annex, r);
                 if (!here.isEmpty()) {
                     Pressure.second(annex, b, r, here, now);
+                    AnnexDefences.second(annex, r, here, now);
                     dirty = true;
+                } else {
+                    AnnexDefences.idle(annex, r.cell);
                 }
             }
             if (anyone) {
@@ -813,6 +818,7 @@ public final class Breaches extends SavedData {
         ServerLevel annex = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() == null ? null
                 : net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getLevel(ANNEX);
         if (annex != null) Pressure.dismiss(annex, r);
+        AnnexDefences.forget(r.cell);
         regions.remove(r);
         PLANS.remove(r.cell);
         closed.add(r.cell);
@@ -912,5 +918,7 @@ public final class Breaches extends SavedData {
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         PLANS.clear();
+        AnnexDefences.clearAll();
+        Pressure.clearAll();
     }
 }

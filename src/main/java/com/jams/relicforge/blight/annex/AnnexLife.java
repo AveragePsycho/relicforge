@@ -66,14 +66,19 @@ final class AnnexLife {
         }
     }
 
-    /** A Foundry's print bed between {@code near} and {@code far} from the player, in loaded ground; null if none. */
+    /**
+     * A place a yard prints between {@code near} and {@code far} from the player, in loaded ground; null if none. A
+     * Foundry's bed, or (step 4) the terrace beside another Work, or a tank's island.
+     */
     @javax.annotation.Nullable
     static BlockPos bed(ServerLevel annex, Breaches.Region r, ServerPlayer p, double near, double far) {
         int[] c = AnnexRegions.centre(r.cell);
         List<BlockPos> beds = new ArrayList<>();
-        for (AnnexPlan.Yard y : r.plan().yards()) {
-            if (y.kind() != AnnexPlan.Kind.FOUNDRY) continue;
-            BlockPos bed = new BlockPos(c[0] + y.x(), y.floor() + 1, c[1] + y.z());
+        AnnexPlan plan = r.plan();
+        for (AnnexPlan.Yard y : plan.yards()) {
+            int[] s = plan.spot(y);
+            if (s == null) continue;
+            BlockPos bed = new BlockPos(c[0] + s[0], s[1], c[1] + s[2]);
             double d = Math.sqrt(bed.distToCenterSqr(p.position()));
             if (d >= near && d <= far && annex.isLoaded(bed)) beds.add(bed);
         }

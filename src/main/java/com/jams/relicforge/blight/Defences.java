@@ -528,6 +528,35 @@ public final class Defences {
         if (now % 5 == 0 && !foes.isEmpty()) for (BlockPos p : mortars) mortar(level, p, st, foes, strain, colour, hive, now);
     }
 
+    // --- in the Annex (part 5, step 4) --------------------------------------------------------------------------------
+
+    /**
+     * An Annex region's lens turrets, every tick while someone is in it: each acts only at those within its sight
+     * ({@code sight}, blocks, per player: less for whoever keeps low). Returns the players a turret locked on this tick
+     * (being seen is noise). {@code key} names the region's state.
+     */
+    public static List<ServerPlayer> annex(ServerLevel level, long key, int colour, int strain, List<BlockPos> turrets, List<ServerPlayer> foes,
+                                           java.util.function.ToDoubleFunction<ServerPlayer> sight, long now) {
+        State st = STATES.computeIfAbsent(key, k -> new State());
+        List<ServerPlayer> locked = new java.util.ArrayList<>();
+        List<ServerPlayer> sees = new java.util.ArrayList<>(foes.size());
+        for (BlockPos p : turrets) {
+            if (!level.isLoaded(p) || !(level.getBlockEntity(p) instanceof BlightTurretBlockEntity be)) continue;
+            Vec3 eye = be.eye();
+            sees.clear();
+            for (ServerPlayer f : foes) if (f.getEyePosition().distanceTo(eye) <= sight.applyAsDouble(f)) sees.add(f);
+            int before = be.target;
+            turret(level, colour, st, be, sees, strain, now);
+            if (be.target >= 0 && be.target != before && level.getEntity(be.target) instanceof ServerPlayer seen) locked.add(seen);
+        }
+        return locked;
+    }
+
+    /** An Annex region closed: its turrets' state goes. */
+    public static void forget(long key) {
+        STATES.remove(key);
+    }
+
     /** The top of the ground under a point (within a few blocks down), where a shard bursts. */
     private static double floor(ServerLevel level, Vec3 at) {
         BlockPos.MutableBlockPos q = BlockPos.containing(at.x, at.y + 0.5, at.z).mutable();

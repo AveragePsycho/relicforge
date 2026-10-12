@@ -34,7 +34,9 @@ public final class Attention {
         /** A block of the Works broken (not one you placed). */
         BREAK(0.35),
         /** An explosion. */
-        EXPLOSION(1.5);
+        EXPLOSION(1.5),
+        /** A lens turret locked on to you (step 4). */
+        SIGHT(0.25);
 
         public final double amount;
 
@@ -82,7 +84,12 @@ public final class Attention {
 
     /** Something made noise (counted at the next {@link #second}). */
     public void noise(Noise n) {
-        pending += n.amount;
+        noise(n, 1);
+    }
+
+    /** Something made noise, counting {@code scale} times over (the Index Cloisters hear everything: step 4). */
+    public void noise(Noise n, double scale) {
+        pending += n.amount * Math.max(0, scale);
     }
 
     /**
