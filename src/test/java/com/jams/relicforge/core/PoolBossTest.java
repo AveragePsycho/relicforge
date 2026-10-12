@@ -163,7 +163,7 @@ class PoolBossTest {
         for (int r = 0; arena == null && r < 64; r++) arena = level.lairArena(r % 8, r / 8, 0);
         assertNotNull(arena);
         int roomHeight = arena[4] - arena[1] - 1, roomWidth = Math.min(arena[3] - arena[0], arena[5] - arena[2]) - 1;
-        int swimmers = 0, pulled = 0;
+        int pulled = 0;
         for (long seed = 0; seed < 100; seed++) {
             List<String> want = SHEET.startParts(seed);
             BossBodies.Rolled r = BossBodies.roll(pool, SHEET, want, seed);
@@ -175,7 +175,6 @@ class PoolBossTest {
             double h = Math.min(Mutant.MAX_HEIGHT, a.heightBlocks()), wd = Math.min(Mutant.MAX_WIDTH, a.widthBlocks());
             assertTrue(h < roomHeight && h < 9, "fits under the gallery and the ceiling: " + h);
             assertTrue(wd < roomWidth, "fits the hall: " + wd);
-            if (BodyTraits.of(pool, r.body()).aquatic()) swimmers++;
             // Both stages take a fixture off the room and wear it (while it has a socket for one), trying the next
             // pull when one won't go on, as DepartmentHead does.
             List<String> has = new ArrayList<>(r.parts());
@@ -194,7 +193,8 @@ class PoolBossTest {
             }
         }
         assertTrue(pulled >= 150, "stage pulls go on: " + pulled + "/200");
-        assertTrue(swimmers > 0, "some roll gills and swim");
+        // rf285 (Jams): it walks on the water (DepartmentHead.walkOnWater); its own gills are only for show.
+        assertFalse(pool.get(BodyPart.Slot.FIXTURE, "gills").orElseThrow().provides().contains("aquatic"));
     }
 
     /** Its parts are the Pool Rooms' own: tagged with the level, drawn in its textures, never on an ordinary body. */

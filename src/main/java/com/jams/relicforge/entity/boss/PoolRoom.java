@@ -75,6 +75,13 @@ public final class PoolRoom implements RoomMoves {
         return states.computeIfAbsent(h, k -> new State());
     }
 
+    /** rf285 (Jams): it walks on the pool, all but while it's gone Quiet under it. */
+    @Override
+    public boolean walksOnWater(DepartmentHead h) {
+        State st = states.get(h);
+        return st == null || st.quiet <= 0;
+    }
+
     // ---- the room ----------------------------------------------------------------------------------
 
     /** Whether its arena is the lair's lido hall as PoolLevel draws it (not some other room it was put in). */
@@ -420,6 +427,8 @@ public final class PoolRoom implements RoomMoves {
             if (st.quiet <= 0 && h.isSilent()) h.setSilent(false);
             if (h.stage() > 0 && hall(h, sl)) kerb(h, sl, ring(h.arena(), h.stage()), st);
         }
+        // rf285: gone Quiet it stays under (it walks on the water otherwise, and would bob back up).
+        if (st.quiet > 0 && h.isInWater()) h.setDeltaMovement(h.getDeltaMovement().x, Math.min(h.getDeltaMovement().y, -0.06), h.getDeltaMovement().z);
         if (st.undertow > 0) undertow(h, sl, st);
         if (st.rope > 0) reel(h, sl, st);
         // The flop comes down (a few ticks in, so a leap's take-off doesn't count as landing).

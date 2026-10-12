@@ -371,6 +371,35 @@ public class DepartmentHead extends MutantFacsimile {
 
     // --- the room moves ---------------------------------------------------------------------------
 
+    /**
+     * rf285: whether it stands on this fluid as on a floor: water, while its room moves say so (the Lifeguard; Jams: it
+     * walks on the pool rather than swimming, which its walking body can't animate).
+     */
+    @Override
+    public boolean canStandOnFluid(net.minecraft.world.level.material.FluidState fluid) {
+        return fluid.is(net.minecraft.tags.FluidTags.WATER) && !level().isClientSide && room().walksOnWater(this)
+                || super.canStandOnFluid(fluid);
+    }
+
+    /**
+     * rf285: walking on the water, as a strider walks on lava: under the surface it rises to it, on it it stands, and it
+     * paths over the water as over a floor (whatever navigation its body last set up, see Facsimile.tickMobility).
+     */
+    private void walkOnWater() {
+        if (!(navigation instanceof com.jams.relicforge.entity.boss.WaterWalkNavigation)) {
+            navigation = new com.jams.relicforge.entity.boss.WaterWalkNavigation(this, level());
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, 0);
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER_BORDER, 0);
+        }
+        if (!isInWater()) return;
+        if (net.minecraft.world.phys.shapes.CollisionContext.of(this).isAbove(net.minecraft.world.level.block.LiquidBlock.STABLE_SHAPE, blockPosition(), true)
+                && !level().getFluidState(blockPosition().above()).is(net.minecraft.tags.FluidTags.WATER)) {
+            setOnGround(true);
+        } else {
+            setDeltaMovement(getDeltaMovement().scale(0.5).add(0, 0.08, 0));
+        }
+    }
+
     public RoomMoves room() {
         return RoomMoves.of(level);
     }
@@ -421,6 +450,7 @@ public class DepartmentHead extends MutantFacsimile {
     public void aiStep() {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || emerging() || mutating() || isMount()) return;
+        if (room().walksOnWater(this)) walkOnWater();
         if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
         room().tick(this, sl);
         LivingEntity target = getTarget();

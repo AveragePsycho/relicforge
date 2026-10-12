@@ -1761,7 +1761,7 @@ gill_bones = [bone("rim", [cube((-8, 0, -3.2), (1, 0.4, -2.6), "dark", tex=B("po
 for i in range(4):
     gill_bones.append(bone("flap%d" % i, [cube((-1.7, 0, -2.5), (0, 0.45, 2.5), "muscle")], pivot=(-i * 1.9, 0.15, 0),
                            rot=(0, 0, -22 - 4 * i), role="sway"))
-part("fixture", "gills", provides=[POOL, "aquatic", "gills"], affinity=["element:water", "drain_stamina"],
+part("fixture", "gills", provides=[POOL, "gills"], affinity=["element:water", "drain_stamina"],
      attach=["side_r", "side_l", "nape"], bones=gill_bones)
 
 # Pool lights for eyes on short stalks off its crown, lit aquamarine: under water they're all of it you see.

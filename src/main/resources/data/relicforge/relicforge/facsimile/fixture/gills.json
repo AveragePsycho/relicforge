@@ -2,7 +2,6 @@
  "weight": 10,
  "provides": [
   "level:pool_rooms",
-  "aquatic",
   "gills"
  ],
  "affinity": [

@@ -58,6 +58,14 @@ public interface RoomMoves {
         return amount;
     }
 
+    /**
+     * rf285: whether it walks on water as on a floor (the Lifeguard, Jams: it doesn't swim), now. The server asks;
+     * {@link DepartmentHead} stands it on the surface, floats it up if it's under, and paths it over the water.
+     */
+    default boolean walksOnWater(DepartmentHead h) {
+        return false;
+    }
+
     /** Whether a move can start now against this target (in reach, in the water, ...). */
     default boolean ready(DepartmentHead h, String move, LivingEntity target) {
         return h.distanceTo(target) <= 24;
