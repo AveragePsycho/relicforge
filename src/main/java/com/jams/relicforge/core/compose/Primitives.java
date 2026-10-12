@@ -195,7 +195,7 @@ public final class Primitives {
      */
     public static final Set<String> WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached",
             "struck", "block", "dodge", "low_health", "landing", "sprint_start", "interval", "boon_used", "finisher",
-            // rf269: a sigil stone's rule, fired by the Invoke Sigil key
+            // rf270: a sigil stone's rule, fired by the Invoke Sigil key
             "invoke");
 
     /** Triggers the relic runtime fires today. */

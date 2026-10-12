@@ -2695,7 +2695,7 @@ A relic only rolls what can work where it lands:
    artifacts.
 10. Canon fingerprinting; custom set pieces (Slip Stream phasing, Blanket Fort).
 
-## Sigil stones (rf269)
+## Sigil stones (rf270)
 
 Single-use stones set into artifacts at an anvil (artifact left, stone right; 5 + 3 per rank levels). Each artifact
 has one sigil socket, Fabled and Mythic pieces two; a stone of a sigil the piece already has replaces that one in place, and otherwise a stone set into a full

@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A sigil stone in words (rf269), loose or set: its name, its stat lines, what it lends relics, its rules (invoke
+ * A sigil stone in words (rf270), loose or set: its name, its stat lines, what it lends relics, its rules (invoke
  * rules say "When you invoke the sigil"), its power, and a Blighted stone's costs and Mark.
  */
 public final class SigilTooltip {

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Sigil stones (rf269): rolling them, and the rules for setting them into artifacts. Pure.
+ * Sigil stones (rf270): rolling them, and the rules for setting them into artifacts. Pure.
  * <ul>
  *   <li><b>Sockets</b>: every artifact has one; Fabled and Mythic pieces have two.</li>
  *   <li><b>Single use</b>: setting a stone uses it up. A piece never carries the same sigil twice: a stone of a sigil

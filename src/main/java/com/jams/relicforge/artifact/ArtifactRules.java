@@ -106,7 +106,7 @@ public final class ArtifactRules {
     }
 
     /**
-     * What happened when some of a player's gear rules were set off by hand (rf269, Invoke Sigil).
+     * What happened when some of a player's gear rules were set off by hand (rf270, Invoke Sigil).
      *
      * @param fired    rules that went off
      * @param waiting  rules still cooling down

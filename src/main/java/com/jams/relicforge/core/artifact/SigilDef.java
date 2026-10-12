@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * One sigil a sigil stone can carry (rf269): a single-use embeddable that sets into an artifact's sigil socket and
+ * One sigil a sigil stone can carry (rf270): a single-use embeddable that sets into an artifact's sigil socket and
  * lends it something stronger and stranger than an affix. Written in the artifact effect language (stat lines,
  * relic modifiers, gear rules and relic rules), plus:
  * <ul>

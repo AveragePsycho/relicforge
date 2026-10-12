@@ -64,7 +64,7 @@ public final class ArtifactTooltip {
             for (MotifRule rule : r.rules()) rule(rule, relic, r.affix().kind() == ArtifactAffix.Kind.RELIC, colour, tooltip);
         }
 
-        // rf269: the sigil stones set in it, and how many sockets are left.
+        // rf270: the sigil stones set in it, and how many sockets are left.
         com.jams.relicforge.sigil.SigilTooltip.sockets(p, tooltip);
         for (com.jams.relicforge.core.artifact.SigilProfile sp : p.sigils()) com.jams.relicforge.sigil.SigilTooltip.lines(sp, tooltip, true);
 

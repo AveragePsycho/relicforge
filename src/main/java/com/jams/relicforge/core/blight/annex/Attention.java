@@ -85,9 +85,14 @@ public final class Attention {
         pending += n.amount;
     }
 
-    /** A conduit was cut: Attention rises at half the rate for a while. */
-    public void cut(long now) {
-        cutUntil = Math.max(cutUntil, now + CUT_TICKS);
+    /**
+     * A conduit was cut: Attention rises at half the rate for a while. Not again until as long again has passed after it
+     * (cutting pipe after pipe doesn't keep it halved); false then.
+     */
+    public boolean cut(long now) {
+        if (cutUntil > 0 && now < cutUntil + CUT_TICKS) return false;
+        cutUntil = now + CUT_TICKS;
+        return true;
     }
 
     /** Sets it (a debug command, or a region reopened for a cache); never above 100. */

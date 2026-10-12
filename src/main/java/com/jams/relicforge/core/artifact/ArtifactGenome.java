@@ -12,7 +12,7 @@ import java.util.Objects;
  * with no roll (the pack added one) sits mid-range.
  *
  * @param element the piece's element (from an elemental material), or ""
- * @param sigils  the sigil stones set in it (rf269, {@link Sigils}), oldest first
+ * @param sigils  the sigil stones set in it (rf270, {@link Sigils}), oldest first
  */
 public record ArtifactGenome(long seed, Rarity rarity, Quality quality, ArtifactKind kind, String base, String material,
                              String element, List<Double> baseRolls, List<Double> materialRolls, List<Affix> affixes, String name,
@@ -55,7 +55,7 @@ public record ArtifactGenome(long seed, Rarity rarity, Quality quality, Artifact
         return new ArtifactGenome(seed, rarity, q, kind, base, material, element, baseRolls, materialRolls, affixes, name, sigils);
     }
 
-    /** The same piece with these sigil stones set in it (rf269). */
+    /** The same piece with these sigil stones set in it (rf270). */
     public ArtifactGenome withSigils(List<SigilGenome> set) {
         return new ArtifactGenome(seed, rarity, quality, kind, base, material, element, baseRolls, materialRolls, affixes, name, set);
     }

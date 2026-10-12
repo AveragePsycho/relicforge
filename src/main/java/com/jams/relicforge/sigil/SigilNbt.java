@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Sigil stones to and from NBT (rf269): a loose stone keeps its genome under {@link #ROOT}; a set one sits in its
+ * Sigil stones to and from NBT (rf270): a loose stone keeps its genome under {@link #ROOT}; a set one sits in its
  * artifact's genome ({@code Artifact.Sigils}, artifact.ArtifactNbt) in the same layout.
  */
 public final class SigilNbt {

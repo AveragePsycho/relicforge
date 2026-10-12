@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * One sigil stone (rf269), by id: what it does comes from the pool ({@link SigilProfile}), so a datapack that
+ * One sigil stone (rf270), by id: what it does comes from the pool ({@link SigilProfile}), so a datapack that
  * retunes a sigil retunes every stone, loose or set. The same record sits on a loose stone and, once embedded, in
  * its artifact's genome ({@link ArtifactGenome#sigils}).
  *

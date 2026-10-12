@@ -206,7 +206,7 @@ public final class ClientRegistration {
                     (stack, level, entity, seed) -> com.jams.relicforge.artifact.ArtifactBowItem.pull(stack, entity));
             net.minecraft.client.renderer.item.ItemProperties.register(artifactBow, new net.minecraft.resources.ResourceLocation("pulling"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
-            // rf269: a weapon grown by its Colossus stone is drawn bigger (artifact_<kind>_grown, tools/gen_artifact_models.py) ...
+            // rf270: a weapon grown by its Colossus stone is drawn bigger (artifact_<kind>_grown, tools/gen_artifact_models.py) ...
             for (var kind : com.jams.relicforge.core.artifact.ArtifactKind.values()) {
                 if (!kind.melee() || kind.category != com.jams.relicforge.core.artifact.ArtifactCategory.WEAPON) continue;
                 net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.artifact(kind),

@@ -38,7 +38,7 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
      * @param source the piece whose rank and element the rule's numbers come from
      * @param key    stable per rule, for its cooldown
      * @param as     the relic it fires as when not the piece's own (a sigil stone's rules fire at the stone's rank,
-     *               rf269), or null
+     *               rf270), or null
      */
     public record GearRule(MotifRule rule, ArtifactProfile source, String key, @javax.annotation.Nullable com.jams.relicforge.core.relic.RelicGenome as) {
         public GearRule(MotifRule rule, ArtifactProfile source, String key) {
@@ -101,7 +101,7 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
             ArtifactProfile p = piece.profile();
             book = book.plus(p.relicBook());
             for (int i = 0; i < p.gearRules().size(); i++) rules.add(new GearRule(p.gearRules().get(i), p, piece.where() + "/" + i));
-            // rf269: a sigil stone's rules fire at the stone's own rank and element.
+            // rf270: a sigil stone's rules fire at the stone's own rank and element.
             for (int n = 0; n < p.sigils().size(); n++) {
                 com.jams.relicforge.core.artifact.SigilProfile sp = p.sigils().get(n);
                 com.jams.relicforge.core.relic.RelicGenome as = sp.relic();

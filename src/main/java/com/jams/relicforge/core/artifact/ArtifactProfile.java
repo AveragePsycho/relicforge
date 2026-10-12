@@ -27,7 +27,7 @@ import java.util.Set;
  * @param stats    stat (or core attribute) id to total, "{element}" filled in
  * @param affixes  each affix as rolled, in order, with its resolved stat values
  * @param setKey   the set it counts towards ("id" or "id/element"), or ""
- * @param sigils   the sigil stones set in it (rf269): their stats are in {@code stats}, their modifiers and relic
+ * @param sigils   the sigil stones set in it (rf270): their stats are in {@code stats}, their modifiers and relic
  *                 rules in the relic book; their gear rules stay with them (they fire at the stone's rank)
  */
 public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, ArtifactMaterial material, Map<String, Double> numbers,

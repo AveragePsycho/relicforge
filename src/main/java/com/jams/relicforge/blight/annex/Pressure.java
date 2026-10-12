@@ -62,8 +62,16 @@ public final class Pressure {
     static void second(ServerLevel annex, Breaches b, Breaches.Region r, List<ServerPlayer> here, long now) {
         boolean sneaking = !here.isEmpty() && here.stream().allMatch(Player::isShiftKeyDown);
         boolean sheltered = !here.isEmpty() && here.stream().allMatch(p -> r.inBubble(p.position(), now));
-        Attention.Stage reached = r.attention.second(now, sneaking, sheltered, 1);
-        if (reached != null) reach(annex, r, here, reached, now);
+        if (r.collapsed) {
+            // It's gone: nobody stands in a fallen region (a late arrival, or someone logging back in).
+            for (ServerPlayer p : List.copyOf(here)) if (!p.isCreative()) p.hurt(annex.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
+            return;
+        }
+        Attention.Stage before = r.attention.stage();
+        r.attention.second(now, sneaking, sheltered, 1);
+        // Every stage crossed this second (one at a time in play; a debug jump crosses several).
+        for (Attention.Stage s : Attention.Stage.values())
+            if (s.ordinal() > before.ordinal() && s.ordinal() <= r.attention.stage().ordinal()) reach(annex, r, here, s, now);
         Attention.Stage stage = r.attention.stage();
         if (stage.ordinal() >= Attention.Stage.NOTICED.ordinal()) patrol(annex, r, here);
         if (stage.ordinal() >= Attention.Stage.HUNTED.ordinal()) {
@@ -107,15 +115,18 @@ public final class Pressure {
 
     /** Printed creatures with nobody to fight drift toward the nearest of the party. */
     private static void patrol(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
-        long hive = Breaches.hive(r.cell);
-        for (ServerPlayer p : here) {
-            for (Mob m : annex.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(64, 24, 64), m -> {
-                Blight.State s = Blight.get(m);
-                return s != null && s.hive() == hive && m.getTarget() == null && m.getNavigation().isDone();
-            })) {
-                if (r.inBubble(p.position(), annex.getGameTime())) continue;
-                m.getNavigation().moveTo(p.getX() + annex.getRandom().nextInt(17) - 8, p.getY(), p.getZ() + annex.getRandom().nextInt(17) - 8, 0.9);
-            }
+        long hive = Breaches.hive(r.cell), now = annex.getGameTime();
+        List<ServerPlayer> open = here.stream().filter(p -> !r.inBubble(p.position(), now)).toList();
+        if (open.isEmpty()) return;
+        net.minecraft.world.phys.AABB box = open.get(0).getBoundingBox();
+        for (ServerPlayer p : open) box = box.minmax(p.getBoundingBox());
+        for (Mob m : annex.getEntitiesOfClass(Mob.class, box.inflate(64, 24, 64), m -> {
+            Blight.State s = Blight.get(m);
+            return s != null && s.hive() == hive && m.getTarget() == null && m.getNavigation().isDone();
+        })) {
+            ServerPlayer p = nearest(open, m);
+            if (p.distanceToSqr(m) > 64 * 64) continue;
+            m.getNavigation().moveTo(p.getX() + annex.getRandom().nextInt(17) - 8, p.getY(), p.getZ() + annex.getRandom().nextInt(17) - 8, 0.9);
         }
     }
 
@@ -125,6 +136,9 @@ public final class Pressure {
     static void printHunters(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
         if (here.isEmpty()) return;
         int team = 3 + Math.min(3, r.tier / 3);
+        // Never more than two teams' worth out at once (a party that keeps coming back to 75 doesn't stack them).
+        r.hunters.removeIf(id -> !(annex.getEntity(id) instanceof Mob m) || !m.isAlive());
+        team = Math.min(team, 2 * (3 + Math.min(3, r.tier / 3)) - r.hunters.size());
         int made = 0;
         for (int tries = 0; made < team && tries < team * 4; tries++) {
             ServerPlayer p = here.get(annex.getRandom().nextInt(here.size()));
@@ -137,29 +151,39 @@ public final class Pressure {
             var follow = m.getAttribute(Attributes.FOLLOW_RANGE);
             if (follow != null) follow.setBaseValue(Math.max(follow.getBaseValue(), 128));
             m.setTarget(p);
+            r.hunters.add(m.getUUID());
             made++;
         }
     }
 
     /** Hunters without a quarry take the nearest of the party, wherever they are in the region. */
     private static void hunt(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
-        if (here.isEmpty()) return;
         long now = annex.getGameTime();
-        for (ServerPlayer p : here) {
-            for (Mob m : annex.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(160, 64, 160),
-                    m -> m.getPersistentData().getInt(HUNTER) == r.cell && m.getPersistentData().contains(HUNTER))) {
-                if (m.getTarget() != null && m.getTarget().isAlive()) continue;
-                ServerPlayer near = null;
-                for (ServerPlayer q : here) {
-                    if (r.inBubble(q.position(), now)) continue;
-                    if (near == null || q.distanceToSqr(m) < near.distanceToSqr(m)) near = q;
-                }
-                if (near != null) {
-                    m.setTarget(near);
-                    m.getNavigation().moveTo(near, 1.1);
-                }
+        List<ServerPlayer> open = here.stream().filter(p -> !r.inBubble(p.position(), now)).toList();
+        if (open.isEmpty()) return;
+        for (java.util.UUID id : List.copyOf(r.hunters)) {
+            if (!(annex.getEntity(id) instanceof Mob m) || !m.isAlive()) {
+                if (annex.getEntity(id) == null) continue; // unloaded: kept
+                r.hunters.remove(id);
+                continue;
             }
+            if (m.getTarget() != null && m.getTarget().isAlive()) continue;
+            ServerPlayer near = nearest(open, m);
+            m.setTarget(near);
+            m.getNavigation().moveTo(near, 1.1);
         }
+    }
+
+    /** Takes a region's Hunters away (it closed, or the party came back for a cache and it calmed). */
+    static void dismiss(ServerLevel annex, Breaches.Region r) {
+        for (java.util.UUID id : r.hunters) if (annex.getEntity(id) instanceof Mob m) m.discard();
+        r.hunters.clear();
+    }
+
+    private static ServerPlayer nearest(List<ServerPlayer> ps, Mob m) {
+        ServerPlayer near = ps.get(0);
+        for (ServerPlayer q : ps) if (q.distanceToSqr(m) < near.distanceToSqr(m)) near = q;
+        return near;
     }
 
     /** The Masts point at you: a line of light from the nearest Mast's crown to each of the party. */
@@ -181,7 +205,7 @@ public final class Pressure {
             }
             if (from == null) continue;
             Vec3 to = p.position().add(0, 1, 0), step = to.subtract(from);
-            int n = (int) Math.min(80, step.length() / 1.5);
+            int n = (int) Math.min(40, step.length() / 3);
             for (int i = 0; i <= n; i++) {
                 Vec3 q = from.add(step.scale(i / (double) n));
                 p.serverLevel().sendParticles(p, dust, true, q.x, q.y, q.z, 1, 0, 0, 0, 0);
@@ -213,8 +237,8 @@ public final class Pressure {
             // Draw the wall where it passes near the player: lit lines across and up it.
             if (Math.abs(along - at) < 72) {
                 double side = -x * az + z * ax;
-                for (int i = -20; i <= 20; i += 2) {
-                    for (int h = 0; h <= 24; h += 4) {
+                for (int i = -20; i <= 20; i += 4) {
+                    for (int h = 0; h <= 24; h += 6) {
                         double s = side + i;
                         double wx = c[0] + ax * at - az * s, wz = c[1] + az * at + ax * s;
                         p.serverLevel().sendParticles(p, dust, true, wx, p.getY() - 4 + h, wz, 1, 0, 0, 0, 0);
@@ -254,25 +278,19 @@ public final class Pressure {
             // The edge where it's near you, and the ground falling away past it.
             if (Math.abs(d - edge) < 64) {
                 double a0 = Math.atan2(z, x);
-                for (int i = -24; i <= 24; i++) {
+                for (int i = -24; i <= 24; i += 2) {
                     double a = a0 + i * 1.5 / Math.max(edge, 1);
-                    for (int h = -2; h <= 14; h += 4)
+                    for (int h = 0; h <= 12; h += 6)
                         p.serverLevel().sendParticles(p, dust, true, c[0] + Math.cos(a) * edge, p.getY() + h, c[1] + Math.sin(a) * edge, 1, 0, 0, 0, 0);
                 }
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < 2; i++) {
                     double a = a0 + (annex.getRandom().nextDouble() - 0.5) * 48 / Math.max(edge, 8);
                     double rr = edge + 1 + annex.getRandom().nextDouble() * 6;
-                    BlockPos col = BlockPos.containing(c[0] + Math.cos(a) * rr, 0, c[1] + Math.sin(a) * rr);
-                    if (!annex.isLoaded(col)) continue;
-                    BlockPos top = annex.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, col).below();
-                    BlockState s = annex.getBlockState(top);
-                    if (s.isAir() || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.getDestroySpeed(annex, top) < 0) continue;
-                    FallingBlockEntity f = FallingBlockEntity.fall(annex, top, s);
-                    f.disableDrop();
+                    drop(annex, BlockPos.containing(c[0] + Math.cos(a) * rr, 0, c[1] + Math.sin(a) * rr));
                 }
             }
             if (d > edge) {
-                p.hurt(annex.damageSources().fellOutOfWorld(), 6);
+                p.hurt(annex.damageSources().magic(), 6);
                 p.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 2));
                 p.displayClientMessage(Component.translatable("annex.relicforge.collapse_caught"), true);
             }
@@ -283,6 +301,27 @@ public final class Pressure {
             r.collapseStart = -1;
             r.collapsed = true;
             b.setDirty();
+        }
+    }
+
+    /**
+     * The ground at a column past the Collapse's edge falls in: its top few blocks come away (falling, landing deeper
+     * and dropping nothing), leaving a hole. Blocks that hold anything (bodies, rotors, caches), seals and Lanterns stay.
+     */
+    private static void drop(ServerLevel annex, BlockPos col) {
+        if (!annex.isLoaded(col)) return;
+        BlockPos top = annex.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, col).below();
+        for (int k = 0; k < 4; k++) {
+            BlockPos q = top.below(k);
+            BlockState s = annex.getBlockState(q);
+            if (s.isAir() || s.hasBlockEntity() || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.getBlock() instanceof WardLanternBlock
+                    || s.getDestroySpeed(annex, q) < 0 || q.getY() <= annex.getMinBuildHeight() + 2) return;
+            annex.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            if (k == 0) {
+                FallingBlockEntity f = FallingBlockEntity.fall(annex, q, s);
+                f.disableDrop();
+                f.dropItem = false;
+            }
         }
     }
 
@@ -316,8 +355,8 @@ public final class Pressure {
         if (!id.startsWith("blight_")) return;
         Breaches.Region r = Breaches.of(level.getServer()).at(event.getPos());
         if (r == null || r.placed.containsKey(event.getPos().asLong())) return;
-        if (event.getState().is(ModBlocks.BLIGHT_PIPE.get())) {
-            r.attention.cut(level.getGameTime()); // a cut conduit: the Annex hears less for a while
+        if (event.getState().is(ModBlocks.BLIGHT_PIPE.get()) && r.attention.cut(level.getGameTime())) {
+            // A cut conduit: the Annex hears less for a while (once a minute; another cut so soon is only noise).
             event.getPlayer().displayClientMessage(Component.translatable("annex.relicforge.conduit_cut"), true);
         } else {
             noise(level, event.getPos(), Attention.Noise.BREAK);

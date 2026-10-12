@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The sigils the mod ships (rf269), written out with the artifact pool by ExportShippedData. Everything is the
+ * The sigils the mod ships (rf270), written out with the artifact pool by ExportShippedData. Everything is the
  * artifact effect language: gear rules fire at the stone's rank, relic rules and modifiers go into the wearer's
  * relic book, and "invoke" rules answer the Invoke Sigil key. Twists add to a sigil; Blighted sigils carry costs.
  *

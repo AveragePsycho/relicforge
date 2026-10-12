@@ -267,7 +267,7 @@ public final class RelicCommand {
                                                         .executes(c -> artifact(c, StringArgumentType.getString(c, "rarity"),
                                                                 StringArgumentType.getString(c, "kind"), StringArgumentType.getString(c, "material"),
                                                                 StringArgumentType.getString(c, "quality"))))))))
-                // rf269: /relicforge sigil [any|blighted|<id>] [rarity]
+                // rf270: /relicforge sigil [any|blighted|<id>] [rarity]
                 .then(Commands.literal("sigil")
                         .executes(c -> sigil(c, "any", null))
                         .then(Commands.argument("sigil", StringArgumentType.string())
@@ -521,7 +521,6 @@ public final class RelicCommand {
 
     // --- the Annex (part 5) ---------------------------------------------------------------------------------------
 
-    /** Opens a fresh region of the Annex at a tier and sends you onto its Beachhead. */
     private static int annexAttention(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         if (!com.jams.relicforge.blight.annex.Breaches.attention(p, value)) {
@@ -532,6 +531,7 @@ public final class RelicCommand {
         return 1;
     }
 
+    /** Opens a fresh region of the Annex at a tier and sends you onto its Beachhead. */
     private static int annexOpen(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         com.jams.relicforge.blight.annex.Breaches b = com.jams.relicforge.blight.annex.Breaches.of(p.server);

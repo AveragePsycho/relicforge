@@ -72,7 +72,7 @@ public final class Summons {
     static final String TAG = "RelicforgeSummon";
     /** Marks lightning a relic called down (rf254): it strikes no player the caster may not harm, and none of their allies. */
     static final String BOLT = "RelicforgeBolt";
-    /** rf269: a bolt that spares its caster too ({@code "spare_caster": true}; sigil bolts struck at arm's length). */
+    /** rf270: a bolt that spares its caster too ({@code "spare_caster": true}; sigil bolts struck at arm's length). */
     static final String SPARE = "RelicforgeBoltSpares";
     /** Marks a summoned thing that isn't a creature (it fades on its own clock, kept in memory only). */
     static final String THING = "RelicforgeSummonedThing";

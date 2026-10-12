@@ -76,7 +76,7 @@ public final class ArtifactJson {
         return new ArtifactSet(id, str(j, "name", id), bonuses);
     }
 
-    /** A sigil stone's sigil (rf269); see {@link SigilDef}. */
+    /** A sigil stone's sigil (rf270); see {@link SigilDef}. */
     public static SigilDef sigil(String id, Map<String, Object> j) {
         Set<ArtifactKind> kinds = kinds(j.get("kinds"));
         String power = str(j, "power", "");

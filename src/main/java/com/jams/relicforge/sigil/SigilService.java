@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Sigil stones in play (rf269): setting them at an anvil, the Invoke Sigil key, and the Marks Blighted stones put on
+ * Sigil stones in play (rf270): setting them at an anvil, the Invoke Sigil key, and the Marks Blighted stones put on
  * their wearer. Their stats, modifiers and rules ride on the artifact's own profile (core.artifact.ArtifactProfile),
  * so the loadout, the tooltip and the rule runtime (artifact.ArtifactRules) take them like any affix.
  */

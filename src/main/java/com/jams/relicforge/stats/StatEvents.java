@@ -50,7 +50,7 @@ public final class StatEvents {
         DamageSource source = event.getSource();
         float amount = event.getAmount();
         // A conjured weapon's blow is a relic hit, which rolls its own crit: don't roll twice.
-        // rf269: a grown weapon's sweep is part of the blow that made it, so it neither crits nor fires blow rules again.
+        // rf270: a grown weapon's sweep is part of the blow that made it, so it neither crits nor fires blow rules again.
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim
                 && !com.jams.relicforge.sigil.SigilPowers.sweeping()
                 && com.jams.relicforge.artifact.ArtifactRules.meleeBlow(source, attacker)) {
@@ -61,7 +61,7 @@ public final class StatEvents {
             }
             // The wielded artifact's hit and crit rules (depth pass, step 3).
             com.jams.relicforge.artifact.ArtifactRules.blow(attacker, victim, crit);
-            com.jams.relicforge.sigil.SigilPowers.melee(attacker, victim, amount); // rf269: a grown weapon's sweep
+            com.jams.relicforge.sigil.SigilPowers.melee(attacker, victim, amount); // rf270: a grown weapon's sweep
         }
         amount = StatEffects.resisted(victim, source, amount);
         if (victim instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> core.stats().hurtAt(p.level().getGameTime()));

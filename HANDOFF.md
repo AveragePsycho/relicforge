@@ -5767,8 +5767,15 @@ the region (`Pressure.second`, from `Breaches.onServerTick`); saved on the regio
 - Debug: `/relicforge annex attention <0-100>` (the stage is crossed, with its effects, on the next second).
 - Not yet: sites cleared adding a step and Crowns blinded slowing it (step 4), key risks' rate (step 5).
   Tests: `AttentionTest`. Not playtested.
+- Review fixes (rf269): a collapsed region stays deadly (anyone found there dies; it only stands again when a gate is
+  reopened for a cache); the Collapse's ground really falls (top 4 blocks of a column cleared, the top one falling with
+  no drop; never block entities, seals or Lanterns); edge damage is magic (totems work), the final kill out-of-world;
+  particle counts cut about a third; patrols and hunters searched once per region; Hunters tracked on the region
+  ("Hunters"), capped at two teams, discarded when it closes or calms for a cache; every stage crossed in a second
+  gets its effects (the debug jump); a conduit cut can't be repeated within a minute of the last ending (another is
+  plain noise); the HUD ring is sent on arrival.
 
-## rf269: sigil stones (Jams: single-use embeddables for artifacts, plus Blighted ones for the Annex)
+## rf270: sigil stones (Jams: single-use embeddables for artifacts, plus Blighted ones for the Annex)
 
 Design and questions 72-78 (answered on defaults A): project files sigils/sigil-stones-design.md, preview
 sigils/sigil_stones.png.

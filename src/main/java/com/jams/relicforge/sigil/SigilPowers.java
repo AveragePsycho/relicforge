@@ -21,7 +21,7 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
- * Sigil powers the rule language can't say (rf269, {@link com.jams.relicforge.core.artifact.SigilDef#POWERS}).
+ * Sigil powers the rule language can't say (rf270, {@link com.jams.relicforge.core.artifact.SigilDef#POWERS}).
  *
  * <p><b>grow</b> (the Colossus): Invoke Sigil with the weapon in hand toggles it grown. Grown, it is drawn at
  * bigger (the {@code relicforge:grown} model property: 1.7 times in third person, 1.35 in first), hits for {@code damage} more, reaches

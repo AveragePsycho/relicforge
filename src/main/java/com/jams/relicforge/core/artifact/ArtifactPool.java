@@ -111,7 +111,7 @@ public final class ArtifactPool {
         return List.copyOf(sets.values());
     }
 
-    /** Sigil stones' sigils (rf269), in id order. */
+    /** Sigil stones' sigils (rf270), in id order. */
     public List<SigilDef> sigils() {
         return List.copyOf(sigils.values());
     }

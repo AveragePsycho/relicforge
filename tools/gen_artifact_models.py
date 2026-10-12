@@ -110,7 +110,7 @@ def mail(x, y):
     return v + noise(5), v + noise(5), v + noise(5)
 
 def stone(x, y):
-    # rf269: a sigil stone's body, greyscale (tinted by its sigil): mottled, with a few pale flecks.
+    # rf270: a sigil stone's body, greyscale (tinted by its sigil): mottled, with a few pale flecks.
     v = 150 + noise(14) + (26 if rng.random() < 0.08 else 0)
     return v, v, v
 
@@ -666,7 +666,7 @@ def charm():
     d['gui'] = {'rotation': [15, -20, 0], 'translation': [0, 0, 0], 'scale': [1.0, 1.0, 1.0]}
     return m.json(d)
 
-# --- sigil stones (rf269) ---------------------------------------------------------------------------
+# --- sigil stones (rf270) ---------------------------------------------------------------------------
 
 def sigil_stone():
     """A lozenge tablet stood on end, tinted by its sigil; a glyph cut through both faces glows in the stone's rank."""
@@ -703,7 +703,7 @@ def sigil_stone_blighted():
     d['gui'] = {'rotation': [15, -25, 0], 'translation': [0, -0.5, 0], 'scale': [0.9, 0.9, 0.9]}
     return m.json(d)
 
-# Grown weapons (rf269, the Colossus sigil): the same model drawn bigger in hand, the grip kept where the hand is.
+# Grown weapons (rf270, the Colossus sigil): the same model drawn bigger in hand, the grip kept where the hand is.
 GROWN = {'thirdperson_righthand': 1.7, 'thirdperson_lefthand': 1.7, 'firstperson_righthand': 1.35, 'firstperson_lefthand': 1.35}
 MELEE = ['blade', 'battleaxe', 'hammer', 'spear', 'dagger', 'greatsword', 'katana', 'rapier', 'scythe', 'mace', 'polearm', 'staff', 'claws']
 

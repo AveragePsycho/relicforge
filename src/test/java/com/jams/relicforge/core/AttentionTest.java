@@ -46,6 +46,8 @@ class AttentionTest {
         assertEquals(PER_SECOND / 2, cut.value(), 1e-9);
         cut.second(Attention.CUT_TICKS + 20, false, false, 1);
         assertEquals(PER_SECOND * 1.5, cut.value(), 1e-9, "only for a while");
+        assertFalse(cut.cut(Attention.CUT_TICKS + 40), "and not again straight away");
+        assertTrue(cut.cut(2L * Attention.CUT_TICKS));
     }
 
     @Test

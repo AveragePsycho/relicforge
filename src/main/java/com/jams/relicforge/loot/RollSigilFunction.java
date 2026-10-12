@@ -19,7 +19,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * {@code relicforge:roll_sigil} (rf269): turns the entry's item into a freshly rolled sigil stone.
+ * {@code relicforge:roll_sigil} (rf270): turns the entry's item into a freshly rolled sigil stone.
  * <pre>
  * {"function": "relicforge:roll_sigil", "rarities": {"fabled": 3, "mythic": 1}, "blighted": true, "kind": "boots"}
  * </pre>

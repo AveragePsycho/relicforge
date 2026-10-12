@@ -7,7 +7,7 @@ import com.jams.relicforge.core.relic.Rarity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Where sigil stones come from (rf269). Plain stones: a Hegemon's unmaking (always one), the Mutant's table, and
+ * Where sigil stones come from (rf270). Plain stones: a Hegemon's unmaking (always one), the Mutant's table, and
  * any loot table through {@code relicforge:roll_sigil}. Blighted stones: the Annex only. The Annex's rewards (its
  * step 7) call {@link #annex} or use the {@code relicforge:gameplay/sigils_annex} table; nothing else rolls them.
  */

@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** The Invoke Sigil key was pressed (rf269): the held piece's sigils, or (sneaking) the worn pieces' and trinkets'. */
+/** The Invoke Sigil key was pressed (rf270): the held piece's sigils, or (sneaking) the worn pieces' and trinkets'. */
 public record InvokeSigilPacket(boolean worn) {
     public static void encode(InvokeSigilPacket msg, FriendlyByteBuf buf) {
         buf.writeBoolean(msg.worn);

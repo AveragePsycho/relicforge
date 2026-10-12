@@ -29,7 +29,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Sigil stones (rf269): the shipped sigils, rolling, setting them, and what a set stone adds to its piece. */
+/** Sigil stones (rf270): the shipped sigils, rolling, setting them, and what a set stone adds to its piece. */
 class SigilTest {
     private static final ArtifactPool POOL = DefaultArtifactPool.create();
     private static final ArtifactGenerator GEN = new ArtifactGenerator(POOL);

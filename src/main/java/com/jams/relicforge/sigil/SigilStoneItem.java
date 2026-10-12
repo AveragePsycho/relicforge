@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * A sigil stone (rf269): single use, set into an artifact at an anvil (artifact on the left, stone on the right).
+ * A sigil stone (rf270): single use, set into an artifact at an anvil (artifact on the left, stone on the right).
  * Its NBT is its {@link com.jams.relicforge.core.artifact.SigilGenome}; what it does comes from the live pool.
  */
 public class SigilStoneItem extends Item {

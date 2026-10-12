@@ -94,7 +94,7 @@ public final class ArtifactNbt {
         }
         t.put("Affixes", affixes);
         t.putString("Name", g.name());
-        if (!g.sigils().isEmpty()) t.put("Sigils", com.jams.relicforge.sigil.SigilNbt.writeAll(g.sigils())); // rf269
+        if (!g.sigils().isEmpty()) t.put("Sigils", com.jams.relicforge.sigil.SigilNbt.writeAll(g.sigils())); // rf270
         return t;
     }
 

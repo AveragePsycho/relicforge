@@ -110,7 +110,7 @@ public final class ModCreativeTabs {
                         ModItems.FACSIMILE_FLUKE, ModItems.FACSIMILE_LURE, ModItems.FACSIMILE_BARBEL, ModItems.MEGALODON_JAW, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART, ModItems.BLIGHT_ICHOR)) {
                     output.accept(part.get());
                 }
-                // rf269: one stone of every sigil, at Rare (a twist) and Mythic (two), plain ones then Blighted.
+                // rf270: one stone of every sigil, at Rare (a twist) and Mythic (two), plain ones then Blighted.
                 for (var sigil : RelicContent.artifacts().sigils()) {
                     for (Rarity r : java.util.List.of(Rarity.RARE, Rarity.MYTHIC)) {
                         if (!r.atLeast(sigil.minRarity()) || sigil.blighted() && r != Rarity.MYTHIC) continue;

@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What one sigil stone does (rf269), worked out from its genome and the pool: its stat lines (scaled by the
+ * What one sigil stone does (rf270), worked out from its genome and the pool: its stat lines (scaled by the
  * stone's rank, twists included), the costs a Blighted one carries (never scaled), the modifiers and rules it
  * lends the wearer's relics, and the gear rules it runs itself. Pure, so a loose stone's tooltip, the anvil and
  * the runtime agree.
