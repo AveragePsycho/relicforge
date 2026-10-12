@@ -51,16 +51,41 @@ public class AnnexCacheBlock extends BaseEntityBlock {
         if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof AnnexCacheBlockEntity cache)) return InteractionResult.PASS;
         String owner = cache.owner();
         int n = 0;
+        java.util.List<ItemStack> left = new java.util.ArrayList<>();
+        // Only what fits: the rest stays in the cache (dropped on the ground here, it would turn into haul).
         for (ItemStack s : cache.take()) {
-            n += s.getCount();
-            p.getInventory().placeItemBackInInventory(s);
+            int before = s.getCount();
+            p.getInventory().add(s);
+            n += before - s.getCount();
+            if (!s.isEmpty()) left.add(s);
+        }
+        level.playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1f, 0.7f);
+        if (!left.isEmpty()) {
+            cache.fill(left, owner, cache.ownerId());
+            p.displayClientMessage(Component.translatable("annex.relicforge.cache_full", owner, n, left.stream().mapToInt(ItemStack::getCount).sum()), true);
+            return InteractionResult.CONSUME;
         }
         level.removeBlock(pos, false);
-        level.playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1f, 0.7f);
         level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.BLOCKS, 0.8f, 1.4f);
-        if (level instanceof ServerLevel sl) Breaches.of(sl.getServer()).fetched(sl, pos);
         p.displayClientMessage(Component.translatable("annex.relicforge.cache_opened", owner, n), true);
         return InteractionResult.CONSUME;
+    }
+
+    /** However it goes (opened, or broken in creative), the region stops waiting for it; anything left spills, its owner's. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level instanceof ServerLevel sl) {
+            if (sl.getBlockEntity(pos) instanceof AnnexCacheBlockEntity cache) {
+                for (ItemStack s : cache.take()) {
+                    net.minecraft.world.entity.item.ItemEntity e = new net.minecraft.world.entity.item.ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s);
+                    e.setThrower(cache.ownerId());
+                    sl.addFreshEntity(e);
+                }
+            }
+            Breaches.of(sl.getServer()).fetched(sl, pos);
+        }
+        super.onRemove(state, level, pos, next, moving);
     }
 
     @Override

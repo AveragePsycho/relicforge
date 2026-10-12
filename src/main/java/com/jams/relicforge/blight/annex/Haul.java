@@ -121,11 +121,49 @@ public final class Haul {
     public static void onCrafted(PlayerEvent.ItemCraftedEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
         Container in = event.getInventory();
-        for (int i = 0; i < in.getContainerSize(); i++) {
-            if (is(in.getItem(i))) {
-                mark(event.getCrafting(), in.getItem(i).getTag().getInt(TAG));
-                return;
-            }
+        boolean haul = false;
+        for (int i = 0; i < in.getContainerSize() && !haul; i++) haul = is(in.getItem(i)) || holdsHaul(in.getItem(i));
+        if (!haul) return;
+        ItemStack made = event.getCrafting();
+        net.minecraft.world.item.Item type = made.isEmpty() ? null : made.getItem();
+        if (type == null && in instanceof net.minecraft.world.inventory.CraftingContainer grid) {
+            // Shift-click: the result has already gone into the inventory; find what the recipe makes.
+            type = p.level().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, p.level())
+                    .map(r -> r.getResultItem(p.level().registryAccess()).getItem()).orElse(null);
+        }
+        made(p, made, type);
+    }
+
+    /** An anvil working haul (a haul book onto your sword): what comes out is haul. */
+    @SubscribeEvent
+    public static void onAnvil(net.minecraftforge.event.entity.player.AnvilRepairEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        if (!is(event.getLeft()) && !is(event.getRight())) return;
+        made(p, event.getOutput(), event.getOutput().isEmpty() ? event.getLeft().getItem() : event.getOutput().getItem());
+    }
+
+    /** Smelted in the Annex: haul (a furnace there is the Annex's within minutes anyway). */
+    @SubscribeEvent
+    public static void onSmelted(PlayerEvent.ItemSmeltedEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        made(p, event.getSmelting(), event.getSmelting().isEmpty() ? null : event.getSmelting().getItem());
+    }
+
+    /**
+     * Something made from haul is haul. If it already went into the inventory (a shift-click), every unmarked stack of
+     * that item is marked: it may catch a stack of your own it merged into, which is the price of making things from haul.
+     */
+    private static void made(ServerPlayer p, ItemStack made, @javax.annotation.Nullable net.minecraft.world.item.Item type) {
+        int cell = com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
+        if (!made.isEmpty()) {
+            mark(made, cell);
+            return;
+        }
+        if (type == null) return;
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(type) && !is(s)) mark(s, cell);
         }
     }
 

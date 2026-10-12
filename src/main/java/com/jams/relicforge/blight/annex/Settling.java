@@ -85,33 +85,89 @@ public final class Settling {
         Breaches b = Breaches.of(level.getServer());
         Breaches.Region r = b.at(event.getPos());
         if (r == null) return;
-        r.placed.remove(event.getPos().asLong());
-        r.placed.put(event.getPos().asLong(), level.getGameTime());
-        // Past the cap, the oldest go first.
+        long key = event.getPos().asLong();
+        r.placed.remove(key);
+        r.placed.put(key, level.getGameTime());
+        if (fromHaul(p, s)) r.placedOwn.remove(key);
+        else r.placedOwn.add(key);
+        // Past the cap, the oldest are taken at once.
         Iterator<Long> it = r.placed.keySet().iterator();
         while (r.placed.size() > AnnexRules.PLACED_CAP && it.hasNext()) {
-            it.next();
+            long old = it.next();
             it.remove();
+            r.placedOwn.remove(old);
+            BlockPos q = BlockPos.of(old);
+            if (level.isLoaded(q) && takeable(level.getBlockState(q))) crumble(level, q);
         }
         b.setDirty();
+    }
+
+    /** Whether the block was placed from haul (the stack in hand that places it is marked). */
+    private static boolean fromHaul(ServerPlayer p, BlockState placed) {
+        for (net.minecraft.world.InteractionHand hand : net.minecraft.world.InteractionHand.values()) {
+            net.minecraft.world.item.ItemStack held = p.getItemInHand(hand);
+            if (held.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() == placed.getBlock()) return Haul.is(held);
+        }
+        return false;
+    }
+
+    /** What the Annex never takes as a placed block: a death cache or a Lantern that has since stood on the spot. */
+    private static boolean takeable(BlockState s) {
+        return !s.isAir() && !(s.getBlock() instanceof AnnexCacheBlock) && !(s.getBlock() instanceof WardLanternBlock);
+    }
+
+    /** Own blocks broken by a player in the Annex lately: their drops are that player's (position, then who and when). */
+    private static final Map<Long, Object[]> BROKEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !annex(level) || !(event.getPlayer() instanceof ServerPlayer p)) return;
+        BlockState s = event.getState();
+        if (s.getBlock() instanceof WardLanternBlock && !p.isCreative()) {
+            // A lit or spent Lantern is gone when it's taken down; it can't be carried off and lit again.
+            event.setCanceled(true);
+            crumble(level, event.getPos());
+            return;
+        }
+        Breaches b = Breaches.of(level.getServer());
+        Breaches.Region r = b.at(event.getPos());
+        if (r == null) return;
+        long key = event.getPos().asLong();
+        if (r.placed.remove(key) == null) return;
+        if (r.placedOwn.remove(key)) BROKEN.put(key, new Object[]{p.getUUID(), level.getGameTime()});
+        b.setDirty();
+    }
+
+    /** Drops of an own block just broken are thrown by its owner, so picking them up doesn't make them haul. */
+    @SubscribeEvent
+    public static void onJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (BROKEN.isEmpty() || !(event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item)
+                || !(event.getLevel() instanceof ServerLevel level) || !annex(level)) return;
+        long now = level.getGameTime();
+        BROKEN.values().removeIf(v -> now - (Long) v[1] > 2);
+        Object[] who = BROKEN.get(BlockPos.containing(item.getX(), item.getY(), item.getZ()).asLong());
+        if (who != null) item.setThrower((java.util.UUID) who[0]);
     }
 
     /** Every second, in a region with players: the oldest placed blocks that have stood long enough are taken. */
     static boolean take(ServerLevel annex, Breaches.Region r) {
         if (r.placed.isEmpty()) return false;
         long now = annex.getGameTime();
+        boolean noticed = r.attention.stage().ordinal() >= com.jams.relicforge.core.blight.annex.Attention.Stage.NOTICED.ordinal();
+        if (!noticed) return false;
         int taken = 0;
         boolean changed = false;
         Iterator<Map.Entry<Long, Long>> it = r.placed.entrySet().iterator();
         while (it.hasNext() && taken < AnnexRules.TAKES_PER_SECOND) {
             Map.Entry<Long, Long> e = it.next();
-            if (!AnnexRules.taken(e.getValue(), now)) break; // in placing order, so the rest are younger
+            if (!AnnexRules.taken(e.getValue(), now, true)) break; // in placing order, so the rest are younger
             BlockPos pos = BlockPos.of(e.getKey());
             if (!annex.isLoaded(pos)) continue;
             if (r.inBubble(pos, now)) continue; // the Lantern's bubble keeps it for now
             it.remove();
+            r.placedOwn.remove(e.getKey());
             changed = true;
-            if (annex.getBlockState(pos).isAir()) continue;
+            if (!takeable(annex.getBlockState(pos))) continue;
             crumble(annex, pos);
             taken++;
         }

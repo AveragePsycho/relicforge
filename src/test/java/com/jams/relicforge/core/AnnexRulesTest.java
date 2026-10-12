@@ -18,10 +18,18 @@ class AnnexRulesTest {
     }
 
     @Test
+    void anotherLanternWaitsAfterOneBurnsOut() {
+        assertTrue(AnnexRules.canLight(0, 10), "never lit");
+        assertFalse(AnnexRules.canLight(5000, 5000 + AnnexRules.LANTERN_REST - 1));
+        assertTrue(AnnexRules.canLight(5000, 5000 + AnnexRules.LANTERN_REST));
+    }
+
+    @Test
     void placedBlocksStandAWhileBeforeTheyreTaken() {
-        assertFalse(AnnexRules.taken(1000, 1000));
-        assertFalse(AnnexRules.taken(1000, 1000 + AnnexRules.TAKE_AFTER - 1));
-        assertTrue(AnnexRules.taken(1000, 1000 + AnnexRules.TAKE_AFTER));
+        assertFalse(AnnexRules.taken(1000, 1000, true));
+        assertFalse(AnnexRules.taken(1000, 1000 + AnnexRules.TAKE_AFTER - 1, true));
+        assertTrue(AnnexRules.taken(1000, 1000 + AnnexRules.TAKE_AFTER, true));
+        assertFalse(AnnexRules.taken(1000, 1000 + 100 * AnnexRules.TAKE_AFTER, false), "not before the Annex has noticed you");
         assertTrue(AnnexRules.TAKES_PER_SECOND > 0 && AnnexRules.PLACED_CAP >= 1024);
     }
 

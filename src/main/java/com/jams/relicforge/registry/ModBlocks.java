@@ -464,7 +464,7 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.blight.annex.WardLanternBlock> WARD_LANTERN = BLOCKS.register("ward_lantern",
             () -> new com.jams.relicforge.blight.annex.WardLanternBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .forceSolidOn().strength(3.5f).sound(SoundType.LANTERN).lightLevel(s -> 15).noOcclusion()
-                    .pushReaction(PushReaction.DESTROY).noLootTable()));
+                    .pushReaction(PushReaction.DESTROY)));
     /** A Hold floor's Knot: cut it to open the floor's seals. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightKnotBlock> BLIGHT_KNOT = BLOCKS.register("blight_knot",
             () -> new com.jams.relicforge.blight.block.BlightKnotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)

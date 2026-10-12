@@ -5723,6 +5723,15 @@ the numbers (cache 3 days, Lantern 12 blocks / 2 min, take after 2 min, 6 takes/
   taken. It burns out and crumbles. Anywhere else it's a lamp.
 - Not done: Attention (step 3) and the cleared-site exit seals (step 4); items inside other mods' backpacks that keep
   contents outside item NBT can still carry haul out (known gap). Not playtested.
+- Review fixes (rf267): shift-crafting from haul marks the result in the inventory (every unmarked stack of that item,
+  so it can catch an own stack it merged into; no mixins in this mod), anvils working haul and smelting in the Annex make
+  haul; own blocks placed and mined again stay own (`Region.placedOwn`, drops thrown by the breaker), haul-placed ones
+  stay haul; takings never touch a cache or Lantern on an old spot, and past the cap the oldest are taken at once;
+  caches never overwrite a block (no spot: drops stay on the ground, unlimited lifetime), open hands over only what
+  fits and keep the rest, and spill their owner's things if broken in creative; only a cache's owner can reopen a gate
+  onto it; a Lantern broken in the Annex is gone (no drop), its bubble ends with it, and another can't be lit for 3 min
+  after one burns out (`LANTERN_REST`); outside the Annex it drops as a lamp. Known gaps: smithing/brewing outputs,
+  Curios slots, Forge chunk-loader tickets, and a gravestone mod that cancels drops before ours.
 
 ## rf266: Hegemon light flicker fix (Jams: rings on the rods of light flickered and moved too fast)
 
@@ -5732,3 +5741,29 @@ the numbers (cache 3 days, Lantern 12 blocks / 2 min, take after 2 min, 6 takes/
   turn a slow notch a beat instead of spinning through them; the Loom's spiral sits clear of its rings' corners and
   turns half as far a beat; the renderer's own clock wraps at 72000 ticks so a float of the game time no longer
   drops the partial tick (tells still count from the game tick). Not playtested.
+
+## rf268: the Annex, step 3 (Attention: Noticed, Hunted, Purge, Collapse)
+
+Design section 5.1 (answer 59A). `core/blight/annex/Attention`: per region, 0-100, never falls. Time 2.5/min (about
+40 min alone), halved while everyone there sneaks; noise per instance (a blow with a blighted creature 0.12, a kill 0.3,
+a Works block broken 0.35, an explosion 1.5), at most 1.5 a second; cutting a conduit (breaking a `blight_pipe`)
+halves time and cuts noise by a quarter for 30 s; nothing rises while everyone there is in a lit Lantern's bubble
+(noise heard there is dropped too). Adds up to +20 strain to prints (`strain()`). Only ticks while players are in
+the region (`Pressure.second`, from `Breaches.onServerTick`); saved on the region ("Attention", "CutUntil",
+"PurgeStart", "PurgeN", "CollapseStart", "Collapsed").
+- **25 Noticed**: title, prints cap +2 per player, idle prints drift toward the party; placed blocks are now taken
+  30 s after placing once noticed (`AnnexRules.taken(placedAt, now, noticed)`, replacing step 2's 2-min stand-in).
+- **50 Hunted**: a Hunter team (3 + tier/3, max 6 prints at +30 strain, tagged `relicforge_annex_hunter`, follow
+  range 128, persistent, never culled) printed 24-72 blocks from the party and kept on the nearest of it; a second
+  team comes with the first Purge. Masts point at you: a particle line from the nearest Mast's crown every 3 s.
+  Constructs join the teams in step 4.
+- **75 Purge**: a wall (6 thick, 4 blocks/s, from the caged light's side) crosses the region, then another a quarter
+  turn round 90 s after, and so on. Drawn near each player; in it, in the open (no block within 8 over your head) and
+  outside a Lantern: 6 + strain x 0.04 magic damage a second and slowness.
+- **100 Collapse**: over 3 min the region's edge closes from the Ward to the middle (particle ring near players,
+  falling blocks at the edge); past it, 6 out-of-world damage a second and wither; at the end anyone left dies (haul
+  lost, gear to caches). Reopening a gate for a cache sets Attention to at most 70 and clears Purge and Collapse.
+- HUD: `AnnexPacket` (protocol bump) sends the value each second; a 40-cell ring beside the haul plaque, blue to red.
+- Debug: `/relicforge annex attention <0-100>` (the stage is crossed, with its effects, on the next second).
+- Not yet: sites cleared adding a step and Crowns blinded slowing it (step 4), key risks' rate (step 5).
+  Tests: `AttentionTest`. Not playtested.

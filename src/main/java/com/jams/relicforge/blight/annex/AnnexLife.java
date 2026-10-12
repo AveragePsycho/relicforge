@@ -5,6 +5,7 @@ import com.jams.relicforge.blight.BlightLoad;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
+import com.jams.relicforge.core.blight.annex.Attention;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,9 +33,9 @@ import java.util.List;
 final class AnnexLife {
     private AnnexLife() {}
 
-    /** Printed creatures round one player at tier t: 4 + t, at most 12 (fewer while the server is strained). */
-    static int cap(int tier) {
-        int cap = Math.min(12, 4 + tier);
+    /** Printed creatures round one player at tier t: 4 + t, at most 12, two more once noticed (fewer while the server is strained). */
+    static int cap(int tier, boolean noticed) {
+        int cap = Math.min(12, 4 + tier) + (noticed ? 2 : 0);
         return Math.max(2, Math.round(cap * (1 - 0.25f * BlightLoad.tier())));
     }
 
@@ -59,38 +60,46 @@ final class AnnexLife {
                 Blight.State s = Blight.get(m);
                 return s != null && s.hive() == hive;
             }).size();
-            if (near >= cap(r.tier)) continue;
-            print(annex, r, p);
+            if (near >= cap(r.tier, r.attention.stage().ordinal() >= Attention.Stage.NOTICED.ordinal())) continue;
+            BlockPos bed = bed(annex, r, p, PRINT_NEAR, PRINT_FAR);
+            if (bed != null) print(annex, r, bed, 0);
         }
     }
 
-    /** One print, at a Foundry yard near (but not too near) the player. */
-    private static void print(ServerLevel annex, Breaches.Region r, ServerPlayer p) {
-        AnnexPlan plan = r.plan();
+    /** A Foundry's print bed between {@code near} and {@code far} from the player, in loaded ground; null if none. */
+    @javax.annotation.Nullable
+    static BlockPos bed(ServerLevel annex, Breaches.Region r, ServerPlayer p, double near, double far) {
         int[] c = AnnexRegions.centre(r.cell);
         List<BlockPos> beds = new ArrayList<>();
-        for (AnnexPlan.Yard y : plan.yards()) {
+        for (AnnexPlan.Yard y : r.plan().yards()) {
             if (y.kind() != AnnexPlan.Kind.FOUNDRY) continue;
             BlockPos bed = new BlockPos(c[0] + y.x(), y.floor() + 1, c[1] + y.z());
             double d = Math.sqrt(bed.distToCenterSqr(p.position()));
-            if (d >= PRINT_NEAR && d <= PRINT_FAR && annex.isLoaded(bed)) beds.add(bed);
+            if (d >= near && d <= far && annex.isLoaded(bed)) beds.add(bed);
         }
-        if (beds.isEmpty() || r.kinds.isEmpty()) return;
-        BlockPos bed = beds.get(annex.getRandom().nextInt(beds.size()));
+        return beds.isEmpty() ? null : beds.get(annex.getRandom().nextInt(beds.size()));
+    }
+
+    /** One print on a bed, at the region's strain (Attention's share on it) plus {@code extra}. Null if it failed. */
+    @javax.annotation.Nullable
+    static Mob print(ServerLevel annex, Breaches.Region r, BlockPos bed, int extra) {
+        if (r.kinds.isEmpty()) return null;
+        AnnexPlan plan = r.plan();
         String kind = r.kinds.get(annex.getRandom().nextInt(r.kinds.size()));
         Entity e = EntityType.byString(kind).map(type -> type.create(annex)).orElse(null);
         if (!(e instanceof Mob mob) || !Blight.canTake(mob)) {
             if (e != null) e.discard();
-            return;
+            return null;
         }
         mob.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, annex.getRandom().nextFloat() * 360, 0);
-        if (!annex.noCollision(mob) || !annex.addFreshEntity(mob)) return;
-        Blight.blight(mob, plan.strain(), Aspect.ANNEX, Breaches.hive(r.cell));
+        if (!annex.noCollision(mob) || !annex.addFreshEntity(mob)) return null;
+        Blight.blight(mob, plan.strain() + r.attention.strain() + extra, Aspect.ANNEX, Breaches.hive(r.cell));
         int col = Aspect.ANNEX.colour;
         DustParticleOptions dust = new DustParticleOptions(new Vector3f(((col >> 16) & 255) / 255f, ((col >> 8) & 255) / 255f, (col & 255) / 255f), 1.4f);
         annex.sendParticles(dust, bed.getX() + 0.5, bed.getY() + 1, bed.getZ() + 0.5, 40, 0.45, 1, 0.45, 0);
         annex.sendParticles(ParticleTypes.ELECTRIC_SPARK, bed.getX() + 0.5, bed.getY() + 8.5, bed.getZ() + 0.5, 12, 0.2, 3, 0.2, 0.1);
         annex.playSound(null, bed, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.5f, 0.6f);
+        return mob;
     }
 
     /**
@@ -122,6 +131,7 @@ final class AnnexLife {
             if (!(e instanceof Mob m) || m.isPersistenceRequired()) continue;
             Blight.State s = Blight.get(m);
             if (s == null || (s.hive() & 0xFF00_0000_0000_0000L) != Breaches.hive(0)) continue; // only prints
+            if (m.getPersistentData().contains(Pressure.HUNTER)) continue; // hunters follow you
             if (annex.getNearestPlayer(m, KEEP) == null) gone.add(m);
         }
         for (Mob m : gone) m.discard();
