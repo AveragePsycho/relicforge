@@ -5,6 +5,7 @@ import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.compose.Scope;
 import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.role.DataBoons;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -71,11 +72,11 @@ public final class DefaultSigils {
 
         sigil(s, new B("tempest", "Sigil of the Tempest", 5, Rarity.UNCOMMON, WEAPON, ANY, 0x9FC8FF)
                 .stats(StatLine.of("lightning_power", 0.08, 0.15))
-                .gear(rule("crit", cond(), fx("summon", "entity", "minecraft:lightning_bolt", "count", 1)),
+                .gear(rule("crit", cond("cooldown", 1.5), fx("summon", "entity", "minecraft:lightning_bolt", "count", 1, "spare_caster", true)),
                         rule("hit", cond("chance", 0.2), area(2.5, fx("damage", "share", 0.4),
                                 fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 1))))
                 .twist("thundering", "Thundering", 3, List.of(), List.of(), List.of(rule("kill", cond("world", "thunder"),
-                        fx("summon", "entity", "minecraft:lightning_bolt", "count", 2))), List.of())
+                        fx("summon", "entity", "minecraft:lightning_bolt", "count", 2, "spare_caster", true))), List.of())
                 .twist("galvanic", "Galvanic", 4, List.of(), List.of(ProfileModifier.multiply("damage", 1.15, Scope.anyOf("element:lightning"))),
                         List.of(), List.of()));
 
@@ -144,7 +145,7 @@ public final class DefaultSigils {
         sigil(s, new B("stormcaller", "Sigil of the Stormcaller", 3, Rarity.FABLED, TRINKET, Set.of(ArtifactKind.CHARM, ArtifactKind.AMULET), 0x4B6E9C)
                 .stats(StatLine.of("lightning_power", 0.1, 0.18))
                 .gear(rule(SigilDef.INVOKE, cond("cooldown", 120), fx("weather", "to", "thunder", "seconds", 120, "target", "self"),
-                        fx("summon", "entity", "minecraft:lightning_bolt", "count", 3, "target", "point")))
+                        fx("summon", "entity", "minecraft:lightning_bolt", "count", 3, "target", "point", "spare_caster", true)))
                 .twist("galvanic", "Galvanic", 4, List.of(), List.of(ProfileModifier.multiply("damage", 1.15, Scope.anyOf("element:lightning"))),
                         List.of(), List.of()));
 
@@ -158,8 +159,8 @@ public final class DefaultSigils {
                 .twist("crystalline", "Crystalline", 4, List.of(StatLine.of("toughness", 1, 2)), List.of(), List.of(), List.of()));
 
         sigil(s, new B("displacement", "Sigil of Displacement", 5, Rarity.UNCOMMON, TRINKET, Set.of(ArtifactKind.RING), 0x5AC8C8)
-                .gear(rule(SigilDef.INVOKE, cond("cooldown", 8), fx("swap")))
-                .twist("disorienting", "Disorienting", 4, List.of(), List.of(), List.of(rule(SigilDef.INVOKE, cond("cooldown", 8),
+                .gear(rule(SigilDef.INVOKE, cond("cooldown", 8, "target", "!boss"), fx("swap")))
+                .twist("disorienting", "Disorienting", 4, List.of(), List.of(), List.of(rule(SigilDef.INVOKE, cond("cooldown", 8, "target", "!boss"),
                         fx("confuse", "seconds", 3))), List.of())
                 .twist("ambushing", "Ambushing", 4, List.of(StatLine.of("crit_chance", 0.03, 0.06)), List.of(), List.of(), List.of()));
 
@@ -208,7 +209,7 @@ public final class DefaultSigils {
         sigil(s, new B("momentum", "Sigil of Momentum", 5, Rarity.UNCOMMON, ARMOR, Set.of(ArtifactKind.BOOTS, ArtifactKind.LEGGINGS), 0x58B39A)
                 .stats(StatLine.of("finesse", 1, 3))
                 .gear(rule("dodge", cond("cooldown", 4),
-                        fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 0.35, "operation", "multiply", "seconds", 3,
+                        fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 0.35, "operation", "multiply_total", "seconds", 3,
                                 "target", "self"),
                         fx("mob_effect", "effect", "minecraft:speed", "seconds", 3, "amplifier", 1, "target", "self")))
                 .twist("flowing", "Flowing", 4, List.of(), List.of(), List.of(rule("dodge", cond("cooldown", 4),
@@ -246,7 +247,8 @@ public final class DefaultSigils {
                         fx("amplify", "seconds", 3, "multiplier", 1.3))), List.of()));
 
         sigil(s, new B("hive_sight", "Blighted Sigil of Hive Sight", 3, Rarity.FABLED, ARMOR, Set.of(ArtifactKind.HELMET), 0x3FD0FF).blighted()
-                .gear(rule("interval", cond("seconds", 3), fx("reveal", "what", "monsters", "radius", 24, "seconds", 4, "target", "self")))
+                .gear(rule("interval", cond("seconds", 3), fx("reveal", "what", "monsters", "radius", 24, "seconds", 4, "target", "self",
+                        DataBoons.HELD_FLAG, true)))
                 .stats(StatLine.of("crit_damage", 0.1, 0.2))
                 .costs(StatLine.fixed("status_resist", -0.1)));
 

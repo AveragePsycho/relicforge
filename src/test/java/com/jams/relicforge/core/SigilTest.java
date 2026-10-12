@@ -159,16 +159,20 @@ class SigilTest {
         assertEquals("fit", Sigils.refusal(blade, Sigils.roll(bastion, 2, Rarity.RARE), POOL));
         ArtifactGenome one = Sigils.embed(blade, v, POOL).orElseThrow();
         assertEquals(List.of(v), one.sigils());
-        // Never the same sigil twice.
-        assertEquals("twice", Sigils.refusal(one, Sigils.roll(venom, 3, Rarity.MYTHIC), POOL));
+        // Never the same sigil twice: a better copy replaces the stone in its socket.
+        SigilGenome v2 = Sigils.roll(venom, 3, Rarity.MYTHIC);
+        assertEquals(v, Sigils.displaced(one, v2).orElseThrow());
+        assertEquals(List.of(v2), Sigils.embed(one, v2, POOL).orElseThrow().sigils());
         // A full Rare piece loses its oldest stone to the new one.
         SigilGenome l = Sigils.roll(leech, 4, Rarity.FABLED);
-        assertEquals(v, Sigils.displaced(one).orElseThrow());
+        assertEquals(v, Sigils.displaced(one, l).orElseThrow());
         assertEquals(List.of(l), Sigils.embed(one, l, POOL).orElseThrow().sigils());
         // A Mythic piece keeps two.
         ArtifactGenome mythic = piece(ArtifactKind.BLADE, Rarity.MYTHIC);
         ArtifactGenome two = Sigils.embed(Sigils.embed(mythic, v, POOL).orElseThrow(), l, POOL).orElseThrow();
         assertEquals(List.of(v, l), two.sigils());
+        SigilGenome l2 = Sigils.roll(leech, 5, Rarity.MYTHIC);
+        assertEquals(List.of(v, l2), Sigils.embed(two, l2, POOL).orElseThrow().sigils(), "replaced in place, the other kept");
         // A piece's other numbers don't move.
         assertEquals(mythic.affixes(), two.affixes());
         assertEquals(mythic.withQuality(mythic.quality()).sigils(), List.of());

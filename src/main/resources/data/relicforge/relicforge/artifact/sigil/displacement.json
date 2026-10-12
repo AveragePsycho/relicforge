@@ -8,7 +8,7 @@
   "gear_rules": [
     {
       "when": "invoke",
-      "if": {"cooldown": 8},
+      "if": {"cooldown": 8, "target": "!boss"},
       "do": [
         {"type": "swap"}
       ]
@@ -22,7 +22,7 @@
       "gear_rules": [
         {
           "when": "invoke",
-          "if": {"cooldown": 8},
+          "if": {"cooldown": 8, "target": "!boss"},
           "do": [
             {"type": "confuse", "seconds": 3}
           ]

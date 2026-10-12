@@ -17,7 +17,7 @@
           "type": "attribute",
           "attribute": "minecraft:generic.attack_damage",
           "amount": 0.35,
-          "operation": "multiply",
+          "operation": "multiply_total",
           "seconds": 3,
           "target": "self"
         },

@@ -55,11 +55,19 @@ public final class SigilPowers {
         return growStone(ArtifactNbt.profile(stack)) != null;
     }
 
+    /** The least time between two grow toggles. */
+    static final int TOGGLE_TICKS = 10;
+    private static final java.util.Map<UUID, Long> LAST_TOGGLE = new java.util.HashMap<>();
+
     /** Invoke with a grow weapon in hand: flip it. True if the held piece has the power. */
     public static boolean toggleGrow(ServerPlayer player) {
         ItemStack held = player.getMainHandItem();
         if (!(held.getItem() instanceof ArtifactItem)) return false;
         if (growStone(ArtifactNbt.profile(held)) == null) return false;
+        long t = player.level().getGameTime();
+        Long last = LAST_TOGGLE.get(player.getUUID());
+        if (last != null && t - last >= 0 && t - last < TOGGLE_TICKS) return true; // a held key or a macro: once a half second
+        LAST_TOGGLE.put(player.getUUID(), t);
         boolean now = !held.getOrCreateTag().getBoolean(GROWN);
         held.getOrCreateTag().putBoolean(GROWN, now);
         ServerLevel level = player.serverLevel();
@@ -84,6 +92,11 @@ public final class SigilPowers {
     }
 
     private static boolean sweeping;
+
+    /** Whether the hurt being dealt is a grown weapon's sweep (stats.StatEvents doesn't crit or fire blow rules on it). */
+    public static boolean sweeping() {
+        return sweeping;
+    }
 
     /** A melee blow landed (stats.StatEvents): a grown weapon cuts everything around what it hit. */
     public static void melee(ServerPlayer attacker, LivingEntity victim, float amount) {

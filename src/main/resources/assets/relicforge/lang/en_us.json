@@ -4829,7 +4829,7 @@
   "tooltip.relicforge.sigil.cost": "Cost: %s",
   "tooltip.relicforge.sigil.mark": "Blighted: it marks you as the Blight's",
   "tooltip.relicforge.sigil.invoke_hint": "Invoke Sigil with the piece in hand; sneak to invoke worn pieces and trinkets",
-  "tooltip.relicforge.sigil.how": "Single use. Set it at an anvil, an artifact on the left (%s levels). A piece whose sockets are full loses its oldest stone",
+  "tooltip.relicforge.sigil.how": "Single use. Set it at an anvil, an artifact on the left (%s levels). A stone of a sigil the piece already has replaces that one; otherwise a piece whose sockets are full loses its oldest stone",
   "message.relicforge.sigil.cooling": "The sigil is still settling (%ss)",
   "message.relicforge.sigil.none_held": "Nothing in your hand answers an invocation",
   "message.relicforge.sigil.none_worn": "Nothing you wear answers an invocation"

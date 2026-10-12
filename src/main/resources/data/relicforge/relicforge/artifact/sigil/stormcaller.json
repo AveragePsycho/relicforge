@@ -14,7 +14,7 @@
       "if": {"cooldown": 120},
       "do": [
         {"type": "weather", "to": "thunder", "seconds": 120, "target": "self"},
-        {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 3, "target": "point"}
+        {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 3, "target": "point", "spare_caster": true}
       ]
     }
   ],

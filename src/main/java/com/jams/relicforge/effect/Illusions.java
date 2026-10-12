@@ -76,7 +76,10 @@ public final class Illusions {
         String what = IllusionRules.what(e);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new RevealPacket(what, (float) IllusionRules.radius(e),
                 Math.max(20, ticks), what.equals("blocks") ? IllusionRules.blocks(e) : List.of(), color(ctx)));
-        Visuals.cue(ctx, PowerCue.REVEAL, p.getEyePosition(), p.getEyePosition(), (float) IllusionRules.radius(e), 0);
+        // rf269: a held reveal (a Hive Sight helmet, every few seconds) refreshes quietly, without the pulse.
+        if (!Boolean.TRUE.equals(e.params().get(com.jams.relicforge.core.role.DataBoons.HELD_FLAG))) {
+            Visuals.cue(ctx, PowerCue.REVEAL, p.getEyePosition(), p.getEyePosition(), (float) IllusionRules.radius(e), 0);
+        }
         // rf258: what you're seeing through walls, and for how long, on your stack row.
         Statuses.show(ctx, p, com.jams.relicforge.core.ui.LastingStatus.REVEAL, Math.max(20, ticks), null,
                 com.jams.relicforge.core.ui.LastingStatus.revealArg(what));

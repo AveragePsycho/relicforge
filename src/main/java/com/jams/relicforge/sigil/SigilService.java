@@ -12,6 +12,7 @@ import com.jams.relicforge.core.artifact.SigilDef;
 import com.jams.relicforge.core.artifact.SigilGenome;
 import com.jams.relicforge.core.artifact.SigilProfile;
 import com.jams.relicforge.core.artifact.Sigils;
+import com.jams.relicforge.support.Allies;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -69,7 +70,9 @@ public final class SigilService {
         }
         ItemStack out = left.copy();
         out.getOrCreateTag().put(ArtifactNbt.ROOT, ArtifactNbt.write(set.get()));
-        if (event.getName() != null && !event.getName().isBlank() && !event.getName().equals(left.getHoverName().getString())) {
+        if (event.getName() == null || event.getName().isBlank()) {
+            if (left.hasCustomHoverName()) out.resetHoverName(); // as vanilla: a cleared name field clears the name
+        } else if (!event.getName().equals(left.getHoverName().getString())) {
             out.setHoverName(Component.literal(event.getName()));
         }
         event.setOutput(out);
@@ -86,13 +89,15 @@ public final class SigilService {
      */
     public static void invoke(ServerPlayer player, boolean worn) {
         if (player.isSpectator() || !player.isAlive()) return;
-        ArtifactLoadout l = ArtifactService.loadout(player);
         boolean any = false;
         // The held piece's grow power answers a plain press.
         if (!worn && SigilPowers.toggleGrow(player)) any = true;
         Aim aim = aim(player);
+        // The loadout catches up a tick after a hotbar switch: only the piece really in hand answers a plain press.
+        ArtifactGenome held = ArtifactNbt.fromStack(player.getMainHandItem()).orElse(null);
         ArtifactRules.Firing f = ArtifactRules.fireOnly(player, SigilDef.INVOKE,
-                g -> g.sigil() && (worn != g.where().equals("mainhand")), aim.target(), aim.point());
+                g -> g.sigil() && (worn ? !g.where().equals("mainhand") : g.where().equals("mainhand") && g.source().genome().equals(held)),
+                aim.target(), aim.point());
         if (f.fired() > 0) any = true;
         if (!any) {
             Component msg = f.waiting() > 0
@@ -105,6 +110,11 @@ public final class SigilService {
     /** What an invoke is aimed at: a creature looked at (and where it stands), else the block or the point in the air. */
     public record Aim(LivingEntity target, Vec3 point) {}
 
+    /**
+     * Only a foe is a target (never an ally, a pet, or a player PvP spares: invoke rules skip the usual target gate).
+     * Aimed at a creature, the point is just short of it, so a step through the rift lands in front of it; at nothing,
+     * the point drops to the ground below the far end of the look (or stays in the air over a drop deeper than that).
+     */
     public static Aim aim(ServerPlayer player) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
@@ -112,11 +122,19 @@ public final class SigilService {
         BlockHitResult block = player.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 to = block.getType() == HitResult.Type.MISS ? far : block.getLocation();
         EntityHitResult ent = ProjectileUtil.getEntityHitResult(player.level(), player, eye, to, new AABB(eye, to).inflate(1),
-                e -> e instanceof LivingEntity le && le.isAlive() && !le.isSpectator() && le != player, 0.4f);
-        if (ent != null && ent.getEntity() instanceof LivingEntity le) return new Aim(le, le.position());
-        // Stand off the face hit, so a step through the rift doesn't land inside the wall.
-        Vec3 point = block.getType() == HitResult.Type.MISS ? far : to.subtract(look.scale(0.6));
-        return new Aim(null, point);
+                e -> e instanceof LivingEntity le && le.isAlive() && !le.isSpectator() && Allies.foe(player, le), 0.4f);
+        if (ent != null && ent.getEntity() instanceof LivingEntity le) {
+            Vec3 flat = new Vec3(look.x, 0, look.z);
+            flat = flat.lengthSqr() < 1e-4 ? Vec3.ZERO : flat.normalize();
+            return new Aim(le, le.position().subtract(flat.scale(le.getBbWidth() * 0.5 + 0.8)));
+        }
+        if (block.getType() != HitResult.Type.MISS) {
+            // Stand off the face hit, so a step through the rift doesn't land inside the wall.
+            return new Aim(null, to.subtract(look.scale(0.6)));
+        }
+        BlockHitResult ground = player.level().clip(new ClipContext(far, far.subtract(0, INVOKE_RANGE, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+        return new Aim(null, ground.getType() == HitResult.Type.MISS ? far : ground.getLocation());
     }
 
     // --- Marks -------------------------------------------------------------------------------

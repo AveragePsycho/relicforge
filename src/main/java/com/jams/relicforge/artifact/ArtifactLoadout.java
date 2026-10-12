@@ -55,6 +55,17 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
             return key.contains("/sigil");
         }
 
+        /**
+         * What its cooldown is kept under: its key, except a sigil's, which is shared by every piece carrying that
+         * sigil ("sigil/<id>/<i>"), so the same sigil on two pieces doesn't fire twice as often.
+         */
+        public String cooldownKey() {
+            if (!sigil()) return key;
+            int at = key.indexOf("/sigil");
+            int id = key.indexOf('/', at + 1);
+            return "sigil" + key.substring(id);
+        }
+
         /** Where the piece it came from is: "mainhand", "head", "trinket0"... */
         public String where() {
             int slash = key.indexOf('/');

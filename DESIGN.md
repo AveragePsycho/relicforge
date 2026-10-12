@@ -2698,8 +2698,8 @@ A relic only rolls what can work where it lands:
 ## Sigil stones (rf269)
 
 Single-use stones set into artifacts at an anvil (artifact left, stone right; 5 + 3 per rank levels). Each artifact
-has one sigil socket, Fabled and Mythic pieces two; a stone set into a full piece breaks the oldest, and a piece never
-takes the same sigil twice. A stone's numbers scale with its own rank, its rules fire as a relic of that rank, and it
+has one sigil socket, Fabled and Mythic pieces two; a stone of a sigil the piece already has replaces that one in place, and otherwise a stone set into a full
+piece breaks the oldest. A stone's numbers scale with its own rank, its rules fire as a relic of that rank, and it
 rolls twists (0 / 0 / 1 / 1 / 2 by rank) that add lines and a word to its name. Invoke Sigil (Z) fires the held
 weapon's invoke rules; sneaking, the worn pieces' and trinkets'. 21 plain sigils (Colossus grows the weapon at will,
 Venom, Rift, Faultline, Well, Hourglass, Spellblade, Echo...) and 8 Blighted ones (Annex only, Fabled+, with costs

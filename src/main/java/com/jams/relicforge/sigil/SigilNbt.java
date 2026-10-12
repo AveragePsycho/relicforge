@@ -38,9 +38,25 @@ public final class SigilNbt {
 
     /** What a loose stone does with the live pool (its own element, no host), or null. */
     @Nullable
-    public static SigilProfile profile(ItemStack stack) {
-        return fromStack(stack).map(g -> SigilProfile.of(g, RelicContent.artifacts(), "")).orElse(null);
+    public static synchronized SigilProfile profile(ItemStack stack) {
+        // Asked every frame for each stone drawn (name, glint, tint): kept by genome, cleared when the pool reloads.
+        SigilGenome g = fromStack(stack).orElse(null);
+        if (g == null) return null;
+        if (cachedVersion != RelicContent.artifactVersion()) {
+            CACHE.clear();
+            cachedVersion = RelicContent.artifactVersion();
+        }
+        return CACHE.computeIfAbsent(g, k -> java.util.Optional.ofNullable(SigilProfile.of(k, RelicContent.artifacts(), ""))).orElse(null);
     }
+
+    private static int cachedVersion = -1;
+    private static final java.util.Map<SigilGenome, java.util.Optional<SigilProfile>> CACHE =
+            new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<SigilGenome, java.util.Optional<SigilProfile>> e) {
+                    return size() > 256;
+                }
+            };
 
     public static CompoundTag write(SigilGenome g) {
         CompoundTag t = new CompoundTag();

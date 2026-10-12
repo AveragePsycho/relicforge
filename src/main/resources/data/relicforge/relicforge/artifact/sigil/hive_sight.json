@@ -14,7 +14,14 @@
       "when": "interval",
       "if": {"seconds": 3},
       "do": [
-        {"type": "reveal", "what": "monsters", "radius": 24, "seconds": 4, "target": "self"}
+        {
+          "type": "reveal",
+          "what": "monsters",
+          "radius": 24,
+          "seconds": 4,
+          "target": "self",
+          "held": true
+        }
       ]
     }
   ],

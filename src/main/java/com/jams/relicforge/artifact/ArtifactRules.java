@@ -89,7 +89,7 @@ public final class ArtifactRules {
         for (ArtifactLoadout.GearRule g : l.gearRules()) {
             if (!g.rule().when().equals(when)) continue;
             RelicGenome relic = g.relic();
-            run(player, g.rule(), g.key(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now);
+            run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now);
         }
         // Relic affixes on a trigger relics don't have themselves fire through a relic they name.
         if (Primitives.LIVE_WHEN.contains(when)) return;
@@ -124,14 +124,14 @@ public final class ArtifactRules {
         long soonest = Long.MAX_VALUE;
         for (ArtifactLoadout.GearRule g : l.gearRules()) {
             if (!g.rule().when().equals(when) || !pick.test(g)) continue;
-            long at0 = ready.getOrDefault(g.key(), Long.MIN_VALUE);
+            long at0 = ready.getOrDefault(g.cooldownKey(), Long.MIN_VALUE);
             if (at0 > now) {
                 waiting++;
                 soonest = Math.min(soonest, at0 - now);
                 continue;
             }
             RelicGenome relic = g.relic();
-            if (run(player, g.rule(), g.key(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) fired++;
+            if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) fired++;
         }
         return new Firing(fired, waiting, waiting == 0 ? 0 : soonest);
     }

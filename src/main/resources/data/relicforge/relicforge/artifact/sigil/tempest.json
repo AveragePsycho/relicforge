@@ -10,8 +10,9 @@
   "gear_rules": [
     {
       "when": "crit",
+      "if": {"cooldown": 1.5},
       "do": [
-        {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 1}
+        {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 1, "spare_caster": true}
       ]
     },
     {
@@ -39,7 +40,7 @@
           "when": "kill",
           "if": {"world": "thunder"},
           "do": [
-            {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 2}
+            {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 2, "spare_caster": true}
           ]
         }
       ]

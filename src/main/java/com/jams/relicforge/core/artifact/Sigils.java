@@ -11,8 +11,9 @@ import java.util.Optional;
  * Sigil stones (rf269): rolling them, and the rules for setting them into artifacts. Pure.
  * <ul>
  *   <li><b>Sockets</b>: every artifact has one; Fabled and Mythic pieces have two.</li>
- *   <li><b>Single use</b>: setting a stone uses it up. A piece never takes the same sigil twice. Setting one into a
- *       piece whose sockets are full breaks the oldest stone in it.</li>
+ *   <li><b>Single use</b>: setting a stone uses it up. A piece never carries the same sigil twice: a stone of a sigil
+ *       it already has replaces that stone, in its socket (so a better copy is an upgrade). Otherwise, setting one into
+ *       a piece whose sockets are full breaks the oldest stone in it.</li>
  *   <li><b>Fit</b>: each sigil names the categories (and kinds) it sets into.</li>
  *   <li><b>Rolls</b>: a stone rolls its sigil (by weight, among those its rank allows), an element if the sigil
  *       names one, where each stat line lands, and its twists ({@link #twists}).</li>
@@ -112,21 +113,35 @@ public final class Sigils {
         SigilDef def = pool.sigil(stone.id()).orElse(null);
         if (def == null) return "unknown";
         if (!def.fits(piece.kind())) return "fit";
-        for (SigilGenome s : piece.sigils()) if (s.id().equals(stone.id())) return "twice";
         return null;
     }
 
-    /** The piece with the stone set in it (the oldest stone breaks when its sockets are full); empty if it can't be. */
+    /**
+     * The piece with the stone set in it (replacing a stone of the same sigil in place, else breaking the oldest when
+     * its sockets are full); empty if it can't be.
+     */
     public static Optional<ArtifactGenome> embed(ArtifactGenome piece, SigilGenome stone, ArtifactPool pool) {
         if (refusal(piece, stone, pool) != null) return Optional.empty();
         List<SigilGenome> set = new ArrayList<>(piece.sigils());
+        int same = same(set, stone);
+        if (same >= 0) {
+            set.set(same, stone);
+            return Optional.of(piece.withSigils(set));
+        }
         while (set.size() >= sockets(piece.rarity())) set.remove(0);
         set.add(stone);
         return Optional.of(piece.withSigils(set));
     }
 
     /** The stone that breaks when this one goes in, if any. */
-    public static Optional<SigilGenome> displaced(ArtifactGenome piece) {
+    public static Optional<SigilGenome> displaced(ArtifactGenome piece, SigilGenome stone) {
+        int same = same(piece.sigils(), stone);
+        if (same >= 0) return Optional.of(piece.sigils().get(same));
         return piece.sigils().size() >= sockets(piece.rarity()) ? Optional.of(piece.sigils().get(0)) : Optional.empty();
+    }
+
+    private static int same(List<SigilGenome> set, SigilGenome stone) {
+        for (int i = 0; i < set.size(); i++) if (set.get(i).id().equals(stone.id())) return i;
+        return -1;
     }
 }

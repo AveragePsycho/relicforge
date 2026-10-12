@@ -5789,5 +5789,11 @@ sigils/sigil_stones.png.
 - Annex hooks, not wired (the Annex thread owns that code): Annex step 7 rewards can use `gameplay/sigils_annex` or
   `SigilDrops.annex(seed, tier)`; Attention's rate (step 5 "key risks") can multiply by 1.25 per
   `SigilService.marks(player)` (Q76A).
+- Safety: invoke aims only at foes (`Allies.foe`), a creature's point stands just short of it, a miss drops to the
+  ground; sigil bolts carry `"spare_caster": true` (`Summons.SPARE`); a grown weapon's sweep neither crits nor fires
+  blow rules again (`SigilPowers.sweeping()`); grow toggles at most every 10 ticks; one sigil on two pieces shares its
+  cooldowns (`GearRule.cooldownKey()`); a held reveal with the "held" flag refreshes without its pulse.
+- Known: in the Annex, setting a haul stone makes the piece haul (Haul.onAnvil), which keeps haul honest but can
+  surprise; a held weapon with Colossus and an invoke sigil fires both on one press.
 - Debug: `/relicforge sigil [any|blighted|<id>] [rarity]`; creative Artifacts tab lists each sigil.
 - Tests: `SigilTest`. Not playtested.
