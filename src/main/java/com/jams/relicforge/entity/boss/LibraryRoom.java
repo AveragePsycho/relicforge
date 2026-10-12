@@ -50,6 +50,7 @@ import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +91,10 @@ public final class LibraryRoom implements RoomMoves {
     /** Overdue: the fine grows by this each second, to at most this, and runs out after this many seconds unpaid. */
     static final double FINE_STEP = 0.4, FINE_MOST = 3;
     static final int FINE_SECONDS = 10;
+    /** rf291: how long a fine's (or a paid fine's) line holds the action bar before the noise bar comes back (ticks). */
+    static final int SAID = 60;
+    /** rf291: while some of its hall is unloaded, how long it waits before looking for its bookcases again (ticks). */
+    static final int SHELVES_RETRY = 100;
     /** Rewrite: how much of its own casting power your relic comes back at. */
     static final double REWRITE_POWER = 0.6;
     /** Deliveries it won't read back: they'd move it, guard it or build for it rather than come at you. */
@@ -124,7 +129,16 @@ public final class LibraryRoom implements RoomMoves {
         final List<Card> cards = new ArrayList<>();
         @Nullable
         List<BlockPos> shelves;
+        /** rf291: the bookcases found while some of the hall was unloaded, and when (looked for again after SHELVES_RETRY). */
+        @Nullable
+        List<BlockPos> partShelves;
+        long partAt;
+        /** rf291: when each player last had a fine's line on their action bar (the noise bar waits SAID after). */
+        final Map<UUID, Long> said = new HashMap<>();
     }
+
+    /** rf291: Avalanche's falling case is struck with its mobAttack too, and isn't its blow (see {@link #ownBlow}). */
+    private static boolean bringingDown;
 
     private final Map<DepartmentHead, State> states = new WeakHashMap<>();
 
@@ -169,7 +183,7 @@ public final class LibraryRoom implements RoomMoves {
     @Override
     public void onStage(DepartmentHead h, ServerLevel sl, int stage) {
         State st = states.get(h);
-        if (st != null) st.shelves = null;   // a stage took bookcases
+        if (st != null) st.shelves = st.partShelves = null;   // a stage took bookcases
     }
 
     @Override
@@ -193,7 +207,7 @@ public final class LibraryRoom implements RoomMoves {
     public void tick(DepartmentHead h, ServerLevel sl) {
         State st = state(h);
         tickCards(h, sl, st);
-        if (h.tickCount % 20 == 0) tickFines(h, sl);
+        if (h.tickCount % 20 == 0) tickFines(h, sl, st);
         if (!h.isAlive()) return;
         listen(h, sl, st);
         // Books fall out of it as it moves.
@@ -226,7 +240,7 @@ public final class LibraryRoom implements RoomMoves {
             if (p.isCreative() || p.isSpectator() || h.spares(p)) continue;
             double d = h.distanceTo(p), m = LibraryNoise.meter(p);
             boolean heard = Hearing.hears(m, d, p == target);
-            if (p instanceof ServerPlayer sp && box.contains(p.position()) && !h.emerging()) noiseBar(sp, m, heard);
+            if (p instanceof ServerPlayer sp && box.contains(p.position()) && !h.emerging() && !saying(sl, st, sp)) noiseBar(sp, m, heard);
             if (!heard) continue;
             double loud = Hearing.loudness(m, d) + (d <= Hearing.TOUCH ? 10 : 0);
             if (loud > best) {
@@ -250,6 +264,17 @@ public final class LibraryRoom implements RoomMoves {
         }
     }
 
+    /** rf291: a fine's line went up on {@code p}'s action bar just now: the noise bar leaves it there a while. */
+    private static void said(ServerLevel sl, State st, Player p) {
+        if (st.said.size() > 64) st.said.values().removeIf(t -> sl.getGameTime() - t > SAID);
+        st.said.put(p.getUUID(), sl.getGameTime());
+    }
+
+    private static boolean saying(ServerLevel sl, State st, Player p) {
+        Long at = st.said.get(p.getUUID());
+        return at != null && sl.getGameTime() - at < SAID;
+    }
+
     /** A player's own noise, on their screen while they're in its hall: grey while it can't hear them, red once it can. */
     private static void noiseBar(ServerPlayer p, double meter, boolean heard) {
         int n = Hearing.bars(meter, 10);
@@ -270,7 +295,7 @@ public final class LibraryRoom implements RoomMoves {
             case LibraryMoves.CARD_FAN -> d <= 20 && h.hasLineOfSight(target);
             case LibraryMoves.AVALANCHE -> d <= 20 && shelfNear(h, sl, target) != null;
             case LibraryMoves.OVERDUE -> d <= 16 && target instanceof Player p && !fines(h).contains(p.getStringUUID());
-            case LibraryMoves.REWRITE -> d <= 24 && target instanceof Player p && rewritable(LibraryNoise.lastCast(p));
+            case LibraryMoves.REWRITE -> d <= 24 && target instanceof Player p && rewritable(LibraryNoise.lastCast(p)) && canCast(h);
             default -> d <= 24;
         };
     }
@@ -373,7 +398,7 @@ public final class LibraryRoom implements RoomMoves {
             case LibraryMoves.SHUSH -> shush(h, sl, st);
             case LibraryMoves.CARD_FAN -> cardFan(h, sl, st, target);
             case LibraryMoves.AVALANCHE -> avalanche(h, sl, st);
-            case LibraryMoves.OVERDUE -> overdue(h, sl, target);
+            case LibraryMoves.OVERDUE -> overdue(h, sl, st, target);
             case LibraryMoves.REWRITE -> rewrite(h, sl, st, target);
             default -> {}
         }
@@ -402,8 +427,16 @@ public final class LibraryRoom implements RoomMoves {
     }
 
     /**
+     * rf291: whether this hurt is its own blow, the swing of its arms (a mob's melee, struck by itself): not a fine, a
+     * card, a falling case or a relic it read back at you. Only that spends and lands Shush's mark.
+     */
+    public static boolean ownBlow(DepartmentHead h, DamageSource source) {
+        return !bringingDown && source.getDirectEntity() == h && source.is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK);
+    }
+
+    /**
      * Its blow on someone it has shushed, while they're still Silenced, lands harder (once: the mark is spent). Called by
-     * LibraryNoise on every hurt the Archivist deals.
+     * LibraryNoise on each of its own blows ({@link #ownBlow}).
      */
     public static float blow(DepartmentHead h, ServerLevel sl, LivingEntity victim, float amount) {
         ListTag shushed = h.roomData().getList("Shushed", Tag.TAG_STRING);
@@ -489,7 +522,14 @@ public final class LibraryRoom implements RoomMoves {
             if (h.spares(e) || e instanceof Player pl && (pl.isCreative() || pl.isSpectator())) continue;
             if (e.getY() > y + 2.5 || e.getY() + e.getBbHeight() < y - 0.5) continue;
             if (toSegment(e.position(), from, to) > AVALANCHE_HALF + e.getBbWidth() * 0.5) continue;
-            if (e.hurt(sl.damageSources().mobAttack(h), damage)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), h);
+            boolean hit;
+            bringingDown = true;
+            try {
+                hit = e.hurt(sl.damageSources().mobAttack(h), damage);
+            } finally {
+                bringingDown = false;
+            }
+            if (hit) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), h);
         }
         // The case lies along the strip where the floor is open, until the wall's own stops it.
         BlockState fallen = ModBlocks.LIBRARY_BOOKSHELF.get().defaultBlockState().setValue(BackroomsVariantBlock.VARIANT, 2);
@@ -536,10 +576,15 @@ public final class LibraryRoom implements RoomMoves {
         return best;
     }
 
-    /** Every bookcase block standing on a floor in its arena, found once while the room is loaded and again after a stage. */
+    /**
+     * Every bookcase block standing on a floor in its arena, found once while the room is loaded and again after a stage.
+     * rf291: while some of the hall is unloaded, what it found is kept and looked for again only every SHELVES_RETRY
+     * ticks (not every call: the hall is big).
+     */
     private List<BlockPos> shelves(DepartmentHead h, ServerLevel sl) {
         State st = state(h);
         if (st.shelves != null) return st.shelves;
+        if (st.partShelves != null && sl.getGameTime() - st.partAt < SHELVES_RETRY) return st.partShelves;
         int[] a = h.arena();
         List<BlockPos> out = new ArrayList<>();
         if (a == null) return out;
@@ -556,14 +601,20 @@ public final class LibraryRoom implements RoomMoves {
                     if (sl.getBlockState(p).getBlock() == ModBlocks.LIBRARY_BOOKSHELF.get()
                             && sl.getBlockState(p.below()).getBlock() != ModBlocks.LIBRARY_BOOKSHELF.get()) out.add(p.immutable());
                 }
-        if (whole) st.shelves = out;
+        if (whole) {
+            st.shelves = out;
+            st.partShelves = null;
+        } else {
+            st.partShelves = out;
+            st.partAt = sl.getGameTime();
+        }
         return out;
     }
 
     // --- Overdue ----------------------------------------------------------------------------------
 
     /** Stamped: a fine starts on its quarry, Marked so everyone sees, and it grows each second until they hit it. */
-    private static void overdue(DepartmentHead h, ServerLevel sl, LivingEntity target) {
+    private static void overdue(DepartmentHead h, ServerLevel sl, State st, LivingEntity target) {
         if (!(target instanceof ServerPlayer p) || h.distanceTo(p) > 20 || p.isCreative() || p.isSpectator()) return;
         CompoundTag fines = h.roomData().getCompound("Fines");
         fines.putLong(p.getStringUUID(), sl.getGameTime());
@@ -572,6 +623,7 @@ public final class LibraryRoom implements RoomMoves {
         sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 1.6f);
         sl.sendParticles(INK, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 14, 0.3, 0.1, 0.3, 0);
         p.displayClientMessage(Component.translatable("message.relicforge.library.overdue").withStyle(ChatFormatting.DARK_RED), true);
+        said(sl, st, p);
     }
 
     private static Set<String> fines(DepartmentHead h) {
@@ -579,7 +631,7 @@ public final class LibraryRoom implements RoomMoves {
     }
 
     /** Once a second each fine is charged, a little more than the last; it runs out unpaid after a while. */
-    private static void tickFines(DepartmentHead h, ServerLevel sl) {
+    private static void tickFines(DepartmentHead h, ServerLevel sl, State st) {
         CompoundTag fines = h.roomData().getCompound("Fines");
         if (fines.isEmpty()) return;
         long now = sl.getGameTime();
@@ -599,15 +651,38 @@ public final class LibraryRoom implements RoomMoves {
             float fine = (float) (Math.min(FINE_MOST, FINE_STEP * secs) * (1 + 0.15 * h.stage()));
             p.hurt(sl.damageSources().indirectMagic(h, h), fine);
             sl.sendParticles(INK, p.getX(), p.getY() + p.getBbHeight() + 0.3, p.getZ(), 4, 0.2, 0.1, 0.2, 0);
-            if (p instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable("message.relicforge.library.fine",
-                    String.format(java.util.Locale.ROOT, "%.1f", fine)).withStyle(ChatFormatting.DARK_RED), true);
+            if (p instanceof ServerPlayer sp) {
+                sp.displayClientMessage(Component.translatable("message.relicforge.library.fine",
+                        String.format(java.util.Locale.ROOT, "%.1f", fine)).withStyle(ChatFormatting.DARK_RED), true);
+                said(sl, st, sp);
+            }
         }
         h.roomData().put("Fines", fines);
     }
 
-    /** Hitting it pays your fine. */
+    /**
+     * Hitting it pays your fine. rf291: and gives you away, however quietly and from however far you struck (directly,
+     * by a projectile you loosed or by a relic you cast: whoever the hit is owed to): your meter jumps to past the line
+     * at your distance (Hearing.givenAway), it turns to where the blow came from, and, with nobody else in hand, it
+     * takes you as its quarry at once. Without this its hearing (senses) would keep it from ever answering a quiet
+     * ranged attacker.
+     */
     @Override
     public float hurt(DepartmentHead h, DamageSource source, float amount) {
+        if (source.getEntity() instanceof ServerPlayer p && amount > 0 && h.level() instanceof ServerLevel sl
+                && !p.isCreative() && !p.isSpectator() && !h.spares(p)) {
+            State st = state(h);
+            LibraryNoise.givenAway(p, Hearing.givenAway(h.distanceTo(p)));
+            Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition() : p.position();
+            h.getLookControl().setLookAt(from.x, from.y, from.z, 30, 30);
+            LivingEntity target = h.getTarget();
+            if (target == null || !target.isAlive()) {
+                st.heard = null;
+                h.setTarget(p);
+            } else if (target != p) {
+                st.heard = p.position();
+            }
+        }
         if (source.getEntity() instanceof ServerPlayer p && amount > 0) {
             CompoundTag fines = h.roomData().getCompound("Fines");
             if (fines.contains(p.getStringUUID())) {
@@ -616,6 +691,7 @@ public final class LibraryRoom implements RoomMoves {
                 p.removeEffect(ModEffects.MARKED.get());
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.6f);
                 p.displayClientMessage(Component.translatable("message.relicforge.library.paid"), true);
+                if (h.level() instanceof ServerLevel sl) said(sl, state(h), p);
             }
         }
         return amount;
@@ -626,6 +702,9 @@ public final class LibraryRoom implements RoomMoves {
     /** Whether it can read a relic back at you: one that's cast once and comes at something (not a move, a guard or a build). */
     static boolean rewritable(@Nullable RelicGenome g) {
         if (g == null || g.hasForm()) return false;
+        // rf291: nor one no creature can work (a player's powers, resources it keeps none of: BearerRules.forPlayers;
+        // its own level's provenance and any other it reads off you don't count against it).
+        if (com.jams.relicforge.core.bearer.BearerRules.forPlayers(g, RelicContent.pool(), true)) return false;
         AxisEntry d = RelicContent.pool().get(AxisType.DELIVERY, g.delivery()).orElse(null);
         if (d == null || d.provides().stream().anyMatch(UNREADABLE::contains)) return false;
         return CastProfile.of(g, RelicContent.pool()).mode() == CastMode.INSTANT;
@@ -635,13 +714,18 @@ public final class LibraryRoom implements RoomMoves {
     private static void rewrite(DepartmentHead h, ServerLevel sl, State st, LivingEntity target) {
         RelicGenome g = st.rewrite;
         st.rewrite = null;
-        if (!rewritable(g) || h.distanceTo(target) > 28) return;
+        if (!rewritable(g) || h.distanceTo(target) > 28 || !canCast(h)) return;
         CastProfile profile = CastProfile.of(g, RelicContent.pool());
         CastContext ctx = CastContext.of(h, g, profile, h.castPower() * REWRITE_POWER, false, 0)
                 .aimed(BearerService.aim(h, target, g, profile));
         sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.HOSTILE, 1.6f, 0.8f);
         sl.sendParticles(ParticleTypes.ENCHANT, h.getX(), h.getY(0.7), h.getZ(), 30, 0.5, 0.6, 0.5, 0.8);
         EffectRunner.fire(ctx);
+    }
+
+    /** rf291: as a bearer, it casts nothing in a null zone or while Silenced (BearerService.options). */
+    private static boolean canCast(DepartmentHead h) {
+        return !com.jams.relicforge.effect.NullZones.nullified(h) && !com.jams.relicforge.effect.NullZones.silenced(h);
     }
 
     // --- helpers ----------------------------------------------------------------------------------

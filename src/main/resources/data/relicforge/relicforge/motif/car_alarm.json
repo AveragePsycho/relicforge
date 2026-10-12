@@ -20,6 +20,6 @@
       ]
     }
   ],
-  "description": "When you're struck (at most once every 15 s), everything within 8 blocks of you is confused for 2 s, and you get Speed II for 4 s.",
+  "description": "When you're struck (at most once every 15 s), everything within 8 blocks of you but your allies and pets is confused for 2 s, and you get Speed II for 4 s.",
   "origin": "relicforge:parkade"
 }

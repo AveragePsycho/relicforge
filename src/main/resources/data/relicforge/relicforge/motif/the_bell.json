@@ -20,6 +20,6 @@
       ]
     }
   ],
-  "description": "Every 5th cast of this relic rings the bell: everything within 12 blocks of you is confused for 2 s, and you get Speed II for 4 s.",
+  "description": "Every 5th cast of this relic rings the bell: everything within 12 blocks of you but your allies and pets is confused for 2 s, and you get Speed II for 4 s.",
   "origin": "relicforge:school"
 }

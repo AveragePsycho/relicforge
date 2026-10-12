@@ -1335,7 +1335,7 @@ public final class DefaultAxisPool {
                 List.of(MotifRule.of("struck", ordered("cooldown", 15),
                         fx("area", "radius", 8, "target", "self", "effects", List.of(fx("confuse", "seconds", 2))),
                         fx("mob_effect", "effect", "minecraft:speed", "seconds", 4, "amplifier", 1, "target", "self"))),
-                "When you're struck (at most once every 15 s), everything within 8 blocks of you is confused for 2 s, "
+                "When you're struck (at most once every 15 s), everything within 8 blocks of you but your allies and pets is confused for 2 s, "
                         + "and you get Speed II for 4 s.").withOrigin(Provenance.PARKADE));
         // Cast on the run and you leave a choking haze behind you.
         pool.add(new AxisEntry("exhaust", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
@@ -1535,7 +1535,7 @@ public final class DefaultAxisPool {
                 List.of(MotifRule.of("cast", ordered("every", 5),
                         fx("area", "radius", 12, "target", "self", "effects", List.of(fx("confuse", "seconds", 2))),
                         fx("mob_effect", "effect", "minecraft:speed", "seconds", 4, "amplifier", 1, "target", "self"))),
-                "Every 5th cast of this relic rings the bell: everything within 12 blocks of you is confused for 2 s, and you get "
+                "Every 5th cast of this relic rings the bell: everything within 12 blocks of you but your allies and pets is confused for 2 s, and you get "
                         + "Speed II for 4 s.").withOrigin(Provenance.SCHOOL));
         // Pop Quiz: a hit on something that isn't watching you lands twice as hard.
         pool.add(new AxisEntry("pop_quiz", AxisType.MOTIF, 4, Rarity.RARE, none(), tags("damage"), none(),

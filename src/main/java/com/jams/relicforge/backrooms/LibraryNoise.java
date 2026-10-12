@@ -7,6 +7,7 @@ import com.jams.relicforge.entity.DepartmentHead;
 import com.jams.relicforge.entity.boss.LibraryRoom;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -32,9 +33,10 @@ import java.util.UUID;
  * casting, breaking blocks and being hit fill and that drains all the time. Kept here on the server only and never
  * saved: after a restart everyone starts quiet, which leaves a fight sane.
  *
- * <p>Also the Library's Quiet Study motif ({@link #hush}): a cast made under it makes no noise, and for a moment the
- * creatures it hits that hadn't noticed its caster don't turn on them. And the last relic each player cast here, for the
- * Archivist's Rewrite.
+ * <p>Also the Library's Quiet Study motif ({@link #hush}): a cast made under it makes no noise (so it neither fills the
+ * meter nor wakes the Archivist), and for a moment the creatures that cast strikes that hadn't noticed its caster don't
+ * turn on them ({@link #onTarget}). And the last relic each player cast here, for the Archivist's Rewrite. And striking
+ * the Archivist gives you away however quietly you did it ({@link #onHurt}).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class LibraryNoise {
@@ -45,6 +47,8 @@ public final class LibraryNoise {
 
     private static final class Ear {
         double meter, made, cast;
+        /** rf291: the cast waiting to land on the meter was a quiet one (Quiet Study): it adds nothing. */
+        boolean quiet;
         long castAt = Long.MIN_VALUE / 2;
         @Nullable
         RelicGenome last;
@@ -53,8 +57,16 @@ public final class LibraryNoise {
     }
 
     private static final Map<UUID, Ear> EARS = new HashMap<>();
-    /** Casters (players or bearers) whose casts are silent until this game time. */
-    private static final Map<UUID, Long> HUSHED = new HashMap<>();
+    /** Casters (players or bearers) whose quiet cast's hits are still landing until this game time, and for how long it holds. */
+    private static final Map<UUID, Hush> HUSHED = new HashMap<>();
+    /**
+     * rf291: creatures a quiet cast struck before they'd noticed its caster: whom they mustn't turn on, until when. Only
+     * these: Quiet Study never stops anything else taking anyone as a target (retaliation for an ordinary blow, a mob
+     * that sees you anyway, a Department Head).
+     */
+    private static final Map<UUID, Hush> UNNOTICED = new HashMap<>();
+
+    private record Hush(UUID who, long until, int ticks) {}
 
     public static boolean library(Level level) {
         BackroomsLevels.Def d = BackroomsLevels.of(level);
@@ -84,6 +96,16 @@ public final class LibraryNoise {
         }
     }
 
+    /**
+     * rf291: {@code p} gave themselves away (they struck the Archivist): their meter jumps to at least {@code atLeast} at
+     * once, then drains as ever.
+     */
+    public static void givenAway(ServerPlayer p, double atLeast) {
+        if (p.isSpectator() || !library(p.level())) return;
+        Ear e = EARS.computeIfAbsent(p.getUUID(), k -> new Ear());
+        e.meter = Math.max(e.meter, Math.min(Hearing.MAX, atLeast));
+    }
+
     /** The last relic {@code p} cast in the Library, if within {@link #REMEMBERS}. */
     @Nullable
     public static RelicGenome lastCast(Player p) {
@@ -91,16 +113,25 @@ public final class LibraryNoise {
         return e == null || e.last == null || p.level().getGameTime() - e.castAt > REMEMBERS ? null : e.last;
     }
 
-    /** Quiet Study: {@code caster}'s casts are silent for the next {@code ticks}. */
+    /**
+     * Quiet Study, on the cast it's part of: that cast makes no noise (rf291: this one only; the next cast, unless it's
+     * quiet too, is heard as ever), and the creatures it strikes within the next {@code ticks} that hadn't noticed
+     * {@code caster} don't turn on them for {@code ticks} after (see {@link #onTarget}).
+     */
     public static void hush(LivingEntity caster, int ticks) {
-        // Bearers hush too: forget the long-lapsed ones now and then so the map stays small.
-        if (HUSHED.size() > 256) HUSHED.values().removeIf(t -> t < caster.level().getGameTime() - 200);
-        HUSHED.put(caster.getUUID(), caster.level().getGameTime() + Math.max(1, ticks));
+        long now = caster.level().getGameTime();
+        int t = Math.max(1, ticks);
+        if (caster instanceof ServerPlayer p && library(p.level())) EARS.computeIfAbsent(p.getUUID(), k -> new Ear()).quiet = true;
+        // Bearers hush too: forget the long-lapsed ones now and then so the maps stay small.
+        if (HUSHED.size() > 256) HUSHED.values().removeIf(h -> h.until < now - 200);
+        if (UNNOTICED.size() > 256) UNNOTICED.values().removeIf(h -> h.until < now - 200);
+        HUSHED.put(caster.getUUID(), new Hush(caster.getUUID(), now + t, t));
     }
 
+    /** Whether {@code e}'s last quiet cast is still landing (its hits now are that cast's). */
     public static boolean hushed(LivingEntity e) {
-        Long until = HUSHED.get(e.getUUID());
-        return until != null && e.level().getGameTime() <= until;
+        Hush h = HUSHED.get(e.getUUID());
+        return h != null && e.level().getGameTime() <= h.until;
     }
 
     @SubscribeEvent
@@ -114,10 +145,11 @@ public final class LibraryNoise {
         Vec3 now = p.position();
         boolean walking = e.was != null && now.subtract(e.was).horizontalDistanceSqr() > 0.0025 && p.onGround();
         e.was = now;
-        double made = e.made + Hearing.moving(p.isSprinting(), walking, p.isShiftKeyDown()) + (hushed(p) ? 0 : e.cast);
+        double made = e.made + Hearing.moving(p.isSprinting(), walking, p.isShiftKeyDown()) + (e.quiet ? 0 : e.cast);
         e.meter = Hearing.step(e.meter, made);
         e.made = 0;
         e.cast = 0;
+        e.quiet = false;
     }
 
     @SubscribeEvent
@@ -130,28 +162,55 @@ public final class LibraryNoise {
         if (event.getPlayer() instanceof ServerPlayer p) make(p, Hearing.BREAK);
     }
 
-    /** Being hit is loud; and the Archivist's blow on someone it has shushed lands harder (LibraryRoom). */
+    /**
+     * Being hit is loud; the Archivist's own blow on someone it has shushed lands harder (LibraryRoom.blow); and a quiet
+     * cast's hit on a creature that hadn't noticed its caster is noted for {@link #onTarget}. (Striking the Archivist
+     * gives the striker away, from any range and however quietly: LibraryRoom.hurt, {@link #givenAway}.)
+     */
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
         if (event.getAmount() <= 0) return;
-        if (event.getEntity() instanceof ServerPlayer p) make(p, Hearing.HURT);
-        if (event.getSource().getEntity() instanceof DepartmentHead h && h.levelId().equals("library")
-                && h.level() instanceof ServerLevel sl) {
-            event.setAmount(LibraryRoom.blow(h, sl, event.getEntity(), event.getAmount()));
+        LivingEntity victim = event.getEntity();
+        DamageSource source = event.getSource();
+        if (victim instanceof ServerPlayer p) make(p, Hearing.HURT);
+        if (source.getEntity() instanceof DepartmentHead h && h.levelId().equals("library") && h.level() instanceof ServerLevel sl
+                && LibraryRoom.ownBlow(h, source)) {
+            event.setAmount(LibraryRoom.blow(h, sl, victim, event.getAmount()));
+        }
+        // rf291: Quiet Study: only the cast's own hits (a projectile's, or a relic's damage), not the caster's sword arm;
+        // never a Department Head (it knows who struck it: LibraryRoom.struck), never a creature already after them.
+        if (!HUSHED.isEmpty() && source.getEntity() instanceof LivingEntity by && victim instanceof Mob m && !(m instanceof DepartmentHead)
+                && m != by && m.getTarget() != by && hushed(by)
+                && (source.getDirectEntity() != by || source.is(com.jams.relicforge.registry.ModDamageTypes.VARIANT))) {
+            Hush h = HUSHED.get(by.getUUID());
+            UNNOTICED.put(m.getUUID(), new Hush(by.getUUID(), m.level().getGameTime() + h.ticks, h.ticks));
         }
     }
 
-    /** A quiet cast's hit doesn't turn a creature that hadn't noticed its caster on them. */
+    /**
+     * rf291: a creature a quiet cast struck before it had noticed the caster doesn't turn on them for a moment. Only
+     * that creature and only on that caster; never a Department Head close enough to touch them (Hearing.TOUCH).
+     */
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
+        if (UNNOTICED.isEmpty()) return;
         LivingEntity next = event.getNewTarget();
-        if (next == null || !(event.getEntity() instanceof Mob m) || m.getTarget() != null || HUSHED.isEmpty()) return;
-        if (hushed(next)) event.setCanceled(true);
+        if (next == null || !(event.getEntity() instanceof Mob m)) return;
+        Hush h = UNNOTICED.get(m.getUUID());
+        if (h == null) return;
+        if (m.level().getGameTime() > h.until) {
+            UNNOTICED.remove(m.getUUID());
+            return;
+        }
+        if (!h.who.equals(next.getUUID()) || m.getTarget() == next) return;
+        if (m instanceof DepartmentHead && m.distanceTo(next) <= Hearing.TOUCH) return;
+        event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         EARS.remove(event.getEntity().getUUID());
         HUSHED.remove(event.getEntity().getUUID());
+        UNNOTICED.values().removeIf(h -> h.who.equals(event.getEntity().getUUID()));
     }
 }

@@ -21,6 +21,17 @@ public final class Hearing {
     public static final double KEEP = 0.5;
     /** Within this many blocks it finds you anyway (it bumps into you). */
     public static final double TOUCH = 2.5;
+    /**
+     * rf291: striking it gives you away: your meter jumps to twice the line at your distance (capped at
+     * {@link #MAX}), so it hears you from wherever the blow came and hunts you a couple of seconds after, however
+     * quietly (and from however far) you struck.
+     */
+    public static final double GIVEN_AWAY = 2.0;
+
+    /** The meter a player who has just struck it from {@code distance} blocks has at least ({@link #GIVEN_AWAY}). */
+    public static double givenAway(double distance) {
+        return Math.min(MAX, threshold(distance) * GIVEN_AWAY);
+    }
 
     /** The meter one tick on: the noise made this tick added, the drain taken, held between 0 and {@link #MAX}. */
     public static double step(double meter, double made) {

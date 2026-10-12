@@ -276,6 +276,22 @@ class LibraryBossTest {
         assertTrue(Hearing.loudness(50, 5) > Hearing.loudness(50, 20));
         assertEquals(10, Hearing.bars(Hearing.MAX, 10));
         assertEquals(0, Hearing.bars(0, 10));
+        // rf291: striking it gives you away across its hall, and it keeps you a second or more after.
+        for (double d = 3; d <= LibraryRoomNumbers.LISTEN; d += 1) {
+            double g = Hearing.givenAway(d);
+            assertTrue(Hearing.hears(g, d, false), "heard after striking it from " + d);
+            int kept = 0;
+            while (Hearing.hears(g, d, true) && kept < 400) {
+                g = Hearing.step(g, 0);
+                kept++;
+            }
+            assertTrue(kept >= 20, "kept a second from " + d + ": " + kept);
+        }
+    }
+
+    /** rf291: LibraryRoom's listening reach (it's package-private there). */
+    private static final class LibraryRoomNumbers {
+        static final double LISTEN = 40;
     }
 
     // --- the five entries ---------------------------------------------------------------------------------------

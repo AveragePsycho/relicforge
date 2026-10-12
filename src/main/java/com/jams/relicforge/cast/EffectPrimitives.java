@@ -297,8 +297,14 @@ public final class EffectPrimitives {
                     Visuals.shockwave(ctx, point, radius);
                 }
                 List<LivingEntity> inside = Targeting.around(ctx, point.add(0, 0.5, 0), radius);
+                // rf291: an area on "self" is a burst round the caster set off by a rule (the Bell, the Car Alarm, a
+                // finisher's ring), not aimed: a player's never lands on their allies, pets or a player PvP spares
+                // (Allies.foe), as their wells and sigils don't. Aimed areas stay indiscriminate (Targeting.isValidTarget)
+                // but, like every hit's data (applyToTarget, rf254), never touch a player the caster may not harm.
+                boolean round = e.target().equals("self") && caster instanceof Player;
                 for (LivingEntity r : inside) {
-                    if (!r.isAlive()) continue;
+                    if (!r.isAlive() || !com.jams.relicforge.support.Allies.pvp(caster, r)) continue;
+                    if (round && !com.jams.relicforge.support.Allies.foe(caster, r)) continue;
                     r.invulnerableTime = 0;
                     for (EffectSpec child : e.children()) apply(ctx, child, r, r.position());
                 }
