@@ -6025,6 +6025,36 @@ distance (`visibleHalf`: the ring's points within `gameRenderer.getRenderDistanc
 ring when it all is), in segments of about 5 blocks, and its opaque back wall rises to y 720 so no sky shows over it
 when you look up. The Purge wall reaches as far as you can see too. Not playtested.
 
+## rf280: the Annex, step 6: the Underbelly under the Siphon Heads (Jams: "Then on to step 6")
+
+Design section 2.4. Clearing a region's **Siphon Head** opens a mouth (an open DOWN seal, Annex-coloured, two blocks in
+front of the site's exit; `AnnexSites.mouth`) and tells the party. Crouch in it and you go down.
+
+- **Stretches.** The Underbelly goes down in stretches of 5 floors (core `UnderbellyPlan`), each a `Holds.Hold` in the
+  pocket made by `Holds.addStretch` (`Hold.annex` = the region's cell, `Hold.stretch` from 1; saved as Annex/Stretch;
+  `pocketOnly()` treats them like outposts: no Heart, no collapse up into the world). Floors 1-4 of a stretch are
+  Works floors, the fifth a Sovereign's Throne hall; when the fifth is a 10th floor its Throne stands empty over a
+  Crucible (`Crucibles.underbelly`, the rf202 hook, now with a hive id; origin one pocket row past the Holds, slot
+  `cell*8+7`). Floor N's strain is the region's strain + N (`Holds.strainOf` replaces `HoldPlan.floorStrain`
+  everywhere and asks the Underbelly first). Floors grow as you reach them (`growStrain`).
+- **Aspects.** Each stretch takes the aspect of a place the Blight has eaten (`Underbelly.eaten`: the aspects of the
+  world's Hives, never ANNEX; five defaults if none). The design said per floor; per stretch keeps a Hold one
+  aspect.
+- **Seals.** Floor 1's up seal goes back to the Annex mouth (or the previous stretch's hall). Killing a hall's Sovereign
+  (`Holds.dethroned` -> `Underbelly.dethroned`, Ledger credit, no collapse) cuts its Knot: a DOWN seal at the throne
+  goes on to the next stretch and an **EXIT** seal beside it extracts you home with your haul (`Breaches.leave` allows
+  it below). Winning a Crucible (`Crucibles.won` -> `Underbelly.crucibleWon`) does the same from the arena.
+- **Rules below.** Haul is marked and kept below as in the Annex (`Haul.onPickup`/`sweep` use `Breaches.where`);
+  deaths below drop their cache in the region (`onDrops`) and count for One Life; logout and region upkeep count
+  players below; a region closing sends anyone below home and removes its stretches (`Underbelly.close`).
+- **Records.** `Breaches.reached`: each region's deepest floor, and the world's deepest (saved "Deepest"), told to the
+  party every 5th floor it beats. The Ledger's Annex page shows it in a "Deepest below" footer.
+- Debug: `/relicforge annex underbelly` describes the stretches under the region you're in; `annex underbelly <floor>`
+  takes you there (growing it first). `UnderbellyPlanTest`. Not playtested.
+- Review fixes: the Ledger skips Underbelly halls and their Crucibles (no contracts on them); crafting, anvils and
+  smelting below make haul too, and Ossuary loot below is haul; a Crucible stretch's Hegemon takes the aspect of the
+  stretch above as it was built; deaths below cache at the Beachhead; a region closing also sends home anyone in its
+  Underbelly Crucibles; with Sealed, no Exit opens below either (the way down still does).
 ## rf279: Backrooms bosses, step 1: Department Heads and the Custodian (Jams: questions 79-88, all recommended, 80C/84C)
 
 Design: project files backrooms/bosses/backrooms-bosses-design.md (answers in section 9). Not playtested.

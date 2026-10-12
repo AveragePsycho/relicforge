@@ -111,6 +111,9 @@ public final class RelicCommand {
                                         .then(Commands.argument("risks", StringArgumentType.greedyString())
                                                 .executes(c -> annexKey(c, IntegerArgumentType.getInteger(c, "tier"), StringArgumentType.getString(c, "risks"))))))
                         .then(Commands.literal("leave").executes(RelicCommand::annexLeave))
+                        .then(Commands.literal("underbelly").executes(c -> annexUnderbelly(c, 0))
+                                .then(Commands.argument("floor", IntegerArgumentType.integer(1, 10000))
+                                        .executes(c -> annexUnderbelly(c, IntegerArgumentType.getInteger(c, "floor")))))
                         .then(Commands.literal("regions").executes(RelicCommand::annexRegions))
                         .then(Commands.literal("close").executes(RelicCommand::annexClose))
                         .then(Commands.literal("attention").then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
@@ -627,6 +630,23 @@ public final class RelicCommand {
             }
         }
         return out;
+    }
+
+    /** Debug (step 6): describes the Underbelly under the region you're in, or takes you to floor {@code n} of it. */
+    private static int annexUnderbelly(CommandContext<CommandSourceStack> c, int n) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        var server = c.getSource().getServer();
+        var r = com.jams.relicforge.blight.annex.Breaches.of(server).where(p);
+        if (r == null) {
+            c.getSource().sendFailure(Component.literal("You're not in an Annex region or under one."));
+            return 0;
+        }
+        if (n <= 0) {
+            String d = com.jams.relicforge.blight.Underbelly.describe(server, r.cell);
+            c.getSource().sendSuccess(() -> Component.literal("Underbelly of region " + r.cell + ":" + d), false);
+            return 1;
+        }
+        return com.jams.relicforge.blight.Underbelly.visit(p, r, n) ? 1 : 0;
     }
 
     private static int annexLeave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

@@ -105,6 +105,13 @@ public final class LedgerData {
             as.add(x);
         }
         t.put("Annex", as);
+        if (d.deepest() != null) {
+            CompoundTag x = new CompoundTag();
+            x.putInt("Tier", d.deepest().tier());
+            x.putString("Party", d.deepest().party());
+            x.putLong("Day", d.deepest().day());
+            t.put("Deepest", x);
+        }
         return t;
     }
 
@@ -130,6 +137,8 @@ public final class LedgerData {
             as.add(new LedgerView.AnnexRecord(c.getInt("Tier"), c.getInt("Risks"), c.getString("Party"), c.getLong("Day")));
         }
         return new LedgerView.Data(t.getInt("Renown"), offers, cs, t.contains("Tracked") ? t.getString("Tracked") : null, names, us,
-                t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as);
+                t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as,
+                t.contains("Deepest") ? new LedgerView.AnnexRecord(t.getCompound("Deepest").getInt("Tier"), 0,
+                        t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null);
     }
 }

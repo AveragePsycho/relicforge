@@ -74,7 +74,8 @@ public class LedgerPreview {
                 new LedgerView.AnnexRecord(5, 0, "Jams", 61),
                 new LedgerView.AnnexRecord(2, com.jams.relicforge.core.blight.annex.KeyRisk.bits(EnumSet.of(com.jams.relicforge.core.blight.annex.KeyRisk.LIGHTLESS)), "Mira", 40));
         for (int renown : new int[]{3200, 180}) {
-            LedgerView av = new LedgerView(new LedgerView.Data(renown, offers, contracts, null, names, unmade, ow, 0, 0, "", annex));
+            LedgerView av = new LedgerView(new LedgerView.Data(renown, offers, contracts, null, names, unmade, ow, 0, 0, "", annex,
+                    new LedgerView.AnnexRecord(23, 0, "Jams, Mira", 92)));
             av.tab(LedgerView.Tab.ANNEX);
             av.select(0);
             GuidePreview.Img ac = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);

@@ -162,6 +162,8 @@ public final class Breaches extends SavedData {
         boolean mindMade;
         /** Its main site's keys have dropped. */
         boolean keyed;
+        /** The deepest Underbelly floor its party has reached (step 6). */
+        int deepest;
         /** When the party first landed (game time; Second Mind wakes a minute after). */
         long landed = -1;
 
@@ -265,6 +267,7 @@ public final class Breaches extends SavedData {
             if (mind != null) t.putUUID("Mind", mind);
             t.putBoolean("MindMade", mindMade);
             t.putBoolean("Keyed", keyed);
+            t.putInt("Deepest", deepest);
             t.putLong("Landed", landed);
             return t;
         }
@@ -315,6 +318,7 @@ public final class Breaches extends SavedData {
             if (t.hasUUID("Mind")) r.mind = t.getUUID("Mind");
             r.mindMade = t.getBoolean("MindMade");
             r.keyed = t.getBoolean("Keyed");
+            r.deepest = t.getInt("Deepest");
             r.landed = t.contains("Landed") ? t.getLong("Landed") : r.opened;
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
@@ -386,6 +390,8 @@ public final class Breaches extends SavedData {
     private int nextCell;
     /** The Ledger's Annex page (step 5): the hardest Breaches cleared in this world, and who cleared them. */
     private List<LedgerView.AnnexRecord> records = new ArrayList<>();
+    /** The Ledger's Annex page (step 6): the deepest Underbelly floor reached in this world, and by whom (tier: the floor). */
+    @Nullable private LedgerView.AnnexRecord deepest;
 
     public static Breaches of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Breaches::load, Breaches::new, NAME);
@@ -398,6 +404,10 @@ public final class Breaches extends SavedData {
         for (Tag g : t.getList("Gates", Tag.TAG_COMPOUND)) b.gates.add(Gate.load((CompoundTag) g));
         for (Tag g : t.getList("Shutting", Tag.TAG_COMPOUND)) b.shutting.add(Gate.load((CompoundTag) g));
         for (int c : t.getIntArray("Closed")) b.closed.add(c);
+        if (t.contains("Deepest")) {
+            CompoundTag d = t.getCompound("Deepest");
+            b.deepest = new LedgerView.AnnexRecord(d.getInt("Tier"), 0, d.getString("Party"), d.getLong("Day"));
+        }
         for (Tag x : t.getList("Records", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) x;
             b.records.add(new LedgerView.AnnexRecord(c.getInt("Tier"), c.getInt("Risks"), c.getString("Party"), c.getLong("Day")));
@@ -428,6 +438,13 @@ public final class Breaches extends SavedData {
             rs.add(c);
         }
         t.put("Records", rs);
+        if (deepest != null) {
+            CompoundTag d = new CompoundTag();
+            d.putInt("Tier", deepest.tier());
+            d.putString("Party", deepest.party());
+            d.putLong("Day", deepest.day());
+            t.put("Deepest", d);
+        }
         return t;
     }
 
@@ -456,6 +473,38 @@ public final class Breaches extends SavedData {
     }
 
     // --- opening, going in, coming out ----------------------------------------------------------------------------
+
+    /** The deepest Underbelly floor reached in this world (its floor as the record's tier), or null. */
+    @Nullable
+    public LedgerView.AnnexRecord deepest() {
+        return deepest;
+    }
+
+    /**
+     * Someone reached Underbelly floor {@code n} under region {@code cell} (step 6): the region's party's deepest, and
+     * the world's record (in the party's names) if it's deeper than any yet, told to them every 5th floor.
+     */
+    public void reached(MinecraftServer server, int cell, int n) {
+        Region r = region(cell);
+        if (r == null || n <= r.deepest) return;
+        r.deepest = n;
+        setDirty();
+        if (deepest != null && n <= deepest.tier()) return;
+        List<String> names = new ArrayList<>();
+        for (UUID u : r.party) {
+            ServerPlayer q = server.getPlayerList().getPlayer(u);
+            if (q != null) names.add(q.getGameProfile().getName());
+            else server.getProfileCache().get(u).ifPresent(g -> names.add(g.getName()));
+        }
+        deepest = new LedgerView.AnnexRecord(n, 0, String.join(", ", names), server.overworld().getDayTime() / 24000L);
+        if (n % 5 == 0) {
+            Component msg = Component.translatable("annex.relicforge.underbelly_record", n).withStyle(net.minecraft.ChatFormatting.GOLD);
+            for (UUID u : r.party) {
+                ServerPlayer q = server.getPlayerList().getPlayer(u);
+                if (q != null) q.sendSystemMessage(msg);
+            }
+        }
+    }
 
     /** The Annex page's records, hardest first. */
     public List<LedgerView.AnnexRecord> records() {
@@ -664,7 +713,9 @@ public final class Breaches extends SavedData {
 
     /** A player crouches on a way out: home, to where they came in from. */
     public static void leave(ServerPlayer p, BlockPos exit) {
-        if (!p.level().dimension().equals(ANNEX) || travelledLately(p)) return;
+        // From the Annex, or (step 6) from a beaten hall of its Underbelly.
+        boolean below = com.jams.relicforge.blight.Underbelly.cellAt(p.server, p) >= 0;
+        if ((!p.level().dimension().equals(ANNEX) && !below) || travelledLately(p)) return;
         LAST_TRAVEL.put(p.getUUID(), p.server.getTickCount());
         flash(p.serverLevel(), p.position());
         int haul = Haul.extract(p);
@@ -785,6 +836,8 @@ public final class Breaches extends SavedData {
                     }
                 }
             }
+            // Anyone down in its Underbelly (step 6) keeps it open too.
+            if (!anyone) anyone = com.jams.relicforge.blight.Underbelly.anyone(server, r.cell);
             if (!anyone && !r.away.isEmpty()) {
                 // Someone logged out inside: the region waits for them a while.
                 if (r.away.values().removeIf(when -> now - when >= AWAY_GRACE)) dirty = true;
@@ -863,6 +916,20 @@ public final class Breaches extends SavedData {
      * Dying in the Annex (section 5.3): the haul is the Annex's; your own things go into a cache where you fell, the
      * region waits three days for it, and the Ledger posts a Recover for it.
      */
+    /**
+     * The region a player is in: the one they stand in in the Annex, or (in the pocket) the one whose Spire's Crucible or
+     * Underbelly (step 6) they're down in; null anywhere else.
+     */
+    @Nullable
+    public Region where(ServerPlayer p) {
+        if (p.level().dimension().equals(ANNEX)) return at(p.blockPosition());
+        if (!p.level().dimension().equals(ModDimensions.POCKET)) return null;
+        Region r = AnnexSites.crucibleRegion(p.server, p);
+        if (r != null) return r;
+        int cell = com.jams.relicforge.blight.Underbelly.cellAt(p.server, p);
+        return cell < 0 ? null : region(cell);
+    }
+
     /** One Life (step 5): someone who has died in a region can't go back into it. */
     static boolean barred(Region r, ServerPlayer p) {
         return r.has(KeyRisk.ONE_LIFE) && r.fallen.contains(p.getUUID());
@@ -873,9 +940,7 @@ public final class Breaches extends SavedData {
     public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
         Breaches b = of(p.server);
-        // Where they fell: in the region they stand in, or in the Crucible under one's Spire.
-        Region r = p.level().dimension().equals(ANNEX) ? b.at(p.blockPosition())
-                : p.level().dimension().equals(ModDimensions.POCKET) ? AnnexSites.crucibleRegion(p.server, p) : null;
+        Region r = b.where(p);
         if (r == null || !r.fallen.add(p.getUUID())) return;
         b.setDirty();
         if (r.has(KeyRisk.ONE_LIFE)) p.sendSystemMessage(Component.translatable("annex.relicforge.one_life_lost").withStyle(net.minecraft.ChatFormatting.RED));
@@ -884,8 +949,8 @@ public final class Breaches extends SavedData {
     /** No Healing (step 5): nothing mends you in the region. */
     @SubscribeEvent
     public static void onHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX) || p.isCreative()) return;
-        Region r = of(p.server).at(p.blockPosition());
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.isCreative() || p.level().dimension().equals(Level.OVERWORLD)) return;
+        Region r = of(p.server).where(p);
         if (r != null && r.has(KeyRisk.NO_HEALING)) event.setCanceled(true);
     }
 
@@ -928,11 +993,13 @@ public final class Breaches extends SavedData {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(LivingDropsEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX)) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
         Breaches b = of(p.server);
-        Region r = b.mine(p);
+        // In the Annex, or down in one of its regions' Crucibles or Underbellies (step 6): the cache waits up top.
+        Region r = p.level().dimension().equals(ANNEX) ? b.mine(p) : b.where(p);
         if (r == null) return;
-        ServerLevel annex = p.serverLevel();
+        ServerLevel annex = p.server.getLevel(ANNEX);
+        if (annex == null) return;
         List<ItemStack> own = new ArrayList<>();
         int lost = 0;
         for (ItemEntity e : event.getDrops()) {
@@ -943,7 +1010,7 @@ public final class Breaches extends SavedData {
         if (lost > 0) p.sendSystemMessage(Component.translatable("annex.relicforge.haul_lost", lost));
         event.getDrops().removeIf(e -> Haul.is(e.getItem()));
         if (own.isEmpty()) return;
-        BlockPos at = cacheSpot(annex, r, p.blockPosition());
+        BlockPos at = cacheSpot(annex, r, p.level().dimension().equals(ANNEX) ? p.blockPosition() : BlockPos.containing(r.landing()));
         if (at == null || !annex.setBlock(at, ModBlocks.ANNEX_CACHE.get().defaultBlockState(), 3)
                 || !(annex.getBlockEntity(at) instanceof AnnexCacheBlockEntity cache)) {
             // Nowhere to put a cache: the things stay on the ground where you fell, and don't despawn.
@@ -996,6 +1063,8 @@ public final class Breaches extends SavedData {
         AnnexDefences.forget(r.cell);
         Cataclysm.forget(r);
         if (net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null)
+            com.jams.relicforge.blight.Underbelly.close(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(), r.cell);
+        if (net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null)
             AnnexSites.closing(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(), r);
         regions.remove(r);
         PLANS.remove(r.cell);
@@ -1047,9 +1116,9 @@ public final class Breaches extends SavedData {
     /** Logging out inside: the region waits for you ({@link #AWAY_GRACE}). */
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Breaches b = of(p.server);
-        Region r = b.mine(p);
+        Region r = p.level().dimension().equals(ANNEX) ? b.mine(p) : b.where(p); // or down below it (step 6)
         if (r == null) return;
         r.away.put(p.getUUID(), p.server.overworld().getGameTime());
         b.setDirty();
