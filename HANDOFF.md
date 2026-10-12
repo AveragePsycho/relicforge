@@ -5723,3 +5723,12 @@ the numbers (cache 3 days, Lantern 12 blocks / 2 min, take after 2 min, 6 takes/
   taken. It burns out and crumbles. Anywhere else it's a lamp.
 - Not done: Attention (step 3) and the cleared-site exit seals (step 4); items inside other mods' backpacks that keep
   contents outside item NBT can still carry haul out (known gap). Not playtested.
+
+## rf266: Hegemon light flicker fix (Jams: rings on the rods of light flickered and moved too fast)
+
+- `HegemonRenderer`: the collar seams on girders (and far seams) now stand well proud of their chitin collars
+  (they z-fought at 0.03); the conduit pulse runs a girder over 3 beats (`PULSE_BEATS`, `Draw.slow`) and fades in
+  and out at its ends instead of racing once a beat and popping back; filament strands sit inside their collars and
+  turn a slow notch a beat instead of spinning through them; the Loom's spiral sits clear of its rings' corners and
+  turns half as far a beat; the renderer's own clock wraps at 72000 ticks so a float of the game time no longer
+  drops the partial tick (tells still count from the game tick). Not playtested.
