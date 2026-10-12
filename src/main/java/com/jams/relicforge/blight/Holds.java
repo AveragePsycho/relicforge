@@ -175,6 +175,16 @@ public final class Holds extends SavedData {
         int crucible = -1;
         /** An outpost's way down (rf234): the seal in its room's floor, gated, always open. */
         BlockPos gate;
+        /**
+         * A stretch of the Annex's Underbelly (part 5, step 6; {@link Underbelly}): the cell of the region it lies under
+         * (-1: a Hive's own Hold), and which stretch of five floors it is (1 the first).
+         */
+        int annex = -1, stretch;
+
+        /** Every floor of it lies in the pocket, the first too (an outpost's, or an Underbelly stretch's). */
+        boolean pocketOnly() {
+            return outpost() || annex >= 0;
+        }
 
         /** An outpost's Hold (rf234): its Hive stands in a Backrooms level, so every floor, the first too, is in the pocket. */
         boolean outpost() {
@@ -214,6 +224,10 @@ public final class Holds extends SavedData {
             t.putLong("DugAt", dugAt);
             t.putInt("Crucible", crucible);
             if (gate != null) t.putLong("Gate", gate.asLong());
+            if (annex >= 0) {
+                t.putInt("Annex", annex);
+                t.putInt("Stretch", stretch);
+            }
             return t;
         }
 
@@ -225,6 +239,10 @@ public final class Holds extends SavedData {
             h.dugAt = t.contains("DugAt") ? t.getLong("DugAt") : -1;
             h.crucible = t.contains("Crucible") ? t.getInt("Crucible") : -1;
             if (t.contains("Gate")) h.gate = BlockPos.of(t.getLong("Gate"));
+            if (t.contains("Annex")) {
+                h.annex = t.getInt("Annex");
+                h.stretch = t.getInt("Stretch");
+            }
             if (h.floors.stream().noneMatch(f -> f.throne)) h.addThrone(); // dug before Thrones grew
             return h;
         }
@@ -267,6 +285,33 @@ public final class Holds extends SavedData {
         t.put("Holds", l);
         t.putInt("NextCell", nextCell);
         return t;
+    }
+
+    /** A floor's creatures' strain: a Hold's grows 8 a floor; an Underbelly floor's is set when it's planned (step 6). */
+    static int strainOf(Hold hold, Floor f) {
+        return hold.annex >= 0 ? f.strain : HoldPlan.floorStrain(f.strain, f.index);
+    }
+
+    /** The strain a floor about to grow is built at: an Underbelly floor keeps its own. */
+    static int growStrain(Hold hold, Floor to, int otherwise) {
+        return hold.annex >= 0 && to.strain > 0 ? to.strain : otherwise;
+    }
+
+    /** Adds an Underbelly stretch (step 6), with a cell of its own in the pocket. */
+    Hold addStretch(long hive, BlockPos mouth, long seed, Aspect aspect, int cell, int stretch) {
+        Hold h = new Hold(hive, com.jams.relicforge.blight.annex.Breaches.ANNEX, mouth, seed, nextCell++, aspect);
+        h.annex = cell;
+        h.stretch = stretch;
+        h.dugAt = Long.MAX_VALUE; // never ascends
+        holds.add(h);
+        setDirty();
+        return h;
+    }
+
+    void remove(Hold h) {
+        holds.remove(h);
+        JOBS.removeIf(j -> j.hold == h);
+        setDirty();
     }
 
     public Hold of(long hive) {
@@ -323,7 +368,7 @@ public final class Holds extends SavedData {
             if (fl == null || !f.built) continue;
             if (f.down != null) open(fl, f.down);
             for (BlockPos d : f.doors) if (fl.getBlockState(d).is(ModBlocks.BLIGHT_SEAL.get())) fl.removeBlock(d, false);
-            if (f.index > 0 || hold.outpost()) {
+            if (f.index > 0 || hold.pocketOnly()) {
                 for (ServerPlayer p : List.copyOf(fl.players())) {
                     if (p.blockPosition().closerThan(f.origin, CELL / 2.0)) {
                         DimensionTravel.send(p, hold.dim, hold.surface(), p.getYRot());
@@ -411,7 +456,7 @@ public final class Holds extends SavedData {
         if (f.built || building(f)) return;
         MinecraftServer server = any.getServer();
         ServerLevel level;
-        if (f.index == 0 && !hold.outpost()) {
+        if (f.index == 0 && !hold.pocketOnly()) {
             level = server.getLevel(hold.dim);
             f.origin = hold.heart.below(HoldPlan.FIRST_DEPTH);
             if (level != null && f.origin.getY() < level.getMinBuildHeight() + 6) {
@@ -429,7 +474,7 @@ public final class Holds extends SavedData {
         if (!f.throne) f.works = true;
         HoldPlan.Floor plan = f.throne ? null : f.plan(hold);
         Long2ByteOpenHashMap marks = f.throne ? throneMarks(ThronePlan.plan(strain), f.origin) : worksMarks(plan, f.origin, f.index == 0 ? hold.hive : 0);
-        boolean world = f.index == 0 && !hold.outpost(); // dug under the Heart, in the Hive's own world
+        boolean world = f.index == 0 && !hold.pocketOnly(); // dug under the Heart, in the Hive's own world
         if (world) shaft(marks, hold.heart, f.origin);
         if (clear != null) {
             // Regrowing: whatever the old floor had that the new one doesn't goes first (back to stone in the world).
@@ -719,10 +764,10 @@ public final class Holds extends SavedData {
         }
         // The way back up from a pocket floor: always open. An outpost's first floor is in the pocket too, its way in a
         // gate in the Hive's room (rf234).
-        if (f.index > 0 || hold.outpost()) {
+        if (f.index > 0 || hold.pocketOnly()) {
             f.up = o.below();
             level.setBlock(f.up, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
-            if (f.index == 0) gate(level.getServer(), hold);
+            if (f.index == 0 && hold.outpost()) gate(level.getServer(), hold);
         } else {
             stair(level, hold, f, false);
         }
@@ -732,7 +777,9 @@ public final class Holds extends SavedData {
                 case OSSUARY -> {
                     level.setBlock(cc, Blocks.CHEST.defaultBlockState(), 3);
                     if (level.getBlockEntity(cc) instanceof ChestBlockEntity chest) {
-                        List<net.minecraft.world.item.ItemStack> loot = BlightRewards.cache(level, HoldPlan.floorStrain(f.strain, f.index) + 10 * f.index);
+                        List<net.minecraft.world.item.ItemStack> loot = BlightRewards.cache(level, strainOf(hold, f) + 10 * f.index);
+                        // Below the Annex (step 6) it's haul, like everything found there.
+                        if (hold.annex >= 0) for (net.minecraft.world.item.ItemStack s : loot) com.jams.relicforge.blight.annex.Haul.mark(s, hold.annex);
                         for (int i = 0; i < loot.size() && i < chest.getContainerSize(); i++) chest.setItem(i * 3 % chest.getContainerSize(), loot.get(i));
                     }
                 }
@@ -901,7 +948,7 @@ public final class Holds extends SavedData {
         List<BlockPos> slots = new ArrayList<>();
         for (int[] n : t.nodes()) slots.add(f.origin.offset(n[0], n[1], n[2]));
         sov.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, 90, 0); // facing the way you came in
-        sov.setup(host, HoldPlan.floorStrain(f.strain, f.index) + Sovereign.BONUS, hold.aspect, hold.hive, centre, t.radius(), slots, kinds);
+        sov.setup(host, strainOf(hold, f) + Sovereign.BONUS, hold.aspect, hold.hive, centre, t.radius(), slots, kinds);
         if (!level.addFreshEntity(sov)) return;
         f.sovereign = sov.getUUID();
         of(level.getServer()).setDirty();
@@ -934,6 +981,12 @@ public final class Holds extends SavedData {
         Hold hold = hs.of(hive);
         if (hold == null || hold.collapseAt >= 0) return;
         if (hold.crucible < 0) Crucibles.dethroned(level.getServer()); // the world has seen a Sovereign fall
+        if (hold.annex >= 0) {
+            // An Underbelly stretch doesn't come down: its way on and a way out open (step 6).
+            Ledger.dethroned(level.getServer(), hold);
+            Underbelly.dethroned(level.getServer(), hold);
+            return;
+        }
         Floor t = hold.throne();
         if (t != null) t.knotCut = true;
         hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
@@ -958,7 +1011,7 @@ public final class Holds extends SavedData {
             if (hold.collapseAt >= 0) continue;
             for (Floor f : hold.floors) {
                 if (f.built && level.dimension().equals(f.dim) && pos.closerThan(f.origin, f.throne ? 140 : 96))
-                    return HoldPlan.floorStrain(f.strain, f.index);
+                    return strainOf(hold, f);
             }
         }
         return -1;
@@ -970,7 +1023,7 @@ public final class Holds extends SavedData {
             if (hold.collapseAt >= 0) continue;
             for (Floor f : hold.floors) {
                 if (f.built && level.dimension().equals(f.dim) && pos.closerThan(f.origin, f.throne ? 140 : 96))
-                    return new int[]{HoldPlan.floorStrain(f.strain, f.index), hold.aspect.colour};
+                    return new int[]{strainOf(hold, f), hold.aspect.colour};
             }
         }
         return null;
@@ -1013,7 +1066,7 @@ public final class Holds extends SavedData {
                 BlockPos[][] t = traps(hold, f);
                 if (t[0].length == 0 && t[1].length == 0) continue;
                 Defences.hold(level, hold.hive * 31 + f.index * 7 + f.generation, hold.aspect.colour, hold.hive,
-                        HoldPlan.floorStrain(f.strain, f.index), List.of(t[0]), List.of(t[1]), foes, now);
+                        strainOf(hold, f), List.of(t[0]), List.of(t[1]), foes, now);
             }
         }
     }
@@ -1360,12 +1413,13 @@ public final class Holds extends SavedData {
         ServerLevel home = any.getServer().getLevel(hold.dim);
         Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
         if (h != null) out.addAll(h.eaten()); // what it has eaten, alongside what lives down here
+        if (hold.annex >= 0) out.addAll(Underbelly.kinds(any.getServer(), hold)); // what the Annex prints (step 6)
         return out;
     }
 
     /** A room wakes: its creatures stand, its cocoons split open. */
     private static void wake(ServerLevel level, Hold hold, Floor f, HoldPlan.Chamber c, BlockPos cc) {
-        int strain = HoldPlan.floorStrain(f.strain, f.index);
+        int strain = strainOf(hold, f);
         RandomSource rng = level.getRandom();
         List<String> kinds = kinds(level, hold);
         int n = HoldPlan.population(c.type(), strain);
@@ -1456,7 +1510,7 @@ public final class Holds extends SavedData {
             ServerLevel home = level.getServer().getLevel(hold.dim);
             Hives.Hive hive = home == null ? null : Hives.of(home).byId(hold.hive);
             int strain = hive != null && home != null ? hive.strain(home.getGameTime()) : f.strain;
-            build(level, hold, hold.floors.get(f.index + 1), strain);
+            build(level, hold, hold.floors.get(f.index + 1), growStrain(hold, hold.floors.get(f.index + 1), strain));
         }
     }
 
@@ -1530,7 +1584,7 @@ public final class Holds extends SavedData {
         for (Hold hold : of(level.getServer()).holds) {
             for (Floor f : hold.floors) {
                 if (!f.built || !level.dimension().equals(f.dim)) continue;
-                if (f.index == 0 && !f.stair && !f.throne && !hold.outpost() && t % 20 == 0 && level.isLoaded(hold.heart)
+                if (f.index == 0 && !f.stair && !f.throne && !hold.pocketOnly() && t % 20 == 0 && level.isLoaded(hold.heart)
                         && level.getNearestPlayer(hold.heart.getX() + 0.5, hold.heart.getY(), hold.heart.getZ() + 0.5, 48, false) != null)
                     stair(level, hold, f, true);
                 for (BlockPos seal : new BlockPos[]{f.down, f.up}) {
@@ -1612,6 +1666,11 @@ public final class Holds extends SavedData {
             }
         }
         Floor f = floorAt(level, seal, down ? x -> x.down : x -> x.up, h);
+        if (f != null && h[0].annex >= 0 && ((!down && f.index == 0) || (down && f.throne && f.knotCut))) {
+            // The Underbelly (step 6): up out of a stretch's first floor, or on down past a stretch's fallen Throne.
+            if (down ? Underbelly.onward(p, h[0]) : Underbelly.back(p, h[0])) LAST_TRAVEL.put(p.getUUID(), now);
+            return;
+        }
         if (!down && f != null && f.index == 0 && h[0].outpost() && h[0].gate != null) {
             // Back up out of an outpost's first floor: beside its gate.
             ServerLevel home = p.server.getLevel(h[0].dim);
@@ -1627,6 +1686,7 @@ public final class Holds extends SavedData {
         if (f == null) {
             if (!down && Crucibles.leave(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Crucible's way out
             if (down && Convergences.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Spire's way down
+            else if (down && Underbelly.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Siphon Head's (Annex step 6)
             else if (down && com.jams.relicforge.blight.annex.AnnexSites.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // an Annex Spire's (step 4b)
             return;
         }
@@ -1645,7 +1705,7 @@ public final class Holds extends SavedData {
         }
         Floor to = hold.floors.get(down ? f.index + 1 : f.index - 1);
         if (!to.built) {
-            build(level, hold, to, f.strain);
+            build(level, hold, to, growStrain(hold, to, f.strain));
             p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
             return;
         }
@@ -1665,12 +1725,16 @@ public final class Holds extends SavedData {
         if (there != null) flash(there, at, sealState, down);
         // A moment's dark while the Hold swallows you (and the next floor's chunks come in).
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 20, 0, false, false));
+        if (hold.annex >= 0) {
+            Underbelly.reached(p, hold, to);
+            return;
+        }
         p.displayClientMessage(to.throne ? Component.translatable("blight.relicforge.throne")
                 : Component.translatable("blight.relicforge.floor", to.index + 1, hold.floors.size() - 1), true);
     }
 
     /** Sends {@code p} through a seal to {@code at} on floor {@code to}, in the flash and a moment's dark. */
-    private static void go(ServerPlayer p, ServerLevel level, BlockPos seal, Floor to, Vec3 at, boolean down) {
+    static void go(ServerPlayer p, ServerLevel level, BlockPos seal, Floor to, Vec3 at, boolean down) {
         level.playSound(null, p.blockPosition(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1f, 0.6f);
         BlockState sealState = level.getBlockState(seal);
         flash(level, p.position(), sealState, down);
@@ -1709,7 +1773,7 @@ public final class Holds extends SavedData {
         if (crucible != null) return crucible;
         for (Hold hold : of(p.server).holds) {
             for (Floor f : hold.floors) {
-                if ((f.index == 0 && !hold.outpost()) || !f.built || !p.level().dimension().equals(f.dim)) continue;
+                if ((f.index == 0 && !hold.pocketOnly()) || !f.built || !p.level().dimension().equals(f.dim)) continue;
                 if (Math.abs(p.getX() - f.origin.getX()) > CELL / 2.0 || Math.abs(p.getZ() - f.origin.getZ()) > CELL / 2.0) continue;
                 return p.getY() > f.origin.getY() - 24 ? p.position() : Vec3.atBottomCenterOf(f.origin.offset(2, 0, 0));
             }
@@ -1757,7 +1821,7 @@ public final class Holds extends SavedData {
         if (index < 0 || index >= hold.floors.size()) return false;
         Floor f = hold.floors.get(index);
         if (!f.built) {
-            build(p.serverLevel(), hold, f, hold.floors.get(0).strain);
+            build(p.serverLevel(), hold, f, growStrain(hold, f, hold.floors.get(0).strain));
             p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
             return true;
         }

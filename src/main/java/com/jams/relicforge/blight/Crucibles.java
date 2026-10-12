@@ -397,15 +397,21 @@ public final class Crucibles extends SavedData {
     }
 
     /**
-     * The Underbelly's hook (step 6; the Underbelly isn't built yet): its every 10th floor
+     * The Underbelly's hook (step 6; built as the Annex's, part 5 step 6, {@link Underbelly}): its every 10th floor
      * ({@link com.jams.relicforge.core.blight.hegemon.HegemonSpawn#underbellyCrucible}) calls this for its Crucible,
      * at {@code origin} in the pocket, its Hegemon taking the aspect of the floors above ({@code above}, nearest
      * first); its seal back leads to {@code back}.
      */
     public static Crucible underbelly(MinecraftServer server, long seed, int strain, List<Aspect> above, BlockPos origin,
                                       ResourceKey<Level> backDim, BlockPos back) {
+        return underbelly(server, seed, strain, above, origin, backDim, back, 0);
+    }
+
+    /** As above, its creatures answering to {@code hive} (an Annex Underbelly stretch's, step 6). */
+    public static Crucible underbelly(MinecraftServer server, long seed, int strain, List<Aspect> above, BlockPos origin,
+                                      ResourceKey<Level> backDim, BlockPos back, long hive) {
         return spawn(server, Source.UNDERBELLY, seed, strain, com.jams.relicforge.core.blight.hegemon.HegemonSpawn.underbellyAspect(above),
-                0, origin, null, null, backDim, back);
+                hive, origin, null, null, backDim, back);
     }
 
     /** Where Crucible {@code id}'s seal back now leads (its way in has gone or moved). */
@@ -814,6 +820,7 @@ public final class Crucibles extends SavedData {
             case ASCENSION -> Holds.unmade(level.getServer(), c.hive, c.id);
             case CONVERGENCE -> Convergences.unmade(level.getServer(), c.id);
             case ANNEX -> com.jams.relicforge.blight.annex.AnnexSites.crucibleWon(level.getServer(), c.id);
+            case UNDERBELLY -> Underbelly.crucibleWon(level.getServer(), c.id);
             default -> {}
         }
     }

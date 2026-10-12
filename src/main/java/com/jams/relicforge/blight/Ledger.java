@@ -207,6 +207,7 @@ public final class Ledger extends SavedData {
         Map<String, String> n = new HashMap<>();
         for (Holds.Hold h : hs.holds()) {
             dug.add(h.hive);
+            if (h.annex >= 0) continue; // the Underbelly's halls are the Annex's, not the Ledger's
             if (h.collapseAt >= 0 && h.crucible < 0) continue;
             int floors = 0, cut = 0;
             boolean dethroned = false, throne = false;
@@ -257,7 +258,7 @@ public final class Ledger extends SavedData {
         }
         List<Board.CrucibleFact> crucibles = new ArrayList<>();
         for (Crucibles.Crucible c : crs.all()) {
-            if (c.source == Crucibles.Source.DEBUG || c.source == Crucibles.Source.ANNEX || c.dim == null) continue;
+            if (c.source == Crucibles.Source.DEBUG || c.source == Crucibles.Source.ANNEX || c.source == Crucibles.Source.UNDERBELLY || c.dim == null) continue;
             BlockPos at = c.anchor != null ? c.anchor : c.back != null ? c.back : c.origin;
             net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> d = c.anchor != null && c.anchorDim != null ? c.anchorDim
                     : c.back != null && c.backDim != null ? c.backDim : c.dim;
@@ -313,7 +314,7 @@ public final class Ledger extends SavedData {
         for (Board.Offer o : near) if (names.containsKey(o.key())) nm.put(o.key(), names.get(o.key()));
         for (Contract c : b.contracts) if (names.containsKey(c.offer().key())) nm.put(c.offer().key(), names.get(c.offer().key()));
         return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source,
-                com.jams.relicforge.blight.annex.Breaches.of(p.server).records());
+                com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest());
     }
 
     /** What the client asked from the book: take a contract, track one, or give one up. */

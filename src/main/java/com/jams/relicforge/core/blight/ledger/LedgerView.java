@@ -31,7 +31,10 @@ public final class LedgerView {
     /** A Hegemon killed: its name, strain, class, who killed it, and the day. */
     public record Unmade(String name, int strain, String kind, String party, long day) {}
 
-    /** A Breach cleared (part 5, step 5): its tier, its key's risks ({@code KeyRisk} bits), who cleared it, and the day. */
+    /**
+     * A Breach cleared (part 5, step 5): its tier, its key's risks ({@code KeyRisk} bits), who cleared it, and the day.
+     * The deepest Underbelly floor reached (step 6) is one too, its floor as the tier.
+     */
     public record AnnexRecord(int tier, int risks, String party, long day) {}
 
     /**
@@ -39,10 +42,10 @@ public final class LedgerView {
      * names for the targets (by offer key), the Unmade, and where they stand.
      */
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
-                       List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex) {
+                       List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest) {
         public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                     List<Unmade> unmade, String dim, double x, double z, String source) {
-            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, List.of());
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, List.of(), null);
         }
     }
 
@@ -509,6 +512,14 @@ public final class LedgerView {
     private void drawAnnex(Canvas c, int ox, int oy, int mx, int my) {
         int sx = ox + SIDE_X + 2, sw = SIDE_W - 4;
         c.paragraph("ledger.relicforge.annex_intro", sx, oy + LIST_Y, sw, MUTED);
+        // The deepest Underbelly floor reached (step 6), along the foot of the page.
+        if (legend()) {
+            AnnexRecord d = data.deepest();
+            int fy = oy + H - 34;
+            heading(c, "ledger.relicforge.annex_deepest", sx, fy, sw, ANNEX_TEAL);
+            if (d == null) c.scaled("ledger.relicforge.annex_deepest_none", sx, fy + 12, 0.75f, MUTED);
+            else c.scaled("ledger.relicforge.annex_deepest_line", sx, fy + 12, 0.75f, INK, d.tier(), d.party(), d.day());
+        }
         if (!legend()) {
             c.paragraph("ledger.relicforge.annex_sealed", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
             return;

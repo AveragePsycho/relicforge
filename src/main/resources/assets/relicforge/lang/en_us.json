@@ -4915,5 +4915,14 @@
   "ledger.relicforge.annex_empty": "No Breach's main site cleared yet.",
   "ledger.relicforge.annex_tier": "Tier %s",
   "ledger.relicforge.annex_line": "Strain %s · day %s",
-  "ledger.relicforge.annex_no_risks": "No risks taken."
+  "ledger.relicforge.annex_no_risks": "No risks taken.",
+  "ledger.relicforge.annex_deepest": "Deepest below",
+  "ledger.relicforge.annex_deepest_none": "No one has gone down a Siphon Head yet.",
+  "ledger.relicforge.annex_deepest_line": "Floor %s · by %s · day %s",
+  "annex.relicforge.underbelly_opens": "The Siphon Head's bore lies open. It goes down.",
+  "annex.relicforge.underbelly_floor": "Underbelly floor %s (strain %s)",
+  "annex.relicforge.underbelly_throne": "Underbelly floor %s: a Throne hall (strain %s)",
+  "annex.relicforge.underbelly_crucible": "Underbelly floor %s: a Crucible below the Throne (strain %s)",
+  "annex.relicforge.underbelly_hall_falls": "The hall's Sovereign falls. A seal opens down, and one opens out.",
+  "annex.relicforge.underbelly_record": "Underbelly floor %s: deeper than anyone has gone."
 }

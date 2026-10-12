@@ -34,7 +34,7 @@ public final class Haul {
         return t != null && t.contains(TAG);
     }
 
-    static void mark(ItemStack stack, int cell) {
+    public static void mark(ItemStack stack, int cell) {
         if (!stack.isEmpty() && !is(stack)) stack.getOrCreateTag().putInt(TAG, cell);
     }
 
@@ -110,16 +110,25 @@ public final class Haul {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPickup(EntityItemPickupEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
+        // Down in a region's Underbelly (step 6) it's haul too.
+        int below = p.level().dimension().equals(Breaches.ANNEX) ? -1 : com.jams.relicforge.blight.Underbelly.cellAt(p.server, p);
+        if (!p.level().dimension().equals(Breaches.ANNEX) && below < 0) return;
         // Thrown by a player: their own (or still marked haul, if it was).
         if (event.getItem().getOwner() instanceof Player) return;
-        int cell = com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
+        int cell = below >= 0 ? below : com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
         mark(event.getItem().getItem(), cell);
+    }
+
+    /** The region a player is in, in the Annex or below it (step 6); -1 if neither. */
+    private static int cell(ServerPlayer p) {
+        Breaches.Region r = Breaches.of(p.server).where(p);
+        return r == null ? -1 : r.cell;
     }
 
     @SubscribeEvent
     public static void onCrafted(PlayerEvent.ItemCraftedEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || cell(p) < 0) return;
         Container in = event.getInventory();
         boolean haul = false;
         for (int i = 0; i < in.getContainerSize() && !haul; i++) haul = is(in.getItem(i)) || holdsHaul(in.getItem(i));
@@ -137,7 +146,7 @@ public final class Haul {
     /** An anvil working haul (a haul book onto your sword): what comes out is haul. */
     @SubscribeEvent
     public static void onAnvil(net.minecraftforge.event.entity.player.AnvilRepairEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || cell(p) < 0) return;
         if (!is(event.getLeft()) && !is(event.getRight())) return;
         made(p, event.getOutput(), event.getOutput().isEmpty() ? event.getLeft().getItem() : event.getOutput().getItem());
     }
@@ -145,7 +154,7 @@ public final class Haul {
     /** Smelted in the Annex: haul (a furnace there is the Annex's within minutes anyway). */
     @SubscribeEvent
     public static void onSmelted(PlayerEvent.ItemSmeltedEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || cell(p) < 0) return;
         made(p, event.getSmelting(), event.getSmelting().isEmpty() ? null : event.getSmelting().getItem());
     }
 
@@ -154,7 +163,8 @@ public final class Haul {
      * that item is marked: it may catch a stack of your own it merged into, which is the price of making things from haul.
      */
     private static void made(ServerPlayer p, ItemStack made, @javax.annotation.Nullable net.minecraft.world.item.Item type) {
-        int cell = com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
+        int cell = cell(p);
+        if (cell < 0) return;
         if (!made.isEmpty()) {
             mark(made, cell);
             return;
@@ -168,16 +178,18 @@ public final class Haul {
     }
 
     /**
-     * Every second, for each player: in the Annex, haul put in an ender chest comes back out (it isn't yours yet);
-     * anywhere else, haul nobody got out crumbles.
+     * Every second, for each player: in the Annex (or below it), haul put in an ender chest comes back out (it isn't
+     * yours yet); anywhere else, haul nobody got out crumbles.
      */
     static void sweep(ServerPlayer p) {
         if (p.isSpectator()) return;
         PlayerEnderChestContainer ender = p.getEnderChestInventory();
-        if (p.level().dimension().equals(Breaches.ANNEX)) {
+        // In the Annex, or down under one of its regions (its Spire's Crucible, its Underbelly: step 6).
+        Breaches.Region below = p.level().dimension().equals(Breaches.ANNEX) ? null : Breaches.of(p.server).where(p);
+        if (p.level().dimension().equals(Breaches.ANNEX) || below != null) {
             // Haul packed into your own box or bundle makes the whole thing haul.
             Inventory inv = p.getInventory();
-            int cell = com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
+            int cell = below != null ? below.cell : com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
             for (int i = 0; i < inv.getContainerSize(); i++) {
                 ItemStack s = inv.getItem(i);
                 if (!s.isEmpty() && !is(s) && holdsHaul(s)) mark(s, cell);

@@ -134,6 +134,11 @@ public final class AnnexSites {
         return r.sites.computeIfAbsent(i, k -> new State());
     }
 
+    /** A Siphon Head's way down into the Underbelly (step 6): a seal in its comb floor, beside where its knot stood. */
+    public static BlockPos mouth(int[] c, AnnexPlan.Site s) {
+        return at(c, s.exit()).offset(0, 0, -2);
+    }
+
     private static BlockPos at(int[] c, int[] p) {
         return new BlockPos(c[0] + p[0], p[1], c[1] + p[2]);
     }
@@ -167,6 +172,8 @@ public final class AnnexSites {
                     st.seal = false;
                     dirty = true;
                 }
+                // A Siphon Head's way down into the Underbelly (step 6), once its ground is loaded.
+                if (s.kind() == AnnexPlan.SiteKind.SIPHON_HEAD) com.jams.relicforge.blight.Underbelly.openMouth(annex, mouth(c, s));
                 continue;
             }
             if (s.kind() == AnnexPlan.SiteKind.CRUCIBLE) continue;
@@ -424,6 +431,11 @@ public final class AnnexSites {
             st.seal = false;
             tell(annex, r, Component.translatable("annex.relicforge.sealed_stays"));
         } else st.seal = !open(annex, at(c, s.exit()));
+        // A Siphon Head (step 6): its way down into the Underbelly opens.
+        if (s.kind() == AnnexPlan.SiteKind.SIPHON_HEAD && annex.isLoaded(mouth(c, s))) {
+            com.jams.relicforge.blight.Underbelly.openMouth(annex, mouth(c, s));
+            tell(annex, r, Component.translatable("annex.relicforge.underbelly_opens"));
+        }
         // The main site (step 5): its keys drop at its exit.
         if (s.main()) Breaches.of(annex.getServer()).mainCleared(annex, r, at(c, s.exit()));
         Breaches.of(annex.getServer()).setDirty();
