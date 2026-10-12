@@ -2029,7 +2029,7 @@ part("fixture", "scald_vat", provides=[BOILER, "vat"], stats={"health": 6, "spee
      ])])
 
 # ---------------------------------------------------------------------------------------------
-# The Hotel: the Night Manager (rf284, Backrooms bosses step 3). Tall and thin on a long neck, stooping in a velvet
+# The Hotel: the Night Manager (rf289, Backrooms bosses step 3). Tall and thin on a long neck, stooping in a velvet
 # tailcoat as if to show you to your room. Everything in the Hotel's own textures: the guest doors' walnut and brass
 # number plates, the sconces' lit shades, the damask, the green guest-room carpet, the luggage cart's brass and leather,
 # the dumbwaiter's hatch, the do-not-disturb card. Most parts hang off a root bone turned back to the torso's own frame
@@ -2188,7 +2188,7 @@ part("fixture", "guest_doors", provides=[HOTEL, "doors"], stats={"armor": 3, "he
      bones=[bone("hinge", [cube((-1.4, -3, -0.2), (1.4, 14, 1.0), "dark", tex=B("hotel_door_casing"))], rot=UPRIGHT_FROM_BACK),
             guest_door(0, -1), guest_door(1, 1)])
 
-# The Mall: the Floorwalker (rf284, Backrooms bosses step 3). Jams's revised look: a pale knot of arms hung head-down from
+# The Mall: the Floorwalker (rf289, Backrooms bosses step 3). Jams's revised look: a pale knot of arms hung head-down from
 # a ceiling track, a roller shutter on its chest and a mannequin's blank head, working the shop floor's mannequins on
 # strings. Its crowns are its tracks (the ceiling trolley it hangs from by its feet, an escalator's handrail down its
 # back, a hung shop sign); the knot, the shutter and the head come with every one. The puppets wear the same head and the

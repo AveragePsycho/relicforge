@@ -129,7 +129,7 @@ public class DepartmentHead extends MutantFacsimile {
         return s != null ? s : BossSheet.LOBBY;
     }
 
-    /** rf284: the seed it was rolled from (its lair's), for what its room moves roll per boss (the Floorwalker's puppets). */
+    /** rf289: the seed it was rolled from (its lair's), for what its room moves roll per boss (the Floorwalker's puppets). */
     public long seed() {
         return seed;
     }
@@ -343,7 +343,7 @@ public class DepartmentHead extends MutantFacsimile {
         return lesser(sl, at, shedBody(pool, getRandom().nextLong()));
     }
 
-    /** rf284: as {@link #lesser(ServerLevel, Vec3)}, in a body of its own choosing (the Floorwalker's mannequins). */
+    /** rf289: as {@link #lesser(ServerLevel, Vec3)}, in a body of its own choosing (the Floorwalker's mannequins). */
     @Nullable
     public Facsimile lesser(ServerLevel sl, Vec3 at, BodyGenome g) {
         Facsimile child = ModEntities.FACSIMILE.get().create(sl);
@@ -361,7 +361,7 @@ public class DepartmentHead extends MutantFacsimile {
     }
 
     /**
-     * rf284: hung head down from the ceiling (the Floorwalker's knot on its track) or not: the client draws it upside
+     * rf289: hung head down from the ceiling (the Floorwalker's knot on its track) or not: the client draws it upside
      * down under the ceiling, and it doesn't fall. Its room moves carry it about up there.
      */
     public void hang(boolean on) {
@@ -372,7 +372,7 @@ public class DepartmentHead extends MutantFacsimile {
     // --- the room moves ---------------------------------------------------------------------------
 
     /**
-     * rf285: whether it stands on this fluid as on a floor: water, while its room moves say so (the Lifeguard; Jams: it
+     * rf290: whether it stands on this fluid as on a floor: water, while its room moves say so (the Lifeguard; Jams: it
      * walks on the pool rather than swimming, which its walking body can't animate).
      */
     @Override
@@ -382,7 +382,7 @@ public class DepartmentHead extends MutantFacsimile {
     }
 
     /**
-     * rf285: walking on the water, as a strider walks on lava: under the surface it rises to it, on it it stands, and it
+     * rf290: walking on the water, as a strider walks on lava: under the surface it rises to it, on it it stands, and it
      * paths over the water as over a floor (whatever navigation its body last set up, see Facsimile.tickMobility).
      */
     private void walkOnWater() {
@@ -496,7 +496,7 @@ public class DepartmentHead extends MutantFacsimile {
     /** Counted here, not in hurt(): the killing blow's loot is dropped inside hurt, and it has to count. */
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
-        if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);   // rf284: the Floorwalker's puppets shield it
+        if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);   // rf289: the Floorwalker's puppets shield it
         float before = getHealth();
         super.actuallyHurt(source, amount);
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);

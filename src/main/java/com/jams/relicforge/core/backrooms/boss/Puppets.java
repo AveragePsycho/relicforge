@@ -6,7 +6,7 @@ import com.jams.relicforge.core.random.Seeds;
 import java.util.List;
 
 /**
- * The Floorwalker's puppets (rf284, design 3.5): the Mall's own mannequins, taken off their stands and worked on strings
+ * The Floorwalker's puppets (rf289, design 3.5): the Mall's own mannequins, taken off their stands and worked on strings
  * by the knot hung over the atrium. They are its body as much as the knot is: they walk, grab and strike for it.
  *
  * <ul>

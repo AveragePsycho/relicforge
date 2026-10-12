@@ -26,7 +26,7 @@ import static com.jams.relicforge.client.vfx.Fx.upward;
  *       StarfallFx's)</li>
  *   <li>rope (rf282): a lane rope strung from one to the next, sagging, red and white floats with a blue one now and
  *       then, a splash where it catches</li>
- *   <li>door (rf284): a doorway of warm light at each end of a blink, a door shut behind and one opened ahead, a bell</li>
+ *   <li>door (rf289): a doorway of warm light at each end of a blink, a door shut behind and one opened ahead, a bell</li>
  * </ul>
  */
 final class DeliveryLooks {
@@ -54,7 +54,7 @@ final class DeliveryLooks {
     }
 
     /**
-     * rf284: Room Service. A doorway of warm light where you left, its frame and lintel, swinging shut; another where you
+     * rf289: Room Service. A doorway of warm light where you left, its frame and lintel, swinging shut; another where you
      * come in, swinging open, and the desk bell rung.
      */
     private static void door(Fx f, Vec3 from, Vec3 to) {

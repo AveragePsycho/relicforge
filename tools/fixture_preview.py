@@ -6,7 +6,7 @@ atlas faces from the Facsimile atlas, block-textured faces from the real block t
 
     python3 tools/fixture_preview.py [out.png]           (default tools/preview/fixture_parts.png)
     python3 tools/fixture_preview.py parkade [out.png]   the Attendant's parts (default tools/preview/parkade_boss.png)
-    python3 tools/fixture_preview.py mall [out.png]      rf284: the Floorwalker (default tools/preview/mall_boss.png)
+    python3 tools/fixture_preview.py mall [out.png]      rf289: the Floorwalker (default tools/preview/mall_boss.png)
 
 The put-together body follows core.facsimile.BodyAssembly's rules (torso leant by the plan's pitch, limbs and head
 turned back upright, growths and fixtures in their sockets' frames); stretch is left at 1 and nothing is animated.
@@ -248,7 +248,7 @@ def main():
     if level == 'parkade':
         parkade(args[0] if args else os.path.join(P.OUT, 'parkade_boss.png'))
         return
-    if level == 'mall':   # rf284
+    if level == 'mall':   # rf289
         mall(args[0] if args else os.path.join(P.OUT, 'mall_boss.png'))
         return
     out = args[0] if args else os.path.join(P.OUT, 'fixture_parts.png')
@@ -291,7 +291,7 @@ def parkade(out):
     print('wrote', out)
 
 
-# --- rf284: the Mall's Floorwalker ----------------------------------------------------------------------------------
+# --- rf289: the Mall's Floorwalker ----------------------------------------------------------------------------------
 
 def moved(build, m):
     """build() drawn through the matrix m (the knot hung head down, a puppet scaled and set down beside it)."""

@@ -92,7 +92,7 @@ public final class LentBlocks extends SavedData {
     }
 
     /**
-     * Whether {@code now} is still what a quiet lend put there: exactly it, or (rf285) a Mall fitting turned another way
+     * Whether {@code now} is still what a quiet lend put there: exactly it, or (rf290) a Mall fitting turned another way
      * (a mannequin turns by itself; lent ones are told not to, but one that did must still go back, never stay).
      */
     private static boolean asLent(BlockState now, BlockState lent) {

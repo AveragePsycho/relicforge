@@ -1223,8 +1223,8 @@ public final class DefaultAxisPool {
         poolRooms(pool);
         parkade(pool);
         boilerRooms(pool);
-        hotel(pool);   // rf284
-        mall(pool);   // rf284
+        hotel(pool);   // rf289
+        mall(pool);   // rf289
         return pool;
     }
 
@@ -1389,7 +1389,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf284: the Hotel's five (the Night Manager's own; core.axis.Provenance), Rare and up. They carry the origin
+     * rf289: the Hotel's five (the Night Manager's own; core.axis.Provenance), Rare and up. They carry the origin
      * "relicforge:hotel", so they only roll on a relic the Night Manager gives, or one forged from it. After the Boiler
      * Rooms', so every earlier entry keeps its order.
      */
@@ -1426,7 +1426,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf284: the Mall's five (the Floorwalker's own, origin "relicforge:mall"), Rare at least. They only roll on a relic
+     * rf289: the Mall's five (the Floorwalker's own, origin "relicforge:mall"), Rare at least. They only roll on a relic
      * the Floorwalker gives, or one forged from it. Last, so every earlier entry keeps its order.
      */
     private static void mall(AxisPool pool) {

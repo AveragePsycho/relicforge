@@ -207,7 +207,7 @@ public final class BearerService {
             }
         }
         if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf97e)
-        if (com.jams.relicforge.effect.NullZones.silenced(mob)) blocked = true; // rf284: nor under Silenced
+        if (com.jams.relicforge.effect.NullZones.silenced(mob)) blocked = true; // rf289: nor under Silenced
         boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
         boolean on = b.toggled == slot || b.channeling == slot;
         boolean supportive = reach == BearerRules.Reach.SELF

@@ -170,7 +170,7 @@ public final class Primitives {
             "spend", "gain",
             // rf282: the Parkade's
             "later", "cloud",
-            // rf284: the Hotel's (Silenced: no relic casting)
+            // rf289: the Hotel's (Silenced: no relic casting)
             "silence");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */

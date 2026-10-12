@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** rf284: the Mall's Department Head, the Floorwalker: its lair in an atrium, its knot and puppets, and its five relic entries. */
+/** rf289: the Mall's Department Head, the Floorwalker: its lair in an atrium, its knot and puppets, and its five relic entries. */
 class MallBossTest {
     private static final long SEED = 4242;
     private static final List<String> ENTRIES = List.of("window_display", "five_finger_discount", "closing_time", "clearance", "mannequin_challenge");

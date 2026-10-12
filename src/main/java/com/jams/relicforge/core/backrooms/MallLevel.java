@@ -57,7 +57,7 @@ public final class MallLevel extends GridLevel {
         }
     }
 
-    /** {@code lair} (rf284): the region holds the Floorwalker's lair at this epoch (its atrium is dressed for it). */
+    /** {@code lair} (rf289): the region holds the Floorwalker's lair at this epoch (its atrium is dressed for it). */
     record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span atrium, int epoch, boolean lair) implements Mazed {}
 
     public MallLevel(long worldSeed) {
@@ -84,7 +84,7 @@ public final class MallLevel extends GridLevel {
     }
 
     /**
-     * The region's atrium, or null. rf284: a lair region always has one, open through all three storeys (the same roll
+     * The region's atrium, or null. rf289: a lair region always has one, open through all three storeys (the same roll
      * with the chance taken out; if the flights crowd that out, the first place it fits from a seeded start).
      */
     Span atrium(int rx, int rz, int epoch, Flight[] fl) {
@@ -98,7 +98,7 @@ public final class MallLevel extends GridLevel {
         return s;
     }
 
-    // ---- the Floorwalker's lair (rf284, Backrooms bosses step 3) ------------------------------------------------
+    // ---- the Floorwalker's lair (rf289, Backrooms bosses step 3) ------------------------------------------------
 
     /** Regions are grouped this many to a side; one of each group is the group's lair region, open at this share of its epochs. */
     public static final int LAIR_GROUP = 4;
@@ -140,7 +140,7 @@ public final class MallLevel extends GridLevel {
     }
 
     /**
-     * A lair atrium's ground floor (rf284): the Floorwalker's mannequins. One every other block along the walls, facing in,
+     * A lair atrium's ground floor (rf289): the Floorwalker's mannequins. One every other block along the walls, facing in,
      * in front of the windows, grilles and plain wall (never a way through); and a loose crowd round the fountain or the
      * carousel, all facing it. True if it stood one here.
      */
@@ -237,7 +237,7 @@ public final class MallLevel extends GridLevel {
                 if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.GLASS_RAIL, edge));
                 else if (at.top(f)) banner(at, rx, rz, x, z, b, out);
             } else if (st.lair() && display(cache, at, f, rx, rz, x, z, b, out)) {
-                // the Floorwalker's mannequins (rf284)
+                // the Floorwalker's mannequins (rf289)
             } else if (hash(ep, rx, rz, at.floor(), 121) < 0.4) {
                 carousel(at, rx, rz, x, z, b, out);
             } else {

@@ -6174,7 +6174,7 @@ but stopped three blocks short in a lair's two-storey processing hall. `BoilerLe
 every rail column there, from the post's top to the ceiling. Not playtested (the offline preview draws no chains;
 checked with a tile dump).
 
-## rf284: Backrooms bosses, step 3: the Floorwalker (Mall) and the Night Manager (Hotel) (Jams: "continue with the next step")
+## rf289: Backrooms bosses, step 3: the Floorwalker (Mall) and the Night Manager (Hotel) (Jams: "continue with the next step")
 
 Design: project files backrooms/bosses/backrooms-bosses-design.md (sections 3.5, 3.6). Previews in backrooms/bosses/step3/.
 Not playtested.
@@ -6200,7 +6200,7 @@ Not playtested.
   "copy of your own room" (haunt tech) was skipped: Wake-up Call uses a guest room.
 - Tests: MallBossTest, HotelBossTest.
 
-## rf285: the Lifeguard walks on water; step 3 review fixes
+## rf290: the Lifeguard walks on water; step 3 review fixes
 
 - Jams: "The poolrooms boss should be able to walk on water as its animations currently break when it's in the pool
   swimming." The Lifeguard's gills fixture no longer makes it aquatic; `RoomMoves.walksOnWater` (PoolRoom: all but

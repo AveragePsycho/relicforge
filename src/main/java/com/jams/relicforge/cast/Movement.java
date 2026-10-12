@@ -94,7 +94,7 @@ public final class Movement {
         Visuals.blink(ctx, from, dest, radius);
         // rf257: a long blink (a delivery with the "rift" look) leaves a tear in the air all the way along.
         if (Targeting.settings(ctx.genome().delivery()).look().equals("rift")) Visuals.look(ctx, "rift", from, dest, 0, 0);
-        // rf284: Room Service (the "door" look): a door of light to go out by, another to come in by, a bell rung.
+        // rf289: Room Service (the "door" look): a door of light to go out by, another to come in by, a bell rung.
         if (Targeting.settings(ctx.genome().delivery()).look().equals("door")) Visuals.look(ctx, "door", from, dest, 0, 0);
         return new Targeting.Hit(Targeting.inArea(ctx, dest, radius), dest, 1.0, true);
     }

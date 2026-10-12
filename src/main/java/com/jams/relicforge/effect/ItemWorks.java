@@ -136,7 +136,7 @@ public final class ItemWorks {
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : table.getRandomItems(params)) if (!s.isEmpty()) out.add(s);
         if (out.isEmpty()) p.displayClientMessage(Component.translatable("message.relicforge.items.empty_pockets"), true);
-        // rf285: picked only once something was taken: an empty roll mustn't cost it the drops it has when it dies.
+        // rf290: picked only once something was taken: an empty roll mustn't cost it the drops it has when it dies.
         else target.getPersistentData().putBoolean(ItemRules.PICKED, true);
         return out;
     }

@@ -72,7 +72,7 @@ public final class BossBodies {
                 return g.armR() == null || pool.get(BodyPart.Slot.ARM, id).isEmpty() ? null : g.withArms(g.armL(), id);
             }
             case "skin" -> {
-                // rf284: a level's own skin over the whole body (the Floorwalker's mannequin pallor).
+                // rf289: a level's own skin over the whole body (the Floorwalker's mannequin pallor).
                 return pool.get(BodyPart.Slot.SKIN, id).isEmpty() ? null : new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(),
                         g.head(), g.armL(), g.armR(), g.legL(), g.legR(), g.growths(), id, g.gait(), g.quirks(), g.scale(), g.tint(), g.fixtures());
             }
@@ -83,7 +83,7 @@ public final class BossBodies {
     }
 
     /**
-     * rf284: one of the Floorwalker's puppets ({@link Puppets}): a shop mannequin on its strings. An upright body on human
+     * rf289: one of the Floorwalker's puppets ({@link Puppets}): a shop mannequin on its strings. An upright body on human
      * legs, gaunt arms and the mannequins' blank head, in mannequin skin, walking in jerks (the stutter gait), dressed as
      * {@link Puppets#dress} rolls it (bare, a garment off the rails, a price tag). Person-sized, like the mannequins it was
      * (two blocks or a little more: smaller than a Facsimile's usual build).

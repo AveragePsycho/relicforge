@@ -83,7 +83,7 @@ public final class NullZones {
         return nullified(e.level(), e.position());
     }
 
-    /** rf284: under Silenced (the Night Manager's Do Not Disturb): its relics don't answer. */
+    /** rf289: under Silenced (the Night Manager's Do Not Disturb): its relics don't answer. */
     public static boolean silenced(Entity e) {
         return e instanceof net.minecraft.world.entity.LivingEntity l && l.hasEffect(com.jams.relicforge.registry.ModEffects.SILENCED.get());
     }

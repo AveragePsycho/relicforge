@@ -129,7 +129,7 @@ public final class CastingService {
             endSustained(player, core, slot, profile, null);
             return;
         }
-        if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf284: Do Not Disturb
+        if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf289: Do Not Disturb
             actionBar(player, Component.translatable("message.relicforge.silenced").withStyle(ChatFormatting.DARK_GRAY));
             com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
                     .add(player.getLookAngle().scale(0.6)));
@@ -393,7 +393,7 @@ public final class CastingService {
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) return;
-        // rf285: silenced or nullified while it gathered (Do Not Disturb landing mid-charge), the charge comes to
+        // rf290: silenced or nullified while it gathered (Do Not Disturb landing mid-charge), the charge comes to
         // nothing, as a press, a timed hold or a sustained cast would; nothing is paid.
         boolean silenced = com.jams.relicforge.effect.NullZones.silenced(player);
         if (silenced || com.jams.relicforge.effect.NullZones.nullified(player)) {
@@ -508,7 +508,7 @@ public final class CastingService {
                 endSustained(player, core, slot, profile, Component.translatable("message.relicforge.nullified"));
                 continue;
             }
-            if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf284
+            if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf289
                 endSustained(player, core, slot, profile, Component.translatable("message.relicforge.silenced"));
                 continue;
             }

@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * rf284: the Hotel's Department Head, the Night Manager: its lair (the atrium, a ring of numbered doors round its lobby),
+ * rf289: the Hotel's Department Head, the Night Manager: its lair (the atrium, a ring of numbered doors round its lobby),
  * its sheet and body, its five relic entries.
  */
 class HotelBossTest {

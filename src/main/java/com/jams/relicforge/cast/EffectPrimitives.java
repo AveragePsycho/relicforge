@@ -123,7 +123,7 @@ public final class EffectPrimitives {
     }
 
     /**
-     * Bosses shrug off the effects that would take them over or move them about. rf285: the mod's own bosses count
+     * Bosses shrug off the effects that would take them over or move them about. rf290: the mod's own bosses count
      * whether or not a datapack tags them (a Department Head, a Blight Hegemon or Sovereign): no silencing, banishing
      * or picking the pockets of one.
      */
@@ -237,7 +237,7 @@ public final class EffectPrimitives {
             }
             case "root" -> status(target, ModEffects.ROOTED.get(), ticks(ctx, e, 3), 0, caster);
             case "disarm" -> status(target, ModEffects.DISARMED.get(), ticks(ctx, e, 4), 0, caster);
-            // rf284: Silenced, no relic casting (effect.NullZones#silenced).
+            // rf289: Silenced, no relic casting (effect.NullZones#silenced).
             case "silence" -> {
                 if (target != null && !boss(target)) status(target, ModEffects.SILENCED.get(), ticks(ctx, e, 3), 0, caster);
             }

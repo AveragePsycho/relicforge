@@ -47,7 +47,7 @@ public final class Banishment {
     private static final List<Exile> EXILES = new ArrayList<>();
 
     public static boolean banish(LivingEntity target, int ticks) {
-        if (!(target.level() instanceof ServerLevel from) || !target.isAlive() || EffectPrimitives.boss(target)) return false; // rf285: the mod's bosses too
+        if (!(target.level() instanceof ServerLevel from) || !target.isAlive() || EffectPrimitives.boss(target)) return false; // rf290: the mod's bosses too
         if (target.isPassenger() || target.isVehicle() || from.dimension().equals(ModDimensions.POCKET)) return false;
         if (EXILES.stream().anyMatch(e -> e.id().equals(target.getUUID()))) return false;
         ServerLevel limbo = from.getServer().getLevel(ModDimensions.POCKET);

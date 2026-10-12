@@ -522,7 +522,7 @@ public final class Conjuring {
     public static void sentinel(CastContext ctx, Vec3 point) {
         ServerLevel level = ctx.level();
         int ticks = (int) (SENTINEL_TICKS * durationScale(ctx));
-        // rf284: the Mall's Window Display (the "mannequin" look): a shop mannequin stands there instead, and fires.
+        // rf289: the Mall's Window Display (the "mannequin" look): a shop mannequin stands there instead, and fires.
         long due = level.getGameTime() + ticks + 20;
         BlockPos stand = Targeting.settings(ctx.genome().delivery()).look().equals("mannequin") ? mannequin(ctx, point, due) : null;
         Vec3 at = stand != null ? Vec3.atBottomCenterOf(stand).add(0, 2.05, 0) : point.add(0, 1.4, 0);
@@ -564,7 +564,7 @@ public final class Conjuring {
     }
 
     /**
-     * rf284: a shop mannequin lent on the ground at (or just below) {@code point} for the sentinel's life, facing the way
+     * rf289: a shop mannequin lent on the ground at (or just below) {@code point} for the sentinel's life, facing the way
      * the caster looks (it goes back by itself when {@code due} comes); where it stands, or null if there's no room for one
      * (or the caster may not change the ground here).
      */

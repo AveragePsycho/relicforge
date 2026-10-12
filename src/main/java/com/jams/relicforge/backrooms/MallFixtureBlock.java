@@ -49,7 +49,7 @@ public class MallFixtureBlock extends BackroomsFurnitureBlock {
     @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (piece(state) != Tile.FIX_MANNEQUIN) return;
-        // rf285: a lent mannequin (a Window Display's, a Floorwalker's Clearance) stays as lent, so it goes back; turned,
+        // rf290: a lent mannequin (a Window Display's, a Floorwalker's Clearance) stays as lent, so it goes back; turned,
         // it would no longer match what was lent and stay for good. It stops checking: nothing reschedules it.
         com.jams.relicforge.effect.LentBlocks lent = com.jams.relicforge.effect.LentBlocks.get(level);
         if (lent.lent(pos) || lent.lent(pos.above())) return;

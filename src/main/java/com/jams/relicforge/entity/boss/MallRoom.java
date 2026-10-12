@@ -55,7 +55,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * The Floorwalker's room moves in the Mall's atrium (rf284, design 3.5, Jams's revised look). It is a pale knot of arms
+ * The Floorwalker's room moves in the Mall's atrium (rf289, design 3.5, Jams's revised look). It is a pale knot of arms
  * hung head down from a track under the skylight, and it fights with the Mall's own mannequins, worked on strings:
  *
  * <ul>
@@ -290,7 +290,7 @@ public final class MallRoom implements RoomMoves {
         }
     }
 
-    /** rf285: how many of its puppets' ids name nothing loaded (yet): saved before a reload, still to come back. */
+    /** rf290: how many of its puppets' ids name nothing loaded (yet): saved before a reload, still to come back. */
     private static int unresolved(ServerLevel sl, State st) {
         int n = 0;
         for (UUID id : st.puppets) if (sl.getEntity(id) == null) n++;
@@ -604,7 +604,7 @@ public final class MallRoom implements RoomMoves {
     }
 
     /**
-     * The square of shutters round a spot, a block in from its corners, with one gap: the side towards the knot. rf285:
+     * The square of shutters round a spot, a block in from its corners, with one gap: the side towards the knot. rf290:
      * the gap is one you can get out by (a wall, a rail or a mannequin may stand in the knot's way): the ring's spots
      * are tried nearest the knot's side first, and the first that leaves a way out (two blocks high, walked from the
      * spot to beyond the ring) is the gap. If none would, the spot is boxed in already and no shutters come down at all.
@@ -631,7 +631,7 @@ public final class MallRoom implements RoomMoves {
         return List.of();
     }
 
-    /** rf285: whether, with the ring's other spots shuttered, there's a two-high walk from {@code at} out past the ring. */
+    /** rf290: whether, with the ring's other spots shuttered, there's a two-high walk from {@code at} out past the ring. */
     private static boolean escapes(ServerLevel sl, BlockPos at, List<int[]> spots, int[] gap) {
         int w = RING + 1, size = 2 * w + 1;
         boolean[] shut = new boolean[size * size], seen = new boolean[size * size];
@@ -769,7 +769,7 @@ public final class MallRoom implements RoomMoves {
         if (n <= 0) return;
         BodyPool pool = RelicContent.bodies();
         if (!pool.complete()) return;
-        // rf285: after a reload its saved puppets may not have loaded yet, and they still count toward the most it may
+        // rf290: after a reload its saved puppets may not have loaded yet, and they still count toward the most it may
         // have: none is strung till every one has come back (or been given up on, puppets()), so a reload never makes more.
         if (unresolved(sl, st) > 0) return;
         int room = Puppets.MOST - standing(sl, st);
@@ -907,7 +907,7 @@ public final class MallRoom implements RoomMoves {
         Vec3 from = new Vec3(h.getX(), h.getY() + 0.3, h.getZ());
         Vec3 to = new Vec3(f.getX(), f.getY() + f.getBbHeight(), f.getZ());
         double len = from.distanceTo(to);
-        // rf285: a packet per point per nearby player adds up (several puppets, every few ticks): nobody near, nothing
+        // rf290: a packet per point per nearby player adds up (several puppets, every few ticks): nobody near, nothing
         // sent; otherwise a few points along it, each a small puff spread along its stretch of string, a third the packets.
         Vec3 mid = from.lerp(to, 0.5);
         double near = 32 + len / 2;

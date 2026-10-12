@@ -536,7 +536,7 @@ public final class PowerExplainer {
                     if (settings(g).look().equals("rope")) out.add(Line.of(Section.DELIVERY, "delivery.look.rope"));
                     // rf282: a ram raid throws what it hits aside.
                     if (settings(g).look().equals("ram")) out.add(Line.of(Section.DELIVERY, "delivery.look.ram"));
-                    // rf284: Room Service goes door to door.
+                    // rf289: Room Service goes door to door.
                     if (settings(g).look().equals("door")) out.add(Line.of(Section.DELIVERY, "delivery.look.door"));
                 } else {
                     out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
@@ -612,7 +612,7 @@ public final class PowerExplainer {
                 out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
                         num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                         String.valueOf(DeliveryRules.MAX_SENTINELS)));
-                // rf284: the Mall's Window Display stands a shop mannequin there instead.
+                // rf289: the Mall's Window Display stands a shop mannequin there instead.
                 if (set.look().equals("mannequin")) out.add(Line.of(Section.DELIVERY, "delivery.look.mannequin"));
             }
             default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));

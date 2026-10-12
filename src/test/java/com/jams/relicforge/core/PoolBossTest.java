@@ -193,7 +193,7 @@ class PoolBossTest {
             }
         }
         assertTrue(pulled >= 150, "stage pulls go on: " + pulled + "/200");
-        // rf285 (Jams): it walks on the water (DepartmentHead.walkOnWater); its own gills are only for show.
+        // rf290 (Jams): it walks on the water (DepartmentHead.walkOnWater); its own gills are only for show.
         assertFalse(pool.get(BodyPart.Slot.FIXTURE, "gills").orElseThrow().provides().contains("aquatic"));
     }
 

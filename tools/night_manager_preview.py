@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline stills of the Hotel's Night Manager (rf284, Backrooms bosses step 3): the boss put together from its real
+"""Offline stills of the Hotel's Night Manager (rf289, Backrooms bosses step 3): the boss put together from its real
 parts (the design's look: tall and thin on a long neck, a guest door for a chest with the lit room in miniature behind
 it, wall sconces on brass arms, key fobs, the dumbwaiter head) from two sides, its other two crowns (the luggage cart,
 the sconces), then each Hotel part on its own. Drawn the way tools/lifeguard_preview.py draws the Lifeguard. Run from

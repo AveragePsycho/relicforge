@@ -120,7 +120,7 @@ public record BossSheet(String level, String role, String origin, double health,
     }
 
     /**
-     * rf284: the Hotel's Night Manager (design 3.6), tall and stooping in a velvet tailcoat. Its crowns: a guest door for
+     * rf289: the Hotel's Night Manager (design 3.6), tall and stooping in a velvet tailcoat. Its crowns: a guest door for
      * a chest with the lit room in miniature behind it, wall sconces on brass arms (Jams's revision, no chandelier), or a
      * luggage cart for a body with its legs folded under (the cart's legs and its frame come together). Section 5's
      * numbers: 420 health, attack x1.1, Rare relics, 4 parts and 4 moves to start.
@@ -148,7 +148,7 @@ public record BossSheet(String level, String role, String origin, double health,
     }
 
     /**
-     * rf284: the Mall's Floorwalker (design 3.5, Jams's revised look): a pale knot of arms hung head-down from a ceiling
+     * rf289: the Mall's Floorwalker (design 3.5, Jams's revised look): a pale knot of arms hung head-down from a ceiling
      * track, a shutter on its chest and a mannequin's blank head, working mannequins on strings ({@link Puppets}). Every
      * crown is the knot (its arms, its shutter, its head, its mannequin skin) on one of three tracks: a ceiling trolley
      * (listed twice, the default), an escalator's handrail down its back, or a shop sign it hangs from. Section 5's
@@ -184,8 +184,8 @@ public record BossSheet(String level, String role, String origin, double health,
             "pool_rooms", POOL_ROOMS,
             "parkade", PARKADE,
             "boiler_rooms", BOILER,
-            "hotel", HOTEL,   // rf284
-            // rf284
+            "hotel", HOTEL,   // rf289
+            // rf289
             "mall", MALL);
 
     /** The level's sheet, or null if its boss isn't built yet. */

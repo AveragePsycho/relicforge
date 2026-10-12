@@ -23,9 +23,9 @@ public final class Provenance {
     public static final String PARKADE = "relicforge:parkade";
     /** rf282: the Boiler Rooms (Level 2): the Foreman's own entries. */
     public static final String BOILER_ROOMS = "relicforge:boiler_rooms";
-    /** rf284: the Hotel: the Night Manager's own entries. */
+    /** rf289: the Hotel: the Night Manager's own entries. */
     public static final String HOTEL = "relicforge:hotel";
-    /** rf284: the Mall: the Floorwalker's own entries. */
+    /** rf289: the Mall: the Floorwalker's own entries. */
     public static final String MALL = "relicforge:mall";
 
     /**

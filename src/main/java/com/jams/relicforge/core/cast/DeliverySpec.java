@@ -52,8 +52,8 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             "look");
     public static final List<String> LOOKS = List.of("ring", "rain", "eruption", "breath", "nova", "rail", "searing", "rift",
             "thorns", "meteor", "cataclysm", "swing", "rope", "ram",
-            "door",   // rf284
-            // rf284: the Mall's
+            "door",   // rf289
+            // rf289: the Mall's
             "mannequin");
     /**
      * rf257: the shapes each look can draw. ring, rain, eruption and cataclysm fit an area or all around you; swing an
@@ -69,9 +69,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             Map.entry("searing", List.of("beam")), Map.entry("rift", List.of("blink")), Map.entry("rope", List.of("chain")),
             // rf282: a ghost car round a dash (the Parkade's Ram Raid).
             Map.entry("ram", List.of("dash")),
-            // rf284: out by one door, in by another (the Hotel's Room Service).
+            // rf289: out by one door, in by another (the Hotel's Room Service).
             Map.entry("door", List.of("blink")),
-            // rf284: a shop mannequin standing as a sentinel (the Mall's Window Display).
+            // rf289: a shop mannequin standing as a sentinel (the Mall's Window Display).
             Map.entry("mannequin", List.of("sentinel")));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;

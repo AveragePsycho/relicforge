@@ -53,13 +53,13 @@ public interface RoomMoves {
     default void gone(DepartmentHead h, ServerLevel sl) {
     }
 
-    /** rf284: what it takes of a blow, after armour (the Floorwalker's puppets shield its knot); all of it by default. */
+    /** rf289: what it takes of a blow, after armour (the Floorwalker's puppets shield its knot); all of it by default. */
     default float hurt(DepartmentHead h, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return amount;
     }
 
     /**
-     * rf285: whether it walks on water as on a floor (the Lifeguard, Jams: it doesn't swim), now. The server asks;
+     * rf290: whether it walks on water as on a floor (the Lifeguard, Jams: it doesn't swim), now. The server asks;
      * {@link DepartmentHead} stands it on the surface, floats it up if it's under, and paths it over the water.
      */
     default boolean walksOnWater(DepartmentHead h) {
@@ -76,8 +76,8 @@ public interface RoomMoves {
             "pool_rooms", new PoolRoom(),
             "parkade", new ParkadeRoom(),
             "boiler_rooms", new BoilerRoom(),
-            "hotel", new HotelRoom(),   // rf284
-            "mall", new MallRoom());   // rf284
+            "hotel", new HotelRoom(),   // rf289
+            "mall", new MallRoom());   // rf289
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

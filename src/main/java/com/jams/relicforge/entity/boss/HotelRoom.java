@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The Night Manager's room moves in the Hotel's atrium (rf284, design 3.6): Room Service (its signature: out by one of
+ * The Night Manager's room moves in the Hotel's atrium (rf289, design 3.6): Room Service (its signature: out by one of
  * the numbered doors round the lobby, in by another), Do Not Disturb, Check-out, Wake-up Call and Lights Down. Its
  * stages take the doors off their frames, the chandeliers, then the reception desk.
  *
@@ -330,7 +330,7 @@ public final class HotelRoom implements RoomMoves {
         long due = sl.getGameTime() + DARK_TICKS;
         BlockPos chosen = st.chandelier;
         for (BlockPos p : lamps(h, sl, st)) {
-            // rf285: not the chandelier it's about to drop (lent unlit here, it would read as taken and never fall).
+            // rf290: not the chandelier it's about to drop (lent unlit here, it would read as taken and never fall).
             if (!sl.isLoaded(p) || p.equals(chosen)) continue;
             BlockState s = sl.getBlockState(p);
             if (!(s.getBlock() instanceof FluorescentPanelBlock) || !s.getValue(FluorescentPanelBlock.LIT) || lent.lent(p)) continue;
@@ -342,7 +342,7 @@ public final class HotelRoom implements RoomMoves {
         st.drop = null;
         st.chandelier = null;
         if (c == null) return;
-        // rf285: it comes down even if already lent (put out by the tell's flicker, or still dark from the last Lights
+        // rf290: it comes down even if already lent (put out by the tell's flicker, or still dark from the last Lights
         // Down): only this room ever lends a hung chandelier, and lending air over it keeps the lit one to come back.
         if (lamp != null && sl.isLoaded(lamp) && sl.getBlockState(lamp).getBlock() == ModBlocks.HUNG_CHANDELIER.get()) {
             BlockState was = sl.getBlockState(lamp);

@@ -8,7 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 
 /**
- * rf285: walking paths for a Department Head that walks on water (the Lifeguard): water is ground to it, as lava is
+ * rf290: walking paths for a Department Head that walks on water (the Lifeguard): water is ground to it, as lava is
  * to a strider (vanilla's StriderPathNavigation), so it crosses the pool instead of going round it.
  */
 public class WaterWalkNavigation extends GroundPathNavigation {
