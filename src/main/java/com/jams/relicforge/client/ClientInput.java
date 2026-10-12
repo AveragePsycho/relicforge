@@ -6,6 +6,8 @@ import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.OpenCorePacket;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -20,6 +22,15 @@ public final class ClientInput {
     /** rf122: a press on a metamorph relic waits to see whether it's a tap (cast) or a hold (its shape wheel). */
     private static int pendingSlot = -1, pendingTicks;
     private static final int WHEEL_HOLD = 6;
+
+    /** The radial menu is a screen, which blanks movement; it hands the held keys back. Runs first so stuns still win. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onMovementInput(MovementInputUpdateEvent event) {
+        if (Minecraft.getInstance().screen instanceof RadialMenuScreen
+                && event.getEntity() instanceof net.minecraft.client.player.LocalPlayer player) {
+            RadialMenuScreen.steer(event.getInput(), player);
+        }
+    }
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {

@@ -15,9 +15,15 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.Input;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -70,7 +76,12 @@ public class RadialMenuScreen extends Screen {
         super.removed();
     }
 
-    /** Opening a screen releases every key mapping and routes key events here; hand movement back. */
+    /**
+     * Opening a screen releases every key mapping and routes key events here, so put the physical
+     * state back on the mappings. That alone doesn't move the player: Forge gives the movement keys
+     * the IN_GAME conflict context, whose isDown() reads false while any screen is open, so
+     * {@link #steer} also writes the input straight onto the player's movement each tick.
+     */
     private void syncMovementKeys() {
         if (minecraft == null) return;
         Options o = minecraft.options;
@@ -80,10 +91,34 @@ public class RadialMenuScreen extends Screen {
         }
     }
 
-    private boolean isPhysicallyDown(KeyMapping mapping) {
+    /** Called from the movement input event while this menu is open: the held keys move the player. */
+    static void steer(Input in, LocalPlayer player) {
+        Options o = Minecraft.getInstance().options;
+        in.up = isPhysicallyDown(o.keyUp);
+        in.down = isPhysicallyDown(o.keyDown);
+        in.left = isPhysicallyDown(o.keyLeft);
+        in.right = isPhysicallyDown(o.keyRight);
+        in.jumping = isPhysicallyDown(o.keyJump);
+        in.shiftKeyDown = isPhysicallyDown(o.keyShift);
+        in.forwardImpulse = in.up == in.down ? 0 : in.up ? 1 : -1;
+        in.leftImpulse = in.left == in.right ? 0 : in.left ? 1 : -1;
+        if (player.isMovingSlowly()) {
+            float slow = Mth.clamp(0.3F + EnchantmentHelper.getSneakingSpeedBonus(player), 0, 1);
+            in.forwardImpulse *= slow;
+            in.leftImpulse *= slow;
+        }
+        // The player's own sprint check reads the sprint mapping too, so start the sprint here.
+        if (isPhysicallyDown(o.keySprint) && in.hasForwardImpulse() && !player.isSprinting()
+                && !player.isUsingItem() && !player.isShiftKeyDown() && !player.hasEffect(MobEffects.BLINDNESS)
+                && (player.getFoodData().getFoodLevel() > 6 || player.getAbilities().mayfly)) {
+            player.setSprinting(true);
+        }
+    }
+
+    private static boolean isPhysicallyDown(KeyMapping mapping) {
         InputConstants.Key key = mapping.getKey();
         if (key.equals(InputConstants.UNKNOWN)) return false;
-        long window = minecraft.getWindow().getWindow();
+        long window = Minecraft.getInstance().getWindow().getWindow();
         if (key.getType() == InputConstants.Type.MOUSE) {
             return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
         }
