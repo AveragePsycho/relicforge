@@ -1,0 +1,123 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:parkade",
+  "headlights"
+ ],
+ "affinity": [
+  "beam",
+  "blind",
+  "element:radiance"
+ ],
+ "attach": [
+  "crown",
+  "chest",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "eye0",
+   "pivot": [
+    -2.4,
+    0,
+    0
+   ],
+   "rot": [
+    -10,
+    0,
+    18
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.5,
+      0,
+      -0.5
+     ],
+     "to": [
+      0.5,
+      3,
+      0.5
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -1.8,
+      3,
+      -2.4
+     ],
+     "to": [
+      1.8,
+      6,
+      1.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/sodium_housing",
+     "tex_faces": {
+      "north": "relicforge:block/sodium_lens_on"
+     },
+     "fit": [
+      "north"
+     ],
+     "glow": [
+      "north"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "eye1",
+   "pivot": [
+    2.4,
+    0,
+    0
+   ],
+   "rot": [
+    -10,
+    0,
+    -18
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.5,
+      0,
+      -0.5
+     ],
+     "to": [
+      0.5,
+      3,
+      0.5
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -1.8,
+      3,
+      -2.4
+     ],
+     "to": [
+      1.8,
+      6,
+      1.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/sodium_housing",
+     "tex_faces": {
+      "north": "relicforge:block/sodium_lens_on"
+     },
+     "fit": [
+      "north"
+     ],
+     "glow": [
+      "north"
+     ]
+    }
+   ]
+  }
+ ]
+}

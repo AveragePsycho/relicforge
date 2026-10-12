@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RTR",
+    "RSR",
+    "RRR"
+  ],
+  "key": {
+    "R": {
+      "item": "relicforge:facsimile_remains"
+    },
+    "T": {
+      "item": "relicforge:headlight_lens"
+    },
+    "S": {
+      "type": "forge:partial_nbt",
+      "item": "relicforge:relic_shard",
+      "nbt": {
+        "ShardRarity": "rare"
+      }
+    }
+  },
+  "result": {
+    "item": "relicforge:requisition_parkade"
+  }
+}

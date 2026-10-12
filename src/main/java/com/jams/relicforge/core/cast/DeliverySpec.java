@@ -48,7 +48,7 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
     public static final List<String> NUMBERS = List.of("range", "radius", "cooldown", "cost", "targets", "angle", "hop", "through");
     public static final List<String> FIELDS = List.of("shape", "range", "radius", "cooldown", "cost", "targets", "angle", "hop", "through", "look");
     public static final List<String> LOOKS = List.of("ring", "rain", "eruption", "breath", "nova", "rail", "searing", "rift",
-            "thorns", "meteor", "cataclysm", "swing");
+            "thorns", "meteor", "cataclysm", "swing", "ram");
     /**
      * rf257: the shapes each look can draw. ring, rain, eruption and cataclysm fit an area or all around you; swing an
      * arc; breath is a cone from the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a
@@ -60,7 +60,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             Map.entry("eruption", List.of("area", "around")), Map.entry("cataclysm", List.of("area", "around")),
             Map.entry("swing", List.of("arc")), Map.entry("breath", List.of("cone")), Map.entry("nova", List.of("around", "area")),
             Map.entry("thorns", List.of("around", "area")), Map.entry("meteor", List.of("area")), Map.entry("rail", List.of("ray")),
-            Map.entry("searing", List.of("beam")), Map.entry("rift", List.of("blink")));
+            Map.entry("searing", List.of("beam")), Map.entry("rift", List.of("blink")),
+            // rf282: a ghost car round a dash (the Parkade's Ram Raid).
+            Map.entry("ram", List.of("dash")));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */

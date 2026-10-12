@@ -42,9 +42,37 @@ public record BossSheet(String level, String role, String origin, double health,
         public static final String REARRANGE = "rearrange", LIGHTS_OUT = "lights_out", DAMP = "damp", HUM = "hum", NOCLIP = "noclip";
     }
 
+    /**
+     * rf282: the Parkade's Attendant (design 3.2), on the roof deck. Health and attack from section 5; Rare relics. Its
+     * car is the crown it mostly wears (listed twice), and the car comes with the hand-legs it's carried on. The three
+     * crowns are only ever crowns (not among the parts): the car rides a crawler's back, the booth a biped's chest, the
+     * coil a back, so no two of them go on one body.
+     */
+    public static final BossSheet PARKADE = new BossSheet("parkade", "attendant", "relicforge:parkade", 340, 1.0, Rarity.RARE, 3,
+            List.of("fixture:car_shell+legs:hand_feet", "fixture:car_shell+legs:hand_feet", "fixture:ticket_booth", "fixture:ramp_coil"),
+            List.of("fixture:headlight_eyes", "fixture:barrier_arm", "fixture:sodium_lure", "fixture:payment_machine",
+                    "fixture:car_doors", "legs:hand_feet"),
+            Map.of("fixture:car_shell", ParkadeMoves.EXHAUST, "fixture:ticket_booth", ParkadeMoves.PAY_AND_DISPLAY,
+                    "fixture:ramp_coil", ParkadeMoves.EXHAUST, "fixture:headlight_eyes", ParkadeMoves.HIGH_BEAMS,
+                    "fixture:barrier_arm", ParkadeMoves.BARRIER, "fixture:sodium_lure", ParkadeMoves.CAR_ALARM,
+                    "fixture:payment_machine", ParkadeMoves.PAY_AND_DISPLAY, "fixture:car_doors", ParkadeMoves.BARRIER),
+            ParkadeMoves.HIGH_BEAMS,
+            // Whole cars first (the bays go empty), then a lamp, then the ticket booth.
+            List.of("fixture:car_doors", "fixture:sodium_lure", "fixture:ticket_booth"),
+            "relicforge:headlight_lens", "the Attendant of Bay %s");
+
+    /** The Parkade's level moves (design 3.2). */
+    public static final class ParkadeMoves {
+        private ParkadeMoves() {}
+
+        public static final String HIGH_BEAMS = "high_beams", BARRIER = "barrier", PAY_AND_DISPLAY = "pay_and_display",
+                CAR_ALARM = "car_alarm", EXHAUST = "exhaust";
+    }
+
     /** Every level's sheet, by level id (rf281: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
-            "lobby", LOBBY);
+            "lobby", LOBBY,
+            "parkade", PARKADE);
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {
@@ -54,11 +82,13 @@ public record BossSheet(String level, String role, String origin, double health,
     /**
      * The parts a boss rises with, from its seed: a crown, then others (no slot twice, so one head and one pair of
      * legs) until it has {@link #startParts} and at least that many moves counting its signature, or none are left.
+     * rf282: a crown may bring parts with it, joined by "+" (the Attendant's car and the hand-legs that carry it); its
+     * first part is the crown itself.
      */
     public List<String> startParts(long seed) {
         SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("boss_parts")));
         List<String> out = new ArrayList<>();
-        out.add(crowns.get(r.nextInt(crowns.size())));
+        for (String p : crowns.get(r.nextInt(crowns.size())).split("\\+")) if (canAdd(out, p)) out.add(p);
         List<String> rest = new ArrayList<>(parts);
         for (int i = rest.size() - 1; i > 0; i--) java.util.Collections.swap(rest, i, r.nextInt(i + 1));
         for (String p : rest) {

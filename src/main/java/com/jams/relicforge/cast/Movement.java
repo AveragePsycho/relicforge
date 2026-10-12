@@ -45,8 +45,19 @@ public final class Movement {
                 e -> Targeting.isValidTarget(ctx, e));
         hits = hits.stream().sorted(Comparator.comparingDouble(e -> e.distanceToSqr(from))).toList();
 
-        land(p, to, dir.scale(0.35));
+        // rf282: a ram raid (a dash with the "ram" look) throws what it hits aside and skids on past.
+        boolean ram = Targeting.settings(ctx.genome().delivery()).look().equals("ram");
+        if (ram) {
+            for (LivingEntity e : hits) {
+                Vec3 side = new Vec3(-dir.z, 0, dir.x);
+                if (side.dot(e.position().subtract(from)) < 0) side = side.scale(-1);
+                e.push(side.x * 0.7 + dir.x * 0.3, 0.3, side.z * 0.7 + dir.z * 0.3);
+                e.hurtMarked = true;
+            }
+        }
+        land(p, to, dir.scale(ram ? 0.7 : 0.35));
         Visuals.dash(ctx, from, to);
+        if (ram) Visuals.look(ctx, "ram", from, to, 0, 0);
         return new Targeting.Hit(hits, to, 1.0, true);
     }
 

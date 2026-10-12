@@ -38,6 +38,7 @@ final class DeliveryLooks {
             case "rail" -> rail(f, a, b, Math.round(r));
             case "searing" -> searing(f, a, b, variant == 1);
             case "rift" -> rift(f, a, b);
+            case "ram" -> ram(f, a, b);
             case "thorns" -> thorns(f, a, r);
             case "meteor" -> {
                 if (variant == 0) meteorWarning(f, a, r, (int) b.x);
@@ -190,6 +191,55 @@ final class DeliveryLooks {
         }
         f.sound(() -> SoundEvents.PORTAL_TRAVEL, a.lerp(b, 0.5), 0.15f, 2.0f);
         f.sound(() -> SoundEvents.ELYTRA_FLYING, a.lerp(b, 0.5), 0.4f, 1.8f);
+    }
+
+    /**
+     * rf282: a ram raid. A car's shell drawn in light round the dash, faint where it set off and whole where it stops,
+     * two headlights thrown ahead, tyre smoke where it skids.
+     */
+    private static void ram(Fx f, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        Vec3 dir = new Vec3(delta.x, 0, delta.z);
+        if (dir.lengthSqr() < 1e-4) return;
+        dir = dir.normalize();
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        for (int k = 1; k <= 3; k++) carShell(f, from.lerp(to, k / 3.0), dir, side, k == 3 ? 22 : 8 + 3 * k, k == 3);
+        // Headlights from the nose.
+        Vec3 nose = to.add(dir.scale(1.8)).add(0, 0.55, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            Vec3 lamp = nose.add(side.scale(0.6 * s));
+            WorldFx.beam(lamp, lamp.add(dir.scale(6)).add(side.scale(0.8 * s)), 0.18f, 0xFFF4C8, 0xFFB040, 12, false);
+        }
+        // Tyre smoke where it skids to a stop, and its wheels' marks back along the run.
+        for (int i = 0; i < f.count(14); i++) {
+            Vec3 w = to.add(side.scale(RANDOM.nextBoolean() ? 0.8 : -0.8)).add(dir.scale(jitter(1.2)));
+            Vec3 p = f.onGround(w);
+            f.smoke(0x8A8A8A, 1.2f, 0.5f, 26 + RANDOM.nextInt(12)).setMotion(dir.x * -0.03 + jitter(0.02), 0.02, dir.z * -0.03 + jitter(0.02))
+                    .spawn(f.level, p.x, p.y + 0.15, p.z);
+        }
+        f.sound(() -> SoundEvents.GRINDSTONE_USE, to, 0.6f, 0.6f);
+        f.sound(() -> SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), from, 0.5f, 1.2f);
+    }
+
+    /** The car's shell as lines: its body, three by five-ish round the dasher, and the cabin over its middle. */
+    private static void carShell(Fx f, Vec3 at, Vec3 dir, Vec3 side, int life, boolean whole) {
+        float w = whole ? 0.07f : 0.04f;
+        int core = whole ? f.highlight() : f.primary(), outer = f.primary();
+        box(at, dir, side, -1.2, 1.8, 0.9, 0.1, 0.9, w, core, outer, life);
+        box(at, dir, side, -0.7, 0.8, 0.8, 0.9, 1.6, w, core, outer, life);
+    }
+
+    /** A box's twelve edges, {@code back} to {@code front} along dir, {@code half} either side, {@code lo} to {@code hi} up. */
+    private static void box(Vec3 at, Vec3 dir, Vec3 side, double back, double front, double half, double lo, double hi,
+                            float w, int core, int outer, int life) {
+        Vec3[] c = new Vec3[8];
+        for (int i = 0; i < 8; i++) {
+            double along = (i & 1) == 0 ? back : front, across = (i & 2) == 0 ? -half : half, up = (i & 4) == 0 ? lo : hi;
+            c[i] = at.add(dir.scale(along)).add(side.scale(across)).add(0, up, 0);
+        }
+        for (int i = 0; i < 8; i++)
+            for (int bit = 1; bit <= 4; bit <<= 1)
+                if ((i & bit) == 0) WorldFx.beam(c[i], c[i | bit], w, core, outer, life, false);
     }
 
     /** A ring of spikes of the element bursting up at the reach, each throwing grit, with a crack as they come. */

@@ -317,6 +317,29 @@ public class DepartmentHead extends MutantFacsimile {
         if (!found.isEmpty()) sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.4f, 0.6f);
     }
 
+    /**
+     * rf282: a lesser Facsimile it raises out of the room at {@code at} (the Attendant's parked cars unfolding): like
+     * the ones it sheds as it changes, it hunts with it, dies with it and drops nothing. Null if it can't be made.
+     */
+    @Nullable
+    public Facsimile lesser(ServerLevel sl, Vec3 at) {
+        BodyPool pool = RelicContent.bodies();
+        if (!pool.complete()) return null;
+        Facsimile child = ModEntities.FACSIMILE.get().create(sl);
+        if (child == null) return null;
+        BodyGenome g = shedBody(pool, getRandom().nextLong());
+        List<String> quirks = new ArrayList<>();
+        for (String q : g.quirks()) if (Mutant.QUIRKS.contains(q)) quirks.add(q);
+        g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), g.scale(), g.tint(), g.fixtures());
+        child.becomeShed(this, g);
+        RelicBearer.get(child).ifPresent(RelicBearer::markRolled);
+        child.moveTo(at.x, at.y, at.z, getRandom().nextFloat() * 360, 0);
+        if (getTarget() != null) child.setTarget(getTarget());
+        sl.addFreshEntity(child);
+        return child;
+    }
+
     // --- the room moves ---------------------------------------------------------------------------
 
     public RoomMoves room() {

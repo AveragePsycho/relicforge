@@ -89,6 +89,11 @@ public final class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LOBBY = ITEMS.register("requisition_lobby",
             () -> new com.jams.relicforge.item.RequisitionItem("lobby", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    /** rf282: the Parkade's: a headlight lens off the Attendant, and its Requisition. */
+    public static final RegistryObject<Item> HEADLIGHT_LENS = ITEMS.register("headlight_lens",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_PARKADE = ITEMS.register("requisition_parkade",
+            () -> new com.jams.relicforge.item.RequisitionItem("parkade", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",

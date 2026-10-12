@@ -1,0 +1,104 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:parkade",
+  "barrier"
+ ],
+ "stats": {
+  "attack": 2
+ },
+ "affinity": [
+  "sweeping_arc",
+  "element:metal"
+ ],
+ "attach": [
+  "side_l",
+  "side_r"
+ ],
+ "bones": [
+  {
+   "name": "hinge",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.2,
+      0,
+      -2.2
+     ],
+     "to": [
+      2.2,
+      3.5,
+      2.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/sodium_housing"
+    },
+    {
+     "from": [
+      -1.6,
+      -2.5,
+      -1.6
+     ],
+     "to": [
+      1.6,
+      0,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0"
+    }
+   ]
+  },
+  {
+   "name": "pole",
+   "parent": "hinge",
+   "pivot": [
+    0,
+    2.5,
+    0
+   ],
+   "rot": [
+    -38,
+    0,
+    -14
+   ],
+   "role": "jaw",
+   "cubes": [
+    {
+     "from": [
+      -0.8,
+      0,
+      -0.8
+     ],
+     "to": [
+      0.8,
+      30,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -1,
+      28,
+      -1
+     ],
+     "to": [
+      1,
+      31,
+      1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_2"
+    }
+   ]
+  }
+ ]
+}

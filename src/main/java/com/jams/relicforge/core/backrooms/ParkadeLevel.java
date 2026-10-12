@@ -54,8 +54,22 @@ public final class ParkadeLevel extends GridLevel {
         }
     }
 
-    /** A region deck: its maze, its mood, the ramp up from it and the one arriving from below. */
-    record Deck(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, int epoch) implements Mazed {}
+    /**
+     * rf282: the Attendant's lairs (Backrooms bosses). One region in each four by four is its group's, open at 60% of
+     * its epochs ({@link LevelPlan#lairRegion}); there the roof deck is the arena: the region's whole roof inside the
+     * column lines round its edge, the ramp from the deck below coming up through it.
+     */
+    public static final int LAIR_GROUP = 4;
+    public static final double LAIR_OPEN = 0.6;
+    /** Blocks round a lair's roof left out of the arena (its edge's column line); how far over the deck the arena reaches (no ceiling). */
+    static final int LAIR_MARGIN = 1, LAIR_HEADROOM = 8;
+    /** A lair's roof is kept nice: fewer bays left as lanes, fuller stalls, every lamp lit, no oil, no cracks. */
+    static final double LAIR_CARS = 0.85, LAIR_LANES = 0.15;
+    /** The ticket booth: three blocks square in the middle of a lane bay (offsets 4 to 6 across the cell). */
+    static final int BOOTH_LO = 4, BOOTH_HI = 6;
+
+    /** A region deck: its maze, its mood, the ramp up from it and the one arriving from below; on a lair's roof, the booth's cell. */
+    record Deck(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, int epoch, boolean lair, int[] booth) implements Mazed {}
 
     public ParkadeLevel(long worldSeed) {
         super(worldSeed, "parkade", CELLS, CELL, CELL, CELL, FLOORS, STOREY);
@@ -90,7 +104,67 @@ public final class ParkadeLevel extends GridLevel {
         // The roof has no walls: open parking as far as you can see.
         double braid = floor == ROOF ? 1 : mood.braid, open = floor == ROOF ? 1 : mood.open;
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(braid, open, List.of(), forced));
-        return new Deck(m[0], m[1], mood, up, down, epoch);
+        boolean lair = floor == ROOF && lair(rx, rz, epoch);
+        return new Deck(m[0], m[1], mood, up, down, epoch, lair, lair ? booth(rx, rz, epoch, down) : null);
+    }
+
+    /** rf282: whether the region's roof is the Attendant's lair at an epoch. */
+    public boolean lair(int rx, int rz, int epoch) {
+        return LevelPlan.lairRegion(seed, rx, rz, epoch, LAIR_GROUP, LAIR_OPEN);
+    }
+
+    /**
+     * rf282: the lair's arena, the region's roof inside its edge, from the deck to {@link #LAIR_HEADROOM} over it (open
+     * sky: the giant columns stand in it, and the ramp from below, which may be anywhere in the region, comes up into it).
+     */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (!lair(rx, rz, epoch)) return null;
+        int x0 = rx * span(), z0 = rz * span(), lo = LAIR_MARGIN, hi = span() - LAIR_MARGIN;
+        return new int[] {x0 + lo, base(ROOF), z0 + lo, x0 + hi, base(ROOF) + LAIR_HEADROOM, z0 + hi};
+    }
+
+    /** The lair's ticket booth: {local cell x, local cell z, open side}, in a middle cell the ramp doesn't touch. */
+    private int[] booth(int rx, int rz, int epoch, Flight down) {
+        SeededRandom r = rand(rx, rz, epoch, ROOF, "booth");
+        List<int[]> cells = new ArrayList<>();
+        for (int lz = 2; lz <= CELLS - 3; lz++) for (int lx = 2; lx <= CELLS - 3; lx++) {
+            if (down == null || !down.touches(lx, lz)) cells.add(new int[] {lx, lz});
+        }
+        if (cells.isEmpty()) return null;
+        int[] c = cells.get(r.nextInt(cells.size()));
+        return new int[] {c[0], c[1], r.nextInt(4)};
+    }
+
+    /** Whether (x, z) is under the lair's booth. */
+    private boolean inBooth(Deck deck, int[] ax, int[] az) {
+        int[] bo = deck.booth();
+        return bo != null && Math.floorMod(ax[0], CELLS) == bo[0] && Math.floorMod(az[0], CELLS) == bo[1]
+                && ax[1] >= BOOTH_LO && ax[1] <= BOOTH_HI && az[1] >= BOOTH_LO && az[1] <= BOOTH_HI;
+    }
+
+    /**
+     * A block column of the ticket booth: striped corner posts, a counter with a window over it on three sides and a
+     * bay letter over that, the fourth side open, a sodium lamp hanging inside, a concrete lid.
+     */
+    private void booth(Deck deck, int ep, int[] ax, int[] az, int b, int x, int z, Out out) {
+        int i = ax[1] - BOOTH_LO, j = az[1] - BOOTH_LO, open = deck.booth()[2];
+        boolean edgeX = i != 1, edgeZ = j != 1;
+        out.set(x, b + 4, z, Tile.of(Tile.CONCRETE, 0));
+        if (edgeX && edgeZ) {
+            for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.of(Tile.PILLAR, y == b + 1 ? 1 : 0));
+        } else if (!edgeX && !edgeZ) {
+            out.set(x, b + 3, z, Tile.of(Tile.SODIUM_LAMP, Tile.LAMP_ON));
+        } else {
+            int side = edgeZ ? (j == 0 ? Tile.N : Tile.S) : (i == 0 ? Tile.W : Tile.E);
+            if (side == open) {
+                out.set(x, b + 3, z, Tile.of(Tile.CONCRETE, 0));
+            } else {
+                out.set(x, b + 1, z, Tile.of(Tile.CONCRETE, 0));
+                out.set(x, b + 2, z, Tile.of(Tile.STOREFRONT, 0));
+                out.set(x, b + 3, z, Tile.of(Tile.PILLAR, 2 + (int) (hash(ep, ax[0], az[0], ROOF, 91, side) * 8)));
+            }
+        }
     }
 
     @Override
@@ -179,6 +253,7 @@ public final class ParkadeLevel extends GridLevel {
             if (car[1] >= 0) out.set(x, b + 2, z, car[1]);
         }
         if (kerb) out.set(x, b + 1, z, Tile.of(Tile.CONCRETE, 0));
+        if (f == ROOF && deck.lair() && inBooth(deck, ax, az)) booth(deck, ep, ax, az, b, x, z, out);
         if (f == ROOF) return;
         int ceiling = Tile.of(Tile.CONCRETE, stain(ep, x, z, f));
         if (part == Part.INSIDE && ax[1] == ax[2] / 2 && az[1] == az[2] / 2) {
@@ -223,7 +298,8 @@ public final class ParkadeLevel extends GridLevel {
         int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
         if (deck.up() != null && deck.up().touches(lx, lz)) return -1;
         if (deck.down() != null && deck.down().touches(lx, lz)) return -1;
-        if (hash(ep, cx, cz, f, 41) < 0.35) return -1;
+        if (deck.booth() != null && deck.booth()[0] == lx && deck.booth()[1] == lz) return -1;
+        if (hash(ep, cx, cz, f, 41) < (deck.lair() ? LAIR_LANES : 0.35)) return -1;
         int side = (int) (hash(ep, cx, cz, f, 42) * 4);
         if (f == ROOF) {
             // Nose away from the bay's giant column (every bay has one corner on it), or the column would stand in the stalls.
@@ -249,6 +325,7 @@ public final class ParkadeLevel extends GridLevel {
         } else if (ax[1] == ax[2] / 2 && az[1] == az[2] / 2 && ax[1] != 0 && hash(ep, ax[0], az[0], f, 52) < 0.3) {
             return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_ARROW + (int) (hash(ep, ax[0], az[0], f, 53) * 4));
         }
+        if (deck.lair()) return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_NONE);
         if (r < 0.025) return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_OIL);
         if (r < 0.04) return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_CRACK);
         return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_NONE);
@@ -277,7 +354,7 @@ public final class ParkadeLevel extends GridLevel {
         if (depth < 1 || depth > Tile.CAR_LENGTH || across < 2) return null;
         int stall = (across - 2) / (Tile.CAR_WIDTH + 1), inStall = (across - 2) % (Tile.CAR_WIDTH + 1);
         if (inStall >= Tile.CAR_WIDTH || stall > 1) return null;
-        if (hash(ep, cx, cz, f, 61, stall) >= deck.mood().cars) return null;
+        if (hash(ep, cx, cz, f, 61, stall) >= (deck.lair() ? LAIR_CARS : deck.mood().cars)) return null;
         int colour = (int) (hash(ep, cx, cz, f, 62, stall) * 4);
         // The car faces the stall side. stallLocal counts "across" from the left as you look toward that side,
         // so it is the car's own left to right, and depth runs back from its nose.
@@ -307,7 +384,7 @@ public final class ParkadeLevel extends GridLevel {
                 for (int y = b + 4; y < HEIGHT - 4; y += 9) {
                     double r = hash(ep, postX, postZ, y, 71 + faces);
                     if (y > b + 4 && r < 0.35) continue;
-                    int state = r < 0.06 ? Tile.LAMP_DEAD : r < 0.12 ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
+                    int state = deck.lair() || r >= 0.12 ? Tile.LAMP_ON : r < 0.06 ? Tile.LAMP_DEAD : Tile.LAMP_FLICKER;
                     out.set(x, y, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
                 }
                 return true;
@@ -320,7 +397,7 @@ public final class ParkadeLevel extends GridLevel {
             if (!floorOnly(out, deck, rx, rz, ep, x, z, ax, az, b)) return false;
             int faces = dx == 1 ? Tile.E : dx == -1 ? Tile.W : dz == 1 ? Tile.S : Tile.N;
             double r = hash(ep, postX, postZ, ROOF, 75 + faces);
-            int state = r < deck.mood().dead * 0.5 ? Tile.LAMP_DEAD : r < 0.5 * deck.mood().dead + deck.mood().flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
+            int state = deck.lair() ? Tile.LAMP_ON : r < deck.mood().dead * 0.5 ? Tile.LAMP_DEAD : r < 0.5 * deck.mood().dead + deck.mood().flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
             out.set(x, b + 4, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
             return true;
         }
@@ -369,6 +446,7 @@ public final class ParkadeLevel extends GridLevel {
     public String describe(int x, int y, int z, Epochs epochs) {
         int f = floorOf(y), rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
         int ep = epochs.epoch(rx, rz);
-        return "Parkade: deck " + f + ", " + mood(rx, rz, ep, f).name().toLowerCase() + ", region " + rx + " " + rz + " epoch " + ep;
+        String lair = f == ROOF && lair(rx, rz, ep) ? ", the Attendant's lair" : "";
+        return "Parkade: deck " + f + ", " + mood(rx, rz, ep, f).name().toLowerCase() + lair + ", region " + rx + " " + rz + " epoch " + ep;
     }
 }

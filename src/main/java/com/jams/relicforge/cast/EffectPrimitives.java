@@ -276,6 +276,8 @@ public final class EffectPrimitives {
             }
             case "area" -> {
                 double radius = e.num("radius", 3);
+                // rf282: an area on "self" is round the caster wherever the rule fired from (a "struck" rule's point is its attacker).
+                if (e.target().equals("self")) point = ctx.feet();
                 if (e.children().stream().anyMatch(c -> c.type().equals("taunt"))) {
                     // rf256: a war cry (an area of taunts) roars like the martial warcry does.
                     Visuals.art(ctx, com.jams.relicforge.network.VfxPacket.Kind.ART_ROAR, point.add(0, caster.getEyeHeight(), 0), ctx.look(), radius, 0);
@@ -452,8 +454,58 @@ public final class EffectPrimitives {
                     if (!echo) com.jams.relicforge.effect.Statuses.show(ctx, caster, com.jams.relicforge.core.ui.LastingStatus.LINKING, ticks, c -> com.jams.relicforge.effect.DamageLinks.splitting(by));
                 }
             }
+            // rf282: its effects again a while later, on the same one if it's still about (the Parkade's Pay and Display).
+            case "later" -> later(ctx, e, e.target().equals("self") ? caster : target, point);
+            // rf282: a haze left lying a while that keeps putting its effects on whatever stands in it (the Parkade's Exhaust).
+            case "cloud" -> cloud(ctx, e, point);
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
+    }
+
+    /** rf282: "later": {@code effects} land {@code seconds} on, on {@code target} (if it's still alive and here) or at the point. */
+    private static void later(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, Vec3 point) {
+        List<EffectSpec> kids = e.children();
+        if (kids.isEmpty()) return;
+        LivingEntity caster = ctx.caster();
+        ServerLevel level = ctx.level();
+        com.jams.relicforge.effect.RelicScheduler.later(Math.max(1, ticks(ctx, e, 5)), () -> {
+            if (caster.isRemoved() || caster.level() != level) return;
+            if (target != null && (!target.isAlive() || target.level() != level)) return;
+            Vec3 at = target != null ? target.position() : point;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.x, at.y + 1, at.z, 12, 0.3, 0.4, 0.3, 0.1);
+            for (EffectSpec c : kids) {
+                if (target != null) target.invulnerableTime = 0;
+                apply(ctx, c, target, at);
+            }
+        });
+    }
+
+    /**
+     * rf282: "cloud": a haze {@code radius} round the point (round and a step behind the caster for "self") for
+     * {@code seconds}; twice a second its {@code effects} land on everything in it the caster may hurt.
+     */
+    private static void cloud(CastContext ctx, EffectSpec e, Vec3 point) {
+        List<EffectSpec> kids = e.children();
+        double radius = Math.max(0.5, e.num("radius", 2.5));
+        Vec3 centre = point;
+        if (e.target().equals("self")) {
+            Vec3 look = new Vec3(ctx.look().x, 0, ctx.look().z);
+            centre = ctx.feet().subtract(look.lengthSqr() < 1e-4 ? Vec3.ZERO : look.normalize().scale(1.5));
+        }
+        final Vec3 c = centre;
+        ServerLevel level = ctx.level();
+        int pulses = Math.max(1, ticks(ctx, e, 3) / 10);
+        com.jams.relicforge.effect.RelicSounds.play(level, c.x, c.y, c.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 0.6f);
+        com.jams.relicforge.effect.RelicScheduler.repeat(1, pulses, 10, i -> {
+            if (ctx.caster().isRemoved() || ctx.caster().level() != level) return;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, c.x, c.y + 0.6, c.z, 10, radius * 0.45, 0.4, radius * 0.45, 0.01);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y + 0.3, c.z, 2, radius * 0.4, 0.1, radius * 0.4, 0.005);
+            double r2 = radius * radius;
+            for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c, c).inflate(radius, 2.5, radius),
+                    v -> Targeting.isValidTarget(ctx, v) && (v.getX() - c.x) * (v.getX() - c.x) + (v.getZ() - c.z) * (v.getZ() - c.z) <= r2)) {
+                for (EffectSpec k : kids) apply(ctx, k, v, v.position());
+            }
+        });
     }
 
     /**

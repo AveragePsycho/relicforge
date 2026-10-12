@@ -32,9 +32,9 @@ class ProvenanceTest {
         int n = 0;
         for (AxisType axis : AxisType.values()) {
             for (AxisEntry e : pool.entries(axis)) {
-                if (!e.hasOrigin()) continue;
+                // rf282: other levels' entries have their own tests (ParkadeBossTest, ...).
+                if (!e.hasOrigin() || !e.origin().equals(Provenance.LOBBY)) continue;
                 n++;
-                assertEquals(Provenance.LOBBY, e.origin(), e.id());
                 assertTrue(LOBBY.contains(e.id()), e.id());
                 assertEquals(Rarity.UNCOMMON, e.minRarity(), e.id());
                 assertFalse(e.words().isEmpty(), e.id() + " needs words");
