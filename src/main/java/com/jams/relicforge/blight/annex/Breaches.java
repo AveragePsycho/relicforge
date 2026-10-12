@@ -145,6 +145,8 @@ public final class Breaches extends SavedData {
         /** When the Collapse began (-1: not yet); whether it has run its course. */
         long collapseStart = -1;
         boolean collapsed;
+        /** The Hunters printed for this region (step 3). */
+        final Set<UUID> hunters = new HashSet<>();
 
         /** Whether a position lies in this region's lit Lantern's bubble. */
         boolean inBubble(BlockPos pos, long now) {
@@ -217,6 +219,9 @@ public final class Breaches extends SavedData {
             t.putInt("PurgeN", purgeN);
             t.putLong("CollapseStart", collapseStart);
             t.putBoolean("Collapsed", collapsed);
+            ListTag hs = new ListTag();
+            for (UUID u : hunters) hs.add(StringTag.valueOf(u.toString()));
+            t.put("Hunters", hs);
             return t;
         }
 
@@ -243,6 +248,12 @@ public final class Breaches extends SavedData {
             r.purgeN = t.getInt("PurgeN");
             r.collapseStart = t.contains("CollapseStart") ? t.getLong("CollapseStart") : -1;
             r.collapsed = t.getBoolean("Collapsed");
+            for (Tag s : t.getList("Hunters", Tag.TAG_STRING)) {
+                try {
+                    r.hunters.add(UUID.fromString(s.getAsString()));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
                 try {
@@ -451,6 +462,8 @@ public final class Breaches extends SavedData {
             r.purgeStart = -1;
             r.collapseStart = -1;
             r.collapsed = false;
+            ServerLevel annex = level.getServer().getLevel(ANNEX);
+            if (annex != null) Pressure.dismiss(annex, r);
             p.displayClientMessage(Component.translatable("annex.relicforge.gate_recover"), true);
             return true;
         }
@@ -532,6 +545,8 @@ public final class Breaches extends SavedData {
         b.setDirty();
         flash(annex, at);
         p.displayClientMessage(Component.translatable("annex.relicforge.arrived", r.tier, AnnexPlan.strain(r.tier)), true);
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                new com.jams.relicforge.network.AnnexPacket((float) r.attention.value()));
         return true;
     }
 
@@ -795,6 +810,9 @@ public final class Breaches extends SavedData {
 
     /** Closes a region: it is gone, and its cell's files go at the next start. */
     void close(Region r) {
+        ServerLevel annex = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() == null ? null
+                : net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getLevel(ANNEX);
+        if (annex != null) Pressure.dismiss(annex, r);
         regions.remove(r);
         PLANS.remove(r.cell);
         closed.add(r.cell);
