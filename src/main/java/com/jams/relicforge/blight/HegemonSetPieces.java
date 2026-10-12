@@ -54,6 +54,8 @@ public final class HegemonSetPieces {
     private static final class State {
         long next;
         int round;
+        /** Starts in a row that couldn't begin: it tries the same one twice more, then moves on. */
+        int failed;
         boolean finaleDone;
         HegemonSetPiece active;
         long start;
@@ -102,17 +104,26 @@ public final class HegemonSetPieces {
             if (players.isEmpty()) return false;
             List<HegemonSetPiece> mine = HegemonSetPiece.forPhase(g, h.phase());
             HegemonSetPiece pick;
-            if (h.phase() >= 3 && !st.finaleDone) {
+            boolean finale = h.phase() >= 3 && !st.finaleDone;
+            if (finale) {
                 pick = HegemonSetPiece.finale(g);
                 st.finaleDone = true;
             } else {
                 pick = mine.get(st.round++ % mine.size());
             }
             if (!begin(level, h, c, st, pick, players, now)) {
+                // Try the same one again rather than skipping it (rf262), but not forever.
+                if (++st.failed <= 2) {
+                    if (finale) st.finaleDone = false;
+                    else st.round--;
+                } else {
+                    st.failed = 0;
+                }
                 st.next = now + 100;
                 return false;
             }
             st.active = pick;
+            st.failed = 0;
             st.start = now;
             level.playSound(null, h.blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 4f, 0.4f);
             Component name = Component.translatable("blight.relicforge.set_piece." + pick.name().toLowerCase(java.util.Locale.ROOT));
@@ -339,7 +350,10 @@ public final class HegemonSetPieces {
             }
             case TESSELLATE -> {
                 tessellate(level, h, c, st, t);
-                return t > HegemonSetPiece.tessellateLight(HegemonSetPiece.TESSELLATE_WAVES, 0) + HegemonSetPiece.TESSELLATE_DROP * 3;
+                // Done once its last wave is out and every cell lit has dropped (the far side of a big hall too, rf262).
+                if (t < (long) HegemonMoves.BEAT * 2 * HegemonSetPiece.TESSELLATE_WAVES) return false;
+                for (double[] d : st.drops) if (t <= (long) d[3]) return false;
+                return true;
             }
             case LANTERN -> {
                 return lantern(level, h, st, t, colour, strain);
