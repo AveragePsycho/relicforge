@@ -1,5 +1,6 @@
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.CruciblePlan;
+import com.jams.relicforge.core.blight.hegemon.CrucibleJobs;
 import com.jams.relicforge.core.blight.hegemon.Hegemon;
 import com.jams.relicforge.core.blight.hegemon.HegemonLattice;
 import com.jams.relicforge.core.blight.hegemon.V3;
@@ -20,14 +21,18 @@ import java.util.List;
  * <p>Usage: java CrucibleShot out.png strain seed [rounds]
  */
 public class CrucibleShot {
-    static final byte AIR = 0, SHELL = 1, COMB = 2, LATTICE = 3, CONDUIT = 4, BUILT = 5, HALF = 6, GROUND = 7;
+    static final byte AIR = 0, SHELL = 1, COMB = 2, LATTICE = 3, CONDUIT = 4, BUILT = 5, HALF = 6, GROUND = 7, LENS = 8, MEMBRANE = 9,
+            VALVE = 10, HEART = 11;
+    /** The section view: everything south of this z is cut away (Integer.MIN_VALUE: none). */
+    static int cutZ = Integer.MIN_VALUE;
+    static boolean section;
 
     static int r, h, ox, oz, sx, sy, sz;
     static double gain = 1;
     static byte[] grid;
 
     static int idx(int x, int y, int z) {
-        int i = x - ox, j = y + 3, k = z - oz;
+        int i = x - ox, j = y + CruciblePlan.UNDER, k = z - oz;
         if (i < 0 || j < 0 || k < 0 || i >= sx || j >= sy || k >= sz) return -1;
         return (i * sy + j) * sz + k;
     }
@@ -49,33 +54,42 @@ public class CrucibleShot {
         CruciblePlan.Plan p = CruciblePlan.plan(strain, seed);
         r = p.radius();
         h = p.height();
-        ox = p.cx() - r - 4;
+        ox = Math.min(p.cx() - r - 4, CruciblePlan.ROOM_X0 - 3);
         oz = p.cz() - r - 4;
-        sx = 2 * r + 9;
+        sx = p.cx() + r + 5 - ox;
         sz = 2 * r + 9;
-        sy = h + 8;
+        sy = h + 8 + CruciblePlan.UNDER;
         grid = new byte[sx * sy * sz];
         for (int x = ox; x < ox + sx; x++) {
             for (int z = oz; z < oz + sz; z++) {
-                for (int y = -3; y < h + 5; y++) {
+                for (int y = -CruciblePlan.UNDER; y < h + 5; y++) {
                     CruciblePlan.Block b = p.block(x, y, z);
                     set(x, y, z, switch (b) {
                         case SHELL -> SHELL;
                         case COMB -> COMB;
                         case LATTICE -> LATTICE;
+                        case HALF -> HALF;
+                        case LENS -> LENS;
+                        case MEMBRANE -> MEMBRANE;
                         default -> AIR;
                     });
                 }
             }
         }
-        for (CruciblePlan.Conduit c : p.conduits()) for (int[] cell : c.cells()) set(cell[0], 0, cell[1], CONDUIT);
-        // A Hegemon in the middle with a core high up and one low: what it builds over a few rounds.
+        for (CruciblePlan.Conduit c : p.conduits()) {
+            for (int[] cell : c.cells()) set(cell[0], 0, cell[1], CONDUIT);
+            set(c.valve()[0], 0, c.valve()[1], VALVE);
+        }
+        // A Hegemon in the middle with a core high up and one low, one player keeping away and one at its body: what it
+        // builds over a few rounds (rf263: every piece with a job).
         SeededRandom rng = new SeededRandom(seed ^ 0x51);
         V3 body = new V3(p.cx() + 4, 0, 3);
         List<V3> cores = List.of(body.add(new V3(0, Math.min(h - 8, 8 + Hegemon.span(strain) * 0.5), 0)), body.add(new V3(2, 4, 0)));
+        List<CrucibleJobs.Player> players = List.of(new CrucibleJobs.Player(p.cx() - r * 0.6, -6, CrucibleJobs.ANSWER_AFTER, 0),
+                new CrucibleJobs.Player(body.x() + Hegemon.span(strain) * 0.45 + 2, body.z() - 6, 0, CrucibleJobs.ANSWER_AFTER));
         List<HegemonLattice.Piece> standing = new ArrayList<>();
         for (int i = 0; i < rounds; i++) {
-            for (HegemonLattice.Piece piece : HegemonLattice.next(p, rng, cores, body, Hegemon.span(strain) * 0.45, standing)) {
+            for (HegemonLattice.Piece piece : CrucibleJobs.next(p, rng, cores, body, Hegemon.span(strain) * 0.45, standing, players, true, 2)) {
                 standing.add(piece);
                 if (standing.size() > HegemonLattice.MAX_STANDING) standing.remove(0);
             }
@@ -87,31 +101,54 @@ public class CrucibleShot {
                 set(b[0], b[1], b[2], b[3] == 1 ? HALF : BUILT);
                 built++;
             }
+            int[] heart = CrucibleJobs.heart(piece);
+            if (heart != null && at(heart[0], heart[1], heart[2]) == AIR) set(heart[0], heart[1], heart[2], HEART);
+        }
+        // The stair from the antechamber up to the gallery (furnished in game).
+        for (com.jams.relicforge.core.blight.works.HoldStair.Cell c : com.jams.relicforge.core.blight.works.HoldStair.cells(CruciblePlan.GALLERY_Y - 1, 0)) {
+            set(CruciblePlan.STAIR_X + c.dx(), c.y(), CruciblePlan.STAIR_Z + c.dz(), c.kind() == com.jams.relicforge.core.blight.works.HoldStair.Kind.STEP ? HALF : SHELL);
+        }
+        // A Tessellate's dropped floor: a few cells open onto the undercroft.
+        for (int k = 0; k < 5; k++) {
+            double ang = 2.2 + k * 0.32, d = r * 0.45;
+            int hx = (int) Math.round(p.cx() + Math.cos(ang) * d), hz = (int) Math.round(p.cz() + Math.sin(ang) * d);
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                if (Math.hypot(dx, dz) > 2.5 || p.conduit(hx + dx, hz + dz, 1) || !Double.isNaN(p.rampSurface(hx + dx + 0.5, hz + dz + 0.5))) continue;
+                for (int y = -1; y >= -2; y--) set(hx + dx, y, hz + dz, AIR);
+            }
         }
         System.out.println(standing.size() + " pieces, " + built + " lattice blocks: "
                 + standing.stream().map(s -> s.kind().name().toLowerCase()).toList());
         int W = 960, H = 540;
-        BufferedImage img = new BufferedImage(W * 2, H, BufferedImage.TYPE_INT_RGB);
+        BufferedImage img = new BufferedImage(W * 2, H * 2, BufferedImage.TYPE_INT_RGB);
         int col = Aspect.HOLLOW.colour;
         // From the entry, eye height, looking in and a little up.
-        render(img, 0, W, H, new double[]{7.5, 1.7, 0.5}, new double[]{p.cx(), 10, 0.5}, 75, false, col);
+        render(img, 0, 0, W, H, new double[]{7.5, 1.7, 0.5}, new double[]{p.cx(), 10, 0.5}, 75, false, col);
         // From above and behind the entry, the roof cut away.
-        render(img, W, W, H, new double[]{-r * 0.1, h + r * 0.75, -r * 0.75}, new double[]{p.cx(), 0, 0}, 66, true, col);
+        render(img, W, 0, W, H, new double[]{-r * 0.1, h + r * 0.75, -r * 0.75}, new double[]{p.cx(), 0, 0}, 66, true, col);
+        // A section through the middle (the south half cut away): the undercroft, a ramp, the rooms.
+        cutZ = p.cz();
+        section = true;
+        render(img, 0, H, W, H, new double[]{p.cx() * 0.4, 1, p.cz() - r * 1.6}, new double[]{p.cx() * 0.4, -1, p.cz()}, 52, false, col);
+        section = false;
+        cutZ = Integer.MIN_VALUE;
+        // The antechamber, from inside: its door, the stair up to the gallery.
+        render(img, W, H, W, H, new double[]{CruciblePlan.ROOM_X1 - 0.5, 1.7, -5}, new double[]{CruciblePlan.STAIR_X, 3, CruciblePlan.STAIR_Z + 2}, 80, false, col);
         ImageIO.write(img, "png", new File(a[0]));
     }
 
-    static void render(BufferedImage img, int x0, int W, int H, double[] eye, double[] look, double fov, boolean cut, int col) {
+    static void render(BufferedImage img, int x0, int y0, int W, int H, double[] eye, double[] look, double fov, boolean cut, int col) {
         double[] f = norm(sub(look, eye));
         double[] right = norm(cross(f, new double[]{0, 1, 0}));
         double[] up = cross(right, f);
         double t = Math.tan(Math.toRadians(fov / 2));
         int cutY = h - h / 3 - 1;
-        gain = cut ? 1.9 : 1.2;
+        gain = cut ? 1.9 : section ? 2.6 : 1.2;
         for (int py = 0; py < H; py++) {
             for (int px = 0; px < W; px++) {
                 double u = (2 * (px + 0.5) / W - 1) * t * W / H, v = (1 - 2 * (py + 0.5) / H) * t;
                 double[] d = norm(new double[]{f[0] + right[0] * u + up[0] * v, f[1] + right[1] * u + up[1] * v, f[2] + right[2] * u + up[2] * v});
-                img.setRGB(x0 + px, py, trace(eye, d, cut, cutY, col));
+                img.setRGB(x0 + px, y0 + py, trace(eye, d, cut, cutY, col));
             }
         }
     }
@@ -126,6 +163,8 @@ public class CrucibleShot {
         for (int i = 0; i < 900; i++) {
             byte b = at(x, y, z);
             if (cut && y >= cutY) b = AIR;
+            if (z < cutZ) b = AIR;
+            if (b == MEMBRANE && ((x + y + z) & 1) == 0) b = AIR; // see-through
             if (b == HALF) {
                 // A slab: hit only its lower half.
                 double hy = o[1] + d[1] * dist;
@@ -164,6 +203,18 @@ public class CrucibleShot {
                 gg = cg;
                 bb = cb;
                 light = 1;
+            }
+            case LENS, HEART, VALVE -> {
+                rr = Math.min(1, cr * 0.6 + 0.6);
+                gg = Math.min(1, cg * 0.6 + 0.6);
+                bb = Math.min(1, cb * 0.6 + 0.6);
+                light = 1.6;
+            }
+            case MEMBRANE -> {
+                rr = cr * 0.6;
+                gg = cg * 0.6;
+                bb = cb * 0.7;
+                light = 0.9;
             }
             case CONDUIT -> {
                 rr = cr * 1.2 + 0.2;

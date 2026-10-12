@@ -203,6 +203,15 @@ public final class ModItems {
                     return true;
                 }
             });
+    /** A Kernel shard (rf263): broken off a Hegemon's core or plate; fires its hall's lenses, or seals a cut conduit. */
+    public static final RegistryObject<Item> HEGEMON_KERNEL_SHARD = ITEMS.register("hegemon_kernel_shard",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level,
+                                            java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag flag) {
+                    tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.hegemon_kernel_shard.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
     public static final RegistryObject<BlockItem> HEGEMON_MODEL = ITEMS.register("blight_model", () -> new BlockItem(ModBlocks.BLIGHT_MODEL.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<BlockItem> LEDGER_BOARD = ITEMS.register("ledger_board", () -> new BlockItem(ModBlocks.LEDGER_BOARD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_VENT = ITEMS.register("blight_vent", () -> new BlockItem(ModBlocks.BLIGHT_VENT.get(), new Item.Properties()));

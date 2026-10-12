@@ -24,7 +24,19 @@ import java.util.Set;
 public final class HegemonLattice {
     private HegemonLattice() {}
 
-    public enum Kind { COLUMN, RAMP, HELIX, BRIDGE, CAGE, WALL }
+    /**
+     * What a piece is. rf263 (Jams's answer 66C): pieces with a job, each with a lit heart at its {@code top} that
+     * brings it down early when it's broken: a PYLON (banks its Beam round cover), a MAST (shields its nearest core),
+     * a FOUNDRY (prints a Lancet); and COVER, a ring of posts round a player it answers.
+     */
+    public enum Kind {
+        COLUMN, RAMP, HELIX, BRIDGE, CAGE, WALL, PYLON, MAST, FOUNDRY, COVER;
+
+        /** Whether it has a heart (at its top) that can be broken. */
+        public boolean hasHeart() {
+            return this == PYLON || this == MAST || this == FOUNDRY;
+        }
+    }
 
     /** Pieces it keeps standing at once; past this it takes the oldest down. */
     public static final int MAX_STANDING = 10;
@@ -307,7 +319,7 @@ public final class HegemonLattice {
     }
 
     /** A way up to core {@code c}: a ramp in from the wall side to a landing just outside it, or a rib and a bridge. */
-    static List<Piece> access(CruciblePlan.Plan plan, SeededRandom rng, V3 c, List<Piece> standing) {
+    public static List<Piece> access(CruciblePlan.Plan plan, SeededRandom rng, V3 c, List<Piece> standing) {
         int rise = Math.max(2, (int) Math.round(c.y() - 3));
         double ox = c.x() - plan.cx(), oz = c.z() - plan.cz();
         double len = Math.hypot(ox, oz);

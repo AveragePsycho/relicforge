@@ -98,6 +98,14 @@ public final class ModEntities {
                     .updateInterval(1) // every tick: its posed parts follow its body closely, and its hitboxes with them
                     .build(RelicForge.id("blight_hegemon").toString()));
 
+    /** A Hegemon's bud out on a Recursion (rf263): a small construct of the bud's own subtree. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.HegemonBud>> HEGEMON_BUD = ENTITIES.register("hegemon_bud",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.HegemonBud>of(com.jams.relicforge.entity.HegemonBud::new, MobCategory.MONSTER)
+                    .sized(0.9f, 0.9f)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(RelicForge.id("hegemon_bud").toString()));
+
     /** A Tender (rf211, the Works step 3): half a block across, folded flat in the Hive's walls until there's work. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightTender>> BLIGHT_TENDER = ENTITIES.register("blight_tender",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightTender>of(com.jams.relicforge.entity.BlightTender::new, MobCategory.MONSTER)
@@ -204,6 +212,7 @@ public final class ModEntities {
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
+            event.put(HEGEMON_BUD.get(), com.jams.relicforge.entity.HegemonBud.createAttributes().build());
             event.put(BLIGHT_COPY.get(), com.jams.relicforge.entity.BlightCopy.createAttributes().build());
             event.put(BLIGHT_ECHO.get(), com.jams.relicforge.entity.BlightEcho.createAttributes().build());
             event.put(BARGAINER.get(), com.jams.relicforge.entity.Bargainer.createAttributes().build());

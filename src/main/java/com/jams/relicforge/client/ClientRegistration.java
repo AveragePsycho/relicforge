@@ -37,6 +37,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BLIGHT_SOVEREIGN.get(), com.jams.relicforge.client.blight.SovereignRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_HEGEMON.get(), com.jams.relicforge.client.blight.HegemonRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_TENDER.get(), com.jams.relicforge.client.blight.TenderRenderer::new);
+        event.registerEntityRenderer(ModEntities.HEGEMON_BUD.get(), com.jams.relicforge.client.blight.HegemonBudRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_CONSTRUCT.get(), com.jams.relicforge.client.blight.ConstructRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_SENTRY.get(), com.jams.relicforge.client.blight.SentryRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_SHARD.get(), com.jams.relicforge.client.blight.ShardRenderer::new);

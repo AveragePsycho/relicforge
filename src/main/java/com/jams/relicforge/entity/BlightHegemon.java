@@ -162,6 +162,8 @@ public class BlightHegemon extends Monster {
     private HegemonGenome genome;
     private CompoundTag aliveFrom;
     private boolean[] alive;
+    /** Buds out on a Recursion (rf263): they and what hangs from them are drawn, hit and moved by their own bodies. */
+    private long[] away;
 
     public BlightHegemon(EntityType<? extends BlightHegemon> type, Level level) {
         super(type, level);
@@ -266,6 +268,49 @@ public class BlightHegemon extends Monster {
         return i;
     }
 
+    /** Buds {@code parts} go out on a Recursion (rf263), or all come home ({@code parts} empty). */
+    public void away(List<Integer> parts) {
+        HegemonGenome g = genome();
+        if (g == null) return;
+        if (parts.isEmpty()) {
+            away = null;
+        } else {
+            away = new long[(g.parts().size() + 63) / 64];
+            for (int i : parts) if (i >= 0 && i < g.parts().size()) away[i / 64] |= 1L << (i % 64);
+        }
+        syncHealth();
+    }
+
+    /** The core part {@code part} hangs from (itself, if it's one); -1 for none. */
+    public int coreOf(int part) {
+        HegemonGenome g = genome();
+        if (g == null || part < 0 || part >= g.parts().size()) return -1;
+        for (int a = part; a >= 0; a = g.parts().get(a).parent()) if (g.parts().get(a).kind() == HegemonPart.Kind.CORE) return a;
+        return -1;
+    }
+
+    /**
+     * A shot from one of its hall's lenses (rf263, Jams's answer 68B): the hall's own light, straight through its
+     * armour and its closed plates, a share of its full health off core {@code core}, and it comes down.
+     */
+    public void lensStruck(int core, double share, Player by) {
+        if (health == null || rewriting() || isDeadOrDying()) return;
+        boolean was = warded;
+        warded = false;
+        invulnerableTime = 0;
+        pierce = true;
+        try {
+            hurtPart(core, damageSources().playerAttack(by), (float) (full * share));
+        } finally {
+            pierce = false;
+            warded = was;
+        }
+        exposeNow();
+    }
+
+    /** Whether the blow being taken now ignores its armour (a lens's). */
+    private boolean pierce;
+
     /** Its hitboxes in the world now (what it breaks lattice with). */
     public List<AABB> partBoxes() {
         List<AABB> out = new ArrayList<>();
@@ -335,7 +380,13 @@ public class BlightHegemon extends Monster {
         CompoundTag t = entityData.get(ALIVE);
         if (t != aliveFrom || alive == null) {
             aliveFrom = t;
-            alive = HegemonBoxes.alive(g.parts(), t.contains("A") ? t.getLongArray("A") : null);
+            long[] bits = t.contains("A") ? t.getLongArray("A") : null;
+            if (bits != null && t.contains("W")) {
+                long[] w = t.getLongArray("W");
+                bits = bits.clone();
+                for (int i = 0; i < bits.length && i < w.length; i++) bits[i] &= ~w[i];
+            }
+            alive = HegemonBoxes.alive(g.parts(), bits);
             if (alive.length != g.parts().size()) alive = HegemonBoxes.alive(g.parts(), null);
         }
         return alive;
@@ -624,7 +675,9 @@ public class BlightHegemon extends Monster {
             invulnerableTime = 20;
             return true; // its plates are closed round its cores
         }
-        float a = CombatRules.getDamageAfterAbsorb(amount, getArmorValue(), (float) getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+        float a = pierce ? amount : CombatRules.getDamageAfterAbsorb(amount, getArmorValue(), (float) getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+        // A Mast in its Crucible shields the core it stands by (rf263).
+        if (!pierce && level() instanceof ServerLevel sl) a *= (float) com.jams.relicforge.blight.CrucibleWorks.shield(sl, this, index < 0 ? 0 : index);
         HegemonHealth.Hit hit = health.hit(index < 0 ? 0 : index, a, exposed());
         if (hit.dealt() <= 0 && hit.severed().isEmpty()) {
             playSound(SoundEvents.AMETHYST_BLOCK_HIT, 2f, 0.4f);
@@ -663,6 +716,7 @@ public class BlightHegemon extends Monster {
         setHealth((float) Math.max(health.dead() ? 0 : 0.5, getMaxHealth() * health.bar()));
         CompoundTag a = new CompoundTag();
         a.putLongArray("A", health.cutBits());
+        if (away != null) a.putLongArray("W", away);
         entityData.set(ALIVE, a);
     }
 
@@ -687,6 +741,7 @@ public class BlightHegemon extends Monster {
                 }
             }
             Vec3 at = partPoint(b, 0);
+            com.jams.relicforge.blight.CrucibleWorks.shard(level, this, g.parts().get(b), at);
             playSound(SoundEvents.GLASS_BREAK, 3f, 0.5f);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.SCULK_SHRIEKER_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 3f, 0.4f);
             ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> this),
@@ -756,6 +811,7 @@ public class BlightHegemon extends Monster {
                 next = null;
                 syncHealth();
                 start(BLUEPRINT);
+                com.jams.relicforge.blight.HegemonSetPieces.rewriting(level, this); // a Blueprint on every Rewrite (rf263)
                 playSound(SoundEvents.BEACON_ACTIVATE, 5f, 0.6f);
             }
             case BLUEPRINT -> {
@@ -1116,12 +1172,15 @@ public class BlightHegemon extends Monster {
                 it.remove();
             }
         }
-        if (!HegemonMoves.onBeat(now) || com.jams.relicforge.blight.HegemonSetPieces.busy(this)) return;
+        if (!HegemonMoves.onBeat(now)) return;
+        // While a set piece plays its moves carry on at half tempo, one at a time (rf263, Jams's answer 70B).
+        boolean busy = com.jams.relicforge.blight.HegemonSetPieces.busy(this);
+        if (busy && (now / HegemonMoves.BEAT) % 2 == 1) return;
         // A Drifter holds still while it dips (your window); a Roller attacks only once it has stopped and opened.
         boolean open = act() == EXPOSE;
         if (g.locomotion() == Locomotion.DRIFTER && open || g.locomotion() == Locomotion.ROLLER && !open) return;
         List<ServerPlayer> players = arena(level);
-        if (players.isEmpty() || active.size() >= Hegemon.threats(phase(), players.size())) return;
+        if (players.isEmpty() || active.size() >= (busy ? 1 : Hegemon.threats(phase(), players.size()))) return;
         double span = Hegemon.span(strain);
         List<HegemonPose.Posed> posed = pose(now);
         Vec3 o = position();
@@ -1176,7 +1235,9 @@ public class BlightHegemon extends Monster {
     }
 
     private float damage(Active a) {
-        return (float) HegemonMoves.damage(a.move, strain, a.copies);
+        // Charged while a lit conduit feeds the core its part hangs from (rf263).
+        double charge = level() instanceof ServerLevel sl ? com.jams.relicforge.blight.CrucibleWorks.charge(sl, this, a.part) : 1;
+        return (float) (HegemonMoves.damage(a.move, strain, a.copies) * charge);
     }
 
     private Vec3 groundUnder(ServerLevel level, Vec3 at) {
@@ -1229,7 +1290,19 @@ public class BlightHegemon extends Monster {
                 Vec3 dir = a.aim.subtract(from).normalize();
                 Vec3 end = from.add(dir.scale(48));
                 var clip = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-                if (clip.getType() != HitResult.Type.MISS) end = clip.getLocation();
+                if (clip.getType() != HitResult.Type.MISS) {
+                    // Blocked: a Pylon in its Crucible with a line to both banks it round the cover (rf263).
+                    Vec3 bank = a.target == null ? null : com.jams.relicforge.blight.CrucibleWorks.relay(level, this, from, a.target);
+                    if (bank != null) {
+                        send(BlightStrikePacket.BEAM, null, bank, 10, 1);
+                        hitAlong(level, from, bank, 1.3, dmg);
+                        Vec3 to = a.target.getEyePosition();
+                        com.jams.relicforge.blight.CrucibleWorks.beamLine(level, this, bank, to);
+                        hitAlong(level, bank, to, 1.3, dmg);
+                        return;
+                    }
+                    end = clip.getLocation();
+                }
                 send(BlightStrikePacket.BEAM, null, end, 10, 1);
                 hitAlong(level, from, end, 1.3, dmg);
             }

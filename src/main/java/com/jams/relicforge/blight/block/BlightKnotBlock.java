@@ -33,7 +33,10 @@ public class BlightKnotBlock extends Block {
     @Override
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-        if (level instanceof ServerLevel server && !next.is(this)) Holds.knotCut(server, pos);
+        if (level instanceof ServerLevel server && !next.is(this)) {
+            Holds.knotCut(server, pos);
+            com.jams.relicforge.blight.Crucibles.conduitCut(server, pos); // a Crucible conduit's valve (rf263)
+        }
         super.onRemove(state, level, pos, next, moved);
     }
 

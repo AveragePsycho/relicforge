@@ -79,6 +79,8 @@ public final class Crucibles extends SavedData {
     static final int ROW_Z = Holds.POCKET_Z + Holds.CELL * 2;
     /** Blocks of hall placed a tick while one grows. */
     private static final int BUDGET = 6000;
+    /** Slices of x a tick at most (a hall grown again over itself places little, but still looks at every block). */
+    private static final int SLICES = 12;
     /** Lattice blocks placed or taken down a tick, across every Hegemon (section 12). */
     public static final int LATTICE_BUDGET = 400;
     /** Lattice blocks a tick one piece extrudes (a set piece's go up faster), and comes down by. */
@@ -101,8 +103,12 @@ public final class Crucibles extends SavedData {
         int next;
         int waited;
         boolean fast, force, down, setPiece;
-        /** When a set piece's lattice comes down by itself (-1: with the phase). */
+        /** When it comes down by itself (-1: with the phase, or when something else takes it). */
         long until = -1;
+        /** Its lit heart, once it stands (rf263): break it and the piece comes down early. */
+        BlockPos heart;
+        /** A Foundry's Lancet is out. */
+        boolean printed;
         LongArrayList order;
 
         Standing(HegemonLattice.Piece piece) {
@@ -119,6 +125,9 @@ public final class Crucibles extends SavedData {
             t.putIntArray("Top", piece.top());
             t.putLongArray("Placed", placed.toLongArray());
             t.putBoolean("SetPiece", setPiece);
+            t.putLong("Until", until);
+            if (heart != null) t.putLong("Heart", heart.asLong());
+            t.putBoolean("Printed", printed);
             return t;
         }
 
@@ -133,6 +142,10 @@ public final class Crucibles extends SavedData {
             Standing s = new Standing(new HegemonLattice.Piece(kind, List.of(), top.length == 3 ? top : new int[3]));
             for (long p : t.getLongArray("Placed")) s.placed.add(p);
             s.setPiece = t.getBoolean("SetPiece");
+            s.until = t.contains("Until") ? t.getLong("Until") : -1;
+            if (t.contains("Heart")) s.heart = BlockPos.of(t.getLong("Heart"));
+            s.printed = t.getBoolean("Printed");
+            s.next = s.piece.blocks().size(); // its plan isn't kept: what stands is all of it
             return s;
         }
     }
@@ -162,6 +175,20 @@ public final class Crucibles extends SavedData {
         int fed;
         final List<Standing> pieces = new ArrayList<>();
         final LongOpenHashSet log = new LongOpenHashSet();
+        /**
+         * Which hall it was grown as: 1 before rf263, 2 with its undercroft, rooms, lenses and valves (an old one
+         * standing idle is grown again).
+         */
+        int version = 1;
+        /** Per conduit (rf263): when its next Mender comes (-1: none due), Menders killed, cut for good. */
+        long[] mendAt;
+        byte[] tries;
+        boolean[] kept;
+        /** The Menders out now, per conduit (not kept: one unloaded comes again). */
+        UUID[] menders;
+        /** Floor a Tessellate dropped (rf263), and when it closes again. */
+        final LongArrayList holes = new LongArrayList();
+        long holesBack = -1;
         private CruciblePlan.Plan plan;
 
         Crucible(int id, long seed, int strain, Locomotion loco, Aspect aspect, long hive) {
@@ -220,6 +247,16 @@ public final class Crucibles extends SavedData {
             ListTag l = new ListTag();
             for (Standing s : pieces) l.add(s.save());
             t.put("Pieces", l);
+            t.putInt("Version", version);
+            if (mendAt != null) t.putLongArray("MendAt", mendAt);
+            if (tries != null) t.putByteArray("Tries", tries);
+            if (kept != null) {
+                byte[] b = new byte[kept.length];
+                for (int i = 0; i < kept.length; i++) b[i] = (byte) (kept[i] ? 1 : 0);
+                t.putByteArray("Kept", b);
+            }
+            if (!holes.isEmpty()) t.putLongArray("Holes", holes.toLongArray());
+            t.putLong("HolesBack", holesBack);
             return t;
         }
 
@@ -258,6 +295,16 @@ public final class Crucibles extends SavedData {
                 c.pieces.add(s);
                 c.log.addAll(s.placed);
             }
+            c.version = t.contains("Version") ? t.getInt("Version") : 1;
+            if (t.contains("MendAt")) c.mendAt = t.getLongArray("MendAt");
+            if (t.contains("Tries")) c.tries = t.getByteArray("Tries");
+            if (t.contains("Kept")) {
+                byte[] b = t.getByteArray("Kept");
+                c.kept = new boolean[b.length];
+                for (int i = 0; i < b.length; i++) c.kept[i] = b[i] != 0;
+            }
+            for (long h : t.getLongArray("Holes")) c.holes.add(h);
+            c.holesBack = t.contains("HolesBack") ? t.getLong("HolesBack") : -1;
             return c;
         }
     }
@@ -336,6 +383,7 @@ public final class Crucibles extends SavedData {
         Crucibles cs = of(server);
         Crucible c = new Crucible(cs.nextId++, seed, Math.max(Hegemon.MIN_STRAIN, strain), null, aspect, hive);
         c.source = source;
+        c.version = 2;
         c.dim = pocket.dimension();
         c.origin = origin != null ? origin : new BlockPos(c.id * Holds.CELL + Holds.CELL / 2, Holds.POCKET_Y, ROW_Z);
         c.anchorDim = anchorDim;
@@ -421,7 +469,8 @@ public final class Crucibles extends SavedData {
         Job(ServerLevel level, Crucible c) {
             this.level = level;
             this.c = c;
-            this.x = c.plan().cx() - c.plan().radius() - CruciblePlan.WALL - 1;
+            // From the far wall of its rooms (rf263), west of the entry.
+            this.x = Math.min(c.plan().cx() - c.plan().radius() - CruciblePlan.WALL - 1, CruciblePlan.ROOM_X0 - 3);
         }
     }
 
@@ -439,6 +488,7 @@ public final class Crucibles extends SavedData {
         Aspect aspect = Aspect.of(p.level().dimension().location().toString(), p.getY(), p.isInWater());
         Hives.Hive h = p.level() instanceof ServerLevel sl ? Hives.of(sl).nearest(p.blockPosition()) : null;
         Crucible c = new Crucible(cs.nextId++, seed, Math.max(Hegemon.MIN_STRAIN, strain), loco, aspect, h != null ? h.id : 0);
+        c.version = 2;
         c.dim = pocket.dimension();
         c.origin = new BlockPos(c.id * Holds.CELL + Holds.CELL / 2, Holds.POCKET_Y, ROW_Z);
         c.backDim = p.level().dimension();
@@ -457,29 +507,40 @@ public final class Crucibles extends SavedData {
         int aspect = j.c.aspect.ordinal();
         BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         BlockState lattice = ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        BlockState half = lattice.setValue(BlightLatticeBlock.HALF, true);
+        BlockState lens = ModBlocks.BLIGHT_LENS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        BlockState membrane = ModBlocks.BLIGHT_MEMBRANE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos o = j.c.origin;
-        int r = plan.radius() + CruciblePlan.WALL + 1;
+        int r = Math.max(plan.radius() + CruciblePlan.WALL + 1, CruciblePlan.ROOM_Z + 3);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        int placed = 0;
-        while (placed < BUDGET && j.x <= plan.cx() + r) {
-            for (int z = plan.cz() - r; z <= plan.cz() + r; z++) {
-                for (int y = -CruciblePlan.WALL; y < plan.height() + CruciblePlan.WALL; y++) {
-                    CruciblePlan.Block b = plan.block(j.x, y, z);
-                    if (b == CruciblePlan.Block.NONE) continue;
-                    BlockState s = switch (b) {
-                        case SHELL -> BlightBlocks.finish(plan.finish(j.x, y, z), aspect);
-                        case COMB -> comb;
-                        case LATTICE -> lattice;
-                        default -> air;
-                    };
-                    at.set(o.getX() + j.x, o.getY() + y, o.getZ() + z);
-                    if (j.level.getBlockState(at) == s) continue;
-                    j.level.setBlock(at, s, 2);
-                    placed++;
+        int placed = 0, slices = 0;
+        relighting = true; // growing over an old hall's conduits isn't a cut
+        try {
+            while (placed < BUDGET && slices++ < SLICES && j.x <= plan.cx() + r) {
+                for (int z = plan.cz() - r; z <= plan.cz() + r; z++) {
+                    for (int y = -CruciblePlan.UNDER; y < Math.max(plan.height(), CruciblePlan.GALLERY_TOP + 1) + CruciblePlan.WALL + 1; y++) {
+                        CruciblePlan.Block b = plan.block(j.x, y, z);
+                        if (b == CruciblePlan.Block.NONE) continue;
+                        BlockState s = switch (b) {
+                            case SHELL -> BlightBlocks.finish(plan.finish(j.x, y, z), aspect);
+                            case COMB -> comb;
+                            case LATTICE -> lattice;
+                            case HALF -> half;
+                            case LENS -> lens;
+                            case MEMBRANE -> membrane;
+                            default -> air;
+                        };
+                        at.set(o.getX() + j.x, o.getY() + y, o.getZ() + z);
+                        if (j.level.getBlockState(at) == s) continue;
+                        j.level.setBlock(at, s, 2);
+                        placed++;
+                    }
                 }
+                j.x++;
             }
-            j.x++;
+        } finally {
+            relighting = false;
         }
         if (j.x <= plan.cx() + r) return;
         furnish(j.level, j.c);
@@ -488,22 +549,75 @@ public final class Crucibles extends SavedData {
         for (ServerPlayer p : j.waiting) if (p.isAlive() && !p.hasDisconnected()) enter(p, j.c);
     }
 
+    /** What the hall's block at (x, y, z) from its origin is, as grown (null where it has none). */
+    static BlockState grown(Crucible c, int x, int y, int z) {
+        CruciblePlan.Plan plan = c.plan();
+        int aspect = c.aspect.ordinal();
+        return switch (plan.block(x, y, z)) {
+            case NONE -> null;
+            case SHELL -> BlightBlocks.finish(plan.finish(x, y, z), aspect);
+            case COMB -> ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case LATTICE -> ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case HALF -> ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect).setValue(BlightLatticeBlock.HALF, true);
+            case LENS -> ModBlocks.BLIGHT_LENS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case MEMBRANE -> ModBlocks.BLIGHT_MEMBRANE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case AIR -> Blocks.AIR.defaultBlockState();
+        };
+    }
+
     /** Its fittings: the seal back out at the entry, its conduits lit. */
     private static void furnish(ServerLevel level, Crucible c) {
         int aspect = c.aspect.ordinal();
         level.setBlock(c.origin.below(), ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
                 .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
         c.cut = new boolean[c.plan().conduits().size()];
+        if (c.version >= 2) stair(level, c);
         relight(level, c);
     }
 
-    /** Every conduit lit again (and any missing block of one put back). */
-    private static void relight(ServerLevel level, Crucible c) {
-        BlockState lit = ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, c.aspect.ordinal());
-        for (CruciblePlan.Conduit k : c.plan().conduits()) {
-            for (int[] cell : k.cells()) level.setBlock(c.origin.offset(cell[0], 0, cell[1]), lit, 2);
+    /** The stair from the antechamber up to the gallery (rf263), as a Hold's. */
+    private static void stair(ServerLevel level, Crucible c) {
+        int aspect = c.aspect.ordinal();
+        BlockState stairs = ModBlocks.BLIGHT_CHITIN_STAIRS.get().defaultBlockState();
+        for (com.jams.relicforge.core.blight.works.HoldStair.Cell s : com.jams.relicforge.core.blight.works.HoldStair.cells(CruciblePlan.GALLERY_Y - 1, 0)) {
+            BlockPos q = c.origin.offset(CruciblePlan.STAIR_X + s.dx(), s.y(), CruciblePlan.STAIR_Z + s.dz());
+            BlockState b = switch (s.kind()) {
+                case PILLAR -> HiveWorks.block(com.jams.relicforge.core.blight.works.Part.PILLAR, aspect);
+                case GLYPH -> HiveWorks.block(com.jams.relicforge.core.blight.works.Part.GLYPH, aspect);
+                case STEP -> stairs.setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.fromDelta(s.fx(), 0, s.fz()));
+            };
+            level.setBlock(q, b, 2);
         }
-        if (c.cut != null) java.util.Arrays.fill(c.cut, false);
+    }
+
+    /** Set while it relights its own conduits, so swapping a valve in isn't taken for a cut. */
+    static boolean relighting;
+
+    /** Every conduit lit again (and any missing block of one put back), its valve a Knot (rf263). */
+    private static void relight(ServerLevel level, Crucible c) {
+        for (int k = 0; k < c.plan().conduits().size(); k++) relight(level, c, k);
+        int n = c.plan().conduits().size();
+        c.mendAt = new long[n];
+        java.util.Arrays.fill(c.mendAt, -1);
+        c.tries = new byte[n];
+        c.kept = new boolean[n];
+        CrucibleWorks.menders(level, c, true);
+    }
+
+    /** Conduit {@code k} lit again. */
+    static void relight(ServerLevel level, Crucible c, int k) {
+        BlockState lit = ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, c.aspect.ordinal());
+        BlockState knot = ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, c.aspect.ordinal());
+        CruciblePlan.Conduit con = c.plan().conduits().get(k);
+        int[] valve = c.version >= 2 ? con.valve() : null;
+        relighting = true;
+        try {
+            for (int[] cell : con.cells()) level.setBlock(c.origin.offset(cell[0], 0, cell[1]), cell == valve ? knot : lit, 2);
+        } finally {
+            relighting = false;
+        }
+        if (c.cut != null && k < c.cut.length) c.cut[k] = false;
+        if (c.mendAt != null && k < c.mendAt.length) c.mendAt[k] = -1;
     }
 
     /** Takes {@code p} in at the entry. */
@@ -570,10 +684,10 @@ public final class Crucibles extends SavedData {
 
     // --- the fight ------------------------------------------------------------------------------------------------
 
-    private static boolean in(Crucible c, Entity e) {
+    static boolean in(Crucible c, Entity e) {
         CruciblePlan.Plan plan = c.plan();
         double x = e.getX() - c.origin.getX(), z = e.getZ() - c.origin.getZ(), y = e.getY() - c.origin.getY();
-        return plan.hexDistance(x, z) <= plan.radius() + 1 && y > -6 && y < plan.height() + 4;
+        return plan.hexDistance(x, z) <= plan.radius() + 1 && y > -CruciblePlan.UNDER - 1 && y < plan.height() + 4; // the undercroft too (rf263)
     }
 
     static List<ServerPlayer> inside(ServerLevel level, Crucible c) {
@@ -595,6 +709,11 @@ public final class Crucibles extends SavedData {
                 } else {
                     Ledger.unwatch(p);
                 }
+            }
+            // Or from the gallery behind its glass (rf263), crouched or not.
+            for (ServerPlayer p : CrucibleWorks.gallery(level, c)) {
+                if (seen == null) seen = HegemonGen.generate(c.seed, c.strain + c.fed, c.aspect, c.loco);
+                Ledger.watch(level, c, p, seen);
             }
             // It rises once someone has come in past the threshold.
             for (ServerPlayer p : inside) {
@@ -661,6 +780,7 @@ public final class Crucibles extends SavedData {
         Entity e = c.hegemon == null ? null : level.getEntity(c.hegemon);
         if (e != null) e.discard();
         clearLattice(level, c);
+        CrucibleWorks.wiped(level, c);
         relight(level, c);
         if (c.sealed) seal(level, c, false);
         c.hegemon = null;
@@ -680,6 +800,7 @@ public final class Crucibles extends SavedData {
         c.hegemon = null;
         c.fightStart = -1;
         for (Standing s : c.pieces) s.down = true;
+        CrucibleWorks.won(level, c);
         if (c.sealed) seal(level, c, false);
         of(level.getServer()).setDirty();
         // What it came from goes with it.
@@ -697,6 +818,7 @@ public final class Crucibles extends SavedData {
             at.set(p);
             if (level.getBlockState(at).is(ModBlocks.BLIGHT_LATTICE.get())) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
         }
+        for (Standing s : c.pieces) if (s.heart != null) CrucibleWorks.unheart(level, c, s);
         c.log.clear();
         c.pieces.clear();
     }
@@ -724,6 +846,7 @@ public final class Crucibles extends SavedData {
         if (now % 2 == 0 && !c.log.isEmpty() && !h.rewriting()) breakThrough(level, c, h.partBoxes());
         if (now % CONDUIT_EVERY == 0) feed(level, c, h);
         if (now % 10 == 0) flow(level, c, h);
+        CrucibleWorks.tick(level, c, h, now);
         for (Standing s : c.pieces) {
             if (!s.down && s.until >= 0 && now >= s.until) start(s, c);
         }
@@ -753,7 +876,13 @@ public final class Crucibles extends SavedData {
         List<HegemonLattice.Piece> standing = new ArrayList<>();
         for (Standing s : c.pieces) if (!s.down) standing.add(s.piece);
         SeededRandom rng = new SeededRandom(Seeds.combine(c.seed, now));
-        List<HegemonLattice.Piece> next = HegemonLattice.next(plan, rng, cores, body, Hegemon.span(c.strain) * 0.45, standing);
+        boolean beam = false;
+        for (com.jams.relicforge.core.blight.hegemon.HegemonMoves.Option op : com.jams.relicforge.core.blight.hegemon.HegemonMoves.options(g, alive)) {
+            beam |= op.move() == com.jams.relicforge.core.blight.hegemon.HegemonMoves.Move.BEAM;
+        }
+        // Every piece has a job now (rf263, Jams's answer 66C), and some are built in answer to where you stand.
+        List<HegemonLattice.Piece> next = com.jams.relicforge.core.blight.hegemon.CrucibleJobs.next(plan, rng, cores, body,
+                Hegemon.span(c.strain) * 0.45, standing, CrucibleWorks.players(level, c, h), beam, h.phase());
         if (next.isEmpty()) return;
         // Never every way to its cores shut.
         Set<Long> blocked = new HashSet<>();
@@ -766,7 +895,13 @@ public final class Crucibles extends SavedData {
         }
         for (HegemonLattice.Piece p : next) for (int[] b : p.blocks()) if (HegemonLattice.blocksFloor(b)) blocked.add(HegemonLattice.cell(b[0], b[2]));
         if (!HegemonLattice.routes(plan, blocked, HegemonLattice.around((int) Math.round(body.x()), (int) Math.round(body.z()), 5))) return;
-        for (HegemonLattice.Piece p : next) c.pieces.add(new Standing(p));
+        for (HegemonLattice.Piece p : next) {
+            Standing s = new Standing(p);
+            int life = com.jams.relicforge.core.blight.hegemon.CrucibleJobs.life(p.kind());
+            if (life > 0) s.until = now + life + p.blocks().size() / EXTRUDE * 2L; // its time starts once it stands
+            if (p.kind() == HegemonLattice.Kind.WALL || p.kind() == HegemonLattice.Kind.COVER) s.fast = true; // an answer comes quickly
+            c.pieces.add(s);
+        }
         int up = 0;
         for (Standing s : c.pieces) if (!s.down) up++;
         for (Standing s : c.pieces) {
@@ -802,7 +937,7 @@ public final class Crucibles extends SavedData {
         for (Standing s : c.pieces) if (s.setPiece && s.until < 0 && !s.down) start(s, c);
     }
 
-    private static void start(Standing s, Crucible c) {
+    static void start(Standing s, Crucible c) {
         s.down = true;
         LongArrayList order = new LongArrayList(s.placed);
         order.sort((a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a))); // top first
@@ -853,6 +988,7 @@ public final class Crucibles extends SavedData {
                 Standing s = it.next();
                 any = true;
                 if (s.down) {
+                    if (s.heart != null) CrucibleWorks.unheart(level, c, s);
                     budget -= unbuild(level, c, s, Math.min(budget, UNBUILD));
                     if (s.order == null || s.order.isEmpty()) it.remove();
                 } else if (s.building()) {
@@ -872,6 +1008,7 @@ public final class Crucibles extends SavedData {
         BlockPos o = c.origin;
         int done = 0;
         List<ServerPlayer> players = level.players();
+        if (s.piece.blocks().isEmpty()) return 1;
         while (done < most && s.next < s.piece.blocks().size()) {
             int[] b = s.piece.blocks().get(s.next);
             BlockPos at = o.offset(b[0], b[1], b[2]);
@@ -907,6 +1044,7 @@ public final class Crucibles extends SavedData {
             done++;
             if (done % 3 == 1) thread(level, c, source(h, Vec3.atCenterOf(at)), Vec3.atCenterOf(at));
         }
+        if (!s.building() && s.heart == null && s.piece.kind().hasHeart()) CrucibleWorks.heart(level, c, s);
         if (done > 0 && level.getGameTime() % 4 == 0) {
             int[] b = s.piece.blocks().get(Math.max(0, s.next - 1));
             level.playSound(null, o.offset(b[0], b[1], b[2]), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.HOSTILE, 1.2f, 0.5f);
@@ -1018,6 +1156,7 @@ public final class Crucibles extends SavedData {
 
     /** A conduit block was broken: its whole run goes dark. */
     public static void conduitCut(ServerLevel level, BlockPos pos) {
+        if (relighting) return;
         Crucibles cs = of(level.getServer());
         for (Crucible c : cs.crucibles) {
             if (!c.built || !level.dimension().equals(c.dim)) continue;
@@ -1037,6 +1176,7 @@ public final class Crucibles extends SavedData {
                     level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 3f, 0.6f);
                     Component msg = Component.translatable("blight.relicforge.conduit_cut");
                     for (ServerPlayer p : inside(level, c)) p.displayClientMessage(msg, true);
+                    CrucibleWorks.cut(level, c, k);
                     if (c.hegemon != null && level.getEntity(c.hegemon) instanceof BlightHegemon h) HegemonSetPieces.conduitCut(h);
                     return;
                 }
@@ -1069,6 +1209,15 @@ public final class Crucibles extends SavedData {
             }
             ServerLevel level = server.getLevel(c.dim);
             if (level == null) continue;
+            if (c.version < 2 && c.hegemon == null && now % 100 == 0 && inside(level, c).isEmpty() && level.isLoaded(c.origin)) {
+                // A hall from before rf263, standing idle: grown again with its undercroft, rooms, lenses and valves.
+                clearLattice(level, c);
+                c.version = 2;
+                c.built = false;
+                cs.setDirty();
+                JOBS.add(new Job(level, c));
+                continue;
+            }
             if (now % 5 == 0) fight(level, c, now);
         }
         work(server);

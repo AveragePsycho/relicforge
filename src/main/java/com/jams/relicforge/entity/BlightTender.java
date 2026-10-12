@@ -55,6 +55,8 @@ public class BlightTender extends PathfinderMob {
     public int idle, worked, stuck;
     /** The socket it came out of and folds back into when its work is done (rf222); null for one printed or rebuilt. */
     public BlockPos home;
+    /** A Crucible's Tender (rf263): the hall it serves (-1: a Hive's), and for a Mender the conduit it mends. */
+    public int crucible = -1, conduit = -1;
     /** What it carries beyond the item (a creature's remains: its kind and the food in it). */
     public String remains = "";
     public int remainsFood;
@@ -269,6 +271,10 @@ public class BlightTender extends PathfinderMob {
         tag.putString("Remains", remains);
         tag.putInt("RemainsFood", remainsFood);
         if (home != null) tag.putLong("Home", home.asLong());
+        if (crucible >= 0) {
+            tag.putInt("Crucible", crucible);
+            tag.putInt("Conduit", conduit);
+        }
     }
 
     @Override
@@ -283,6 +289,8 @@ public class BlightTender extends PathfinderMob {
         remains = tag.getString("Remains");
         remainsFood = tag.getInt("RemainsFood");
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
+        crucible = tag.contains("Crucible") ? tag.getInt("Crucible") : -1;
+        conduit = tag.contains("Conduit") ? tag.getInt("Conduit") : -1;
         entityData.set(FOLD, (byte) 0);
     }
 

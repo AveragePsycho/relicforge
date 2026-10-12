@@ -37,21 +37,29 @@ public enum HegemonSetPiece {
 
     /** Ticks between set pieces (when nothing else is under way). */
     public static final int EVERY = 600;
-    /** Accretion: ticks each ring's outline glows before its columns punch up, and between rings. */
-    public static final int ACCRETION_TELL = 30, ACCRETION_RING = 20;
-    /** Helix: beats it tightens over; how far in it ends (share of the hall's radius); the gap's width. */
-    public static final int HELIX_BEATS = 10;
-    public static final double HELIX_INNER = 0.25, HELIX_GAP = Math.toRadians(50);
+    /**
+     * Accretion: ticks each outline glows before its column punches up; ticks between one cell of a ring and the next
+     * (it spirals round), and the most cells a ring has.
+     */
+    public static final int ACCRETION_TELL = 30, ACCRETION_STEP = 4, ACCRETION_PER_RING = 8;
+    /**
+     * Helix: beats it tightens over; how far in it ends (share of the hall's radius: right up against its body,
+     * rf263); how high it reaches; the gap's width.
+     */
+    public static final int HELIX_BEATS = 8, HELIX_HEIGHT = 10;
+    public static final double HELIX_INNER = 0.08, HELIX_GAP = Math.toRadians(50);
     /** Tessellate: its cells' size; how many waves; a cell drops this long after it lights. */
-    public static final int TESSELLATE_CELL = 3, TESSELLATE_WAVES = 4, TESSELLATE_DROP = HegemonMoves.BEAT;
+    public static final int TESSELLATE_CELL = 3, TESSELLATE_WAVES = 3, TESSELLATE_DROP = HegemonMoves.BEAT;
+    /** Tessellate: ticks a dropped cell stays open before the floor knits back. */
+    public static final int TESSELLATE_OPEN = 120;
     /** Lantern: ticks its plates take to close; the flicker before each sweep; a sweep's length; its width. */
     public static final int LANTERN_CLOSE = 40, LANTERN_FLICKER = 7, LANTERN_SWEEP = 16;
     public static final double LANTERN_WIDTH = Math.toRadians(14);
-    /** Recursion: ticks its buds are gone; what each one heals on its return. */
-    public static final int RECURSION_AWAY = 400;
+    /** Recursion: ticks its buds are gone (shorter, rf263: 70B); what each one heals on its return. */
+    public static final int RECURSION_AWAY = 240;
     public static final double RECURSION_HEAL = 0.05;
     /** Orrery: beats the rings turn for; the gaps' width; beats between the rings' gaps lining up. */
-    public static final int ORRERY_BEATS = 16, ORRERY_CHORD = 4;
+    public static final int ORRERY_BEATS = 12, ORRERY_CHORD = 4;
     public static final double ORRERY_GAP = Math.toRadians(40);
     /** Blueprint: ticks the wireframe shows before it fills. */
     public static final int BLUEPRINT_TELL = 60;
@@ -116,19 +124,40 @@ public enum HegemonSetPiece {
     /** A floor cell lighting at {@code light} ticks in and punching up as a column at {@code punch}. */
     public record Cell(int x, int z, int light, int punch) {}
 
-    /** Accretion's columns: the floor grid's cells, ring by ring from the edge in, each ring {@link #ACCRETION_RING} after the last. */
-    public static List<Cell> accretion(CruciblePlan.Plan plan, int rings) {
+    /**
+     * Accretion's columns: the floor grid's cells, ring by ring from the edge in, each ring spiralling round from
+     * {@code turn} a cell at a time ({@link #ACCRETION_STEP} apart, at most {@link #ACCRETION_PER_RING}, evenly
+     * spread), the next ring starting as the last one's final cell lights.
+     */
+    public static List<Cell> accretion(CruciblePlan.Plan plan, int rings, double turn) {
         List<int[]> grid = new ArrayList<>(plan.grid());
-        grid.sort(Comparator.comparingDouble((int[] c) -> -plan.hexDistance(c[0], c[1])));
-        List<Cell> out = new ArrayList<>();
-        double outer = grid.isEmpty() ? 0 : plan.hexDistance(grid.get(0)[0], grid.get(0)[1]);
+        double outer = 0;
+        for (int[] c : grid) outer = Math.max(outer, plan.hexDistance(c[0], c[1]));
+        List<List<int[]>> byRing = new ArrayList<>();
+        for (int i = 0; i < rings; i++) byRing.add(new ArrayList<>());
         for (int[] c : grid) {
             int ring = (int) Math.round((outer - plan.hexDistance(c[0], c[1])) / CruciblePlan.GRID);
-            if (ring >= rings) continue;
-            int light = ring * ACCRETION_RING;
-            out.add(new Cell(c[0], c[1], light, light + ACCRETION_TELL));
+            if (ring < rings) byRing.get(ring).add(c);
+        }
+        List<Cell> out = new ArrayList<>();
+        int light = 0;
+        for (List<int[]> ring : byRing) {
+            if (ring.isEmpty()) continue;
+            ring.sort(Comparator.comparingDouble((int[] c) -> Math.floorMod((long) Math.round((Math.atan2(c[1] - plan.cz(), c[0] - plan.cx()) - turn) * 1e6),
+                    (long) Math.round(Math.PI * 2 * 1e6))));
+            int n = Math.min(ACCRETION_PER_RING, ring.size());
+            for (int k = 0; k < n; k++) {
+                int[] c = ring.get(k * ring.size() / n);
+                out.add(new Cell(c[0], c[1], light, light + ACCRETION_TELL));
+                light += ACCRETION_STEP;
+            }
         }
         return out;
+    }
+
+    /** As {@link #accretion(CruciblePlan.Plan, int, double)}, starting due east. */
+    public static List<Cell> accretion(CruciblePlan.Plan plan, int rings) {
+        return accretion(plan, rings, 0);
     }
 
     // --- Helix ----------------------------------------------------------------------------------------------------
