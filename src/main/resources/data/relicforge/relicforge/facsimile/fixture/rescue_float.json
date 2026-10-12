@@ -1,0 +1,91 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:pool_rooms",
+  "whistle"
+ ],
+ "stats": {
+  "health": 3
+ },
+ "affinity": [
+  "knockback",
+  "element:sound",
+  "element:force"
+ ],
+ "attach": [
+  "chest"
+ ],
+ "bones": [
+  {
+   "name": "float",
+   "pivot": [
+    0,
+    0,
+    0.5
+   ],
+   "rot": [
+    0,
+    25,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4.6,
+      0.2,
+      -1.6
+     ],
+     "to": [
+      4.6,
+      1.8,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_lifeguard_red",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "whistle",
+   "pivot": [
+    0,
+    0,
+    4.5
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.2,
+      1.9,
+      -7.5
+     ],
+     "to": [
+      0.2,
+      2.2,
+      0
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -0.9,
+      1.7,
+      -9.1
+     ],
+     "to": [
+      0.9,
+      2.9,
+      -7.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    }
+   ]
+  }
+ ]
+}

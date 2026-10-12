@@ -297,7 +297,7 @@ public class DepartmentHead extends MutantFacsimile {
                     p.set(x, y, z);
                     if (!sl.isLoaded(p)) continue;
                     BlockState s = sl.getBlockState(p);
-                    if (!room().madeOf(part, s) || placed.placed(p) || lent.lent(p) || sl.getBlockEntity(p) != null) continue;
+                    if (!room().madeOf(part, sl, p, s) || placed.placed(p) || lent.lent(p) || sl.getBlockEntity(p) != null) continue;
                     found.add(p.immutable());
                 }
         // The nearest go first, so the stripped patch spreads out from where it stands.
@@ -391,6 +391,7 @@ public class DepartmentHead extends MutantFacsimile {
     @Override
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
+        if (reason.shouldDestroy() && level() instanceof ServerLevel sl) room().gone(this, sl);
         super.remove(reason);
     }
 
@@ -398,6 +399,7 @@ public class DepartmentHead extends MutantFacsimile {
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
+        if (level() instanceof ServerLevel sl) room().gone(this, sl);
     }
 
     /**

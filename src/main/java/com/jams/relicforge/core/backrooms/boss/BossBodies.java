@@ -59,7 +59,9 @@ public final class BossBodies {
                 return pool.get(BodyPart.Slot.HEAD, id).isEmpty() ? null : g.withHead(id);
             }
             case "legs" -> {
-                return g.legL() == null || pool.get(BodyPart.Slot.LEG, id).isEmpty() ? null : g.withLegs(id, "glide");
+                // Legs on casters glide (the Custodian's swivel); any others walk in the body's own gait (rf282).
+                BodyPart legs = pool.get(BodyPart.Slot.LEG, id).orElse(null);
+                return g.legL() == null || legs == null ? null : g.withLegs(id, legs.provides().contains("casters") ? "glide" : g.gait());
             }
             case "arm" -> {
                 return g.armR() == null || pool.get(BodyPart.Slot.ARM, id).isEmpty() ? null : g.withArms(g.armL(), id);

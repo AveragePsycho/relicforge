@@ -42,9 +42,36 @@ public record BossSheet(String level, String role, String origin, double health,
         public static final String REARRANGE = "rearrange", LIGHTS_OUT = "lights_out", DAMP = "damp", HUM = "hum", NOCLIP = "noclip";
     }
 
+    /**
+     * rf282: the Pool Rooms' Lifeguard (design 3.4), grown into its lifeguard chair; a springboard for a jaw or a drain
+     * for a face instead. Section 5's numbers: 340 health, the Mutant's attack, Rare relics.
+     */
+    public static final BossSheet POOL_ROOMS = new BossSheet("pool_rooms", "lifeguard", "relicforge:pool_rooms", 340, 1.0, Rarity.RARE, 3,
+            List.of("legs:lifeguard_chair", "head:springboard_jaw", "head:drain_face"),
+            List.of("legs:lifeguard_chair", "head:springboard_jaw", "head:drain_face", "fixture:tile_hide", "fixture:pool_light_eyes",
+                    "fixture:lane_ropes", "fixture:gills", "fixture:rescue_float", "fixture:high_board", "fixture:lounger_cage"),
+            Map.ofEntries(Map.entry("legs:lifeguard_chair", PoolMoves.WHISTLE), Map.entry("head:springboard_jaw", PoolMoves.BELLY_FLOP),
+                    Map.entry("head:drain_face", PoolMoves.UNDERTOW), Map.entry("fixture:tile_hide", PoolMoves.BELLY_FLOP),
+                    Map.entry("fixture:pool_light_eyes", PoolMoves.QUIET), Map.entry("fixture:lane_ropes", PoolMoves.LANE_ROPE),
+                    Map.entry("fixture:gills", PoolMoves.QUIET), Map.entry("fixture:rescue_float", PoolMoves.WHISTLE),
+                    Map.entry("fixture:high_board", PoolMoves.BELLY_FLOP), Map.entry("fixture:lounger_cage", PoolMoves.LANE_ROPE)),
+            PoolMoves.UNDERTOW,
+            // The walls' tiles, the high board, the loungers, then the lights (the water goes dark).
+            List.of("fixture:tile_hide", "fixture:high_board", "fixture:lounger_cage", "fixture:pool_light_eyes"),
+            "relicforge:lane_rope_float", "the Lifeguard of Lane %s");
+
+    /** The Pool Rooms' level moves (design 3.4). */
+    public static final class PoolMoves {
+        private PoolMoves() {}
+
+        public static final String UNDERTOW = "undertow", WHISTLE = "whistle", LANE_ROPE = "lane_rope", BELLY_FLOP = "belly_flop",
+                QUIET = "quiet";
+    }
+
     /** Every level's sheet, by level id (rf281: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
-            "lobby", LOBBY);
+            "lobby", LOBBY,
+            "pool_rooms", POOL_ROOMS);
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {

@@ -24,6 +24,8 @@ import static com.jams.relicforge.client.vfx.Fx.upward;
  *   <li>thorns: a ring of spikes of the element bursting up at the reach</li>
  *   <li>meteor: the warning ring where it will land, then a small crater's worth of blast (the stone itself is
  *       StarfallFx's)</li>
+ *   <li>rope (rf282): a lane rope strung from one to the next, sagging, red and white floats with a blue one now and
+ *       then, a splash where it catches</li>
  * </ul>
  */
 final class DeliveryLooks {
@@ -43,8 +45,36 @@ final class DeliveryLooks {
                 if (variant == 0) meteorWarning(f, a, r, (int) b.x);
                 else meteorLanding(f, a, r);
             }
+            case "rope" -> rope(f, a, b);
             default -> { }
         }
+    }
+
+    /** A lane rope strung between two it caught: a sagging white cord, its floats along it, a splash where it bites. */
+    private static void rope(Fx f, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < 1e-3) return;
+        int segments = (int) Math.max(4, Math.min(18, length * 1.2));
+        double sag = Math.min(1.2, length * 0.12);
+        Vec3 prev = from;
+        for (int i = 1; i <= segments; i++) {
+            double t = i / (double) segments;
+            Vec3 p = from.add(delta.scale(t)).add(0, -Math.sin(t * Math.PI) * sag, 0);
+            WorldFx.beam(prev, p, 0.06f, 0xF4F4F4, 0xD0D6DA, 16, false);
+            if (i < segments) {
+                float[] c = i % 5 == 3 ? new float[] {0.18f, 0.36f, 0.85f} : i % 2 == 0 ? new float[] {0.85f, 0.15f, 0.12f}
+                        : new float[] {0.96f, 0.96f, 0.96f};
+                f.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(c[0], c[1], c[2]), 1.4f),
+                        p.x, p.y, p.z, 0, 0, 0);
+            }
+            prev = p;
+        }
+        for (int i = 0; i < 8; i++) {
+            f.level.addParticle(net.minecraft.core.particles.ParticleTypes.SPLASH, to.x + jitter(0.4), to.y, to.z + jitter(0.4), 0, 0.1, 0);
+        }
+        f.sound(() -> SoundEvents.FISHING_BOBBER_SPLASH, to, 0.6f, 1.1f);
+        f.sound(() -> SoundEvents.FISHING_BOBBER_RETRIEVE, from, 0.5f, 0.8f);
     }
 
     /** A gout of the element out of the mouth: a narrow throat that widens and curls, embers left lying where it passed. */

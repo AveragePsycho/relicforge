@@ -1219,6 +1219,7 @@ public final class DefaultAxisPool {
         dataTrigger(pool, "last_breath", 1, Rarity.RARE, TriggerSpec.of("low_health", "self", Map.of(), "health", 0.15, "cooldown", 120).withCue("life"),
                 "Undying", "Last-Breath", "Defiant");
         lobby(pool);
+        poolRooms(pool);
         return pool;
     }
 
@@ -1259,6 +1260,47 @@ public final class DefaultAxisPool {
                 List.of(MotifRule.of("struck", ordered("chance", 0.25, "cooldown", 20), fx("teleport", "to", "unseen"))),
                 "When you're struck, a quarter of the time (at most once every 20 s), you're moved 6 to 10 blocks away, "
                         + "to a spot your attacker can't see.").withOrigin(Provenance.LOBBY));
+    }
+
+    /**
+     * rf282: the Pool Rooms' five (the Lifeguard's own; core.axis.Provenance). They carry the origin "relicforge:pool_rooms",
+     * so they only roll on a relic the Lifeguard gives, or one forged from such. After the Lobby's, so every earlier entry
+     * keeps its order.
+     */
+    private static void poolRooms(AxisPool pool) {
+        // A chain strung on a lane rope: it hauls what it strikes in together (one creature alone, toward you).
+        pool.add(new AxisEntry("lane_rope", AxisType.DELIVERY, 4, Rarity.RARE, tags("projectile", "multi", "jumps"), none(), none(),
+                List.of("Lane Rope", "Lifeline", "Float Line"))
+                .withSettings(DeliverySpec.of("chain", "rope", "hop", 8, "targets", grow("base", 2, "per_tier", 1), "cooldown", 3))
+                .withOrigin(Provenance.POOL_ROOMS));
+        // The drain opens: a well that drags everything in, slowed; in water they're dragged under and their breath goes.
+        pool.add(new AxisEntry("undertow", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "exotic"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Undertow", "Riptide"),
+                List.of(fx("gravity_well", "radius", 4, "seconds", 3, "strength", 1, "drown", 40, "target", "point"),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 1)), List.of(), "")
+                .withOrigin(Provenance.POOL_ROOMS));
+        // A sting of pool water in the eyes: a moment blind and weak a while, and it washes you clean.
+        pool.add(new AxisEntry("chlorine", AxisType.PAYLOAD, 5, Rarity.RARE, tags("debuff", "cleanse"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Chlorine", "Chlorinated"),
+                List.of(fx("mob_effect", "effect", "minecraft:blindness", "seconds", 1, "amplifier", 0),
+                        fx("mob_effect", "effect", "minecraft:weakness", "seconds", 5, "amplifier", 0),
+                        fx("cleanse", "target", "self")), List.of(), "").withOrigin(Provenance.POOL_ROOMS));
+        // Caution, wet floor: each hit leaves a slick of wet tile underfoot (backrooms.WetTileBlock), and foes on it skid.
+        pool.add(new AxisEntry("wet_floor", AxisType.MOTIF, 5, Rarity.RARE, none(), tags("damage"), none(),
+                List.of("of the Wet Floor", "of Caution"), List.of(),
+                List.of(MotifRule.of("hit", Map.of(), fx("set_block", "block", "relicforge:wet_tile", "shape", "floor", "radius", 1,
+                        "replace", List.of("#minecraft:dirt", "#minecraft:sand", "#minecraft:base_stone_overworld", "minecraft:gravel",
+                                "#minecraft:planks", "#minecraft:wool", "#minecraft:terracotta", "relicforge:pool_tile", "relicforge:mall_tile",
+                                "relicforge:backrooms_carpet", "relicforge:backrooms_concrete"),
+                        "seconds", 6))),
+                "Each hit turns the floor under what it hits to slick wet tile for 6 s (a block round): anything on it skids "
+                        + "and slides as if on ice.").withOrigin(Provenance.POOL_ROOMS));
+        // The deep end: harder on anything in the water, and under water your casts cost nothing.
+        pool.add(new AxisEntry("deep_end", AxisType.MOTIF, 5, Rarity.RARE, none(), tags("damage"), none(),
+                List.of("of the Deep End", "of Still Water"), List.of(),
+                List.of(MotifRule.of("hit", Map.of("target", "in_water"), fx("hit_power", "multiplier", 1.35)),
+                        MotifRule.of("cast", Map.of("self", "underwater"), fx("refund", "share", 1.0))), "")
+                .withOrigin(Provenance.POOL_ROOMS));
     }
 
     /**

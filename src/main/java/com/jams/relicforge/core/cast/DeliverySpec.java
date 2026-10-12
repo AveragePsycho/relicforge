@@ -31,7 +31,8 @@ import java.util.Map;
  * @param look     how it is drawn: an area or a ring around you as "ring", "rain", "eruption" or "cataclysm" (rf256: the
  *                 ground splitting far and wide), an arc as "swing" (rf256: a heavy weapon's swing); rf257 "breath" (cone),
  *                 "nova" and "thorns" (around you), "meteor" (an area, landing a moment later), "rail" (ray), "searing"
- *                 (beam), "rift" (blink); "" for the usual (see {@link #LOOK_SHAPES})
+ *                 (beam), "rift" (blink); rf282 "rope" (chain: a lane rope that hauls them in); "" for the usual (see
+ *                 {@link #LOOK_SHAPES})
  * @param unknown  fields this block has that aren't settings (a typo), for the load log
  */
 public record DeliverySpec(String shape, Map<String, Object> numbers, String look, List<String> unknown) {
@@ -48,19 +49,19 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
     public static final List<String> NUMBERS = List.of("range", "radius", "cooldown", "cost", "targets", "angle", "hop", "through");
     public static final List<String> FIELDS = List.of("shape", "range", "radius", "cooldown", "cost", "targets", "angle", "hop", "through", "look");
     public static final List<String> LOOKS = List.of("ring", "rain", "eruption", "breath", "nova", "rail", "searing", "rift",
-            "thorns", "meteor", "cataclysm", "swing");
+            "thorns", "meteor", "cataclysm", "swing", "rope");
     /**
      * rf257: the shapes each look can draw. ring, rain, eruption and cataclysm fit an area or all around you; swing an
      * arc; breath is a cone from the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a
      * stone from the sky that lands a moment later; rail a straight hard line; searing a white-hot beam; rift a tear
-     * along a blink.
+     * along a blink; rf282 rope a floating lane rope strung along a chain, hauling what it strings in together.
      */
     public static final Map<String, List<String>> LOOK_SHAPES = Map.ofEntries(
             Map.entry("ring", List.of("area", "around")), Map.entry("rain", List.of("area", "around")),
             Map.entry("eruption", List.of("area", "around")), Map.entry("cataclysm", List.of("area", "around")),
             Map.entry("swing", List.of("arc")), Map.entry("breath", List.of("cone")), Map.entry("nova", List.of("around", "area")),
             Map.entry("thorns", List.of("around", "area")), Map.entry("meteor", List.of("area")), Map.entry("rail", List.of("ray")),
-            Map.entry("searing", List.of("beam")), Map.entry("rift", List.of("blink")));
+            Map.entry("searing", List.of("beam")), Map.entry("rift", List.of("blink")), Map.entry("rope", List.of("chain")));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */

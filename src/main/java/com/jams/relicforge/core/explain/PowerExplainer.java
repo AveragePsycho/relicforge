@@ -532,6 +532,8 @@ public final class PowerExplainer {
                     // rf257: a meteor waits to land.
                     if (settings(g).look().equals("meteor")) out.add(Line.of(Section.DELIVERY, "delivery.look.meteor",
                             secs(DeliveryRules.METEOR_TICKS)));
+                    // rf282: a lane rope hauls what it strings in together.
+                    if (settings(g).look().equals("rope")) out.add(Line.of(Section.DELIVERY, "delivery.look.rope"));
                 } else {
                     out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
                 }
@@ -1263,7 +1265,8 @@ public final class PowerExplainer {
                     pct(0.25 * (e.integer("amplifier", 0) + 1)));
             case "shred" -> Key.of("effect.shred", pct(Math.min(1, 0.25 * (e.integer("amplifier", 0) + 1))),
                     secs(Primitives.seconds(e, 8, sus) * 20));
-            case "gravity_well" -> Key.of("effect.gravity_well", num(e.num("radius", 5)), secs(e.num("seconds", 3) * 20));
+            case "gravity_well" -> Key.of(e.num("drown", 0) > 0 ? "effect.gravity_well.drown" : "effect.gravity_well",
+                    num(e.num("radius", 5)), secs(e.num("seconds", 3) * 20));
             case "area" -> {
                 List<EffectSpec> kids = e.children();
                 Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);

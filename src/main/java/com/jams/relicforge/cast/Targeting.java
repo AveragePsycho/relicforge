@@ -177,12 +177,15 @@ public final class Targeting {
                     for (LivingEntity t : picked) {
                         Vec3 to = t.getBoundingBox().getCenter();
                         // rf256: a chain jumps creature to creature, crackling whatever its element.
-                        if (chained) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.ARC_HOP, from, to, 0, 0);
+                        if (chained && set.look().equals("rope")) Visuals.look(ctx, "rope", from, to, 0, 0);
+                        else if (chained) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.ARC_HOP, from, to, 0, 0);
                         else Visuals.line(ctx, ctx.hand(), to, density);
                         Visuals.burst(ctx, to, 8);
                         if (chained) from = to;
                     }
                 }
+                // rf282: a lane rope hauls in what it strung together.
+                if (chained && set.look().equals("rope")) reel(ctx, picked);
                 Vec3 point = picked.isEmpty() ? end : picked.get(0).position();
                 yield new Hit(picked, point, scale, false);
             }
@@ -365,6 +368,26 @@ public final class Targeting {
                 .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > SPLIT_CONE_COS)
                 .max(Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look)))
                 .orElse(null);
+    }
+
+    /**
+     * A lane rope's haul (rf282): those it strung are pulled in toward their middle; one alone, toward the caster.
+     * A boss is too heavy to haul.
+     */
+    private static void reel(CastContext ctx, List<LivingEntity> strung) {
+        if (strung.isEmpty()) return;
+        Vec3 mid = Vec3.ZERO;
+        for (LivingEntity t : strung) mid = mid.add(t.position());
+        mid = strung.size() == 1 ? ctx.caster().position() : mid.scale(1.0 / strung.size());
+        for (LivingEntity t : strung) {
+            if (EffectPrimitives.boss(t)) continue;
+            Vec3 to = mid.subtract(t.position()).multiply(1, 0, 1);
+            double d = to.length();
+            if (d < 1.2) continue;
+            Vec3 pull = to.scale(Math.min(1.1, 0.25 + d * 0.08) / d);
+            t.setDeltaMovement(t.getDeltaMovement().add(pull.x, 0.2, pull.z));
+            t.hurtMarked = true;
+        }
     }
 
     private static List<LivingEntity> chainFrom(CastContext ctx, LivingEntity first, int count, double hop) {

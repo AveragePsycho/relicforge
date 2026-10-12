@@ -89,6 +89,11 @@ public final class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LOBBY = ITEMS.register("requisition_lobby",
             () -> new com.jams.relicforge.item.RequisitionItem("lobby", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    /** rf282: the Lifeguard's material (a length of lane rope, its floats on it), and the Pool Rooms' Requisition. */
+    public static final RegistryObject<Item> LANE_ROPE_FLOAT = ITEMS.register("lane_rope_float",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_POOL_ROOMS = ITEMS.register("requisition_pool_rooms",
+            () -> new com.jams.relicforge.item.RequisitionItem("pool_rooms", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",

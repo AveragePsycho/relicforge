@@ -1648,6 +1648,132 @@ part("leg", "swivel", 1, provides=[LOBBY, "casters"], requires_any=[LOBBY], stat
             bone("foot", [cube((-1.4, -1.5, -1.4), (1.4, 0, 1.4), "dark", tex=B("office_chair"))],
                  parent="lower", pivot=(0, -12, 0), role="end")] + casters)
 
+# The Pool Rooms: the Lifeguard (rf282, Backrooms bosses step 2). White tile, the pool lights' aquamarine, lane-rope
+# floats, the lifeguard chair's white steel; the design's revised look (Jams): grown into its chair, the frame's front
+# posts its legs with flesh fused down them, sat on the seat; a drain-grate face with two pool lights behind it; a
+# whistle on a cord; lane ropes trailing to the water.
+POOL = "level:pool_rooms"
+
+# The chair's front posts for legs: a white steel post down the outside of each leg, the flesh fused out across to it
+# in webs and strands, rungs across the front between them (the two legs' rungs meet in the middle, a ladder up the
+# front of it), and at the hip half of the seat (the halves meet under the pelvis: it sits on its own chair). Longer
+# than a human leg: the chair stands it up over the water.
+chair_post = lambda y0, y1: cube((-4.6, y0, -2.6), (-2.6, y1, -0.6), "dark", tex=B("pool_lifeguard"))
+chair_rung = lambda y: cube((-2.6, y - 0.9, -2.3), (1.9, y, -1.5), "dark", tex=B("pool_lifeguard"))
+chair_web = lambda y0, y1: cube((-2.7, y0, -1.9), (-1.2, y1, -0.4), "muscle")
+part("leg", "lifeguard_chair", 1, provides=[POOL, "chair"], requires_any=[POOL], stats={"health": 4, "armor": 1},
+     affinity=["area", "element:water"],
+     bones=[bone("upper", [cube((-1.6, -14, -1.6), (1.6, 0, 1.6)), chair_post(-14, 1.0), chair_web(-12.5, -1.5),
+                           cube((-2.7, -6, -0.4), (-1.2, -3, 1.2)), chair_rung(-5), chair_rung(-11),
+                           cube((-5.0, -0.2, -4.0), (1.9, 1.1, 5.0), "dark", tex=B("pool_board_side"),
+                                tex_faces={"up": B("pool_board_top"), "down": B("pool_board_top")})],
+                 stretch=(1.0, 1.1), role="upper"),
+            bone("lower", [cube((-1.3, -14, -1.3), (1.3, 0, 1.3)), chair_post(-15, 0), chair_web(-11, -2),
+                           cube((-1.6, -1.5, -1.9), (1.4, 0.5, 1.4)), cube((-2.7, -13, -0.4), (-1.2, -9, 1.0)),
+                           chair_rung(-4), chair_rung(-10)],
+                 parent="upper", pivot=(0, -14, 0), stretch=(1.0, 1.1), role="lower"),
+            bone("foot", human_foot + [cube((-4.8, -1.6, -2.8), (-2.4, 0, -0.4), "dark")],
+                 parent="lower", pivot=(0, -14, 0), role="end")])
+
+# A drain for a face: a tiled block of a head, the grate across its front, and behind the bars two pool lights lit.
+grate = [cube((x, 1.2, -3.9), (x + 0.35, 7.8, -3.5), "dark", tex=B("mall_chrome")) for x in (-2.95, -1.65, -0.35, 0.95, 2.25)]
+part("head", "drain_face", 1, provides=[POOL, "drain", "faceless"], requires_any=[POOL],
+     affinity=["drain_stamina", "pull", "element:water"],
+     bones=[NECK(2.5, (1.0, 1.3)),
+            bone("head", [cube((-4, 0, -3), (4, 9, 3.6), "dark", tex=B("pool_tile_0")),
+                          cube((-3.4, 1.2, -3.3), (3.4, 7.8, -2.9), "dark"),
+                          cube((-3.3, 2.4, -3.45), (-0.4, 6.4, -3.1), "dark", tex=B("pool_tank_lamp"), fit=True, glow=True),
+                          cube((0.4, 2.4, -3.45), (3.3, 6.4, -3.1), "dark", tex=B("pool_tank_lamp"), fit=True, glow=True),
+                          cube((-3.6, 7.4, -4.0), (3.6, 8.2, -3.3), "dark", tex=B("mall_chrome")),
+                          cube((-3.6, 0.8, -4.0), (3.6, 1.6, -3.3), "dark", tex=B("mall_chrome"))] + grate,
+                 parent="neck", pivot=(0, 2.5, 0), role="head")],
+     sockets=CROWN(9))
+
+# A springboard for a jaw: the board itself, hinged under a tiled skull, flexing on its coil and snapping shut. Two small
+# pool lights for eyes.
+part("head", "springboard_jaw", 1, provides=[POOL, "springboard", "mouth"], requires_any=[POOL], stats={"attack": 1},
+     affinity=["knockback", "launch", "element:water"],
+     bones=[NECK(2.5, (1.0, 1.3)),
+            bone("head", [cube((-3.6, 2.5, -3.2), (3.6, 9, 3.4), "dark", tex=B("pool_tile_0")),
+                          cube((-2.7, 5.4, -3.5), (-0.8, 7.0, -3.1), "dark", tex=B("pool_tank_lamp"), fit=True, glow=True),
+                          cube((0.8, 5.4, -3.5), (2.7, 7.0, -3.1), "dark", tex=B("pool_tank_lamp"), fit=True, glow=True)],
+                 parent="neck", pivot=(0, 2.5, 0), role="head"),
+            bone("jaw", [cube((-2.6, -1.4, -14), (2.6, 0, 1), "dark", tex=B("pool_board_side"),
+                              tex_faces={"up": B("pool_board_top"), "down": B("pool_board_top")}),
+                         cube((-2.6, 0, -14.2), (2.6, 0.9, -13.2), "dark", tex=B("pool_board_side")),
+                         cube((-1.4, -3, -2.5), (1.4, -1.4, 0.5), "dark", tex=B("pool_spring"))],
+                 parent="head", pivot=(0, 2.8, 2.5), rot=(-10, 0, 0), role="jaw")],
+     sockets=CROWN(9))
+
+# Tile hide: slabs of white pool tile shingled down its back, the lowest with the dark stripe from the foot of every
+# wall, the middle one mosaic. (On the back: local -Z runs up the back, +Y out of it.)
+hide = []
+for i, (zc, fan, t) in enumerate(((-6.5, 9, "pool_tile_0"), (-1.5, 4, "pool_tile_1"), (3.5, -2, "pool_tile_4"))):
+    hide.append(bone("slab%d" % i, [cube((-5.5, 0, -2.6), (5.5, 1.0, 2.6), "dark", tex=B("pool_tile_0"), tex_faces={"up": B(t)})],
+                     pivot=(0, 0, zc), rot=(fan, 0, 0)))
+part("fixture", "tile_hide", provides=[POOL, "tiles"], stats={"armor": 3, "health": 4},
+     affinity=["shield", "wall", "element:water"], attach=["back", "nape", "chest", "side_l", "side_r"], bones=hide)
+
+# The high board grown into its spine, rising past its head like a fin, the springboard's coil at its root.
+part("fixture", "high_board", provides=[POOL, "board"], stats={"knockback": 0.1},
+     affinity=["dash_strike", "launch", "element:force"], attach=["nape", "back"],
+     bones=[bone("board", [cube((-2.5, 0.6, -20), (2.5, 1.8, 3), "dark", tex=B("pool_board_side"),
+                                tex_faces={"up": B("pool_board_top"), "down": B("pool_board_top")}),
+                           cube((-1.5, 0, 0), (1.5, 2.5, 3.5), "dark", tex=B("pool_spring"))],
+                 pivot=(0, 0, 2), rot=(15, 0, 0))])
+
+# A lounger's strapped frame bent round its chest like ribs. (On the chest: local +Z runs up, +Y out of it; on the back,
+# down and out.)
+cage = [cube((-4.6, 0, -5), (-3.8, 1.2, 5), "dark", tex=B("pool_lifeguard")), cube((3.8, 0, -5), (4.6, 1.2, 5), "dark", tex=B("pool_lifeguard"))]
+cage += [cube((-3.8, 0.3, z), (3.8, 0.9, z + 1.6), "dark", tex=B("pool_strap")) for z in (-4.4, -1.8, 0.8, 3.4)]
+part("fixture", "lounger_cage", provides=[POOL, "lounger"], stats={"armor": 2},
+     affinity=["barrier", "element:water"], attach=["back", "chest"],
+     bones=[bone("frame", cage, pivot=(0, 0.2, 0), rot=(8, 0, 0))])
+
+# A red rescue float slung across its chest, the cross on it, and the whistle on its cord swinging over it. (On the
+# chest: local +Z up, +Y out.)
+part("fixture", "rescue_float", provides=[POOL, "whistle"], stats={"health": 3},
+     affinity=["knockback", "element:sound", "element:force"], attach=["chest"],
+     bones=[bone("float", [cube((-4.6, 0.2, -1.6), (4.6, 1.8, 1.6), "dark", tex=B("pool_lifeguard_red"), fit=["up"])],
+                 pivot=(0, 0, 0.5), rot=(0, 25, 0)),
+            bone("whistle", [cube((-0.2, 1.9, -7.5), (0.2, 2.2, 0), "dark"),
+                             cube((-0.9, 1.7, -9.1), (0.9, 2.9, -7.5), "dark", tex=B("mall_chrome"))],
+                 pivot=(0, 0, 4.5), role="sway")])
+
+# A lane rope off its shoulder, hanging past the arm and trailing on the floor behind: red and white floats with a blue
+# one every so often, strung on a white cord. (On a flank: local +X runs up the body, +Y out of it.)
+def lane_rope(n):
+    cubes = [cube((-14, -0.25, -0.25), (0, 0.25, 0.25), "dark", tex=B("pool_strap_white"))]
+    for k in range(5):
+        x = -0.3 - k * 2.8
+        t = "pool_float_blue" if (n * 5 + k) % 7 == 3 else ("pool_float_red" if k % 2 == 0 else "pool_float_white")
+        cubes.append(cube((x - 2.2, -0.9, -0.9), (x, 0.9, 0.9), "dark", tex=B(t)))
+    return cubes
+part("fixture", "lane_ropes", provides=[POOL, "rope"], affinity=["chain", "pull", "element:water"], attach=["side_l", "side_r"],
+     bones=[bone("rope0", lane_rope(0), pivot=(5, 1.5, 1.5), rot=(0, 0, 4), role="sway"),
+            bone("rope1", lane_rope(1), parent="rope0", pivot=(-14, 0, 0), rot=(0, 8, 6), role="sway"),
+            bone("rope2", lane_rope(2), parent="rope1", pivot=(-14, 0, 0), rot=(0, 20, -12), role="sway")])
+
+# Gills: slits down its flank, their flaps lifting, edged in blue tile. They let it breathe the pool.
+gill_bones = [bone("rim", [cube((-8, 0, -3.2), (1, 0.4, -2.6), "dark", tex=B("pool_tile_2")),
+                           cube((-8, 0, 2.6), (1, 0.4, 3.2), "dark", tex=B("pool_tile_2")),
+                           cube((-7.5, 0, -2.6), (0.5, 0.15, 2.6), "gum")])]
+for i in range(4):
+    gill_bones.append(bone("flap%d" % i, [cube((-1.7, 0, -2.5), (0, 0.45, 2.5), "muscle")], pivot=(-i * 1.9, 0.15, 0),
+                           rot=(0, 0, -22 - 4 * i), role="sway"))
+part("fixture", "gills", provides=[POOL, "aquatic", "gills"], affinity=["element:water", "drain_stamina"],
+     attach=["side_r", "side_l", "nape"], bones=gill_bones)
+
+# Pool lights for eyes on short stalks off its crown, lit aquamarine: under water they're all of it you see.
+part("fixture", "pool_light_eyes", provides=[POOL, "lights"], affinity=["beam", "flare", "element:radiance"],
+     attach=["crown", "nape"],
+     bones=[bone("eyes", [cube((-2.6, 0, -0.5), (-1.6, 2, 0.5), "dark", tex=B("pool_lifeguard")),
+                          cube((1.6, 0, -0.5), (2.6, 2, 0.5), "dark", tex=B("pool_lifeguard")),
+                          cube((-3.8, 2, -1.6), (-0.4, 4.6, 1.2), "dark", tex=B("pool_tile_2"),
+                               tex_faces={"north": B("pool_tank_lamp")}, fit=["north"], glow=["north"]),
+                          cube((0.4, 2, -1.6), (3.8, 4.6, 1.2), "dark", tex=B("pool_tile_2"),
+                               tex_faces={"north": B("pool_tank_lamp")}, fit=["north"], glow=["north"])])])
+
 # ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 

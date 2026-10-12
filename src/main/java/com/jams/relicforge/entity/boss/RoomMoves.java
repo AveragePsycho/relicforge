@@ -31,6 +31,11 @@ public interface RoomMoves {
     /** Whether a block in the room is the stuff a part is made of (a stage pulls those off the room). */
     boolean madeOf(String part, BlockState s);
 
+    /** As {@link #madeOf(String, BlockState)}, where the place matters too (rf282: a wall's tiles, not its floor's). */
+    default boolean madeOf(String part, ServerLevel sl, BlockPos pos, BlockState s) {
+        return madeOf(part, s);
+    }
+
     /** What's left where a stage pulled a block off the room: air, or the level's bare underlay. */
     default BlockState stripped(ServerLevel sl, BlockPos pos, BlockState was) {
         return Blocks.AIR.defaultBlockState();
@@ -44,13 +49,18 @@ public interface RoomMoves {
     default void onStage(DepartmentHead h, ServerLevel sl, int stage) {
     }
 
+    /** It's gone, dead or taken away (rf282): give back anything the room still has on loan for it (the Pool Rooms' water). */
+    default void gone(DepartmentHead h, ServerLevel sl) {
+    }
+
     /** Whether a move can start now against this target (in reach, in the water, ...). */
     default boolean ready(DepartmentHead h, String move, LivingEntity target) {
         return h.distanceTo(target) <= 24;
     }
 
     Map<String, RoomMoves> BY_LEVEL = Map.of(
-            "lobby", new LobbyRoom());
+            "lobby", new LobbyRoom(),
+            "pool_rooms", new PoolRoom());
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

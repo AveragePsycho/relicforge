@@ -1,0 +1,124 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:pool_rooms",
+  "tiles"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 4
+ },
+ "affinity": [
+  "shield",
+  "wall",
+  "element:water"
+ ],
+ "attach": [
+  "back",
+  "nape",
+  "chest",
+  "side_l",
+  "side_r"
+ ],
+ "bones": [
+  {
+   "name": "slab0",
+   "pivot": [
+    0,
+    0,
+    -6.5
+   ],
+   "rot": [
+    9,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -5.5,
+      0,
+      -2.6
+     ],
+     "to": [
+      5.5,
+      1.0,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_tile_0",
+     "tex_faces": {
+      "up": "relicforge:block/pool_tile_0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "slab1",
+   "pivot": [
+    0,
+    0,
+    -1.5
+   ],
+   "rot": [
+    4,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -5.5,
+      0,
+      -2.6
+     ],
+     "to": [
+      5.5,
+      1.0,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_tile_0",
+     "tex_faces": {
+      "up": "relicforge:block/pool_tile_1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "slab2",
+   "pivot": [
+    0,
+    0,
+    3.5
+   ],
+   "rot": [
+    -2,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -5.5,
+      0,
+      -2.6
+     ],
+     "to": [
+      5.5,
+      1.0,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_tile_0",
+     "tex_faces": {
+      "up": "relicforge:block/pool_tile_4"
+     }
+    }
+   ]
+  }
+ ]
+}

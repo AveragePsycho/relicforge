@@ -22,7 +22,8 @@ import java.util.Set;
  *   shred         [seconds, amplifier]          loses 25% of its armour per level
  *   time_slow     [seconds]                     moves and attacks at half speed
  *   puppet        [seconds]                     fights the nearest other monster for you
- *   gravity_well  [radius, seconds, strength]   drags everything nearby to where it landed
+ *   gravity_well  [radius, seconds, strength, drown]   drags everything nearby to where it landed; with drown (rf282),
+ *                                               anything in water is dragged down too and loses that much air a second
  *   swap          []                            caster and target trade places
  *   area          [radius, effects]             applies its effects to everything around the target
  *   self_damage   [share]                       the caster pays share of max health

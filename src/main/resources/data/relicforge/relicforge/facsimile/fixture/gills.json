@@ -1,0 +1,187 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:pool_rooms",
+  "aquatic",
+  "gills"
+ ],
+ "affinity": [
+  "element:water",
+  "drain_stamina"
+ ],
+ "attach": [
+  "side_r",
+  "side_l",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "rim",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      0,
+      -3.2
+     ],
+     "to": [
+      1,
+      0.4,
+      -2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_tile_2"
+    },
+    {
+     "from": [
+      -8,
+      0,
+      2.6
+     ],
+     "to": [
+      1,
+      0.4,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_tile_2"
+    },
+    {
+     "from": [
+      -7.5,
+      0,
+      -2.6
+     ],
+     "to": [
+      0.5,
+      0.15,
+      2.6
+     ],
+     "mat": "gum"
+    }
+   ]
+  },
+  {
+   "name": "flap0",
+   "pivot": [
+    0.0,
+    0.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -22
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.7,
+      0,
+      -2.5
+     ],
+     "to": [
+      0,
+      0.45,
+      2.5
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "flap1",
+   "pivot": [
+    -1.9,
+    0.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -26
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.7,
+      0,
+      -2.5
+     ],
+     "to": [
+      0,
+      0.45,
+      2.5
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "flap2",
+   "pivot": [
+    -3.8,
+    0.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -30
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.7,
+      0,
+      -2.5
+     ],
+     "to": [
+      0,
+      0.45,
+      2.5
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "flap3",
+   "pivot": [
+    -5.7,
+    0.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -34
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.7,
+      0,
+      -2.5
+     ],
+     "to": [
+      0,
+      0.45,
+      2.5
+     ],
+     "mat": "muscle"
+    }
+   ]
+  }
+ ]
+}

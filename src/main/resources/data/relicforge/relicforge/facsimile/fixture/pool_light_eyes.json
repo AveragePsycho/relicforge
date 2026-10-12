@@ -1,0 +1,103 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:pool_rooms",
+  "lights"
+ ],
+ "affinity": [
+  "beam",
+  "flare",
+  "element:radiance"
+ ],
+ "attach": [
+  "crown",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "eyes",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.6,
+      0,
+      -0.5
+     ],
+     "to": [
+      -1.6,
+      2,
+      0.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_lifeguard"
+    },
+    {
+     "from": [
+      1.6,
+      0,
+      -0.5
+     ],
+     "to": [
+      2.6,
+      2,
+      0.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_lifeguard"
+    },
+    {
+     "from": [
+      -3.8,
+      2,
+      -1.6
+     ],
+     "to": [
+      -0.4,
+      4.6,
+      1.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_tile_2",
+     "tex_faces": {
+      "north": "relicforge:block/pool_tank_lamp"
+     },
+     "fit": [
+      "north"
+     ],
+     "glow": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      0.4,
+      2,
+      -1.6
+     ],
+     "to": [
+      3.8,
+      4.6,
+      1.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_tile_2",
+     "tex_faces": {
+      "north": "relicforge:block/pool_tank_lamp"
+     },
+     "fit": [
+      "north"
+     ],
+     "glow": [
+      "north"
+     ]
+    }
+   ]
+  }
+ ]
+}

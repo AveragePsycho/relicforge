@@ -412,6 +412,10 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFurnitureBlock> POOL_LOUNGER = BLOCKS.register("pool_lounger",
             () -> new com.jams.relicforge.backrooms.BackroomsFurnitureBlock(backrooms(MapColor.SNOW, SoundType.METAL).noOcclusion(), null,
                     Block.box(1, 0, 0, 15, 7, 16), Block.box(1, 0, 0, 15, 12, 16)));
+    /** Pool tile under a film of water (rf282, the Wet Floor motif lends it a moment): slippery, and never kept. */
+    public static final RegistryObject<Block> WET_TILE = BLOCKS.register("wet_tile",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5f, 6f).sound(SoundType.STONE)
+                    .friction(0.98f).noLootTable()));
 
     // --- The Blight, step 4: Hives. ---
 

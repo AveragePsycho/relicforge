@@ -118,11 +118,73 @@ public final class PoolLevel extends GridLevel {
         return null;
     }
 
-    /** The region's hall (rf176), or null: three or four cells each way, clear of every flight. */
+    /**
+     * The region's hall (rf176), or null: three or four cells each way, clear of every flight. A lair region (rf282)
+     * always has one: the same roll with the chance taken out, so a hall that was there anyway stays as it was, and if
+     * the flights crowd that one out, the smallest hall wherever it fits.
+     */
     Span hall(int rx, int rz, int epoch, Flight[] fl) {
         var r = rand(rx, rz, epoch, 0, "hall size");
         int w = r.nextInt(3, 4), d = r.nextInt(3, 4);
-        return span(rx, rz, epoch, fl, w, d, FLOORS, HALLS, "hall");
+        boolean lair = lair(rx, rz, epoch);
+        Span s = span(rx, rz, epoch, fl, w, d, FLOORS, lair ? 1 : HALLS, "hall");
+        if (s == null && lair) s = lairHall(rx, rz, epoch, fl, 1);
+        if (s == null && lair) s = lairHall(rx, rz, epoch, fl, 0);
+        return s;
+    }
+
+    /**
+     * A lair's smallest hall (three cells square) where the roll found none: every place the roll could pick tried in
+     * turn from a seeded start, kept {@code ring} cells clear of the flights (the roll keeps one; none only at the last).
+     */
+    private Span lairHall(int rx, int rz, int epoch, Flight[] fl, int ring) {
+        int places = CELLS - 4, start = rand(rx, rz, epoch, 0, "lair hall").nextInt(places * places);
+        for (int i = 0; i < places * places; i++) {
+            int p = (start + i) % (places * places), x0 = 1 + p % places, z0 = 1 + p / places;
+            boolean clash = false;
+            for (Flight f : fl) {
+                if (f == null) continue;
+                for (int z = z0 - ring; z < z0 + 3 + ring; z++) for (int x = x0 - ring; x < x0 + 3 + ring; x++) clash |= f.touches(x, z);
+            }
+            if (!clash) return new Span(0, FLOORS, x0, z0, x0 + 3, z0 + 3);
+        }
+        return null;
+    }
+
+    // ---- the Lifeguard's lair (rf282, Backrooms bosses step 2) ------------------------------------------------
+
+    /** Regions are grouped this many to a side; one of each group is the group's lair region, open at this share of its epochs. */
+    public static final int LAIR_GROUP = 4;
+    public static final double LAIR_OPEN = 0.6;
+
+    /** Whether a region holds the Lifeguard's lair at an epoch: its hall, always drawn there then. */
+    public boolean lair(int rx, int rz, int epoch) {
+        return LevelPlan.lairRegion(seed, rx, rz, epoch, LAIR_GROUP, LAIR_OPEN);
+    }
+
+    /**
+     * The lair's arena: the hall from its pool's storey (the deck) to the skylit ceiling, its wall ring included (so a
+     * stage can strip the walls' tiles, and the rising water can be kerbed in at the arches). The deep end's tank goes
+     * on down through the storey below, out of the box.
+     */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (!lair(rx, rz, epoch)) return null;
+        Span hall = hall(rx, rz, epoch, flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1));
+        if (hall == null) return null;
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        int ox = rx * span(), oz = rz * span();
+        return new int[] {ox + cx[hall.cx0()], base(1), oz + cz[hall.cz0()], ox + cx[hall.cx1()], base(FLOORS - 1) + STOREY - 1,
+                oz + cz[hall.cz1()]};
+    }
+
+    /**
+     * The middle of a lair hall's deep end at the bottom of its tank, {x, y, z}, from its arena box: where the
+     * Lifeguard's Undertow drains to. (The tank's floor is the bottom storey's first block up; water from the next.)
+     */
+    public static int[] deepEnd(int[] arena) {
+        int w = arena[3] - arena[0] - 1, d = arena[5] - arena[2] - 1;
+        return new int[] {arena[0] + 1 + w / 2, 1 + 2, arena[2] + 1 + (INSET_N + deepTo(d) - 1) / 2};
     }
 
     Storey storey(int rx, int rz, int epoch, int floor) {

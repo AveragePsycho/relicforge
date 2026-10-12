@@ -75,6 +75,22 @@ public final class LentBlocks extends SavedData {
         setDirty();
     }
 
+    /**
+     * Gives a spot back early, quietly, if it still holds just what was lent there (rf282: a Department Head's room put
+     * back when it dies); whether it did. A spot something else has taken since is only forgotten.
+     */
+    public boolean giveBackNow(ServerLevel level, BlockPos pos) {
+        Entry e = entries.get(pos.asLong());
+        if (e == null || !level.isLoaded(pos)) return false;
+        if (level.getBlockState(pos) == e.lent) {
+            giveBack(level, pos, e, false);
+            return true;
+        }
+        entries.remove(pos.asLong());
+        setDirty();
+        return false;
+    }
+
     /** Gives a lent spot back now (with its crumble), whatever stands there. */
     private void giveBack(ServerLevel level, BlockPos pos, Entry e, boolean crumble) {
         entries.remove(pos.asLong());

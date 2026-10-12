@@ -1,0 +1,69 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:pool_rooms",
+  "board"
+ ],
+ "stats": {
+  "knockback": 0.1
+ },
+ "affinity": [
+  "dash_strike",
+  "launch",
+  "element:force"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "board",
+   "pivot": [
+    0,
+    0,
+    2
+   ],
+   "rot": [
+    15,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.5,
+      0.6,
+      -20
+     ],
+     "to": [
+      2.5,
+      1.8,
+      3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_board_side",
+     "tex_faces": {
+      "up": "relicforge:block/pool_board_top",
+      "down": "relicforge:block/pool_board_top"
+     }
+    },
+    {
+     "from": [
+      -1.5,
+      0,
+      0
+     ],
+     "to": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pool_spring"
+    }
+   ]
+  }
+ ]
+}

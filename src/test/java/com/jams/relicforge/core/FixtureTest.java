@@ -179,7 +179,7 @@ class FixtureTest {
         BodyPool pool = FacsimileTest.pool();
         Set<String> gated = new HashSet<>();
         for (BodyPart.Slot s : BodyPart.Slot.values()) for (BodyPart p : pool.parts(s)) if (BodyGenerator.levelGated(p)) gated.add(p.id());
-        assertEquals(Set.of("crt_head", "swivel"), gated);
+        assertTrue(gated.containsAll(Set.of("crt_head", "swivel")), String.valueOf(gated));   // and each later level's own
         for (long seed = 0; seed < 2000; seed++) {
             for (BodyGenome g : List.of(BodyGenerator.generate(pool, seed * 6151 + 3), BodyGenerator.minion(pool, seed),
                     BodyGenerator.generate(pool, seed, List.of("wings")))) {

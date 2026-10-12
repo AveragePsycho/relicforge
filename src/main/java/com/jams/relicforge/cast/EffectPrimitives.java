@@ -264,7 +264,7 @@ public final class EffectPrimitives {
                     Visuals.tether(ctx, ctx.hand(), target.getBoundingBox().getCenter());
                 }
             }
-            case "gravity_well" -> gravityWell(ctx, point, e.num("radius", 5), ticks(ctx, e, 3), e.num("strength", 1));
+            case "gravity_well" -> gravityWell(ctx, point, e.num("radius", 5), ticks(ctx, e, 3), e.num("strength", 1), e.num("drown", 0));
             case "swap" -> {
                 // Once per firing: a power that hits several creatures swaps with the first.
                 long now = level.getGameTime();
@@ -539,8 +539,11 @@ public final class EffectPrimitives {
         Casters.restore(caster, kind, amount);
     }
 
-    /** Everything within the radius (but the caster) is dragged toward the centre, harder the further out. */
-    private static void gravityWell(CastContext ctx, Vec3 center, double radius, int ticks, double strength) {
+    /**
+     * Everything within the radius (but the caster) is dragged toward the centre, harder the further out. With
+     * {@code drown} (rf282, the Undertow), anything in water is dragged down too and loses that much air a second.
+     */
+    private static void gravityWell(CastContext ctx, Vec3 center, double radius, int ticks, double strength, double drown) {
         ServerLevel level = ctx.level();
         com.jams.relicforge.effect.RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.5f, 1.8f);
         RelicScheduler.repeat(1, ticks, 1, i -> {
@@ -555,7 +558,9 @@ public final class EffectPrimitives {
                 double d = to.length();
                 if (d < 0.6 || d > radius) continue;
                 Vec3 pull = to.normalize().scale(0.09 * strength * Math.min(1.5, d / 2));
-                e.setDeltaMovement(e.getDeltaMovement().scale(0.85).add(pull.x, pull.y * 0.3 + 0.01, pull.z));
+                boolean under = drown > 0 && e.isInWater();
+                e.setDeltaMovement(e.getDeltaMovement().scale(0.85).add(pull.x, under ? -0.04 : pull.y * 0.3 + 0.01, pull.z));
+                if (under && !e.canBreatheUnderwater()) e.setAirSupply(Math.max(-19, e.getAirSupply() - (int) Math.ceil(drown / 20)));
                 e.hurtMarked = true;
                 e.fallDistance = 0;
             }
