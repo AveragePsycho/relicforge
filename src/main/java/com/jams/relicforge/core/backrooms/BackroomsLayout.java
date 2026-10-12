@@ -229,8 +229,23 @@ public final class BackroomsLayout implements LevelPlan {
                 }
             }
         }
+        // A Department Head's lair (Backrooms bosses, step 1), if the region holds one at this epoch: it takes the
+        // tall piece's place too.
+        boolean lair = false;
+        if (!mimic && lair(rx, rz, epoch)) {
+            SeededRandom rl = new SeededRandom(regionSeed(rx, rz, epoch, 0, "lair"));
+            Piece pc = new com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom();
+            for (int tries = 0; tries < 4 && !lair; tries++) {
+                int floor = rl.nextInt(FLOORS - pc.span() + 1);
+                Placed pl = fit(pc, rx, rz, epoch, floor, cx, cz, rl.fork("fit" + tries));
+                if (pl != null) {
+                    for (int f = floor; f < floor + pc.span(); f++) out[f] = pl;
+                    lair = true;
+                }
+            }
+        }
         // One tall piece at most, then a chance of a one-floor piece on each floor left.
-        if (r.chance(0.5) && !mimic) {
+        if (r.chance(0.5) && !mimic && !lair) {
             List<Piece> tall = Pieces.ALL.stream().filter(pc -> pc.span() > 1).toList();
             int f0 = r.nextInt(FLOORS);
             Piece pc = r.pickWeighted(tall, x -> (int) Math.round(100 * x.weight(mood(rx, rz, epoch, f0))));
@@ -250,6 +265,24 @@ public final class BackroomsLayout implements LevelPlan {
             if (pc != null) out[f] = fit(pc, rx, rz, epoch, f, cx, cz, rf);
         }
         return out;
+    }
+
+    /** Regions are grouped LAIR_GROUP by LAIR_GROUP; one region of each group can hold a lair. */
+    public static final int LAIR_GROUP = 4;
+    /** The chance that group's region holds its lair at a given epoch (it comes and goes as the region shuffles). */
+    public static final double LAIR_OPEN = 0.6;
+
+    /**
+     * Whether a region holds a Department Head's lair (the Unfinished Room) at an epoch: one region in each 4 by 4
+     * group of regions (288 blocks a side) is the group's, and it is open at 60% of its epochs. So lairs stay at least
+     * a region apart and rare, and after a kill the room shuffles away and may come back as a fresh lair later.
+     */
+    public boolean lair(int rx, int rz, int epoch) {
+        int gx = Math.floorDiv(rx, LAIR_GROUP), gz = Math.floorDiv(rz, LAIR_GROUP);
+        SeededRandom g = new SeededRandom(Seeds.combine(Seeds.combine(seed, Seeds.ofString("lair")), Seeds.combine(gx, gz)));
+        int pick = g.nextInt(LAIR_GROUP * LAIR_GROUP);
+        if (rx != gx * LAIR_GROUP + pick % LAIR_GROUP || rz != gz * LAIR_GROUP + pick / LAIR_GROUP) return false;
+        return new SeededRandom(regionSeed(rx, rz, epoch, 0, "lair_open")).chance(LAIR_OPEN);
     }
 
     /** Grows a cell rectangle from a random corner until the piece fits, keeping a cell clear of the region's edge. */

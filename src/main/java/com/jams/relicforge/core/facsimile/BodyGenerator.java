@@ -11,7 +11,8 @@ import java.util.Set;
 /**
  * Rolls a Facsimile's body from a seed: plan, torso, head, limbs (sometimes mismatched left and
  * right), a few growths on free sockets, skin, gait and one or two quirks. Each pick must fit the
- * tags of everything picked before it.
+ * tags of everything picked before it. Fixtures are never rolled: a boss's builder adds them
+ * ({@link #withFixture}), and a level's own heads and legs never come up ({@link #levelGated}).
  */
 public final class BodyGenerator {
     private BodyGenerator() {}
@@ -241,6 +242,69 @@ public final class BodyGenerator {
         return sizeWings(pool, body);
     }
 
+    /** The fixtures made of one level's furniture: those that provide {@code levelTag} ("level:lobby"), in id order. */
+    public static List<BodyPart> fixtures(BodyPool pool, String levelTag) {
+        List<BodyPart> out = new ArrayList<>();
+        for (BodyPart p : pool.parts(BodyPart.Slot.FIXTURE)) if (p.provides().contains(levelTag)) out.add(p);
+        return out;
+    }
+
+    /**
+     * The body with a fixture grown on: on the first socket name in the fixture's {@code attach} list (it's in order of
+     * preference) that's free on some torso or the head, the torso picked by {@code rng} if more than one has it free.
+     * Growths and fixtures share sockets, so a taken one is never doubled up. Unchanged if the fixture is unknown or
+     * nowhere is free.
+     */
+    public static BodyGenome withFixture(BodyPool pool, BodyGenome g, String fixtureId, SeededRandom rng) {
+        BodyPart fx = pool.get(BodyPart.Slot.FIXTURE, fixtureId).orElse(null);
+        if (fx == null) return g;
+        List<String[]> free = fixtureSockets(pool, g);
+        for (String name : fx.attach()) {
+            List<String[]> spots = free.stream().filter(s -> s[1].equals(name)).toList();
+            if (spots.isEmpty()) continue;
+            String[] spot = spots.size() == 1 ? spots.get(0) : rng.pick(spots);
+            return add(g, new BodyGenome.Growth(fx.id(), Integer.parseInt(spot[0]), spot[1]));
+        }
+        return g;
+    }
+
+    /** The body with a fixture on exactly that socket ({@code segment} -1 for the head's), if it's free and the fixture takes it. */
+    public static BodyGenome withFixture(BodyPool pool, BodyGenome g, String fixtureId, int segment, String socket) {
+        BodyPart fx = pool.get(BodyPart.Slot.FIXTURE, fixtureId).orElse(null);
+        if (fx == null || !fx.attach().contains(socket)) return g;
+        for (String[] s : fixtureSockets(pool, g)) {
+            if (s[1].equals(socket) && Integer.parseInt(s[0]) == segment) return add(g, new BodyGenome.Growth(fx.id(), segment, socket));
+        }
+        return g;
+    }
+
+    private static BodyGenome add(BodyGenome g, BodyGenome.Growth fixture) {
+        List<BodyGenome.Growth> fixtures = new ArrayList<>(g.fixtures());
+        fixtures.add(fixture);
+        return g.withFixtures(fixtures);
+    }
+
+    /** Free sockets a fixture could take (torsos', then the head's, each in name order), as (segment, name). */
+    private static List<String[]> fixtureSockets(BodyPool pool, BodyGenome g) {
+        Set<String> taken = g.takenSockets();
+        List<String[]> out = new ArrayList<>();
+        BodyPart torso = pool.get(BodyPart.Slot.TORSO, g.torso()).orElse(null);
+        BodyPart head = pool.get(BodyPart.Slot.HEAD, g.head()).orElse(null);
+        if (torso != null) {
+            for (int s = 0; s < Math.max(1, g.segments()); s++) {
+                for (String name : new java.util.TreeSet<>(torso.sockets().keySet())) {
+                    if (BodyAssembly.isFixtureSocket(name) && !taken.contains(s + "/" + name)) out.add(new String[]{Integer.toString(s), name});
+                }
+            }
+        }
+        if (head != null) {
+            for (String name : new java.util.TreeSet<>(head.sockets().keySet())) {
+                if (BodyAssembly.isFixtureSocket(name) && !taken.contains("-1/" + name)) out.add(new String[]{"-1", name});
+            }
+        }
+        return out;
+    }
+
     /** Wing sizes, by how much bigger than the plain pair (see tools/gen_facsimile.py). */
     private static final String[] WINGS = {"wings", "wings_broad", "wings_vast"};
     private static final double[] WING_SIZE = {1.0, 1.3, 1.65};
@@ -258,7 +322,7 @@ public final class BodyGenerator {
         List<BodyGenome.Growth> without = new ArrayList<>(g.growths());
         BodyGenome.Growth wing = without.remove(at);
         BodyAssembly.Assembled a = BodyAssembly.assemble(pool, new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(),
-                g.armL(), g.armR(), g.legL(), g.legR(), List.copyOf(without), g.skin(), g.gait(), g.quirks(), 1, g.tint()));
+                g.armL(), g.armR(), g.legL(), g.legR(), List.copyOf(without), g.skin(), g.gait(), g.quirks(), 1, g.tint(), g.fixtures()));
         double length = Math.max(a.max()[1] - a.min()[1], Math.max(a.max()[0] - a.min()[0], a.max()[2] - a.min()[2]));
         double want = length * WING_TO_BODY / WING_LENGTH;
         int best = 0;
@@ -267,7 +331,7 @@ public final class BodyGenerator {
         List<BodyGenome.Growth> growths = new ArrayList<>(g.growths());
         growths.set(at, new BodyGenome.Growth(WINGS[best], wing.segment(), wing.socket()));
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
-                List.copyOf(growths), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint());
+                List.copyOf(growths), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint(), g.fixtures());
     }
 
     static boolean usesLimb(BodyPart plan, String kind) {
@@ -294,12 +358,25 @@ public final class BodyGenerator {
         return out;
     }
 
+    /**
+     * A part only one level's bodies are made of (the Lobby's monitor head, its office-chair legs): it requires a
+     * "level:" tag that only the level's own parts provide, so it never rolls on an ordinary body, not even as a
+     * last resort.
+     */
+    public static boolean levelGated(BodyPart p) {
+        for (String t : p.requiresAny()) if (t.startsWith(LEVEL_TAG)) return true;
+        return false;
+    }
+
+    /** The prefix of the tags a level's parts provide (and its gated parts require): "level:lobby". */
+    public static final String LEVEL_TAG = "level:";
+
     private static BodyPart pick(BodyPool pool, BodyPart.Slot slot, Set<String> tags, SeededRandom rng, BodyPart not) {
         List<BodyPart> options = new ArrayList<>();
         for (BodyPart p : pool.parts(slot)) if (p.weight() > 0 && p.fits(tags) && p != not) options.add(p);
         if (options.isEmpty()) {
-            // Nothing fits what's been picked: take anything in the slot rather than fail.
-            for (BodyPart p : pool.parts(slot)) if (p.weight() > 0 && p != not) options.add(p);
+            // Nothing fits what's been picked: take anything in the slot rather than fail (but never a level's own part).
+            for (BodyPart p : pool.parts(slot)) if (p.weight() > 0 && p != not && !levelGated(p)) options.add(p);
         }
         if (options.isEmpty() && not != null) options.add(not);
         if (options.isEmpty()) throw new IllegalStateException("no Facsimile parts for " + slot.id());

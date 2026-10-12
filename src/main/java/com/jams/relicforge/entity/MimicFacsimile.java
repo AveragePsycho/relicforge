@@ -134,7 +134,7 @@ public class MimicFacsimile extends Facsimile {
         for (int i = 1; i < 8 && BodyTraits.of(pool, g).winged(); i++) g = BodyGenerator.generate(pool, seed + i);
         List<String> quirks = g.quirks().stream().filter(q -> !NO_QUIRKS.contains(q)).toList();
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
-                g.growths(), g.skin(), g.gait(), quirks, g.scale(), g.tint());
+                g.growths(), g.skin(), g.gait(), quirks, g.scale(), g.tint(), g.fixtures());
     }
 
     @Override

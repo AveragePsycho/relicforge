@@ -1,5 +1,5 @@
 {
-  "order": 252,
+  "order": 255,
   "weight": 5,
   "requires_any": ["damage"],
   "words": ["of Precision", "of the Keen Eye"],

@@ -1,0 +1,109 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:lobby",
+  "carpet"
+ ],
+ "stats": {
+  "health": 4
+ },
+ "affinity": [
+  "element:water",
+  "drain_stamina"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "mantle",
+   "pivot": [
+    0,
+    1.5,
+    0
+   ],
+   "rot": [
+    -80,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.5,
+      0,
+      -0.5
+     ],
+     "to": [
+      6.5,
+      0.8,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_carpet_soaked"
+    }
+   ]
+  },
+  {
+   "name": "hem",
+   "parent": "mantle",
+   "pivot": [
+    0,
+    0,
+    6
+   ],
+   "rot": [
+    70,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -6.5,
+      0,
+      0
+     ],
+     "to": [
+      6.5,
+      0.8,
+      14
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_carpet_soaked"
+    },
+    {
+     "from": [
+      -6.5,
+      0,
+      14
+     ],
+     "to": [
+      -2,
+      0.8,
+      16.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_carpet_soaked"
+    },
+    {
+     "from": [
+      1,
+      0,
+      14
+     ],
+     "to": [
+      5,
+      0.8,
+      15.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_carpet_soaked"
+    }
+   ]
+  }
+ ]
+}

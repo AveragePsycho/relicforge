@@ -157,6 +157,12 @@ public final class ArtifactRules {
         run(player, r, key, relic, profile, null, null, player.level().getGameTime());
     }
 
+    /** As above, aimed at {@code target} (rf279: a relic motif's "struck" rule, at whoever struck). */
+    public static void runRule(ServerPlayer player, MotifRule r, String key, RelicGenome relic, CastProfile profile,
+                               @Nullable LivingEntity target) {
+        run(player, r, key, relic, profile, target, null, player.level().getGameTime());
+    }
+
     private static boolean run(ServerPlayer player, MotifRule r, String key, RelicGenome relic, @Nullable CastProfile profile,
                                @Nullable LivingEntity target, @Nullable Vec3 at, long now) {
         if (profile == null) return false;

@@ -67,7 +67,8 @@ public final class AxisJson {
                 axis == AxisType.TRIGGER ? com.jams.relicforge.core.role.TriggerSpec.read(j.get("settings"))
                         : com.jams.relicforge.core.role.TriggerSpec.NONE,
                 axis == AxisType.FORM ? com.jams.relicforge.core.conjure.FormSpec.read(j.get("settings"))
-                        : com.jams.relicforge.core.conjure.FormSpec.NONE);
+                        : com.jams.relicforge.core.conjure.FormSpec.NONE,
+                str(j, "origin", ""));
     }
 
     /** An entry's "tweaks": profile modifiers on its own relic (rf213). */
@@ -121,10 +122,16 @@ public final class AxisJson {
 
     // --- validation -------------------------------------------------------------------------
 
+    private static final java.util.regex.Pattern STATE = java.util.regex.Pattern.compile("[a-z0-9_]+");
+    private static final java.util.regex.Pattern ORIGIN = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final java.util.regex.Pattern ID = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+|[a-z0-9_./-]+");
 
     /** Why an entry can't be used (a malformed status effect id, an unknown "when"), or null if it's fine. */
     public static String problem(AxisEntry e) {
+        // rf279: provenance is a namespaced id, like relicforge:lobby.
+        if (e.hasOrigin() && !ORIGIN.matcher(e.origin()).matches()) {
+            return "bad \"origin\" \"" + e.origin() + "\" (a namespaced id like relicforge:lobby)";
+        }
         for (EffectSpec raw : e.effects()) {
             // rf239: a number that grows is checked where it starts and where it ends up.
             String scaling = com.jams.relicforge.core.compose.Scaling.problem(raw);
@@ -251,6 +258,19 @@ public final class AxisJson {
                 }
                 String shape = fx.str("shape", "spot");
                 if (!com.jams.relicforge.core.compose.BlockShapes.SHAPES.contains(shape)) return "unknown set_block shape \"" + shape + "\"";
+                // rf279: a lent block's properties, like {"damp": 2}: names and values as a block state writes them.
+                Object state = fx.params().get("state");
+                if (state != null) {
+                    if (!(state instanceof Map<?, ?> props)) return "set_block's \"state\" is a block's properties, like {\"damp\": 2}";
+                    if (block.equals("element") || block.equals("crystal")) return "set_block's \"state\" is for a block id, not \"" + block + "\"";
+                    for (Map.Entry<?, ?> p : props.entrySet()) {
+                        String v = p.getValue() instanceof Number n && n.doubleValue() == Math.rint(n.doubleValue())
+                                ? String.valueOf(n.longValue()) : String.valueOf(p.getValue());
+                        if (!STATE.matcher(String.valueOf(p.getKey())).matches() || !STATE.matcher(v).matches()) {
+                            return "set_block's \"state\" has \"" + p.getKey() + "\": " + p.getValue() + " (lower-case names and values, like \"damp\": 2)";
+                        }
+                    }
+                }
                 for (String w : com.jams.relicforge.core.compose.Conditions.words(fx.params().get("replace"))) {
                     String bare = w.startsWith("#") ? w.substring(1) : w;
                     if (!com.jams.relicforge.core.compose.Primitives.REPLACE_WORDS.contains(w) && !ID.matcher(bare).matches()) {
@@ -266,7 +286,7 @@ public final class AxisJson {
             }
             case "teleport" -> {
                 if (!com.jams.relicforge.core.compose.Primitives.TELEPORT_TO.contains(fx.str("to", "point"))) {
-                    return "teleport's \"to\" is point, target or behind";
+                    return "teleport's \"to\" is point, target, behind or unseen";
                 }
             }
             case "mend", "undying", "revive" -> {
@@ -320,6 +340,7 @@ public final class AxisJson {
         if (!e.settings().isEmpty()) j.put("settings", e.settings().write());
         if (!e.trigger().isEmpty()) j.put("settings", e.trigger().write());
         if (!e.conjure().isEmpty()) j.put("settings", e.conjure().write());
+        if (e.hasOrigin()) j.put("origin", e.origin());
         return j;
     }
 

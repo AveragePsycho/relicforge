@@ -1,5 +1,5 @@
 {
-  "order": 479,
+  "order": 484,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["trigger:cratering"],

@@ -6,6 +6,7 @@
     "minecraft:warden",
     "minecraft:elder_guardian",
     "minecraft:armor_stand",
-    "relicforge:mutant_facsimile"
+    "relicforge:mutant_facsimile",
+    "relicforge:department_head"
   ]
 }

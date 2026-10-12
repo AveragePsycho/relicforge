@@ -60,9 +60,12 @@ public final class Movement {
         Vec3 from = p.position();
 
         Vec3 dest = null;
+        // rf279: a blink with "through" in its settings steps through a wall in its way to the open space beyond.
+        int through = (int) Math.round(Targeting.settings(ctx.genome().delivery()).num("through", ctx.genome().rarity().ordinal(), 0));
+        if (through > 0 && eye.distanceTo(aim) < ctx.profile().range() - 0.05) dest = beyondWall(p, level, look, aim, through);
         // Walk back from the aim point until the body fits, trying a few heights at each step.
         outer:
-        for (double back = 0.6; back < ctx.profile().range(); back += 0.5) {
+        for (double back = 0.6; dest == null && back < ctx.profile().range(); back += 0.5) {
             Vec3 base = aim.subtract(look.scale(back));
             for (double dy : new double[]{-0.9, -0.4, 0, 0.5, 1.0, -1.4}) {
                 Vec3 feet = base.add(0, dy, 0);
@@ -81,6 +84,44 @@ public final class Movement {
         // rf257: a long blink (a delivery with the "rift" look) leaves a tear in the air all the way along.
         if (Targeting.settings(ctx.genome().delivery()).look().equals("rift")) Visuals.look(ctx, "rift", from, dest, 0, 0);
         return new Targeting.Hit(Targeting.inArea(ctx, dest, radius), dest, 1.0, true);
+    }
+
+    /**
+     * rf279: where a blink comes out after stepping straight through the wall its aim struck at {@code aim}: walking level
+     * from the caster's feet along the look, into the wall and through at most {@code through} solid blocks, the first
+     * spot the body fits. Null (an ordinary blink) when the wall isn't at the caster's height, is thicker, or the way
+     * crosses an unbreakable block (bedrock, a barrier), an unloaded chunk or the world border.
+     */
+    @javax.annotation.Nullable
+    static Vec3 beyondWall(LivingEntity p, ServerLevel level, Vec3 look, Vec3 aim, int through) {
+        Vec3 dir = new Vec3(look.x, 0, look.z);
+        if (dir.lengthSqr() < 0.25) return null; // looking at the floor or the sky: no wall to step through
+        dir = dir.normalize();
+        Vec3 from = p.position();
+        AABB box = p.getBoundingBox();
+        double reach = new Vec3(aim.x - from.x, 0, aim.z - from.z).length();
+        java.util.Set<net.minecraft.core.BlockPos> solid = new java.util.HashSet<>();
+        boolean inside = false;
+        for (double d = Math.max(0, reach - 0.75); d <= reach + through + 1.5; d += STEP) {
+            Vec3 at = from.add(dir.scale(d));
+            if (level.noCollision(p, box.move(at.subtract(from)))) {
+                if (!inside) continue;
+                net.minecraft.core.BlockPos out = net.minecraft.core.BlockPos.containing(at);
+                return level.hasChunkAt(out) && level.getWorldBorder().isWithinBounds(out) ? at : null;
+            }
+            inside = true;
+            // Every block the body would pass through: loaded, inside the border, breakable, and few enough.
+            for (int dy = 0; dy < Math.ceil(p.getBbHeight()); dy++) {
+                net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at.x, at.y + dy + 0.01, at.z);
+                if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)) return null;
+                net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+                if (state.getDestroySpeed(level, pos) < 0) return null;
+                // Thickness counts columns of wall crossed, whatever their height.
+                if (!state.getCollisionShape(level, pos).isEmpty()) solid.add(new net.minecraft.core.BlockPos(pos.getX(), 0, pos.getZ()));
+            }
+            if (solid.size() > through) return null;
+        }
+        return null;
     }
 
     private static void land(LivingEntity p, Vec3 at, Vec3 carry) {

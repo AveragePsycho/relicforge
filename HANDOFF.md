@@ -6016,3 +6016,52 @@ Design: project files blight/blight-annex-design.md section 6.
   and is forgotten when killed; Choir: each creature screeches once and what it wakes stays quiet (no cascade, no n²);
   the key message goes to the whole party (a Crucible clear); Ledger tabs a little wider, long labels shrink, the rank
   name drawn smaller so the Renown count never runs into it.
+
+## rf278: the Collapse fog fills your view (Jams: it wasn't wide enough to cover the view)
+
+`AnnexFx.fog` drew a fixed arc of the ring (about 240 blocks either side of you), so looking along the wall, or with a
+wide FOV or a long view distance, you saw where it stopped. Now it draws every part of the ring within your view
+distance (`visibleHalf`: the ring's points within `gameRenderer.getRenderDistance()` + 24 of the camera, the whole
+ring when it all is), in segments of about 5 blocks, and its opaque back wall rises to y 720 so no sky shows over it
+when you look up. The Purge wall reaches as far as you can see too. Not playtested.
+
+## rf279: Backrooms bosses, step 1: Department Heads and the Custodian (Jams: questions 79-88, all recommended, 80C/84C)
+
+Design: project files backrooms/bosses/backrooms-bosses-design.md (answers in section 9). Not playtested.
+- **Lair.** `core/backrooms/pieces/UnfinishedRoom` (two storeys, half-built partition runs, lone desks, soaked middle,
+  dead lamps, missing tiles; weight 0). `BackroomsLayout.lair(rx, rz, epoch)`: one region in each 4x4 group of
+  regions is the group's, open at 60% of its epochs; `place()` puts the room there in place of the tall piece.
+  `/relicforge backrooms piece unfinished_room` finds one.
+- **`backrooms/BossLairs`** (SavedData, Lobby only): stepping over the threshold rises the boss across the room from
+  you (the Mutant's arrival), "Management will see you now."; it checks in every second; while it lives
+  `BackroomsShuffle.pinned` holds its region; on death the lair is closed until the region shuffles (a later epoch can
+  grow a fresh lair). A boss gone missing (not seen for 10 s) is called up again on the next entry.
+- **`core/backrooms/boss/BossSheet`**: a level's boss as data in Java (step 1 has `LOBBY`): health/attack ladder
+  (240, Mutant x0.8), relic rank (Uncommon), origin, crowns, parts (`slot:id`: fixture, head, legs) with the room move
+  each gives, the signature (Rearrange), stage pulls. `startParts(seed)`: a crown plus parts to 3 parts and 3+ moves.
+  `BossBodies.roll`: a Mutant's body wearing them (head and legs first, then fixtures; rerolled until all fit).
+  `BodyGenome.withHead/withLegs/withArms` keep fixtures.
+- **`entity/DepartmentHead extends MutantFacsimile`** (hooks added to the Mutant: startRelics, awakens, rollRelic,
+  usableRelic, mutateBody, afterMutate, shedBody, stage(), bossEvent()). Yellow bar, title "the Custodian of Floor N"
+  (lair seed). Room moves (own state machine, 1 s tell, 7 to 11 s apart, quicker each stage): Rearrange (wallpaper
+  walls slide up along 2+stage lines for 8 s, one between it and its target, never through anyone), Lights Out
+  (every panel in the room lent unlit 6 s), Damp (carpet DAMP 2 round it 10 s), Hum (Nausea + Weakness), Noclip
+  (behind its target). `LentBlocks.lendQuietly`: no cracks or crumble. Stages don't grow flesh: the next part from the
+  sheet goes on and up to 28 matching blocks (panels and tiles, partitions, desks and monitors) are pulled off the
+  room (not lent: the room comes back when the region shuffles; placed blocks and block entities are left).
+- **Relics** (questions 83, 85): two Uncommon with Lobby provenance (`RelicGenerator.generate(..., origin)`;
+  `BearerService.usable` lets only a Department Head carry origin entries). On death the top damager gets one of
+  them, everyone else with 15%+ of the damage a fresh roll of the same rank and origin, straight into the inventory,
+  level 1, with "Requisitioned from the Custodian of Floor N". Plus the Mutant's shards, a **name badge** (title,
+  level, day) and a **ceiling tile scrap**.
+- **Requisition (Level 0)** (`RequisitionItem`, question 80C): remains + ceiling tile scrap + Rare shard; in the Lobby,
+  calls a fresh Custodian 6 to 9 blocks off (behind you if it can). `/relicforge backrooms boss` does the same anywhere.
+- **Provenance** (core/axis/Provenance, `AxisEntry.origin`): see the Lobby's five entries (noclip blink through 4
+  walls, lights_out, damp, housekeeping, rearranged) and the rules in the design's section 4; forging re-rolls origin
+  entries only if an input carries that origin (84C). Motif `struck` rules now fire (`ReactiveService.damaged`).
+- **Fixtures** (`BodyPart.Slot.FIXTURE`, cube `tex`/`tex_faces`/`fit`/`glow`, genome `fixtures`, `client/facsimile/FixtureLayer`
+  draws block-atlas faces): the Custodian's troffer_carapace, cubicle_pauldron, carpet_mantle, ceiling_cables,
+  head crt_head and leg swivel (`level:lobby`, never rolled on ordinary bodies). Torsos gained a fixture-only "nape"
+  socket. Previews: tools/fixture_preview.py; project files backrooms/bosses/step1/.
+- Tests: DepartmentHeadTest (lair frequency, rolls, bodies fit the room), ProvenanceTest, FixtureTest.
+- Next: step 2 (Parkade, Boiler Rooms, Pool Rooms bosses) when Jams says; a playtest of the Custodian first would help.

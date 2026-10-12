@@ -26,7 +26,8 @@ import java.util.Map;
  *
  * @param shape    how it reaches the world, one of {@link #SHAPES} ("" for its tags' shape)
  * @param numbers  range, radius (blocks), cooldown (seconds), cost (times the usual), targets (more creatures), angle
- *                 (degrees of a cone or arc), hop (blocks a chain jumps); plain or growing
+ *                 (degrees of a cone or arc), hop (blocks a chain jumps), through (rf279: solid blocks a blink may pass
+ *                 through to the open space beyond a wall, at most {@link #MAX_THROUGH}); plain or growing
  * @param look     how it is drawn: an area or a ring around you as "ring", "rain", "eruption" or "cataclysm" (rf256: the
  *                 ground splitting far and wide), an arc as "swing" (rf256: a heavy weapon's swing); rf257 "breath" (cone),
  *                 "nova" and "thorns" (around you), "meteor" (an area, landing a moment later), "rail" (ray), "searing"
@@ -44,8 +45,8 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
      */
     public static final List<String> SHAPES = List.of("ray", "beam", "chain", "cone", "area", "around", "arc", "touch", "dash", "blink",
             "self", "trap", "wall", "sentinel");
-    public static final List<String> NUMBERS = List.of("range", "radius", "cooldown", "cost", "targets", "angle", "hop");
-    public static final List<String> FIELDS = List.of("shape", "range", "radius", "cooldown", "cost", "targets", "angle", "hop", "look");
+    public static final List<String> NUMBERS = List.of("range", "radius", "cooldown", "cost", "targets", "angle", "hop", "through");
+    public static final List<String> FIELDS = List.of("shape", "range", "radius", "cooldown", "cost", "targets", "angle", "hop", "through", "look");
     public static final List<String> LOOKS = List.of("ring", "rain", "eruption", "breath", "nova", "rail", "searing", "rift",
             "thorns", "meteor", "cataclysm", "swing");
     /**
@@ -64,7 +65,7 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */
     public static final double MIN_COOLDOWN = 0.25;
-    public static final double MAX_RANGE = 64, MAX_RADIUS = 16, MAX_COOLDOWN = 120, MAX_TARGETS = 8, MAX_HOP = 12;
+    public static final double MAX_RANGE = 64, MAX_RADIUS = 16, MAX_COOLDOWN = 120, MAX_TARGETS = 8, MAX_HOP = 12, MAX_THROUGH = 8;
 
     public DeliverySpec {
         shape = shape == null ? "" : shape;
@@ -161,6 +162,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
         if (com.jams.relicforge.core.martial.MartialArt.is(e.id())) {
             return "a martial art strikes as its art says; it takes no \"settings\"";
         }
+        // rf279: only a blink steps through walls.
+        boolean blink = s.shape().equals("blink") || s.shape().isEmpty() && e.provides().contains("blink");
+        if (s.has("through") && !blink) return "\"through\" is how far a blink steps through solid walls: it needs a blink (\"shape\": \"blink\")";
         if (s.shape().equals("beam") && !e.provides().contains("channel")) {
             return "a beam is held down: it needs \"provides\": [\"channel\"] (or use \"shape\": \"ray\" for one strike)";
         }
@@ -176,6 +180,7 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             case "targets" -> v < 0 || v > MAX_TARGETS ? "a delivery's targets is 0 to " + (int) MAX_TARGETS + " more" : null;
             case "angle" -> v < 10 || v > 360 ? "a delivery's angle is 10 to 360 degrees" : null;
             case "hop" -> v < 1 || v > MAX_HOP ? "a chain's hop is 1 to " + (int) MAX_HOP + " blocks" : null;
+            case "through" -> v < 1 || v > MAX_THROUGH ? "a blink passes through 1 to " + (int) MAX_THROUGH + " blocks of wall" : null;
             default -> null;
         };
     }

@@ -68,6 +68,8 @@ public final class AnnexFx {
     /** How far round the Purge's wall and the Collapse's fog are drawn either side of you (blocks). */
     private static final double SPAN = 170;
     private static final int TOP = 240;
+    /** The fog's back wall rises far over the world, so no sky shows over it however you look up at it. */
+    private static final int FOG_TOP = 720;
 
     private static boolean have;
     private static int cx, cz;
@@ -338,9 +340,9 @@ public final class AnnexFx {
         double ax = Math.cos(purgeAngle), az = Math.sin(purgeAngle);
         double ox = cam.x - cx, oz = cam.z - cz;
         double along = ox * ax + oz * az, side = -ox * az + oz * ax;
-        if (Math.abs(along - at) > 260) return;
+        if (Math.abs(along - at) > sight() + 20) return;
         double chord = Math.sqrt(Math.max(0, (double) R * R - at * at));
-        double s0 = Math.max(-chord, side - SPAN), s1 = Math.min(chord, side + SPAN);
+        double s0 = Math.max(-chord, side - sight()), s1 = Math.min(chord, side + sight());
         if (s0 >= s1) return;
         Pen p = new Pen(buffers.getBuffer(RelicRenderTypes.additive(RelicRenderTypes.WHITE)), pose.last().pose(), cam, true);
         int floor = AnnexPlan.FLOOR, ground = AnnexPlan.GROUND + 1;
@@ -418,10 +420,13 @@ public final class AnnexFx {
     /** The Collapse's fog wall at {@code edge} from the middle. */
     private static void fog(PoseStack pose, MultiBufferSource buffers, Vec3 cam, double edge, double now) {
         double ox = cam.x - cx, oz = cam.z - cz, dist = Math.sqrt(ox * ox + oz * oz);
-        if (Math.abs(dist - edge) > 300 || edge < 1) return;
+        if (Math.abs(dist - edge) > sight() + 40 || edge < 1) return;
         Pen p = new Pen(buffers.getBuffer(RelicRenderTypes.FOG_WALL), pose.last().pose(), cam, false);
-        double a0 = Math.atan2(oz, ox), half = Math.min(Math.PI, SPAN * 1.4 / Math.max(edge, 1));
-        int n = 64;
+        // Round the ring as far as you can see from here, whichever way you look (Jams: it ran out at the sides): every
+        // point of it within your view distance, at the furthest layer's radius.
+        double a0 = Math.atan2(oz, ox), half = visibleHalf(edge + 6, dist, sight() + 24);
+        if (half <= 0) return;
+        int n = Mth.clamp((int) Math.ceil(2 * half * (edge + 6) / 5), 24, 480);
         float t = (float) now;
         int floor = AnnexPlan.FLOOR;
         // From the back (opaque: the region past it is gone) to the front (thin, rolling toward you).
@@ -433,7 +438,7 @@ public final class AnnexFx {
                 double xa = cx + Math.cos(aa) * ra, za = cz + Math.sin(aa) * ra, xb = cx + Math.cos(ab) * rb, zb = cz + Math.sin(ab) * rb;
                 float al = (float) layer[1];
                 if (al >= 1) {
-                    p.sheet(xa, za, xb, zb, floor, TOP, FOG, 1, 1);
+                    p.sheet(xa, za, xb, zb, floor, FOG_TOP, FOG, 1, 1);
                 } else {
                     // It billows: thicker at the foot, a ragged top that heaves.
                     double top = AnnexPlan.GROUND + 30 + 16 * Math.sin(aa * 23 + t * 0.03 + layer[0]);
@@ -442,6 +447,21 @@ public final class AnnexFx {
                 }
             }
         }
+    }
+
+    /** How far you can see (blocks): the view distance, never less than the old fixed span. */
+    private static double sight() {
+        return Math.max(SPAN, Minecraft.getInstance().gameRenderer.getRenderDistance());
+    }
+
+    /**
+     * Half the angle (radians, about the camera's own heading from the middle) of a ring of radius {@code r} that lies
+     * within {@code reach} of a camera {@code dist} from its middle: the whole ring (pi) when it all does, 0 when none.
+     */
+    static double visibleHalf(double r, double dist, double reach) {
+        if (dist < 1e-3) return r <= reach ? Math.PI : 0;
+        double c = (r * r + dist * dist - reach * reach) / (2 * r * dist);
+        return c <= -1 ? Math.PI : c >= 1 ? 0 : Math.acos(c);
     }
 
     /** How a fog layer's face heaves in and out round the ring. */

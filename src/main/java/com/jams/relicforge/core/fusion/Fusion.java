@@ -91,6 +91,11 @@ public final class Fusion {
         List<Integer> levels = new ArrayList<>();
         for (RelicGenome g : inputs) levels.add(g.level());
         int level = Leveling.fusedLevel(levels);
+        // rf279: fresh picks may take an origin's entries only if an input carries that origin (Jams, 84C);
+        // inherited entries come as they are.
+        Set<String> origins = new java.util.TreeSet<>();
+        for (RelicGenome g : inputs) origins.addAll(com.jams.relicforge.core.axis.Provenance.originsOf(g, pool));
+        java.util.function.ToIntFunction<AxisEntry> freshWeight = com.jams.relicforge.core.axis.Provenance.gate(AxisEntry::weight, origins);
 
         // Roles: the inputs' most common role leads; from Rare up, a second role among the inputs that can
         // share a relic with it comes along too (mixing roles is how forging makes hybrids).
@@ -119,16 +124,17 @@ public final class Fusion {
                 for (AxisEntry e : pool.entries(AxisType.DELIVERY)) {
                     if (e.fits(rarity, Set.of()) && RelicComposer.deliveryFitsRoles(e, roles)) fresh.add(e);
                 }
-                delivery = rng.fork("fresh_delivery").pickWeighted(fresh, AxisEntry::weight);
+                delivery = rng.fork("fresh_delivery").pickWeighted(fresh, freshWeight);
             }
             if (delivery == null) throw new IllegalStateException("inputs have no known delivery");
             // rf124: a Fabled result none of whose inputs brings a Fabled entry may rise to one (core.rank.RankRules).
             if (!inputsBringFabled(inputs)) {
                 List<AxisEntry> fitting = new ArrayList<>();
                 for (AxisEntry e : pool.entries(AxisType.DELIVERY)) {
-                    if (e.fits(rarity, Set.of()) && RelicComposer.deliveryFitsRoles(e, roles)) fitting.add(e);
+                    if (e.fits(rarity, Set.of()) && RelicComposer.deliveryFitsRoles(e, roles)
+                            && com.jams.relicforge.core.axis.Provenance.allowed(e, origins)) fitting.add(e);
                 }
-                lean = com.jams.relicforge.core.rank.RankRules.fabledEntry(pool, rarity, fitting, rng.fork("rank_lean"));
+                lean = com.jams.relicforge.core.rank.RankRules.fabledEntry(pool, rarity, fitting, rng.fork("rank_lean"), origins);
                 if (lean != null && lean.axis() == AxisType.DELIVERY) delivery = lean;
             }
             deliveryId = delivery.id();
@@ -136,7 +142,7 @@ public final class Fusion {
             // Form: an input's form if it suits the delivery (shared forms favoured), otherwise a fresh one.
             if (tags.contains("conjured") || tags.contains("orbiting")) {
                 List<String> forms = inherit(AxisType.FORM, count(inputs, g -> g.hasForm() ? List.of(g.form()) : List.of()),
-                        rarity, tags, 1, rng.fork("form"), true);
+                        rarity, tags, 1, rng.fork("form"), true, origins);
                 form = forms.isEmpty() ? "" : forms.get(0);
             }
         }
@@ -144,12 +150,12 @@ public final class Fusion {
         String trigger = "", boon = "";
         if (roles.contains(com.jams.relicforge.core.role.Roles.REACTIVE)) {
             List<String> t = inherit(AxisType.TRIGGER, count(inputs, g -> g.trigger().isEmpty() ? List.of() : List.of(g.trigger())),
-                    rarity, tags, 1, rng.fork("trigger"), true);
+                    rarity, tags, 1, rng.fork("trigger"), true, origins);
             trigger = t.isEmpty() ? "" : t.get(0);
         }
         if (roles.contains(com.jams.relicforge.core.role.Roles.PASSIVE)) {
             List<String> b = inherit(AxisType.BOON, count(inputs, g -> g.boon().isEmpty() ? List.of() : List.of(g.boon())),
-                    rarity, tags, 1, rng.fork("boon"), true);
+                    rarity, tags, 1, rng.fork("boon"), true, origins);
             boon = b.isEmpty() ? "" : b.get(0);
         }
         List<String> payloads = List.of(), motifs = List.of(), modifiers;
@@ -157,11 +163,11 @@ public final class Fusion {
             // rf124: the Fabled lean's payload or motif takes its slot first, so what's inherited around it fits it.
             List<String> leanPayload = leanFirst(lean, AxisType.PAYLOAD, rarity, tags);
             payloads = withRest(leanPayload, inherit(AxisType.PAYLOAD, count(inputs, RelicGenome::payloads), rarity, tags,
-                    rarity.payloadSlots - leanPayload.size(), rng.fork("payload"), true));
+                    rarity.payloadSlots - leanPayload.size(), rng.fork("payload"), true, origins));
             List<String> leanMotif = leanFirst(lean, AxisType.MOTIF, rarity, tags);
             motifs = withRest(leanMotif, inherit(AxisType.MOTIF, count(inputs, RelicGenome::activeMotifs), rarity, tags,
-                    rarity.motifSlots - leanMotif.size(), rng.fork("motif"), true));
-            modifiers = inherit(AxisType.MODIFIER, count(inputs, RelicGenome::activeModifiers), rarity, tags, rarity.modifierSlots, rng.fork("modifier"), true);
+                    rarity.motifSlots - leanMotif.size(), rng.fork("motif"), true, origins));
+            modifiers = inherit(AxisType.MODIFIER, count(inputs, RelicGenome::activeModifiers), rarity, tags, rarity.modifierSlots, rng.fork("modifier"), true, origins);
         } else {
             // A pure passive keeps only the modifiers that change its boon: the inputs' first, then fresh ones.
             tags.add(com.jams.relicforge.core.role.Roles.PASSIVE_ONLY);
@@ -172,14 +178,14 @@ public final class Fusion {
             composer.fillPassiveModifiers(inherited, rarity, tags, modifiers, rarity.modifierSlots, boon, rng.fork("modifier"),
                     e -> counts.get(e.id()) * counts.get(e.id()) * 10);
             composer.fillPassiveModifiers(pool.entries(AxisType.MODIFIER), rarity, tags, modifiers, rarity.modifierSlots, boon,
-                    rng.fork("modifier_fresh"), AxisEntry::weight);
+                    rng.fork("modifier_fresh"), freshWeight);
         }
-        List<String> elements = inherit(AxisType.ELEMENT, count(inputs, RelicGenome::elements), rarity, tags, rarity.elementSlots, rng.fork("element"), false);
+        List<String> elements = inherit(AxisType.ELEMENT, count(inputs, RelicGenome::elements), rarity, tags, rarity.elementSlots, rng.fork("element"), false, origins);
 
         List<Long> lineage = new ArrayList<>();
         for (RelicGenome g : inputs) lineage.add(g.seed());
         return composer.build(seed, rarity, level, deliveryId, form, payloads, motifs, modifiers, elements, tags, lineage, rng,
-                roles, trigger, boon, com.jams.relicforge.core.rank.RankRules.inherit(inputs, seed, rarity, elements));
+                roles, trigger, boon, com.jams.relicforge.core.rank.RankRules.inherit(inputs, seed, rarity, elements), origins);
     }
 
     /** Whether any input already carries a Fabled-pool delivery, payload or motif (rf124). */
@@ -229,7 +235,7 @@ public final class Fusion {
     }
 
     private List<String> inherit(AxisType axis, Map<String, Integer> counts, Rarity rarity, Set<String> tags,
-                                 int slots, SeededRandom rng, boolean fillFresh) {
+                                 int slots, SeededRandom rng, boolean fillFresh, Set<String> origins) {
         AxisPool pool = composer.pool();
         List<AxisEntry> inherited = new ArrayList<>();
         for (String id : counts.keySet()) pool.get(axis, id).ifPresent(inherited::add);
@@ -239,7 +245,8 @@ public final class Fusion {
         composer.fill(inherited, rarity, tags, chosen, slots, rng.fork("inherit"),
                 e -> counts.get(e.id()) * counts.get(e.id()) * 10);
         if (fillFresh) {
-            composer.fill(pool.entries(axis), rarity, tags, chosen, slots, rng.fork("fresh"), AxisEntry::weight);
+            composer.fill(pool.entries(axis), rarity, tags, chosen, slots, rng.fork("fresh"),
+                    com.jams.relicforge.core.axis.Provenance.gate(AxisEntry::weight, origins));
         }
         return chosen;
     }

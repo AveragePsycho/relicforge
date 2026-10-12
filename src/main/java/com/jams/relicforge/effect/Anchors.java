@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /**
  * The movement primitives of rf204: {@code teleport} (to where a power landed, beside the creature it
- * hit, or behind it) and {@code recall} (the first firing leaves an anchor, the next brings the caster
+ * hit, behind it, or (rf279) somewhere out of its sight) and {@code recall} (the first firing leaves an anchor, the next brings the caster
  * back to it). Each moves the caster once per firing, however many creatures the power hits, and only
  * to a spot their body fits.
  */
@@ -69,6 +69,12 @@ public final class Anchors {
                 Vec3 face = target.position().subtract(dest);
                 yRot = (float) Math.toDegrees(Math.atan2(-face.x, face.z));
             }
+            case "unseen" -> {
+                // rf279: away from whoever it's aimed at (the one who struck you), somewhere they can't see.
+                if (target == null || target == caster || target.level() != caster.level()) return;
+                dest = unseen(ctx.level(), caster, target);
+                if (dest == null) return;
+            }
             default -> dest = point;
         }
         Vec3 fit = fit(ctx.level(), caster, dest);
@@ -82,6 +88,41 @@ public final class Anchors {
         Visuals.blink(ctx, from, fit, 0.6);
         RelicSounds.play(ctx.level(), from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.3f);
         RelicSounds.play(ctx.level(), fit.x, fit.y, fit.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 0.9f);
+    }
+
+    /** How far an "unseen" teleport moves the caster, and how many spots it tries. */
+    static final double UNSEEN_MIN = 6, UNSEEN_MAX = 10;
+    static final int UNSEEN_TRIES = 40;
+
+    /**
+     * A safe standing spot {@link #UNSEEN_MIN} to {@link #UNSEEN_MAX} blocks from the caster that {@code from} has no line of
+     * sight to (neither its head nor its feet): loaded, inside the border, dry, on firm ground that doesn't hurt. Null for none.
+     */
+    @Nullable
+    static Vec3 unseen(ServerLevel level, LivingEntity caster, LivingEntity from) {
+        net.minecraft.util.RandomSource r = level.random;
+        Vec3 eye = from.getEyePosition();
+        net.minecraft.core.BlockPos.MutableBlockPos probe = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int i = 0; i < UNSEEN_TRIES; i++) {
+            double angle = r.nextDouble() * Math.PI * 2, d = UNSEEN_MIN + r.nextDouble() * (UNSEEN_MAX - UNSEEN_MIN);
+            net.minecraft.core.BlockPos column = net.minecraft.core.BlockPos.containing(caster.getX() + Math.cos(angle) * d, caster.getY(),
+                    caster.getZ() + Math.sin(angle) * d);
+            if (!level.hasChunkAt(column) || !level.getWorldBorder().isWithinBounds(column)) continue;
+            for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3}) {
+                net.minecraft.core.BlockPos feet = column.above(dy);
+                if (feet.getY() <= level.getMinBuildHeight() || feet.getY() + 2 >= level.getMaxBuildHeight()) continue;
+                if (!level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)) continue;
+                if (!level.getFluidState(feet).isEmpty() || !level.getFluidState(feet.above()).isEmpty()) continue;
+                probe.set(feet);
+                if (net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getBlockPathTypeStatic(level, probe)
+                        != net.minecraft.world.level.pathfinder.BlockPathTypes.WALKABLE) continue;
+                Vec3 at = new Vec3(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+                if (!level.noCollision(caster, caster.getBoundingBox().move(at.subtract(caster.position())))) continue;
+                if (clear(level, caster, eye, at.add(0, caster.getEyeHeight(), 0)) || clear(level, caster, eye, at.add(0, 0.3, 0))) continue;
+                return at;
+            }
+        }
+        return null;
     }
 
     /** Whether nothing solid stands between two points. */

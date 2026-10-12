@@ -114,11 +114,18 @@ public final class RankRules {
      * payloads and motifs are checked against the relic's tags when they're placed.
      */
     public static AxisEntry fabledEntry(AxisPool pool, Rarity rarity, List<AxisEntry> deliveries, SeededRandom rng) {
+        return fabledEntry(pool, rarity, deliveries, rng, Set.of());
+    }
+
+    /** As above; an entry with an origin (rf279) is a lean option only if its origin is among {@code origins}. */
+    public static AxisEntry fabledEntry(AxisPool pool, Rarity rarity, List<AxisEntry> deliveries, SeededRandom rng, Set<String> origins) {
         if (rarity != Rarity.FABLED || !rng.chance(FABLED_LEAN)) return null;
         List<AxisEntry> options = new ArrayList<>();
-        for (AxisEntry e : deliveries) if (fabledOnly(e)) options.add(e);
+        for (AxisEntry e : deliveries) if (fabledOnly(e) && com.jams.relicforge.core.axis.Provenance.allowed(e, origins)) options.add(e);
         for (AxisType axis : new AxisType[]{AxisType.PAYLOAD, AxisType.MOTIF}) {
-            for (AxisEntry e : pool.entries(axis)) if (fabledOnly(e)) options.add(e);
+            for (AxisEntry e : pool.entries(axis)) {
+                if (fabledOnly(e) && com.jams.relicforge.core.axis.Provenance.allowed(e, origins)) options.add(e);
+            }
         }
         return rng.fork("pick").pickWeighted(options, e -> e.axis() == AxisType.DELIVERY ? 1 : LEAN_ENTRY_WEIGHT);
     }
