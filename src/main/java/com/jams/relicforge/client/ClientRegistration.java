@@ -122,6 +122,9 @@ public final class ClientRegistration {
                 ModBlocks.BLIGHT_SEAL.get(), ModBlocks.BLIGHT_KNOT.get(), ModBlocks.BLIGHT_LATTICE.get(), ModBlocks.BLIGHT_CONDUIT.get());
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.blight.block.BlightBlocks.colour(state),
                 ModBlocks.blightAspected().toArray(net.minecraft.world.level.block.Block[]::new));
+        // The Breach Gate: the seal's look in the Annex's blue.
+        event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.core.blight.Aspect.ANNEX.colour,
+                ModBlocks.BREACH_GATE.get());
     }
 
     /** rf122: a metamorph relic's grafts ride every player model. */

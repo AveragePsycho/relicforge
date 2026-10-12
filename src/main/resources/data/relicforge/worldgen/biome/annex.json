@@ -1,0 +1,36 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.5,
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 529450,
+    "sky_color": 0,
+    "water_color": 3054591,
+    "water_fog_color": 397348,
+    "ambient_sound": {
+      "sound_id": "minecraft:ambient.basalt_deltas.loop"
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.soul_sand_valley.mood",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": {
+        "sound_id": "minecraft:block.beacon.ambient"
+      },
+      "tick_chance": 0.004
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:white_ash"
+      },
+      "probability": 0.004
+    }
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

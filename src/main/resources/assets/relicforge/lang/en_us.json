@@ -4751,5 +4751,15 @@
   "demo.relicforge.reapers": "Kill a zombie up close: the ground erupts where it fell. Kills from afar do nothing.",
   "demo.relicforge.duellist": "Fight a fresh zombie up close with a sword: your hits on it loose a bolt while it's above half health.",
   "demo.relicforge.substitution": "Dash out of the way of a zombie (or dodge a blow): the ground erupts where you stood.",
-  "demo.relicforge.last_breath": "Let a blow leave you near death: the ground erupts around you, once in a long while."
+  "demo.relicforge.last_breath": "Let a blow leave you near death: the ground erupts around you, once in a long while.",
+  "block.relicforge.breach_gate": "Breach Gate",
+  "item.relicforge.breach_key": "Breach Key",
+  "item.relicforge.breach_key.tier": "Tier %s, strain %s",
+  "item.relicforge.breach_key.desc": "Use it on a Breach Gate to open a fresh region of the Annex. It's used up.",
+  "annex.relicforge.gate_hint": "The Annex is through here: crouch to go in",
+  "annex.relicforge.gate_shut": "A Breach Gate. A Breach Key opens it.",
+  "annex.relicforge.gate_opened": "The gate opens onto the Annex (tier %s, strain %s). It stays open for a minute.",
+  "annex.relicforge.arrived": "The Annex, tier %s (strain %s). The way out is the seal on the Beachhead.",
+  "annex.relicforge.extracted": "You're out of the Annex.",
+  "annex.relicforge.exit_hint": "The way out: crouch to leave the Annex"
 }

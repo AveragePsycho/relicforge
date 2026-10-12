@@ -1570,6 +1570,10 @@ public final class Holds extends SavedData {
         if (last != null && now - last < 60) return;
         LAST_HINT.put(p.getUUID(), now);
         boolean down = seal.getValue(BlightSealBlock.KIND) == BlightSealBlock.Kind.DOWN;
+        if (seal.getValue(BlightSealBlock.KIND) == BlightSealBlock.Kind.EXIT) {
+            p.displayClientMessage(Component.translatable("annex.relicforge.exit_hint"), true);
+            return;
+        }
         String key = !seal.getValue(BlightSealBlock.OPEN) ? "blight.relicforge.seal_shut" : down ? "blight.relicforge.seal_down" : "blight.relicforge.seal_up";
         p.displayClientMessage(Component.translatable(key), true);
     }

@@ -56,6 +56,7 @@ class KeepsakeTest {
             for (Path p : files.toList()) {
                 if (p.getFileName().toString().startsWith("blight_")) continue; // the Blight's plain blocks have no tier
                 if (p.getFileName().toString().equals("ledger_board.json")) continue; // nor has the Ledger board (rf228)
+                if (p.getFileName().toString().equals("breach_gate.json")) continue; // nor the Annex's Breach Gate (part 5)
                 String json = Files.readString(p);
                 assertFalse(json.contains("survives_explosion"), p.getFileName() + " loses upgraded stations to creepers");
                 assertTrue(json.contains("copy_state"), p.getFileName() + " keeps its tier");

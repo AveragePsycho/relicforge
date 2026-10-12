@@ -450,6 +450,11 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.blight.block.BlightSealBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                     .strength(-1f, 3_600_000f).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)
                     .noLootTable().noOcclusion()));
+    /** A Breach Gate (part 5, the Annex): a key opens it onto a fresh region of the Annex. */
+    public static final RegistryObject<com.jams.relicforge.blight.annex.BreachGateBlock> BREACH_GATE = BLOCKS.register("breach_gate",
+            () -> new com.jams.relicforge.blight.annex.BreachGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(30f, 1200f).requiresCorrectToolForDrops().sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(com.jams.relicforge.blight.annex.BreachGateBlock.OPEN) ? 12 : 4)
+                    .pushReaction(PushReaction.BLOCK).noOcclusion()));
     /** A Hold floor's Knot: cut it to open the floor's seals. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightKnotBlock> BLIGHT_KNOT = BLOCKS.register("blight_knot",
             () -> new com.jams.relicforge.blight.block.BlightKnotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)

@@ -22,7 +22,9 @@ public enum Aspect {
     HOST(0xD2A0FF),
     LESSON(0xC8FF64),
     INDEX(0xF0DCA0),
-    ECHO(0xFFFFFF);
+    ECHO(0xFFFFFF),
+    /** The Annex (part 5): a world the Blight finished, one Hive with one light, the protomolecule's blue. */
+    ANNEX(0x2E9BFF);
 
     /** The hive colour, 0xRRGGBB. */
     public final int colour;
@@ -57,6 +59,7 @@ public enum Aspect {
             case "relicforge:school": return LESSON;
             case "relicforge:library": return INDEX;
             case "relicforge:pocket": return ECHO;
+            case "relicforge:annex": return ANNEX;
             case "minecraft:overworld": break;
             default: return HOLLOW; // other mods' dimensions, until a pack names an aspect for them
         }

@@ -24,7 +24,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class BlightSealBlock extends Block {
     public enum Kind implements StringRepresentable {
-        DOWN, UP, DOOR;
+        DOWN, UP, DOOR,
+        /** The way out of the Annex (part 5): an open pit on a Beachhead or where a site's boss died; crouch on it to go home. */
+        EXIT;
 
         @Override
         public String getSerializedName() {
@@ -63,6 +65,11 @@ public class BlightSealBlock extends Block {
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity e) {
         // Standing in the open pit (stepOn would see the block under it, the pit being so shallow).
         if (!level.isClientSide && e instanceof ServerPlayer p && state.getValue(OPEN) && state.getValue(KIND) != Kind.DOOR) {
+            if (state.getValue(KIND) == Kind.EXIT) {
+                if (p.isShiftKeyDown()) com.jams.relicforge.blight.annex.Breaches.leave(p, pos);
+                else Holds.hint(p, state);
+                return;
+            }
             if (p.isShiftKeyDown()) Holds.travel(p, pos, state.getValue(KIND) == Kind.DOWN);
             else Holds.hint(p, state);
         }

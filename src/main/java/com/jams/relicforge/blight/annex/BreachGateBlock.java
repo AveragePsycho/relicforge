@@ -1,0 +1,66 @@
+package com.jams.relicforge.blight.annex;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A Breach Gate (part 5, section 3): set into the floor anywhere in your world. Use a Breach Key on it and it opens for
+ * a minute onto a fresh region of the Annex, its seal's gate growing round it; crouch on it while it's open to go
+ * through. Everyone who goes through it while it's open lands in the same region.
+ */
+public class BreachGateBlock extends Block {
+    public static final BooleanProperty OPEN = BooleanProperty.create("open");
+    private static final VoxelShape PIT = Block.box(0, 0, 0, 16, 2, 16);
+
+    public BreachGateBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(OPEN, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(OPEN);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return state.getValue(OPEN) ? PIT : super.getShape(state, level, pos, ctx);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity e) {
+        if (level.isClientSide || !(e instanceof ServerPlayer p) || !state.getValue(OPEN)) return;
+        if (p.isShiftKeyDown()) Breaches.enter(p, pos);
+        else if (p.tickCount % 40 == 0) p.displayClientMessage(Component.translatable("annex.relicforge.gate_hint"), true);
+    }
+
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, Entity e) {
+        if (!level.isClientSide && e instanceof ServerPlayer p && !state.getValue(OPEN) && p.tickCount % 40 == 0)
+            p.displayClientMessage(Component.translatable("annex.relicforge.gate_shut"), true);
+        super.stepOn(level, pos, state, e);
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (state.getValue(OPEN)) {
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 0, 0.06, 0);
+        } else if (random.nextInt(6) == 0) {
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.getX() + random.nextDouble(), pos.getY() + 1.05,
+                    pos.getZ() + random.nextDouble(), 0, 0.02, 0);
+        }
+    }
+}

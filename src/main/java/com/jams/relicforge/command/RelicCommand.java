@@ -99,6 +99,16 @@ public final class RelicCommand {
                         .then(Commands.literal("clear").executes(RelicCommand::bearerClear))
                         .then(Commands.argument("rarity", StringArgumentType.word())
                                 .executes(c -> bearer(c, StringArgumentType.getString(c, "rarity")))))
+                .then(Commands.literal("annex")
+                        .then(Commands.literal("open").executes(c -> annexOpen(c, 1))
+                                .then(Commands.argument("tier", IntegerArgumentType.integer(1, 10000))
+                                        .executes(c -> annexOpen(c, IntegerArgumentType.getInteger(c, "tier")))))
+                        .then(Commands.literal("key").executes(c -> annexKey(c, 1))
+                                .then(Commands.argument("tier", IntegerArgumentType.integer(1, 10000))
+                                        .executes(c -> annexKey(c, IntegerArgumentType.getInteger(c, "tier")))))
+                        .then(Commands.literal("leave").executes(RelicCommand::annexLeave))
+                        .then(Commands.literal("regions").executes(RelicCommand::annexRegions))
+                        .then(Commands.literal("close").executes(RelicCommand::annexClose)))
                 .then(Commands.literal("blight")
                         .executes(c -> blight(c, 10, null, false))
                         .then(Commands.literal("clear").executes(RelicCommand::blightClear))
@@ -469,6 +479,51 @@ public final class RelicCommand {
     }
 
     // --- the Blight (step 1) -------------------------------------------------------------------------
+
+    // --- the Annex (part 5) ---------------------------------------------------------------------------------------
+
+    /** Opens a fresh region of the Annex at a tier and sends you onto its Beachhead. */
+    private static int annexOpen(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        com.jams.relicforge.blight.annex.Breaches b = com.jams.relicforge.blight.annex.Breaches.of(p.server);
+        com.jams.relicforge.blight.annex.Breaches.Region r = b.open(p.server, p.getRandom().nextLong(), tier);
+        if (!com.jams.relicforge.blight.annex.Breaches.enter(p, r)) {
+            c.getSource().sendFailure(Component.literal("The Annex dimension isn't loaded."));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Opened Annex region " + r.cell + " (tier " + r.tier + ", strain "
+                + com.jams.relicforge.core.blight.annex.AnnexPlan.strain(r.tier) + ")."), true);
+        return 1;
+    }
+
+    private static int annexKey(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        p.getInventory().add(com.jams.relicforge.blight.annex.BreachKeyItem.of(com.jams.relicforge.registry.ModItems.BREACH_KEY.get(), tier));
+        return 1;
+    }
+
+    private static int annexLeave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        com.jams.relicforge.blight.annex.Breaches.leave(p, p.blockPosition());
+        return 1;
+    }
+
+    private static int annexRegions(CommandContext<CommandSourceStack> c) {
+        var regions = com.jams.relicforge.blight.annex.Breaches.of(c.getSource().getServer()).regions();
+        c.getSource().sendSuccess(() -> Component.literal(regions.size() + " open Annex region(s)."), false);
+        for (var r : regions) {
+            var at = r.landing();
+            c.getSource().sendSuccess(() -> Component.literal("  region " + r.cell + ": tier " + r.tier + ", party " + r.party.size()
+                    + ", landing " + (int) at.x + " " + (int) at.y + " " + (int) at.z), false);
+        }
+        return regions.size();
+    }
+
+    private static int annexClose(CommandContext<CommandSourceStack> c) {
+        int n = com.jams.relicforge.blight.annex.Breaches.of(c.getSource().getServer()).closeAll(c.getSource().getServer());
+        c.getSource().sendSuccess(() -> Component.literal("Closed " + n + " Annex region(s)."), true);
+        return n;
+    }
 
     private static int blight(CommandContext<CommandSourceStack> c, int strain, String aspectId, boolean infect) throws CommandSyntaxException {
         var mob = lookedMob(c);

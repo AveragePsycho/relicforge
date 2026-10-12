@@ -28,6 +28,9 @@ public final class RelicItemColors {
 
     @SubscribeEvent
     public static void register(RegisterColorHandlersEvent.Item event) {
+        // The Breach Gate (part 5): the seal's light in the Annex's blue.
+        event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.core.blight.Aspect.ANNEX.colour,
+                com.jams.relicforge.registry.ModItems.BREACH_GATE.get());
         // Alchemy (rf108): a flask's liquid takes its brew's colour.
         event.register((stack, tint) -> tint != 0 ? -1
                 : com.jams.relicforge.alchemy.BrewNbt.fromStack(stack).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0x9FC4E8),

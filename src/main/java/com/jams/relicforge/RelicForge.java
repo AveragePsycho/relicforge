@@ -68,6 +68,7 @@ public class RelicForge {
         com.jams.relicforge.effect.SkyWorks.init(); // rf218: the sky powers' game rule
         com.jams.relicforge.realm.RealmService.init(); // registers the pocket dimension's keeper with DimensionTravel
         com.jams.relicforge.backrooms.Backrooms.init(); // the Backrooms generator and keeper
+        com.jams.relicforge.blight.annex.Breaches.init(); // the Annex's generator and keeper (part 5)
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     }
 

@@ -1,0 +1,10 @@
+{
+  "type": "relicforge:annex",
+  "generator": {
+    "type": "relicforge:annex",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "relicforge:annex"
+    }
+  }
+}

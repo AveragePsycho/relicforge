@@ -495,7 +495,7 @@ public final class HiveWorks {
     }
 
     /** The block a Part is, in the Hive's aspect. */
-    static BlockState block(Part p, int aspect) {
+    public static BlockState block(Part p, int aspect) {
         return switch (p) {
             case CHITIN, FILL -> ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
             case PLATE -> ModBlocks.BLIGHT_PLATING.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);

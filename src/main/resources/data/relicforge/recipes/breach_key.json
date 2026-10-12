@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "relicforge:hegemon_kernel"
+    },
+    {
+      "item": "relicforge:blight_ichor"
+    },
+    {
+      "item": "relicforge:blight_ichor"
+    },
+    {
+      "item": "relicforge:blight_ichor"
+    },
+    {
+      "item": "relicforge:blight_ichor"
+    }
+  ],
+  "result": {
+    "item": "relicforge:breach_key"
+  }
+}
