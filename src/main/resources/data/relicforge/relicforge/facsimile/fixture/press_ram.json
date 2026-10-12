@@ -1,0 +1,106 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:boiler_rooms",
+  "press"
+ ],
+ "stats": {
+  "armor": 2,
+  "knockback": 0.15
+ },
+ "affinity": [
+  "ground_eruption",
+  "burst_damage",
+  "element:earth"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "back",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "press",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.5,
+      0,
+      -3
+     ],
+     "to": [
+      3.5,
+      1.2,
+      3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/machine_hazard"
+    },
+    {
+     "from": [
+      -3.5,
+      1.2,
+      -0.8
+     ],
+     "to": [
+      -2.3,
+      9,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/machine_steel"
+    },
+    {
+     "from": [
+      2.3,
+      1.2,
+      -0.8
+     ],
+     "to": [
+      3.5,
+      9,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/machine_steel"
+    },
+    {
+     "from": [
+      -1.8,
+      3.5,
+      -1.8
+     ],
+     "to": [
+      1.8,
+      9,
+      1.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/machine_steel"
+    },
+    {
+     "from": [
+      -4,
+      9,
+      -2.6
+     ],
+     "to": [
+      4,
+      12,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/machine_press_head",
+     "fit": true
+    }
+   ]
+  }
+ ]
+}

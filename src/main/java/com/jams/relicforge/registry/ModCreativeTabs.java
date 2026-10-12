@@ -60,6 +60,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.MUTANT_EFFIGY.get());
                 output.accept(ModItems.REQUISITION_LOBBY.get());
                 output.accept(ModItems.CEILING_TILE_SCRAP.get());
+                output.accept(ModItems.REQUISITION_BOILER_ROOMS.get());
+                output.accept(ModItems.PRESSURE_GAUGE.get());
                 output.accept(ModItems.NAME_BADGE.get());
                 output.accept(ModItems.ASSIMILATION_TONIC.get());
                 for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {

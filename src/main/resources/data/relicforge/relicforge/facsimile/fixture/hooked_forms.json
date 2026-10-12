@@ -1,0 +1,187 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:boiler_rooms",
+  "forms"
+ ],
+ "stats": {
+  "health": 4
+ },
+ "affinity": [
+  "summon",
+  "puppet",
+  "element:necrotic"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "rail",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.7,
+      0,
+      -0.7
+     ],
+     "to": [
+      0.7,
+      7,
+      0.7
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal"
+    },
+    {
+     "from": [
+      -7.5,
+      7,
+      -0.6
+     ],
+     "to": [
+      7.5,
+      8.2,
+      0.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_beam"
+    }
+   ]
+  },
+  {
+   "name": "form0",
+   "parent": "rail",
+   "pivot": [
+    -5.5,
+    7.6,
+    0.6
+   ],
+   "rot": [
+    0,
+    0,
+    -6
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -0.3,
+      0
+     ],
+     "to": [
+      0.3,
+      0.3,
+      1.5
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -1.6,
+      -1.6,
+      1.5
+     ],
+     "to": [
+      1.6,
+      1.6,
+      10.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_wrap"
+    }
+   ]
+  },
+  {
+   "name": "form1",
+   "parent": "rail",
+   "pivot": [
+    0.5,
+    7.6,
+    0.6
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -0.3,
+      0
+     ],
+     "to": [
+      0.3,
+      0.3,
+      1.5
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -1.6,
+      -1.6,
+      1.5
+     ],
+     "to": [
+      1.6,
+      1.6,
+      12.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_wrap_stained"
+    }
+   ]
+  },
+  {
+   "name": "form2",
+   "parent": "rail",
+   "pivot": [
+    5.5,
+    7.6,
+    0.6
+   ],
+   "rot": [
+    0,
+    0,
+    6
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -0.3,
+      0
+     ],
+     "to": [
+      0.3,
+      0.3,
+      1.5
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -1.6,
+      -1.6,
+      1.5
+     ],
+     "to": [
+      1.6,
+      1.6,
+      9.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_wrap"
+    }
+   ]
+  }
+ ]
+}

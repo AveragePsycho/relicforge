@@ -69,6 +69,7 @@ public record ElementStyle(int color, ParticleOptions accent, ResourceKey<Damage
             case "rending" -> ModDamageTypes.RENDING;
             case "radiant" -> ModDamageTypes.RADIANT;
             case "umbral" -> ModDamageTypes.UMBRAL;
+            case "steam" -> ModDamageTypes.STEAM;
             default -> ModDamageTypes.KINETIC;
         };
     }

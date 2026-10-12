@@ -50,7 +50,8 @@ public interface RoomMoves {
     }
 
     Map<String, RoomMoves> BY_LEVEL = Map.of(
-            "lobby", new LobbyRoom());
+            "lobby", new LobbyRoom(),
+            "boiler_rooms", new BoilerRoom());
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

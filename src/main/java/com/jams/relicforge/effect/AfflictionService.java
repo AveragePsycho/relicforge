@@ -252,6 +252,13 @@ public final class AfflictionService {
         return VariantHealth.hurt(target, ModDamageTypes.source(ctx.level(), ctx.primary().damage(), ctx.caster()), variantAmount);
     }
 
+    /** rf282: as {@link #damage(CastContext, LivingEntity, double)}, as the damage type {@code type} names ("" for the element's). */
+    public static boolean damage(CastContext ctx, LivingEntity target, double variantAmount, String type) {
+        if (type == null || type.isEmpty()) return damage(ctx, target, variantAmount);
+        target.invulnerableTime = 0;
+        return VariantHealth.hurt(target, ModDamageTypes.source(ctx.level(), com.jams.relicforge.cast.ElementStyle.damage(type), ctx.caster()), variantAmount);
+    }
+
     // --- ticking ----------------------------------------------------------------------------
 
     public static void tick(LivingEntity entity, Afflictions a) {

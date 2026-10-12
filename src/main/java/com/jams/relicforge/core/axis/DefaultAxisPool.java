@@ -1219,6 +1219,7 @@ public final class DefaultAxisPool {
         dataTrigger(pool, "last_breath", 1, Rarity.RARE, TriggerSpec.of("low_health", "self", Map.of(), "health", 0.15, "cooldown", 120).withCue("life"),
                 "Undying", "Last-Breath", "Defiant");
         lobby(pool);
+        boilerRooms(pool);
         return pool;
     }
 
@@ -1259,6 +1260,50 @@ public final class DefaultAxisPool {
                 List.of(MotifRule.of("struck", ordered("chance", 0.25, "cooldown", 20), fx("teleport", "to", "unseen"))),
                 "When you're struck, a quarter of the time (at most once every 20 s), you're moved 6 to 10 blocks away, "
                         + "to a spot your attacker can't see.").withOrigin(Provenance.LOBBY));
+    }
+
+    /**
+     * rf282: the Boiler Rooms' five (Backrooms Level 2, the Foreman's own; core.axis.Provenance), Rare and up. They carry
+     * the origin "relicforge:boiler_rooms", so they only roll on a relic the Foreman gives, or one forged from it. After
+     * the Lobby's, so every earlier entry keeps its order.
+     */
+    private static void boilerRooms(AxisPool pool) {
+        // A belt laid into the ground from your feet towards your aim, running flat out for 6 s and carrying whatever
+        // stands on it to the far end, where the payload stamps down as it stops (core.cast.DeliverySpec "belt").
+        pool.add(new AxisEntry("conveyor", AxisType.DELIVERY, 4, Rarity.RARE, tags("area", "ground"), none(), none(),
+                List.of("Conveyor", "Beltline", "Line-Feed"))
+                .withSettings(DeliverySpec.of("area", "", "range", 12, "radius", 2, "belt", 6, "cooldown", 8)).withOrigin(Provenance.BOILER_ROOMS));
+        // The press comes down: a heavy blow, pinned in place a moment and its armour opened.
+        pool.add(new AxisEntry("stamped", AxisType.PAYLOAD, 5, Rarity.RARE, tags("damage", "control", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Stamping", "Pressed"),
+                List.of(fx("damage", "share", 0.9),
+                        fx("root", "seconds", 1),
+                        fx("shred", "seconds", 4, "amplifier", 1)), List.of(), "").withOrigin(Provenance.BOILER_ROOMS));
+        // A gout of steam: it scalds through fire resistance (the steam damage type), throws back, slows and saps.
+        pool.add(new AxisEntry("scald", AxisType.PAYLOAD, 5, Rarity.RARE, tags("damage", "control", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Scalding", "Steam-Cut"),
+                List.of(fx("damage", "share", 0.7, "type", "steam"),
+                        fx("knockback", "strength", 1.0),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 0),
+                        fx("mob_effect", "effect", "minecraft:weakness", "seconds", 3, "amplifier", 0)), List.of(), "")
+                .withOrigin(Provenance.BOILER_ROOMS));
+        // The gauge climbs with every cast; past the red line the next one goes off hard and vents the lot.
+        pool.add(new AxisEntry("overpressure", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), tags("toggle", "channel"),
+                List.of("of Overpressure", "of the Red Line"), List.of(),
+                List.of(MotifRule.of("cast", Map.of(), fx("gain", "resource", "heat", "amount", 20, "target", "self")),
+                        MotifRule.of("cast", Map.of("resource_above", Map.of("heat", 80)), fx("power", "multiplier", 1.8),
+                                fx("area", "radius", 3.5, "target", "self", "effects",
+                                        List.of(fx("damage", "share", 0.4, "type", "steam"), fx("knockback", "strength", 1.2))))),
+                "Each cast builds 20 Heat (it cools 12 a second after 1.5 s). A cast made with more than 80 goes off 1.8 times as hard "
+                        + "and vents in a blast of steam 3.5 blocks round you; then the gauge tips over, and your Heat relics lock "
+                        + "for 4 s while it vents to nothing.").withOrigin(Provenance.BOILER_ROOMS));
+        // Piecework: a kill now and then comes back wrapped, and fights for you a while.
+        pool.add(new AxisEntry("quota", AxisType.MOTIF, 4, Rarity.RARE, none(), tags("damage"), none(),
+                List.of("of the Quota", "of Piecework"), List.of(),
+                List.of(MotifRule.of("kill", Map.of("chance", 0.25),
+                        fx("summon", "entity", "relicforge:facsimile", "count", 1, "seconds", 20, "target", "point"))),
+                "A quarter of your kills come back as a wrapped form off the line: a small Facsimile that fights for you for 20 s.")
+                .withOrigin(Provenance.BOILER_ROOMS));
     }
 
     /**

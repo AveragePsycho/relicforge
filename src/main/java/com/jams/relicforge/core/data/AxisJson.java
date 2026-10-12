@@ -274,7 +274,7 @@ public final class AxisJson {
                 for (String w : com.jams.relicforge.core.compose.Conditions.words(fx.params().get("replace"))) {
                     String bare = w.startsWith("#") ? w.substring(1) : w;
                     if (!com.jams.relicforge.core.compose.Primitives.REPLACE_WORDS.contains(w) && !ID.matcher(bare).matches()) {
-                        return "set_block can't replace \"" + w + "\" (air, water, lava, fluid, or block ids and #tags)";
+                        return "set_block can't replace \"" + w + "\" (air, water, lava, fluid, ground, or block ids and #tags)";
                     }
                 }
             }

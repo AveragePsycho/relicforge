@@ -89,6 +89,11 @@ public final class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LOBBY = ITEMS.register("requisition_lobby",
             () -> new com.jams.relicforge.item.RequisitionItem("lobby", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    /** rf282: the Foreman's pressure gauge and the Boiler Rooms' Requisition. */
+    public static final RegistryObject<Item> PRESSURE_GAUGE = ITEMS.register("pressure_gauge",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_BOILER_ROOMS = ITEMS.register("requisition_boiler_rooms",
+            () -> new com.jams.relicforge.item.RequisitionItem("boiler_rooms", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",

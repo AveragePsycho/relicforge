@@ -450,27 +450,45 @@ public class MutantFacsimile extends Facsimile {
 
     /** Lesser Facsimiles torn off its body: they hunt with it and die with it. */
     private void shed(ServerLevel sl, int count) {
+        for (int i = 0; i < count; i++) shedAt(sl, null);
+    }
+
+    /**
+     * One lesser Facsimile torn off it, thrown out beside it, or (rf282, a boss's own: the Foreman's Batch) stood up at
+     * {@code at}; null if none could be made. It hunts with it and dies with it.
+     */
+    @Nullable
+    protected Facsimile shedAt(ServerLevel sl, @Nullable Vec3 at) {
         BodyPool pool = RelicContent.bodies();
-        if (!pool.complete()) return;
-        for (int i = 0; i < count; i++) {
-            Facsimile child = ModEntities.FACSIMILE.get().create(sl);
-            if (child == null) continue;
-            BodyGenome g = shedBody(pool, getRandom().nextLong());
-            List<String> quirks = new ArrayList<>();
-            for (String q : g.quirks()) if (Mutant.QUIRKS.contains(q)) quirks.add(q);
-            g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
-                    g.growths(), g.skin(), g.gait(), List.copyOf(quirks), g.scale(), g.tint(), g.fixtures());
-            child.becomeShed(this, g);
-            RelicBearer.get(child).ifPresent(RelicBearer::markRolled);
-            double a = getRandom().nextDouble() * Math.PI * 2;
-            Vec3 at = position().add(Math.cos(a) * (getBbWidth() * 0.5 + 0.8), 0.2, Math.sin(a) * (getBbWidth() * 0.5 + 0.8));
+        if (!pool.complete()) return null;
+        Facsimile child = ModEntities.FACSIMILE.get().create(sl);
+        if (child == null) return null;
+        BodyGenome g = shedBody(pool, getRandom().nextLong());
+        List<String> quirks = new ArrayList<>();
+        for (String q : g.quirks()) if (Mutant.QUIRKS.contains(q)) quirks.add(q);
+        g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), g.scale(), g.tint(), g.fixtures());
+        child.becomeShed(this, g);
+        RelicBearer.get(child).ifPresent(RelicBearer::markRolled);
+        if (at != null) {
             child.moveTo(at.x, at.y, at.z, getRandom().nextFloat() * 360, 0);
+        } else {
+            double a = getRandom().nextDouble() * Math.PI * 2;
+            Vec3 by = position().add(Math.cos(a) * (getBbWidth() * 0.5 + 0.8), 0.2, Math.sin(a) * (getBbWidth() * 0.5 + 0.8));
+            child.moveTo(by.x, by.y, by.z, getRandom().nextFloat() * 360, 0);
             if (!sl.noCollision(child)) child.moveTo(getX(), getY(), getZ(), yBodyRot, 0);
             child.setDeltaMovement(Math.cos(a) * 0.35, 0.3, Math.sin(a) * 0.35);
-            if (getTarget() != null) child.setTarget(getTarget());
-            sl.addFreshEntity(child);
-            sheds.add(child.getUUID());
         }
+        if (getTarget() != null) child.setTarget(getTarget());
+        sl.addFreshEntity(child);
+        sheds.add(child.getUUID());
+        return child;
+    }
+
+    /** rf282: how many of the Facsimiles it has shed are still about. */
+    protected int shedsAlive(ServerLevel sl) {
+        sheds.removeIf(id -> !(sl.getEntity(id) instanceof Facsimile f) || !f.isAlive());
+        return sheds.size();
     }
 
     /** The body of a lesser Facsimile torn off it. */

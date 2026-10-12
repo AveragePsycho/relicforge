@@ -17,6 +17,8 @@ public final class Provenance {
 
     /** The Backrooms Lobby (Level 0): the Custodian's own entries. */
     public static final String LOBBY = "relicforge:lobby";
+    /** rf282: the Boiler Rooms (Level 2): the Foreman's own entries. */
+    public static final String BOILER_ROOMS = "relicforge:boiler_rooms";
 
     /** Whether {@code e} may be rolled fresh where only {@code allowed} origins are welcome (an ordinary entry always may). */
     public static boolean allowed(AxisEntry e, Set<String> allowed) {

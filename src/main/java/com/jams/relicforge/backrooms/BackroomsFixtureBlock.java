@@ -18,6 +18,9 @@ import java.util.Map;
  * Something fixed to the edge of a block in the deeper levels (rf150): pipes run along the top of a
  * boiler-room wall, a valve wheel on a stub out of it, a railing along a catwalk or a stair hole.
  * {@link #FACING}: pipes and valves face away from their wall; a railing stands on that side of its block.
+ *
+ * <p>rf282: a valve wheel turns by hand, with a squeal and a hiss; in the Foreman's hall it bleeds off its pressure
+ * (entity.boss.BoilerRoom).
  */
 public class BackroomsFixtureBlock extends HorizontalDirectionalBlock {
     public enum Kind { PIPES, VALVE, RAILING }
@@ -66,5 +69,21 @@ public class BackroomsFixtureBlock extends HorizontalDirectionalBlock {
     @SuppressWarnings("deprecation")
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return kind == Kind.VALVE ? Shapes.empty() : shapes.get(state.getValue(FACING));
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                     net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+                                                     net.minecraft.world.phys.BlockHitResult hit) {
+        if (kind != Kind.VALVE) return net.minecraft.world.InteractionResult.PASS;
+        if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+            sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 0.5f);
+            if (!com.jams.relicforge.entity.boss.BoilerRoom.turned(sl, pos, player)) {
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4,
+                        0.2, 0.2, 0.2, 0.02);
+            }
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

@@ -107,6 +107,15 @@ public record EffectProfile(
         return share;
     }
 
+    /** rf282: the damage type a relic's payloads say its hit deals ({@link Primitives#hitType}), or "" for its element's. */
+    public static String hitType(List<String> payloads, AxisPool pool) {
+        for (String p : payloads) {
+            String t = pool.get(AxisType.PAYLOAD, p).map(e -> Primitives.hitType(e.effects())).orElse("");
+            if (!t.isEmpty()) return t;
+        }
+        return "";
+    }
+
     /** The rules of the relic's composed motifs and (rf243) modifiers (active ones only). */
     static List<MotifRule> rulesOf(RelicGenome g, AxisPool pool) {
         List<MotifRule> out = new ArrayList<>();

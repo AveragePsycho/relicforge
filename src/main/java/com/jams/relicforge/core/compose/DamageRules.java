@@ -100,6 +100,13 @@ public final class DamageRules {
                 if (fx.target().equals("self")) return "guard is for others (target \"allies\" or an ally it hits)";
                 if (fx.num("share", 0.5) <= 0 || fx.num("share", 0.5) > 1) return "guard's \"share\" is above 0 and at most 1";
             }
+            case "damage" -> {
+                // rf282: a payload's hit may name its own damage type (the Boiler Rooms' scald is "steam").
+                String type = fx.str("type", "");
+                if (!type.isEmpty() && !ElementBook.DAMAGE_TYPES.contains(type)) {
+                    return "damage's \"type\" is one of the mod's damage types " + ElementBook.DAMAGE_TYPES + ", not \"" + type + "\"";
+                }
+            }
             case "link" -> {
                 if (!LINK_MODES.contains(fx.str("mode", "split"))) return "link's \"mode\" is split or echo";
                 if (fx.target().equals("self")) return "link binds you to something else, not yourself";

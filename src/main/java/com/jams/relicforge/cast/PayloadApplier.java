@@ -108,7 +108,9 @@ public final class PayloadApplier {
             if (fx.execute() && target.getHealth() < target.getMaxHealth() * EffectProfile.EXECUTE_HEALTH_FRACTION) amount *= 2;
             if (fx.armorPiercing()) amount *= Math.min(1.8, 1 + 0.04 * target.getArmorValue());
             if (fx.shatter() && AfflictionService.imprisoned(target)) amount *= 2;
-            if (AfflictionService.damage(ctx, target, amount)) dealt = amount;
+            // rf282: a payload may name the hit's own damage type (the Boiler Rooms' scald is steam).
+            String type = EffectProfile.hitType(payloads, com.jams.relicforge.RelicContent.pool());
+            if (AfflictionService.damage(ctx, target, amount, type)) dealt = amount;
         }
 
         if (dealt > 0 && target.isDeadOrDying()) {

@@ -33,7 +33,9 @@ public final class ElementBook {
     public static final List<String> DAMAGE_TYPES = List.of("slashing", "scalding", "cold", "piercing", "corrosive", "psychic",
             "shock", "hemorrhage", "void", "kinetic", "spatial", "necrotic", "verdant",
             // rf255: the shipped data elements' own (any element may name them)
-            "gale", "sonic", "rending", "radiant", "umbral");
+            "gale", "sonic", "rending", "radiant", "umbral",
+            // rf282: the Boiler Rooms' steam (a payload's own: no element deals it, and nothing resists it as fire)
+            "steam");
 
     /**
      * rf255: which element's resistance stat a damage type that no built-in element deals is resisted by (gale is force,

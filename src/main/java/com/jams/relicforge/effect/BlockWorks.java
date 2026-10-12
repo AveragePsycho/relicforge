@@ -49,22 +49,29 @@ public final class BlockWorks {
     private static final Set<String> WARNED = new HashSet<>();
 
     public static void lay(CastContext ctx, EffectSpec e, Vec3 point, int ticks) {
+        lay(ctx, e, point, ticks, ctx.look().x, ctx.look().z);
+    }
+
+    /**
+     * As {@link #lay(CastContext, EffectSpec, Vec3, int)}, a wall or line laid along (fx, fz) rather than the caster's aim
+     * (rf282). How many blocks it set rising.
+     */
+    public static int lay(CastContext ctx, EffectSpec e, Vec3 point, int ticks, double fx, double fz) {
         ServerLevel level = ctx.level();
         String element = ctx.genome().elements().isEmpty() ? "force" : ctx.genome().elements().get(0);
         String block = e.str("block", "element");
         boolean conjured = block.equals("element") || block.equals("crystal");
         BlockState state = conjured ? com.jams.relicforge.rite.DomainService.state(element, block.equals("crystal"))
                 : withState(real(block), block, e.params().get("state"));
-        if (state == null) return;
+        if (state == null) return 0;
         List<String> replace = Conditions.words(e.params().get("replace"));
         if (replace.isEmpty()) replace = List.of("air");
         boolean intoAir = replace.equals(List.of("air"));
-        if (!(conjured && intoAir) && !Casters.mayAlterTerrain(ctx)) return;
+        if (!(conjured && intoAir) && !Casters.mayAlterTerrain(ctx)) return 0;
 
         String shape = e.str("shape", "spot");
         Vec3 origin = e.target().equals("self") ? ctx.feet() : point;
-        Vec3 look = ctx.look();
-        List<int[]> offsets = BlockShapes.offsets(shape, e.num("radius", 2), e.integer("width", 5), e.integer("height", 3), look.x, look.z);
+        List<int[]> offsets = BlockShapes.offsets(shape, e.num("radius", 2), e.integer("width", 5), e.integer("height", 3), fx, fz);
         BlockPos anchor = anchor(level, BlockPos.containing(origin), replace, shape);
         long due = level.getGameTime() + Math.max(20, ticks);
         int laid = 0;
@@ -79,6 +86,7 @@ public final class BlockWorks {
             RelicSounds.play(level, origin.x, origin.y, origin.z, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.9f, 0.8f);
             RelicSounds.play(level, origin.x, origin.y, origin.z, SoundEvents.ROOTED_DIRT_PLACE, SoundSource.PLAYERS, 0.5f, 0.6f);
         }
+        return laid;
     }
 
     @Nullable
@@ -193,6 +201,9 @@ public final class BlockWorks {
                 case "water" -> fluid.isSource() && fluid.is(FluidTags.WATER) && here.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock;
                 case "lava" -> fluid.isSource() && fluid.is(FluidTags.LAVA);
                 case "fluid" -> fluid.isSource() && here.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock;
+                // rf282: the top of solid ground, open to the air over it (nothing with storage).
+                case "ground" -> here.isCollisionShapeFullBlock(level, pos) && level.getBlockEntity(pos) == null
+                        && level.getBlockState(pos.above()).canBeReplaced() && level.getFluidState(pos.above()).isEmpty();
                 default -> {
                     if (w.startsWith("#")) {
                         ResourceLocation tag = ResourceLocation.tryParse(w.substring(1));

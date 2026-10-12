@@ -1,0 +1,87 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:boiler_rooms",
+  "vat"
+ ],
+ "stats": {
+  "health": 6,
+  "speed": -0.01
+ },
+ "affinity": [
+  "lingering_residue",
+  "damage_over_time",
+  "element:water"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "belly",
+  "chest",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "vat",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0.5,
+      -3
+     ],
+     "to": [
+      3.6,
+      6,
+      3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_vat",
+     "tex_faces": {
+      "east": "relicforge:block/line_vat_top"
+     },
+     "fit": [
+      "east"
+     ],
+     "glow": [
+      "east"
+     ]
+    },
+    {
+     "from": [
+      -1.0,
+      0,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      0.5,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_bracket"
+    },
+    {
+     "from": [
+      3.6,
+      2.4,
+      -0.6
+     ],
+     "to": [
+      6.5,
+      3.6,
+      0.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal"
+    }
+   ]
+  }
+ ]
+}

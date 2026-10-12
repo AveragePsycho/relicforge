@@ -43,12 +43,14 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> RENDING = key("rending");
     public static final ResourceKey<DamageType> RADIANT = key("radiant");
     public static final ResourceKey<DamageType> UMBRAL = key("umbral");
+    /** rf282: the Boiler Rooms' steam (a payload's own damage type, and the Foreman's; not fire, so fire resistance doesn't stop it). */
+    public static final ResourceKey<DamageType> STEAM = key("steam");
     /** rf161: the Boiler Rooms' machine shops (not a relic's damage: not in {@link #ALL}). */
     public static final ResourceKey<DamageType> MACHINERY = key("machinery");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,
-                    SPATIAL, NECROTIC, VERDANT, GALE, SONIC, RENDING, RADIANT, UMBRAL);
+                    SPATIAL, NECROTIC, VERDANT, GALE, SONIC, RENDING, RADIANT, UMBRAL, STEAM);
 
     /** Marks damage dealt by the relic system. Used for resistances, popups and death messages. */
     public static final TagKey<DamageType> VARIANT = TagKey.create(Registries.DAMAGE_TYPE, RelicForge.id("variant"));

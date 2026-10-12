@@ -29,10 +29,18 @@ import org.joml.Vector3f;
  * and whoever stands on it; the curtained hatch at the line's end swallows the goods ({@link ProductBlock} does the
  * moving); the chute in the ceiling drops fresh goods onto its belt on its own clock; the vats scald. The wrapped forms
  * hung from the rail and the strip curtains have nothing to stop you walking through them.
+ *
+ * <p>rf282: a belt can be {@link #RUNNING} flat out, as the Foreman's Line Speed runs every belt in its hall and a
+ * conveyor relic lays its own: then it pulls hard enough to carry a creature off its feet and along. A Department Head
+ * stands its ground on its own line.
  */
 public class ProcessingBlock extends BackroomsFurnitureBlock {
     /** How hard a belt pulls what stands on it each tick (blocks per tick, before friction). */
     static final double PULL = 0.025;
+    /** rf282: how hard a running belt pulls (about three and a half blocks a second on the ground). */
+    static final double RUNNING_PULL = 0.08;
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty RUNNING =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("running");
     /** Ticks between a chute's drops (plus up to as many again). */
     static final int FEED = 70;
 
@@ -49,6 +57,13 @@ public class ProcessingBlock extends BackroomsFurnitureBlock {
                 CURTAIN, // strip curtain
                 Block.box(1, 0, 1, 15, 14, 15), // vat
                 Block.box(3, 0, 3, 13, 16, 13)); // feed chute
+        registerDefaultState(defaultBlockState().setValue(RUNNING, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(RUNNING);
     }
 
     /** Whether a state is a belt that carries goods (a plain belt or the saw's). */
@@ -74,7 +89,11 @@ public class ProcessingBlock extends BackroomsFurnitureBlock {
             // Both sides pull, so the belt carries a player as smoothly as anything else.
             if (entity.getY() >= pos.getY() + 0.85 && !entity.isSpectator()) {
                 Direction d = state.getValue(FACING);
-                entity.setDeltaMovement(entity.getDeltaMovement().add(d.getStepX() * PULL, 0, d.getStepZ() * PULL));
+                boolean running = state.getValue(RUNNING);
+                double pull = running ? RUNNING_PULL : PULL;
+                if (!(running && entity instanceof com.jams.relicforge.entity.DepartmentHead)) {
+                    entity.setDeltaMovement(entity.getDeltaMovement().add(d.getStepX() * pull, 0, d.getStepZ() * pull));
+                }
             }
             if (piece == Tile.LINE_BLADE && !level.isClientSide && entity instanceof LivingEntity living && !living.isSpectator()
                     && living.hurt(ModDamageTypes.source(level, ModDamageTypes.MACHINERY, null), 5.0f)) {
