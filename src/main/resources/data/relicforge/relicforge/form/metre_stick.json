@@ -1,0 +1,9 @@
+{
+  "order": 522,
+  "weight": 4,
+  "provides": ["finesse", "melee", "reach"],
+  "requires_any": ["wielded"],
+  "words": ["Metre Stick", "Ruler", "Rule"],
+  "settings": {"like": "rapier", "trick": "thrust", "damage": 3, "speed": 1.8, "sound": "relicforge:form.metre_stick"},
+  "origin": "relicforge:floor/school"
+}

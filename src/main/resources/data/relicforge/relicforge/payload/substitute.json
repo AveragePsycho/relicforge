@@ -1,0 +1,11 @@
+{
+  "order": 279,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["defense", "exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "decoy", "seconds": 12, "radius": 10, "hits": 3, "target": "self"}
+  ],
+  "origin": "relicforge:floor/school"
+}

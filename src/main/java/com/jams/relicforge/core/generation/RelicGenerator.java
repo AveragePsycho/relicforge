@@ -65,7 +65,9 @@ public final class RelicGenerator {
      */
     public RelicGenome generate(Rarity rarity, long seed, Set<String> affinity, String origin) {
         if (origin == null || origin.isEmpty()) return generate(rarity, seed, affinity);
-        Set<String> origins = Set.of(origin);
+        // rf281 (Jams, 94A): around its own entry, a level's relic may also roll the level's floor stock.
+        String floor = com.jams.relicforge.core.axis.Provenance.floorOf(origin);
+        Set<String> origins = floor.equals(origin) ? Set.of(origin) : Set.of(origin, floor);
         RelicGenome last = null;
         for (int k = 0; k < ORIGIN_TRIES; k++) {
             long s = k == 0 ? seed : Seeds.combine(seed, Seeds.ofString(origin + "#" + k));
@@ -84,6 +86,44 @@ public final class RelicGenerator {
         return last;
     }
 
+    /** How much likelier the one entry {@link #generateWith} is placing is than anything else on its axis. */
+    static final int FAVOURED = 10_000;
+    /** How much likelier a delivery {@link #generateWith}'s entry fits on is. */
+    static final int FITTING = 100;
+
+    /**
+     * rf281: a level 1 relic built with exactly one origin entry, {@code entry}, on whatever axis it's on (a form, a boon,
+     * a trigger and a modifier as well as a delivery, payload or motif), and no other: a Backrooms floor's Facsimiles carry
+     * these (Jams, 90A), and Lost Property holds them. Reseeded until the entry fits (a boon needs a passive relic, a form
+     * a conjured one); after {@link #ORIGIN_TRIES} tries the last roll is returned with or without it.
+     */
+    public RelicGenome generateWith(Rarity rarity, long seed, Set<String> affinity, AxisEntry entry) {
+        ToIntFunction<AxisEntry> base = com.jams.relicforge.core.axis.Provenance.gate(affinityWeight(affinity), Set.of());
+        // The relic is used the way the entry needs: a boon makes it passive, a trigger reactive, anything else cast.
+        String role = entry.axis() == AxisType.BOON ? com.jams.relicforge.core.role.Roles.PASSIVE
+                : entry.axis() == AxisType.TRIGGER ? com.jams.relicforge.core.role.Roles.REACTIVE : com.jams.relicforge.core.role.Roles.ACTIVE;
+        // Deliveries it fits on are much likelier, and those it can't sit with all but gone (a conjured form's needs a
+        // delivery it can ride, a landing payload one that lands).
+        Set<String> needs = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.requiresAny();
+        Set<String> shuns = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.excludes();
+        ToIntFunction<AxisEntry> fitted = e -> {
+            int w = base.applyAsInt(e);
+            if (w <= 0 || e.axis() != AxisType.DELIVERY) return w;
+            if (!java.util.Collections.disjoint(e.provides(), shuns)) return 1;
+            return !needs.isEmpty() && !java.util.Collections.disjoint(e.provides(), needs) ? w * FITTING : w;
+        };
+        ToIntFunction<AxisEntry> weight = e -> e.axis() == entry.axis() && e.id().equals(entry.id())
+                || e.axis() == AxisType.ROLE && e.id().equals(role) ? Math.max(1, e.weight()) * FAVOURED : fitted.applyAsInt(e);
+        boolean leans = entry.axis() == AxisType.DELIVERY || entry.axis() == AxisType.PAYLOAD || entry.axis() == AxisType.MOTIF;
+        RelicGenome last = null;
+        for (int k = 0; k < ORIGIN_TRIES; k++) {
+            long s = k == 0 ? seed : Seeds.combine(seed, Seeds.ofString(entry.id() + "#" + k));
+            last = roll(rarity, s, affinity, Set.of(), leans ? entry : null, weight);
+            if (com.jams.relicforge.core.axis.Provenance.originsOf(last, composer.pool()).contains(entry.origin())) return last;
+        }
+        return last;
+    }
+
     private static ToIntFunction<AxisEntry> affinityWeight(Set<String> affinity) {
         return e -> e.weight() * (matches(e, affinity) ? AFFINITY_MULTIPLIER : 1);
     }
@@ -93,9 +133,14 @@ public final class RelicGenerator {
      * of a pool without them); {@code provenance}, if set, is placed first on its axis.
      */
     private RelicGenome roll(Rarity rarity, long seed, Set<String> affinity, Set<String> origins, AxisEntry provenance) {
+        return roll(rarity, seed, affinity, origins, provenance,
+                com.jams.relicforge.core.axis.Provenance.gate(affinityWeight(affinity), origins));
+    }
+
+    private RelicGenome roll(Rarity rarity, long seed, Set<String> affinity, Set<String> origins, AxisEntry provenance,
+                             ToIntFunction<AxisEntry> weight) {
         AxisPool pool = composer.pool();
         SeededRandom rng = new SeededRandom(seed);
-        ToIntFunction<AxisEntry> weight = com.jams.relicforge.core.axis.Provenance.gate(affinityWeight(affinity), origins);
 
         // How it's used comes first (core.role.Roles): most relics are cast; some fire by themselves, some are always on.
         Set<String> roleTags = new LinkedHashSet<>();

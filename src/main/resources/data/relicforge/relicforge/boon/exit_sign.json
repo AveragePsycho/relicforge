@@ -1,0 +1,23 @@
+{
+  "order": 568,
+  "weight": 3,
+  "provides": ["boon", "boon:senses"],
+  "words": ["Exit Sign", "Way Out"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 20},
+      "do": [
+        {
+          "type": "reveal",
+          "what": "blocks",
+          "radius": 16,
+          "seconds": 4,
+          "blocks": ["#minecraft:doors", "relicforge:office_door", "relicforge:hotel_room_door"],
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/lobby"
+}

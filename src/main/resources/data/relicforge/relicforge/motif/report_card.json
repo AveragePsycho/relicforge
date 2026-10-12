@@ -1,0 +1,15 @@
+{
+  "order": 389,
+  "weight": 3,
+  "requires_any": ["stacks"],
+  "words": ["of the Report Card", "of Full Marks"],
+  "rules": [
+    {
+      "when": "stacks_reached",
+      "do": [
+        {"type": "refund", "share": 1}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/school"
+}

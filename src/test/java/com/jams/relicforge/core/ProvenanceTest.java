@@ -26,13 +26,14 @@ class ProvenanceTest {
     private final RelicGenerator gen = new RelicGenerator(pool);
 
     private static final List<String> LOBBY = List.of("noclip", "lights_out", "damp", "housekeeping", "rearranged");
+    private static final Set<String> LOBBY_ORIGINS = Set.of(Provenance.LOBBY, Provenance.floorOf(Provenance.LOBBY));
 
     @Test
     void theLobbysFiveCarryItsOriginAndAreValid() {
         int n = 0;
         for (AxisType axis : AxisType.values()) {
             for (AxisEntry e : pool.entries(axis)) {
-                if (!e.hasOrigin()) continue;
+                if (!e.hasOrigin() || Provenance.isFloor(e.origin())) continue; // rf281's floor stock: FloorStockTest
                 n++;
                 assertEquals(Provenance.LOBBY, e.origin(), e.id());
                 assertTrue(LOBBY.contains(e.id()), e.id());
@@ -60,7 +61,10 @@ class ProvenanceTest {
         for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
             for (long seed = 0; seed < 600; seed++) {
                 RelicGenome g = gen.generate(r, seed, Set.of(), Provenance.LOBBY);
-                assertEquals(Set.of(Provenance.LOBBY), Provenance.originsOf(g, pool), "no lobby entry: " + g);
+                // rf281 (94A): the Lobby's floor stock may join its own entries.
+                Set<String> origins = Provenance.originsOf(g, pool);
+                assertTrue(origins.contains(Provenance.LOBBY), "no lobby entry: " + g);
+                assertTrue(LOBBY_ORIGINS.containsAll(origins), "another origin: " + g);
                 assertEquals(g, gen.generate(r, seed, Set.of(), Provenance.LOBBY), "deterministic");
                 for (int i = 0; i < LOBBY.size(); i++) {
                     String id = LOBBY.get(i);
@@ -115,7 +119,8 @@ class ProvenanceTest {
     void twinsShareTheirRelicsProvenance() {
         for (long seed = 0; seed < 60; seed++) {
             RelicGenome lobby = gen.generate(Rarity.FABLED, seed, Set.of(), Provenance.LOBBY);
-            assertEquals(Set.of(Provenance.LOBBY), Provenance.originsOf(Twins.twinOf(lobby, gen), pool));
+            Set<String> twin = Provenance.originsOf(Twins.twinOf(lobby, gen), pool);
+            assertTrue(twin.contains(Provenance.LOBBY) && LOBBY_ORIGINS.containsAll(twin), twin.toString());
             RelicGenome plain = gen.generate(Rarity.FABLED, seed, Set.of());
             assertTrue(Provenance.originsOf(Twins.twinOf(plain, gen), pool).isEmpty());
         }

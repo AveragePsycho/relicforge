@@ -1,0 +1,11 @@
+{
+  "order": 253,
+  "weight": 4,
+  "provides": ["debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:glowing", "seconds": 8, "amplifier": 0},
+    {"type": "vulnerable", "seconds": 4, "amplifier": 0}
+  ],
+  "origin": "relicforge:floor/parkade"
+}

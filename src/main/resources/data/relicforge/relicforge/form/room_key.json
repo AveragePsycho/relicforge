@@ -1,0 +1,16 @@
+{
+  "order": 519,
+  "weight": 4,
+  "provides": ["missile"],
+  "requires_any": ["hurled"],
+  "words": ["Room Key", "Key Fob", "Keys"],
+  "projectile": {"look": "spear", "speed": 2.4, "gravity": 0.02, "count": 2, "spread": 5},
+  "settings": {
+    "like": "javelin",
+    "share": 0.35,
+    "charges": {"base": 4, "per_tier": 1},
+    "sound": "relicforge:form.room_key",
+    "spin": "flat"
+  },
+  "origin": "relicforge:floor/hotel"
+}

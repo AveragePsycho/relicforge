@@ -1,0 +1,10 @@
+{
+  "order": 269,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "stun", "seconds": 1.2}
+  ],
+  "origin": "relicforge:floor/mall"
+}

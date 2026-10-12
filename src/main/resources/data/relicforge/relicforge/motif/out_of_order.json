@@ -1,0 +1,17 @@
+{
+  "order": 370,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["Out of Order", "of the Broken Machine"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.15},
+      "do": [
+        {"type": "power", "multiplier": 0.7},
+        {"type": "refund", "share": 1}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/lobby"
+}

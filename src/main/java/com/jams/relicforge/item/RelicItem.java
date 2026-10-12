@@ -130,9 +130,50 @@ public class RelicItem extends Item {
                         wrap(tooltip, Component.translatable("tooltip.relicforge.provenance", Component.translatable(from)).getString(), "",
                                 ChatFormatting.DARK_AQUA);
                     }
+                    floorLines(stack, g, level, from.isEmpty(), tooltip);
                     explain(g, tooltip);
                 },
                 () -> tooltip.add(Component.translatable("tooltip.relicforge.blank").withStyle(ChatFormatting.DARK_GRAY)));
+    }
+
+    /** The stack tag marking a relic as taken from a floor's Lost Property (rf281). */
+    public static final String HANDED_IN = "HandedIn";
+
+    /**
+     * rf281 (Jams, 93A): a floor relic says, in its floor's colour, where it was found (or handed in), and what it does on
+     * its own floor, lit while you're there.
+     */
+    static void floorLines(ItemStack stack, RelicGenome g, @Nullable Level level, boolean say, List<Component> tooltip) {
+        com.jams.relicforge.core.backrooms.FloorStock.Floor floor = floorOf(g);
+        if (floor == null) return;
+        Component name = Component.translatable(floor.nameKey());
+        if (say) {
+            String key = stack.getTag() != null && stack.getTag().getBoolean(HANDED_IN) ? "tooltip.relicforge.floor.handed_in" : "tooltip.relicforge.floor.found";
+            wrapRgb(tooltip, Component.translatable(key, name).getString(), floor.colour());
+        }
+        boolean here = level != null && com.jams.relicforge.cast.MotifRuntime.home(g, level);
+        String home = Component.translatable("tooltip.relicforge.floor.home", name,
+                Math.round((com.jams.relicforge.core.backrooms.FloorStock.HOME_POWER - 1) * 100),
+                Math.round(com.jams.relicforge.core.backrooms.FloorStock.HOME_REFUND * 100)).getString();
+        if (here) wrapRgb(tooltip, home, floor.colour());
+        else wrap(tooltip, home, "", ChatFormatting.DARK_GRAY);
+    }
+
+    /** The Backrooms floor a relic's provenance belongs to (its stock's, or its Department Head's), or null (rf281). */
+    @Nullable
+    public static com.jams.relicforge.core.backrooms.FloorStock.Floor floorOf(RelicGenome g) {
+        for (String o : com.jams.relicforge.core.axis.Provenance.originsOf(g, com.jams.relicforge.RelicContent.pool())) {
+            com.jams.relicforge.core.backrooms.FloorStock.Floor f = com.jams.relicforge.core.backrooms.FloorStock.ofOrigin(o);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    private static void wrapRgb(List<Component> tooltip, String text, int rgb) {
+        List<Component> lines = new java.util.ArrayList<>();
+        wrap(lines, text, "", ChatFormatting.WHITE);
+        net.minecraft.network.chat.TextColor colour = net.minecraft.network.chat.TextColor.fromRgb(rgb);
+        for (Component c : lines) tooltip.add(c.copy().withStyle(st -> st.withColor(colour)));
     }
 
     /** The stack tag naming who a relic came from (rf279): a title or a lang key, "the Custodian of Floor 4". */

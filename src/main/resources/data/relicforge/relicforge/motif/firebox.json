@@ -1,0 +1,15 @@
+{
+  "order": 377,
+  "weight": 3,
+  "words": ["of the Firebox", "of the Furnace Mouth"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"self": "burning"},
+      "do": [
+        {"type": "power", "multiplier": 1.3}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/boiler_rooms"
+}

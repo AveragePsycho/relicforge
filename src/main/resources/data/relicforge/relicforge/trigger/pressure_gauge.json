@@ -1,0 +1,13 @@
+{
+  "order": 601,
+  "weight": 3,
+  "provides": ["trigger:pressure_gauge"],
+  "words": ["Pressurised", "Overpressured", "Venting"],
+  "settings": {
+    "on": "struck",
+    "cooldown": 2,
+    "if": {"chance": 0.25},
+    "cue": "inferno"
+  },
+  "origin": "relicforge:floor/boiler_rooms"
+}

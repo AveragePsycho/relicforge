@@ -1,0 +1,11 @@
+{
+  "order": 284,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "reveal", "what": "ores", "radius": 16, "seconds": 12, "target": "self"}
+  ],
+  "origin": "relicforge:floor/library"
+}

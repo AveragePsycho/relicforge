@@ -1,0 +1,16 @@
+{
+  "order": 372,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["Double-Parked", "of the Second Bay"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 2},
+      "do": [
+        {"type": "power", "multiplier": 1.3}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/parkade"
+}

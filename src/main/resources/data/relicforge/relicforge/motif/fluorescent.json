@@ -1,0 +1,16 @@
+{
+  "order": 369,
+  "weight": 4,
+  "words": ["of the Fluorescents", "of the Hum"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"light_above": 11, "world": "!open_sky"},
+      "do": [
+        {"type": "power", "multiplier": 1.25},
+        {"type": "refund", "share": 0.15}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/lobby"
+}

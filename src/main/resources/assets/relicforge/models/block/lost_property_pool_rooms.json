@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/lost_property_side_pool_rooms",
+    "north": "relicforge:block/lost_property_front_pool_rooms",
+    "south": "relicforge:block/lost_property_side_pool_rooms",
+    "east": "relicforge:block/lost_property_side_pool_rooms",
+    "west": "relicforge:block/lost_property_side_pool_rooms",
+    "up": "relicforge:block/lost_property_side_pool_rooms",
+    "down": "relicforge:block/lost_property_side_pool_rooms"
+  }
+}

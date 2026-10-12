@@ -1,0 +1,18 @@
+{
+  "order": 277,
+  "weight": 3,
+  "provides": ["control", "zone"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "channel", "self_only", "toggle"],
+  "effects": [
+    {
+      "type": "area",
+      "radius": 5,
+      "effects": [
+        {"type": "fear", "seconds": 2}
+      ]
+    },
+    {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 3, "amplifier": 0, "target": "self"}
+  ],
+  "origin": "relicforge:floor/school"
+}

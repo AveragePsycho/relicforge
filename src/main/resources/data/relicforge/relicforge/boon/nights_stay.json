@@ -1,0 +1,16 @@
+{
+  "order": 575,
+  "weight": 4,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Night's Stay", "Guest"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 4, "world": "night"},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:regeneration", "seconds": 5, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/hotel"
+}

@@ -1,0 +1,10 @@
+{
+  "order": 438,
+  "weight": 4,
+  "tweaks": [
+    {"stat": "range", "multiply": 1.5},
+    {"stat": "radius", "multiply": 0.7},
+    {"stat": "angle", "multiply": 0.7}
+  ],
+  "origin": "relicforge:floor/lobby"
+}

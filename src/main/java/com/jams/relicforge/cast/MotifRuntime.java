@@ -81,6 +81,34 @@ public final class MotifRuntime {
      * rule that holds. Returns the firing as it should go out (harder, attuned...).
      */
     public static CastContext onCast(CastContext ctx) {
+        return atHome(rules(ctx));
+    }
+
+    /**
+     * rf281 (Jams, 92B): a player's relic of a Backrooms floor's provenance (its stock, or its Department Head's), cast on
+     * that floor, has 15% more power and gives 15% of its cost back.
+     */
+    static CastContext atHome(CastContext ctx) {
+        if (ctx.player() == null || !home(ctx.genome(), ctx.level())) return ctx;
+        if (!ctx.sustained() && costToHealth(ctx.effects()) <= 0 && ctx.profile().cost() > 0) {
+            EffectPrimitives.restore(ctx.caster(), ctx.profile().resource(),
+                    ctx.profile().cost() * com.jams.relicforge.core.backrooms.FloorStock.HOME_REFUND);
+        }
+        return ctx.withIntensity(ctx.intensity() * com.jams.relicforge.core.backrooms.FloorStock.HOME_POWER);
+    }
+
+    /** Whether {@code g} carries the provenance of the Backrooms level {@code level} is (rf281). */
+    public static boolean home(RelicGenome g, net.minecraft.world.level.Level level) {
+        com.jams.relicforge.backrooms.BackroomsLevels.Def d = com.jams.relicforge.backrooms.BackroomsLevels.of(level);
+        if (d == null) return false;
+        String here = "relicforge:" + d.id();
+        for (String o : com.jams.relicforge.core.axis.Provenance.originsOf(g, com.jams.relicforge.RelicContent.pool())) {
+            if (com.jams.relicforge.core.axis.Provenance.levelOf(o).equals(here)) return true;
+        }
+        return false;
+    }
+
+    private static CastContext rules(CastContext ctx) {
         List<MotifRule> rules = ctx.effects().rules();
         if (rules.isEmpty()) return ctx;
         LivingEntity p = ctx.caster();

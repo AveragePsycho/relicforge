@@ -1,0 +1,15 @@
+{
+  "order": 388,
+  "weight": 3,
+  "words": ["of the Crowded Hallway", "of Changeover"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"foes_within": 4},
+      "do": [
+        {"type": "power", "multiplier": 1.3}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/school"
+}

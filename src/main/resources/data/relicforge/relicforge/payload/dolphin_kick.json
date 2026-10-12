@@ -1,0 +1,17 @@
+{
+  "order": 266,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "shape",
+      "entity": "minecraft:dolphin",
+      "seconds": 20,
+      "ignored_by": ["minecraft:guardian", "minecraft:drowned"],
+      "target": "self"
+    }
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

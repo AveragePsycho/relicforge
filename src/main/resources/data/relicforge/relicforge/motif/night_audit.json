@@ -1,0 +1,16 @@
+{
+  "order": 385,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Night Audit", "of the Night Desk"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"world": "night", "every": 4},
+      "do": [
+        {"type": "power", "multiplier": 2}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/hotel"
+}

@@ -1,0 +1,10 @@
+{
+  "order": 443,
+  "weight": 4,
+  "requires_any": ["area", "zone"],
+  "tweaks": [
+    {"stat": "radius", "multiply": 1.4},
+    {"stat": "cost", "multiply": 1.25}
+  ],
+  "origin": "relicforge:floor/hotel"
+}

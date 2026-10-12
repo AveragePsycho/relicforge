@@ -1,0 +1,16 @@
+{
+  "order": 567,
+  "weight": 4,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Acclimatised", "Used to It"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 10},
+      "do": [
+        {"type": "cleanse", "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/lobby"
+}

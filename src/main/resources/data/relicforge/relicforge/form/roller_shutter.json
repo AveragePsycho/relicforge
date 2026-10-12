@@ -1,0 +1,9 @@
+{
+  "order": 518,
+  "weight": 3,
+  "provides": ["bulwark"],
+  "requires_any": ["placeable"],
+  "words": ["Roller Shutter", "Shutter", "Grille"],
+  "settings": {"like": "barricade", "sound": "relicforge:form.roller_shutter"},
+  "origin": "relicforge:floor/mall"
+}

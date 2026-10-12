@@ -67,9 +67,11 @@ class RoleTest {
         assertFalse(pairs.contains("active+passive") || pairs.contains("passive+active"), "never cast and always on at once");
         Set<String> all = new HashSet<>(Boons.ids());
         all.addAll(Boons.dataIds());
+        // (rf281: a Backrooms floor's boons and triggers roll only on its own relics, FloorStockTest.)
+        all.removeIf(id -> pool.get(com.jams.relicforge.core.axis.AxisType.BOON, id).filter(com.jams.relicforge.core.axis.AxisEntry::hasOrigin).isPresent());
         assertEquals(all, boons, "every boon rolls");
         Set<String> allTriggers = new HashSet<>();
-        for (com.jams.relicforge.core.axis.AxisEntry e : pool.entries(com.jams.relicforge.core.axis.AxisType.TRIGGER)) allTriggers.add(e.id());
+        for (com.jams.relicforge.core.axis.AxisEntry e : pool.entries(com.jams.relicforge.core.axis.AxisType.TRIGGER)) if (!e.hasOrigin()) allTriggers.add(e.id());
         assertEquals(allTriggers, triggers, "every trigger rolls (rf241: the data ones too)");
     }
 

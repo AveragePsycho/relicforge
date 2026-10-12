@@ -1,0 +1,13 @@
+{
+  "order": 605,
+  "weight": 3,
+  "provides": ["trigger:class_dismissed"],
+  "words": ["Dismissed", "Bell-Rung", "Let Out"],
+  "settings": {
+    "on": "kill",
+    "aim": "nearest",
+    "if": {"foes_within": 8},
+    "cue": "storm"
+  },
+  "origin": "relicforge:floor/school"
+}

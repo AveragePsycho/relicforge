@@ -1,0 +1,17 @@
+{
+  "order": 571,
+  "weight": 4,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Lido", "Swimmer"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 4, "self": "in_water"},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:regeneration", "seconds": 5, "amplifier": 0, "target": "self"},
+        {"type": "mob_effect", "effect": "minecraft:dolphins_grace", "seconds": 5, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

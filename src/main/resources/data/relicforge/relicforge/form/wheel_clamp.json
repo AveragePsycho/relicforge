@@ -1,0 +1,16 @@
+{
+  "order": 511,
+  "weight": 4,
+  "provides": ["control"],
+  "requires_any": ["placed"],
+  "words": ["Wheel Clamp", "Boot", "Clamp"],
+  "settings": {
+    "like": "snare",
+    "trick": "jaws",
+    "share": 1,
+    "lifetime": 90,
+    "charges": 2,
+    "sound": "relicforge:form.wheel_clamp"
+  },
+  "origin": "relicforge:floor/parkade"
+}

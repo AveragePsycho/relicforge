@@ -1,0 +1,9 @@
+{
+  "order": 523,
+  "weight": 4,
+  "provides": ["defense", "guard", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Hardback", "Tome", "Folio"],
+  "settings": {"like": "shield", "sound": "relicforge:form.hardback"},
+  "origin": "relicforge:floor/library"
+}

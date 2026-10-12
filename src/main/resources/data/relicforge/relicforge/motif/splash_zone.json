@@ -1,0 +1,22 @@
+{
+  "order": 380,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of the Splash Zone", "of the Wave"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {
+          "type": "area",
+          "radius": 2,
+          "effects": [
+            {"type": "knockback", "strength": 0.3},
+            {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 1, "amplifier": 0}
+          ]
+        }
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

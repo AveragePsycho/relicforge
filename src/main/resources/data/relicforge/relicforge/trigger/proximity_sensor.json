@@ -1,0 +1,12 @@
+{
+  "order": 600,
+  "weight": 3,
+  "provides": ["trigger:proximity_sensor"],
+  "words": ["Alarmed", "Sensing", "Beeping"],
+  "settings": {
+    "on": "struck",
+    "if": {"distance_below": 2},
+    "cue": "storm"
+  },
+  "origin": "relicforge:floor/parkade"
+}

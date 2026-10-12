@@ -62,6 +62,22 @@ public final class BearerService {
                 .anyMatch(w -> w.getGoal() instanceof net.minecraft.world.entity.ai.goal.MeleeAttackGoal);
     }
 
+    /**
+     * Whether this mob may carry a relic with a provenance: a Department Head its level's (rf279), and a Facsimile on a
+     * Backrooms floor one whose every origin entry is that floor's stock (rf281).
+     */
+    static boolean carriesOrigins(Mob mob, RelicGenome g) {
+        if (mob instanceof com.jams.relicforge.entity.DepartmentHead) return true;
+        if (!(mob instanceof com.jams.relicforge.entity.Facsimile)) return false;
+        com.jams.relicforge.backrooms.BackroomsLevels.Def level = com.jams.relicforge.backrooms.BackroomsLevels.of(mob.level());
+        com.jams.relicforge.core.backrooms.FloorStock.Floor floor = level == null ? null : com.jams.relicforge.core.backrooms.FloorStock.of(level.id());
+        if (floor == null) return false;
+        for (String o : com.jams.relicforge.core.axis.Provenance.originsOf(g, com.jams.relicforge.RelicContent.pool())) {
+            if (!o.equals(floor.origin())) return false;
+        }
+        return true;
+    }
+
     /** Whether this mob could ever use the relic (a skeleton can't swing a conjured blade). */
     public static boolean usable(Mob mob, RelicGenome g) {
         // Reactive and passive relics (phase 3): only the boons a creature can use, and nothing
@@ -70,7 +86,8 @@ public final class BearerService {
         // rf259: nothing a mob can't work (the sky, items, shapes, illusions, revive), press (kits, holds, sneak moves,
         // aim) or pay for (rage, heat, souls, charges).
         // rf279: a Department Head carries its own level's provenance; no other mob ever does.
-        if (BearerRules.forPlayers(g, com.jams.relicforge.RelicContent.pool(), mob instanceof com.jams.relicforge.entity.DepartmentHead)) return false;
+        // rf281: and a Facsimile carries its own floor's stock.
+        if (BearerRules.forPlayers(g, com.jams.relicforge.RelicContent.pool(), carriesOrigins(mob, g))) return false;
         // A Sunken Facsimile (or anything else that lives in the water) never rolls water walking.
         if (mob instanceof com.jams.relicforge.entity.Facsimile f && f.traits().aquatic() && BearerRules.wrongForSwimmer(g)) return false;
         if (mob instanceof net.minecraft.world.entity.animal.WaterAnimal && BearerRules.wrongForSwimmer(g)) return false;

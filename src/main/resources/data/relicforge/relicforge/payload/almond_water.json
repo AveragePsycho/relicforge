@@ -1,0 +1,12 @@
+{
+  "order": 251,
+  "weight": 3,
+  "provides": ["support"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "heal", "share": 0.2, "target": "self"},
+    {"type": "cleanse", "target": "self"},
+    {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 1, "amplifier": 0, "target": "self"}
+  ],
+  "origin": "relicforge:floor/lobby"
+}

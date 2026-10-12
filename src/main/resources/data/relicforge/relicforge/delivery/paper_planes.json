@@ -1,0 +1,8 @@
+{
+  "order": 94,
+  "weight": 4,
+  "provides": ["multi", "projectile"],
+  "words": ["Paper Planes", "Darts", "Folded Notes"],
+  "settings": {"shape": "ray", "range": 20, "targets": 3},
+  "origin": "relicforge:floor/school"
+}

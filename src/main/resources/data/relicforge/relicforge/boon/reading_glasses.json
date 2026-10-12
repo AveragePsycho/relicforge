@@ -1,0 +1,16 @@
+{
+  "order": 577,
+  "weight": 4,
+  "provides": ["boon", "boon:senses"],
+  "words": ["Reading Glasses", "Spectacles"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 4, "self": "sneaking"},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:night_vision", "seconds": 12, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/library"
+}

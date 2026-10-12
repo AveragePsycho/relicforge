@@ -1,0 +1,27 @@
+{
+  "order": 390,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of the Restricted Section", "of the Locked Stacks"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "target": ["undead", "illager"]
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.3}
+      ]
+    },
+    {
+      "when": "kill",
+      "if": {
+        "target": ["undead", "illager"]
+      },
+      "do": [
+        {"type": "refund", "share": 0.3}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/library"
+}

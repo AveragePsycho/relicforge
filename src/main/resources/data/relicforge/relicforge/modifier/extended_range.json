@@ -1,5 +1,5 @@
 {
-  "order": 330,
+  "order": 399,
   "weight": 7,
   "provides": ["boon_modifier:radial"],
   "requires_any": ["area", "blink", "channel", "dash", "ground", "projectile", "summon"]

@@ -1,0 +1,17 @@
+{
+  "order": 382,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Loyalty Card", "of the Stamp Card"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 10},
+      "do": [
+        {"type": "power", "multiplier": 1.5},
+        {"type": "refund", "share": 1}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/mall"
+}

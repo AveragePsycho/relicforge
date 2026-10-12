@@ -1,0 +1,12 @@
+{
+  "order": 276,
+  "weight": 4,
+  "provides": ["debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "mark", "seconds": 6},
+    {"type": "mob_effect", "effect": "minecraft:glowing", "seconds": 6, "amplifier": 0},
+    {"type": "vulnerable", "seconds": 3, "amplifier": 0}
+  ],
+  "origin": "relicforge:floor/school"
+}

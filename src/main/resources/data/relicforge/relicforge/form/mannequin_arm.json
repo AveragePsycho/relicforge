@@ -1,0 +1,9 @@
+{
+  "order": 517,
+  "weight": 4,
+  "provides": ["heavy", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Mannequin Arm", "Display Arm", "Limb"],
+  "settings": {"like": "hammer", "trick": "shockwave", "damage": 5, "speed": 1, "sound": "relicforge:form.mannequin_arm"},
+  "origin": "relicforge:floor/mall"
+}

@@ -1,0 +1,22 @@
+{
+  "order": 371,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Buzzing", "of the Ballast"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 3},
+      "do": [
+        {
+          "type": "area",
+          "radius": 4,
+          "effects": [
+            {"type": "confuse", "seconds": 1.5}
+          ]
+        }
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/lobby"
+}

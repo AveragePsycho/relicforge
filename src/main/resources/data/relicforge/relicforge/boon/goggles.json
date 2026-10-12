@@ -1,0 +1,17 @@
+{
+  "order": 572,
+  "weight": 3,
+  "provides": ["boon", "boon:senses"],
+  "words": ["Goggles", "Swim Goggles"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 4, "self": "underwater"},
+      "do": [
+        {"type": "reveal", "what": "creatures", "radius": 24, "seconds": 5, "target": "self"},
+        {"type": "mob_effect", "effect": "minecraft:night_vision", "seconds": 12, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/pool_rooms"
+}

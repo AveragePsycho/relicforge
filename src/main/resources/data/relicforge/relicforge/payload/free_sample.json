@@ -1,0 +1,11 @@
+{
+  "order": 268,
+  "weight": 4,
+  "provides": ["support"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "heal", "share": 0.25, "target": "self"},
+    {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 1, "amplifier": 0, "target": "self"}
+  ],
+  "origin": "relicforge:floor/mall"
+}

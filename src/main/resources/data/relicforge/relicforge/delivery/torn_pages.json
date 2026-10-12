@@ -1,0 +1,8 @@
+{
+  "order": 95,
+  "weight": 4,
+  "provides": ["area", "ground"],
+  "words": ["Torn Pages", "Page Storm", "Leaves"],
+  "settings": {"shape": "area", "range": 18, "radius": 3, "look": "rain"},
+  "origin": "relicforge:floor/library"
+}

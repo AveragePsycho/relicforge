@@ -1,0 +1,12 @@
+{
+  "order": 281,
+  "weight": 4,
+  "provides": ["debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "shred", "seconds": 4, "amplifier": 0},
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 0},
+    {"type": "mob_effect", "effect": "minecraft:wither", "seconds": 3, "amplifier": 0}
+  ],
+  "origin": "relicforge:floor/library"
+}

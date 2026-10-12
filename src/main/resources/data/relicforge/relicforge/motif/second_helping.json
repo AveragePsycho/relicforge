@@ -1,0 +1,15 @@
+{
+  "order": 383,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["of Second Helpings", "of the Food Court"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "mend", "share": 0.15, "seconds": 4, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/mall"
+}

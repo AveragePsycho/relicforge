@@ -1,0 +1,9 @@
+{
+  "order": 520,
+  "weight": 3,
+  "provides": ["centered", "pulsing"],
+  "requires_any": ["placed"],
+  "words": ["Service Bell", "Desk Bell", "Bell"],
+  "settings": {"like": "totem", "sound": "relicforge:form.service_bell"},
+  "origin": "relicforge:floor/hotel"
+}

@@ -4,6 +4,8 @@ import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.ConjuredForms;
 import com.jams.relicforge.cast.Infusions;
+import com.jams.relicforge.core.axis.AxisEntry;
+import com.jams.relicforge.core.backrooms.FloorStock;
 import com.jams.relicforge.core.bearer.BearerConfig;
 import com.jams.relicforge.core.bearer.BearerRules;
 import com.jams.relicforge.core.random.SeededRandom;
@@ -110,12 +112,31 @@ public final class BearerEvents {
      */
     public static void arm(Mob mob, RelicBearer b, SeededRandom rng, BearerRules.Settings s, double distance,
                            Set<String> affinity, Rarity rarity) {
+        arm(mob, b, rng, s, distance, affinity, rarity, null);
+    }
+
+    /**
+     * As above, on a Backrooms floor (rf281, core.backrooms.FloorStock): each relic may be built around one of the floor's
+     * entries (90A), and the floor's lean joins the mob's.
+     */
+    public static void arm(Mob mob, RelicBearer b, SeededRandom rng, BearerRules.Settings s, double distance,
+                           Set<String> affinity, Rarity rarity, @javax.annotation.Nullable FloorStock.Floor floor) {
         BearerRules.Loadout loadout = BearerRules.loadout(rng, s, mob.getMaxHealth(), distance);
+        if (floor != null) {
+            affinity = new java.util.TreeSet<>(affinity);
+            affinity.addAll(floor.affinity());
+        }
+        double floorChance = floor == null ? 0 : loadout.elite() ? FloorStock.ELITE_CHANCE : FloorStock.CHANCE;
         for (Rarity r : loadout.rarities()) {
             Rarity want = rarity != null ? rarity : r;
             RelicGenome g = null;
+            AxisEntry stock = floorChance > 0 && rng.chance(floorChance)
+                    ? FloorStock.pick(FloorStock.stock(RelicContent.pool(), floor, want), rng) : null;
             for (int tries = 0; tries < 6 && g == null; tries++) {
-                RelicGenome candidate = RelicContent.generator().generate(want, rng.nextLong(), affinity);
+                // A floor entry that this mob can't use gives way to an ordinary relic for the last tries.
+                RelicGenome candidate = stock != null && tries < 3
+                        ? RelicContent.generator().generateWith(want, rng.nextLong(), affinity, stock)
+                        : RelicContent.generator().generate(want, rng.nextLong(), affinity);
                 if (BearerService.usable(mob, candidate)) g = candidate;
             }
             if (g == null) continue;

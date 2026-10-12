@@ -1,0 +1,14 @@
+{
+  "order": 606,
+  "weight": 3,
+  "provides": ["trigger:dust_settles"],
+  "words": ["Settled", "Dusty", "Still"],
+  "settings": {
+    "on": "interval",
+    "aim": "nearest",
+    "every": 5,
+    "if": {"light_below": 9},
+    "cue": "void"
+  },
+  "origin": "relicforge:floor/library"
+}

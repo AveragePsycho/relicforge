@@ -1,0 +1,11 @@
+{
+  "order": 444,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "tweaks": [
+    {"stat": "cooldown", "multiply": 1.4},
+    {"stat": "damage", "multiply": 1.35},
+    {"stat": "stack_duration", "multiply": 1.5}
+  ],
+  "origin": "relicforge:floor/school"
+}

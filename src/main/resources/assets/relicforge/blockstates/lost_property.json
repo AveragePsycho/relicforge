@@ -1,0 +1,244 @@
+{
+  "variants": {
+    "empty=false,facing=north,floor=0": {
+      "model": "relicforge:block/lost_property_lobby"
+    },
+    "empty=false,facing=east,floor=0": {
+      "model": "relicforge:block/lost_property_lobby",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=0": {
+      "model": "relicforge:block/lost_property_lobby",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=0": {
+      "model": "relicforge:block/lost_property_lobby",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=0": {
+      "model": "relicforge:block/lost_property_lobby_empty"
+    },
+    "empty=true,facing=east,floor=0": {
+      "model": "relicforge:block/lost_property_lobby_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=0": {
+      "model": "relicforge:block/lost_property_lobby_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=0": {
+      "model": "relicforge:block/lost_property_lobby_empty",
+      "y": 270
+    },
+    "empty=false,facing=north,floor=1": {
+      "model": "relicforge:block/lost_property_parkade"
+    },
+    "empty=false,facing=east,floor=1": {
+      "model": "relicforge:block/lost_property_parkade",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=1": {
+      "model": "relicforge:block/lost_property_parkade",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=1": {
+      "model": "relicforge:block/lost_property_parkade",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=1": {
+      "model": "relicforge:block/lost_property_parkade_empty"
+    },
+    "empty=true,facing=east,floor=1": {
+      "model": "relicforge:block/lost_property_parkade_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=1": {
+      "model": "relicforge:block/lost_property_parkade_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=1": {
+      "model": "relicforge:block/lost_property_parkade_empty",
+      "y": 270
+    },
+    "empty=false,facing=north,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms"
+    },
+    "empty=false,facing=east,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms_empty"
+    },
+    "empty=true,facing=east,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=2": {
+      "model": "relicforge:block/lost_property_boiler_rooms_empty",
+      "y": 270
+    },
+    "empty=false,facing=north,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms"
+    },
+    "empty=false,facing=east,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms_empty"
+    },
+    "empty=true,facing=east,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=3": {
+      "model": "relicforge:block/lost_property_pool_rooms_empty",
+      "y": 270
+    },
+    "empty=false,facing=north,floor=4": {
+      "model": "relicforge:block/lost_property_mall"
+    },
+    "empty=false,facing=east,floor=4": {
+      "model": "relicforge:block/lost_property_mall",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=4": {
+      "model": "relicforge:block/lost_property_mall",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=4": {
+      "model": "relicforge:block/lost_property_mall",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=4": {
+      "model": "relicforge:block/lost_property_mall_empty"
+    },
+    "empty=true,facing=east,floor=4": {
+      "model": "relicforge:block/lost_property_mall_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=4": {
+      "model": "relicforge:block/lost_property_mall_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=4": {
+      "model": "relicforge:block/lost_property_mall_empty",
+      "y": 270
+    },
+    "empty=false,facing=north,floor=5": {
+      "model": "relicforge:block/lost_property_hotel"
+    },
+    "empty=false,facing=east,floor=5": {
+      "model": "relicforge:block/lost_property_hotel",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=5": {
+      "model": "relicforge:block/lost_property_hotel",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=5": {
+      "model": "relicforge:block/lost_property_hotel",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=5": {
+      "model": "relicforge:block/lost_property_hotel_empty"
+    },
+    "empty=true,facing=east,floor=5": {
+      "model": "relicforge:block/lost_property_hotel_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=5": {
+      "model": "relicforge:block/lost_property_hotel_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=5": {
+      "model": "relicforge:block/lost_property_hotel_empty",
+      "y": 270
+    },
+    "empty=false,facing=north,floor=6": {
+      "model": "relicforge:block/lost_property_school"
+    },
+    "empty=false,facing=east,floor=6": {
+      "model": "relicforge:block/lost_property_school",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=6": {
+      "model": "relicforge:block/lost_property_school",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=6": {
+      "model": "relicforge:block/lost_property_school",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=6": {
+      "model": "relicforge:block/lost_property_school_empty"
+    },
+    "empty=true,facing=east,floor=6": {
+      "model": "relicforge:block/lost_property_school_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=6": {
+      "model": "relicforge:block/lost_property_school_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=6": {
+      "model": "relicforge:block/lost_property_school_empty",
+      "y": 270
+    },
+    "empty=false,facing=north,floor=7": {
+      "model": "relicforge:block/lost_property_library"
+    },
+    "empty=false,facing=east,floor=7": {
+      "model": "relicforge:block/lost_property_library",
+      "y": 90
+    },
+    "empty=false,facing=south,floor=7": {
+      "model": "relicforge:block/lost_property_library",
+      "y": 180
+    },
+    "empty=false,facing=west,floor=7": {
+      "model": "relicforge:block/lost_property_library",
+      "y": 270
+    },
+    "empty=true,facing=north,floor=7": {
+      "model": "relicforge:block/lost_property_library_empty"
+    },
+    "empty=true,facing=east,floor=7": {
+      "model": "relicforge:block/lost_property_library_empty",
+      "y": 90
+    },
+    "empty=true,facing=south,floor=7": {
+      "model": "relicforge:block/lost_property_library_empty",
+      "y": 180
+    },
+    "empty=true,facing=west,floor=7": {
+      "model": "relicforge:block/lost_property_library_empty",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "order": 599,
+  "weight": 3,
+  "provides": ["trigger:flicker"],
+  "words": ["Flickering", "Buzzing", "Failing"],
+  "settings": {
+    "on": "interval",
+    "every": 3,
+    "if": {"light_below": 5},
+    "cue": "void"
+  },
+  "origin": "relicforge:floor/lobby"
+}

@@ -1,0 +1,11 @@
+{
+  "order": 256,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "scry", "seconds": 8}
+  ],
+  "origin": "relicforge:floor/parkade"
+}

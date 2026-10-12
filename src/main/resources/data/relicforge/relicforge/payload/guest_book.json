@@ -1,0 +1,11 @@
+{
+  "order": 275,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "reveal", "what": "players", "radius": 48, "seconds": 10, "target": "self"}
+  ],
+  "origin": "relicforge:floor/hotel"
+}

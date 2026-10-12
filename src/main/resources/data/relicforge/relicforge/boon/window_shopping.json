@@ -1,0 +1,23 @@
+{
+  "order": 574,
+  "weight": 3,
+  "provides": ["boon", "boon:senses"],
+  "words": ["Window Shopping", "Browsing"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 15},
+      "do": [
+        {
+          "type": "reveal",
+          "what": "blocks",
+          "radius": 16,
+          "seconds": 4,
+          "blocks": ["minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "#minecraft:shulker_boxes"],
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/mall"
+}

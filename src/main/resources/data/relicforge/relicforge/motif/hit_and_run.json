@@ -1,0 +1,23 @@
+{
+  "order": 373,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["of Hit and Run", "of the Getaway"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"self": "sprinting"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.2}
+      ]
+    },
+    {
+      "when": "kill",
+      "if": {"self": "sprinting"},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 3, "amplifier": 1, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/parkade"
+}

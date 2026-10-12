@@ -1,0 +1,16 @@
+{
+  "order": 376,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Hazard Pay", "of the Danger Money"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"health_below": 0.5},
+      "do": [
+        {"type": "refund", "share": 0.3}
+      ]
+    }
+  ],
+  "origin": "relicforge:floor/boiler_rooms"
+}

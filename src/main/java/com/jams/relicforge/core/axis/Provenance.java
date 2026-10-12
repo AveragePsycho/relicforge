@@ -18,6 +18,31 @@ public final class Provenance {
     /** The Backrooms Lobby (Level 0): the Custodian's own entries. */
     public static final String LOBBY = "relicforge:lobby";
 
+    /**
+     * rf281: the floor stock of a Backrooms level, "relicforge:floor/parkade": the entries the level's ordinary Facsimiles
+     * carry (and Lost Property holds), apart from its Department Head's own (which carry the level's plain origin).
+     */
+    public static final String FLOOR = "floor/";
+
+    /** The floor-stock origin of the level {@code levelOrigin} ("relicforge:parkade" to "relicforge:floor/parkade"). */
+    public static String floorOf(String levelOrigin) {
+        int c = levelOrigin.indexOf(':');
+        if (c < 0 || levelOrigin.startsWith(FLOOR, c + 1)) return levelOrigin;
+        return levelOrigin.substring(0, c + 1) + FLOOR + levelOrigin.substring(c + 1);
+    }
+
+    /** The level an origin belongs to: "relicforge:floor/parkade" and "relicforge:parkade" both give "relicforge:parkade". */
+    public static String levelOf(String origin) {
+        int c = origin.indexOf(':');
+        return c >= 0 && origin.startsWith(FLOOR, c + 1) ? origin.substring(0, c + 1) + origin.substring(c + 1 + FLOOR.length()) : origin;
+    }
+
+    /** Whether {@code origin} is a level's floor stock. */
+    public static boolean isFloor(String origin) {
+        int c = origin.indexOf(':');
+        return c >= 0 && origin.startsWith(FLOOR, c + 1);
+    }
+
     /** Whether {@code e} may be rolled fresh where only {@code allowed} origins are welcome (an ordinary entry always may). */
     public static boolean allowed(AxisEntry e, Set<String> allowed) {
         return !e.hasOrigin() || allowed.contains(e.origin());
