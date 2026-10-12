@@ -86,7 +86,8 @@ public interface RoomMoves {
             "boiler_rooms", new BoilerRoom(),
             "hotel", new HotelRoom(),   // rf289
             "mall", new MallRoom(),   // rf289
-            "library", new LibraryRoom());   // rf291
+            "library", new LibraryRoom(),   // rf291
+            "school", new SchoolRoom());   // rf291
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

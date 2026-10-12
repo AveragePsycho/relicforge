@@ -37,7 +37,7 @@ public final class SchoolLevel extends GridLevel {
         }
     }
 
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span gym, int epoch) implements Mazed {}
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span gym, int epoch, boolean lair) implements Mazed {}
 
     public SchoolLevel(long worldSeed) {
         super(worldSeed, "school", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -61,13 +61,13 @@ public final class SchoolLevel extends GridLevel {
         Mood mood = mood(rx, rz, epoch, floor);
         Flight[] fl = flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1);
         Flight up = floor + 1 < FLOORS ? fl[floor] : null, down = floor > 0 ? fl[floor - 1] : null;
-        Span gym = span(rx, rz, epoch, fl, 3, 3, 2, 0.45, "gym");
+        Span gym = gym(rx, rz, epoch, fl);
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
         List<int[]> rooms = gym != null && gym.covers(floor) ? List.of(gym.cells()) : List.of();
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
-        return new Storey(m[0], m[1], mood, up, down, gym, epoch);
+        return new Storey(m[0], m[1], mood, up, down, gym, epoch, gym != null && lair(rx, rz, epoch));
     }
 
     @Override
@@ -130,6 +130,10 @@ public final class SchoolLevel extends GridLevel {
                 int kind = (-1 - wall) & 3, facing = (-1 - wall) >> 2;
                 out.set(x, b + 1, z, Tile.door(false, facing, kind, Tile.STYLE_SCHOOL));
                 out.set(x, b + 2, z, Tile.door(true, facing, kind, Tile.STYLE_SCHOOL));
+            } else if (wall == 1 && st.lair() && scoreboard(st.gym(), rx, rz, f, x, z)) {
+                // rf291: the lair gym's scoreboard, high on its north wall over the balcony, facing the court.
+                out.set(x, b + 2, z, Tile.of(Tile.CHALKBOARD, Tile.S | 4));
+                out.set(x, b + 3, z, Tile.of(Tile.CHALKBOARD, Tile.S | 4));
             }
             ceiling(st, in, gal, f, ax, az, b, x, z, out);
             return;
@@ -141,6 +145,7 @@ public final class SchoolLevel extends GridLevel {
             int edge = galleryEdge(gym, rx, rz, x, z, BALCONY);
             if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.RAILING, edge));
         }
+        if (in && !upper && st.lair()) gymFittings(cache, st, f, rx, rz, x, z, b, out);
         if (classroom) {
             // Rows of desks facing the board (north), a chair behind each; aisles between.
             int u = ax[1], v = az[1];
@@ -238,6 +243,154 @@ public final class SchoolLevel extends GridLevel {
             else if (step < STAIR_OPEN && y == b + 6) t = Tile.of(Tile.LINOLEUM, 0);
             out.set(x, y, z, t);
         }
+    }
+
+    // ---- the Principal's lair (rf291, Backrooms bosses step 4) ----------------------------------------------
+
+    /** Regions are grouped this many to a side; one of each group is the group's lair region, open at this share of its epochs. */
+    public static final int LAIR_GROUP = 4;
+    public static final double LAIR_OPEN = 0.6;
+    /** The scoreboard is this many blocks either side of the middle of the gym's north wall. */
+    static final int SCOREBOARD_HALF = 2;
+
+    /** Whether a region holds the Principal's lair at an epoch: its gym, always drawn there then. */
+    public boolean lair(int rx, int rz, int epoch) {
+        return LevelPlan.lairRegion(seed, rx, rz, epoch, LAIR_GROUP, LAIR_OPEN);
+    }
+
+    /**
+     * The region's gym (rf158), or null: three cells square, two storeys, clear of the flights. A lair region always has
+     * one: the same roll with the chance taken out (a gym that was there anyway stays as it was), and if the flights
+     * crowd that one out, the first place it fits on the ground storey from a seeded start.
+     */
+    Span gym(int rx, int rz, int epoch, Flight[] fl) {
+        boolean lair = lair(rx, rz, epoch);
+        Span s = span(rx, rz, epoch, fl, 3, 3, 2, lair ? 1 : 0.45, "gym");
+        if (s == null && lair) s = lairGym(rx, rz, epoch, fl, 1);
+        if (s == null && lair) s = lairGym(rx, rz, epoch, fl, 0);
+        return s;
+    }
+
+    private Span lairGym(int rx, int rz, int epoch, Flight[] fl, int ring) {
+        int places = CELLS - 4, start = rand(rx, rz, epoch, 0, "lair gym").nextInt(places * places);
+        for (int i = 0; i < places * places; i++) {
+            int p = (start + i) % (places * places), x0 = 1 + p % places, z0 = 1 + p / places;
+            boolean clash = false;
+            for (Flight f : fl) {
+                if (f == null) continue;
+                for (int z = z0 - ring; z < z0 + 3 + ring; z++) for (int x = x0 - ring; x < x0 + 3 + ring; x++) clash |= f.touches(x, z);
+            }
+            if (!clash) return new Span(0, 2, x0, z0, x0 + 3, z0 + 3);
+        }
+        return null;
+    }
+
+    /**
+     * The lair's arena: the gym from its court to the roof over the balcony, its wall ring included (so a stage can pull
+     * the scoreboard off it).
+     */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (!lair(rx, rz, epoch)) return null;
+        Span g = gym(rx, rz, epoch, flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1));
+        if (g == null) return null;
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        int ox = rx * span(), oz = rz * span();
+        return new int[] {ox + cx[g.cx0()], base(g.floor()), oz + cz[g.cz0()], ox + cx[g.cx1()], base(g.floor() + 1) + STOREY - 1,
+                oz + cz[g.cz1()]};
+    }
+
+    /**
+     * rf291: the ways onto the lair gym's court, each {x, y, z, side}: the court's column just inside a run of doorway,
+     * door or missing wall in its ground storey's wall ring (at feet height; the middle of the run), and the side it
+     * faces into the gym. Empty where the region holds no lair. The Principal leaves by one and comes back by another.
+     */
+    public List<int[]> lairDoors(int rx, int rz, int epoch) {
+        List<int[]> out = new ArrayList<>();
+        int[] a = lairArena(rx, rz, epoch);
+        if (a == null) return out;
+        Cache<Storey> cache = new Cache<>((x, z) -> epoch, this::storey);
+        int f = cache.get(rx, rz, 0).gym().floor();
+        for (int wall : new int[] {Tile.N, Tile.E, Tile.S, Tile.W}) {
+            boolean alongX = wall == Tile.N || wall == Tile.S;
+            int fixed = wall == Tile.N ? a[2] : wall == Tile.S ? a[5] : wall == Tile.W ? a[0] : a[3];
+            int in = wall == Tile.N || wall == Tile.W ? 1 : -1;
+            int into = wall == Tile.N ? Tile.S : wall == Tile.S ? Tile.N : wall == Tile.W ? Tile.E : Tile.W;
+            int lo = alongX ? a[0] + 1 : a[2] + 1, hi = alongX ? a[3] - 1 : a[5] - 1, run = Integer.MIN_VALUE;
+            for (int u = lo; u <= hi + 1; u++) {
+                boolean open = u <= hi && passable(cache, f, alongX ? u : fixed, alongX ? fixed : u);
+                if (open && run == Integer.MIN_VALUE) run = u;
+                if (!open && run != Integer.MIN_VALUE) {
+                    int mid = Math.floorDiv(run + u - 1, 2);
+                    out.add(new int[] {alongX ? mid : fixed + in, base(f) + 1, alongX ? fixed + in : mid, into});
+                    run = Integer.MIN_VALUE;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Whether a wall-line column of a storey lets you through at feet height: a doorway, a door, or no wall there. */
+    private boolean passable(Cache<Storey> cache, int f, int x, int z) {
+        int[] ax = locate(true, x), az = locate(false, z);
+        Part part = part(ax, az);
+        if (part == Part.INSIDE) return true;
+        Storey st = cache.get(Math.floorDiv(x, span()), Math.floorDiv(z, span()), f);
+        int wall = solid(cache, st, f, ax, az, part);
+        return wall == 0 || wall == 3 || wall < 0;
+    }
+
+    /** Whether a way through the wall line is within 2 columns of (x, z) along it ({@code alongX}: the line runs along x). */
+    private boolean nearOpening(Cache<Storey> cache, int f, int x, int z, boolean alongX) {
+        for (int k = -2; k <= 2; k++) if (passable(cache, f, alongX ? x + k : x, alongX ? z : z + k)) return true;
+        return false;
+    }
+
+    /** Whether a wall column is one of the lair gym's scoreboard's: the middle of its north wall, on its upper storey. */
+    private boolean scoreboard(Span gym, int rx, int rz, int f, int x, int z) {
+        if (gym == null || f != gym.floor() + 1) return false;
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        int ox = rx * span(), oz = rz * span();
+        if (z != oz + cz[gym.cz0()]) return false;
+        int x0 = ox + cx[gym.cx0()], x1 = ox + cx[gym.cx1()];
+        return Math.abs(2 * x - (x0 + x1)) <= 2 * SCOREBOARD_HALF;
+    }
+
+    /**
+     * rf291: the lair gym's fittings on its court: banks of lockers down its west, north and east walls, two rows of
+     * bleachers along its south wall (the back row a step up on a block), clear of the corners and of every way in
+     * (two columns either side). The stage pulls take them.
+     */
+    private void gymFittings(Cache<Storey> cache, Storey st, int f, int rx, int rz, int x, int z, int b, Out out) {
+        int[] l = spanLocal(st.gym(), rx, rz, x, z);
+        int lx = l[0], lz = l[1], w = l[2], d = l[3];
+        if (lz >= d - 2 && lx >= 2 && lx <= w - 3) {
+            if (nearOpening(cache, f, x, z + d - lz, true)) return;
+            int step = Tile.of(Tile.SCHOOL_STAIR, Tile.S);
+            if (lz == d - 1) {
+                out.set(x, b + 1, z, DADO);
+                out.set(x, b + 2, z, step);
+            } else {
+                out.set(x, b + 1, z, step);
+            }
+            return;
+        }
+        int against = -1, along = 0;
+        if (lx == 0 && lz >= 2 && lz <= d - 3 && !nearOpening(cache, f, x - 1, z, false)) {
+            against = Tile.W;
+            along = lz;
+        } else if (lx == w - 1 && lz >= 2 && lz <= d - 3 && !nearOpening(cache, f, x + 1, z, false)) {
+            against = Tile.E;
+            along = lz;
+        } else if (lz == 0 && lx >= 2 && lx <= w - 3 && !nearOpening(cache, f, x, z - 1, true)) {
+            against = Tile.N;
+            along = lx;
+        }
+        if (against < 0) return;
+        int colour = (int) (hash(st.epoch(), against, along / 3, f, 49) * 4);
+        int locker = Tile.of(Tile.LOCKER, ((against + 2) & 3) | colour << 2);
+        out.set(x, b + 1, z, locker);
+        out.set(x, b + 2, z, locker);
     }
 
     @Override

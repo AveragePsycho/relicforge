@@ -2493,6 +2493,175 @@ part("fixture", "date_stamp", provides=[LIBRARY, "stamp"], stats={"attack": 0.5}
                            cube((-2.2, 4.0, -1.6), (2.2, 5.4, 1.6), "dark", tex=LIB_BRASS),
                            cube((-2.0, 5.4, -1.4), (2.0, 5.9, 1.4), "dark")], rot=(0, 0, 12))])
 
+# The School: the Principal (rf291, Backrooms bosses step 4). Hunched or upright and broad, built of the school: a bank of
+# lockers for a torso whose doors bang open and shut as it breathes (eyes inside), a PA horn for a head, a chalkboard on
+# its back, spindly steel desk legs, a hand bell, a stack of classroom chairs on its shoulders; and what its stages pull
+# off the gym (lockers, the bleachers, the scoreboard). Everything in the School's own textures: the lockers' four
+# paints, the chalkboards, the gym's maple, the stair treads, the classroom furniture's chrome and black plastic, the
+# doors' wood. Most parts hang off a root bone turned upright (+Y up, -Z forward), so lockers and boards read upright.
+SCHOOL = "level:school"
+CHROME_S, PLASTIC, WOOD = B("office_chrome"), B("office_chair"), B("school_door_leaf")
+LOCKER_FRONT = lambda c: B("locker_front_%d" % c)
+LOCKER_SIDE = lambda c: B("locker_side_%d" % c)
+
+
+def locker(x0, x1, y0, y1, z0, z1, colour):
+    """A locker's carcass, its paint on every side but the front, which is the dark inside (its door hangs over it)."""
+    side = LOCKER_SIDE(colour)
+    return cube((x0, y0, z0), (x1, y1, z1), "dark", tex_faces={"east": side, "west": side, "up": side, "down": side, "south": side})
+
+
+def locker_door(name, parent, hinge, width, y0, y1, colour, open_deg=0):
+    """A locker's door hung on its right-hand edge: a hinge bone that breathes (role gill: it swings out about the
+    upright as the body breathes) carrying the door upright again, its front in two halves like a two-block locker."""
+    front, side = LOCKER_FRONT(colour), LOCKER_SIDE(colour)
+    mid = (y0 + y1) / 2
+    leaf = [cube((-width, y0, -0.5), (0, mid, 0), "dark", tex=side, tex_faces={"north": front}, fit=["north"]),
+            cube((-width, mid, -0.5), (0, y1, 0), "dark", tex=side, tex_faces={"north": front}, fit=["north"])]
+    return [bone(name + "_hinge", [], parent=parent, pivot=hinge, rot=(-open_deg, 0, 90), role="gill"),
+            bone(name, leaf, parent=name + "_hinge", rot=(0, 0, -90))]
+
+
+# A bank of three lockers for a torso, across its chest and belly and wider than its shoulders: their doors swing open
+# and bang shut as it breathes, and in the dark inside each one, eyes. (On the chest; it needs a biped's chest. The root
+# bone is upright: +Y up, -Z out of the chest.)
+bank = [bone("bank", [], rot=UPRIGHT_FROM_FRONT)]
+for i, (cx, colour) in enumerate(((-5.0, 2), (0.0, 1), (5.0, 0))):
+    x0, x1 = cx - 2.45, cx + 2.45
+    bank[0]["cubes"].append(locker(x0, x1, -11, 5, -4.4, 1.2, colour))
+    bank[0]["cubes"] += [cube((cx - 1.6 + k * 2.0, 0.6 - (i % 2) * 2.2, -3.6), (cx - 0.4 + k * 2.0, 1.8 - (i % 2) * 2.2, -3.0), "eye")
+                         for k in (0, 1)]
+    bank[0]["cubes"].append(cube((x0 + 0.3, -6.2, -4.2), (x1 - 0.3, -5.8, 0.8), "dark", tex=CHROME_S))   # a shelf
+    bank += locker_door("door%d" % i, "bank", (x1, 0, -4.4), 4.85, -11, 5, colour, open_deg=6 + 7 * i)
+bank[0]["cubes"] += [cube((-7.6, 5, -4.6), (7.6, 5.8, 1.4), "dark", tex=CHROME_S),     # the bank's top and plinth
+                     cube((-7.6, -11.8, -4.6), (7.6, -11, 1.4), "dark", tex=PLASTIC)]
+part("fixture", "locker_bank", provides=[SCHOOL, "lockers"], requires_any=["family:biped"], stats={"armor": 4, "health": 10},
+     affinity=["root", "wall", "element:metal"], attach=["chest"], bones=bank)
+
+# A PA horn for a head on a short neck: the black driver at the back, the grey horn flaring forward in steps to a square
+# mouth, dark inside, a ring of teeth set back in the throat; a bracket on top where it was bolted to a corridor wall.
+# The head bone is the horn (it turns and nods like any head; it crackles as it talks).
+horn = [cube((-2.4, 2.4, 1.6), (2.4, 7.2, 5.6), "dark", tex=PLASTIC),
+        cube((-1.6, 3.2, -0.8), (1.6, 6.4, 1.6), "dark", tex=CHROME_S),
+        cube((-2.6, 2.2, -3.6), (2.6, 7.4, -0.8), "dark", tex=CHROME_S),
+        cube((-3.8, 1.0, -6.0), (3.8, 8.6, -3.6), "dark", tex=CHROME_S),
+        cube((-5.0, -0.2, -7.8), (5.0, 9.8, -6.0), "dark", tex=CHROME_S, tex_faces={"north": PLASTIC}),
+        cube((-1.0, 7.4, 0.6), (1.0, 11.6, 2.6), "dark", tex=PLASTIC),
+        cube((-3.0, 11.6, -0.4), (3.0, 12.4, 3.6), "dark", tex=CHROME_S)]
+horn += [cube((x - 0.45, 1.0, -7.9), (x + 0.45, 2.4, -7.0), "teeth") for x in (-3.4, -1.7, 0, 1.7, 3.4)]
+horn += [cube((x - 0.45, 7.2, -7.9), (x + 0.45, 8.6, -7.0), "teeth") for x in (-2.6, -0.9, 0.9, 2.6)]
+horn += [cube((-3.0, 3.6, -7.6), (3.0, 6.0, -7.2), "gum")]
+part("head", "pa_horn", 1, provides=[SCHOOL, "speaker", "mouth"], requires_any=[SCHOOL], affinity=["confuse", "fear", "element:sound"],
+     bones=[NECK(3, (1.0, 1.4)), bone("head", horn, parent="neck", pivot=(0, 3, 0), role="head")],
+     sockets=CROWN(12.4))
+
+# A classroom's chalkboard bolted across its back, written on (your name is on it, somewhere), in its wooden frame with a
+# chalk ledge and two stubs of chalk. (On the back; the root bone is upright: +Y up, +Z out of the back.)
+part("fixture", "chalkboard_back", provides=[SCHOOL, "chalkboard"], stats={"armor": 3, "health": 6},
+     affinity=["mark", "vulnerability", "element:psychic"], attach=["back", "nape"],
+     bones=[bone("board", [cube((-1.0, -2, -0.2), (1.0, 6, 1.6), "dark", tex=WOOD),
+                           cube((-9, -4, 1.6), (9, 9, 2.4), "dark", tex=WOOD, tex_faces={"south": B("chalkboard_1")}, fit=["south"]),
+                           cube((-9.6, -4.6, 1.4), (9.6, -4, 2.6), "dark", tex=WOOD),
+                           cube((-9.6, 9, 1.4), (9.6, 9.6, 2.6), "dark", tex=WOOD),
+                           cube((-9.6, -4, 1.4), (-9, 9, 2.6), "dark", tex=WOOD),
+                           cube((9, -4, 1.4), (9.6, 9, 2.6), "dark", tex=WOOD),
+                           cube((-8, -4.9, 2.4), (8, -4.5, 3.6), "dark", tex=WOOD),
+                           cube((-5, -4.5, 2.8), (-3.6, -4.1, 3.2), "bone"), cube((2.2, -4.5, 2.7), (3.0, -4.1, 3.1), "bone")],
+                 rot=UPRIGHT_FROM_BACK)])
+
+# Desk legs: a classroom desk's spindly steel legs where its own were, the flesh of the thigh pushed into the top of the
+# tube, a crossbar at the knee, a sled foot of bent tube with black plastic caps. Knee and ankle as on a human leg (the
+# same lengths, so the IK stands it the same).
+part("leg", "desk_legs", 1, provides=[SCHOOL, "desk"], requires_any=[SCHOOL], stats={"speed": 0.02},
+     affinity=["pin", "element:metal"],
+     bones=[bone("upper", [cube((-1.5, -5, -1.5), (1.5, 0, 1.5)),
+                           cube((-1.1, -6.2, -1.1), (1.1, -4.6, 1.1), "dark", tex=PLASTIC),
+                           cube((-0.55, -12, -0.55), (0.55, -6.2, 0.55), "dark", tex=CHROME_S)],
+                 stretch=(1.0, 1.1), role="upper"),
+            bone("lower", [cube((-0.5, -12, -0.5), (0.5, 0, 0.5), "dark", tex=CHROME_S),
+                           cube((-0.4, -2.0, -0.4), (2.6, -1.2, 0.4), "dark", tex=CHROME_S),
+                           cube((-0.8, -0.6, -0.8), (0.8, 0.6, 0.8), "dark", tex=PLASTIC)],
+                 parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.1), role="lower"),
+            bone("foot", [cube((-0.5, -1.0, -3.4), (0.5, 0, 2.4), "dark", tex=CHROME_S),
+                          cube((-0.7, -1.2, -4.2), (0.7, 0.2, -3.4), "dark", tex=PLASTIC),
+                          cube((-0.7, -1.2, 2.4), (0.7, 0.2, 3.2), "dark", tex=PLASTIC),
+                          cube((-0.45, -1.0, -0.45), (0.45, 0.6, 0.45), "dark", tex=CHROME_S)],
+                 parent="lower", pivot=(0, -12, 0), role="end")])
+
+# A brass hand bell grown out of it on its wooden handle, mouth out, its clapper swinging. (+Y out of the surface.)
+part("fixture", "hand_bell", provides=[SCHOOL, "bell"], affinity=["confuse", "summon", "element:sound"],
+     attach=["side_r", "side_l", "nape", "crown"],
+     bones=[bone("handle", [cube((-0.7, 0, -0.7), (0.7, 4.5, 0.7), "dark", tex=WOOD),
+                            cube((-1.1, 3.8, -1.1), (1.1, 4.6, 1.1), "dark", tex=WOOD)], rot=(0, 0, 18)),
+            bone("bell", [cube((-1.2, 0, -1.2), (1.2, 1.2, 1.2), "dark", tex=BRASS),
+                          cube((-2.0, 1.2, -2.0), (2.0, 3.0, 2.0), "dark", tex=BRASS),
+                          cube((-2.8, 3.0, -2.8), (2.8, 4.6, 2.8), "dark", tex=BRASS, tex_faces={"up": PLASTIC}),
+                          cube((-0.4, 3.2, -0.4), (0.4, 5.2, 0.4), "dark", tex=BRASS)],
+                 parent="handle", pivot=(0, 4.6, 0), role="sway")])
+
+
+# Classroom chairs stacked on its shoulders, upside down as they're left on the desks at the end of the day: wooden seats
+# and backs on chrome legs, each a little askew on the one below. (On the nape or the back; the root bone is upright.)
+def school_chair(name, parent, pivot, rot):
+    legs = [cube((x - 0.35, 0, z - 0.35), (x + 0.35, 5.5, z + 0.35), "dark", tex=CHROME_S) for x in (-2.6, 2.6) for z in (-2.6, 2.6)]
+    return bone(name, [cube((-3.2, -0.8, -3.2), (3.2, 0, 3.2), "dark", tex=WOOD),
+                       cube((-3.2, -5.2, 2.6), (3.2, -0.8, 3.3), "dark", tex=WOOD)] + legs, parent=parent, pivot=pivot, rot=rot)
+
+
+part("fixture", "chair_stack", provides=[SCHOOL, "chairs"], stats={"armor": 1, "health": 4}, affinity=["throw", "element:force"],
+     attach=["nape", "back"],
+     bones=[bone("shoulders", [cube((-8, -0.6, -1.0), (-2, 0.8, 2.6), "dark", tex=CHROME_S)], rot=UPRIGHT_FROM_BACK),
+            school_chair("chair0", "shoulders", (-5.2, 1.6, 0.8), (0, 8, -6)),
+            school_chair("chair1", "chair0", (0, 1.8, 0), (4, -14, -4)),
+            school_chair("chair2", "chair1", (0, 1.8, 0), (-6, 20, -5))])
+
+# What a stage pulls off the gym. Two lockers torn off its walls, worn on a shoulder like a pauldron standing up past it,
+# doors shut. (On a side socket: +X up the body, +Y out of the flank; the root bone turns it upright: +Y up.)
+part("fixture", "locker_stack", provides=[SCHOOL, "lockers"], stats={"armor": 3, "health": 6}, affinity=["wall", "root", "element:metal"],
+     attach=["side_l", "side_r", "back"],
+     bones=[bone("pair", [locker(-8.6, -4.0, -5, 11, -2.6, 2.6, 3), locker(-13.2, -8.6, -5, 11, -2.6, 2.6, 1),
+                          cube((-8.6, -5, -3.1), (-4.0, 11, -2.6), "dark", tex=LOCKER_SIDE(3), tex_faces={"north": LOCKER_FRONT(3)},
+                               fit=["north"]),
+                          cube((-13.2, -5, -3.1), (-8.6, 11, -2.6), "dark", tex=LOCKER_SIDE(1), tex_faces={"north": LOCKER_FRONT(1)},
+                               fit=["north"]),
+                          cube((-4.0, 2, -1.2), (0.5, 4, 1.2), "muscle")], rot=(0, 0, -90))])
+
+# The bleachers: their wooden benches in a stepped run down its back on steel risers, as if it had folded them up and
+# put them on. (On the back: -Z up the spine, +Y out of it.)
+benches = []
+for i, (zc, rise) in enumerate(((-7, 4.5), (-2.5, 3.0), (2, 1.5), (6.5, 0))):
+    benches.append(bone("bench%d" % i, [
+        cube((-6.5, rise, -2.0), (6.5, rise + 1.0, 2.0), "dark", tex=B("gym_floor_0")),
+        cube((-6.5, 0, 1.4), (6.5, rise + 1.0, 2.0), "dark", tex=B("school_stair_tread")),
+        cube((-5.8, 0, -1.6), (-5.0, rise, -0.8), "dark", tex=CHROME_S),
+        cube((5.0, 0, -1.6), (5.8, rise, -0.8), "dark", tex=CHROME_S)], pivot=(0, 0, zc), rot=(4 * (i % 2) - 2, 0, 0)))
+part("fixture", "bleacher_spine", provides=[SCHOOL, "bleachers"], stats={"armor": 3, "health": 6}, affinity=["rampart", "throw"],
+     attach=["back", "nape"], bones=benches)
+
+# The scoreboard, wired up as a second head: on a post off its nape beside its own, the black board with HOME and GUEST
+# lit in amber segments, its cables trailing. (On the nape or the crown; the root bone is upright: +Y up, -Z forward.)
+SEG = B("railing_yellow")
+
+
+def digit(x0, y0, segs):
+    """A seven-segment digit 2.4 wide and 4 tall at (x0, y0), its lit segments of a, b, c, d, e, f, g."""
+    at = {"a": (0.3, 3.6, 2.1, 4.0), "b": (2.0, 2.1, 2.4, 3.7), "c": (2.0, 0.3, 2.4, 1.9), "d": (0.3, 0, 2.1, 0.4),
+          "e": (0, 0.3, 0.4, 1.9), "f": (0, 2.1, 0.4, 3.7), "g": (0.3, 1.8, 2.1, 2.2)}
+    return [cube((x0 + at[k][0], y0 + at[k][1], -1.35), (x0 + at[k][2], y0 + at[k][3], -1.05), "dark", tex=SEG, glow=True) for k in segs]
+
+
+board = [cube((-0.6, 0, -0.6), (0.6, 8, 0.6), "dark", tex=CHROME_S),
+         cube((-7.5, 8, -1.0), (7.5, 16, 1.4), "dark", tex=PLASTIC),
+         cube((-7.9, 7.6, -1.2), (7.9, 8.2, 1.6), "dark", tex=CHROME_S),
+         cube((-7.9, 15.8, -1.2), (7.9, 16.4, 1.6), "dark", tex=CHROME_S)]
+board += digit(-6.4, 9.6, "abdeg") + digit(-3.6, 9.6, "bc") + digit(1.2, 9.6, "abcdef") + digit(4.0, 9.6, "abcdef")
+board += [cube((-6.4, 14.2, -1.35), (-1.2, 14.8, -1.05), "dark", tex=B("fluorescent_lens_on"), glow=True),
+          cube((1.2, 14.2, -1.35), (6.4, 14.8, -1.05), "dark", tex=B("fluorescent_lens_on"), glow=True)]
+part("fixture", "scoreboard", provides=[SCHOOL, "scoreboard", "screen"], stats={"health": 4}, affinity=["mark", "beam", "element:radiance"],
+     attach=["nape", "crown", "back"],
+     bones=[bone("post", board, pivot=(5.5, 0, 0), rot=(-90, 0, -26)),
+            bone("cable", [cube((-0.3, 0, -0.3), (0.3, 9, 0.3), "dark")], pivot=(-2, 0, 0), rot=(-60, 0, 30), role="sway")])
+
 # ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 

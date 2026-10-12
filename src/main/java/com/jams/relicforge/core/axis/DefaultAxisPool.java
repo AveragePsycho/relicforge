@@ -1226,6 +1226,7 @@ public final class DefaultAxisPool {
         hotel(pool);   // rf289
         mall(pool);   // rf289
         library(pool);   // rf291
+        school(pool);   // rf291
         return pool;
     }
 
@@ -1501,6 +1502,46 @@ public final class DefaultAxisPool {
                 "When you cast while sneaking the cast is silent and hits 25% harder: nothing that hunts by sound hears it (the "
                         + "Archivist among them), and for 2 s creatures that hadn't noticed you don't turn on you when it hits them.")
                 .withOrigin(Provenance.LIBRARY));
+    }
+
+    /**
+     * rf291: the School's five (the Principal's own, origin "relicforge:school"), Rare at least. They only roll on a relic
+     * the Principal gives, or one forged from it. Last, so every earlier entry keeps its order.
+     */
+    private static void school(AxisPool pool) {
+        // A big red rubber ball: it bounces off walls up to five times and caroms off what it hits to the next creature,
+        // harder each glance (the "ball" look).
+        pool.add(new AxisEntry("dodgeball", AxisType.DELIVERY, 4, Rarity.RARE, tags("projectile", "missile", "multi"), none(), none(),
+                List.of("Dodgeball", "Rebound", "Bank Shot"))
+                .withProjectile(Tweak.sets("look", "ball", "speed", 1.3, "gravity", 0.03, "size", 0.35, "bounces", 5, "bounciness", 0.9,
+                        "carom", 0.25, "life", 6.0))
+                .withOrigin(Provenance.SCHOOL));
+        // Detention: held in place for 3 s inside a ring of lockers (lent: they go back by themselves).
+        pool.add(new AxisEntry("detention", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "earthwork"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Detention", "Kept-Back"),
+                List.of(fx("root", "seconds", 3),
+                        fx("set_block", "block", "relicforge:locker", "shape", "ring", "radius", 2, "height", 2, "seconds", 3)), List.of(),
+                "What it hits is rooted for 3 s inside a ring of school lockers 2 blocks round it, 2 high (into open air only), "
+                        + "which go back after 3 s.").withOrigin(Provenance.SCHOOL));
+        // Hall Pass: it lets you by. It won't come after you or yours for a while (until it's struck), and you're off quick.
+        pool.add(new AxisEntry("hall_pass", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Hall-Pass", "Excused"),
+                List.of(fx("pacify", "seconds", 8),
+                        fx("mob_effect", "effect", "minecraft:speed", "seconds", 3, "amplifier", 0, "target", "self")), List.of(), "")
+                .withOrigin(Provenance.SCHOOL));
+        // The Bell: every fifth cast rings it. Everything hunting you nearby is thrown out of step, and you're away.
+        pool.add(new AxisEntry("the_bell", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
+                List.of("of the Bell", "of the Changeover"), List.of(),
+                List.of(MotifRule.of("cast", ordered("every", 5),
+                        fx("area", "radius", 12, "target", "self", "effects", List.of(fx("confuse", "seconds", 2))),
+                        fx("mob_effect", "effect", "minecraft:speed", "seconds", 4, "amplifier", 1, "target", "self"))),
+                "Every 5th cast of this relic rings the bell: everything within 12 blocks of you is confused for 2 s, and you get "
+                        + "Speed II for 4 s.").withOrigin(Provenance.SCHOOL));
+        // Pop Quiz: a hit on something that isn't watching you lands twice as hard.
+        pool.add(new AxisEntry("pop_quiz", AxisType.MOTIF, 4, Rarity.RARE, none(), tags("damage"), none(),
+                List.of("of the Pop Quiz", "of the Surprise Test"), List.of(),
+                List.of(MotifRule.of("hit", Map.of("target", "unaware"), fx("hit_power", "multiplier", 2.0))), "")
+                .withOrigin(Provenance.SCHOOL));
     }
 
     /**

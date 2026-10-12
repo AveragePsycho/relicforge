@@ -74,6 +74,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.MANNEQUIN_HAND.get());
                 output.accept(ModItems.REQUISITION_LIBRARY.get());   // rf291
                 output.accept(ModItems.LIBRARY_CARD.get());
+                output.accept(ModItems.REQUISITION_SCHOOL.get());   // rf291
+                output.accept(ModItems.LOCKER_KEY.get());
                 output.accept(ModItems.ASSIMILATION_TONIC.get());
                 for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
                     output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));

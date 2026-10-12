@@ -7,6 +7,7 @@ atlas faces from the Facsimile atlas, block-textured faces from the real block t
     python3 tools/fixture_preview.py [out.png]           (default tools/preview/fixture_parts.png)
     python3 tools/fixture_preview.py parkade [out.png]   the Attendant's parts (default tools/preview/parkade_boss.png)
     python3 tools/fixture_preview.py mall [out.png]      rf289: the Floorwalker (default tools/preview/mall_boss.png)
+    python3 tools/fixture_preview.py school [out.png]    rf291: the Principal (default tools/preview/school_boss.png)
 
 The put-together body follows core.facsimile.BodyAssembly's rules (torso leant by the plan's pitch, limbs and head
 turned back upright, growths and fixtures in their sockets' frames); stretch is left at 1 and nothing is animated.
@@ -243,13 +244,16 @@ def part_alone(slot, pid):
 def main():
     args = sys.argv[1:]
     level = 'lobby'
-    if args and args[0] in ('lobby', 'parkade', 'mall'):
+    if args and args[0] in ('lobby', 'parkade', 'mall', 'school'):
         level = args.pop(0)
     if level == 'parkade':
         parkade(args[0] if args else os.path.join(P.OUT, 'parkade_boss.png'))
         return
     if level == 'mall':   # rf289
         mall(args[0] if args else os.path.join(P.OUT, 'mall_boss.png'))
+        return
+    if level == 'school':   # rf291
+        school(args[0] if args else os.path.join(P.OUT, 'school_boss.png'))
         return
     out = args[0] if args else os.path.join(P.OUT, 'fixture_parts.png')
     os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
@@ -382,6 +386,40 @@ def mall(out):
         sheet.paste(p, ((i % 2) * 560, (i // 2) * 520))
     for i, p in enumerate(small):
         sheet.paste(p, ((i % 4) * 280, 980 + (i // 4) * 260))
+    sheet.save(out)
+    print('wrote', out)
+
+
+# --- rf291: the School's Principal ----------------------------------------------------------------------------------
+
+def principal(plan='hunched', head='pa_horn', fixtures=(('chest', 'locker_bank'), ('back', 'chalkboard_back'), ('side_r', 'hand_bell'),
+                                                       ('nape', 'chair_stack')), head_fixtures=(), arms=('gaunt', 'grasping')):
+    """The Principal put together by hand: hunched (or upright) on desk legs, a bank of lockers for a torso."""
+    def build(sc):
+        assemble(sc, plan, 'slender', head, arms, ('desk_legs', 'desk_legs'), fixtures, head_fixtures, skin='skin_ashen')
+    return build
+
+
+def school(out):
+    """The Principal from the front and from behind, its chalkboard crown, its stage-2 body, then each part alone."""
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    bg = (40, 46, 40)
+    big = [panel(principal(), 'The Principal', size=(560, 520), yaw=35, pitch=12, bg=bg),
+           panel(principal(), 'from behind', size=(560, 520), yaw=-150, pitch=16, bg=bg),
+           panel(principal('upright', 'many_eyes', (('back', 'chalkboard_back'), ('nape', 'chair_stack'), ('side_r', 'hand_bell')),
+                           arms=('hammerfist', 'gaunt')), 'chalkboard crown, from behind', size=(560, 520), yaw=-140, pitch=14, bg=bg),
+           panel(principal('upright', 'pa_horn', (('chest', 'locker_bank'), ('back', 'bleacher_spine'), ('side_l', 'locker_stack'),
+                                                  ('nape', 'scoreboard'), ('side_r', 'hand_bell'))),
+                 'stage 2: lockers, bleachers, scoreboard', size=(560, 520), yaw=30, pitch=12, bg=bg)]
+    parts = [('fixture', 'locker_bank'), ('head', 'pa_horn'), ('fixture', 'chalkboard_back'), ('leg', 'desk_legs'),
+             ('fixture', 'hand_bell'), ('fixture', 'chair_stack'), ('fixture', 'locker_stack'), ('fixture', 'bleacher_spine'),
+             ('fixture', 'scoreboard')]
+    small = [panel(part_alone(slot, pid), pid, size=(280, 260), yaw=35 if pid != 'chalkboard_back' else 200, bg=bg) for slot, pid in parts]
+    sheet = Image.new('RGBA', (1120, 1040 + 3 * 260), (16, 16, 20, 255))
+    for i, p in enumerate(big):
+        sheet.paste(p, ((i % 2) * 560, (i // 2) * 520))
+    for i, p in enumerate(small):
+        sheet.paste(p, ((i % 4) * 280, 1040 + (i // 4) * 260))
     sheet.save(out)
     print('wrote', out)
 

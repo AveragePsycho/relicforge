@@ -1,0 +1,309 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:school",
+  "bleachers"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6
+ },
+ "affinity": [
+  "rampart",
+  "throw"
+ ],
+ "attach": [
+  "back",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "bench0",
+   "pivot": [
+    0,
+    0,
+    -7
+   ],
+   "rot": [
+    -2,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.5,
+      4.5,
+      -2.0
+     ],
+     "to": [
+      6.5,
+      5.5,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/gym_floor_0"
+    },
+    {
+     "from": [
+      -6.5,
+      0,
+      1.4
+     ],
+     "to": [
+      6.5,
+      5.5,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_stair_tread"
+    },
+    {
+     "from": [
+      -5.8,
+      0,
+      -1.6
+     ],
+     "to": [
+      -5.0,
+      4.5,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      5.0,
+      0,
+      -1.6
+     ],
+     "to": [
+      5.8,
+      4.5,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  },
+  {
+   "name": "bench1",
+   "pivot": [
+    0,
+    0,
+    -2.5
+   ],
+   "rot": [
+    2,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.5,
+      3.0,
+      -2.0
+     ],
+     "to": [
+      6.5,
+      4.0,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/gym_floor_0"
+    },
+    {
+     "from": [
+      -6.5,
+      0,
+      1.4
+     ],
+     "to": [
+      6.5,
+      4.0,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_stair_tread"
+    },
+    {
+     "from": [
+      -5.8,
+      0,
+      -1.6
+     ],
+     "to": [
+      -5.0,
+      3.0,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      5.0,
+      0,
+      -1.6
+     ],
+     "to": [
+      5.8,
+      3.0,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  },
+  {
+   "name": "bench2",
+   "pivot": [
+    0,
+    0,
+    2
+   ],
+   "rot": [
+    -2,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.5,
+      1.5,
+      -2.0
+     ],
+     "to": [
+      6.5,
+      2.5,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/gym_floor_0"
+    },
+    {
+     "from": [
+      -6.5,
+      0,
+      1.4
+     ],
+     "to": [
+      6.5,
+      2.5,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_stair_tread"
+    },
+    {
+     "from": [
+      -5.8,
+      0,
+      -1.6
+     ],
+     "to": [
+      -5.0,
+      1.5,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      5.0,
+      0,
+      -1.6
+     ],
+     "to": [
+      5.8,
+      1.5,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  },
+  {
+   "name": "bench3",
+   "pivot": [
+    0,
+    0,
+    6.5
+   ],
+   "rot": [
+    2,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.5,
+      0,
+      -2.0
+     ],
+     "to": [
+      6.5,
+      1.0,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/gym_floor_0"
+    },
+    {
+     "from": [
+      -6.5,
+      0,
+      1.4
+     ],
+     "to": [
+      6.5,
+      1.0,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_stair_tread"
+    },
+    {
+     "from": [
+      -5.8,
+      0,
+      -1.6
+     ],
+     "to": [
+      -5.0,
+      0,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      5.0,
+      0,
+      -1.6
+     ],
+     "to": [
+      5.8,
+      0,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  }
+ ]
+}

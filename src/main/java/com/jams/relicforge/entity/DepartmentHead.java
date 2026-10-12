@@ -499,6 +499,11 @@ public class DepartmentHead extends MutantFacsimile {
 
     // --- who fought it ---------------------------------------------------------------------------
 
+    /** rf291: the damage a player has done it so far (its room moves read it: the Principal's Roll Call hunts the most). */
+    public float damageBy(UUID player) {
+        return damage.getOrDefault(player, 0f);
+    }
+
     /** Counted here, not in hurt(): the killing blow's loot is dropped inside hurt, and it has to count. */
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {

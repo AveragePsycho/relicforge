@@ -1,0 +1,132 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:school",
+  "lockers"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6
+ },
+ "affinity": [
+  "wall",
+  "root",
+  "element:metal"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "pair",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -90
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8.6,
+      -5,
+      -2.6
+     ],
+     "to": [
+      -4.0,
+      11,
+      2.6
+     ],
+     "mat": "dark",
+     "tex_faces": {
+      "east": "relicforge:block/locker_side_3",
+      "west": "relicforge:block/locker_side_3",
+      "up": "relicforge:block/locker_side_3",
+      "down": "relicforge:block/locker_side_3",
+      "south": "relicforge:block/locker_side_3"
+     }
+    },
+    {
+     "from": [
+      -13.2,
+      -5,
+      -2.6
+     ],
+     "to": [
+      -8.6,
+      11,
+      2.6
+     ],
+     "mat": "dark",
+     "tex_faces": {
+      "east": "relicforge:block/locker_side_1",
+      "west": "relicforge:block/locker_side_1",
+      "up": "relicforge:block/locker_side_1",
+      "down": "relicforge:block/locker_side_1",
+      "south": "relicforge:block/locker_side_1"
+     }
+    },
+    {
+     "from": [
+      -8.6,
+      -5,
+      -3.1
+     ],
+     "to": [
+      -4.0,
+      11,
+      -2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_3",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_3"
+     },
+     "fit": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -13.2,
+      -5,
+      -3.1
+     ],
+     "to": [
+      -8.6,
+      11,
+      -2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_1",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_1"
+     },
+     "fit": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -4.0,
+      2,
+      -1.2
+     ],
+     "to": [
+      0.5,
+      4,
+      1.2
+     ],
+     "mat": "muscle"
+    }
+   ]
+  }
+ ]
+}

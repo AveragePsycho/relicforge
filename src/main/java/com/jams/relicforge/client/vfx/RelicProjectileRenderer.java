@@ -114,6 +114,11 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
                     super.render(entity, yaw, partialTick, poseStack, buffers, light);
                     return;
                 }
+                case BALL -> {
+                    ball(d, pos, heading, spec, v, time, rarity);
+                    super.render(entity, yaw, partialTick, poseStack, buffers, light);
+                    return;
+                }
                 default -> { }
             }
         }
@@ -375,6 +380,37 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
     }
 
     /** A thin ring of light round a charge, turning at {@code turn}. */
+    /**
+     * rf291: a playground ball: a rubber-red body with its two pale seams wheeling round it as it rolls along its heading, a
+     * thin rim of the relic's colour.
+     */
+    private static void ball(WorldFx.Draw d, Vec3 pos, Vec3 heading, ProjectileSpec spec, VisualProfile v, float time, int rarity) {
+        float radius = 0.28f + (float) spec.size() * 0.4f + 0.02f * rarity;
+        VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+        d.billboard(glow, pos, radius * 2.6f, 0xC8281E, 0.85f);
+        d.billboard(glow, pos, radius * 1.6f, 0xE04A32, 0.9f);
+        d.billboard(glow, pos, radius * 0.7f, 0xFF9A80, 0.6f);
+        Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(1, 0, 0);
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 up = side.cross(dir).normalize();
+        VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+        float roll = time * 0.6f;
+        for (int k = 0; k < 2; k++) {
+            // Each seam is a great circle through the axle (side), turned by the roll; the second a quarter turn on.
+            double r0 = roll + k * Math.PI / 2;
+            Vec3 a = dir.scale(Math.cos(r0)).add(up.scale(Math.sin(r0)));
+            List<Vec3> rim = new ArrayList<>();
+            for (int i = 0; i <= 20; i++) {
+                double q = i * Math.PI * 2 / 20;
+                rim.add(pos.add(a.scale(Math.cos(q) * radius * 1.05)).add(side.scale(Math.sin(q) * radius * 1.05)));
+            }
+            d.ribbon(beam, rim, 0.035f, 0.035f, 0xFFE6D8, 0.55f, 0.55f, 0, 1f);
+        }
+        ring(d, pos, radius * 1.15f, time * 0.2f, v.highlight(), 0.35f);
+    }
+
     private static void ring(WorldFx.Draw d, Vec3 pos, float radius, float turn, int rgb, float alpha) {
         VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
         List<Vec3> pts = new ArrayList<>();

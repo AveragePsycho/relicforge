@@ -23,7 +23,7 @@ import java.util.function.Consumer;
  * and {@code "per_tier"} adds that much per rank above Common. They apply in that order: delivery, form, motifs,
  * modifiers. Fields (all optional):
  * <ul>
- *   <li>{@code look}: how it's drawn: bolt, flask, spear, grenade, lance, orb, disc, pellet or charge</li>
+ *   <li>{@code look}: how it's drawn: bolt, flask, spear, grenade, lance, orb, disc, pellet or charge (and the {@link Look}s since)</li>
  *   <li>{@code speed} blocks a tick at the base range of 24 (extended range throws it faster); {@code gravity}
  *       blocks a tick per tick; {@code drag} speed kept each tick</li>
  *   <li>{@code life} seconds before it fizzles; {@code size} extra reach of its hitbox in blocks</li>
@@ -92,7 +92,9 @@ public record ProjectileSpec(
         /** rf257: a flat spiked mine with a blinking eye that waits where it sticks (limpet mine). */
         MINE,
         /** rf291: an index card, thin and pale, spinning flat as it flies (the Library's Card Fan). */
-        CARD;
+        CARD,
+        /** rf291: a big red rubber ball, spinning, that thunks off what it meets (the School's dodgeball). */
+        BALL;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);

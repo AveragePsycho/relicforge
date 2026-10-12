@@ -211,6 +211,34 @@ public record BossSheet(String level, String role, String origin, double health,
         static final String LOOK = "head:lamp_head+fixture:page_ruff+fixture:open_book";
     }
 
+    /**
+     * rf291: the School's Principal (design 3.7), hunched or upright and broad, built of the school. Its crowns: a bank of
+     * lockers for a torso, their doors banging open and shut as it breathes and eyes inside (it needs a biped's chest); a
+     * PA horn for a head; a chalkboard on its back. Section 5's numbers: 500 health, attack x1.2, Rare relics, 4 parts and
+     * 4 moves to start.
+     */
+    public static final BossSheet SCHOOL = new BossSheet("school", "principal", "relicforge:school", 500, 1.2, Rarity.RARE, 4,
+            List.of("fixture:locker_bank", "head:pa_horn", "fixture:chalkboard_back"),
+            List.of("fixture:locker_bank", "head:pa_horn", "fixture:chalkboard_back", "legs:desk_legs", "fixture:hand_bell",
+                    "fixture:chair_stack"),
+            Map.of("fixture:locker_bank", SchoolMoves.DETENTION, "fixture:locker_stack", SchoolMoves.DETENTION,
+                    "head:pa_horn", SchoolMoves.ROLL_CALL, "fixture:scoreboard", SchoolMoves.ROLL_CALL,
+                    "fixture:chalkboard_back", SchoolMoves.POP_QUIZ, "legs:desk_legs", SchoolMoves.POP_QUIZ,
+                    "fixture:chair_stack", SchoolMoves.DODGEBALL, "fixture:bleacher_spine", SchoolMoves.DODGEBALL,
+                    "fixture:hand_bell", SchoolMoves.THE_BELL),
+            SchoolMoves.THE_BELL,
+            // The gym's lockers (bigger and louder), its bleachers, then the scoreboard (wired up as a second head).
+            List.of("fixture:locker_stack", "fixture:bleacher_spine", "fixture:scoreboard", "fixture:chair_stack"),
+            "relicforge:locker_key", "the Principal of Homeroom %s");
+
+    /** The School's level moves (design 3.7). */
+    public static final class SchoolMoves {
+        private SchoolMoves() {}
+
+        public static final String THE_BELL = "the_bell", DETENTION = "detention", DODGEBALL = "dodgeball", ROLL_CALL = "roll_call",
+                POP_QUIZ = "pop_quiz";
+    }
+
     /** Every level's sheet, by level id (rf282: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
             "lobby", LOBBY,
@@ -220,7 +248,8 @@ public record BossSheet(String level, String role, String origin, double health,
             "hotel", HOTEL,   // rf289
             // rf289
             "mall", MALL,
-            "library", LIBRARY);   // rf291
+            "library", LIBRARY,   // rf291
+            "school", SCHOOL);   // rf291
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {
