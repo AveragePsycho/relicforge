@@ -8,7 +8,7 @@ import java.util.TreeSet;
 import java.util.function.ToIntFunction;
 
 /**
- * Relic provenance (rf278). An entry with an {@link AxisEntry#origin() origin} belongs to one place or boss (the Lobby's
+ * Relic provenance (rf279). An entry with an {@link AxisEntry#origin() origin} belongs to one place or boss (the Lobby's
  * five, "relicforge:lobby") and never rolls on an ordinary relic: only when a relic is generated with that origin, or
  * forged from an input that already carries it (Jams, 84C). These are the gates every rolling path shares.
  */

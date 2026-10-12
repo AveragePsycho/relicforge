@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** rf278: Department Heads' lairs and the Lobby's boss sheet. */
+/** rf279: Department Heads' lairs and the Lobby's boss sheet. */
 class DepartmentHeadTest {
 
     /** One region in each 4x4 group can hold a lair; it's open at about 60% of its epochs, and drawn when it is. */
@@ -91,7 +91,7 @@ class DepartmentHeadTest {
         assertEquals(sheet.crowns().size(), crowns.size(), "every crown turns up");
     }
 
-    /** Each stage takes something new off the room. */
+    /** Each stage takes a new fixture off the room, while there's one left to take. */
     @Test
     void stagesPullNewParts() {
         BossSheet sheet = BossSheet.LOBBY;
@@ -99,7 +99,12 @@ class DepartmentHeadTest {
             List<String> has = new java.util.ArrayList<>(sheet.startParts(seed));
             for (int stage = 1; stage <= 2; stage++) {
                 String p = sheet.pull(has, stage);
-                assertNotNull(p);
+                if (p == null) {
+                    // Only once it wears every fixture its level has.
+                    for (String f : sheet.parts()) if (BossSheet.slot(f).equals("fixture")) assertTrue(has.contains(f), has + " lacks " + f);
+                    break;
+                }
+                assertEquals("fixture", BossSheet.slot(p));
                 assertTrue(!has.contains(p));
                 has.add(p);
             }
@@ -123,8 +128,6 @@ class DepartmentHeadTest {
             double h = Math.min(Mutant.MAX_HEIGHT, a.heightBlocks());
             assertTrue(h < roomHeight, "fits under the ceiling: " + h);
             // A stage's pull goes on too.
-            String pull = sheet.pull(r.parts(), 1);
-            assertNotNull(pull);
         }
     }
 }

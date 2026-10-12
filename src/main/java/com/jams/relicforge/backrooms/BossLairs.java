@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Department Heads' lairs (rf278, backrooms/bosses/backrooms-bosses-design.md section 2). A lair is the Unfinished
+ * Department Heads' lairs (rf279, backrooms/bosses/backrooms-bosses-design.md section 2). A lair is the Unfinished
  * Room {@link BackroomsLayout#lair} puts in a region at some epochs. Its boss isn't there until someone crosses the
  * threshold: then it rises (the Mutant's arrival) somewhere across the room from them. While it lives, the region
  * holds still ({@link #pins}); once it dies the lair is "closed for refurbishment", empty until the region shuffles

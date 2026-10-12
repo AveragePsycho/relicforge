@@ -72,7 +72,7 @@ import java.util.Set;
  *                                               base) or "multiply_total"; casting again refreshes it
  *   teleport      [to]                          the caster moves: "point" (where the power landed, the
  *                                               default), "target" (beside the creature hit), "behind" it,
- *                                               or (rf278) "unseen": 6 to 10 blocks away, somewhere the
+ *                                               or (rf279) "unseen": 6 to 10 blocks away, somewhere the
  *                                               creature can't see (nothing if there's no such spot)
  *   recall        [seconds]                     the first firing leaves an anchor where the caster stands
  *                                               (for seconds); the next one brings the caster back to it
@@ -201,7 +201,7 @@ public final class Primitives {
             "invoke");
 
     /**
-     * Triggers the relic runtime fires today. (rf278: a motif's "struck" rules fire too, for every relic in the core, aimed
+     * Triggers the relic runtime fires today. (rf279: a motif's "struck" rules fire too, for every relic in the core, aimed
      * at the attacker, on their "chance" and "cooldown" like a gear rule: role.ReactiveService.)
      */
     public static final Set<String> LIVE_WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached", "finisher");

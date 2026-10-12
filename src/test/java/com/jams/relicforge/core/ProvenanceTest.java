@@ -20,7 +20,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf278: relic provenance. Entries with an origin (the Lobby's five) roll only where that origin is asked for or inherited. */
+/** rf279: relic provenance. Entries with an origin (the Lobby's five) roll only where that origin is asked for or inherited. */
 class ProvenanceTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator gen = new RelicGenerator(pool);

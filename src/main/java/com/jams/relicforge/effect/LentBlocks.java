@@ -39,7 +39,7 @@ public final class LentBlocks extends SavedData {
     private static final String NAME = "relicforge_lent";
     private static final int CHECK_EVERY = 5;
 
-    /** {@code quiet}: no cracks and no crumble (a Department Head's room, rf278: lights put out, walls slid up). */
+    /** {@code quiet}: no cracks and no crumble (a Department Head's room, rf279: lights put out, walls slid up). */
     private record Entry(BlockState was, BlockState lent, long due, boolean quiet) {}
 
     private final Map<Long, Entry> entries = new HashMap<>();

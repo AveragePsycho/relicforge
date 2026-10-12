@@ -58,7 +58,7 @@ public final class RelicGenerator {
     static final int ORIGIN_TRIES = 32;
 
     /**
-     * Rolls a level 1 relic of {@code origin} (rf278, core.axis.Provenance), e.g. "relicforge:lobby" for a relic the
+     * Rolls a level 1 relic of {@code origin} (rf279, core.axis.Provenance), e.g. "relicforge:lobby" for a relic the
      * Custodian of the Lobby gives: it has at least one entry of that origin (a delivery, payload or motif, picked by
      * weight and built around like a Fabled lean), and the rest may roll that origin's entries too. Origin "" is
      * {@link #generate(Rarity, long, Set)}. If the rank is too low for every entry of the origin, none can join.

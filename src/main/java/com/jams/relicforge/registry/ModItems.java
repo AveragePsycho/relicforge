@@ -82,7 +82,7 @@ public final class ModItems {
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> DEPARTMENT_HEAD_SPAWN_EGG = ITEMS.register("department_head_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.DEPARTMENT_HEAD, 0xC9B458, 0x5A4E2A, new Item.Properties()));
 
-    /** rf278 (Backrooms bosses): a Department Head's name badge, a scrap of the Lobby's ceiling, and the Lobby's Requisition. */
+    /** rf279 (Backrooms bosses): a Department Head's name badge, a scrap of the Lobby's ceiling, and the Lobby's Requisition. */
     public static final RegistryObject<com.jams.relicforge.item.BossKeepsakeItem> NAME_BADGE = ITEMS.register("name_badge",
             () -> new com.jams.relicforge.item.BossKeepsakeItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CEILING_TILE_SCRAP = ITEMS.register("ceiling_tile_scrap",

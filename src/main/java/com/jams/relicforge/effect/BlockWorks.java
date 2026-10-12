@@ -95,7 +95,7 @@ public final class BlockWorks {
     }
 
     /**
-     * rf278: a lent block's properties from its "state" ({"damp": 2}): each one the block has is set, a name or value it
+     * rf279: a lent block's properties from its "state" ({"damp": 2}): each one the block has is set, a name or value it
      * doesn't know is warned about once and left as it was.
      */
     @Nullable

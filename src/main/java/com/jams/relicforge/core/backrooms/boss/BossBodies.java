@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A Department Head's body (rf278): a Mutant's, wearing its level's parts ({@link BossSheet}). Head and legs go on
+ * A Department Head's body (rf279): a Mutant's, wearing its level's parts ({@link BossSheet}). Head and legs go on
  * first, then fixtures on free sockets. A body that can't take every part it rolled (no legs to put the swivel
  * base on, no socket left) is rolled again, so a boss always wears its crown.
  */

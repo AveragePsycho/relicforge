@@ -73,7 +73,7 @@ public final class RelicComposer {
         return rollMutations(rarity, tags, motifs, modifiers, rng, Set.of());
     }
 
-    /** As above; a shift may add an entry of one of {@code origins} (rf278: the origin the relic is being made with). */
+    /** As above; a shift may add an entry of one of {@code origins} (rf279: the origin the relic is being made with). */
     public List<Mutation> rollMutations(Rarity rarity, Set<String> tags, List<String> motifs,
                                         List<String> modifiers, SeededRandom rng, Set<String> origins) {
         ToIntFunction<AxisEntry> weight = com.jams.relicforge.core.axis.Provenance.gate(AxisEntry::weight, origins);
@@ -289,7 +289,7 @@ public final class RelicComposer {
                 boon, rank, Set.of());
     }
 
-    /** As above, its dormant shifts free to add entries of {@code origins} (rf278). */
+    /** As above, its dormant shifts free to add entries of {@code origins} (rf279). */
     public RelicGenome build(long seed, Rarity rarity, int level, String delivery, String form, List<String> payloads,
                              List<String> motifs, List<String> modifiers, List<String> elements,
                              Set<String> tags, List<Long> lineage, SeededRandom rng, List<String> roles, String trigger, String boon,

@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * The Backrooms' carpet: dry, damp (under a leak), or soaked black at a leak's heart. Soaked carpet (rf278) drags at
+ * The Backrooms' carpet: dry, damp (under a leak), or soaked black at a leak's heart. Soaked carpet (rf279) drags at
  * whatever walks on it, a squelch like soul sand's: the Lobby's soaked patches, and the Custodian's "damp" floor.
  */
 public class BackroomsCarpetBlock extends Block {

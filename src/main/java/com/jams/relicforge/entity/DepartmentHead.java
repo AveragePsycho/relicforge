@@ -72,7 +72,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A Department Head (rf278, backrooms/bosses/backrooms-bosses-design.md): a Mutant Facsimile that belongs to one
+ * A Department Head (rf279, backrooms/bosses/backrooms-bosses-design.md): a Mutant Facsimile that belongs to one
  * Backrooms level and is built out of it. Its body carries the level's fittings ({@link BossSheet} parts: a troffer
  * carapace, cubicle pauldrons, a carpet mantle...), each giving it one of the level's room moves; it doesn't grow
  * flesh when it changes, it wrenches fittings off the room and wears them; it carries two relics of the level's

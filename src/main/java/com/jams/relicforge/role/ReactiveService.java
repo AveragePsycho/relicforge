@@ -104,7 +104,7 @@ public final class ReactiveService {
     }
 
     /**
-     * rf278: motif rules that answer being struck (the Lobby's "rearranged"), on every relic in the core, aimed at the
+     * rf279: motif rules that answer being struck (the Lobby's "rearranged"), on every relic in the core, aimed at the
      * attacker. Each runs like a gear rule (ArtifactRules): its "chance" and "cooldown" conditions, a tick later.
      */
     private static void struckMotifs(ServerPlayer player, SpatialCore core, LivingEntity attacker) {

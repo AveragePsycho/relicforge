@@ -324,7 +324,7 @@ public final class BackroomsShuffle {
         int x0 = rx(region) * plan.span(), z0 = rz(region) * plan.span();
         return PlacedBlocks.get(level).anyIn(x0, z0, x0 + plan.span() - 1, z0 + plan.span() - 1)
                 || com.jams.relicforge.blight.Outposts.pins(level, x0, z0, x0 + plan.span() - 1, z0 + plan.span() - 1) // rf234
-                || BossLairs.pins(level, x0, z0, x0 + plan.span() - 1, z0 + plan.span() - 1); // rf278: a Department Head's lair
+                || BossLairs.pins(level, x0, z0, x0 + plan.span() - 1, z0 + plan.span() - 1); // rf279: a Department Head's lair
     }
 
     /** Regions left cold long enough move on (unless pinned), and their loaded chunks are redrawn. */

@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /**
  * The movement primitives of rf204: {@code teleport} (to where a power landed, beside the creature it
- * hit, behind it, or (rf278) somewhere out of its sight) and {@code recall} (the first firing leaves an anchor, the next brings the caster
+ * hit, behind it, or (rf279) somewhere out of its sight) and {@code recall} (the first firing leaves an anchor, the next brings the caster
  * back to it). Each moves the caster once per firing, however many creatures the power hits, and only
  * to a spot their body fits.
  */
@@ -70,7 +70,7 @@ public final class Anchors {
                 yRot = (float) Math.toDegrees(Math.atan2(-face.x, face.z));
             }
             case "unseen" -> {
-                // rf278: away from whoever it's aimed at (the one who struck you), somewhere they can't see.
+                // rf279: away from whoever it's aimed at (the one who struck you), somewhere they can't see.
                 if (target == null || target == caster || target.level() != caster.level()) return;
                 dest = unseen(ctx.level(), caster, target);
                 if (dest == null) return;

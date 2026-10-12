@@ -1200,7 +1200,7 @@ public final class RelicCommand {
         return n;
     }
 
-    /** rf278: a Department Head (the Custodian) called up near you, as a Requisition would; its lair is {@code piece unfinished_room}. */
+    /** rf279: a Department Head (the Custodian) called up near you, as a Requisition would; its lair is {@code piece unfinished_room}. */
     private static int backroomsBoss(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         net.minecraft.world.phys.Vec3 at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(6));

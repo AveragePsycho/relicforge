@@ -38,13 +38,13 @@ public record BodyGenome(long seed, String plan, String torso, int segments, Str
                 List.copyOf(fixtures));
     }
 
-    /** The same body with another head (rf278: a Department Head's); growths and fixtures on the old head go with it. */
+    /** The same body with another head (rf279: a Department Head's); growths and fixtures on the old head go with it. */
     public BodyGenome withHead(String newHead) {
         return new BodyGenome(seed, plan, torso, segments, newHead, armL, armR, legL, legR, offHead(growths), skin, gait, quirks,
                 scale, tint, offHead(fixtures));
     }
 
-    /** The same body on another pair of legs, walking with {@code newGait} (rf278: the Custodian's swivel base glides). */
+    /** The same body on another pair of legs, walking with {@code newGait} (rf279: the Custodian's swivel base glides). */
     public BodyGenome withLegs(String leg, String newGait) {
         return new BodyGenome(seed, plan, torso, segments, head, armL, armR, leg, leg, growths, skin, newGait, quirks, scale, tint, fixtures);
     }

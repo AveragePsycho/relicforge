@@ -50,7 +50,7 @@ public final class ModEntities {
                     .clientTrackingRange(12)
                     .build(RelicForge.id("mutant_facsimile").toString()));
 
-    /** A Department Head (rf278): a Backrooms level's boss, a Mutant Facsimile built out of its level. */
+    /** A Department Head (rf279): a Backrooms level's boss, a Mutant Facsimile built out of its level. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.DepartmentHead>> DEPARTMENT_HEAD = ENTITIES.register("department_head",
             () -> EntityType.Builder.<com.jams.relicforge.entity.DepartmentHead>of(com.jams.relicforge.entity.DepartmentHead::new, MobCategory.MONSTER)
                     .sized(2.2f, 4.5f)

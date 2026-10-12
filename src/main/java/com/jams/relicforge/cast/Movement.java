@@ -60,7 +60,7 @@ public final class Movement {
         Vec3 from = p.position();
 
         Vec3 dest = null;
-        // rf278: a blink with "through" in its settings steps through a wall in its way to the open space beyond.
+        // rf279: a blink with "through" in its settings steps through a wall in its way to the open space beyond.
         int through = (int) Math.round(Targeting.settings(ctx.genome().delivery()).num("through", ctx.genome().rarity().ordinal(), 0));
         if (through > 0 && eye.distanceTo(aim) < ctx.profile().range() - 0.05) dest = beyondWall(p, level, look, aim, through);
         // Walk back from the aim point until the body fits, trying a few heights at each step.
@@ -87,7 +87,7 @@ public final class Movement {
     }
 
     /**
-     * rf278: where a blink comes out after stepping straight through the wall its aim struck at {@code aim}: walking level
+     * rf279: where a blink comes out after stepping straight through the wall its aim struck at {@code aim}: walking level
      * from the caster's feet along the look, into the wall and through at most {@code through} solid blocks, the first
      * spot the body fits. Null (an ordinary blink) when the wall isn't at the caster's height, is thicker, or the way
      * crosses an unbreakable block (bedrock, a barrier), an unloaded chunk or the world border.

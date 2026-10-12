@@ -14,7 +14,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * A Department Head's name badge (rf278, Backrooms bosses): a keepsake with its title, its level and the day it
+ * A Department Head's name badge (rf279, Backrooms bosses): a keepsake with its title, its level and the day it
  * fell. Nothing more yet; the design's trinket-slot use and the Ledger's row of badges come later.
  */
 public class BossKeepsakeItem extends Item {
