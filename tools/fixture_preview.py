@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Offline stills of a level's fixture parts (the Backrooms bosses): each Lobby part from its JSON on its own, and the
+Custodian put together from them (hunched, a slender torso, gaunt and grasping arms), drawn as the client draws them:
+atlas faces from the Facsimile atlas, block-textured faces from the real block textures (a texel to a pixel, tiled every
+16, or the whole texture on a fitted face; glowing faces brightened). Run from the repo root after tools/gen_facsimile.py:
+
+    python3 tools/fixture_preview.py [out.png]        (default tools/preview/fixture_parts.png)
+
+The put-together body follows core.facsimile.BodyAssembly's rules (torso leant by the plan's pitch, limbs and head
+turned back upright, growths and fixtures in their sockets' frames); stretch is left at 1 and nothing is animated.
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(__file__))
+import preview_shapes as P  # noqa: E402
+from preview_shapes import T, S, R  # noqa: E402
+
+BLOCK = 'src/main/resources/assets/relicforge/textures/block'
+_tex = {}
+
+
+def block_texture(tid):
+    """A block texture by id (relicforge:block/name): its first 16 by 16 frame."""
+    name = tid.split(':', 1)[1].split('/', 1)[1]
+    if name not in _tex:
+        im = Image.open(f'{BLOCK}/{name}.png').convert('RGBA')
+        _tex[name] = im.crop((0, 0, im.size[0], im.size[0]))
+    return _tex[name]
+
+
+def faces_of(v):
+    return set(P.FACE_CORNERS) if v is True else set(v or ())
+
+
+def mirrored(cubes):
+    sw = lambda k: 'west' if k == 'east' else 'east' if k == 'west' else k
+    out = []
+    for c in cubes:
+        m = dict(c)
+        m['from'] = [-c['to'][0], c['from'][1], c['from'][2]]
+        m['to'] = [-c['from'][0], c['to'][1], c['to'][2]]
+        m['faces'] = {sw(k): v for k, v in c.get('faces', {}).items()}
+        m['tex_faces'] = {sw(k): v for k, v in c.get('tex_faces', {}).items()}
+        for key in ('fit', 'glow'):
+            if key in c:
+                m[key] = sorted(sw(f) for f in faces_of(c[key]))
+        out.append(m)
+    return out
+
+
+def draw_cube(scene, m, cube, skin, tint, salt):
+    """FacsimileModel's two passes: atlas faces (P.draw_cube, without the block-textured ones), then block faces."""
+    tex_faces = cube.get('tex_faces', {})
+    tex = cube.get('tex')
+    if not tex and not tex_faces:
+        P.draw_cube(scene, m, cube, 1.0, skin, tint, salt)
+        return
+    fit, glow = faces_of(cube.get('fit')), faces_of(cube.get('glow'))
+    (x0, y0, z0), (x1, y1, z1) = cube['from'], cube['to']
+    dims = {'north': (x1 - x0, y1 - y0), 'south': (x1 - x0, y1 - y0), 'west': (z1 - z0, y1 - y0),
+            'east': (z1 - z0, y1 - y0), 'up': (x1 - x0, z1 - z0), 'down': (x1 - x0, z1 - z0)}
+    for face, corners in P.FACE_CORNERS.items():
+        t = tex_faces.get(face, tex)
+        tl, tr, bl = [np.array(m @ np.array([*p, 1.0]))[:3] for p in corners(x0, y0, z0, x1, y1, z1)]
+        normal = np.cross(bl - tl, tr - tl)
+        if t is None:
+            # An atlas face on a textured cube: its own material.
+            one = {'from': cube['from'], 'to': cube['to'], 'mat': cube.get('faces', {}).get(face, cube['mat'])}
+            sub = P.Scene()
+            P.draw_cube(sub, m, one, 1.0, skin, tint, salt)
+            scene.quads += [q for q in sub.quads if np.allclose(q[2] / (np.linalg.norm(q[2]) or 1), normal / (np.linalg.norm(normal) or 1))]
+            continue
+        im = block_texture(t)
+        n = im.size[0]
+        w, h = dims[face]
+        whole = face in fit
+        cols = n if whole else max(1, round(abs(w)))
+        rows = n if whole else max(1, round(abs(h)))
+        du, dv = (tr - tl) / cols, (bl - tl) / rows
+        for j in range(rows):
+            for i in range(cols):
+                c = im.getpixel((i % n, j % n))
+                if c[3] < 128:
+                    continue
+                rgb = c[:3]
+                if face in glow:
+                    rgb = tuple(min(255, int(v * 1.35 + 30)) for v in rgb)
+                p = tl + du * i + dv * j
+                scene.add_quad([p, p + du, p + du + dv, p + dv], rgb, normal)
+
+
+def bones_of(part, mirror=False):
+    bones = P.graft(part, False)
+    if mirror:
+        for b in bones:
+            b['pivot'][0] = -b['pivot'][0]
+            b['rot'][1], b['rot'][2] = -b['rot'][1], -b['rot'][2]
+            b['cubes'] = mirrored(b['cubes'])
+    return bones
+
+
+def draw_bones(scene, frames, bones, skin='skin_waxy', tint=(255, 255, 255), salt=0):
+    for i, b in enumerate(bones):
+        for k, c in enumerate(b['cubes']):
+            draw_cube(scene, frames[i], c, skin, tint, salt + i * 977 + k * 131)
+
+
+def chain(root_of, bones):
+    """Bone frames: each root bone's from root_of(bone), the rest from their parents."""
+    out = []
+    for b in bones:
+        if b['parent'] < 0:
+            out.append(root_of(b))
+        else:
+            out.append(out[b['parent']] @ T(*b['pivot']) @ R(*b['rot']))
+    return out
+
+
+def socket_frame(frames, index, part, name, mirror=False):
+    s = part['sockets'][name]
+    pos, rot = list(s['pos']), list(s['rot'])
+    if mirror:
+        pos[0], rot[1], rot[2] = -pos[0], -rot[1], -rot[2]
+    return frames[index[s['bone']]] @ T(*pos), rot
+
+
+def put_on(scene, frames, index, carrier, socket, slot, pid, skin):
+    """A growth or fixture on a socket (BodyAssembly: written in the socket's frame, +Y out of the surface)."""
+    real = socket[:-2] + '_l' if socket.endswith('_r') else socket
+    mirror = socket.endswith('_r')
+    at, rot = socket_frame(frames, index, carrier, real, mirror)
+    turn = R(*rot)
+    bones = bones_of(P.load(slot, pid), mirror)
+    fr = chain(lambda b: at @ turn @ T(*b['pivot']) @ R(*b['rot']), bones)
+    draw_bones(scene, fr, bones, skin)
+
+
+def custodian(scene):
+    skin = 'skin_waxy'
+    plan = P.load('plan', 'hunched')['plan']
+    pitch = plan['pitch']
+    torso = P.load('torso', 'slender')
+    tb = bones_of(torso)
+    tf = chain(lambda b: T(*b['pivot']) @ R(b['rot'][0] - pitch, b['rot'][1], b['rot'][2]), tb)
+    index = {b['name']: i for i, b in enumerate(tb)}
+    draw_bones(scene, tf, tb, skin)
+    # Limbs: the plan's turn written for the left, mirrored for the right, turned back upright against the lean.
+    for pair, kind, pids in (('shoulder', 'arm', ('gaunt', 'grasping')), ('hip', 'leg', ('swivel', 'swivel'))):
+        limb = plan['limbs'][pair]
+        counter = pitch if limb.get('upright') else 0
+        lr = limb.get('rot', [0, 0, 0])
+        for side, pid in zip((-1, 1), pids):
+            name = pair + '_l'
+            s = torso['sockets'][name]
+            pos, srot = list(s['pos']), list(s['rot'])
+            if side > 0:
+                pos[0], srot[1], srot[2] = -pos[0], -srot[1], -srot[2]
+            turn = (srot[0] + counter + lr[0], srot[1] - side * lr[1], srot[2] - side * lr[2])
+            bones = bones_of(P.load(kind, pid), side > 0)
+            base = tf[index[s['bone']]]
+            fr = chain(lambda b: base @ T(pos[0] + b['pivot'][0], pos[1] + b['pivot'][1], pos[2] + b['pivot'][2])
+                       @ R(b['rot'][0] + turn[0], b['rot'][1] + turn[1], b['rot'][2] + turn[2]), bones)
+            draw_bones(scene, fr, bones, skin)
+    # The head, its face lifted back level.
+    head = P.load('head', 'crt_head')
+    hb = bones_of(head)
+    neck = torso['sockets']['neck']
+    nbase = tf[index[neck['bone']]]
+    hf = chain(lambda b: nbase @ T(*[neck['pos'][k] + b['pivot'][k] for k in range(3)])
+               @ R(b['rot'][0] + neck['rot'][0] + pitch, b['rot'][1] + neck['rot'][1], b['rot'][2] + neck['rot'][2]), hb)
+    draw_bones(scene, hf, hb, skin)
+    hindex = {b['name']: i for i, b in enumerate(hb)}
+    for socket, pid in (('back', 'troffer_carapace'), ('side_l', 'cubicle_pauldron'), ('side_r', 'cubicle_pauldron'),
+                        ('nape', 'carpet_mantle')):
+        put_on(scene, tf, index, torso, socket, 'fixture', pid, skin)
+    put_on(scene, hf, hindex, head, 'crown', 'fixture', 'ceiling_cables', skin)
+
+
+def panel(build, title, yaw=-35, size=(300, 330), pitch=15, bg=(52, 48, 32)):
+    """A still of whatever build() draws, fitted to the panel (pitch > 0 looks down on it)."""
+    sc = P.Scene()
+    build(sc)
+    pts = np.array([p for q in sc.quads for p in q[0]])
+    view = P.view_matrix(yaw, pitch)
+    vp = np.array([(view @ P.TO_MODEL @ np.array([*p, 1.0]))[:2] for p in pts])
+    lo, hi = vp.min(0), vp.max(0)
+    s = min((size[0] - 30) / max(1e-6, hi[0] - lo[0]), (size[1] - 60) / max(1e-6, hi[1] - lo[1]))
+    mid = (lo + hi) / 2
+    img = P.render(sc, size, view @ P.TO_MODEL, s, (size[0] / 2 - mid[0] * s, size[1] / 2 + 14 - mid[1] * s))
+    out = Image.new('RGBA', size, bg + (255,))
+    out.alpha_composite(img)
+    P.label(out, title)
+    return out
+
+
+def part_alone(slot, pid):
+    def build(sc):
+        bones = bones_of(P.load(slot, pid))
+        draw_bones(sc, chain(lambda b: T(*b['pivot']) @ R(*b['rot']), bones), bones)
+    return build
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(P.OUT, 'fixture_parts.png')
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    panels = [panel(custodian, 'The Custodian', size=(420, 520), yaw=-35),
+              panel(custodian, 'from behind, below', size=(420, 520), yaw=150, pitch=-20)]
+    for slot, pid in (('fixture', 'troffer_carapace'), ('fixture', 'cubicle_pauldron'), ('fixture', 'carpet_mantle'),
+                      ('fixture', 'ceiling_cables'), ('head', 'crt_head'), ('leg', 'swivel')):
+        panels.append(panel(part_alone(slot, pid), pid, size=(280, 260), yaw=-35 if slot != 'fixture' else 25))
+    top = Image.new('RGBA', (840, 520), (16, 16, 20, 255))
+    top.paste(panels[0], (0, 0))
+    top.paste(panels[1], (420, 0))
+    rows = Image.new('RGBA', (840, 520), (16, 16, 20, 255))
+    for i, p in enumerate(panels[2:]):
+        rows.paste(p.resize((280, 260)), ((i % 3) * 280, (i // 3) * 260))
+    sheet = Image.new('RGBA', (840, 1040), (16, 16, 20, 255))
+    sheet.paste(top, (0, 0))
+    sheet.paste(rows, (0, 520))
+    sheet.save(out)
+    print('wrote', out)
+
+
+if __name__ == '__main__':
+    main()

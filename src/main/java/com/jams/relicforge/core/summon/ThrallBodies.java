@@ -38,7 +38,7 @@ public final class ThrallBodies {
         double scale = r.habitat().equals(Remains.SEA) ? g.scale()
                 : Math.max(MIN_SCALE, Math.min(MAX_SCALE, r.height() / BODY_HEIGHT));
         return Grafting.withoutQuirks(new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(),
-                g.legL(), g.legR(), g.growths(), g.skin(), g.gait(), g.quirks(), scale, g.tint()));
+                g.legL(), g.legR(), g.growths(), g.skin(), g.gait(), g.quirks(), scale, g.tint(), g.fixtures()));
     }
 
     /** Every remains' body, in ossuary order. */

@@ -1,5 +1,5 @@
 {
-  "order": 380,
+  "order": 385,
   "weight": 5,
   "provides": ["element:radiance"],
   "words": ["Radiant", "Gilded", "Dawnlit"],

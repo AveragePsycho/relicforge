@@ -19,6 +19,7 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
         super(context, new FacsimileModel(), 0.5f);
         addLayer(new FacsimileFaceLayer(this));
         addLayer(new MimicCamoLayer(this));
+        addLayer(new FixtureLayer(this));
     }
 
     @Override

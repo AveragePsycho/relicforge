@@ -371,7 +371,7 @@ public final class FacsimileBlight {
         double rx = axis == 0 ? ang : 0, ry = axis == 1 ? ang : 0, rz = axis == 2 ? ang : 0;
         Mat4 m = frame.translate(cx + mv[0], cy + mv[1], cz + mv[2]).rotate(rx, ry, rz).scale(shrink, shrink, shrink)
                 .translate(-cx, -cy, -cz).scale(1, stretch, 1);
-        return new Extra(m, new BodyPart.Cube(a, b, cube.mat(), cube.faces()), stretch, salt);
+        return new Extra(m, cube.with(a, b, cube.mat(), cube.faces()), stretch, salt);
     }
 
     /** Whether a cube drawn at {@code scale} would be under a pixel across at its widest. */
@@ -397,7 +397,7 @@ public final class FacsimileBlight {
             f.replaceAll((k, v) -> FEATURES.contains(v) ? "dark" : v);
             faces = f;
         }
-        return mat.equals(cube.mat()) && faces == cube.faces() ? cube : new BodyPart.Cube(cube.from(), cube.to(), mat, faces);
+        return mat.equals(cube.mat()) && faces == cube.faces() ? cube : cube.with(cube.from(), cube.to(), mat, faces);
     }
 
     /** Plates over a cube's features (nothing if it shows none). */

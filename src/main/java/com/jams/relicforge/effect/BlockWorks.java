@@ -53,7 +53,8 @@ public final class BlockWorks {
         String element = ctx.genome().elements().isEmpty() ? "force" : ctx.genome().elements().get(0);
         String block = e.str("block", "element");
         boolean conjured = block.equals("element") || block.equals("crystal");
-        BlockState state = conjured ? com.jams.relicforge.rite.DomainService.state(element, block.equals("crystal")) : real(block);
+        BlockState state = conjured ? com.jams.relicforge.rite.DomainService.state(element, block.equals("crystal"))
+                : withState(real(block), block, e.params().get("state"));
         if (state == null) return;
         List<String> replace = Conditions.words(e.params().get("replace"));
         if (replace.isEmpty()) replace = List.of("air");
@@ -91,6 +92,33 @@ public final class BlockWorks {
         BlockState s = b.defaultBlockState();
         if (s.hasProperty(LeavesBlock.PERSISTENT)) s = s.setValue(LeavesBlock.PERSISTENT, true); // no decay, no saplings
         return s;
+    }
+
+    /**
+     * rf279: a lent block's properties from its "state" ({"damp": 2}): each one the block has is set, a name or value it
+     * doesn't know is warned about once and left as it was.
+     */
+    @Nullable
+    private static BlockState withState(@Nullable BlockState s, String id, @Nullable Object props) {
+        if (s == null || !(props instanceof java.util.Map<?, ?> m)) return s;
+        for (java.util.Map.Entry<?, ?> en : m.entrySet()) {
+            String name = String.valueOf(en.getKey());
+            Object raw = en.getValue();
+            String value = raw instanceof Number n && n.doubleValue() == Math.rint(n.doubleValue()) ? String.valueOf(n.longValue()) : String.valueOf(raw);
+            net.minecraft.world.level.block.state.properties.Property<?> prop = s.getBlock().getStateDefinition().getProperty(name);
+            BlockState next = prop == null ? null : with(s, prop, value);
+            if (next == null) {
+                if (WARNED.add(id + "[" + name + "=" + value + "]")) RelicForge.LOGGER.warn("set_block: {} has no state {}={}", id, name, value);
+            } else {
+                s = next;
+            }
+        }
+        return s;
+    }
+
+    @Nullable
+    private static <T extends Comparable<T>> BlockState with(BlockState s, net.minecraft.world.level.block.state.properties.Property<T> prop, String value) {
+        return prop.getValue(value).map(v -> s.setValue(prop, v)).orElse(null);
     }
 
     /**

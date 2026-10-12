@@ -1,0 +1,60 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:lobby",
+  "partitions"
+ ],
+ "stats": {
+  "armor": 2,
+  "knockback": 0.1
+ },
+ "affinity": [
+  "wall",
+  "barrier",
+  "element:earth"
+ ],
+ "attach": [
+  "side_l",
+  "side_r"
+ ],
+ "bones": [
+  {
+   "name": "partition",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    8
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      2.5,
+      2.2,
+      -3.5
+     ],
+     "to": [
+      10,
+      3.6,
+      3.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/cubicle_partition",
+     "tex_faces": {
+      "east": "relicforge:block/cubicle_partition_top",
+      "west": "relicforge:block/cubicle_partition_top"
+     },
+     "fit": [
+      "up",
+      "down"
+     ]
+    }
+   ]
+  }
+ ]
+}

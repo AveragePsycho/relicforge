@@ -24,10 +24,20 @@ import java.util.Set;
  *   "sockets": {"neck": {"bone": "chest", "pos": [0, 12, 0], "rot": [0, 0, 0]}},
  *   "plan":  {...},                 (plans only; see BodyPart.Plan)
  *   "skin":  {"material": "skin_waxy", "tints": ["#e8dcc0", "#d9cfb4"]},   (skins only)
- *   "attach": ["back", "chest"],    (growths: which sockets they can take)
+ *   "attach": ["back", "chest"],    (growths and fixtures: which sockets they can take)
  *   "mode": "stutter",              (gaits and quirks: which built-in behaviour)
  *   "attacks": ["blade"]            (what the part lets it do in a fight: blade, grab, lunge, spit, brood)
  * }
+ * </pre>
+ *
+ * A cube may be drawn in block textures instead of the atlas (fixtures, and the heads and legs made of them):
+ *
+ * <pre>
+ * {"from": [-6, 0, -2.5], "to": [6, 1.8, 2.5], "mat": "dark",
+ *  "tex": "relicforge:block/fluorescent_frame",                       (every face, unless overridden)
+ *  "tex_faces": {"up": "relicforge:block/fluorescent_lens_on"},
+ *  "fit": ["up"],                  (the whole texture stretched over the face; true for every face)
+ *  "glow": ["up"]}                 (drawn full-bright; true for every face)
  * </pre>
  */
 public final class BodyJson {
@@ -53,14 +63,25 @@ public final class BodyJson {
                 for (int i = 0; i < 3; i++) {
                     if (from[i] > to[i]) throw new IllegalArgumentException("cube from must not exceed to");
                 }
-                cubes.add(new BodyPart.Cube(from, to, str(c, "mat", "skin"), Map.copyOf(faces)));
+                String tex = str(c, "tex", null);
+                if (tex != null) texture(tex);
+                Map<String, String> texFaces = new LinkedHashMap<>();
+                if (c.get("tex_faces") instanceof Map<?, ?> f) {
+                    for (Map.Entry<?, ?> e : f.entrySet()) {
+                        String face = face(String.valueOf(e.getKey()));
+                        if (!(e.getValue() instanceof String t)) throw new IllegalArgumentException("tex_faces needs strings");
+                        texFaces.put(face, texture(t));
+                    }
+                } else if (c.get("tex_faces") != null) throw new IllegalArgumentException("tex_faces needs an object");
+                cubes.add(new BodyPart.Cube(from, to, str(c, "mat", "skin"), Map.copyOf(faces), tex, Map.copyOf(texFaces),
+                        faceSet(c.get("fit"), "fit"), faceSet(c.get("glow"), "glow")));
             }
             double[] stretch = vec2(b.get("stretch"));
             bones.add(new BodyPart.Bone(name, parent, vec(b.get("pivot"), "pivot", new double[3]),
                     vec(b.get("rot"), "rot", new double[3]), stretch, str(b, "role", "growth"), List.copyOf(cubes)));
         }
         if (bones.isEmpty() && (slot == BodyPart.Slot.TORSO || slot == BodyPart.Slot.HEAD || slot == BodyPart.Slot.ARM
-                || slot == BodyPart.Slot.LEG || slot == BodyPart.Slot.GROWTH)) {
+                || slot == BodyPart.Slot.LEG || slot == BodyPart.Slot.GROWTH || slot == BodyPart.Slot.FIXTURE)) {
             throw new IllegalArgumentException(slot.id() + " parts need bones");
         }
         Map<String, BodyPart.Socket> sockets = new LinkedHashMap<>();
@@ -108,6 +129,32 @@ public final class BodyJson {
                 Map.copyOf(stats), List.copyOf(strings(o.get("affinity"), "affinity")), List.copyOf(bones), Map.copyOf(sockets),
                 plan, skin, List.copyOf(strings(o.get("attach"), "attach")), str(o, "mode", id),
                 List.copyOf(strings(o.get("attacks"), "attacks")));
+    }
+
+    static final List<String> FACES = List.of("north", "south", "west", "east", "up", "down");
+
+    private static String face(String f) {
+        if (!FACES.contains(f)) throw new IllegalArgumentException("unknown face " + f);
+        return f;
+    }
+
+    /** A block texture id, "namespace:block/name". */
+    private static String texture(String t) {
+        int colon = t.indexOf(':');
+        if (colon <= 0 || colon == t.length() - 1 || t.indexOf(':', colon + 1) >= 0 || !t.equals(t.toLowerCase(java.util.Locale.ROOT))
+                || t.contains(" ")) {
+            throw new IllegalArgumentException("textures are namespace:path, got " + t);
+        }
+        return t;
+    }
+
+    /** {@code true} (every face), a list of faces, or nothing. */
+    private static Set<String> faceSet(Object v, String key) {
+        if (v == null || Boolean.FALSE.equals(v)) return Set.of();
+        if (Boolean.TRUE.equals(v)) return Set.copyOf(FACES);
+        Set<String> out = new LinkedHashSet<>();
+        for (String f : strings(v, key)) out.add(face(f));
+        return Set.copyOf(out);
     }
 
     private static Map<String, BodyPart.Limb> limbs(Object v) {

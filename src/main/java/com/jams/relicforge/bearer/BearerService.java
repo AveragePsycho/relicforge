@@ -69,7 +69,8 @@ public final class BearerService {
         if (!BearerRules.rolesSuitMob(g, com.jams.relicforge.RelicContent.pool())) return false;
         // rf259: nothing a mob can't work (the sky, items, shapes, illusions, revive), press (kits, holds, sneak moves,
         // aim) or pay for (rage, heat, souls, charges).
-        if (BearerRules.forPlayers(g, com.jams.relicforge.RelicContent.pool())) return false;
+        // rf279: a Department Head carries its own level's provenance; no other mob ever does.
+        if (BearerRules.forPlayers(g, com.jams.relicforge.RelicContent.pool(), mob instanceof com.jams.relicforge.entity.DepartmentHead)) return false;
         // A Sunken Facsimile (or anything else that lives in the water) never rolls water walking.
         if (mob instanceof com.jams.relicforge.entity.Facsimile f && f.traits().aquatic() && BearerRules.wrongForSwimmer(g)) return false;
         if (mob instanceof net.minecraft.world.entity.animal.WaterAnimal && BearerRules.wrongForSwimmer(g)) return false;

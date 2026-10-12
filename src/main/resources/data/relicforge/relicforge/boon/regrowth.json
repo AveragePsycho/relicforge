@@ -1,5 +1,5 @@
 {
-  "order": 457,
+  "order": 462,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Regrowth", "Mending"],

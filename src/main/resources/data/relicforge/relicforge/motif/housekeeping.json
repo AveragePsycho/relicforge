@@ -1,0 +1,17 @@
+{
+  "order": 322,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "words": ["of Housekeeping", "of the Night Shift"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "refund", "share": 0.5},
+        {"type": "mend", "share": 0.3, "seconds": 3, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:lobby"
+}

@@ -79,6 +79,17 @@ public final class ModItems {
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> MUTANT_FACSIMILE_SPAWN_EGG = ITEMS.register("mutant_facsimile_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.MUTANT_FACSIMILE, 0x7A2A2A, 0x1A0A0C, new Item.Properties()));
 
+    public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> DEPARTMENT_HEAD_SPAWN_EGG = ITEMS.register("department_head_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.DEPARTMENT_HEAD, 0xC9B458, 0x5A4E2A, new Item.Properties()));
+
+    /** rf279 (Backrooms bosses): a Department Head's name badge, a scrap of the Lobby's ceiling, and the Lobby's Requisition. */
+    public static final RegistryObject<com.jams.relicforge.item.BossKeepsakeItem> NAME_BADGE = ITEMS.register("name_badge",
+            () -> new com.jams.relicforge.item.BossKeepsakeItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> CEILING_TILE_SCRAP = ITEMS.register("ceiling_tile_scrap",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LOBBY = ITEMS.register("requisition_lobby",
+            () -> new com.jams.relicforge.item.RequisitionItem("lobby", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",
             () -> new Item(new Item.Properties()));

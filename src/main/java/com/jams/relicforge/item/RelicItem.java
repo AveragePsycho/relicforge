@@ -124,9 +124,33 @@ public class RelicItem extends Item {
                                 Component.translatable("demo.relicforge." + demo)).getString(), "", ChatFormatting.GOLD);
                     }
                     describe(stack, g, tooltip, flag.isAdvanced());
+                    // rf279: where it came from, for a relic given by a Department Head.
+                    String from = provenance(stack);
+                    if (!from.isEmpty()) {
+                        wrap(tooltip, Component.translatable("tooltip.relicforge.provenance", Component.translatable(from)).getString(), "",
+                                ChatFormatting.DARK_AQUA);
+                    }
                     explain(g, tooltip);
                 },
                 () -> tooltip.add(Component.translatable("tooltip.relicforge.blank").withStyle(ChatFormatting.DARK_GRAY)));
+    }
+
+    /** The stack tag naming who a relic came from (rf279): a title or a lang key, "the Custodian of Floor 4". */
+    public static final String PROVENANCE = "Provenance";
+
+    /** Marks a relic as given by {@code title} (a lang key or plain words), shown as "Requisitioned from ..."; "" clears it. */
+    public static void setProvenance(ItemStack stack, String title) {
+        if (title == null || title.isEmpty()) {
+            if (stack.getTag() != null) stack.getTag().remove(PROVENANCE);
+        } else {
+            stack.getOrCreateTag().putString(PROVENANCE, title);
+        }
+    }
+
+    /** Who a relic came from, or "". */
+    public static String provenance(ItemStack stack) {
+        return stack.getTag() != null && stack.getTag().contains(PROVENANCE, net.minecraft.nbt.Tag.TAG_STRING)
+                ? stack.getTag().getString(PROVENANCE) : "";
     }
 
     // --- plain-language explanation (the translation layer) -------------------------------

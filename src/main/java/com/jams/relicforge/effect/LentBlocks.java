@@ -39,7 +39,8 @@ public final class LentBlocks extends SavedData {
     private static final String NAME = "relicforge_lent";
     private static final int CHECK_EVERY = 5;
 
-    private record Entry(BlockState was, BlockState lent, long due) {}
+    /** {@code quiet}: no cracks and no crumble (a Department Head's room, rf279: lights put out, walls slid up). */
+    private record Entry(BlockState was, BlockState lent, long due, boolean quiet) {}
 
     private final Map<Long, Entry> entries = new HashMap<>();
 
@@ -56,12 +57,21 @@ public final class LentBlocks extends SavedData {
      * so overlapping powers still give back the real ground.
      */
     public void lend(ServerLevel level, BlockPos pos, BlockState state, long due) {
+        lend(level, pos, state, due, false);
+    }
+
+    /** As {@link #lend}, but it neither cracks while lent nor crumbles going back: the room just changes. */
+    public void lendQuietly(ServerLevel level, BlockPos pos, BlockState state, long due) {
+        lend(level, pos, state, due, true);
+    }
+
+    private void lend(ServerLevel level, BlockPos pos, BlockState state, long due, boolean quiet) {
         Entry old = entries.get(pos.asLong());
         BlockState was = old != null ? old.was : level.getBlockState(pos);
-        entries.put(pos.asLong(), new Entry(was, state, due));
+        entries.put(pos.asLong(), new Entry(was, state, due, quiet));
         level.setBlock(pos, state, Block.UPDATE_ALL);
         int left = (int) Math.min(Integer.MAX_VALUE, due - level.getGameTime());
-        TerrainSpikes.crack(level, pos, state, left);
+        if (!quiet) TerrainSpikes.crack(level, pos, state, left);
         setDirty();
     }
 
@@ -71,7 +81,7 @@ public final class LentBlocks extends SavedData {
         setDirty();
         level.destroyBlockProgress(TerrainSpikes.breakerId(pos), pos, -1);
         // A conjured block crumbles by itself as it goes (RelicSpikeBlock.onRemove).
-        if (crumble && !(e.lent.getBlock() instanceof com.jams.relicforge.block.RelicSpikeBlock)) Visuals.crumble(level, pos, e.lent);
+        if (crumble && !e.quiet && !(e.lent.getBlock() instanceof com.jams.relicforge.block.RelicSpikeBlock)) Visuals.crumble(level, pos, e.lent);
         level.setBlock(pos, e.was, Block.UPDATE_ALL);
     }
 
@@ -89,7 +99,9 @@ public final class LentBlocks extends SavedData {
             if (!level.isLoaded(pos)) continue; // it goes back when its chunk is next loaded
             Entry e = data.entries.get(p);
             // The same block, even if it has since changed shape (a pane joining its neighbours, snow on grass).
-            if (level.getBlockState(pos).is(e.lent.getBlock())) data.giveBack(level, pos, e, true);
+            // A quiet lend (a Department Head's room) must be exactly as lent: the room may have been redrawn round it.
+            BlockState now0 = level.getBlockState(pos);
+            if (e.quiet ? now0 == e.lent : now0.is(e.lent.getBlock())) data.giveBack(level, pos, e, true);
             else {
                 data.entries.remove(p); // something else is there now: the lent block is already gone
                 data.setDirty();
@@ -162,6 +174,7 @@ public final class LentBlocks extends SavedData {
             t.put("Was", NbtUtils.writeBlockState(e.getValue().was));
             t.put("Lent", NbtUtils.writeBlockState(e.getValue().lent));
             t.putLong("Due", e.getValue().due);
+            if (e.getValue().quiet) t.putBoolean("Quiet", true);
             list.add(t);
         }
         tag.put("Lent", list);
@@ -175,7 +188,7 @@ public final class LentBlocks extends SavedData {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag t = list.getCompound(i);
             d.entries.put(t.getLong("Pos"), new Entry(NbtUtils.readBlockState(blocks, t.getCompound("Was")),
-                    NbtUtils.readBlockState(blocks, t.getCompound("Lent")), t.getLong("Due")));
+                    NbtUtils.readBlockState(blocks, t.getCompound("Lent")), t.getLong("Due"), t.getBoolean("Quiet")));
         }
         return d;
     }

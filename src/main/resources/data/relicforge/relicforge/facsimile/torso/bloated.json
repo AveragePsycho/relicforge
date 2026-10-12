@@ -110,6 +110,19 @@
   }
  ],
  "sockets": {
+  "nape": {
+   "bone": "chest",
+   "pos": [
+    0,
+    2.8,
+    3.0
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
   "neck": {
    "bone": "chest",
    "pos": [
