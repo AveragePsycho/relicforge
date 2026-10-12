@@ -6173,3 +6173,41 @@ The rail model's hanger post reaches one block up, which meets the ceiling in an
 but stopped three blocks short in a lair's two-storey processing hall. `BoilerLevel.hanger`: two blocks of chain over
 every rail column there, from the post's top to the ceiling. Not playtested (the offline preview draws no chains;
 checked with a tile dump).
+
+## rf284: Backrooms bosses, step 3: the Floorwalker (Mall) and the Night Manager (Hotel) (Jams: "continue with the next step")
+
+Design: project files backrooms/bosses/backrooms-bosses-design.md (sections 3.5, 3.6). Previews in backrooms/bosses/step3/.
+Not playtested.
+- **The Floorwalker of Unit N (Mall).** Lair: a three-storey atrium (always drawn in a lair region), mannequins along
+  the shopfronts and round the fountain or carousel. The boss is a knot of arms with a shutter chest and a mannequin
+  head, hung from a track (ceiling trolley, escalator handrail or hung sign; `DepartmentHead.hang`), following its
+  target along the atrium's open middle and dropping to grab. It strings 4 to 6 of the room's mannequins as puppets
+  (`core/backrooms/boss/Puppets`, lesser Facsimiles with mannequin bodies, `BossBodies.puppet`): 30% of a puppet's
+  damage goes up its strings, the knot takes half while 3+ stand, cut strings regrow from unshuttered mannequins
+  (`RoomMoves.hurt`; puppet ids in `roomData`). Moves (`MallRoom`): Display (signature), Closing Time (a ring of lent
+  shutters, always with a way out), Clearance (unwatched mannequins step closer), Escalator, Mark Down (stacking
+  Vulnerable). Stages pull mannequins, shutters, a sign. Material: mannequin hand. Relics (origin `relicforge:mall`):
+  Window Display (sentinel, a lent mannequin, "mannequin" look), Five-Finger Discount, Closing Time, Clearance,
+  Mannequin Challenge (sneak-cast freeze; the design's stand-still form was left to the existing "focus" entry).
+- **The Night Manager of Room N (Hotel).** Lair: the hotel atrium (always drawn) with a lair-only ring of numbered
+  guest doors (`HotelLevel.lairDoors`). Crowns: door chest, brass sconces, luggage cart; parts dumbwaiter head, key
+  fobs, DND card, service bell, guest doors. Moves (`HotelRoom`): Room Service (signature; a bell at the arrival door,
+  out one door and in another), Do Not Disturb (Silenced 3 s), Check-out (thrown out through the farthest door),
+  Wake-up Call (lesser Facsimiles out of a guest room), Lights Down (lamps out, a chandelier drops). Stages pull doors,
+  chandeliers, the reception desk. Material: brass room key. New **Silenced** effect (`ModEffects.SILENCED`,
+  `NullZones.silenced`, checked on every cast path); "door" blink look. Relics (origin `relicforge:hotel`): Room
+  Service, Do Not Disturb (silence + disarm), Check-out (banish), Late Check-out (undying), Turndown. The design's
+  "copy of your own room" (haunt tech) was skipped: Wake-up Call uses a guest room.
+- Tests: MallBossTest, HotelBossTest.
+
+## rf285: the Lifeguard walks on water; step 3 review fixes
+
+- Jams: "The poolrooms boss should be able to walk on water as its animations currently break when it's in the pool
+  swimming." The Lifeguard's gills fixture no longer makes it aquatic; `RoomMoves.walksOnWater` (PoolRoom: all but
+  while Quiet) lets `DepartmentHead.canStandOnFluid` stand it on water like a strider, float it up when under, and path
+  over water (`entity/boss/WaterWalkNavigation`). Quiet keeps it under until it ends.
+- Review fixes: lent mannequins never turn (`MallFixtureBlock.tick`) and give back even if turned (`LentBlocks`);
+  `EffectPrimitives.boss()` counts Department Heads, Hegemons and Sovereigns (banish uses it); pickpocket marks a mob
+  only if it took something; the Night Manager's chandelier falls; `CastingService.releaseCharge` honours Silenced;
+  Closing Time checks a way out; no extra puppets after a reload; fewer string particles.
+- Next: step 4 (School, Library) when Jams says; a playtest of steps 2 and 3 first would help.
