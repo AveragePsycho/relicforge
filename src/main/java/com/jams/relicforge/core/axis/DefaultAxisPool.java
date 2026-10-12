@@ -1218,7 +1218,47 @@ public final class DefaultAxisPool {
         // ...and a last breath, once in a long while.
         dataTrigger(pool, "last_breath", 1, Rarity.RARE, TriggerSpec.of("low_health", "self", Map.of(), "health", 0.15, "cooldown", 120).withCue("life"),
                 "Undying", "Last-Breath", "Defiant");
+        lobby(pool);
         return pool;
+    }
+
+    /**
+     * rf275: the Lobby's five (Backrooms Level 0, the Custodian's own; core.axis.Provenance). They carry the origin
+     * "relicforge:lobby", so they never roll on an ordinary relic: only on one the Custodian gives, or forged from one.
+     * Last, so every earlier entry keeps its order.
+     */
+    private static void lobby(AxisPool pool) {
+        // A blink that steps straight through a wall to the far side; the payload goes off where you come out.
+        pool.add(new AxisEntry("noclip", AxisType.DELIVERY, 4, Rarity.UNCOMMON, tags("blink", "area", "mobility"), none(), none(),
+                List.of("Noclip", "Wallwalk", "Seam"))
+                .withSettings(DeliverySpec.of("blink", "", "range", 16, "through", 4, "cooldown", 6)).withOrigin(Provenance.LOBBY));
+        // The lights go out: a few seconds of dark, a moment blind, and open to harm meanwhile.
+        pool.add(new AxisEntry("lights_out", AxisType.PAYLOAD, 5, Rarity.UNCOMMON, tags("control", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Lights-Out", "Blackout"),
+                List.of(fx("mob_effect", "effect", "minecraft:darkness", "seconds", 4, "amplifier", 0),
+                        fx("mob_effect", "effect", "minecraft:blindness", "seconds", 1, "amplifier", 0),
+                        fx("vulnerable", "seconds", 4, "amplifier", 0)), List.of(), "").withOrigin(Provenance.LOBBY));
+        // A floor of soaked carpet under what it hits (soaked carpet drags at walkers, backrooms.BackroomsCarpetBlock).
+        pool.add(new AxisEntry("damp", AxisType.PAYLOAD, 5, Rarity.UNCOMMON, tags("control", "earthwork"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Damp", "Sodden"),
+                List.of(fx("set_block", "block", "relicforge:backrooms_carpet", "state", Map.of("damp", 2), "shape", "floor", "radius", 2,
+                                "replace", List.of("#minecraft:dirt", "#minecraft:sand", "#minecraft:base_stone_overworld", "minecraft:gravel",
+                                        "#minecraft:planks", "#minecraft:wool", "relicforge:backrooms_carpet"),
+                                "seconds", 8),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 4, "amplifier", 1)), List.of(),
+                "The ground under what it hits turns to soaked carpet for 8 s (2 blocks round), which drags at anything walking on it, "
+                        + "and it's slowed for 4 s.").withOrigin(Provenance.LOBBY));
+        // Tidying up after: a kill gives back half the cast's cost and mends some of the hit.
+        pool.add(new AxisEntry("housekeeping", AxisType.MOTIF, 5, Rarity.UNCOMMON, none(), tags("damage"), none(),
+                List.of("of Housekeeping", "of the Night Shift"), List.of(),
+                List.of(MotifRule.of("kill", Map.of(), fx("refund", "share", 0.5),
+                        fx("mend", "share", 0.3, "seconds", 3, "target", "self"))), "").withOrigin(Provenance.LOBBY));
+        // The halls rearrange themselves around you: struck, you may find yourself somewhere your attacker can't see.
+        pool.add(new AxisEntry("rearranged", AxisType.MOTIF, 4, Rarity.UNCOMMON, none(), none(), none(),
+                List.of("of Rearrangement", "of the Shifting Halls"), List.of(),
+                List.of(MotifRule.of("struck", ordered("chance", 0.25, "cooldown", 20), fx("teleport", "to", "unseen"))),
+                "When you're struck, a quarter of the time (at most once every 20 s), you're moved 6 to 10 blocks away, "
+                        + "to a spot your attacker can't see.").withOrigin(Provenance.LOBBY));
     }
 
     /**

@@ -29,6 +29,10 @@ public final class RelicGenerator {
         this.composer = new RelicComposer(pool);
     }
 
+    public AxisPool pool() {
+        return composer.pool();
+    }
+
     /**
      * A shard as the generator sees it.
      *
@@ -47,9 +51,51 @@ public final class RelicGenerator {
      * {@link #AFFINITY_MULTIPLIER}x more likely.
      */
     public RelicGenome generate(Rarity rarity, long seed, Set<String> affinity) {
+        return roll(rarity, seed, affinity, Set.of(), null);
+    }
+
+    /** How many reseeded tries {@link #generate(Rarity, long, Set, String)} makes to fit its origin entry in. */
+    static final int ORIGIN_TRIES = 32;
+
+    /**
+     * Rolls a level 1 relic of {@code origin} (rf275, core.axis.Provenance), e.g. "relicforge:lobby" for a relic the
+     * Custodian of the Lobby gives: it has at least one entry of that origin (a delivery, payload or motif, picked by
+     * weight and built around like a Fabled lean), and the rest may roll that origin's entries too. Origin "" is
+     * {@link #generate(Rarity, long, Set)}. If the rank is too low for every entry of the origin, none can join.
+     */
+    public RelicGenome generate(Rarity rarity, long seed, Set<String> affinity, String origin) {
+        if (origin == null || origin.isEmpty()) return generate(rarity, seed, affinity);
+        Set<String> origins = Set.of(origin);
+        RelicGenome last = null;
+        for (int k = 0; k < ORIGIN_TRIES; k++) {
+            long s = k == 0 ? seed : Seeds.combine(seed, Seeds.ofString(origin + "#" + k));
+            ToIntFunction<AxisEntry> weight = affinityWeight(affinity);
+            List<AxisEntry> options = new ArrayList<>();
+            for (AxisType axis : new AxisType[]{AxisType.DELIVERY, AxisType.PAYLOAD, AxisType.MOTIF}) {
+                for (AxisEntry e : composer.pool().entries(axis)) {
+                    if (origin.equals(e.origin()) && rarity.atLeast(e.minRarity())) options.add(e);
+                }
+            }
+            AxisEntry lean = new SeededRandom(s).fork("provenance").pickWeighted(options, weight);
+            if (lean == null) return roll(rarity, s, affinity, origins, null);
+            last = roll(rarity, s, affinity, origins, lean);
+            if (com.jams.relicforge.core.axis.Provenance.originsOf(last, composer.pool()).contains(origin)) return last;
+        }
+        return last;
+    }
+
+    private static ToIntFunction<AxisEntry> affinityWeight(Set<String> affinity) {
+        return e -> e.weight() * (matches(e, affinity) ? AFFINITY_MULTIPLIER : 1);
+    }
+
+    /**
+     * One roll. Origin entries weigh 0 unless their origin is in {@code origins} (so with none, the draws are exactly those
+     * of a pool without them); {@code provenance}, if set, is placed first on its axis.
+     */
+    private RelicGenome roll(Rarity rarity, long seed, Set<String> affinity, Set<String> origins, AxisEntry provenance) {
         AxisPool pool = composer.pool();
         SeededRandom rng = new SeededRandom(seed);
-        ToIntFunction<AxisEntry> weight = e -> e.weight() * (matches(e, affinity) ? AFFINITY_MULTIPLIER : 1);
+        ToIntFunction<AxisEntry> weight = com.jams.relicforge.core.axis.Provenance.gate(affinityWeight(affinity), origins);
 
         // How it's used comes first (core.role.Roles): most relics are cast; some fire by themselves, some are always on.
         Set<String> roleTags = new LinkedHashSet<>();
@@ -66,8 +112,10 @@ public final class RelicGenerator {
                 if (e.fits(rarity, Set.of()) && RelicComposer.deliveryFitsRoles(e, roles)) deliveries.add(e);
             }
             // rf124: a Fabled relic may be built around a Fabled set piece (core.rank.RankRules).
-            lean = com.jams.relicforge.core.rank.RankRules.fabledEntry(pool, rarity, deliveries, rng.fork("rank_lean"));
-            AxisEntry delivery = lean != null && lean.axis() == AxisType.DELIVERY ? lean
+            lean = com.jams.relicforge.core.rank.RankRules.fabledEntry(pool, rarity, deliveries, rng.fork("rank_lean"), origins);
+            if (provenance != null) lean = null; // an origin's entry is what the relic is built around
+            AxisEntry delivery = provenance != null && provenance.axis() == AxisType.DELIVERY && deliveries.contains(provenance) ? provenance
+                    : lean != null && lean.axis() == AxisType.DELIVERY ? lean
                     : rng.fork("delivery").pickWeighted(deliveries, weight);
             if (delivery == null) throw new IllegalStateException("no delivery available for " + rarity.id());
             deliveryId = delivery.id();
@@ -84,8 +132,10 @@ public final class RelicGenerator {
         List<String> modifiers = new ArrayList<>();
         List<String> elements = new ArrayList<>();
         if (delivered) {
+            composer.placeLean(provenance, AxisType.PAYLOAD, rarity, tags, payloads);
             composer.placeLean(lean, AxisType.PAYLOAD, rarity, tags, payloads);
             composer.fill(pool.entries(AxisType.PAYLOAD), rarity, tags, payloads, rarity.payloadSlots, rng.fork("payload"), weight);
+            composer.placeLean(provenance, AxisType.MOTIF, rarity, tags, motifs);
             composer.placeLean(lean, AxisType.MOTIF, rarity, tags, motifs);
             composer.fill(pool.entries(AxisType.MOTIF), rarity, tags, motifs, rarity.motifSlots, rng.fork("motif"), weight);
             composer.fill(pool.entries(AxisType.MODIFIER), rarity, tags, modifiers, rarity.modifierSlots, rng.fork("modifier"), weight);
@@ -98,7 +148,7 @@ public final class RelicGenerator {
         composer.fill(pool.entries(AxisType.ELEMENT), rarity, tags, elements, rarity.elementSlots, rng.fork("element"), weight);
 
         return composer.build(seed, rarity, 1, deliveryId, form, payloads, motifs, modifiers, elements, tags, List.of(), rng,
-                roles, trigger, boon);
+                roles, trigger, boon, com.jams.relicforge.core.rank.RankTraits.roll(seed, rarity, elements), origins);
     }
 
     /**

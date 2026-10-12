@@ -92,6 +92,7 @@ public final class ReactiveService {
         boolean struck = attacker instanceof LivingEntity && attacker != player && !source.is(DamageTypes.THORNS);
         if (struck) com.jams.relicforge.artifact.ArtifactRules.fire(player, "struck", (LivingEntity) attacker, null);
         SpatialCore.get(player).ifPresent(core -> {
+            if (struck) struckMotifs(player, core, (LivingEntity) attacker);
             for (RoleLoadout.Reactive r : core.loadout().reactives()) {
                 String on = spec(r).event();
                 if (on.equals("struck") && struck) fire(player, core, r, attacker, null);
@@ -100,6 +101,29 @@ public final class ReactiveService {
                 }
             }
         });
+    }
+
+    /**
+     * rf275: motif rules that answer being struck (the Lobby's "rearranged"), on every relic in the core, aimed at the
+     * attacker. Each runs like a gear rule (ArtifactRules): its "chance" and "cooldown" conditions, a tick later.
+     */
+    private static void struckMotifs(ServerPlayer player, SpatialCore core, LivingEntity attacker) {
+        com.jams.relicforge.core.axis.AxisPool pool = com.jams.relicforge.RelicContent.pool();
+        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+            RelicGenome g = core.genome(slot);
+            CastProfile profile = core.profile(slot);
+            if (g == null || profile == null) continue;
+            for (String m : g.activeMotifs()) {
+                com.jams.relicforge.core.axis.AxisEntry e = pool.get(com.jams.relicforge.core.axis.AxisType.MOTIF, m).orElse(null);
+                if (e == null) continue;
+                for (int i = 0; i < e.rules().size(); i++) {
+                    com.jams.relicforge.core.compose.MotifRule r = e.rules().get(i);
+                    if (r.when().equals("struck")) {
+                        com.jams.relicforge.artifact.ArtifactRules.runRule(player, r, "motif/" + g.seed() + "/" + m + "/" + i, g, profile, attacker);
+                    }
+                }
+            }
+        }
     }
 
     /**

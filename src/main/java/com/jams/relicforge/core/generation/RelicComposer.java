@@ -67,9 +67,16 @@ public final class RelicComposer {
         return tags;
     }
 
-    /** Rolls the two dormant shifts, one for level 5 and one for level 10. */
+    /** Rolls the two dormant shifts, one for level 5 and one for level 10. They never add an origin entry. */
     public List<Mutation> rollMutations(Rarity rarity, Set<String> tags, List<String> motifs,
                                         List<String> modifiers, SeededRandom rng) {
+        return rollMutations(rarity, tags, motifs, modifiers, rng, Set.of());
+    }
+
+    /** As above; a shift may add an entry of one of {@code origins} (rf275: the origin the relic is being made with). */
+    public List<Mutation> rollMutations(Rarity rarity, Set<String> tags, List<String> motifs,
+                                        List<String> modifiers, SeededRandom rng, Set<String> origins) {
+        ToIntFunction<AxisEntry> weight = com.jams.relicforge.core.axis.Provenance.gate(AxisEntry::weight, origins);
         List<Mutation> out = new ArrayList<>();
         Set<String> runningTags = new LinkedHashSet<>(tags);
         List<String> runningMotifs = new ArrayList<>(motifs);
@@ -95,7 +102,7 @@ public final class RelicComposer {
                 AxisType axis = tryMotif ? AxisType.MOTIF : AxisType.MODIFIER;
                 List<String> existing = tryMotif ? runningMotifs : runningModifiers;
                 List<String> picked = new ArrayList<>(existing);
-                fill(pool.entries(axis), rarity, runningTags, picked, existing.size() + 1, r, AxisEntry::weight);
+                fill(pool.entries(axis), rarity, runningTags, picked, existing.size() + 1, r, weight);
                 if (picked.size() > existing.size()) {
                     String id = picked.get(picked.size() - 1);
                     existing.add(id);
@@ -278,8 +285,17 @@ public final class RelicComposer {
                              List<String> motifs, List<String> modifiers, List<String> elements,
                              Set<String> tags, List<Long> lineage, SeededRandom rng, List<String> roles, String trigger, String boon,
                              com.jams.relicforge.core.rank.RankTraits rank) {
+        return build(seed, rarity, level, delivery, form, payloads, motifs, modifiers, elements, tags, lineage, rng, roles, trigger,
+                boon, rank, Set.of());
+    }
+
+    /** As above, its dormant shifts free to add entries of {@code origins} (rf275). */
+    public RelicGenome build(long seed, Rarity rarity, int level, String delivery, String form, List<String> payloads,
+                             List<String> motifs, List<String> modifiers, List<String> elements,
+                             Set<String> tags, List<Long> lineage, SeededRandom rng, List<String> roles, String trigger, String boon,
+                             com.jams.relicforge.core.rank.RankTraits rank, Set<String> origins) {
         double potency = rng.fork("potency").nextDouble(0.85, 1.15);
-        List<Mutation> dormant = rollMutations(rarity, tags, motifs, modifiers, rng.fork("mutations"));
+        List<Mutation> dormant = rollMutations(rarity, tags, motifs, modifiers, rng.fork("mutations"), origins);
         String name = name(delivery, form, elements, motifs, roles, trigger, boon, rng.fork("name"));
         return new RelicGenome(seed, rarity, level, potency, delivery, form, payloads, motifs, modifiers, elements,
                 dormant, lineage, name, roles, trigger, boon, null, rank);
