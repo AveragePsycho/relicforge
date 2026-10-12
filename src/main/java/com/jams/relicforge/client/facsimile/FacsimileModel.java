@@ -173,6 +173,126 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         }
     }
 
+    /** The body last checked for block-textured cubes, and whether it has any (most have none: the pass is skipped). */
+    private BodyAssembly.Assembled texChecked;
+    private boolean texAny;
+
+    /** Whether this frame's body has any cube faces in block textures (fixtures; FixtureLayer). */
+    public boolean hasFixtures() {
+        if (body == null) return false;
+        if (texChecked != body) {
+            texChecked = body;
+            texAny = body.bones().stream().anyMatch(p -> p.cubes().stream().anyMatch(BodyPart.Cube::textured));
+        }
+        return texAny;
+    }
+
+    private static final java.util.Map<String, net.minecraft.resources.ResourceLocation> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Draws the faces in block textures (fixtures: a ceiling tile, a lit monitor), with the block atlas bound
+     * (FixtureLayer), each face's sprite looked up afresh so a resource reload never leaves it stale. A face laid a texel
+     * to the body's pixel tiles every 16; a fitted one takes the whole sprite; a glowing one is drawn full-bright. Bones
+     * the Blight has taken are left out, as in the body's own pass.
+     */
+    public void renderFixtures(PoseStack pose, VertexConsumer vc, int light, int overlay) {
+        if (!hasFixtures() || genome == null || frames == null || frames.length != body.bones().size()) return;
+        pose.pushPose();
+        bodySpace(pose);
+        net.minecraft.client.renderer.texture.TextureAtlas atlas = net.minecraft.client.Minecraft.getInstance().getModelManager()
+                .getAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+        List<BodyAssembly.Placed> bones = body.bones();
+        Matrix4f base = pose.last().pose();
+        Matrix3f baseNormal = pose.last().normal();
+        for (int i = 0; i < bones.size(); i++) {
+            BodyAssembly.Placed p = bones.get(i);
+            if (p.cubes().isEmpty() || (blightHidden != null && i < blightHidden.length && blightHidden[i])) continue;
+            Matrix3f n = null;
+            Matrix4f cm = null;
+            for (BodyPart.Cube cube : p.cubes()) {
+                if (!cube.textured()) continue;
+                if (cm == null) {
+                    n = new Matrix3f(baseNormal).mul(rotation(frames[i]));
+                    cm = new Matrix4f(base).mul(matrix(frames[i])).scale(1, (float) p.stretch(), 1);
+                }
+                for (int f = 0; f < 6; f++) {
+                    String tex = cube.texOf(FACES[f]);
+                    if (tex == null) continue;
+                    net.minecraft.resources.ResourceLocation rl = TEXTURES.computeIfAbsent(tex, net.minecraft.resources.ResourceLocation::tryParse);
+                    if (rl == null) continue;
+                    TextureAtlasSprite sp = atlas.getSprite(rl);
+                    int faceLight = cube.glow().contains(FACES[f]) ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light;
+                    blockFace(vc, cm, n, cube, f, p.stretch(), cube.fit().contains(FACES[f]), sp, faceLight, overlay);
+                }
+            }
+        }
+        pose.popPose();
+    }
+
+    /**
+     * One face of a cube in a block sprite: the whole sprite stretched over it ({@code fit}), or laid a texel to the
+     * body's pixel (the bone's stretch counted, so a stretched bone shows more of it rather than smearing it), tiled
+     * every 16. The face's u and v run as in {@link #cube}: the texture's top left where the atlas's would be.
+     */
+    private static void blockFace(VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, int f, double stretch, boolean fit,
+                                  TextureAtlasSprite sp, int light, int overlay) {
+        float[] lo = {(float) c.from()[0], (float) c.from()[1], (float) c.from()[2]};
+        float[] hi = {(float) c.to()[0], (float) c.to()[1], (float) c.to()[2]};
+        int ua, va;
+        float uFrom, vFrom, uSign, vSign;
+        switch (f) {
+            case 0 -> { ua = 0; va = 1; uFrom = hi[0]; uSign = -1; vFrom = hi[1]; vSign = -1; }
+            case 1 -> { ua = 0; va = 1; uFrom = lo[0]; uSign = 1; vFrom = hi[1]; vSign = -1; }
+            case 2 -> { ua = 2; va = 1; uFrom = lo[2]; uSign = 1; vFrom = hi[1]; vSign = -1; }
+            case 3 -> { ua = 2; va = 1; uFrom = hi[2]; uSign = -1; vFrom = hi[1]; vSign = -1; }
+            case 4 -> { ua = 0; va = 2; uFrom = lo[0]; uSign = 1; vFrom = lo[2]; vSign = 1; }
+            default -> { ua = 0; va = 2; uFrom = hi[0]; uSign = -1; vFrom = lo[2]; vSign = 1; }
+        }
+        int wa = 3 - ua - va;
+        // Texels per unit along each of the face's axes (Y is stretched by the bone's matrix).
+        float ku = ua == 1 ? (float) stretch : 1, kv = va == 1 ? (float) stretch : 1;
+        float w = (hi[ua] - lo[ua]) * ku, h = (hi[va] - lo[va]) * kv;
+        if (w <= 1e-4f || h <= 1e-4f) return;
+        float plane = switch (f) {
+            case 0 -> lo[2];
+            case 1 -> hi[2];
+            case 2 -> lo[0];
+            case 3 -> hi[0];
+            case 4 -> hi[1];
+            default -> lo[1];
+        };
+        float nx = f == 2 ? -1 : f == 3 ? 1 : 0, ny = f == 4 ? 1 : f == 5 ? -1 : 0, nz = f == 0 ? -1 : f == 1 ? 1 : 0;
+        // A fitted face is one tile the size of the face, mapped onto the whole sprite.
+        float tileU = fit ? w : 16, tileV = fit ? h : 16;
+        for (float tu = 0; tu < w - 1e-4f; tu += tileU) {
+            float su = Math.min(tileU, w - tu);
+            for (float tv = 0; tv < h - 1e-4f; tv += tileV) {
+                float sv = Math.min(tileV, h - tv);
+                float[][] q = new float[4][3];
+                float[][] uv = {{tu, tv}, {tu, tv + sv}, {tu + su, tv + sv}, {tu + su, tv}};
+                for (int k = 0; k < 4; k++) {
+                    q[k][ua] = uFrom + uSign * uv[k][0] / ku;
+                    q[k][va] = vFrom + vSign * uv[k][1] / kv;
+                    q[k][wa] = plane;
+                }
+                float u0, v0, u1, v1;
+                if (fit) {
+                    u0 = sp.getU0();
+                    v0 = sp.getV0();
+                    u1 = sp.getU1();
+                    v1 = sp.getV1();
+                } else {
+                    u0 = sp.getU(tu % 16);
+                    v0 = sp.getV(tv % 16);
+                    u1 = sp.getU(tu % 16 + su);
+                    v1 = sp.getV(tv % 16 + sv);
+                }
+                quad(vc, m, n, nx, ny, nz, q[0][0], q[0][1], q[0][2], q[3][0], q[3][1], q[3][2], q[2][0], q[2][1], q[2][2],
+                        q[1][0], q[1][1], q[1][2], u0, v0, u1, v1, 1, 1, 1, 1, light, overlay);
+            }
+        }
+    }
+
     /** @param borrowed draw only the cubes worn with a player's skin (else everything but them) */
     private void draw(PoseStack pose, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a, boolean borrowed) {
         if (body == null || genome == null || frames == null || frames.length != body.bones().size()) return;
@@ -288,8 +408,11 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         float x0 = (float) c.from()[0], y0 = (float) c.from()[1], z0 = (float) c.from()[2];
         float x1 = (float) c.to()[0], y1 = (float) c.to()[1], z1 = (float) c.to()[2];
         float dx = x1 - x0, dy = (float) ((y1 - y0) * stretch), dz = z1 - z0;
+        boolean textured = c.textured();
         for (int f = 0; f < 6; f++) {
             String face = FACES[f];
+            // (A face in a block texture is drawn by the fixture pass instead, from the block atlas.)
+            if (textured && c.texOf(face) != null) continue;
             String mat = c.faces().getOrDefault(face, c.mat());
             boolean skin = mat.equals("skin") || !FacsimileAtlas.has(mat);
             FacsimileAtlas.Region reg = FacsimileAtlas.get(skin ? skinMaterial : mat);
@@ -349,7 +472,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         }
         for (int f = 0; f < 6; f++) {
             String mat = c.faces().getOrDefault(FACES[f], c.mat());
-            if (!(mat.equals("skin") || !FacsimileAtlas.has(mat))) continue;
+            if (!(mat.equals("skin") || !FacsimileAtlas.has(mat)) || c.texOf(FACES[f]) != null) continue;
             // The face's own u (across) and v (down) axes, as in cube(): which corner is the texture's top left.
             int ua, va;
             float uFrom, vFrom, uSign, vSign;

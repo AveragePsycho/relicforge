@@ -101,8 +101,7 @@ public final class Grafting {
         BodyPart torso = pool.get(BodyPart.Slot.TORSO, body.torso()).orElse(null);
         BodyPart head = pool.get(BodyPart.Slot.HEAD, body.head()).orElse(null);
         if (growth == null || torso == null || head == null || !growth.fits(tags(pool, body))) return null;
-        Set<String> taken = new HashSet<>();
-        for (BodyGenome.Growth gr : body.growths()) taken.add(gr.segment() + "/" + gr.socket());
+        Set<String> taken = body.takenSockets();   // (fixtures' sockets too)
         // Torso sockets on every segment, then the head's, each in name order (stable from run to run).
         List<String[]> spots = new ArrayList<>();
         for (int s = 0; s < Math.max(1, body.segments()); s++) {
@@ -116,7 +115,7 @@ public final class Grafting {
             List<BodyGenome.Growth> gs = new ArrayList<>(body.growths());
             gs.add(new BodyGenome.Growth(growth.id(), Integer.parseInt(spot[0]), spot[1]));
             return new BodyGenome(body.seed(), body.plan(), body.torso(), body.segments(), body.head(), body.armL(), body.armR(),
-                    body.legL(), body.legR(), List.copyOf(gs), body.skin(), body.gait(), body.quirks(), body.scale(), body.tint());
+                    body.legL(), body.legR(), List.copyOf(gs), body.skin(), body.gait(), body.quirks(), body.scale(), body.tint(), body.fixtures());
         }
         return null;
     }
@@ -162,11 +161,11 @@ public final class Grafting {
             default -> {}
         }
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), head, armL, armR, legL, legR, g.growths(), skin, g.gait(),
-                g.quirks(), g.scale(), g.tint());
+                g.quirks(), g.scale(), g.tint(), g.fixtures());
     }
 
     static BodyGenome withoutQuirks(BodyGenome g) {
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(), g.growths(),
-                g.skin(), g.gait(), List.of(), g.scale(), g.tint());
+                g.skin(), g.gait(), List.of(), g.scale(), g.tint(), g.fixtures());
     }
 }

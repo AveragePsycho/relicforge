@@ -19,8 +19,15 @@ public final class BodyAssembly {
 
     /** Socket names with a fixed job; every other socket takes growths. */
     private static final Set<String> STRUCTURAL = Set.of("neck", "shoulder_l", "shoulder_r", "hip_l", "hip_r", "tail");
+    /** Sockets only fixtures take (the top of the back, between the shoulders: where a carpet's hung from). */
+    private static final Set<String> FIXTURE_ONLY = Set.of("nape");
 
     public static boolean isGrowthSocket(String name) {
+        return !STRUCTURAL.contains(name) && !FIXTURE_ONLY.contains(name);
+    }
+
+    /** Sockets a fixture can take: every growth socket, and the fixtures' own. */
+    public static boolean isFixtureSocket(String name) {
         return !STRUCTURAL.contains(name);
     }
 
@@ -155,12 +162,29 @@ public final class BodyAssembly {
     public static List<BodyPart.Cube> mirrored(List<BodyPart.Cube> cubes) {
         List<BodyPart.Cube> out = new ArrayList<>(cubes.size());
         for (BodyPart.Cube c : cubes) {
-            Map<String, String> faces = new HashMap<>();
-            c.faces().forEach((face, mat) -> faces.put(face.equals("east") ? "west" : face.equals("west") ? "east" : face, mat));
             out.add(new BodyPart.Cube(new double[]{-c.to()[0], c.from()[1], c.from()[2]},
-                    new double[]{-c.from()[0], c.to()[1], c.to()[2]}, c.mat(), Map.copyOf(faces)));
+                    new double[]{-c.from()[0], c.to()[1], c.to()[2]}, c.mat(), swapSides(c.faces()), c.tex(), swapSides(c.texFaces()),
+                    swapSides(c.fit()), swapSides(c.glow())));
         }
         return out;
+    }
+
+    private static String otherSide(String face) {
+        return face.equals("east") ? "west" : face.equals("west") ? "east" : face;
+    }
+
+    private static Map<String, String> swapSides(Map<String, String> faces) {
+        if (faces.isEmpty()) return faces;
+        Map<String, String> out = new HashMap<>();
+        faces.forEach((face, v) -> out.put(otherSide(face), v));
+        return Map.copyOf(out);
+    }
+
+    private static Set<String> swapSides(Set<String> faces) {
+        if (faces.isEmpty()) return faces;
+        Set<String> out = new java.util.HashSet<>();
+        for (String f : faces) out.add(otherSide(f));
+        return Set.copyOf(out);
     }
 
     private static double unit(long h) {
@@ -232,16 +256,20 @@ public final class BodyAssembly {
             }
         }
 
-        for (BodyGenome.Growth gr : g.growths()) {
-            BodyPart part = pool.get(BodyPart.Slot.GROWTH, gr.part()).orElse(null);
-            if (part == null) continue;
-            Map<String, Builder.Resolved> on = gr.segment() < 0 ? headSockets
-                    : gr.segment() < torsos.size() ? torsos.get(gr.segment()) : Map.of();
-            Builder.Resolved s = on.get(gr.socket());
-            if (s == null) continue;
-            boolean mirror = gr.socket().endsWith("_r");
-            b.add(part, s.bone(), s.pos(), s.rot(), mirror, Kind.GROWTH, mirror ? 1 : gr.socket().endsWith("_l") ? -1 : 0,
-                    Math.max(0, gr.segment()), "growth" + gr.segment() + gr.socket());
+        // Growths, then fixtures: both grow out of their sockets the same way (and animate alike).
+        for (int pass = 0; pass < 2; pass++) {
+            boolean fixture = pass == 1;
+            for (BodyGenome.Growth gr : fixture ? g.fixtures() : g.growths()) {
+                BodyPart part = pool.get(fixture ? BodyPart.Slot.FIXTURE : BodyPart.Slot.GROWTH, gr.part()).orElse(null);
+                if (part == null) continue;
+                Map<String, Builder.Resolved> on = gr.segment() < 0 ? headSockets
+                        : gr.segment() < torsos.size() ? torsos.get(gr.segment()) : Map.of();
+                Builder.Resolved s = on.get(gr.socket());
+                if (s == null) continue;
+                boolean mirror = gr.socket().endsWith("_r");
+                b.add(part, s.bone(), s.pos(), s.rot(), mirror, Kind.GROWTH, mirror ? 1 : gr.socket().endsWith("_l") ? -1 : 0,
+                        Math.max(0, gr.segment()), (fixture ? "fixture" : "growth") + gr.segment() + gr.socket());
+            }
         }
 
         // Bounds at rest, then lift the root so the lowest point touches the ground.

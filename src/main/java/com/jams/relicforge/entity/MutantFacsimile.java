@@ -422,7 +422,7 @@ public class MutantFacsimile extends Facsimile {
             List<String> quirks = new ArrayList<>();
             for (String q : g.quirks()) if (Mutant.QUIRKS.contains(q)) quirks.add(q);
             g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
-                    g.growths(), g.skin(), g.gait(), List.copyOf(quirks), g.scale(), g.tint());
+                    g.growths(), g.skin(), g.gait(), List.copyOf(quirks), g.scale(), g.tint(), g.fixtures());
             child.becomeShed(this, g);
             RelicBearer.get(child).ifPresent(RelicBearer::markRolled);
             double a = getRandom().nextDouble() * Math.PI * 2;

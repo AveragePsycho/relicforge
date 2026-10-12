@@ -5,7 +5,6 @@ import com.jams.relicforge.core.relic.Rarity;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -170,7 +169,7 @@ public final class Mutant {
         for (String q : g.quirks()) if (QUIRKS.contains(q)) quirks.add(q);
         double scale = SEA_MOUNT_MIN + rng.nextDouble() * (SEA_MOUNT_MAX - SEA_MOUNT_MIN);
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
-                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), scale, g.tint());
+                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), scale, g.tint(), g.fixtures());
     }
 
     private static BodyGenome body(BodyPool pool, long seed, List<String> required) {
@@ -189,7 +188,7 @@ public final class Mutant {
         for (String q : g.quirks()) if (QUIRKS.contains(q)) quirks.add(q);
         double scale = SCALE_MIN + rng.nextDouble() * (SCALE_MAX - SCALE_MIN);
         g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
-                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), scale, g.tint());
+                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), scale, g.tint(), g.fixtures());
         if (g.growths().isEmpty()) {
             BodyGenome grown = addGrowth(pool, g, rng, false);
             if (grown != null) g = grown;
@@ -213,7 +212,7 @@ public final class Mutant {
                 BodyPart p = pool.get(BodyPart.Slot.ARM, arm).orElse(null);
                 if (p == null || has.containsAll(FacsimileKit.kit(p.attacks()))) continue;
                 withMove.add(new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), arm, arm, g.legL(), g.legR(),
-                        g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint()));
+                        g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint(), g.fixtures()));
                 moveWeights.add(4);
             }
         }
@@ -223,8 +222,10 @@ public final class Mutant {
                 if (pool.get(BodyPart.Slot.HEAD, head).isEmpty() || head.equals(g.head())) continue;
                 List<BodyGenome.Growth> kept = new ArrayList<>();
                 for (BodyGenome.Growth gr : g.growths()) if (gr.segment() >= 0) kept.add(gr);
+                List<BodyGenome.Growth> keptFixtures = new ArrayList<>();
+                for (BodyGenome.Growth fx : g.fixtures()) if (fx.segment() >= 0) keptFixtures.add(fx);
                 withMove.add(new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), head, g.armL(), g.armR(), g.legL(), g.legR(),
-                        List.copyOf(kept), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint()));
+                        List.copyOf(kept), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint(), List.copyOf(keptFixtures)));
                 moveWeights.add(3);
             }
         }
@@ -269,8 +270,7 @@ public final class Mutant {
         BodyPart torso = pool.get(BodyPart.Slot.TORSO, g.torso()).orElse(null);
         BodyPart head = pool.get(BodyPart.Slot.HEAD, g.head()).orElse(null);
         if (torso == null) return null;
-        Set<String> used = new LinkedHashSet<>();
-        for (BodyGenome.Growth gr : g.growths()) used.add(gr.segment() + "/" + gr.socket());
+        Set<String> used = g.takenSockets();   // (fixtures' sockets too)
         List<String[]> free = new ArrayList<>();
         for (int s = 0; s < Math.max(1, g.segments()); s++) {
             for (String name : torso.sockets().keySet()) {
@@ -300,7 +300,7 @@ public final class Mutant {
         List<BodyGenome.Growth> growths = new ArrayList<>(g.growths());
         growths.add(new BodyGenome.Growth(p.id(), Integer.parseInt(spot[0]), spot[1]));
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
-                List.copyOf(growths), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint());
+                List.copyOf(growths), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint(), g.fixtures());
     }
 
     private static double clamp(double v, double lo, double hi) {

@@ -55,7 +55,7 @@ public record BodyStats(double health, double speed, double armor, double attack
                 clamp(kb, 0, 1), BASE_FOLLOW, affinity, width, height, eye, FacsimileKit.kit(attacks));
     }
 
-    /** Every part the genome names that the pool still has (arms and legs counted once per side). */
+    /** Every part the genome names that the pool still has (arms and legs counted once per side, fixtures with the growths). */
     public static List<BodyPart> parts(BodyPool pool, BodyGenome g) {
         List<BodyPart> out = new ArrayList<>();
         pool.get(BodyPart.Slot.PLAN, g.plan()).ifPresent(out::add);
@@ -66,6 +66,7 @@ public record BodyStats(double health, double speed, double armor, double attack
         if (g.legL() != null) pool.get(BodyPart.Slot.LEG, g.legL()).ifPresent(out::add);
         if (g.legR() != null) pool.get(BodyPart.Slot.LEG, g.legR()).ifPresent(out::add);
         for (BodyGenome.Growth gr : g.growths()) pool.get(BodyPart.Slot.GROWTH, gr.part()).ifPresent(out::add);
+        for (BodyGenome.Growth fx : g.fixtures()) pool.get(BodyPart.Slot.FIXTURE, fx.part()).ifPresent(out::add);
         pool.get(BodyPart.Slot.SKIN, g.skin()).ifPresent(out::add);
         for (BodyPart q : pool.parts(BodyPart.Slot.GAIT)) if (q.mode().equals(g.gait())) {
             out.add(q);

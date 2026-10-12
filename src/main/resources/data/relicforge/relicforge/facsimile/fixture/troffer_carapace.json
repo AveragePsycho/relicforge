@@ -1,0 +1,180 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:lobby",
+  "troffers"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6
+ },
+ "affinity": [
+  "beam",
+  "flare",
+  "element:radiance"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "tile0",
+   "pivot": [
+    0,
+    0,
+    -6.5
+   ],
+   "rot": [
+    10,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6,
+      0,
+      -2.6
+     ],
+     "to": [
+      6,
+      1.0,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_ceiling"
+    },
+    {
+     "from": [
+      -4.6,
+      1.0,
+      -1.9
+     ],
+     "to": [
+      4.6,
+      1.9,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/fluorescent_frame",
+     "tex_faces": {
+      "up": "relicforge:block/fluorescent_lens_on"
+     },
+     "fit": [
+      "up"
+     ],
+     "glow": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tile1",
+   "pivot": [
+    0,
+    0,
+    -1.5
+   ],
+   "rot": [
+    4,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6,
+      0,
+      -2.6
+     ],
+     "to": [
+      6,
+      1.0,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_ceiling"
+    },
+    {
+     "from": [
+      -4.6,
+      1.0,
+      -1.9
+     ],
+     "to": [
+      4.6,
+      1.9,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/fluorescent_frame",
+     "tex_faces": {
+      "up": "relicforge:block/fluorescent_lens_on"
+     },
+     "fit": [
+      "up"
+     ],
+     "glow": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tile2",
+   "pivot": [
+    0,
+    0,
+    3.5
+   ],
+   "rot": [
+    -2,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6,
+      0,
+      -2.6
+     ],
+     "to": [
+      6,
+      1.0,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_ceiling"
+    },
+    {
+     "from": [
+      -4.6,
+      1.0,
+      -1.9
+     ],
+     "to": [
+      4.6,
+      1.9,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/fluorescent_frame",
+     "tex_faces": {
+      "up": "relicforge:block/fluorescent_lens_on"
+     },
+     "fit": [
+      "up"
+     ],
+     "glow": [
+      "up"
+     ]
+    }
+   ]
+  }
+ ]
+}
