@@ -1,0 +1,25 @@
+{
+  "order": 426,
+  "weight": 4,
+  "min_rarity": "rare",
+  "words": ["of the Bell", "of the Changeover"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 5},
+      "do": [
+        {
+          "type": "area",
+          "radius": 12,
+          "target": "self",
+          "effects": [
+            {"type": "confuse", "seconds": 2}
+          ]
+        },
+        {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 4, "amplifier": 1, "target": "self"}
+      ]
+    }
+  ],
+  "description": "Every 5th cast of this relic rings the bell: everything within 12 blocks of you is confused for 2 s, and you get Speed II for 4 s.",
+  "origin": "relicforge:school"
+}

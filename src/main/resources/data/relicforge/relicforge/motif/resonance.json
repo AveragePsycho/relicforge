@@ -1,5 +1,5 @@
 {
-  "order": 334,
+  "order": 340,
   "weight": 6,
   "requires_any": ["placeable", "pulsing"],
   "words": ["of Resonance", "of the Hum"]

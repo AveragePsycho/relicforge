@@ -1,5 +1,5 @@
 {
-  "order": 478,
+  "order": 488,
   "weight": 10,
   "provides": ["element:lightning"],
   "words": ["Crackling", "Galvanic", "Arcing"]

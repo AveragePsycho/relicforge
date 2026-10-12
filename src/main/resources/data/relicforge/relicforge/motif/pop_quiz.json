@@ -1,0 +1,17 @@
+{
+  "order": 427,
+  "weight": 4,
+  "min_rarity": "rare",
+  "requires_any": ["damage"],
+  "words": ["of the Pop Quiz", "of the Surprise Test"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "unaware"},
+      "do": [
+        {"type": "hit_power", "multiplier": 2}
+      ]
+    }
+  ],
+  "origin": "relicforge:school"
+}

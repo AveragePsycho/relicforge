@@ -1,0 +1,17 @@
+{
+  "order": 424,
+  "weight": 4,
+  "min_rarity": "rare",
+  "excludes": ["blink", "channel", "conjured", "dash", "rite_cast", "self_only", "toggle", "touch"],
+  "words": ["of Marginalia", "of the Margins"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 3},
+      "do": [
+        {"type": "afterimage", "delay": 20, "power": 0.5}
+      ]
+    }
+  ],
+  "origin": "relicforge:library"
+}

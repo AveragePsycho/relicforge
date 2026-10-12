@@ -1,0 +1,18 @@
+{
+  "order": 102,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["missile", "multi", "projectile"],
+  "words": ["Dodgeball", "Rebound", "Bank Shot"],
+  "projectile": {
+    "look": "ball",
+    "speed": 1.3,
+    "gravity": 0.03,
+    "size": 0.35,
+    "bounces": 5,
+    "bounciness": 0.9,
+    "carom": 0.25,
+    "life": 6
+  },
+  "origin": "relicforge:school"
+}

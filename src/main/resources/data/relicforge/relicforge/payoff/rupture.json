@@ -1,5 +1,5 @@
 {
-  "order": 634,
+  "order": 644,
   "weight": 1,
   "provides": ["suits:fire", "suits:lightning"],
   "words": ["Rupture"],

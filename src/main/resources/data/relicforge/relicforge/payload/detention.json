@@ -1,0 +1,21 @@
+{
+  "order": 305,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "earthwork"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Detention", "Kept-Back"],
+  "effects": [
+    {"type": "root", "seconds": 3},
+    {
+      "type": "set_block",
+      "block": "relicforge:locker",
+      "shape": "ring",
+      "radius": 2,
+      "height": 2,
+      "seconds": 3
+    }
+  ],
+  "description": "What it hits is rooted for 3 s inside a ring of school lockers 2 blocks round it, 2 high (into open air only), which go back after 3 s.",
+  "origin": "relicforge:school"
+}
