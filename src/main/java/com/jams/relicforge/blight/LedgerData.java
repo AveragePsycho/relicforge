@@ -95,6 +95,16 @@ public final class LedgerData {
         t.putDouble("X", d.x());
         t.putDouble("Z", d.z());
         t.putString("Source", d.source() == null ? "" : d.source());
+        ListTag as = new ListTag();
+        for (LedgerView.AnnexRecord r : d.annex()) {
+            CompoundTag x = new CompoundTag();
+            x.putInt("Tier", r.tier());
+            x.putInt("Risks", r.risks());
+            x.putString("Party", r.party());
+            x.putLong("Day", r.day());
+            as.add(x);
+        }
+        t.put("Annex", as);
         return t;
     }
 
@@ -114,7 +124,12 @@ public final class LedgerData {
         for (String k : n.getAllKeys()) names.put(k, n.getString(k));
         List<LedgerView.Unmade> us = new ArrayList<>();
         for (Tag x : t.getList("Unmade", Tag.TAG_COMPOUND)) us.add(unmade((CompoundTag) x));
+        List<LedgerView.AnnexRecord> as = new ArrayList<>();
+        for (Tag x : t.getList("Annex", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) x;
+            as.add(new LedgerView.AnnexRecord(c.getInt("Tier"), c.getInt("Risks"), c.getString("Party"), c.getLong("Day")));
+        }
         return new LedgerView.Data(t.getInt("Renown"), offers, cs, t.contains("Tracked") ? t.getString("Tracked") : null, names, us,
-                t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"));
+                t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as);
     }
 }

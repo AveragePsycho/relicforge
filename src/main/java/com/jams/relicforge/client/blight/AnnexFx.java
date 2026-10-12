@@ -5,6 +5,7 @@ import com.jams.relicforge.client.vfx.RelicRenderTypes;
 import com.jams.relicforge.client.vfx.WorldFx;
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
+import com.jams.relicforge.core.blight.annex.KeyRisk;
 import com.jams.relicforge.core.blight.annex.Attention;
 import com.jams.relicforge.core.blight.hegemon.HegemonGait;
 import com.jams.relicforge.core.blight.hegemon.HegemonGen;
@@ -74,8 +75,13 @@ public final class AnnexFx {
     private static long purgeStart = -1, collapseStart = -1;
     /** Where the server says the Cataclysm walks round the edge, and where it's drawn (eased toward it). */
     private static double giantTarget = Double.NaN, giantAngle = Double.NaN;
+    /** Lightless (a key risk, step 5): the region is dark past a few blocks; only the Works' seams show near. */
+    private static boolean lightless;
+    private static final double LIGHTLESS_FAR = 22;
+    private static final float[] DARK = {0.004f, 0.006f, 0.012f};
 
     public static void update(AnnexPacket p) {
+        lightless = KeyRisk.has(p.risks(), KeyRisk.LIGHTLESS);
         giantTarget = p.giant();
         have = true;
         cx = p.cx();
@@ -89,6 +95,7 @@ public final class AnnexFx {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             have = false;
+            lightless = false;
             giantAngle = Double.NaN;
             feet = null;
             REACHES.clear();
@@ -457,8 +464,9 @@ public final class AnnexFx {
         Minecraft mc = Minecraft.getInstance();
         if (!here(mc.level)) return;
         float k = smothered(event.getCamera().getPosition(), mc.level.getGameTime() + event.getPartialTick());
-        if (k <= 0) return;
-        float far = k >= 1 ? 3 : Mth.lerp(k * k, event.getFarPlaneDistance(), 12);
+        if (k <= 0 && !lightless) return;
+        float far = k <= 0 ? event.getFarPlaneDistance() : k >= 1 ? 3 : Mth.lerp(k * k, event.getFarPlaneDistance(), 12);
+        if (lightless) far = Math.min(far, (float) LIGHTLESS_FAR);
         event.setFarPlaneDistance(far);
         event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.1f));
         event.setCanceled(true);
@@ -469,6 +477,11 @@ public final class AnnexFx {
         Minecraft mc = Minecraft.getInstance();
         if (!here(mc.level)) return;
         float k = smothered(event.getCamera().getPosition(), mc.level.getGameTime() + (float) event.getPartialTick());
+        if (lightless) {
+            event.setRed(DARK[0]);
+            event.setGreen(DARK[1]);
+            event.setBlue(DARK[2]);
+        }
         if (k <= 0) return;
         event.setRed(Mth.lerp(k, event.getRed(), FOG[0]));
         event.setGreen(Mth.lerp(k, event.getGreen(), FOG[1]));

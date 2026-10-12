@@ -5,7 +5,8 @@ import java.util.List;
 
 /**
  * What the Bargainer sells (rf232), for Blight Ichor (what the Ledger pays in): more as your Renown grows. A ware is an
- * item id and count, or a roll: {@code relic:<strain>} (a relic rolled at that strain) or {@code artifact:<rank>}.
+ * item id and count, or a roll: {@code relic:<strain>} (a relic rolled at that strain) or {@code artifact:<rank>}, or a
+ * Breach Key imprint ({@code imprint:add} or {@code imprint:reroll}, part 5 step 5).
  */
 public final class BargainerStock {
     private BargainerStock() {}
@@ -33,7 +34,9 @@ public final class BargainerStock {
             new Ware("minecraft:totem_of_undying", 1, 24, 4, 1),
             new Ware("artifact:140", 1, 20, 4, 1),
             new Ware("relic:200", 1, 32, 5, 1),
-            new Ware("relicforge:hegemon_kernel", 1, 48, 6, 1));
+            new Ware("relicforge:hegemon_kernel", 1, 48, 6, 1),
+            new Ware("imprint:add", 1, 36, 6, 2),
+            new Ware("imprint:reroll", 1, 28, 6, 2));
 
     /** What someone of Renown rank {@code rank} is offered. */
     public static List<Ware> forRank(int rank) {

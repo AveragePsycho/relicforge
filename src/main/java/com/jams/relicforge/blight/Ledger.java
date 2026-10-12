@@ -312,7 +312,8 @@ public final class Ledger extends SavedData {
         Map<String, String> nm = new HashMap<>();
         for (Board.Offer o : near) if (names.containsKey(o.key())) nm.put(o.key(), names.get(o.key()));
         for (Contract c : b.contracts) if (names.containsKey(c.offer().key())) nm.put(c.offer().key(), names.get(c.offer().key()));
-        return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source);
+        return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source,
+                com.jams.relicforge.blight.annex.Breaches.of(p.server).records());
     }
 
     /** What the client asked from the book: take a contract, track one, or give one up. */

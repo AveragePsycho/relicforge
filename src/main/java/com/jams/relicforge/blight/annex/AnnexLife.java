@@ -99,7 +99,7 @@ final class AnnexLife {
         }
         mob.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, annex.getRandom().nextFloat() * 360, 0);
         if (!annex.noCollision(mob) || !annex.addFreshEntity(mob)) return null;
-        Blight.blight(mob, plan.strain() + r.attention.strain() + extra, Aspect.ANNEX, Breaches.hive(r.cell));
+        Blight.blight(mob, r.strain() + r.attention.strain() + extra, Aspect.ANNEX, Breaches.hive(r.cell));
         int col = Aspect.ANNEX.colour;
         DustParticleOptions dust = new DustParticleOptions(new Vector3f(((col >> 16) & 255) / 255f, ((col >> 8) & 255) / 255f, (col & 255) / 255f), 1.4f);
         annex.sendParticles(dust, bed.getX() + 0.5, bed.getY() + 1, bed.getZ() + 0.5, 40, 0.45, 1, 0.45, 0);
@@ -119,12 +119,18 @@ final class AnnexLife {
      */
     @javax.annotation.Nullable
     static AnnexConstruct construct(ServerLevel annex, Breaches.Region r, BlockPos at, int extra) {
+        return construct(annex, r, at, extra, false);
+    }
+
+    /** As above; {@code always}: whatever the region's fill (a Second Mind, step 5). */
+    @javax.annotation.Nullable
+    static AnnexConstruct construct(ServerLevel annex, Breaches.Region r, BlockPos at, int extra, boolean always) {
         int[] c = AnnexRegions.centre(r.cell);
         int reach = AnnexRegions.RADIUS;
         AABB region = new AABB(c[0] - reach, annex.getMinBuildHeight(), c[1] - reach, c[0] + reach, annex.getMaxBuildHeight(), c[1] + reach);
-        if (annex.getEntitiesOfClass(AnnexConstruct.class, region).size() >= constructCap(r.tier)) return null;
+        if (!always && annex.getEntitiesOfClass(AnnexConstruct.class, region).size() >= constructCap(r.tier)) return null;
         long seed = com.jams.relicforge.core.random.Seeds.combine(r.seed, annex.getGameTime() * 31 + annex.getRandom().nextInt(1 << 20));
-        int strain = r.plan().strain() + r.attention.strain() + extra;
+        int strain = r.strain() + r.attention.strain() + extra;
         BlockPos spot = at;
         for (int up = 0; up < 4; up++, spot = spot.above()) {
             AnnexConstruct m = AnnexConstruct.make(annex, spot, seed, strain);

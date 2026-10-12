@@ -1,6 +1,7 @@
 package com.jams.relicforge.blight.annex;
 
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
+import com.jams.relicforge.core.blight.annex.KeyRisk;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -17,14 +18,16 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A Breach Key (part 5, section 3): made from a Hegemon Kernel, it opens a Breach Gate onto a fresh region of the Annex
  * at its tier. Used up when it opens a gate. Its tier is in its tag ("Tier", 1 when missing); its seed ("Seed") picks
- * the region, a fresh one each time when it has none.
+ * the region, a fresh one each time when it has none. Step 5: the risks it carries ("Risks", {@link KeyRisk} bits) raise its
+ * region's pay and strain; keys drop from a region's main site rolled with them, and the Bargainer's imprints change them.
  */
 public class BreachKeyItem extends Item {
-    public static final String TIER = "Tier", SEED = "Seed";
+    public static final String TIER = "Tier", SEED = "Seed", RISKS = "Risks";
 
     public BreachKeyItem(Properties properties) {
         super(properties);
@@ -41,6 +44,23 @@ public class BreachKeyItem extends Item {
         return s;
     }
 
+    public static ItemStack of(Item item, int tier, Set<KeyRisk> risks) {
+        ItemStack s = of(item, tier);
+        if (!risks.isEmpty()) s.getOrCreateTag().putInt(RISKS, KeyRisk.bits(risks));
+        return s;
+    }
+
+    public static Set<KeyRisk> risks(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        return KeyRisk.of(t != null ? t.getInt(RISKS) : 0);
+    }
+
+    public static void risks(ItemStack stack, Set<KeyRisk> risks) {
+        if (risks.isEmpty()) {
+            if (stack.getTag() != null) stack.getTag().remove(RISKS);
+        } else stack.getOrCreateTag().putInt(RISKS, KeyRisk.bits(risks));
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
         Level level = ctx.getLevel();
@@ -53,9 +73,10 @@ public class BreachKeyItem extends Item {
         ItemStack stack = ctx.getItemInHand();
         CompoundTag t = stack.getTag();
         long seed = t != null && t.contains(SEED) ? t.getLong(SEED) : server.getRandom().nextLong();
-        if (!Breaches.of(server.getServer()).openGate(server, pos, seed, tier(stack))) return InteractionResult.FAIL;
+        Set<KeyRisk> risks = risks(stack);
+        if (!Breaches.of(server.getServer()).openGate(server, pos, seed, tier(stack), KeyRisk.bits(risks))) return InteractionResult.FAIL;
         if (ctx.getPlayer() != null) {
-            ctx.getPlayer().displayClientMessage(Component.translatable("annex.relicforge.gate_opened", tier(stack), AnnexPlan.strain(tier(stack))), true);
+            ctx.getPlayer().displayClientMessage(Component.translatable("annex.relicforge.gate_opened", tier(stack), AnnexPlan.strain(tier(stack)) + KeyRisk.strain(risks)), true);
             if (!ctx.getPlayer().getAbilities().instabuild) stack.shrink(1);
         }
         return InteractionResult.CONSUME;
@@ -63,13 +84,22 @@ public class BreachKeyItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return tier(stack) > 1;
+        return tier(stack) > 1 || !risks(stack).isEmpty();
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         int tier = tier(stack);
-        tip.add(Component.translatable("item.relicforge.breach_key.tier", tier, AnnexPlan.strain(tier)).withStyle(ChatFormatting.AQUA));
+        Set<KeyRisk> risks = risks(stack);
+        tip.add(Component.translatable("item.relicforge.breach_key.tier", tier, AnnexPlan.strain(tier) + KeyRisk.strain(risks)).withStyle(ChatFormatting.AQUA));
+        if (!risks.isEmpty()) {
+            tip.add(Component.translatable("item.relicforge.breach_key.pay", String.format(java.util.Locale.ROOT, "%.2f", KeyRisk.pay(risks)))
+                    .withStyle(ChatFormatting.GOLD));
+            for (KeyRisk r : risks)
+                tip.add(Component.literal(" ").append(Component.translatable("annex.relicforge.risk." + r.key())).withStyle(ChatFormatting.RED)
+                        .append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY))
+                        .append(Component.translatable("annex.relicforge.risk." + r.key() + ".desc").withStyle(ChatFormatting.GRAY)));
+        }
         tip.add(Component.translatable("item.relicforge.breach_key.desc").withStyle(ChatFormatting.GRAY));
     }
 }

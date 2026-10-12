@@ -11,9 +11,9 @@ import java.util.function.Supplier;
  * Server to client (Annex step 3), once a second while you're in the Annex: the region's Attention for the HUD ring,
  * and what the client needs to draw its Purge wall and Collapse fog (rf276): the region's middle, the current Purge's
  * heading and start tick (-1: none crossing), the Collapse's start tick (-1: none) and where its Cataclysm walks
- * round the edge (radians; NaN: nowhere yet).
+ * round the edge (radians; NaN: nowhere yet). Step 5: its key's risks ({@code KeyRisk} bits; Lightless darkens it).
  */
-public record AnnexPacket(float attention, int cx, int cz, float purgeAngle, long purgeStart, long collapseStart, float giant) {
+public record AnnexPacket(float attention, int cx, int cz, float purgeAngle, long purgeStart, long collapseStart, float giant, int risks) {
     public static void encode(AnnexPacket m, FriendlyByteBuf buf) {
         buf.writeFloat(m.attention);
         buf.writeInt(m.cx);
@@ -22,10 +22,11 @@ public record AnnexPacket(float attention, int cx, int cz, float purgeAngle, lon
         buf.writeLong(m.purgeStart);
         buf.writeLong(m.collapseStart);
         buf.writeFloat(m.giant);
+        buf.writeVarInt(m.risks);
     }
 
     public static AnnexPacket decode(FriendlyByteBuf buf) {
-        return new AnnexPacket(buf.readFloat(), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readLong(), buf.readLong(), buf.readFloat());
+        return new AnnexPacket(buf.readFloat(), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readLong(), buf.readLong(), buf.readFloat(), buf.readVarInt());
     }
 
     public static void handle(AnnexPacket msg, Supplier<NetworkEvent.Context> ctx) {

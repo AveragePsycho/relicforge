@@ -228,6 +228,8 @@ public final class ModItems {
                     tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.ward_lantern.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    public static final RegistryObject<Item> KEY_IMPRINT = ITEMS.register("key_imprint",
+            () -> new com.jams.relicforge.blight.annex.KeyImprintItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<Item> RECALL_FLARE = ITEMS.register("recall_flare",
             () -> new com.jams.relicforge.blight.annex.RecallFlareItem(new Item.Properties().stacksTo(4).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<BlockItem> LEDGER_BOARD = ITEMS.register("ledger_board", () -> new BlockItem(ModBlocks.LEDGER_BOARD.get(), new Item.Properties()));

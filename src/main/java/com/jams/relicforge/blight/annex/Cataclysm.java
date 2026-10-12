@@ -66,7 +66,7 @@ final class Cataclysm {
         double turn = Math.IEEEremainder(want - g.angle, 2 * Math.PI), step = PACE / Math.max(edge, 24);
         g.angle += Math.max(-step, Math.min(step, turn));
         // Blows that land this second.
-        double hurt = 10 + r.plan().strain() * 0.06;
+        double hurt = 10 + r.strain() * 0.06;
         for (Object[] reach : List.copyOf(g.reaches)) {
             if ((long) reach[1] > now) continue;
             g.reaches.remove(reach);

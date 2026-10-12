@@ -6,6 +6,7 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
 import com.jams.relicforge.core.blight.annex.Attention;
+import com.jams.relicforge.core.blight.annex.KeyRisk;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -68,7 +69,7 @@ public final class Pressure {
             return;
         }
         Attention.Stage before = r.attention.stage();
-        r.attention.second(now, sneaking, sheltered, r.blind ? CROWN_BLIND : 1);
+        r.attention.second(now, sneaking, sheltered, (r.blind ? CROWN_BLIND : 1) * (r.has(KeyRisk.SWIFT) ? 2 : 1));
         // Every stage crossed this second (one at a time in play; a debug jump crosses several).
         for (Attention.Stage s : Attention.Stage.values())
             if (s.ordinal() > before.ordinal() && s.ordinal() <= r.attention.stage().ordinal()) reach(annex, r, here, s, now);
@@ -78,6 +79,8 @@ public final class Pressure {
             hunt(annex, r, here);
             if (now % 60 < 20) masts(annex, r, here);
         }
+        if (r.has(KeyRisk.CHOIR)) choir(annex, r, here);
+        if (r.has(KeyRisk.SECOND_MIND)) secondMind(annex, b, r, here, now);
         if (r.purgeStart >= 0) purge(annex, r, here, now);
         if (r.collapseStart >= 0) collapse(annex, b, r, here, now);
         districts(r, here);
@@ -89,7 +92,7 @@ public final class Pressure {
     static com.jams.relicforge.network.AnnexPacket packet(Breaches.Region r) {
         int[] c = AnnexRegions.centre(r.cell);
         return new com.jams.relicforge.network.AnnexPacket((float) r.attention.value(), c[0], c[1],
-                (float) Attention.purgeAngle(r.plan().heart(), r.purgeN), r.purgeStart, r.collapseStart, (float) Cataclysm.angle(r));
+                (float) Attention.purgeAngle(r.plan().heart(), r.purgeN), r.purgeStart, r.collapseStart, (float) Cataclysm.angle(r), r.risks);
     }
 
     /** A stage is crossed: everyone in the region is told, and what it brings begins. */
@@ -136,8 +139,89 @@ public final class Pressure {
         })) {
             ServerPlayer p = nearest(open, m);
             if (p.distanceToSqr(m) > 64 * 64) continue;
+            // Hunted (step 5): it always knows where you are; anything near comes straight for you.
+            if (r.has(KeyRisk.HUNTED) && p.distanceToSqr(m) < HUNTED_NEAR * HUNTED_NEAR) {
+                m.setTarget(p);
+                continue;
+            }
             m.getNavigation().moveTo(p.getX() + annex.getRandom().nextInt(17) - 8, p.getY(), p.getZ() + annex.getRandom().nextInt(17) - 8, 0.9);
         }
+    }
+
+    // --- key risks (step 5) ------------------------------------------------------------------------------------------
+
+    /** Hunted: how near a creature with nothing to fight knows where you are. */
+    static final double HUNTED_NEAR = 32;
+    /** Choir: how far one creature's screech carries. */
+    static final double CHOIR_REACH = 40;
+    /** Second Mind: how much stronger than the region it is, and how long after the party lands it wakes. */
+    static final int MIND_STRAIN = 60, MIND_WAKES = 60 * 20;
+
+    /** Choir: a creature hunting one of the party screeches, and everything near it with nothing to fight joins in. */
+    private static void choir(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
+        long now = annex.getGameTime();
+        List<ServerPlayer> open = here.stream().filter(p -> !r.inBubble(p.position(), now)).toList();
+        if (open.isEmpty()) return;
+        net.minecraft.world.phys.AABB box = open.get(0).getBoundingBox();
+        for (ServerPlayer p : open) box = box.minmax(p.getBoundingBox());
+        List<Mob> all = annex.getEntitiesOfClass(Mob.class, box.inflate(64 + CHOIR_REACH, 32, 64 + CHOIR_REACH),
+                m -> AnnexLife.annexBorn(m) && m.isAlive() && at(r, m));
+        int screeches = 0;
+        for (Mob m : all) {
+            if (!(m.getTarget() instanceof ServerPlayer p) || !open.contains(p)) continue;
+            boolean woke = false;
+            for (Mob o : all) {
+                if (o == m || o.getTarget() != null || o.distanceToSqr(m) > CHOIR_REACH * CHOIR_REACH) continue;
+                o.setTarget(p);
+                woke = true;
+            }
+            if (woke && screeches++ < 2)
+                annex.playSound(null, m.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 2.5f, 1.3f);
+        }
+    }
+
+    private static boolean at(Breaches.Region r, net.minecraft.world.entity.Entity e) {
+        return AnnexRegions.cell(e.getBlockX(), e.getBlockZ()) == r.cell;
+    }
+
+    /**
+     * Second Mind: a minute after the party lands, a Construct far stronger than the region's wakes out of sight of them,
+     * and hunts the nearest of the party from then on, wherever they are. Made once: killed, it stays dead.
+     */
+    private static void secondMind(ServerLevel annex, Breaches b, Breaches.Region r, List<ServerPlayer> here, long now) {
+        List<ServerPlayer> open = here.stream().filter(p -> !p.isCreative() && !p.isSpectator() && !r.inBubble(p.position(), now)).toList();
+        if (!r.mindMade) {
+            if (open.isEmpty() || now - r.opened < MIND_WAKES) return;
+            ServerPlayer p = open.get(annex.getRandom().nextInt(open.size()));
+            BlockPos bed = AnnexLife.bed(annex, r, p, 40, 96);
+            if (bed == null) return;
+            Mob m = AnnexLife.construct(annex, r, bed, MIND_STRAIN, true);
+            if (m == null) return;
+            m.getPersistentData().putInt(HUNTER, r.cell);
+            m.setPersistenceRequired();
+            var follow = m.getAttribute(Attributes.FOLLOW_RANGE);
+            if (follow != null) follow.setBaseValue(Math.max(follow.getBaseValue(), 256));
+            m.setCustomName(Component.translatable("annex.relicforge.second_mind"));
+            m.setTarget(p);
+            r.mind = m.getUUID();
+            r.mindMade = true;
+            b.setDirty();
+            for (ServerPlayer q : here) {
+                q.sendSystemMessage(Component.translatable("annex.relicforge.second_mind_wakes").withStyle(net.minecraft.ChatFormatting.RED));
+                q.playNotifySound(SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1f, 0.6f);
+            }
+            return;
+        }
+        if (r.mind == null || open.isEmpty() || !(annex.getEntity(r.mind) instanceof Mob m)) return;
+        if (!m.isAlive()) {
+            r.mind = null;
+            b.setDirty();
+            return;
+        }
+        if (m.getTarget() != null && m.getTarget().isAlive()) return;
+        ServerPlayer near = nearest(open, m);
+        m.setTarget(near);
+        m.getNavigation().moveTo(near, 1.1);
     }
 
     // --- Hunted: Hunters and Masts -------------------------------------------------------------------------------
@@ -247,7 +331,7 @@ public final class Pressure {
             double x = p.getX() - c[0], z = p.getZ() - c[1];
             if (!Attention.inWall(x, z, angle, at) || p.isCreative() || p.isSpectator()) continue;
             if (r.inBubble(p.position(), now) || covered(annex, p)) continue;
-            float hurt = 6 + r.plan().strain() * 0.04f;
+            float hurt = 6 + r.strain() * 0.04f;
             p.hurt(annex.damageSources().magic(), hurt);
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
             annex.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 1, 0.5, 0.2);

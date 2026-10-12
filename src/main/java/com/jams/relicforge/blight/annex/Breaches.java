@@ -7,6 +7,9 @@ import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
 import com.jams.relicforge.core.blight.annex.AnnexRules;
 import com.jams.relicforge.core.blight.annex.Attention;
+import com.jams.relicforge.core.blight.annex.AnnexRecords;
+import com.jams.relicforge.core.blight.annex.KeyRisk;
+import com.jams.relicforge.core.blight.ledger.LedgerView;
 import com.jams.relicforge.core.blight.works.SealFrame;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.dimension.ModDimensions;
@@ -119,6 +122,8 @@ public final class Breaches extends SavedData {
         public final int cell;
         public final long seed;
         public final int tier;
+        /** The risks its key carried ({@link KeyRisk} bits, step 5). */
+        public final int risks;
         public final List<String> kinds;
         public final long opened;
         public final Set<UUID> party = new HashSet<>();
@@ -150,6 +155,26 @@ public final class Breaches extends SavedData {
         boolean blind;
         /** The Hunters printed for this region (step 3). */
         final Set<UUID> hunters = new HashSet<>();
+        /** Party members who have died here (step 5: One Life bars them; a clear without a death drops a second key). */
+        final Set<UUID> fallen = new HashSet<>();
+        /** Second Mind (step 5): its Construct, once made (it isn't made again). */
+        @Nullable UUID mind;
+        boolean mindMade;
+        /** Its main site's keys have dropped. */
+        boolean keyed;
+
+        public boolean has(KeyRisk k) {
+            return KeyRisk.has(risks, k);
+        }
+
+        public Set<KeyRisk> riskSet() {
+            return KeyRisk.of(risks);
+        }
+
+        /** Its strain before Attention's share: its tier's, and its key's risks' (step 5). */
+        public int strain() {
+            return AnnexPlan.strain(tier) + KeyRisk.strain(riskSet());
+        }
 
         /** Whether a position lies in this region's lit Lantern's bubble. */
         boolean inBubble(BlockPos pos, long now) {
@@ -162,10 +187,11 @@ public final class Breaches extends SavedData {
             return AnnexRules.inBubble(at.x - lantern.getX() - 0.5, at.y - lantern.getY() - 0.5, at.z - lantern.getZ() - 0.5);
         }
 
-        Region(int cell, long seed, int tier, List<String> kinds, long opened) {
+        Region(int cell, long seed, int tier, int risks, List<String> kinds, long opened) {
             this.cell = cell;
             this.seed = seed;
             this.tier = tier;
+            this.risks = risks;
             this.kinds = List.copyOf(kinds);
             this.opened = opened;
         }
@@ -191,6 +217,7 @@ public final class Breaches extends SavedData {
             t.putInt("Cell", cell);
             t.putLong("Seed", seed);
             t.putInt("Tier", tier);
+            t.putInt("Risks", risks);
             ListTag k = new ListTag();
             for (String s : kinds) k.add(StringTag.valueOf(s));
             t.put("Kinds", k);
@@ -230,13 +257,19 @@ public final class Breaches extends SavedData {
             for (Map.Entry<Integer, AnnexSites.State> e : sites.entrySet()) ss.put(String.valueOf(e.getKey()), e.getValue().save());
             t.put("Sites", ss);
             t.putBoolean("Blind", blind);
+            ListTag fs = new ListTag();
+            for (UUID u : fallen) fs.add(StringTag.valueOf(u.toString()));
+            t.put("Fallen", fs);
+            if (mind != null) t.putUUID("Mind", mind);
+            t.putBoolean("MindMade", mindMade);
+            t.putBoolean("Keyed", keyed);
             return t;
         }
 
         static Region load(CompoundTag t) {
             List<String> kinds = new ArrayList<>();
             for (Tag s : t.getList("Kinds", Tag.TAG_STRING)) kinds.add(s.getAsString());
-            Region r = new Region(t.getInt("Cell"), t.getLong("Seed"), t.getInt("Tier"), kinds, t.getLong("Opened"));
+            Region r = new Region(t.getInt("Cell"), t.getLong("Seed"), t.getInt("Tier"), t.getInt("Risks"), kinds, t.getLong("Opened"));
             for (Tag s : t.getList("Party", Tag.TAG_STRING)) {
                 try {
                     r.party.add(UUID.fromString(s.getAsString()));
@@ -270,6 +303,15 @@ public final class Breaches extends SavedData {
                 }
             }
             r.blind = t.getBoolean("Blind");
+            for (Tag s : t.getList("Fallen", Tag.TAG_STRING)) {
+                try {
+                    r.fallen.add(UUID.fromString(s.getAsString()));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            if (t.hasUUID("Mind")) r.mind = t.getUUID("Mind");
+            r.mindMade = t.getBoolean("MindMade");
+            r.keyed = t.getBoolean("Keyed");
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
                 try {
@@ -338,6 +380,8 @@ public final class Breaches extends SavedData {
     /** Closed regions' cells whose files are still to be deleted. */
     private final List<Integer> closed = new ArrayList<>();
     private int nextCell;
+    /** The Ledger's Annex page (step 5): the hardest Breaches cleared in this world, and who cleared them. */
+    private List<LedgerView.AnnexRecord> records = new ArrayList<>();
 
     public static Breaches of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Breaches::load, Breaches::new, NAME);
@@ -350,6 +394,10 @@ public final class Breaches extends SavedData {
         for (Tag g : t.getList("Gates", Tag.TAG_COMPOUND)) b.gates.add(Gate.load((CompoundTag) g));
         for (Tag g : t.getList("Shutting", Tag.TAG_COMPOUND)) b.shutting.add(Gate.load((CompoundTag) g));
         for (int c : t.getIntArray("Closed")) b.closed.add(c);
+        for (Tag x : t.getList("Records", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) x;
+            b.records.add(new LedgerView.AnnexRecord(c.getInt("Tier"), c.getInt("Risks"), c.getString("Party"), c.getLong("Day")));
+        }
         return b;
     }
 
@@ -366,6 +414,16 @@ public final class Breaches extends SavedData {
         for (Gate x : shutting) sh.add(x.save());
         t.put("Shutting", sh);
         t.putIntArray("Closed", closed.stream().mapToInt(Integer::intValue).toArray());
+        ListTag rs = new ListTag();
+        for (LedgerView.AnnexRecord x : records) {
+            CompoundTag c = new CompoundTag();
+            c.putInt("Tier", x.tier());
+            c.putInt("Risks", x.risks());
+            c.putString("Party", x.party());
+            c.putLong("Day", x.day());
+            rs.add(c);
+        }
+        t.put("Records", rs);
         return t;
     }
 
@@ -395,14 +453,25 @@ public final class Breaches extends SavedData {
 
     // --- opening, going in, coming out ----------------------------------------------------------------------------
 
-    /** Opens a fresh region of the Annex for a key of {@code tier} and {@code seed}. */
+    /** The Annex page's records, hardest first. */
+    public List<LedgerView.AnnexRecord> records() {
+        return List.copyOf(records);
+    }
+
     public Region open(MinecraftServer server, long seed, int tier) {
+        return open(server, seed, tier, 0);
+    }
+
+    /** Opens a fresh region of the Annex for a key of {@code tier} and {@code seed}, carrying {@code risks}. */
+    public Region open(MinecraftServer server, long seed, int tier, int risks) {
         // A cell with files on disk was used before this data last saved (a crash): never draw over it.
         while (used(server, nextCell)) {
             closed.add(nextCell);
             nextCell++;
         }
-        Region r = new Region(nextCell++, seed, Math.max(1, Math.min(MAX_TIER, tier)), indexKinds(server), server.overworld().getGameTime());
+        Region r = new Region(nextCell++, seed, Math.max(1, Math.min(MAX_TIER, tier)), risks, indexKinds(server), server.overworld().getGameTime());
+        // Hunted: it knows you're coming (it starts just short of Noticed, crossed the first second you're there).
+        if (r.has(KeyRisk.HUNTED)) r.attention.set(Attention.Stage.NOTICED.at - 0.01);
         regions.add(r);
         PLANS.put(r.cell, new Plan(AnnexPlan.of(r.seed, r.tier, r.cell), r.kinds));
         setDirty();
@@ -446,9 +515,9 @@ public final class Breaches extends SavedData {
      * A key is used on a gate: a fresh region opens behind it, and the gate stands open for {@link #GATE_OPEN} ticks,
      * its frame grown round it. False if it's already open.
      */
-    public boolean openGate(ServerLevel level, BlockPos pos, long seed, int tier) {
+    public boolean openGate(ServerLevel level, BlockPos pos, long seed, int tier, int risks) {
         if (gate(level.dimension(), pos) != null) return false;
-        gateOnto(level, pos, open(level.getServer(), seed, tier));
+        gateOnto(level, pos, open(level.getServer(), seed, tier, risks));
         return true;
     }
 
@@ -472,6 +541,7 @@ public final class Breaches extends SavedData {
         long now = level.getGameTime();
         for (Region r : regions) {
             if (r.caches.stream().noneMatch(c -> c.owner().equals(p.getUUID()) && !AnnexRules.spent(c.until(), now))) continue;
+            if (barred(r, p)) continue; // One Life: theirs to lose (the party may still bring it out)
             gateOnto(level, pos, r);
             // Going back for your things: the Annex has calmed (short of its Purge), and a fallen region stands again.
             r.attention.set(Math.min(r.attention.value(), 70));
@@ -554,6 +624,10 @@ public final class Breaches extends SavedData {
     public static boolean enter(ServerPlayer p, Region r) {
         ServerLevel annex = p.server.getLevel(ANNEX);
         if (annex == null) return false;
+        if (barred(r, p)) {
+            p.displayClientMessage(Component.translatable("annex.relicforge.one_life_barred"), true);
+            return false;
+        }
         Breaches b = of(p.server);
         flash(p.serverLevel(), p.position());
         Vec3 at = r.landing();
@@ -565,7 +639,11 @@ public final class Breaches extends SavedData {
         b.setDirty();
         flash(annex, at);
         Pressure.arrived(p);
-        p.displayClientMessage(Component.translatable("annex.relicforge.arrived", r.tier, AnnexPlan.strain(r.tier)), true);
+        p.displayClientMessage(Component.translatable("annex.relicforge.arrived", r.tier, r.strain()), true);
+        for (KeyRisk k : r.riskSet())
+            p.sendSystemMessage(Component.translatable("annex.relicforge.risk." + k.key()).withStyle(net.minecraft.ChatFormatting.RED)
+                    .append(Component.literal(": ").withStyle(net.minecraft.ChatFormatting.DARK_GRAY))
+                    .append(Component.translatable("annex.relicforge.risk." + k.key() + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY)));
         AnnexPlan.Site main = r.plan().main();
         if (main != null) {
             // Step 4b: where the key's main site lies, as the crow flies.
@@ -780,6 +858,65 @@ public final class Breaches extends SavedData {
      * Dying in the Annex (section 5.3): the haul is the Annex's; your own things go into a cache where you fell, the
      * region waits three days for it, and the Ledger posts a Recover for it.
      */
+    /** One Life (step 5): someone who has died in a region can't go back into it. */
+    static boolean barred(Region r, ServerPlayer p) {
+        return r.has(KeyRisk.ONE_LIFE) && r.fallen.contains(p.getUUID());
+    }
+
+    /** A death in a region is remembered (One Life; and a clear with one drops only the one key). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX)) return;
+        Breaches b = of(p.server);
+        Region r = b.mine(p);
+        if (r == null || !r.fallen.add(p.getUUID())) return;
+        b.setDirty();
+        if (r.has(KeyRisk.ONE_LIFE)) p.sendSystemMessage(Component.translatable("annex.relicforge.one_life_lost").withStyle(net.minecraft.ChatFormatting.RED));
+    }
+
+    /** No Healing (step 5): nothing mends you in the region. */
+    @SubscribeEvent
+    public static void onHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX) || p.isCreative()) return;
+        Region r = of(p.server).at(p.blockPosition());
+        if (r != null && r.has(KeyRisk.NO_HEALING)) event.setCanceled(true);
+    }
+
+    /**
+     * A region's main site is cleared (step 5): a key for the next tier drops at its exit, rolled with risks, and a
+     * second at this tier if no one has died here; the Ledger's Annex page takes note. Once a region.
+     */
+    void mainCleared(ServerLevel annex, Region r, BlockPos at) {
+        if (r.keyed) return;
+        r.keyed = true;
+        long seed = com.jams.relicforge.core.random.Seeds.combine(r.seed, r.cell);
+        List<ItemStack> keys = new ArrayList<>();
+        int next = Math.min(MAX_TIER, r.tier + 1);
+        keys.add(BreachKeyItem.of(com.jams.relicforge.registry.ModItems.BREACH_KEY.get(), next, KeyRisk.roll(seed, next)));
+        boolean clean = r.party.stream().noneMatch(r.fallen::contains);
+        if (clean) keys.add(BreachKeyItem.of(com.jams.relicforge.registry.ModItems.BREACH_KEY.get(), r.tier, KeyRisk.roll(seed ^ 0x5EC0_4DL, r.tier)));
+        for (ItemStack k : keys) {
+            Haul.mark(k, r.cell); // haul like anything else taken here: lost if you die before you're out
+            ItemEntity e = new ItemEntity(annex, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, k, 0, 0.25, 0);
+            e.setUnlimitedLifetime();
+            e.setGlowingTag(true);
+            annex.addFreshEntity(e);
+        }
+        annex.playSound(null, at, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 2f, 0.6f);
+        for (ServerPlayer p : annex.players())
+            if (at(r, p.blockPosition())) p.sendSystemMessage(Component.translatable(clean ? "annex.relicforge.keys_dropped_clean" : "annex.relicforge.keys_dropped", next)
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+        // The record: the party's names (as the server knows them), its tier and risks.
+        List<String> names = new ArrayList<>();
+        for (UUID u : r.party) {
+            ServerPlayer q = annex.getServer().getPlayerList().getPlayer(u);
+            if (q != null) names.add(q.getGameProfile().getName());
+            else annex.getServer().getProfileCache().get(u).ifPresent(g -> names.add(g.getName()));
+        }
+        records = AnnexRecords.keep(records, new LedgerView.AnnexRecord(r.tier, r.risks, String.join(", ", names), annex.getDayTime() / 24000L));
+        setDirty();
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(LivingDropsEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX)) return;
@@ -812,7 +949,7 @@ public final class Breaches extends SavedData {
         long until = annex.getGameTime() + AnnexRules.CACHE_TICKS;
         r.caches.add(new Cache(at, p.getUUID(), until));
         b.setDirty();
-        com.jams.relicforge.blight.LedgerQuests.post(p, annex, at, r.plan().strain(), AnnexRules.CACHE_TICKS);
+        com.jams.relicforge.blight.LedgerQuests.post(p, annex, at, r.strain(), AnnexRules.CACHE_TICKS);
         p.sendSystemMessage(Component.translatable("annex.relicforge.cache_left", at.getX(), at.getY(), at.getZ()));
     }
 

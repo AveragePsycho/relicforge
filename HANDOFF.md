@@ -5981,3 +5981,32 @@ something. Jams picked "Fog and Hegemon" for the Collapse.
 - Review fixes (same commit): the turret's shot shows even when its update arrives late (lag); the Collapse kills
   (not discards) what it catches and only smothers pets, mounts and ridden things, never armour stands; a giant's blow
   whose moment passed while no one was there is dropped, not landed unwarned; a closed region forgets its giant.
+
+## rf277: the Annex, step 5: key risks, key drops, the Annex records page, key imprints (Jams: "Then onto step 5")
+
+Design: project files blight/blight-annex-design.md section 6.
+- `core/blight/annex/KeyRisk`: the Ledger's three (No Healing, One Life, Hunted) and the Annex's five (Lightless, Swift,
+  Sealed, Choir, Second Mind), each with its pay (x1.3 to x1.6) and strain (`(pay - 1) x 50`, 15 to 30). `roll(seed,
+  tier)`: three chances at 10% + 6% a tier (at most 80%); `add` (at most `MAX` = 4) and `reroll` for imprints.
+- Keys carry them (`BreachKeyItem` "Risks" bits; the tooltip lists them and the pay). A region keeps its key's
+  (`Region.risks`, saved) and `Region.strain()` (tier's + risks') is what every print, Construct, guard, boss, turret
+  and blow now uses (Attention's share still on top).
+- What each does: No Healing cancels heals in the region; One Life bars someone who died there from going back in
+  (gate, cache reopening); Hunted starts the region just short of Noticed, and creatures within 32 blocks with
+  nothing to fight come for you; Lightless pulls the client's fog in to 22 blocks, near black (`AnnexPacket` carries
+  the bits, protocol 65); Swift doubles Attention's rise; Sealed keeps cleared sites' exit seals shut; Choir: a
+  creature hunting one of you wakes everything within 40 blocks with nothing to fight (a screech); Second Mind: a
+  minute after the gate opens, a named Construct at +60 strain wakes 40 to 96 blocks from one of you (whatever the
+  region's Construct cap) and hunts the nearest of you from then on. Made once.
+- Key drops: clearing the main site (`Breaches.mainCleared`, from `AnnexSites.clear`) drops a key for tier + 1 at its
+  exit, and a second at this tier if no one in the party has died there (`Region.fallen`). Both rolled with risks,
+  glowing, never despawning, and haul (lost if you die before you're out). Once a region.
+- Records: `Breaches.records()` (saved; `core/blight/annex/AnnexRecords` keeps the 12 hardest: tier, then pay, then
+  earliest) with the party's names; the Ledger's new Annex tab shows them to legends (others see it sealed). Tabs are
+  narrower to fit four. Deepest Underbelly floor comes with step 6.
+- Key imprints (`KeyImprintItem`, `relicforge:key_imprint`, "Mode" add or reroll): use with one Breach Key in the
+  other hand. The Bargainer sells both at legend rank (36 and 28 ichor, two each).
+- Debug: `/relicforge annex key <tier> [risks...]` and `/relicforge annex open <tier> [risks...]` (names like
+  `swift second_mind`). Ledger sheets: tools/ledger_preview (annex.png, annex_sealed.png); copies in project files
+  blight/annex-step5/.
+- Not yet: the pay multiplier only shows; step 7's rewards will read it. Tests: `KeyRiskTest`. Not playtested.

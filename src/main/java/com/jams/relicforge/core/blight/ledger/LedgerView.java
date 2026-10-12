@@ -13,14 +13,15 @@ import java.util.Set;
 /**
  * The Ledger's book (drawn like the Smith's Guide, all fills, so it renders offline too): the board's contracts
  * nearest first with one opened on the right (its arc, its target, the risks to take on and what it pays), your own
- * contracts with their progress, and the Unmade: every Hegemon killed in the world.
+ * contracts with their progress, the Unmade: every Hegemon killed in the world, and (part 5, step 5) the Annex: the
+ * hardest Breaches cleared, shown to legends.
  */
 public final class LedgerView {
     public static final int W = 380, H = 238;
-    private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 78, TAB_H = 14, TAB_STEP = 82, LIST_Y = 44, LIST_X = 10,
+    private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 62, TAB_H = 14, TAB_STEP = 65, LIST_Y = 44, LIST_X = 10,
             LIST_W = 164, SIDE_X = 186, SIDE_W = 184, BUTTON_Y = H - 26;
 
-    public enum Tab { BOARD, CONTRACTS, UNMADE }
+    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX }
 
     /** Which of the board's contracts show (rf234): all, the Blight's, or errands. */
     public enum Filter { ALL, BLIGHT, ERRANDS }
@@ -30,12 +31,20 @@ public final class LedgerView {
     /** A Hegemon killed: its name, strain, class, who killed it, and the day. */
     public record Unmade(String name, int strain, String kind, String party, long day) {}
 
+    /** A Breach cleared (part 5, step 5): its tier, its key's risks ({@code KeyRisk} bits), who cleared it, and the day. */
+    public record AnnexRecord(int tier, int risks, String party, long day) {}
+
     /**
      * What the book shows: the reader's Renown, the board (nearest first), their contracts and which one they track,
      * names for the targets (by offer key), the Unmade, and where they stand.
      */
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
-                       List<Unmade> unmade, String dim, double x, double z, String source) {}
+                       List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex) {
+        public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
+                    List<Unmade> unmade, String dim, double x, double z, String source) {
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, List.of());
+        }
+    }
 
     /** What a click asks of the server. */
     public record Action(Kind kind, String key, int mods) {
@@ -114,6 +123,7 @@ public final class LedgerView {
             case BOARD -> offers().size();
             case CONTRACTS -> data.contracts().size();
             case UNMADE -> data.unmade().size();
+            case ANNEX -> legend() ? data.annex().size() : 0;
         };
     }
 
@@ -226,12 +236,13 @@ public final class LedgerView {
             boolean on = t == tab, hover = !on && in(mx, my, x - ox, TAB_Y, TAB_W, TAB_H);
             plate(c, x, y, TAB_W, TAB_H, on, hover);
             String key = "ledger.relicforge.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
-            Object arg = t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size() : data.unmade().size();
+            Object arg = t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size()
+                    : t == Tab.UNMADE ? data.unmade().size() : legend() ? data.annex().size() : "-";
             c.text(key, x + TAB_W / 2 - c.width(key, arg) / 2, y + 3, on ? BRASS : hover ? INK : MUTED, arg);
         }
         // Standing: rank, Renown and the bar to the next rank.
         String rk = "ledger.relicforge.rank." + Renown.RANKS[rank];
-        int rx = ox + TAB_X + 3 * TAB_STEP + 4, rw = ox + W - 10 - rx;
+        int rx = ox + TAB_X + Tab.values().length * TAB_STEP + 4, rw = ox + W - 10 - rx;
         c.text(rk, rx, oy + TAB_Y - 1, VALUE);
         String rn = "ledger.relicforge.renown";
         c.scaled(rn, ox + W - 10 - c.width(rn, data.renown()) * 0.75f, oy + TAB_Y, 0.75f, MUTED, data.renown());
@@ -245,6 +256,7 @@ public final class LedgerView {
             case BOARD -> drawBoard(c, ox, oy, mx, my);
             case CONTRACTS -> drawContracts(c, ox, oy, mx, my);
             case UNMADE -> drawUnmade(c, ox, oy, mx, my);
+            case ANNEX -> drawAnnex(c, ox, oy, mx, my);
         }
     }
 
@@ -270,9 +282,9 @@ public final class LedgerView {
     }
 
     /** A brass heading with a rule running to the column's edge. */
-    private static void heading(Canvas c, String key, int x, int y, int w, int colour) {
-        c.text(key, x, y, colour);
-        ForgeFrame.rule(c::fill, x + c.width(key) + 4, x + w, y + 4);
+    private static void heading(Canvas c, String key, int x, int y, int w, int colour, Object... args) {
+        c.text(key, x, y, colour, args);
+        ForgeFrame.rule(c::fill, x + c.width(key, args) + 4, x + w, y + 4);
     }
 
     private void drawRowFrame(Canvas c, int ox, int oy, int i, int mx, int my) {
@@ -485,6 +497,50 @@ public final class LedgerView {
     }
 
     private static final int UNMAKE_BLUE = 0xFF5FB0FF;
+
+    /** The Ledger opens its Annex pages to its legends (section 3: the top rank). */
+    private boolean legend() {
+        return Renown.rank(data.renown()) >= Renown.AT.length - 1;
+    }
+
+    /** The Annex page: the hardest Breaches cleared in this world, with their risks and who cleared them. */
+    private void drawAnnex(Canvas c, int ox, int oy, int mx, int my) {
+        int sx = ox + SIDE_X + 2, sw = SIDE_W - 4;
+        c.paragraph("ledger.relicforge.annex_intro", sx, oy + LIST_Y, sw, MUTED);
+        if (!legend()) {
+            c.paragraph("ledger.relicforge.annex_sealed", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
+            return;
+        }
+        List<AnnexRecord> rs = data.annex();
+        if (rs.isEmpty()) {
+            c.paragraph("ledger.relicforge.annex_empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
+            return;
+        }
+        for (int i = scroll; i < Math.min(rs.size(), scroll + visible()); i++) {
+            AnnexRecord r = rs.get(i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            mark(c, ox + LIST_X + 4, ry + 3, ANNEX_TEAL);
+            c.text("ledger.relicforge.annex_tier", ox + LIST_X + 12, ry + 1, INK, r.tier());
+            fit(c, "=" + r.party(), ox + LIST_X + 12, ry + 10, LIST_W - 16, MUTED, 0.75f);
+        }
+        drawScroll(c, ox, oy);
+        AnnexRecord r = rs.get(Math.min(selected, rs.size() - 1));
+        int sy = oy + LIST_Y + 30;
+        heading(c, "ledger.relicforge.annex_tier", sx, sy, sw, ANNEX_TEAL, r.tier());
+        Set<com.jams.relicforge.core.blight.annex.KeyRisk> risks = com.jams.relicforge.core.blight.annex.KeyRisk.of(r.risks());
+        c.scaled("ledger.relicforge.annex_line", sx, sy + 14, 0.75f, INK,
+                com.jams.relicforge.core.blight.annex.AnnexPlan.strain(r.tier()) + com.jams.relicforge.core.blight.annex.KeyRisk.strain(risks), r.day());
+        c.scaled("ledger.relicforge.unmade_party", sx, sy + 24, 0.75f, ROW_TEXT, r.party());
+        int y = sy + 38;
+        if (risks.isEmpty()) c.scaled("ledger.relicforge.annex_no_risks", sx, y, 0.75f, MUTED);
+        for (com.jams.relicforge.core.blight.annex.KeyRisk k : risks) {
+            c.scaled("annex.relicforge.risk." + k.key(), sx, y, 0.75f, RISK_RED);
+            y += 9;
+        }
+    }
+
+    private static final int ANNEX_TEAL = 0xFF4FE0C8, RISK_RED = 0xFFE07A6A;
 
     private static void fit(Canvas c, String key, int x, int y, int maxW, int colour) {
         fit(c, key, x, y, maxW, colour, 1f);

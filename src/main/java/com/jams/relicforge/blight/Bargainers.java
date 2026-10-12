@@ -68,6 +68,8 @@ public final class Bargainers {
             return RelicNbt.toStack(level > 1 ? g.withLevel(level) : g);
         }
         if (w.id().startsWith("artifact:")) return BlightRewards.artifact(rng, w.level()).orElse(ItemStack.EMPTY);
+        // Key imprints (part 5, step 5): add a risk to a Breach Key, or reroll its risks.
+        if (w.id().startsWith("imprint:")) return com.jams.relicforge.blight.annex.KeyImprintItem.of(w.id().substring(8));
         var item = BuiltInRegistries.ITEM.get(new ResourceLocation(w.id()));
         return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item, w.count());
     }

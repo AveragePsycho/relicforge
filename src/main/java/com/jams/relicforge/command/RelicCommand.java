@@ -100,12 +100,16 @@ public final class RelicCommand {
                         .then(Commands.argument("rarity", StringArgumentType.word())
                                 .executes(c -> bearer(c, StringArgumentType.getString(c, "rarity")))))
                 .then(Commands.literal("annex")
-                        .then(Commands.literal("open").executes(c -> annexOpen(c, 1))
+                        .then(Commands.literal("open").executes(c -> annexOpen(c, 1, ""))
                                 .then(Commands.argument("tier", IntegerArgumentType.integer(1, 10000))
-                                        .executes(c -> annexOpen(c, IntegerArgumentType.getInteger(c, "tier")))))
-                        .then(Commands.literal("key").executes(c -> annexKey(c, 1))
+                                        .executes(c -> annexOpen(c, IntegerArgumentType.getInteger(c, "tier"), ""))
+                                        .then(Commands.argument("risks", StringArgumentType.greedyString())
+                                                .executes(c -> annexOpen(c, IntegerArgumentType.getInteger(c, "tier"), StringArgumentType.getString(c, "risks"))))))
+                        .then(Commands.literal("key").executes(c -> annexKey(c, 1, ""))
                                 .then(Commands.argument("tier", IntegerArgumentType.integer(1, 10000))
-                                        .executes(c -> annexKey(c, IntegerArgumentType.getInteger(c, "tier")))))
+                                        .executes(c -> annexKey(c, IntegerArgumentType.getInteger(c, "tier"), ""))
+                                        .then(Commands.argument("risks", StringArgumentType.greedyString())
+                                                .executes(c -> annexKey(c, IntegerArgumentType.getInteger(c, "tier"), StringArgumentType.getString(c, "risks"))))))
                         .then(Commands.literal("leave").executes(RelicCommand::annexLeave))
                         .then(Commands.literal("regions").executes(RelicCommand::annexRegions))
                         .then(Commands.literal("close").executes(RelicCommand::annexClose))
@@ -579,23 +583,44 @@ public final class RelicCommand {
     }
 
     /** Opens a fresh region of the Annex at a tier and sends you onto its Beachhead. */
-    private static int annexOpen(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
+    private static int annexOpen(CommandContext<CommandSourceStack> c, int tier, String riskNames) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
+        var risks = risks(c, riskNames);
+        if (risks == null) return 0;
         com.jams.relicforge.blight.annex.Breaches b = com.jams.relicforge.blight.annex.Breaches.of(p.server);
-        com.jams.relicforge.blight.annex.Breaches.Region r = b.open(p.server, p.getRandom().nextLong(), tier);
+        com.jams.relicforge.blight.annex.Breaches.Region r = b.open(p.server, p.getRandom().nextLong(), tier,
+                com.jams.relicforge.core.blight.annex.KeyRisk.bits(risks));
         if (!com.jams.relicforge.blight.annex.Breaches.enter(p, r)) {
             c.getSource().sendFailure(Component.literal("The Annex dimension isn't loaded."));
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal("Opened Annex region " + r.cell + " (tier " + r.tier + ", strain "
-                + com.jams.relicforge.core.blight.annex.AnnexPlan.strain(r.tier) + ")."), true);
+                + r.strain() + ", risks " + r.riskSet() + ")."), true);
         return 1;
     }
 
-    private static int annexKey(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
+    private static int annexKey(CommandContext<CommandSourceStack> c, int tier, String riskNames) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        p.getInventory().add(com.jams.relicforge.blight.annex.BreachKeyItem.of(com.jams.relicforge.registry.ModItems.BREACH_KEY.get(), tier));
+        var risks = risks(c, riskNames);
+        if (risks == null) return 0;
+        p.getInventory().add(com.jams.relicforge.blight.annex.BreachKeyItem.of(com.jams.relicforge.registry.ModItems.BREACH_KEY.get(), tier, risks));
         return 1;
+    }
+
+    /** Key risks named in a command (spaces or commas between, e.g. "swift second_mind"); null (and said why) if one isn't. */
+    @javax.annotation.Nullable
+    private static java.util.Set<com.jams.relicforge.core.blight.annex.KeyRisk> risks(CommandContext<CommandSourceStack> c, String names) {
+        var out = java.util.EnumSet.noneOf(com.jams.relicforge.core.blight.annex.KeyRisk.class);
+        for (String n : names.trim().split("[\\s,]+")) {
+            if (n.isEmpty()) continue;
+            try {
+                out.add(com.jams.relicforge.core.blight.annex.KeyRisk.valueOf(n.toUpperCase(java.util.Locale.ROOT)));
+            } catch (IllegalArgumentException e) {
+                c.getSource().sendFailure(Component.literal("No risk \"" + n + "\": " + java.util.Arrays.toString(com.jams.relicforge.core.blight.annex.KeyRisk.values())));
+                return null;
+            }
+        }
+        return out;
     }
 
     private static int annexLeave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
