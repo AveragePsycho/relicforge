@@ -27,6 +27,8 @@ public final class Provenance {
     public static final String HOTEL = "relicforge:hotel";
     /** rf289: the Mall: the Floorwalker's own entries. */
     public static final String MALL = "relicforge:mall";
+    /** rf291: the School: the Principal's own entries. */
+    public static final String SCHOOL = "relicforge:school";
 
     /**
      * rf281: the floor stock of a Backrooms level, "relicforge:floor/parkade": the entries the level's ordinary Facsimiles

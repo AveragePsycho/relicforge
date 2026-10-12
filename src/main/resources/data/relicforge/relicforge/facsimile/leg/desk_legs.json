@@ -1,0 +1,204 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:school",
+  "desk"
+ ],
+ "requires_any": [
+  "level:school"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "stats": {
+  "speed": 0.02
+ },
+ "affinity": [
+  "pin",
+  "element:metal"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.1
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      -5,
+      -1.5
+     ],
+     "to": [
+      1.5,
+      0,
+      1.5
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -1.1,
+      -6.2,
+      -1.1
+     ],
+     "to": [
+      1.1,
+      -4.6,
+      1.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chair"
+    },
+    {
+     "from": [
+      -0.55,
+      -12,
+      -0.55
+     ],
+     "to": [
+      0.55,
+      -6.2,
+      0.55
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -12,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.1
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -0.5,
+      -12,
+      -0.5
+     ],
+     "to": [
+      0.5,
+      0,
+      0.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -0.4,
+      -2.0,
+      -0.4
+     ],
+     "to": [
+      2.6,
+      -1.2,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -0.8,
+      -0.6,
+      -0.8
+     ],
+     "to": [
+      0.8,
+      0.6,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chair"
+    }
+   ]
+  },
+  {
+   "name": "foot",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -12,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -0.5,
+      -1.0,
+      -3.4
+     ],
+     "to": [
+      0.5,
+      0,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -0.7,
+      -1.2,
+      -4.2
+     ],
+     "to": [
+      0.7,
+      0.2,
+      -3.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chair"
+    },
+    {
+     "from": [
+      -0.7,
+      -1.2,
+      2.4
+     ],
+     "to": [
+      0.7,
+      0.2,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chair"
+    },
+    {
+     "from": [
+      -0.45,
+      -1.0,
+      -0.45
+     ],
+     "to": [
+      0.45,
+      0.6,
+      0.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  }
+ ]
+}

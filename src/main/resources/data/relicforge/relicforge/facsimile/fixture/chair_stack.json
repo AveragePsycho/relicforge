@@ -1,0 +1,354 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:school",
+  "chairs"
+ ],
+ "stats": {
+  "armor": 1,
+  "health": 4
+ },
+ "affinity": [
+  "throw",
+  "element:force"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "shoulders",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      -0.6,
+      -1.0
+     ],
+     "to": [
+      -2,
+      0.8,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  },
+  {
+   "name": "chair0",
+   "parent": "shoulders",
+   "pivot": [
+    -5.2,
+    1.6,
+    0.8
+   ],
+   "rot": [
+    0,
+    8,
+    -6
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.2,
+      -0.8,
+      -3.2
+     ],
+     "to": [
+      3.2,
+      0,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_door_leaf"
+    },
+    {
+     "from": [
+      -3.2,
+      -5.2,
+      2.6
+     ],
+     "to": [
+      3.2,
+      -0.8,
+      3.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_door_leaf"
+    },
+    {
+     "from": [
+      -2.95,
+      0,
+      -2.95
+     ],
+     "to": [
+      -2.25,
+      5.5,
+      -2.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -2.95,
+      0,
+      2.25
+     ],
+     "to": [
+      -2.25,
+      5.5,
+      2.95
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      2.25,
+      0,
+      -2.95
+     ],
+     "to": [
+      2.95,
+      5.5,
+      -2.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      2.25,
+      0,
+      2.25
+     ],
+     "to": [
+      2.95,
+      5.5,
+      2.95
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  },
+  {
+   "name": "chair1",
+   "parent": "chair0",
+   "pivot": [
+    0,
+    1.8,
+    0
+   ],
+   "rot": [
+    4,
+    -14,
+    -4
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.2,
+      -0.8,
+      -3.2
+     ],
+     "to": [
+      3.2,
+      0,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_door_leaf"
+    },
+    {
+     "from": [
+      -3.2,
+      -5.2,
+      2.6
+     ],
+     "to": [
+      3.2,
+      -0.8,
+      3.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_door_leaf"
+    },
+    {
+     "from": [
+      -2.95,
+      0,
+      -2.95
+     ],
+     "to": [
+      -2.25,
+      5.5,
+      -2.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -2.95,
+      0,
+      2.25
+     ],
+     "to": [
+      -2.25,
+      5.5,
+      2.95
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      2.25,
+      0,
+      -2.95
+     ],
+     "to": [
+      2.95,
+      5.5,
+      -2.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      2.25,
+      0,
+      2.25
+     ],
+     "to": [
+      2.95,
+      5.5,
+      2.95
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  },
+  {
+   "name": "chair2",
+   "parent": "chair1",
+   "pivot": [
+    0,
+    1.8,
+    0
+   ],
+   "rot": [
+    -6,
+    20,
+    -5
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.2,
+      -0.8,
+      -3.2
+     ],
+     "to": [
+      3.2,
+      0,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_door_leaf"
+    },
+    {
+     "from": [
+      -3.2,
+      -5.2,
+      2.6
+     ],
+     "to": [
+      3.2,
+      -0.8,
+      3.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/school_door_leaf"
+    },
+    {
+     "from": [
+      -2.95,
+      0,
+      -2.95
+     ],
+     "to": [
+      -2.25,
+      5.5,
+      -2.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -2.95,
+      0,
+      2.25
+     ],
+     "to": [
+      -2.25,
+      5.5,
+      2.95
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      2.25,
+      0,
+      -2.95
+     ],
+     "to": [
+      2.95,
+      5.5,
+      -2.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      2.25,
+      0,
+      2.25
+     ],
+     "to": [
+      2.95,
+      5.5,
+      2.95
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    }
+   ]
+  }
+ ]
+}

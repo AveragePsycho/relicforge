@@ -1,0 +1,467 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:school",
+  "lockers"
+ ],
+ "requires_any": [
+  "family:biped"
+ ],
+ "stats": {
+  "armor": 4,
+  "health": 10
+ },
+ "affinity": [
+  "root",
+  "wall",
+  "element:metal"
+ ],
+ "attach": [
+  "chest"
+ ],
+ "bones": [
+  {
+   "name": "bank",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -7.45,
+      -11,
+      -4.4
+     ],
+     "to": [
+      -2.55,
+      5,
+      1.2
+     ],
+     "mat": "dark",
+     "tex_faces": {
+      "east": "relicforge:block/locker_side_2",
+      "west": "relicforge:block/locker_side_2",
+      "up": "relicforge:block/locker_side_2",
+      "down": "relicforge:block/locker_side_2",
+      "south": "relicforge:block/locker_side_2"
+     }
+    },
+    {
+     "from": [
+      -6.6,
+      0.6,
+      -3.6
+     ],
+     "to": [
+      -5.4,
+      1.8,
+      -3.0
+     ],
+     "mat": "eye"
+    },
+    {
+     "from": [
+      -4.6,
+      0.6,
+      -3.6
+     ],
+     "to": [
+      -3.4,
+      1.8,
+      -3.0
+     ],
+     "mat": "eye"
+    },
+    {
+     "from": [
+      -7.15,
+      -6.2,
+      -4.2
+     ],
+     "to": [
+      -2.85,
+      -5.8,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -2.45,
+      -11,
+      -4.4
+     ],
+     "to": [
+      2.45,
+      5,
+      1.2
+     ],
+     "mat": "dark",
+     "tex_faces": {
+      "east": "relicforge:block/locker_side_1",
+      "west": "relicforge:block/locker_side_1",
+      "up": "relicforge:block/locker_side_1",
+      "down": "relicforge:block/locker_side_1",
+      "south": "relicforge:block/locker_side_1"
+     }
+    },
+    {
+     "from": [
+      -1.6,
+      -1.6,
+      -3.6
+     ],
+     "to": [
+      -0.4,
+      -0.4,
+      -3.0
+     ],
+     "mat": "eye"
+    },
+    {
+     "from": [
+      0.4,
+      -1.6,
+      -3.6
+     ],
+     "to": [
+      1.6,
+      -0.4,
+      -3.0
+     ],
+     "mat": "eye"
+    },
+    {
+     "from": [
+      -2.15,
+      -6.2,
+      -4.2
+     ],
+     "to": [
+      2.15,
+      -5.8,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      2.55,
+      -11,
+      -4.4
+     ],
+     "to": [
+      7.45,
+      5,
+      1.2
+     ],
+     "mat": "dark",
+     "tex_faces": {
+      "east": "relicforge:block/locker_side_0",
+      "west": "relicforge:block/locker_side_0",
+      "up": "relicforge:block/locker_side_0",
+      "down": "relicforge:block/locker_side_0",
+      "south": "relicforge:block/locker_side_0"
+     }
+    },
+    {
+     "from": [
+      3.4,
+      0.6,
+      -3.6
+     ],
+     "to": [
+      4.6,
+      1.8,
+      -3.0
+     ],
+     "mat": "eye"
+    },
+    {
+     "from": [
+      5.4,
+      0.6,
+      -3.6
+     ],
+     "to": [
+      6.6,
+      1.8,
+      -3.0
+     ],
+     "mat": "eye"
+    },
+    {
+     "from": [
+      2.85,
+      -6.2,
+      -4.2
+     ],
+     "to": [
+      7.15,
+      -5.8,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -7.6,
+      5,
+      -4.6
+     ],
+     "to": [
+      7.6,
+      5.8,
+      1.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chrome"
+    },
+    {
+     "from": [
+      -7.6,
+      -11.8,
+      -4.6
+     ],
+     "to": [
+      7.6,
+      -11,
+      1.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_chair"
+    }
+   ]
+  },
+  {
+   "name": "door0_hinge",
+   "parent": "bank",
+   "pivot": [
+    -2.55,
+    0,
+    -4.4
+   ],
+   "rot": [
+    -6,
+    0,
+    90
+   ],
+   "role": "gill",
+   "cubes": []
+  },
+  {
+   "name": "door0",
+   "parent": "door0_hinge",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -90
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4.85,
+      -11,
+      -0.5
+     ],
+     "to": [
+      0,
+      -3.0,
+      0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_2",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_2"
+     },
+     "fit": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -4.85,
+      -3.0,
+      -0.5
+     ],
+     "to": [
+      0,
+      5,
+      0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_2",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_2"
+     },
+     "fit": [
+      "north"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "door1_hinge",
+   "parent": "bank",
+   "pivot": [
+    2.45,
+    0,
+    -4.4
+   ],
+   "rot": [
+    -13,
+    0,
+    90
+   ],
+   "role": "gill",
+   "cubes": []
+  },
+  {
+   "name": "door1",
+   "parent": "door1_hinge",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -90
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4.85,
+      -11,
+      -0.5
+     ],
+     "to": [
+      0,
+      -3.0,
+      0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_1",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_1"
+     },
+     "fit": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -4.85,
+      -3.0,
+      -0.5
+     ],
+     "to": [
+      0,
+      5,
+      0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_1",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_1"
+     },
+     "fit": [
+      "north"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "door2_hinge",
+   "parent": "bank",
+   "pivot": [
+    7.45,
+    0,
+    -4.4
+   ],
+   "rot": [
+    -20,
+    0,
+    90
+   ],
+   "role": "gill",
+   "cubes": []
+  },
+  {
+   "name": "door2",
+   "parent": "door2_hinge",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -90
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4.85,
+      -11,
+      -0.5
+     ],
+     "to": [
+      0,
+      -3.0,
+      0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_0",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_0"
+     },
+     "fit": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -4.85,
+      -3.0,
+      -0.5
+     ],
+     "to": [
+      0,
+      5,
+      0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/locker_side_0",
+     "tex_faces": {
+      "north": "relicforge:block/locker_front_0"
+     },
+     "fit": [
+      "north"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -114,6 +114,11 @@ public final class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_MALL = ITEMS.register("requisition_mall",
             () -> new com.jams.relicforge.item.RequisitionItem("mall", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    /** rf291: the Principal's locker key and the School's Requisition. */
+    public static final RegistryObject<Item> LOCKER_KEY = ITEMS.register("locker_key",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_SCHOOL = ITEMS.register("requisition_school",
+            () -> new com.jams.relicforge.item.RequisitionItem("school", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",
