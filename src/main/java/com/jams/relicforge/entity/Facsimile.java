@@ -1010,6 +1010,11 @@ public class Facsimile extends Monster {
         BodyFrame frame = bodyFrame(1f);
         SurfaceFrame.Mode on = surface == null ? SurfaceFrame.Mode.GROUND : surface.mode();
         double lift = 0;
+        // Frozen only once it has stopped here: the server has it standing still at once, but this side
+        // takes a few ticks to catch up on where it stopped, and feet held planted meanwhile would be left
+        // behind the body (stretched legs). Until it's there it keeps stepping.
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        boolean frozen = holding() && dx * dx + dy * dy + dz * dz < 1.0E-4;
         LimbRig rig = rigging.rig();
         if (rig != null) {
             // The client's on-ground flag for mobs comes from the server's movement packets; the feet
@@ -1028,7 +1033,7 @@ public class Facsimile extends Monster {
                         com.jams.relicforge.core.blight.Rot.BEAT, com.jams.relicforge.core.blight.Rot.COUNTS));
             }
             rig.tick(frame, new double[]{getX() - xo, getY() - yo, getZ() - zo}, surface == null ? null : surface.surfaceUp(),
-                    grounded, holding(), gait, terrain);
+                    grounded, frozen, gait, terrain);
             lift = rig.fit(1f, frame).dy() * body.scale() / 16.0;
         }
         HandRig hands = rigging.hands();
@@ -1036,7 +1041,7 @@ public class Facsimile extends Monster {
             boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger();
             // Climbing, the hands go hand over hand up the wall (or onto its lip).
             double[] wall = on == SurfaceFrame.Mode.WALL && lastWall != null ? lastWall : null;
-            hands.tick(frame, lift, getX() - xo, getZ() - zo, busy && wall == null, holding(), terrain, wall);
+            hands.tick(frame, lift, getX() - xo, getZ() - zo, busy && wall == null, frozen, terrain, wall);
         }
         Reach reach = rigging.reach();
         if (reach != null) {
@@ -1113,6 +1118,8 @@ public class Facsimile extends Monster {
 
     @Override
     public void aiStep() {
+        // Its quirks decide before it moves this tick, so a look stops it this tick, not the next.
+        if (!level().isClientSide() && !entityData.get(BODY).isEmpty() && body() != null) tickHold();
         super.aiStep();
         if (level().isClientSide()) return;
         if (entityData.get(BODY).isEmpty() || body() == null) {
@@ -1128,6 +1135,22 @@ public class Facsimile extends Monster {
             becomeMutant = false;
             if (level() instanceof ServerLevel sl && MutantFacsimile.replace(this, sl)) return;
         }
+        flag(1, RelicBearer.get(this).map(RelicBearer::windingUp).orElse(false));
+        if (--faceCheck <= 0) {
+            faceCheck = 20;
+            borrowFace();
+        }
+        combat().tick();
+        tickMobility();
+        tickSqueeze();
+        faceWhileFighting();
+        if (minion) tickMinion();
+        if (thrallOwner != null) tickThrall();
+        tickMimic();
+    }
+
+    /** Weighs its quirks (core.facsimile.Hold): whether it holds still this tick, rushes, stares or slinks. */
+    private void tickHold() {
         LivingEntity target = getTarget();
         entityData.set(TARGET, target == null || !target.isAlive() ? -1 : target.getId());
         Hold h = holdState();
@@ -1161,18 +1184,6 @@ public class Facsimile extends Monster {
                 default -> {}
             }
         }
-        flag(1, RelicBearer.get(this).map(RelicBearer::windingUp).orElse(false));
-        if (--faceCheck <= 0) {
-            faceCheck = 20;
-            borrowFace();
-        }
-        combat().tick();
-        tickMobility();
-        tickSqueeze();
-        faceWhileFighting();
-        if (minion) tickMinion();
-        if (thrallOwner != null) tickThrall();
-        tickMimic();
     }
 
     // --- squeezing through gaps -------------------------------------------------------------------------
@@ -1509,6 +1520,18 @@ public class Facsimile extends Monster {
         if (isEffectiveAi() && climber().travel()) {
             calculateEntityAnimation(false);   // crawling along a ceiling
             return;
+        }
+        if (isEffectiveAi() && (holding() || stilled()) && getControllingPassenger() == null) {
+            // Frozen, it stops dead where it stands: no walking on into the rest of its stride, no
+            // coasting on what it was carrying (it only falls, if there's nothing under it).
+            getNavigation().stop();
+            setSpeed(0);
+            setXxa(0);
+            setZza(0);
+            setJumping(false);
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(0, Math.min(0, v.y), 0);
+            input = Vec3.ZERO;
         }
         if (isEffectiveAi() && isInWater() && traits().fish()) {
             // A fish always swims, hard: under its own power (the swim control steers).
@@ -2261,6 +2284,11 @@ public class Facsimile extends Monster {
         @Override
         public void start() {
             getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
