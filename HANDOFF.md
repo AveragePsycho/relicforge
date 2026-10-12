@@ -6167,6 +6167,12 @@ Not playtested.
 - Tests: ParkadeBossTest, BoilerBossTest, PoolBossTest; renders via tools/lifeguard_preview.py and scratchpad scripts.
 - Next: step 3 (Mall, Hotel) when Jams says; a playtest of the three first would help.
 
+## rf283: the Boiler Rooms' processing hall rails hang from the ceiling (Jams: "The bars on top of the boiler room lair's girders don't look connected to the ceiling.")
+
+The rail model's hanger post reaches one block up, which meets the ceiling in an ordinary plant (rail right under it)
+but stopped three blocks short in a lair's two-storey processing hall. `BoilerLevel.hanger`: two blocks of chain over
+every rail column there, from the post's top to the ceiling. Not playtested (the offline preview draws no chains;
+checked with a tile dump).
 ## rf284: the Annex, step 7a and 7b: site prizes, Kernel Shards, Reclaimed relics, Lattice Ingots, trophies (Jams: "Start on 7")
 
 Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Grafts and Marks, section 8.1) next.

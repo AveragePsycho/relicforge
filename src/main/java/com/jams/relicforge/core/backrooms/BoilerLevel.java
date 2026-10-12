@@ -592,12 +592,22 @@ public final class BoilerLevel extends GridLevel {
             // (Not over the strip curtain or the finished goods stacked by the hatch: plant() hangs none there.)
             boolean goods = u == U / 2 || p == U - 2 && hash(ep, x, z, f, 122) < 0.6;
             if (turn >= 0 && !goods) out.set(x, b, z, Tile.piece(Tile.PROCESS, turn, Tile.LINE_FORM));
+            hanger(b, x, z, out);
         } else if (u == U / 2) {
             out.set(x, b + 1, z, Tile.piece(Tile.PROCESS, (dir + 1) & 3, Tile.LINE_RAIL));
+            hanger(b, x, z, out);
         }
         double r = hash(ep, x, z, f + 1, 81);
         out.set(x, b + 5, z, lamp(q) ? Tile.of(Tile.SODIUM_LAMP, lampState(hash(ep, x, z, f, 112), 0.2, 0.15))
                 : Tile.of(Tile.CONCRETE, r < 0.2 ? 1 : 0));
+    }
+
+    /**
+     * rf283 (Jams): a rail's hanger post (its model reaches one block up, to {@code b + 2}) chained on up to the
+     * ceiling ({@code b + 5}): the plant's rail sits right under its ceiling, the processing hall's three blocks below.
+     */
+    private static void hanger(int b, int x, int z, Out out) {
+        for (int y = b + 3; y <= b + 4; y++) out.set(x, y, z, Tile.of(Tile.CHAIN, 0));
     }
 
     /** Whether a column of a hall's upper storey is catwalk (the ring round its walls). */
