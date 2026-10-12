@@ -51,7 +51,7 @@ public final class Familiar {
         String lead = ctx.genome().elements().isEmpty() ? "" : ctx.genome().elements().get(0);
         int tint = ElementStyle.of(lead).color();
         BodyGenome body = new BodyGenome(b.seed(), b.plan(), b.torso(), b.segments(), b.head(), b.armL(), b.armR(), b.legL(), b.legR(),
-                b.growths(), b.skin(), b.gait(), b.quirks(), b.scale(), tint);
+                b.growths(), b.skin(), b.gait(), b.quirks(), b.scale(), tint, b.fixtures());
         Remains beast = new Remains("relicforge:familiar", "Familiar", FamiliarRite.BASE_HEALTH, FamiliarRite.BASE_ATTACK, 0.6, 0.9,
                 Remains.LAND, "", seed);
         Rite as = Rite.of(FamiliarRite.ID, Rite.CAST, "thralls", 1, "power", rite.num("power", 0.6), "seconds", rite.integer("seconds", 600),

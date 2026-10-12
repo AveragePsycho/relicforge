@@ -29,10 +29,21 @@ ATLAS_JAVA = os.path.join(ROOT, "src/main/java/com/jams/relicforge/core/facsimil
 # geometry helpers
 
 
-def cube(fr, to, mat="skin", faces=None):
+def cube(fr, to, mat="skin", faces=None, tex=None, tex_faces=None, fit=None, glow=None):
+    """A box. tex / tex_faces draw it in block textures (fixtures): a block atlas sprite on every face or on single
+    faces, laid a texel to a pixel unless the face is in fit (the whole texture stretched over it); faces in glow are
+    drawn full-bright. fit and glow take a list of faces or True for all. mat stays as the atlas fallback."""
     c = {"from": [round(v, 3) for v in fr], "to": [round(v, 3) for v in to], "mat": mat}
     if faces:
         c["faces"] = faces
+    if tex:
+        c["tex"] = tex
+    if tex_faces:
+        c["tex_faces"] = tex_faces
+    if fit:
+        c["fit"] = fit
+    if glow:
+        c["glow"] = glow
     return c
 
 
@@ -62,9 +73,11 @@ def mirror_socket(s):
 BACK, FRONT, LEFT, RIGHT = (90, 0, 0), (-90, 0, 0), (0, 0, 90), (0, 0, -90)
 
 
-def torso_sockets(chest, pelvis, neck_y, shoulder, hip_x, back, front, sides, extra=None):
-    """Standard torso sockets. shoulder = (bone, x, y); sides = (bone, x, y)."""
+def torso_sockets(chest, pelvis, neck_y, shoulder, hip_x, back, front, sides, extra=None, nape_z=2.0):
+    """Standard torso sockets. shoulder = (bone, x, y); sides = (bone, x, y). The nape (the top of the back, just under
+    the neck; nape_z is how far back the chest's surface is there) is taken only by fixtures."""
     s = {
+        "nape": sock(chest, (0, neck_y - 1.2, nape_z), BACK),
         "neck": sock(chest, (0, neck_y, 0)),
         "shoulder_l": sock(shoulder[0], (-shoulder[1], shoulder[2], 0)),
         "hip_l": sock(pelvis, (-hip_x, 0.5, 0)),
@@ -168,7 +181,7 @@ part("torso", "slender", 22, provides=["torso:plain"],
             bone("chest", [cube((-4, 0, -2), (4, 9.5, 2)), cube((-4.6, 7.5, -2.2), (4.6, 9.8, 2.2))],
                  parent="pelvis", pivot=(0, 3, 0), stretch=(1.0, 1.12), role="torso")],
      sockets=torso_sockets("chest", "pelvis", 9.8, ("chest", 4.6, 9.3), 2, ("chest", 5, 2), ("chest", 5.5, 2),
-                           ("chest", 4, 4.5)))
+                           ("chest", 4, 4.5), nape_z=2.2))
 
 ribs = [cube((-3.4, y, -1.8), (3.4, y + 0.9, 1.2)) for y in (1.4, 3.3, 5.2, 7.1)]
 part("torso", "emaciated", 18, provides=["thin"], stats={"health": -4, "speed": 0.02}, affinity=["drain_stamina"],
@@ -177,7 +190,7 @@ part("torso", "emaciated", 18, provides=["thin"], stats={"health": -4, "speed": 
                  + [cube((-4.5, 8.5, -1.6), (4.5, 10.5, 1.6))],
                  parent="pelvis", pivot=(0, 3, 0), stretch=(1.0, 1.15), role="torso")],
      sockets=torso_sockets("chest", "pelvis", 10.5, ("chest", 4.5, 10), 2, ("chest", 6, 1.6), ("chest", 7, 1.8),
-                           ("chest", 3.4, 5), extra={"cavity": sock("chest", (0, 4, 0.6), FRONT)}))
+                           ("chest", 3.4, 5), extra={"cavity": sock("chest", (0, 4, 0.6), FRONT)}, nape_z=1.6))
 
 part("torso", "bloated", 12, provides=["heavy"], stats={"health": 12, "speed": -0.03, "armor": 2, "knockback": 0.2},
      affinity=["lobbed_flask", "element:corrosive"],
@@ -186,7 +199,7 @@ part("torso", "bloated", 12, provides=["heavy"], stats={"health": 12, "speed": -
                  parent="pelvis", pivot=(0, 3, 0), stretch=(1.0, 1.1), role="torso"),
             bone("chest", [cube((-4.5, 0, -3), (4.5, 4, 3))], parent="gut", pivot=(0, 8, 0), role="torso")],
      sockets=torso_sockets("chest", "pelvis", 4, ("chest", 5, 3.5), 2.5, ("gut", 4, 3.5), ("chest", 2, 3),
-                           ("gut", 5.5, 4), extra={"belly": sock("gut", (0, 3, -5), FRONT)}))
+                           ("gut", 5.5, 4), extra={"belly": sock("gut", (0, 3, -5), FRONT)}, nape_z=3.0))
 
 vert = lambda: [cube((-0.5, 1, 1), (0.5, 2, 1.6), "bone"), cube((-0.5, 4, 1), (0.5, 5, 1.6), "bone")]
 part("torso", "long_spine", 14, provides=["tall"], stats={"speed": 0.01}, affinity=["chain", "element:lightning"],
@@ -197,7 +210,7 @@ part("torso", "long_spine", 14, provides=["tall"], stats={"speed": 0.01}, affini
                  stretch=(1.0, 1.2), role="torso"),
             bone("chest", [cube((-4, 0, -1.8), (4, 5, 1.8))], parent="spine2", pivot=(0, 6, 0), rot=(0, 0, 4), role="torso")],
      sockets=torso_sockets("chest", "pelvis", 5, ("chest", 4.5, 4.5), 2, ("chest", 2.5, 1.8), ("chest", 2.5, 1.8),
-                           ("spine2", 1, 3)))
+                           ("spine2", 1, 3), nape_z=1.8))
 
 part("torso", "hollow", 10, provides=["hollow"], stats={"health": -2}, affinity=["domain", "element:void"],
      bones=[bone("pelvis", [cube((-3.5, 0, -2), (3.5, 3, 2))], role="torso"),
@@ -206,14 +219,14 @@ part("torso", "hollow", 10, provides=["hollow"], stats={"health": -2}, affinity=
                            cube((-2.2, 0, -2), (2.2, 1.5, 0.8)), cube((-2.2, 1.5, -0.4), (2.2, 8.5, 0.8), "dark")],
                  parent="pelvis", pivot=(0, 3, 0), stretch=(1.0, 1.1), role="torso")],
      sockets=torso_sockets("chest", "pelvis", 10.5, ("chest", 4.5, 10), 2, ("chest", 5, 2), ("chest", 9, 2),
-                           ("chest", 3.5, 5), extra={"cavity": sock("chest", (0, 4.5, 0.2), FRONT)}))
+                           ("chest", 3.5, 5), extra={"cavity": sock("chest", (0, 4.5, 0.2), FRONT)}, nape_z=2.0))
 
 part("torso", "twisted", 10, provides=["twisted"], affinity=["sweeping_arc", "element:psychic"],
      bones=[bone("pelvis", [cube((-3.5, 0, -2), (3.5, 3, 2))], rot=(0, -12, 0), role="torso"),
             bone("chest", [cube((-4, 0, -2), (4, 9, 2)), cube((-4.6, 7, -2.2), (-2.4, 9.6, 2.2))],
                  parent="pelvis", pivot=(0, 3, 0), rot=(8, 38, -6), role="torso")],
      sockets=torso_sockets("chest", "pelvis", 9, ("chest", 4.5, 8.5), 2, ("chest", 5, 2), ("chest", 5, 2),
-                           ("chest", 4, 4.5), extra={"neck": sock("chest", (0, 9, 0), (0, -34, 0))}))
+                           ("chest", 4, 4.5), extra={"neck": sock("chest", (0, 9, 0), (0, -34, 0))}, nape_z=2.2))
 
 # ---------------------------------------------------------------------------------------------
 # heads (root at the neck socket)
@@ -1550,6 +1563,90 @@ for sid, w, tints, aff in [("shark_hide", 18, ["#ffffff", "#c6d3e0", "#d8cdb6", 
 part("gait", "swim", 30, sea=True, requires_any=SEA, mode="swim")
 part("gait", "sway", 10, sea=True, requires_any=SEA, mode="sway")
 
+
+# ---------------------------------------------------------------------------------------------
+# fixtures: a level's own furniture grown into a body, drawn with the real block textures (the Backrooms bosses, the
+# "Department Heads"). Never rolled: a boss's builder puts them on (BodyGenerator.withFixture), on sockets like
+# growths (+Y out of the surface), and they share sockets with growths. "attach" is in order of preference. The heads
+# and legs made of fixtures require their level's tag, which only the level's own parts provide, so they never roll
+# on an ordinary body either.
+#
+# Sized against the real parts: a chest is 8 or 9 px across, an arm 3 thick and 24 long, a head 7 by 9.
+
+B = lambda name: "relicforge:block/" + name
+
+# Level 0, the Lobby: the Custodian.
+LOBBY = "level:lobby"
+
+# A carapace of ceiling tiles down its back, each with its fluorescent panel still lit, fanned like shingles. (On the
+# back socket: local -Z runs up the back, +Y out of it.)
+troffer = []
+for i, (zc, fan) in enumerate(((-6.5, 10), (-1.5, 4), (3.5, -2))):
+    troffer.append(bone("tile%d" % i, [
+        cube((-6, 0, -2.6), (6, 1.0, 2.6), "dark", tex=B("backrooms_ceiling")),
+        cube((-4.6, 1.0, -1.9), (4.6, 1.9, 1.9), "dark", tex=B("fluorescent_frame"),
+             tex_faces={"up": B("fluorescent_lens_on")}, fit=["up"], glow=["up"]),
+    ], pivot=(0, 0, zc), rot=(fan, 0, 0)))
+part("fixture", "troffer_carapace", provides=[LOBBY, "troffers"], stats={"armor": 3, "health": 6},
+     affinity=["beam", "flare", "element:radiance"], attach=["back"], bones=troffer)
+
+# A cubicle partition for a pauldron, a shoulder plate standing up beside the arm's root and over the shoulder, its top
+# leaning out. (On a side socket: local +X runs up the body, +Y out of the flank; the right one is mirrored.)
+part("fixture", "cubicle_pauldron", provides=[LOBBY, "partitions"], stats={"armor": 2, "knockback": 0.1},
+     affinity=["wall", "barrier", "element:earth"], attach=["side_l", "side_r"],
+     bones=[bone("partition", [cube((2.5, 2.2, -3.5), (10, 3.6, 3.5), "dark", tex=B("cubicle_partition"),
+                                    tex_faces={"east": B("cubicle_partition_top"), "west": B("cubicle_partition_top")},
+                                    fit=["up", "down"])], rot=(0, 0, 8))])
+
+# A sheet of soaked carpet hung from the nape, swept out over the carapace and trailing down behind it, its hem
+# swinging. (On the nape: local +Z runs down the back, +Y out of it.)
+part("fixture", "carpet_mantle", provides=[LOBBY, "carpet"], stats={"health": 4},
+     affinity=["element:water", "drain_stamina"], attach=["nape", "back"],
+     bones=[bone("mantle", [cube((-6.5, 0, -0.5), (6.5, 0.8, 6), "dark", tex=B("backrooms_carpet_soaked"))],
+                 pivot=(0, 1.5, 0), rot=(-80, 0, 0)),
+            bone("hem", [cube((-6.5, 0, 0), (6.5, 0.8, 14), "dark", tex=B("backrooms_carpet_soaked")),
+                         cube((-6.5, 0, 14), (-2, 0.8, 16.5), "dark", tex=B("backrooms_carpet_soaked")),
+                         cube((1, 0, 14), (5, 0.8, 15.5), "dark", tex=B("backrooms_carpet_soaked"))],
+                 parent="mantle", pivot=(0, 0, 6), rot=(70, 0, 0), role="sway")])
+
+# Cables rising off it into the ceiling it came out of, still plugged in: bare dark cords, no texture.
+part("fixture", "ceiling_cables", provides=[LOBBY, "cables"], affinity=["chain", "element:lightning"],
+     attach=["crown", "nape", "back"],
+     bones=[bone("cable%d" % i, [cube((-0.4, 0, -0.4), (0.4, ln, 0.4), "dark")], pivot=p, rot=r)
+            for i, (p, r, ln) in enumerate((((-2.5, 0, 1.5), (-4, 0, 5), 16), ((2, 0, -1), (3, 0, -4), 19),
+                                             ((0.3, 0, 2.5), (6, 0, 1), 14)))])
+
+# A CRT monitor where the head goes, on its stand on a short neck, its screen lit. The head bone is the monitor itself,
+# upright on the neck (it turns and nods like any head); the cables plug into its crown.
+part("head", "crt_head", 1, provides=[LOBBY, "screen"], requires_any=[LOBBY], affinity=["beam", "confuse", "element:psychic"],
+     bones=[NECK(2.5, (1.0, 1.3)),
+            bone("head", [cube((-2.2, 0, -2.2), (2.2, 0.8, 2.2), "dark", tex=B("office_chrome")),
+                          cube((-5.5, 0.8, -4.5), (5.5, 10.3, 4.5), "dark", tex=B("office_monitor_side"),
+                               tex_faces={"north": B("office_monitor_front_on")}, fit=True, glow=["north"])],
+                 parent="neck", pivot=(0, 2.5, 0), role="head")],
+     sockets=CROWN(10.3))
+
+# An office chair's base for legs, split down the middle: each leg a chrome post in a gas-lift sleeve, its foot a hub
+# with three of the six caster arms (the outer half of the star), wheels for soles. Knee and ankle as on a human leg
+# (the same lengths, so the IK stands it the same); the casters hang off the foot and keep flat with it. It skates.
+casters = []
+for i, yaw in enumerate((35, 90, 145)):
+    casters.append(bone("caster%d" % i, [
+        cube((-0.55, -0.5, -6.5), (0.55, 0.5, -1), "dark", tex=B("office_chrome")),
+        cube((-0.8, -0.7, -7.6), (0.8, 0.4, -5.8), "dark", tex=B("office_chair")),
+        cube((-0.6, -2.2, -7.4), (0.6, -0.7, -6.0), "dark", tex=B("office_chair")),
+    ], parent="foot", pivot=(0, -0.8, 0), rot=(0, yaw, 0), role="caster"))
+part("leg", "swivel", 1, provides=[LOBBY, "casters"], requires_any=[LOBBY], stats={"speed": 0.03},
+     affinity=["dash_strike", "slip_stream"],
+     bones=[bone("upper", [cube((-1.6, -4, -1.6), (1.6, 0, 1.6)),
+                           cube((-2, -4.6, -2), (2, -3.6, 2), "dark", tex=B("office_chair")),
+                           cube((-0.8, -12, -0.8), (0.8, -4.6, 0.8), "dark", tex=B("office_chrome"))],
+                 stretch=(1.0, 1.1), role="upper"),
+            bone("lower", [cube((-1.2, -9, -1.2), (1.2, 0, 1.2), "dark", tex=B("office_chair")),
+                           cube((-0.7, -12, -0.7), (0.7, -9, 0.7), "dark", tex=B("office_chrome"))],
+                 parent="upper", pivot=(0, -12, 0), role="lower"),
+            bone("foot", [cube((-1.4, -1.5, -1.4), (1.4, 0, 1.4), "dark", tex=B("office_chair"))],
+                 parent="lower", pivot=(0, -12, 0), role="end")] + casters)
 
 # ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks

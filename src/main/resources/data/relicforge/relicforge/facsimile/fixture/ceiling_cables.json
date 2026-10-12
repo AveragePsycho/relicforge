@@ -1,0 +1,105 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:lobby",
+  "cables"
+ ],
+ "affinity": [
+  "chain",
+  "element:lightning"
+ ],
+ "attach": [
+  "crown",
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "cable0",
+   "pivot": [
+    -2.5,
+    0,
+    1.5
+   ],
+   "rot": [
+    -4,
+    0,
+    5
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      16,
+      0.4
+     ],
+     "mat": "dark"
+    }
+   ]
+  },
+  {
+   "name": "cable1",
+   "pivot": [
+    2,
+    0,
+    -1
+   ],
+   "rot": [
+    3,
+    0,
+    -4
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      19,
+      0.4
+     ],
+     "mat": "dark"
+    }
+   ]
+  },
+  {
+   "name": "cable2",
+   "pivot": [
+    0.3,
+    0,
+    2.5
+   ],
+   "rot": [
+    6,
+    0,
+    1
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      14,
+      0.4
+     ],
+     "mat": "dark"
+    }
+   ]
+  }
+ ]
+}
