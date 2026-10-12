@@ -529,17 +529,26 @@ public class DepartmentHead extends MutantFacsimile {
     }
 
     /**
-     * Its shards (as the Mutant's), its name badge, a scrap of its room; and its relics: whoever hurt it most gets
+     * Its shards (as the Mutant's), its name badge, two of its level's material; and its relics: whoever hurt it most gets
      * one of the two it fought with, everyone else who did a fair share their own roll of the same rank and origin.
      */
+    /** rf292: how many of its level's material it leaves. */
+    public static final int MATERIAL_DROP = 2;
+
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         spawnAtLocation(BossKeepsakeItem.badge(title(), sheet().level(), sl.getServer()));
+        // rf292: and the Ledger's Unmade page pins one up too.
+        var floor = com.jams.relicforge.core.backrooms.FloorStock.of(sheet().level());
+        com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), floor != null ? floor.colour() : 0xE8D44D,
+                sl.getServer().overworld().getDayTime() / 24000L + 1);
         net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation(sheet().material()));
-        if (material != null && material != net.minecraft.world.item.Items.AIR) spawnAtLocation(new ItemStack(material));
+        // rf292: two of its material: one for the next Requisition, one towards a Fixtures piece (three forge one), so a
+        // rematch pays for itself and a little more.
+        if (material != null && material != net.minecraft.world.item.Items.AIR) spawnAtLocation(new ItemStack(material, MATERIAL_DROP));
         float total = 0;
         for (float d : damage.values()) total += d;
         if (total <= 0) return;

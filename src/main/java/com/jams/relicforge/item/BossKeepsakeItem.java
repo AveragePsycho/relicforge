@@ -15,7 +15,9 @@ import java.util.List;
 
 /**
  * A Department Head's name badge (rf279, Backrooms bosses): a keepsake with its title, its level and the day it
- * fell. Nothing more yet; the design's trinket-slot use and the Ledger's row of badges come later.
+ * fell. rf292 (step 5): it pins on in the Spatial Core's charm slot as a cosmetic (no stats: {@code ArtifactLoadout}
+ * only counts artifacts), its stripe in its level's colour ({@link #colour}, the floor colour of {@code FloorStock}),
+ * and the Ledger's Unmade page shows a row of the world's ({@code blight.Ledger.badge}).
  */
 public class BossKeepsakeItem extends Item {
     public BossKeepsakeItem(Properties properties) {
@@ -31,6 +33,23 @@ public class BossKeepsakeItem extends Item {
         return stack;
     }
 
+    /** The level it's from ("lobby"), or "". */
+    public static String level(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? "" : tag.getString("BossLevel");
+    }
+
+    /** Its level's colour (0xRRGGBB), the floor colour its relics show; a blank badge's is the Lobby's yellow. */
+    public static int colour(ItemStack stack) {
+        var floor = com.jams.relicforge.core.backrooms.FloorStock.of(level(stack));
+        return floor != null ? floor.colour() : com.jams.relicforge.core.backrooms.FloorStock.LOBBY.colour();
+    }
+
+    /** The model's tint: layer 0 is the badge's stripe. */
+    public static int tint(ItemStack stack, int layer) {
+        return layer == 0 ? colour(stack) : -1;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         CompoundTag tag = stack.getTag();
@@ -40,7 +59,9 @@ public class BossKeepsakeItem extends Item {
         }
         Component title = Component.Serializer.fromJson(tag.getString("BossTitle"));
         if (title != null) lines.add(title.copy().withStyle(ChatFormatting.GOLD));
-        lines.add(Component.translatable("item.relicforge.name_badge.level." + tag.getString("BossLevel")).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("item.relicforge.name_badge.level." + tag.getString("BossLevel"))
+                .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(colour(stack))));
         lines.add(Component.translatable("item.relicforge.name_badge.day", tag.getLong("BossDay")).withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable("item.relicforge.name_badge.wear").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }
 }

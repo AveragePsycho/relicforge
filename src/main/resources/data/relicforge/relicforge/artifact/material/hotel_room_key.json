@@ -1,0 +1,15 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["trinket"],
+  "sources": ["department_head"],
+  "numbers": {"power": 1.2},
+  "leanings": [
+    {"stat": "void_power", "min": 0.04, "max": 0.07},
+    {"stat": "health_regen", "min": 0.1, "max": 0.2}
+  ],
+  "set": "fixtures",
+  "repair": "relicforge:hotel_room_key",
+  "tint": "#C9A445",
+  "words": ["Brass-Keyed", "Checked-In"]
+}

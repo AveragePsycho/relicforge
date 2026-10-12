@@ -1,0 +1,185 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.artifact.ArtifactCategory;
+import com.jams.relicforge.core.artifact.ArtifactGenerator;
+import com.jams.relicforge.core.artifact.ArtifactGenome;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.ArtifactMaterial;
+import com.jams.relicforge.core.artifact.ArtifactPool;
+import com.jams.relicforge.core.artifact.ArtifactProfile;
+import com.jams.relicforge.core.artifact.DefaultArtifactPool;
+import com.jams.relicforge.core.backrooms.FloorStock;
+import com.jams.relicforge.core.backrooms.boss.BossSheet;
+import com.jams.relicforge.core.blight.ledger.LedgerView;
+import com.jams.relicforge.core.guide.Canvas;
+import com.jams.relicforge.core.guide.Icon;
+import com.jams.relicforge.core.relic.Rarity;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * rf292 (Backrooms bosses, step 5): every level's Department Head leaves a material that is a Fixtures artifact
+ * material and makes its Requisition the same way as every other level's; the Fixtures stay modest and drop off nothing
+ * else; the Ledger's row of name badges stays on its page.
+ */
+class BossLootTest {
+    private static final ArtifactPool POOL = DefaultArtifactPool.create();
+    private static final ArtifactGenerator GEN = new ArtifactGenerator(POOL);
+
+    private static ArtifactMaterial materialOf(BossSheet sheet) {
+        List<ArtifactMaterial> ms = POOL.materials().stream().filter(m -> m.repair().equals(sheet.material())).toList();
+        assertEquals(1, ms.size(), sheet.level() + ": one artifact material made of " + sheet.material());
+        return ms.get(0);
+    }
+
+    @Test
+    void everyBossMaterialIsAFixture() {
+        assertEquals(8, BossSheet.ALL.size());
+        Set<String> seen = new HashSet<>();
+        for (BossSheet sheet : BossSheet.ALL.values()) {
+            ArtifactMaterial m = materialOf(sheet);
+            assertTrue(DefaultArtifactPool.FIXTURES.contains(m.id()), m.id());
+            assertEquals("relicforge:" + m.id(), sheet.material(), "a Fixture is named after its item");
+            assertTrue(seen.add(m.id()));
+            assertEquals("fixtures", m.set());
+            assertEquals(Set.of(DefaultArtifactPool.DEPARTMENT_HEAD), m.sources());
+            assertEquals(sheet.relic(), m.minRarity(), m.id() + " comes at its boss's relic rank");
+            assertTrue(m.elements().isEmpty(), m.id() + ": one Fixtures set, not one per element");
+            // Modest: no better than the Mutant's carapace, tier 3 at most.
+            assertTrue(m.number("power", 1) <= 1.25 && m.number("power", 1) >= 1.1, m.id());
+            assertTrue(m.tier() <= 3, m.id());
+            assertTrue(m.weight() <= 1, m.id());
+            assertFalse(m.leanings().isEmpty(), m.id());
+        }
+        assertEquals(new HashSet<>(DefaultArtifactPool.FIXTURES), seen);
+        // The set is there for the pieces to count towards; it has no rule yet (a later thread).
+        assertTrue(POOL.set("fixtures").orElseThrow().bonuses().isEmpty());
+    }
+
+    @Test
+    void fixturesForgeIntoWhatTheyFitAndDropOffNothingElse() {
+        for (String id : DefaultArtifactPool.FIXTURES) {
+            ArtifactMaterial m = POOL.material(id).orElseThrow();
+            for (ArtifactKind k : ArtifactKind.values()) {
+                if (!m.fits(k)) continue;
+                Optional<ArtifactGenome> g = GEN.generate(id.hashCode() * 31L + k.ordinal(),
+                        ArtifactGenerator.Request.of(m.minRarity(), ArtifactGenerator.Source.FORGE).kind(k).material(id));
+                assertTrue(g.isPresent(), id + " " + k);
+                ArtifactProfile p = ArtifactProfile.of(g.get(), POOL);
+                assertEquals("fixtures", p.setKey());
+            }
+        }
+        for (ArtifactGenerator.Source src : ArtifactGenerator.Source.values()) {
+            if (src == ArtifactGenerator.Source.FORGE) continue;
+            for (long seed = 0; seed < 1500; seed++) {
+                Optional<ArtifactGenome> g = GEN.generate(seed, ArtifactGenerator.Request.of(Rarity.MYTHIC, src));
+                g.ifPresent(a -> assertFalse(DefaultArtifactPool.FIXTURES.contains(a.material()), src + " rolled " + a.material()));
+            }
+        }
+    }
+
+    @Test
+    void theFixturesSpreadAcrossTheKinds() {
+        // Between them they make armour, weapons, tools and trinkets.
+        Set<ArtifactCategory> cats = new HashSet<>();
+        for (String id : DefaultArtifactPool.FIXTURES) cats.addAll(POOL.material(id).orElseThrow().categories());
+        assertEquals(Set.of(ArtifactCategory.values()), cats);
+    }
+
+    private static String read(String path) throws IOException {
+        return Files.readString(Path.of(path));
+    }
+
+    @Test
+    void everyRequisitionIsMadeAndNamedTheSameWay() throws IOException {
+        String lang = read("src/main/resources/assets/relicforge/lang/en_us.json");
+        String items = read("src/main/java/com/jams/relicforge/registry/ModItems.java");
+        String tabs = read("src/main/java/com/jams/relicforge/registry/ModCreativeTabs.java");
+        String lobby = read("src/main/resources/data/relicforge/recipes/requisition_lobby.json");
+        for (BossSheet sheet : BossSheet.ALL.values()) {
+            String lv = sheet.level(), mat = sheet.material().substring("relicforge:".length());
+            String recipe = read("src/main/resources/data/relicforge/recipes/requisition_" + lv + ".json");
+            assertEquals(lobby.replace("ceiling_tile_scrap", mat).replace("requisition_lobby", "requisition_" + lv), recipe,
+                    lv + "'s Requisition is the Lobby's recipe with its own material");
+            for (String key : List.of("item.relicforge.requisition_" + lv, "item.relicforge.requisition_" + lv + ".desc",
+                    "item.relicforge.requisition_" + lv + ".wrong_level", "item.relicforge.name_badge.level." + lv,
+                    "item.relicforge." + mat, "item.relicforge." + mat + ".desc", "artifact.relicforge.material." + mat,
+                    "entity.relicforge.department_head." + sheet.role(), "guide.relicforge.ui.head." + sheet.role(),
+                    "guide.relicforge.ui.hint." + sheet.role(), "guide.relicforge.drop." + mat, "guide.relicforge.drop." + mat + ".name",
+                    "message.relicforge.backrooms.boss.wake." + lv)) {
+                assertTrue(lang.contains("\"" + key + "\":"), "lang " + key);
+            }
+            assertTrue(lang.contains("\"item.relicforge.requisition_" + lv + "\": \"Requisition (the "), lv + ": named by its place");
+            assertTrue(lang.contains("\"item.relicforge.requisition_" + lv + ".wrong_level\": \"This form is for the "), lv);
+            for (String model : List.of("requisition_" + lv, mat)) {
+                assertTrue(Files.exists(Path.of("src/main/resources/assets/relicforge/models/item/" + model + ".json")), model + " model");
+            }
+            assertTrue(items.contains("ITEMS.register(\"requisition_" + lv + "\""), lv);
+            assertTrue(items.contains("new com.jams.relicforge.item.RequisitionItem(\"" + lv + "\""), lv);
+            assertTrue(items.contains("ITEMS.register(\"" + mat + "\",\n            () -> new com.jams.relicforge.item.BossMaterialItem("), mat);
+            String req = "output.accept(ModItems.REQUISITION_" + lv.toUpperCase(Locale.ROOT) + ".get());";
+            String m = "output.accept(ModItems." + mat.toUpperCase(Locale.ROOT) + ".get());";
+            assertTrue(tabs.contains(req + "\n                " + m), lv + ": its Requisition then its material in the creative tab");
+            assertNotNull(FloorStock.of(lv), lv + " has a colour for its badge");
+        }
+    }
+
+    /** Draws nothing, but keeps every box drawn and every tip asked for. */
+    private static final class Boxes implements Canvas {
+        final List<int[]> badges = new ArrayList<>();
+
+        public void fill(int x0, int y0, int x1, int y1, int argb) {}
+
+        public int text(String key, int x, int y, int argb, Object... args) {
+            return width(key, args);
+        }
+
+        public int width(String key, Object... args) {
+            return key.length() * 5;
+        }
+
+        public void scaled(String key, float x, float y, float scale, int argb, Object... args) {}
+
+        public int paragraph(String key, int x, int y, int w, int argb) {
+            return 20;
+        }
+
+        public void icon(Icon icon, int x, int y, float scale) {}
+
+        public void tip(int x, int y, int w, int h, String key, Object... args) {
+            if (key.equals("ledger.relicforge.badge_tip")) badges.add(new int[] {x, y, x + w, y + h});
+        }
+    }
+
+    @Test
+    void theLedgersBadgesStayOnTheUnmadePage() {
+        List<LedgerView.Badge> badges = new ArrayList<>();
+        for (int i = 0; i < 20; i++) badges.add(new LedgerView.Badge("the Custodian of Floor " + i, 0xE8D44D, i));
+        for (List<LedgerView.Badge> bs : List.of(List.<LedgerView.Badge>of(), badges.subList(0, 3), badges)) {
+            LedgerView v = new LedgerView(new LedgerView.Data(0, List.of(), List.of(), null, java.util.Map.of(), List.of(),
+                    "minecraft:overworld", 0, 0, "").withBadges(bs));
+            v.tab(LedgerView.Tab.UNMADE);
+            Boxes c = new Boxes();
+            v.draw(c, 0, 0, -1, -1, 0);
+            assertEquals(Math.min(LedgerView.BADGES, bs.size()), c.badges.size());
+            // Inside the book's frame, in the right-hand column, and not over one another.
+            int lastRight = 0;
+            for (int[] f : c.badges) {
+                assertTrue(f[0] >= 180 && f[1] >= 40 && f[2] <= LedgerView.W - 10 && f[3] <= LedgerView.H - 10, java.util.Arrays.toString(f));
+                assertTrue(f[0] >= lastRight, "badges overlap");
+                lastRight = f[2];
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["armor", "trinket"],
+  "sources": ["department_head"],
+  "numbers": {"durability": 1.7, "power": 1.15},
+  "leanings": [
+    {"stat": "water_power", "min": 0.03, "max": 0.06},
+    {"stat": "stamina_regen", "min": 0.06, "max": 0.12}
+  ],
+  "set": "fixtures",
+  "repair": "relicforge:lane_rope_float",
+  "tint": "#D8483E",
+  "words": ["Buoyed", "Lane-Roped"]
+}

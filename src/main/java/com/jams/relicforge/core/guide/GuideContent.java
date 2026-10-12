@@ -302,7 +302,21 @@ final class GuideContent {
                 .page(TornPage::new, cap("facsimiles", "torn"))
                 .page(TornPage::deeper, cap("facsimiles", "torn_deeper"))
                 .page(TornPage::shops, cap("facsimiles", "torn_shops"))
-                .page(TornPage::copies, cap("facsimiles", "torn_copies"));
+                .page(TornPage::copies, cap("facsimiles", "torn_copies"))
+                // rf292 (Backrooms bosses, step 5): a staff notice from in there, then what the Smith learned of its staff.
+                .page(TornPage::staff, cap("facsimiles", "torn_staff"))
+                .page(TornPage::staffMore, cap("facsimiles", "torn_staff_more"))
+                .page(() -> grid("guide.relicforge.ui.heads", 2, 0xFFE8D44D, "guide.relicforge.ui.head.",
+                        List.of("custodian", "attendant", "foreman", "lifeguard", "floorwalker", "night_manager", "principal", "archivist"),
+                        List.of()), cap("facsimiles", "heads"))
+                .page(() -> new DropGrid(List.of(
+                        new DropGrid.Row("guide.relicforge.ui.drops.heads", List.of("name_badge", "relic_shard")),
+                        new DropGrid.Row("guide.relicforge.ui.drops.fixtures", List.of("ceiling_tile_scrap", "headlight_lens", "pressure_gauge",
+                                "lane_rope_float", "mannequin_hand", "hotel_room_key", "locker_key", "library_card")))), cap("facsimiles", "heads_loot"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("requisition_lobby"), "item.relicforge.requisition_lobby",
+                        "facsimile_remains", "ceiling_tile_scrap", "facsimile_remains",
+                        "facsimile_remains", "relic_shard", "facsimile_remains",
+                        "facsimile_remains", "facsimile_remains", "facsimile_remains"))), cap("facsimiles", "requisition"));
 
         book.addChapter("death", Icon.of("minecraft:totem_of_undying"))
                 .page(DeathSplit::new, cap("death", "split"))

@@ -112,7 +112,23 @@ public final class LedgerData {
             x.putLong("Day", d.deepest().day());
             t.put("Deepest", x);
         }
+        ListTag bs = new ListTag();
+        for (LedgerView.Badge b : d.badges()) bs.add(badge(b));
+        t.put("Badges", bs);
         return t;
+    }
+
+    /** rf292: a Department Head's name badge, for the Unmade page's row. */
+    public static CompoundTag badge(LedgerView.Badge b) {
+        CompoundTag x = new CompoundTag();
+        x.putString("Title", b.title());
+        x.putInt("Colour", b.colour());
+        x.putLong("Day", b.day());
+        return x;
+    }
+
+    public static LedgerView.Badge badge(CompoundTag x) {
+        return new LedgerView.Badge(x.getString("Title"), x.getInt("Colour"), x.getLong("Day"));
     }
 
     public static LedgerView.Data book(CompoundTag t) {
@@ -136,9 +152,11 @@ public final class LedgerData {
             CompoundTag c = (CompoundTag) x;
             as.add(new LedgerView.AnnexRecord(c.getInt("Tier"), c.getInt("Risks"), c.getString("Party"), c.getLong("Day")));
         }
+        List<LedgerView.Badge> bs = new ArrayList<>();
+        for (Tag x : t.getList("Badges", Tag.TAG_COMPOUND)) bs.add(badge((CompoundTag) x));
         return new LedgerView.Data(t.getInt("Renown"), offers, cs, t.contains("Tracked") ? t.getString("Tracked") : null, names, us,
                 t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as,
                 t.contains("Deepest") ? new LedgerView.AnnexRecord(t.getCompound("Deepest").getInt("Tier"), 0,
-                        t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null);
+                        t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null, bs);
     }
 }

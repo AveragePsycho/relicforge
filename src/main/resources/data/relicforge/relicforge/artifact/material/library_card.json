@@ -1,0 +1,15 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["trinket"],
+  "sources": ["department_head"],
+  "numbers": {"power": 1.25},
+  "leanings": [
+    {"stat": "intellect", "min": 1, "max": 3},
+    {"stat": "cooldown_recovery", "min": 0.03, "max": 0.05}
+  ],
+  "set": "fixtures",
+  "repair": "relicforge:library_card",
+  "tint": "#E4D9B8",
+  "words": ["Catalogued", "Overdue"]
+}

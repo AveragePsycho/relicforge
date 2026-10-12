@@ -54,7 +54,11 @@ public class LedgerPreview {
         List<LedgerView.Unmade> unmade = List.of(new LedgerView.Unmade("Hegemon of Eleven Lances", 214, "Strider", "Jams, Mira", 41),
                 new LedgerView.Unmade("The Ninefold Orrery", 160, "Orrery", "Jams", 33));
         LedgerView.Data d = new LedgerView.Data(180, offers, contracts, contracts.isEmpty() ? null : contracts.get(0).offer().key(), names,
-                unmade, ow, 0, 0, "=at the village of Westmere");
+                unmade, ow, 0, 0, "=at the village of Westmere").withBadges(List.of(   // rf292: the row of Department Heads' badges
+                new LedgerView.Badge("the Archivist of Stack 7", 0xB8A443, 58), new LedgerView.Badge("the Night Manager of Room 41", 0x8E1F36, 52),
+                new LedgerView.Badge("the Lifeguard of Lane 3", 0x4FD6C4, 47), new LedgerView.Badge("the Foreman of Line 66", 0xB5412C, 45),
+                new LedgerView.Badge("the Attendant of Bay 12", 0xF08A24, 40), new LedgerView.Badge("the Custodian of Floor 19", 0xE8D44D, 38),
+                new LedgerView.Badge("the Custodian of Floor 4", 0xE8D44D, 31)));
         LedgerView v = new LedgerView(d);
         int S = 2;
         String[][] shots = {{"board", "BOARD", "2"}, {"contracts", "CONTRACTS", "0"}, {"unmade", "UNMADE", "0"}};

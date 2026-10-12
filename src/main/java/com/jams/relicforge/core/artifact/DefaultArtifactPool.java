@@ -235,7 +235,55 @@ public final class DefaultArtifactPool {
         material(m, "annex_lattice", 1, Rarity.FABLED, ALL, Set.of("annex"), "", "lattice", "relicforge:lattice_ingot", 0x7FD8FF,
                 nums("power", 1.4, "durability", 3.8, "tool_durability", 14, "toughness", 5, "knockback", 0.15, "mining_speed", 13, "tier", 6),
                 lines(StatLine.of("might", 4, 7), StatLine.of("spirit", 4, 7), StatLine.of("element_power", 0.04, 0.08)), "Lattice", "Annexed");
+        fixtures(m);
     }
+
+    /** The source the Fixtures come from: nothing rolls it, so they're only ever forged (or asked for by name). */
+    public static final String DEPARTMENT_HEAD = "department_head";
+
+    /**
+     * rf292 (Backrooms bosses, step 5): the Fixtures, one material per Backrooms level, each off that level's Department
+     * Head. Tier 3 (diamond's mining), modest power growing a little with the boss (1.1 the Lobby's, 1.15 the first
+     * three levels', 1.2 the Mall and Hotel's, 1.25 the School and Library's), each leaning the way its room fights; at
+     * least the rank of the boss's own relics. All one set, Fixtures, with no bonuses yet (a set rule per level is a
+     * later thread). They never drop off anything else (source {@link #DEPARTMENT_HEAD}).
+     */
+    private static void fixtures(Map<String, ArtifactMaterial> m) {
+        Set<String> src = Set.of(DEPARTMENT_HEAD);
+        // The Lobby: a stained ceiling tile. Plating that hums: you stop noticing what's done to you.
+        material(m, "ceiling_tile_scrap", 1, Rarity.UNCOMMON, ARMOR_TRINKET, src, "", "fixtures", "relicforge:ceiling_tile_scrap", 0xD9CC9A,
+                nums("power", 1.1, "durability", 1.7, "toughness", 0.5),
+                lines(StatLine.of("status_resist", 0.03, 0.06), StatLine.of("lightning_power", 0.03, 0.06)), "Drop-Ceiling", "Tiled");
+        // The Parkade: a headlight lens. High beams: you see the gap.
+        material(m, "headlight_lens", 1, Rarity.RARE, WEAPON_TRINKET, src, "", "fixtures", "relicforge:headlight_lens", 0xF3E3A0,
+                nums("power", 1.15, "tool_durability", 4.5),
+                lines(StatLine.of("crit_chance", 0.02, 0.04), StatLine.of("force_power", 0.03, 0.06)), "High-Beam", "Headlit");
+        // The Boiler Rooms: a brass pressure gauge, the one piece of the line built to last. Gear that runs hot.
+        material(m, "pressure_gauge", 1, Rarity.RARE, GEAR, src, "", "fixtures", "relicforge:pressure_gauge", 0xB58A4C,
+                nums("power", 1.15, "durability", 1.9, "tool_durability", 5, "toughness", 1, "mining_speed", 8, "tier", 3),
+                lines(StatLine.of("might", 1, 2), StatLine.of("fire_power", 0.03, 0.06)), "Pressurised", "Gauged");
+        // The Pool Rooms: a lane-rope float. Keeps you up and keeps you going.
+        material(m, "lane_rope_float", 1, Rarity.RARE, ARMOR_TRINKET, src, "", "fixtures", "relicforge:lane_rope_float", 0xD8483E,
+                nums("power", 1.15, "durability", 1.7),
+                lines(StatLine.of("water_power", 0.03, 0.06), StatLine.of("stamina_regen", 0.06, 0.12)), "Buoyed", "Lane-Roped");
+        // The Mall: a mannequin's hand. Quick fingers.
+        material(m, "mannequin_hand", 1, Rarity.RARE, WEAPON_TRINKET, src, "", "fixtures", "relicforge:mannequin_hand", 0xE6D2BC,
+                nums("power", 1.2, "tool_durability", 4.5),
+                lines(StatLine.of("finesse", 1, 3), StatLine.of("attack_speed", 0.03, 0.06)), "Display", "Mannequin");
+        // The Hotel: a brass room key. Late check-out.
+        material(m, "hotel_room_key", 1, Rarity.RARE, TRINKET, src, "", "fixtures", "relicforge:hotel_room_key", 0xC9A445,
+                nums("power", 1.2), lines(StatLine.of("void_power", 0.04, 0.07), StatLine.of("health_regen", 0.1, 0.2)), "Brass-Keyed", "Checked-In");
+        // The School: a locker key on a lanyard. A hall pass, and you're never late.
+        material(m, "locker_key", 1, Rarity.RARE, TRINKET, src, "", "fixtures", "relicforge:locker_key", 0x8D979F,
+                nums("power", 1.25), lines(StatLine.of("resolve", 1, 3), StatLine.of("move_speed", 0.03, 0.05)), "Hall-Pass", "Lockered");
+        // The Library: a library card. Read up, and it all comes back sooner.
+        material(m, "library_card", 1, Rarity.RARE, TRINKET, src, "", "fixtures", "relicforge:library_card", 0xE4D9B8,
+                nums("power", 1.25), lines(StatLine.of("intellect", 1, 3), StatLine.of("cooldown_recovery", 0.03, 0.05)), "Catalogued", "Overdue");
+    }
+
+    /** rf292: the Fixtures' material ids, Lobby first, in the levels' order. */
+    public static final List<String> FIXTURES = List.of("ceiling_tile_scrap", "headlight_lens", "pressure_gauge", "lane_rope_float", "mannequin_hand",
+            "hotel_room_key", "locker_key", "library_card");
 
     // --- affixes ----------------------------------------------------------------------------
 
@@ -424,6 +472,8 @@ public final class DefaultArtifactPool {
                 bonus(lines(StatLine.fixed("might", 4), StatLine.fixed("health_regen", 0.2))),
                 new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("struck", Map.of("chance", 0.3),
                         EffectSpec.of("area", "radius", 4, "effects", List.of(EffectSpec.of("damage", "share", 0.5)))))));
+        // rf292: the Backrooms' Department Heads' materials. Pieces count towards it; a rule per level comes later.
+        s.put("fixtures", new ArtifactSet("fixtures", "Fixtures", Map.of()));
     }
 
     // --- builders ---------------------------------------------------------------------------

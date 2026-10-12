@@ -321,9 +321,13 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         } else if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index >= CoreMenu.TRINKET_FIRST) {
             // An empty trinket slot says what it takes.
             int i = hoveredSlot.index - CoreMenu.TRINKET_FIRST;
-            g.renderComponentTooltip(font, List.of(
+            List<Component> tip = new java.util.ArrayList<>(List.of(
                     Component.translatable("artifact.relicforge.kind." + SpatialCore.trinketKind(i).id()).withStyle(net.minecraft.ChatFormatting.GOLD),
-                    Component.translatable("screen.relicforge.core.trinket_slot").withStyle(net.minecraft.ChatFormatting.GRAY)), mouseX, mouseY);
+                    Component.translatable("screen.relicforge.core.trinket_slot").withStyle(net.minecraft.ChatFormatting.GRAY)));
+            // rf292: the charm slot also takes a name badge, for show.
+            if (SpatialCore.trinketKind(i) == com.jams.relicforge.core.artifact.ArtifactKind.CHARM)
+                tip.add(Component.translatable("screen.relicforge.core.badge_slot").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            g.renderComponentTooltip(font, tip, mouseX, mouseY);
         }
     }
 

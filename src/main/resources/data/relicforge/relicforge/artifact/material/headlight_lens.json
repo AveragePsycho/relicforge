@@ -1,0 +1,15 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["trinket", "weapon"],
+  "sources": ["department_head"],
+  "numbers": {"power": 1.15, "tool_durability": 4.5},
+  "leanings": [
+    {"stat": "crit_chance", "min": 0.02, "max": 0.04},
+    {"stat": "force_power", "min": 0.03, "max": 0.06}
+  ],
+  "set": "fixtures",
+  "repair": "relicforge:headlight_lens",
+  "tint": "#F3E3A0",
+  "words": ["High-Beam", "Headlit"]
+}

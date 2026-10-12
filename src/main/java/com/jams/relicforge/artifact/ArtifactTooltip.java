@@ -160,7 +160,10 @@ public final class ArtifactTooltip {
         int worn = ArtifactLoadout.clientSetCount(p.setKey());
         tooltip.add(Component.translatable("tooltip.relicforge.artifact.set", ArtifactProfile.setName(RelicContent.artifacts(), p.setKey()),
                 worn).withStyle(ChatFormatting.DARK_AQUA));
-        for (ArtifactProfile.SetBonus b : ArtifactProfile.setBonuses(RelicContent.artifacts(), p.setKey(), worn)) {
+        List<ArtifactProfile.SetBonus> bonuses = ArtifactProfile.setBonuses(RelicContent.artifacts(), p.setKey(), worn);
+        // rf292: a set with nothing written for it yet (the Fixtures) says so.
+        if (bonuses.isEmpty()) tooltip.add(Component.translatable("tooltip.relicforge.artifact.set_unwritten").withStyle(ChatFormatting.DARK_GRAY));
+        for (ArtifactProfile.SetBonus b : bonuses) {
             ChatFormatting colour = b.active() ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY;
             for (ArtifactProfile.Line l : b.stats()) {
                 tooltip.add(Component.literal("(" + b.pieces() + ") ").append(stat(l)).withStyle(colour));

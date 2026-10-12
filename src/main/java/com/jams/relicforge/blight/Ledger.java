@@ -114,6 +114,8 @@ public final class Ledger extends SavedData {
     private final Set<String> surveyed = new HashSet<>();
     private final Set<Integer> witnessed = new HashSet<>();
     private final List<LedgerView.Unmade> unmade = new ArrayList<>();
+    /** rf292: the Department Heads let go in this world, oldest first, the last {@link LedgerView#BADGES} kept. */
+    private final List<LedgerView.Badge> badges = new ArrayList<>();
     /** Someone's creatures in cocoons, and fallen players' things in Holds (rf231), by id; the last id given. */
     final Map<Long, LedgerQuests.Captive> captives = new HashMap<>();
     final Map<Long, LedgerQuests.Grave> graves = new HashMap<>();
@@ -139,6 +141,7 @@ public final class Ledger extends SavedData {
         for (Tag x : t.getList("Surveyed", Tag.TAG_STRING)) l.surveyed.add(x.getAsString());
         for (int id : t.getIntArray("Witnessed")) l.witnessed.add(id);
         for (Tag x : t.getList("Unmade", Tag.TAG_COMPOUND)) l.unmade.add(LedgerData.unmade((CompoundTag) x));
+        for (Tag x : t.getList("Badges", Tag.TAG_COMPOUND)) l.badges.add(LedgerData.badge((CompoundTag) x));
         for (Tag x : t.getList("Captives", Tag.TAG_COMPOUND)) {
             LedgerQuests.Captive c = LedgerQuests.Captive.load((CompoundTag) x);
             l.captives.put(c.id, c);
@@ -163,6 +166,9 @@ public final class Ledger extends SavedData {
         ListTag u = new ListTag();
         for (LedgerView.Unmade x : unmade) u.add(LedgerData.unmade(x));
         t.put("Unmade", u);
+        ListTag bl = new ListTag();
+        for (LedgerView.Badge x : badges) bl.add(LedgerData.badge(x));
+        t.put("Badges", bl);
         ListTag cs = new ListTag();
         for (LedgerQuests.Captive c : captives.values()) cs.add(c.save());
         t.put("Captives", cs);
@@ -310,11 +316,13 @@ public final class Ledger extends SavedData {
         List<Board.Offer> near = Board.near(LedgerView.BARGAINER.equals(source) ? Board.big(offers) : offers, dim(p.level().dimension()), at.getX(), at.getZ(), 60);
         List<LedgerView.Unmade> u = new ArrayList<>(unmade);
         java.util.Collections.reverse(u);
+        List<LedgerView.Badge> bs = new ArrayList<>(badges);
+        java.util.Collections.reverse(bs);
         Map<String, String> nm = new HashMap<>();
         for (Board.Offer o : near) if (names.containsKey(o.key())) nm.put(o.key(), names.get(o.key()));
         for (Contract c : b.contracts) if (names.containsKey(c.offer().key())) nm.put(c.offer().key(), names.get(c.offer().key()));
         return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source,
-                com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest());
+                com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest(), bs);
     }
 
     /** What the client asked from the book: take a contract, track one, or give one up. */
@@ -448,6 +456,14 @@ public final class Ledger extends SavedData {
         l.unmade.add(new LedgerView.Unmade(g != null ? g.name() : h.getDisplayName().getString(), g != null ? g.strain() : c.strain + c.fed,
                 g != null ? cap(g.locomotion().name()) : "?", party.length() == 0 ? "no one" : party.toString(),
                 level.getServer().overworld().getDayTime() / 24000 + 1));
+        l.setDirty();
+    }
+
+    /** rf292: a Department Head was let go; its name badge joins the row on the Unmade page. */
+    public static void badge(MinecraftServer server, String title, int colour, long day) {
+        Ledger l = of(server);
+        l.badges.add(new LedgerView.Badge(title, colour, day));
+        while (l.badges.size() > LedgerView.BADGES) l.badges.remove(0);
         l.setDirty();
     }
 

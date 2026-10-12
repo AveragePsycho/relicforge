@@ -9,26 +9,46 @@ import com.jams.relicforge.core.guide.Draw;
  * pencilled lines (one crossed out), a water stain. Nothing on it says where it's from, only that whoever wrote
  * it had been somewhere with a hum. Now and then the whole page dips, as if the light it's read by flickered.
  * rf158: a few more of them, in other hands, about the places further in ({@link #deeper()}, {@link #shops()},
- * {@link #copies()}).
+ * {@link #copies()}). rf292: and a staff notice torn off a corkboard in there, typed, in the building's own voice: its
+ * Department Heads ({@link #staff()}, {@link #staffMore()}).
  */
 public final class TornPage extends Anim {
     private static final int PAPER = 0xFFD8C98E, PAPER_DARK = 0xFFB8A66A, STAIN = 0x30705A20, PENCIL = 0xFF4A4338,
-            FAINT = 0xFF8A7E5E;
+            FAINT = 0xFF8A7E5E, TYPED = 0xFF2A2620;
     private final String[] lines;
     /** How far each line is indented and tilted (its drop over the line), for a hand that wasn't steady. */
     private final int[] indent, drop;
     /** The line crossed out (-1 for none). */
     private final int crossed;
+    /** Typed rather than pencilled (rf292): square, in ink, its first line a heading ruled off from the rest. */
+    private final boolean typed;
 
     public TornPage() {
         this(new String[] {"hum", "carpet", "doors", "stairs", "still"}, new int[] {6, 14, 4, 10, 8}, new int[] {1, 0, 2, 1, 0}, 3);
     }
 
     private TornPage(String[] lines, int[] indent, int[] drop, int crossed) {
+        this(lines, indent, drop, crossed, false);
+    }
+
+    private TornPage(String[] lines, int[] indent, int[] drop, int crossed, boolean typed) {
         this.lines = lines;
         this.indent = indent;
         this.drop = drop;
         this.crossed = crossed;
+        this.typed = typed;
+    }
+
+    /** A staff notice from in there (rf292): the Department Heads of the first four levels, as the building puts it. */
+    public static TornPage staff() {
+        return new TornPage(new String[] {"staff_header", "staff_custodian", "staff_attendant", "staff_foreman", "staff_lifeguard"},
+                new int[] {4, 4, 4, 4, 4}, new int[5], -1, true);
+    }
+
+    /** The notice's other half: the four further in. */
+    public static TornPage staffMore() {
+        return new TornPage(new String[] {"staff_header_more", "staff_floorwalker", "staff_night_manager", "staff_principal", "staff_archivist"},
+                new int[] {4, 4, 4, 4, 4}, new int[5], -1, true);
     }
 
     /** Someone who found the doors that aren't locked. */
@@ -65,15 +85,26 @@ public final class TornPage extends Anim {
         // A water stain bleeding in from the left, and faint ruled lines.
         for (int r = 0; r < 4; r++) Draw.disc(c, px + 18 + r * 3, py + ph - 26 + r, 16 - r * 3, STAIN);
         for (int ly = py + 16; ly < py + ph - 6; ly += 15) c.fill(px + 6, ly + 10, px + pw - 6, ly + 11, 0x28506080);
-        // The pencilled lines.
+        // The pencilled lines (a typed notice's all at one size, the size its longest entry fits at).
+        float typeSize = 1;
+        if (typed) {
+            for (int i = 1; i < lines.length; i++)
+                typeSize = Math.min(typeSize, (pw - 16 - indent[i]) / (float) c.width("guide.relicforge.ui.torn." + lines[i]));
+        }
         for (int i = 0; i < lines.length; i++) {
             int lx = px + indent[i], ly = py + 14 + i * 15;
             String key = "guide.relicforge.ui.torn." + lines[i];
             int lw = c.width(key);
-            float fit = Math.min(1, (pw - 10 - indent[i]) / (float) lw);
-            int ink = i == crossed ? FAINT : PENCIL;
+            float fit = Math.min(1, (pw - 10 - (typed ? 6 : 0) - indent[i]) / (float) lw);
+            if (typed && i > 0) fit = typeSize;
+            int ink = typed ? TYPED : i == crossed ? FAINT : PENCIL;
             c.scaled(key, lx, ly + drop[i] * 0.5f, fit, ink);
             if (i == crossed) c.fill(lx - 1, ly + 4, lx + (int) (lw * fit) + 1, ly + 5, PENCIL);
+            // A typed notice rules its heading off twice, and someone has pencil-ticked every name under it.
+            if (typed && i == 0) {
+                c.fill(px + 4, ly + 10, px + pw - 4, ly + 11, TYPED);
+                c.fill(px + 4, ly + 12, px + pw - 4, ly + 13, TYPED);
+            } else if (typed) c.fill(px + pw - 9, ly + 2, px + pw - 6, ly + 5, PENCIL);
         }
         // The light it's read by flickers, rarely.
         float k = t % 97;

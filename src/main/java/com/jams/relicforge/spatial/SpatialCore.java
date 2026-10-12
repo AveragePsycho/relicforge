@@ -304,8 +304,12 @@ public final class SpatialCore {
         };
     }
 
-    /** Whether a stack can go in trinket slot {@code i}. */
+    /**
+     * Whether a stack can go in trinket slot {@code i}. rf292: the charm slot also takes a Department Head's name badge,
+     * pinned on for show (it isn't an artifact, so it adds nothing).
+     */
     public static boolean fitsTrinket(int i, ItemStack stack) {
+        if (trinketKind(i) == com.jams.relicforge.core.artifact.ArtifactKind.CHARM && stack.getItem() instanceof com.jams.relicforge.item.BossKeepsakeItem) return true;
         return stack.getItem() instanceof com.jams.relicforge.artifact.ArtifactItem a && a.kind() == trinketKind(i)
                 && com.jams.relicforge.artifact.ArtifactNbt.fromStack(stack).isPresent();
     }

@@ -6323,3 +6323,36 @@ Not playtested.
   players PvP spares, and a self-centred area spares a player caster's allies and pets (Car Alarm, The Bell, ...).
 - Skipped: the Archivist's page wings and ladder slide.
 - Next: step 5 (loot) per the design's build order.
+
+## rf292: Backrooms bosses, step 5: Requisitions, name badges, the Fixtures, guide and Torn Page lines
+
+Design: project files backrooms/bosses/backrooms-bosses-design.md (sections 6 and 8). Renders in backrooms/bosses/step5/.
+Not playtested.
+- **Fixtures** (core `DefaultArtifactPool.fixtures`, `FIXTURES`; data re-exported: eight material files and
+  `set/fixtures.json`): each boss material is an artifact material named after its item (ceiling_tile_scrap,
+  headlight_lens, pressure_gauge, lane_rope_float, mannequin_hand, hotel_room_key, locker_key, library_card). Tier 3 at
+  most, power 1.1 (Lobby) / 1.15 (Parkade, Boiler, Pool) / 1.2 (Mall, Hotel) / 1.25 (School, Library), at least the
+  boss's relic rank, weight 1, source `department_head` (no drop rolls it; forge three at the Hearth). Leanings by room:
+  Lobby status resist + lightning (armour, trinkets), Parkade crits + force (weapons, trinkets), Boiler might + fire
+  (armour, weapons, tools), Pool water + stamina regen (armour, trinkets), Mall finesse + attack speed (weapons,
+  trinkets), Hotel void + health regen, School resolve + move speed, Library intellect + cooldown recovery (trinkets).
+  One set, Fixtures, with no bonuses yet (a set rule per level is a later thread); the tooltip says "No set bonus yet."
+- **Materials as items**: `item/BossMaterialItem` (where it came from, what it's for). A Department Head now drops
+  **two** (`DepartmentHead.MATERIAL_DROP`): one pays for the next Requisition, so a rematch nets one towards a piece.
+- **Name badge**: pins on in the Spatial Core's **charm slot** (`SpatialCore.fitsTrinket`; shift-click; also tagged
+  `curios:charm`), cosmetic only (`ArtifactLoadout` counts artifacts only). The model's stripe is tinted with the level's
+  floor colour (`BossKeepsakeItem.tint`, `FloorStock` colour); the tooltip's level line is in it too, then the day and a
+  "for show" line. The empty charm slot's hover mentions the badge.
+- **Ledger**: the Unmade page has a row of the world's last 12 name badges along its foot (`LedgerView.Badge`,
+  `Data.badges`, `Ledger.badge` called from `DepartmentHead.dropCustomDeathLoot`, saved and sent as `Badges`); hover one
+  for its title and day. Preview: tools/ledger_preview (unmade.png).
+- **Requisitions** audited: same recipe, item settings, `.desc`/`.wrong_level` keys and summon path for all eight. Fixed:
+  the Lobby's and Boiler Rooms' names said "Level 0"/"Level 2" (now "Requisition (the Lobby)" like the rest), the
+  creative tab is in level order with the badge first, the name badge's level lines all read "place, lair room".
+- **Guide** (facsimiles chapter, after the Torn Pages): two typed **staff notices** (`TornPage.staff/staffMore`, the
+  building's voice, one line per Department Head), a Department Heads grid (each one's level, what it does, what it
+  leaves), what they leave (badge, shards, the eight Fixtures), and the Requisition recipe.
+- Tests: `BossLootTest` (every sheet's material is one Fixture; modest numbers; never dropped by any source; forges into
+  each kind it fits; Fixtures cover every category; every Requisition's recipe, lang, models, registration and tab
+  order match the Lobby's; the badge row stays on the page).
+- Not built: a Fixtures set rule per level (later thread), a badge model per level (one model, tinted).

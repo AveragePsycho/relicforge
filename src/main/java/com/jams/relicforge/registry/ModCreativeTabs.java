@@ -59,23 +59,24 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.BLIGHT_RESIN.get());
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
                 output.accept(ModItems.MUTANT_EFFIGY.get());
+                // Backrooms bosses (rf279-rf291; rf292 step 5): the name badge, then each level's Requisition and material, in the levels' order.
+                output.accept(ModItems.NAME_BADGE.get());
                 output.accept(ModItems.REQUISITION_LOBBY.get());
                 output.accept(ModItems.CEILING_TILE_SCRAP.get());
                 output.accept(ModItems.REQUISITION_PARKADE.get());
                 output.accept(ModItems.HEADLIGHT_LENS.get());
                 output.accept(ModItems.REQUISITION_BOILER_ROOMS.get());
                 output.accept(ModItems.PRESSURE_GAUGE.get());
-                output.accept(ModItems.NAME_BADGE.get());
-                output.accept(ModItems.REQUISITION_POOL_ROOMS.get());   // rf282
+                output.accept(ModItems.REQUISITION_POOL_ROOMS.get());
                 output.accept(ModItems.LANE_ROPE_FLOAT.get());
-                output.accept(ModItems.REQUISITION_HOTEL.get());   // rf289
-                output.accept(ModItems.HOTEL_ROOM_KEY.get());
-                output.accept(ModItems.REQUISITION_MALL.get());   // rf289
+                output.accept(ModItems.REQUISITION_MALL.get());
                 output.accept(ModItems.MANNEQUIN_HAND.get());
-                output.accept(ModItems.REQUISITION_LIBRARY.get());   // rf291
-                output.accept(ModItems.LIBRARY_CARD.get());
-                output.accept(ModItems.REQUISITION_SCHOOL.get());   // rf291
+                output.accept(ModItems.REQUISITION_HOTEL.get());
+                output.accept(ModItems.HOTEL_ROOM_KEY.get());
+                output.accept(ModItems.REQUISITION_SCHOOL.get());
                 output.accept(ModItems.LOCKER_KEY.get());
+                output.accept(ModItems.REQUISITION_LIBRARY.get());
+                output.accept(ModItems.LIBRARY_CARD.get());
                 output.accept(ModItems.ASSIMILATION_TONIC.get());
                 for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
                     output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));

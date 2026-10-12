@@ -38,14 +38,34 @@ public final class LedgerView {
     public record AnnexRecord(int tier, int risks, String party, long day) {}
 
     /**
+     * rf292 (Backrooms bosses, step 5): a Department Head let go somewhere in the world, for the row of name badges along
+     * the Unmade page's foot: its title as it fell ("the Custodian of Floor 12"), its level's colour (0xRRGGBB) and the day.
+     */
+    public record Badge(String title, int colour, long day) {}
+
+    /** How many badges the row holds (newest first). */
+    public static final int BADGES = 12;
+
+    /**
      * What the book shows: the reader's Renown, the board (nearest first), their contracts and which one they track,
      * names for the targets (by offer key), the Unmade, and where they stand.
      */
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
-                       List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest) {
+                       List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
+                       List<Badge> badges) {
         public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                     List<Unmade> unmade, String dim, double x, double z, String source) {
-            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, List.of(), null);
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, List.of(), null, List.of());
+        }
+
+        public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
+                    List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest) {
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.of());
+        }
+
+        /** The same book with the row of name badges (rf292). */
+        public Data withBadges(List<Badge> badges) {
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges));
         }
     }
 
@@ -481,6 +501,7 @@ public final class LedgerView {
         List<Unmade> us = data.unmade();
         int sx = ox + SIDE_X + 2, sw = SIDE_W - 4;
         c.paragraph("ledger.relicforge.unmade_intro", sx, oy + LIST_Y, sw, MUTED);
+        drawBadges(c, sx, oy + H - 44, sw);
         if (us.isEmpty()) {
             c.paragraph("ledger.relicforge.unmade_empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
             return;
@@ -502,6 +523,32 @@ public final class LedgerView {
     }
 
     private static final int UNMAKE_BLUE = 0xFF5FB0FF;
+
+    /**
+     * rf292: the Department Heads let go in this world, a row of their name badges pinned along the page's foot, newest
+     * first: brass-edged cards with the level's colour across the top. Hovering one gives its title and day.
+     */
+    private void drawBadges(Canvas c, int x, int y, int w) {
+        List<Badge> bs = data.badges();
+        heading(c, "ledger.relicforge.badges", x, y, w, BRASS, bs.size());
+        if (bs.isEmpty()) {
+            c.scaled("ledger.relicforge.badges_none", x, y + 14, 0.75f, MUTED);
+            return;
+        }
+        int n = Math.min(BADGES, bs.size()), step = Math.min(15, (w - 2) / n);
+        for (int i = 0; i < n; i++) {
+            Badge b = bs.get(i);
+            int bx = x + 1 + i * step, by = y + 13 + (i % 2);   // pinned a little unevenly
+            c.fill(bx + 1, by + 1, bx + 13, by + 17, 0x50000000);
+            c.fill(bx, by, bx + 12, by + 16, ForgeFrame.BRASS);
+            c.fill(bx + 1, by + 1, bx + 11, by + 15, 0xFFE9E4D6);
+            c.fill(bx + 1, by + 1, bx + 11, by + 5, 0xFF000000 | b.colour());
+            c.fill(bx + 3, by + 8, bx + 9, by + 9, 0xFF3A3530);
+            c.fill(bx + 4, by + 11, bx + 8, by + 12, 0xFF6A6458);
+            c.fill(bx + 5, by - 2, bx + 7, by, 0xFFB8B8B8);   // the clip
+            c.tip(bx, by - 2, 12, 18, "ledger.relicforge.badge_tip", b.title(), b.day());
+        }
+    }
 
     /** The Ledger opens its Annex pages to its legends (section 3: the top rank). */
     private boolean legend() {

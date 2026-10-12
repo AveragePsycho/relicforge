@@ -82,46 +82,49 @@ public final class ModItems {
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> DEPARTMENT_HEAD_SPAWN_EGG = ITEMS.register("department_head_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.DEPARTMENT_HEAD, 0xC9B458, 0x5A4E2A, new Item.Properties()));
 
-    /** rf279 (Backrooms bosses): a Department Head's name badge, a scrap of the Lobby's ceiling, and the Lobby's Requisition. */
+    /**
+     * rf279 (Backrooms bosses): a Department Head's name badge, a scrap of the Lobby's ceiling, and the Lobby's Requisition.
+     * rf292: each level's material is a BossMaterialItem, and a Fixtures artifact material (core DefaultArtifactPool.fixtures).
+     */
     public static final RegistryObject<com.jams.relicforge.item.BossKeepsakeItem> NAME_BADGE = ITEMS.register("name_badge",
             () -> new com.jams.relicforge.item.BossKeepsakeItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CEILING_TILE_SCRAP = ITEMS.register("ceiling_tile_scrap",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LOBBY = ITEMS.register("requisition_lobby",
             () -> new com.jams.relicforge.item.RequisitionItem("lobby", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf282: the Lifeguard's material (a length of lane rope, its floats on it), and the Pool Rooms' Requisition. */
     public static final RegistryObject<Item> LANE_ROPE_FLOAT = ITEMS.register("lane_rope_float",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_POOL_ROOMS = ITEMS.register("requisition_pool_rooms",
             () -> new com.jams.relicforge.item.RequisitionItem("pool_rooms", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf282: the Parkade's: a headlight lens off the Attendant, and its Requisition. */
     public static final RegistryObject<Item> HEADLIGHT_LENS = ITEMS.register("headlight_lens",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_PARKADE = ITEMS.register("requisition_parkade",
             () -> new com.jams.relicforge.item.RequisitionItem("parkade", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf282: the Foreman's pressure gauge and the Boiler Rooms' Requisition. */
     public static final RegistryObject<Item> PRESSURE_GAUGE = ITEMS.register("pressure_gauge",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_BOILER_ROOMS = ITEMS.register("requisition_boiler_rooms",
             () -> new com.jams.relicforge.item.RequisitionItem("boiler_rooms", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf289: the Night Manager's brass room key and the Hotel's Requisition. */
     public static final RegistryObject<Item> HOTEL_ROOM_KEY = ITEMS.register("hotel_room_key",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_HOTEL = ITEMS.register("requisition_hotel",
             () -> new com.jams.relicforge.item.RequisitionItem("hotel", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf289: the Mall's: a mannequin's hand off one of the Floorwalker's puppets, and its Requisition. */
     public static final RegistryObject<Item> MANNEQUIN_HAND = ITEMS.register("mannequin_hand",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_MALL = ITEMS.register("requisition_mall",
             () -> new com.jams.relicforge.item.RequisitionItem("mall", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf291: the Library's: the Archivist's library card, and its Requisition. */
     public static final RegistryObject<Item> LIBRARY_CARD = ITEMS.register("library_card",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LIBRARY = ITEMS.register("requisition_library",
             () -> new com.jams.relicforge.item.RequisitionItem("library", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf291: the Principal's locker key and the School's Requisition. */
     public static final RegistryObject<Item> LOCKER_KEY = ITEMS.register("locker_key",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_SCHOOL = ITEMS.register("requisition_school",
             () -> new com.jams.relicforge.item.RequisitionItem("school", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 

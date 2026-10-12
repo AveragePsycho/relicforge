@@ -1,0 +1,15 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["trinket", "weapon"],
+  "sources": ["department_head"],
+  "numbers": {"power": 1.2, "tool_durability": 4.5},
+  "leanings": [
+    {"stat": "finesse", "min": 1, "max": 3},
+    {"stat": "attack_speed", "min": 0.03, "max": 0.06}
+  ],
+  "set": "fixtures",
+  "repair": "relicforge:mannequin_hand",
+  "tint": "#E6D2BC",
+  "words": ["Display", "Mannequin"]
+}

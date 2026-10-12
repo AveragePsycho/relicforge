@@ -2150,14 +2150,19 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   shops are fitted out (clothes shops, arcades still lit and chirping, eateries with counters and tables), big
   crossings are food courts, payphones ring now and then, and some atriums hold a carousel instead of a fountain.
   Its mannequins turn to face you while you aren't looking; some shops hold nothing but a crowd of them.
-- **Department Heads** (rf279 step 1, rf282 step 2, rf289 step 3, rf291 step 4, of 5; design in project files backrooms/bosses/): each level's boss, a Mutant
+- **Department Heads** (rf279 step 1, rf282 step 2, rf289 step 3, rf291 step 4, rf292 step 5; design in project files backrooms/bosses/): each level's boss, a Mutant
   Facsimile built out of its level (fixture parts drawn in the level's own block textures), fighting with its room
   (room moves from its parts), stripping the room at each stage, carrying two relics of the level's provenance
   (axis entries with an `origin` that roll nowhere else) and leaving one of them. It waits in a lair (the Lobby's
   Unfinished Room) that holds still while it lives and closes when it dies; a Requisition calls a fresh one. Each level
   plugs in a BossSheet, a RoomMoves and a `LevelPlan.lairArena`. Built: the Lobby's Custodian; the Parkade's
   Attendant, the Boiler Rooms' Foreman and the Pool Rooms' Lifeguard; the Mall's Floorwalker and the Hotel's Night
-  Manager; the School's Principal and the Library's Archivist. Next: step 5 (loot).
+  Manager; the School's Principal and the Library's Archivist. Loot (rf292): a name badge (its title, the day, its
+  level's colour; pins on in the Spatial Core's charm slot for show; the Ledger's Unmade page shows the world's last
+  twelve), two of its level's material, and its relic. The eight materials are the **Fixtures**, artifact materials that
+  drop off nothing else (tier 3, modest, each leaning its room's way; one set with no bonus yet, a rule per level later),
+  and a Requisition (seven remains, the material, a Rare shard) calls a fresh boss on its level. The Smith's Guide has a
+  torn staff notice in the building's voice, a page of who's who, what they leave and the Requisition.
 
 ## Relic panels (built in rf83)
 

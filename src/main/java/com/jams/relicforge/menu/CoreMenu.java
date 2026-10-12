@@ -179,7 +179,8 @@ public class CoreMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, INV_FIRST, TRINKET_FIRST, true)) return ItemStack.EMPTY;
         } else if (isRelic(stack) || Sacrifice.touches(stack)) {
             if (!moveItemStackTo(stack, PYRE_FIRST, INV_FIRST, false)) return ItemStack.EMPTY;
-        } else if (stack.getItem() instanceof com.jams.relicforge.artifact.ArtifactTrinketItem) {
+        } else if (stack.getItem() instanceof com.jams.relicforge.artifact.ArtifactTrinketItem
+                || stack.getItem() instanceof com.jams.relicforge.item.BossKeepsakeItem) {   // rf292: a name badge pins on in the charm slot
             if (!moveItemStackTo(stack, TRINKET_FIRST, slots.size(), false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;

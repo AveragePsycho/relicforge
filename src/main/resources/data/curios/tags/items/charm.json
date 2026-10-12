@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "relicforge:artifact_charm"
+    "relicforge:artifact_charm",
+    "relicforge:name_badge"
   ]
 }
