@@ -26,6 +26,12 @@ public final class HaulHud {
 
     private static final ResourceLocation ANNEX = RelicForge.id("annex");
     private static final int BLUE = 0x2E9BFF;
+    /** The region's Attention, as the server last sent it (step 3). */
+    private static float attention;
+
+    public static void attention(float value) {
+        attention = value;
+    }
 
     @SubscribeEvent
     public static void register(RegisterGuiOverlaysEvent event) {
@@ -47,6 +53,26 @@ public final class HaulHud {
         g.pose().scale(0.75f, 0.75f, 1);
         g.drawString(mc.font, hint, 0, 0, ForgeFrame.MUTED, true);
         g.pose().popPose();
+        ring(g, mc, x + w + 22, y + 7);
+    }
+
+    /**
+     * Attention as a ring of 40 cells that fill clockwise from the top, the stage marks (25, 50, 75) brighter, and the
+     * number inside. It turns from the Annex's blue to red as it climbs.
+     */
+    private static void ring(GuiGraphics g, Minecraft mc, int cx, int cy) {
+        int cells = 40;
+        float lit = attention / 100f * cells;
+        int colour = attention >= 75 ? 0xFF4A3A : attention >= 50 ? 0xFF9A3A : attention >= 25 ? 0xFFE04A : BLUE;
+        for (int i = 0; i < cells; i++) {
+            double a = -Math.PI / 2 + i * 2 * Math.PI / cells;
+            int px = cx + (int) Math.round(Math.cos(a) * 11), py = cy + (int) Math.round(Math.sin(a) * 11);
+            boolean mark = i % 10 == 0 && i > 0;
+            int c = i < lit ? 0xFF000000 | colour : mark ? 0xFF8A8A9A : 0xFF3A3A44;
+            g.fill(px - 1, py - 1, px + 1, py + 1, c);
+        }
+        String n = String.valueOf((int) attention);
+        g.drawString(mc.font, n, cx - mc.font.width(n) / 2, cy - 4, 0xFF000000 | colour, true);
     }
 
     @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)

@@ -6,6 +6,7 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
 import com.jams.relicforge.core.blight.annex.AnnexRules;
+import com.jams.relicforge.core.blight.annex.Attention;
 import com.jams.relicforge.core.blight.works.SealFrame;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.dimension.ModDimensions;
@@ -136,6 +137,14 @@ public final class Breaches extends SavedData {
         long lanternUntil;
         /** Its plan's chunk cache has been let go while it waits empty (not saved). */
         boolean rested;
+        /** How much the Annex has noticed the party here (step 3). */
+        Attention attention = new Attention();
+        /** When the current Purge set off (-1: none yet), and how many have crossed before it. */
+        long purgeStart = -1;
+        int purgeN;
+        /** When the Collapse began (-1: not yet); whether it has run its course. */
+        long collapseStart = -1;
+        boolean collapsed;
 
         /** Whether a position lies in this region's lit Lantern's bubble. */
         boolean inBubble(BlockPos pos, long now) {
@@ -202,6 +211,12 @@ public final class Breaches extends SavedData {
             t.put("Caches", cs);
             if (lantern != null) t.putLong("Lantern", lantern.asLong());
             t.putLong("LanternUntil", lanternUntil);
+            t.putDouble("Attention", attention.value());
+            t.putLong("CutUntil", attention.cutUntil());
+            t.putLong("PurgeStart", purgeStart);
+            t.putInt("PurgeN", purgeN);
+            t.putLong("CollapseStart", collapseStart);
+            t.putBoolean("Collapsed", collapsed);
             return t;
         }
 
@@ -223,6 +238,11 @@ public final class Breaches extends SavedData {
             for (Tag c : t.getList("Caches", Tag.TAG_COMPOUND)) r.caches.add(Cache.load((CompoundTag) c));
             if (t.contains("Lantern")) r.lantern = BlockPos.of(t.getLong("Lantern"));
             r.lanternUntil = t.getLong("LanternUntil");
+            r.attention = new Attention(t.getDouble("Attention"), t.getLong("CutUntil"));
+            r.purgeStart = t.contains("PurgeStart") ? t.getLong("PurgeStart") : -1;
+            r.purgeN = t.getInt("PurgeN");
+            r.collapseStart = t.contains("CollapseStart") ? t.getLong("CollapseStart") : -1;
+            r.collapsed = t.getBoolean("Collapsed");
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
                 try {
@@ -426,6 +446,11 @@ public final class Breaches extends SavedData {
         for (Region r : regions) {
             if (r.caches.stream().noneMatch(c -> c.owner().equals(p.getUUID()) && !AnnexRules.spent(c.until(), now))) continue;
             gateOnto(level, pos, r);
+            // Going back for your things: the Annex has calmed (short of its Purge), and a fallen region stands again.
+            r.attention.set(Math.min(r.attention.value(), 70));
+            r.purgeStart = -1;
+            r.collapseStart = -1;
+            r.collapsed = false;
             p.displayClientMessage(Component.translatable("annex.relicforge.gate_recover"), true);
             return true;
         }
@@ -436,6 +461,20 @@ public final class Breaches extends SavedData {
     void fetched(ServerLevel level, BlockPos pos) {
         Region r = at(pos);
         if (r != null && r.caches.removeIf(c -> c.pos().equals(pos))) setDirty();
+    }
+
+    /**
+     * Debug: sets the Attention of the region a player is in, just short of {@code value}, so the stage it reaches is
+     * crossed (with all it brings) on the next second.
+     */
+    public static boolean attention(ServerPlayer p, int value) {
+        Region r = of(p.server).at(p.blockPosition());
+        if (r == null) return false;
+        r.attention.set(Math.max(0, value - 0.01));
+        if (value < 75) r.purgeStart = -1;
+        if (value < 100) r.collapseStart = -1;
+        of(p.server).setDirty();
+        return true;
     }
 
     /** A Ward Lantern was set down in the Annex: it's lit, unless the region has one lit already. */
@@ -632,6 +671,13 @@ public final class Breaches extends SavedData {
                 if (annex.getBlockState(r.lantern).getBlock() instanceof WardLanternBlock) Settling.crumble(annex, r.lantern);
                 r.lantern = null;
                 dirty = true;
+            }
+            if (annex != null) {
+                List<ServerPlayer> here = Pressure.in(annex, r);
+                if (!here.isEmpty()) {
+                    Pressure.second(annex, b, r, here, now);
+                    dirty = true;
+                }
             }
             if (anyone) {
                 if (r.empty != 0) dirty = true;

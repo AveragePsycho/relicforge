@@ -153,12 +153,14 @@ public final class Settling {
     static boolean take(ServerLevel annex, Breaches.Region r) {
         if (r.placed.isEmpty()) return false;
         long now = annex.getGameTime();
+        boolean noticed = r.attention.stage().ordinal() >= com.jams.relicforge.core.blight.annex.Attention.Stage.NOTICED.ordinal();
+        if (!noticed) return false;
         int taken = 0;
         boolean changed = false;
         Iterator<Map.Entry<Long, Long>> it = r.placed.entrySet().iterator();
         while (it.hasNext() && taken < AnnexRules.TAKES_PER_SECOND) {
             Map.Entry<Long, Long> e = it.next();
-            if (!AnnexRules.taken(e.getValue(), now)) break; // in placing order, so the rest are younger
+            if (!AnnexRules.taken(e.getValue(), now, true)) break; // in placing order, so the rest are younger
             BlockPos pos = BlockPos.of(e.getKey());
             if (!annex.isLoaded(pos)) continue;
             if (r.inBubble(pos, now)) continue; // the Lantern's bubble keeps it for now

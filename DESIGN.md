@@ -2720,7 +2720,7 @@ their territory and hang shards from cave roofs; the Throne grows to radius 64 a
 Holds cut their own rune traps (Hive-only blueprints) deeper and worse floor by floor. Hegemons, the hostless bosses
 the Blight builds toward, are planned in project files blight/blight-hegemons-design.md.
 
-### The Annex (Blight part 5; steps 1 and 2 built in rf264 and rf265)
+### The Annex (Blight part 5; steps 1 to 3 built, rf264 onward)
 The Annex is a whole dimension the Blight has finished taking: an endgame raid, too hard to live in, that you breach,
 loot and leave. The full design is in project files blight/blight-annex-design.md. Built so far (step 1 of 7):
 - Set a **Breach Gate** in your world (crying obsidian, Blight ichor, an ender eye) and use a **Breach Key** on it
@@ -2742,5 +2742,10 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   minutes (with what's in them), and nothing there can be force-loaded.
 - **Ward Lantern.** Set one down and the Annex ignores a 12-block bubble for two minutes: no creature comes in and
   nothing you build there is taken. One per region at a time; it burns out.
-- Not yet: Attention, other districts, tiers and records, the Underbelly, rewards and Blight-touched relics.
-Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`.
+- **Attention.** A ring at the top left fills as the Annex notices you: slowly with time, faster with fighting,
+  explosions and breaking its Works; slower if you all sneak or cut its conduits; not at all inside a Lantern. At 25 it
+  has noticed you (more prints, and it starts taking what you built); at 50 it prints a Hunter team for you and its
+  Masts point your way; at 75 walls of light sweep the region (get under a roof); at 100 the region falls in from the
+  edge over three minutes. Get out before it's gone.
+- Not yet: other districts and their sites, tiers and records, the Underbelly, rewards and Blight-touched relics.
+Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`.

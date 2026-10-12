@@ -108,7 +108,9 @@ public final class RelicCommand {
                                         .executes(c -> annexKey(c, IntegerArgumentType.getInteger(c, "tier")))))
                         .then(Commands.literal("leave").executes(RelicCommand::annexLeave))
                         .then(Commands.literal("regions").executes(RelicCommand::annexRegions))
-                        .then(Commands.literal("close").executes(RelicCommand::annexClose)))
+                        .then(Commands.literal("close").executes(RelicCommand::annexClose))
+                        .then(Commands.literal("attention").then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                .executes(c -> annexAttention(c, IntegerArgumentType.getInteger(c, "value"))))))
                 .then(Commands.literal("blight")
                         .executes(c -> blight(c, 10, null, false))
                         .then(Commands.literal("clear").executes(RelicCommand::blightClear))
@@ -483,6 +485,16 @@ public final class RelicCommand {
     // --- the Annex (part 5) ---------------------------------------------------------------------------------------
 
     /** Opens a fresh region of the Annex at a tier and sends you onto its Beachhead. */
+    private static int annexAttention(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.blight.annex.Breaches.attention(p, value)) {
+            c.getSource().sendFailure(Component.literal("Not in an open region of the Annex"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Attention set to " + value + " (stages cross on the next second)"), false);
+        return 1;
+    }
+
     private static int annexOpen(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         com.jams.relicforge.blight.annex.Breaches b = com.jams.relicforge.blight.annex.Breaches.of(p.server);

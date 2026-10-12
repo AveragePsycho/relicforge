@@ -13,11 +13,8 @@ public final class AnnexRules {
     public static final int LANTERN_RADIUS = 12, LANTERN_TICKS = 2 * 60 * 20;
     /** After a Lantern burns out, how long before the region lets another be lit (no endless shelter). */
     public static final int LANTERN_REST = 3 * 60 * 20;
-    /**
-     * How long a block you placed stands before the Annex takes it. The design takes once Attention passes 25 (step 3);
-     * until Attention exists this stands in for it.
-     */
-    public static final int TAKE_AFTER = 2 * 60 * 20;
+    /** Once the Annex has noticed you (Attention 25), how long a block you placed stands before it's taken. */
+    public static final int TAKE_AFTER = 30 * 20;
     /** The most placed blocks a region takes per second, and the most it remembers. */
     public static final int TAKES_PER_SECOND = 6, PLACED_CAP = 4096;
     /** A Recall Flare's channel. */
@@ -30,9 +27,9 @@ public final class AnnexRules {
         return dx * dx + dy * dy + dz * dz <= (double) LANTERN_RADIUS * LANTERN_RADIUS;
     }
 
-    /** Whether a block placed at {@code placedAt} is the Annex's to take at {@code now}. */
-    public static boolean taken(long placedAt, long now) {
-        return now - placedAt >= TAKE_AFTER;
+    /** Whether a block placed at {@code placedAt} is the Annex's to take at {@code now}: once noticed, after it has stood a while. */
+    public static boolean taken(long placedAt, long now, boolean noticed) {
+        return noticed && now - placedAt >= TAKE_AFTER;
     }
 
     /** Whether a new Lantern may be lit, the last having burned until {@code lastUntil} (0 for never). */

@@ -1,0 +1,345 @@
+package com.jams.relicforge.blight.annex;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.blight.Blight;
+import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.annex.AnnexPlan;
+import com.jams.relicforge.core.blight.annex.AnnexRegions;
+import com.jams.relicforge.core.blight.annex.Attention;
+import com.jams.relicforge.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Attention at work (part 5, section 5.1; step 3). The noise players make goes onto their region's meter; once a
+ * second the meter rises and each stage it crosses changes what the Annex does:
+ * <ul>
+ *   <li>25, Noticed: more prints, and printed creatures that have nobody to fight drift toward the party.</li>
+ *   <li>50, Hunted: a Hunter team is printed to track the party down; the Masts point at you.</li>
+ *   <li>75, Purge: a wall of lit Blueprint lines crosses the region, then another a quarter turn round, and so on. Under
+ *       cover (a roof over your head) or in a Lantern's bubble it passes you by; in the open it cuts you.</li>
+ *   <li>100, Collapse: the region falls in from the Ward toward the Beachhead over three minutes. Past the edge is death;
+ *       anyone still there at the end dies, and their haul with them.</li>
+ * </ul>
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Pressure {
+    private Pressure() {}
+
+    /** In a Hunter's persistent data: its region's cell. */
+    static final String HUNTER = "relicforge_annex_hunter";
+
+    /** Once a second, for a region with players in it. */
+    static void second(ServerLevel annex, Breaches b, Breaches.Region r, List<ServerPlayer> here, long now) {
+        boolean sneaking = !here.isEmpty() && here.stream().allMatch(Player::isShiftKeyDown);
+        boolean sheltered = !here.isEmpty() && here.stream().allMatch(p -> r.inBubble(p.position(), now));
+        Attention.Stage reached = r.attention.second(now, sneaking, sheltered, 1);
+        if (reached != null) reach(annex, r, here, reached, now);
+        Attention.Stage stage = r.attention.stage();
+        if (stage.ordinal() >= Attention.Stage.NOTICED.ordinal()) patrol(annex, r, here);
+        if (stage.ordinal() >= Attention.Stage.HUNTED.ordinal()) {
+            hunt(annex, r, here);
+            if (now % 60 < 20) masts(annex, r, here);
+        }
+        if (r.purgeStart >= 0) purge(annex, r, here, now);
+        if (r.collapseStart >= 0) collapse(annex, b, r, here, now);
+        for (ServerPlayer p : here) com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                new com.jams.relicforge.network.AnnexPacket((float) r.attention.value()));
+    }
+
+    /** A stage is crossed: everyone in the region is told, and what it brings begins. */
+    private static void reach(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here, Attention.Stage s, long now) {
+        String key = "annex.relicforge.stage." + s.name().toLowerCase(java.util.Locale.ROOT);
+        for (ServerPlayer p : here) {
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
+            p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable(key)));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(key + ".sub")));
+            annex.playSound(null, p.blockPosition(), s == Attention.Stage.COLLAPSE ? SoundEvents.WARDEN_EMERGE : SoundEvents.SCULK_SHRIEKER_SHRIEK,
+                    SoundSource.HOSTILE, 2f, 0.5f);
+        }
+        switch (s) {
+            case HUNTED -> printHunters(annex, r, here);
+            case PURGE -> {
+                if (r.purgeStart < 0) {
+                    r.purgeStart = now;
+                    r.purgeN = 0;
+                }
+                printHunters(annex, r, here); // the second team, with the first Purge
+            }
+            case COLLAPSE -> {
+                if (r.collapseStart < 0) r.collapseStart = now;
+            }
+            default -> {
+            }
+        }
+    }
+
+    // --- Noticed: patrols ----------------------------------------------------------------------------------------
+
+    /** Printed creatures with nobody to fight drift toward the nearest of the party. */
+    private static void patrol(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
+        long hive = Breaches.hive(r.cell);
+        for (ServerPlayer p : here) {
+            for (Mob m : annex.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(64, 24, 64), m -> {
+                Blight.State s = Blight.get(m);
+                return s != null && s.hive() == hive && m.getTarget() == null && m.getNavigation().isDone();
+            })) {
+                if (r.inBubble(p.position(), annex.getGameTime())) continue;
+                m.getNavigation().moveTo(p.getX() + annex.getRandom().nextInt(17) - 8, p.getY(), p.getZ() + annex.getRandom().nextInt(17) - 8, 0.9);
+            }
+        }
+    }
+
+    // --- Hunted: Hunters and Masts -------------------------------------------------------------------------------
+
+    /** A Hunter team: 3 to 6 prints, 30 strain over the region's, out of sight of the party, tracking it from then on. */
+    static void printHunters(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
+        if (here.isEmpty()) return;
+        int team = 3 + Math.min(3, r.tier / 3);
+        int made = 0;
+        for (int tries = 0; made < team && tries < team * 4; tries++) {
+            ServerPlayer p = here.get(annex.getRandom().nextInt(here.size()));
+            BlockPos bed = AnnexLife.bed(annex, r, p, 24, 72);
+            if (bed == null) continue;
+            Mob m = AnnexLife.print(annex, r, bed, 30);
+            if (m == null) continue;
+            m.getPersistentData().putInt(HUNTER, r.cell);
+            m.setPersistenceRequired();
+            var follow = m.getAttribute(Attributes.FOLLOW_RANGE);
+            if (follow != null) follow.setBaseValue(Math.max(follow.getBaseValue(), 128));
+            m.setTarget(p);
+            made++;
+        }
+    }
+
+    /** Hunters without a quarry take the nearest of the party, wherever they are in the region. */
+    private static void hunt(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
+        if (here.isEmpty()) return;
+        long now = annex.getGameTime();
+        for (ServerPlayer p : here) {
+            for (Mob m : annex.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(160, 64, 160),
+                    m -> m.getPersistentData().getInt(HUNTER) == r.cell && m.getPersistentData().contains(HUNTER))) {
+                if (m.getTarget() != null && m.getTarget().isAlive()) continue;
+                ServerPlayer near = null;
+                for (ServerPlayer q : here) {
+                    if (r.inBubble(q.position(), now)) continue;
+                    if (near == null || q.distanceToSqr(m) < near.distanceToSqr(m)) near = q;
+                }
+                if (near != null) {
+                    m.setTarget(near);
+                    m.getNavigation().moveTo(near, 1.1);
+                }
+            }
+        }
+    }
+
+    /** The Masts point at you: a line of light from the nearest Mast's crown to each of the party. */
+    private static void masts(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
+        int[] c = AnnexRegions.centre(r.cell);
+        DustParticleOptions dust = dust(1.6f);
+        for (ServerPlayer p : here) {
+            if (r.inBubble(p.position(), annex.getGameTime())) continue;
+            Vec3 from = null;
+            double best = 160 * 160;
+            for (AnnexPlan.Yard y : r.plan().yards()) {
+                if (y.kind() != AnnexPlan.Kind.MAST) continue;
+                Vec3 top = new Vec3(c[0] + y.x() + 0.5, y.floor() + 24, c[1] + y.z() + 0.5);
+                double d = top.distanceToSqr(p.position());
+                if (d < best) {
+                    best = d;
+                    from = top;
+                }
+            }
+            if (from == null) continue;
+            Vec3 to = p.position().add(0, 1, 0), step = to.subtract(from);
+            int n = (int) Math.min(80, step.length() / 1.5);
+            for (int i = 0; i <= n; i++) {
+                Vec3 q = from.add(step.scale(i / (double) n));
+                p.serverLevel().sendParticles(p, dust, true, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    // --- Purge ---------------------------------------------------------------------------------------------------
+
+    private static void purge(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here, long now) {
+        int radius = AnnexRegions.RADIUS;
+        long t = now - r.purgeStart;
+        int crossing = Attention.purgeTicks(radius);
+        if (t > crossing) {
+            // This one is past; the next sets off after a pause, a quarter turn round.
+            if (t > crossing + Attention.PURGE_GAP) {
+                r.purgeStart = now;
+                r.purgeN++;
+            }
+            return;
+        }
+        double angle = Attention.purgeAngle(r.plan().heart(), r.purgeN), at = Attention.purgeAt(radius, t);
+        int[] c = AnnexRegions.centre(r.cell);
+        double ax = Math.cos(angle), az = Math.sin(angle);
+        DustParticleOptions dust = dust(2.2f);
+        for (ServerPlayer p : here) {
+            double x = p.getX() - c[0], z = p.getZ() - c[1];
+            double along = x * ax + z * az;
+            // Draw the wall where it passes near the player: lit lines across and up it.
+            if (Math.abs(along - at) < 72) {
+                double side = -x * az + z * ax;
+                for (int i = -20; i <= 20; i += 2) {
+                    for (int h = 0; h <= 24; h += 4) {
+                        double s = side + i;
+                        double wx = c[0] + ax * at - az * s, wz = c[1] + az * at + ax * s;
+                        p.serverLevel().sendParticles(p, dust, true, wx, p.getY() - 4 + h, wz, 1, 0, 0, 0, 0);
+                    }
+                }
+            }
+            if (!Attention.inWall(x, z, angle, at) || p.isCreative() || p.isSpectator()) continue;
+            if (r.inBubble(p.position(), now) || covered(annex, p)) continue;
+            float hurt = 6 + r.plan().strain() * 0.04f;
+            p.hurt(annex.damageSources().magic(), hurt);
+            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
+            annex.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 1, 0.5, 0.2);
+            p.displayClientMessage(Component.translatable("annex.relicforge.purge_caught"), true);
+        }
+    }
+
+    /** Under cover: a solid block over your head within eight. */
+    private static boolean covered(ServerLevel annex, ServerPlayer p) {
+        BlockPos head = BlockPos.containing(p.getX(), p.getEyeY(), p.getZ());
+        for (int up = 1; up <= 8; up++) {
+            BlockState s = annex.getBlockState(head.above(up));
+            if (s.isSolidRender(annex, head.above(up)) || s.blocksMotion()) return true;
+        }
+        return false;
+    }
+
+    // --- Collapse ------------------------------------------------------------------------------------------------
+
+    private static void collapse(ServerLevel annex, Breaches b, Breaches.Region r, List<ServerPlayer> here, long now) {
+        long t = now - r.collapseStart;
+        double edge = Attention.edge(AnnexRegions.RADIUS, t);
+        int[] c = AnnexRegions.centre(r.cell);
+        DustParticleOptions dust = dust(2.4f);
+        for (ServerPlayer p : here) {
+            double x = p.getX() - c[0], z = p.getZ() - c[1], d = Math.sqrt(x * x + z * z);
+            if (p.isCreative() || p.isSpectator()) continue;
+            // The edge where it's near you, and the ground falling away past it.
+            if (Math.abs(d - edge) < 64) {
+                double a0 = Math.atan2(z, x);
+                for (int i = -24; i <= 24; i++) {
+                    double a = a0 + i * 1.5 / Math.max(edge, 1);
+                    for (int h = -2; h <= 14; h += 4)
+                        p.serverLevel().sendParticles(p, dust, true, c[0] + Math.cos(a) * edge, p.getY() + h, c[1] + Math.sin(a) * edge, 1, 0, 0, 0, 0);
+                }
+                for (int i = 0; i < 4; i++) {
+                    double a = a0 + (annex.getRandom().nextDouble() - 0.5) * 48 / Math.max(edge, 8);
+                    double rr = edge + 1 + annex.getRandom().nextDouble() * 6;
+                    BlockPos col = BlockPos.containing(c[0] + Math.cos(a) * rr, 0, c[1] + Math.sin(a) * rr);
+                    if (!annex.isLoaded(col)) continue;
+                    BlockPos top = annex.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, col).below();
+                    BlockState s = annex.getBlockState(top);
+                    if (s.isAir() || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.getDestroySpeed(annex, top) < 0) continue;
+                    FallingBlockEntity f = FallingBlockEntity.fall(annex, top, s);
+                    f.disableDrop();
+                }
+            }
+            if (d > edge) {
+                p.hurt(annex.damageSources().fellOutOfWorld(), 6);
+                p.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 2));
+                p.displayClientMessage(Component.translatable("annex.relicforge.collapse_caught"), true);
+            }
+        }
+        if (edge <= 0) {
+            // It's gone: anyone still here goes with it.
+            for (ServerPlayer p : List.copyOf(here)) if (!p.isCreative() && !p.isSpectator()) p.hurt(annex.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
+            r.collapseStart = -1;
+            r.collapsed = true;
+            b.setDirty();
+        }
+    }
+
+    // --- noise ---------------------------------------------------------------------------------------------------
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onHurt(LivingHurtEvent event) {
+        if (event.isCanceled() || !(event.getEntity().level() instanceof ServerLevel level) || !level.dimension().equals(Breaches.ANNEX)) return;
+        boolean blightHurt = Blight.get(event.getEntity()) != null && event.getSource().getEntity() instanceof Player;
+        boolean playerHurt = event.getEntity() instanceof Player && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity l && Blight.get(l) != null;
+        if (blightHurt || playerHurt) noise(level, event.getEntity().blockPosition(), Attention.Noise.HIT);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getEntity().level() instanceof ServerLevel level) || !level.dimension().equals(Breaches.ANNEX)) return;
+        if (Blight.get(event.getEntity()) != null) noise(level, event.getEntity().blockPosition(), Attention.Noise.KILL);
+    }
+
+    @SubscribeEvent
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !level.dimension().equals(Breaches.ANNEX)) return;
+        Vec3 at = event.getExplosion().getPosition();
+        noise(level, BlockPos.containing(at), Attention.Noise.EXPLOSION);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level) || !level.dimension().equals(Breaches.ANNEX)) return;
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(event.getState().getBlock()).getPath();
+        if (!id.startsWith("blight_")) return;
+        Breaches.Region r = Breaches.of(level.getServer()).at(event.getPos());
+        if (r == null || r.placed.containsKey(event.getPos().asLong())) return;
+        if (event.getState().is(ModBlocks.BLIGHT_PIPE.get())) {
+            r.attention.cut(level.getGameTime()); // a cut conduit: the Annex hears less for a while
+            event.getPlayer().displayClientMessage(Component.translatable("annex.relicforge.conduit_cut"), true);
+        } else {
+            noise(level, event.getPos(), Attention.Noise.BREAK);
+        }
+    }
+
+    private static void noise(ServerLevel level, BlockPos at, Attention.Noise n) {
+        Breaches.Region r = Breaches.of(level.getServer()).at(at);
+        if (r == null || r.inBubble(at, level.getGameTime())) return;
+        r.attention.noise(n);
+    }
+
+    private static DustParticleOptions dust(float size) {
+        int c = Aspect.ANNEX.colour;
+        return new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), size);
+    }
+
+    /** The players in a region (alive, not spectating). */
+    static List<ServerPlayer> in(ServerLevel annex, Breaches.Region r) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : annex.players())
+            if (!p.isSpectator() && p.isAlive() && AnnexRegions.cell(p.getBlockX(), p.getBlockZ()) == r.cell) out.add(p);
+        return out;
+    }
+}
