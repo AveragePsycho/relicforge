@@ -5930,3 +5930,11 @@ Hegemon grammar. Not the Works' `BlightConstruct` (rf211, Lancets folded togethe
   quarry; fewer particle packets; its pose reckoned once a tick on the server. Known: the cap counts loaded Constructs
   over the region's box.
 
+
+## rf274: Hegemon flicker, the real cause (Jams: a Six-Spar Spire's lower limbs still flickered after rf266/rf267)
+
+- `HegemonRenderer.render`: big Hegemons run past the near box budget, and the budget cut its deepest parts. The
+  light pass spent the budget again with a count that changes every frame (pulses, flakes), so the last parts (a
+  Spire's lower filaments) were cut in and out frame to frame. Now the budget is spent once on the chitin pass, the
+  light pass draws exactly the parts drawn, and the cut is kept per Hegemon (`CUTS`) until its tier or standing parts
+  change. The detail tier has 4 blocks of hysteresis (`tier`). Not playtested.
