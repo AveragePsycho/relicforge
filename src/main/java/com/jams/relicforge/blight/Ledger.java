@@ -655,6 +655,18 @@ public final class Ledger extends SavedData {
                 + LedgerErrands.describe(p.server);
     }
 
+    /** Renown earned outside a contract (the Annex's sites, step 7): a rank reached is told, the HUD kept up. */
+    public void earn(ServerPlayer p, int n) {
+        if (n <= 0) return;
+        Book b = book(p.getUUID());
+        int was = Renown.rank(b.renown);
+        b.renown += n;
+        setDirty();
+        int now = Renown.rank(b.renown);
+        if (now > was) p.sendSystemMessage(Component.translatable("ledger.relicforge.rank_up", Component.translatable("ledger.relicforge.rank." + Renown.RANKS[now])));
+        hud(p, this);
+    }
+
     public static void addRenown(ServerPlayer p, int n) {
         Ledger l = of(p.server);
         Book b = l.book(p.getUUID());

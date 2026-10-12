@@ -6200,3 +6200,9 @@ Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Gr
   5% of the time; clearing a tier higher than any in the world's records drops an **Annex Banner** per party member
   (black, Hive-blue, "Annex Banner: tier N", lore naming the party and day).
 - `AnnexRewardsTest`. Not playtested.
+- rf284 review fixes: a party fighting in the Spire's Crucible now keeps its region open (it closed after 30 s with
+  everyone below, losing the site prize, keys and haul); a pending prize clears before it pays (no repeats if a
+  payout fails); Construct shards capped at 6 a region (`Region.shards`, saved) so Hunters can't be farmed; the
+  Second Mind's prize is found by its region (wherever it dies) and pets' kills count; Annex Renown goes through
+  `Ledger.earn` (rank-ups told, HUD kept up); prizes stop growing past tier 31 (`AnnexRewards.GROWTH_CAP`; pay still
+  multiplies); tooltip lines for material tiers 5 and 6.

@@ -228,10 +228,16 @@ public final class Pressure {
     public static void onMindDeath(LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof com.jams.relicforge.entity.AnnexConstruct c) || c.level().isClientSide) return;
         Breaches b = Breaches.of(c.getServer());
-        // Its pay (step 7), if a player killed it: a Kernel Shard now and then, a Second Mind's prize.
-        if (event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player && c.level() instanceof ServerLevel sl) {
-            Breaches.Region at = b.at(c.blockPosition());
-            if (at != null) AnnexPay.construct(sl, at, c.position(), c.getUUID().equals(at.mind), c.getRandom().nextLong(), c.genome());
+        // Its pay (step 7), if a player (or their pet) killed it: a Kernel Shard now and then, a Second Mind's prize.
+        net.minecraft.world.entity.Entity killer = event.getSource().getEntity();
+        boolean byPlayer = killer instanceof net.minecraft.world.entity.player.Player
+                || killer instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwner() instanceof net.minecraft.world.entity.player.Player;
+        if (byPlayer && c.level() instanceof ServerLevel sl) {
+            Breaches.Region at = null;
+            for (Breaches.Region r : b.regions()) if (c.getUUID().equals(r.mind)) at = r; // the Mind hunts wherever they are
+            boolean mind = at != null;
+            if (at == null) at = b.at(c.blockPosition());
+            if (at != null) AnnexPay.construct(sl, at, c.position(), mind, c.getRandom().nextLong(), c.genome());
         }
         for (Breaches.Region r : b.regions())
             if (c.getUUID().equals(r.mind)) {

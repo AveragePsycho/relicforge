@@ -64,7 +64,7 @@ public final class AnnexPay {
                 String.format(java.util.Locale.ROOT, "%.2f", pay)).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer pl : party(annex.getServer(), r)) {
             StatService.award(pl, p.xp());
-            com.jams.relicforge.blight.Ledger.addRenown(pl, p.renown());
+            com.jams.relicforge.blight.Ledger.of(annex.getServer()).earn(pl, p.renown());
             pl.sendSystemMessage(msg);
         }
     }
@@ -82,7 +82,11 @@ public final class AnnexPay {
             for (ItemStack st : out) drop(level, at, st, r.cell);
             return;
         }
-        if (rng.nextDouble() < AnnexRewards.CONSTRUCT_SHARD) drop(level, at, new ItemStack(ModItems.HEGEMON_KERNEL_SHARD.get()), r.cell);
+        if (r.shards < AnnexRewards.CONSTRUCT_SHARD_CAP && rng.nextDouble() < AnnexRewards.CONSTRUCT_SHARD) {
+            r.shards++;
+            Breaches.of(level.getServer()).setDirty();
+            drop(level, at, new ItemStack(ModItems.HEGEMON_KERNEL_SHARD.get()), r.cell);
+        }
         if (genome != null && rng.nextDouble() < AnnexRewards.CONSTRUCT_MODEL) drop(level, at, com.jams.relicforge.blight.block.HegemonModelBlock.of(genome), r.cell);
     }
 

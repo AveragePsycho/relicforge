@@ -25,6 +25,18 @@ class AnnexRewardsTest {
     }
 
     @Test
+    void prizesStopGrowingPastTheCap() {
+        for (AnnexPlan.SiteKind k : AnnexPlan.SiteKind.values()) {
+            AnnexRewards.Prize cap = AnnexRewards.base(k, AnnexRewards.GROWTH_CAP, true), far = AnnexRewards.base(k, 10000, true);
+            assertEquals(cap.relics(), far.relics());
+            assertEquals(cap.ichor(), far.ichor());
+            assertEquals(cap.shards(), far.shards());
+            assertEquals(cap.renown(), far.renown());
+            assertTrue(far.relics() < 20 && far.ichor() < 200, k.name());
+        }
+    }
+
+    @Test
     void riskPayMultipliesThePrize() {
         AnnexRewards.Prize base = AnnexRewards.base(AnnexPlan.SiteKind.TANK_BREACH, 4, true);
         assertEquals(base, AnnexRewards.paid(base, 1, new SeededRandom(1)));

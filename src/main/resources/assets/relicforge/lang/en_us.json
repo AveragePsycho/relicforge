@@ -1501,6 +1501,8 @@
   "artifact.relicforge.tier.2": "mines as iron",
   "artifact.relicforge.tier.3": "mines as diamond",
   "artifact.relicforge.tier.4": "mines as netherite",
+  "artifact.relicforge.tier.5": "mines as netherite (Kernel-hard)",
+  "artifact.relicforge.tier.6": "mines as netherite (Lattice-hard)",
   "artifact.relicforge.pstat.cost": "cost",
   "artifact.relicforge.pstat.cooldown": "cooldown",
   "artifact.relicforge.pstat.damage": "damage",

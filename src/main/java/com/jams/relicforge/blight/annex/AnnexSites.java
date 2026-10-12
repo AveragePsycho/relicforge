@@ -176,8 +176,9 @@ public final class AnnexSites {
                     st.seal = false;
                     dirty = true;
                 }
-                if (st.prize && pay(annex, r, i, s, c)) {
-                    st.prize = false;
+                if (st.prize && annex.isLoaded(at(c, s.exit()))) {
+                    st.prize = false; // first, so a payout that fails partway isn't paid again every second
+                    pay(annex, r, i, s, c);
                     dirty = true;
                 }
                 // A Siphon Head's way down into the Underbelly (step 6), once its ground is loaded.

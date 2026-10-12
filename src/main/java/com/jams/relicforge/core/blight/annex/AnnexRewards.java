@@ -22,6 +22,11 @@ public final class AnnexRewards {
         }
     }
 
+    /** The tier past which prizes stop growing. */
+    public static final int GROWTH_CAP = 31;
+    /** The most Kernel Shards a region's Constructs drop (the Second Mind's two aside). */
+    public static final int CONSTRUCT_SHARD_CAP = 6;
+
     /** Kernel Shards that make a Hegemon Kernel. */
     public static final int SHARDS_PER_KERNEL = 5;
 
@@ -35,25 +40,27 @@ public final class AnnexRewards {
     /** What clearing a site of {@code kind} pays at {@code tier}, before pay ({@code main}: the region's main site). */
     public static Prize base(AnnexPlan.SiteKind kind, int tier, boolean main) {
         int t = Math.max(1, tier);
+        // Growth from tier stops at GROWTH_CAP (risk pay still multiplies it): past that, tiers are for the record.
+        int g = Math.min(t, GROWTH_CAP) - 1;
         int relics, artifacts, ichor, shards = 0, ingots = 0, reclaimed = 0;
         switch (kind) {
             case PRINTER_HALL -> { relics = 1; artifacts = 1; ichor = 6; }
-            case TANK_BREACH -> { relics = 1; artifacts = 1; ichor = 16; shards = 2 + (t - 1) / 4; ingots = 1; }
+            case TANK_BREACH -> { relics = 1; artifacts = 1; ichor = 16; shards = 2 + g / 4; ingots = 1; }
             case CROWN -> { relics = 1; artifacts = 2; ichor = 6; }
-            case VAULT -> { relics = 0; artifacts = 1; ichor = 6; reclaimed = 2 + (t - 1) / 5; }
+            case VAULT -> { relics = 0; artifacts = 1; ichor = 6; reclaimed = 2 + g / 5; }
             case SIPHON_HEAD -> { relics = 2; artifacts = 1; ichor = 8; }
             // A Crucible's Hegemon pays its own prize (the Kernel, its Model); the site adds shards and ichor.
             default -> { relics = 0; artifacts = 0; ichor = 10; shards = 2; ingots = 2; }
         }
-        relics += (t - 1) / 3;
-        ichor = (int) Math.round(ichor * (1 + 0.2 * (t - 1)));
+        relics += g / 3;
+        ichor = (int) Math.round(ichor * (1 + 0.2 * g));
         int sigils = main ? 1 : 0;
         if (main) {
             relics++;
-            ingots += 1 + (t - 1) / 4;
+            ingots += 1 + g / 4;
         }
         long xp = 2000 + 100L * (AnnexPlan.strain(t) + kind.strain);
-        int renown = 2 + t + (main ? 3 : 0);
+        int renown = 3 + g + (main ? 3 : 0);
         return new Prize(relics, artifacts, ichor, shards, ingots, reclaimed, sigils, xp, renown);
     }
 
