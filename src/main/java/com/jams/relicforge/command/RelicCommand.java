@@ -298,7 +298,11 @@ public final class RelicCommand {
                         .then(Commands.literal("haunt").executes(RelicCommand::backroomsHaunt))
                         .then(Commands.literal("mimic").executes(RelicCommand::backroomsMimic))
                         .then(Commands.literal("seepage").executes(RelicCommand::backroomsSeepage))
-                        .then(Commands.literal("boss").executes(RelicCommand::backroomsBoss))
+                        .then(Commands.literal("boss").executes(c -> backroomsBoss(c, null))
+                                .then(Commands.argument("level", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                com.jams.relicforge.core.backrooms.boss.BossSheet.ALL.keySet(), b))
+                                        .executes(c -> backroomsBoss(c, StringArgumentType.getString(c, "level")))))
                         .then(Commands.literal("piece")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1245,12 +1249,16 @@ public final class RelicCommand {
         return n;
     }
 
-    /** rf279: a Department Head (the Custodian) called up near you, as a Requisition would; its lair is {@code piece unfinished_room}. */
-    private static int backroomsBoss(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+    /** rf279: a Department Head called up near you, as a Requisition would (rf281: any level's, by name). */
+    private static int backroomsBoss(CommandContext<CommandSourceStack> c, String level) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
+        // The level named, else the level you're in, else the Lobby's.
+        var here = com.jams.relicforge.backrooms.BackroomsLevels.of(player.level());
+        var sheet = com.jams.relicforge.core.backrooms.boss.BossSheet.of(level != null ? level : here != null ? here.id() : "lobby");
+        if (sheet == null) sheet = com.jams.relicforge.core.backrooms.boss.BossSheet.LOBBY;
         net.minecraft.world.phys.Vec3 at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(6));
         var h = com.jams.relicforge.entity.DepartmentHead.summon(player.serverLevel(), at,
-                com.jams.relicforge.core.backrooms.boss.BossSheet.LOBBY, player.getRandom().nextLong(), null, null, player);
+                sheet, player.getRandom().nextLong(), null, null, player);
         if (h == null) {
             c.getSource().sendFailure(Component.literal("Couldn't call one up here"));
             return 0;

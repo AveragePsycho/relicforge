@@ -1,0 +1,58 @@
+package com.jams.relicforge.entity.boss;
+
+import com.jams.relicforge.entity.DepartmentHead;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Map;
+
+/**
+ * What a Department Head does with its level's room (rf281, Backrooms bosses): its room moves (each named in its
+ * {@code BossSheet}: a tell, then the move landing), what its parts are made of when a stage pulls them off the room,
+ * and anything the level does while it fights (the Pool Rooms' water rising). One per level, in {@link #of}.
+ */
+public interface RoomMoves {
+    /** Ticks a move's tell runs before it lands. */
+    default int tellTicks(String move) {
+        return 20;
+    }
+
+    /** The tell starting (a sound, mostly). */
+    void startTell(DepartmentHead h, ServerLevel sl, String move);
+
+    /** The tell, every tick until it lands. */
+    void tell(DepartmentHead h, ServerLevel sl, String move);
+
+    void land(DepartmentHead h, ServerLevel sl, String move, LivingEntity target);
+
+    /** Whether a block in the room is the stuff a part is made of (a stage pulls those off the room). */
+    boolean madeOf(String part, BlockState s);
+
+    /** What's left where a stage pulled a block off the room: air, or the level's bare underlay. */
+    default BlockState stripped(ServerLevel sl, BlockPos pos, BlockState was) {
+        return Blocks.AIR.defaultBlockState();
+    }
+
+    /** Every server tick, fighting or not (a level's running effects: a move that lasts, rising water). */
+    default void tick(DepartmentHead h, ServerLevel sl) {
+    }
+
+    /** A stage's change is done (after the pull). */
+    default void onStage(DepartmentHead h, ServerLevel sl, int stage) {
+    }
+
+    /** Whether a move can start now against this target (in reach, in the water, ...). */
+    default boolean ready(DepartmentHead h, String move, LivingEntity target) {
+        return h.distanceTo(target) <= 24;
+    }
+
+    Map<String, RoomMoves> BY_LEVEL = Map.of(
+            "lobby", new LobbyRoom());
+
+    static RoomMoves of(String level) {
+        return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));
+    }
+}

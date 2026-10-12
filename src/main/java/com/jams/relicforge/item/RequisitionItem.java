@@ -1,6 +1,5 @@
 package com.jams.relicforge.item;
 
-import com.jams.relicforge.backrooms.Backrooms;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
 import com.jams.relicforge.entity.DepartmentHead;
 import net.minecraft.ChatFormatting;
@@ -36,8 +35,9 @@ public class RequisitionItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!(world instanceof ServerLevel sl)) return InteractionResultHolder.success(stack);
-        if (!Backrooms.lobby(sl)) {
-            tell(player, "item.relicforge.requisition.wrong_level");
+        com.jams.relicforge.backrooms.BackroomsLevels.Def here = com.jams.relicforge.backrooms.BackroomsLevels.of(sl);
+        if (here == null || !here.id().equals(level)) {
+            tell(player, "item.relicforge.requisition_" + level + ".wrong_level");
             return InteractionResultHolder.fail(stack);
         }
         Vec3 at = spot(sl, player);

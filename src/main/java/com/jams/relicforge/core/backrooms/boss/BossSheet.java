@@ -20,7 +20,7 @@ import java.util.Set;
  */
 public record BossSheet(String level, String role, String origin, double health, double attackScale, Rarity relic,
                         int startParts, List<String> crowns, List<String> parts, Map<String, String> partMoves,
-                        String signature, List<String> pulls) {
+                        String signature, List<String> pulls, String material, String title) {
 
     /** The Lobby's Custodian (design 3.1). Health and attack from section 5; its relics Uncommon (question 83). */
     public static final BossSheet LOBBY = new BossSheet("lobby", "custodian", "relicforge:lobby", 240, 0.8, Rarity.UNCOMMON, 3,
@@ -32,7 +32,8 @@ public record BossSheet(String level, String role, String origin, double health,
                     "legs:swivel", Moves.NOCLIP),
             Moves.REARRANGE,
             // What each stage pulls off the room, in order, and the part it becomes.
-            List.of("fixture:troffer_carapace", "fixture:cubicle_pauldron", "fixture:ceiling_cables", "fixture:carpet_mantle"));
+            List.of("fixture:troffer_carapace", "fixture:cubicle_pauldron", "fixture:ceiling_cables", "fixture:carpet_mantle"),
+            "relicforge:ceiling_tile_scrap", "the Custodian of Floor %s");
 
     /** The Lobby's level moves (design 3.1). */
     public static final class Moves {
@@ -41,8 +42,13 @@ public record BossSheet(String level, String role, String origin, double health,
         public static final String REARRANGE = "rearrange", LIGHTS_OUT = "lights_out", DAMP = "damp", HUM = "hum", NOCLIP = "noclip";
     }
 
+    /** Every level's sheet, by level id (rf281: one per level as each is built). */
+    public static final Map<String, BossSheet> ALL = Map.of(
+            "lobby", LOBBY);
+
+    /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {
-        return LOBBY;
+        return ALL.get(level);
     }
 
     /**

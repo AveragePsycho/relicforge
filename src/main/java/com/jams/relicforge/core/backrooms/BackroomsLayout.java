@@ -285,6 +285,18 @@ public final class BackroomsLayout implements LevelPlan {
         return new SeededRandom(regionSeed(rx, rz, epoch, 0, "lair_open")).chance(LAIR_OPEN);
     }
 
+    /** The Unfinished Room's interior, carpet to ceiling, when the region holds it. */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (!lair(rx, rz, epoch)) return null;
+        for (Placed p : placements(rx, rz, epoch)) {
+            if (p == null || !(p.piece() instanceof com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom)) continue;
+            Piece.Ctx c = p.ctx();
+            return new int[] {c.ix0, c.base(0), c.iz0, c.ix1, c.top(), c.iz1};
+        }
+        return null;
+    }
+
     /** Grows a cell rectangle from a random corner until the piece fits, keeping a cell clear of the region's edge. */
     private Placed fit(Piece pc, int rx, int rz, int epoch, int floor, int[] cx, int[] cz, SeededRandom r) {
         for (int attempt = 0; attempt < (pc instanceof com.jams.relicforge.core.backrooms.pieces.MimicRoom ? 30 : 6); attempt++) {

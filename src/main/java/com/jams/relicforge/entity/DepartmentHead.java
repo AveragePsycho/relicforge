@@ -13,6 +13,7 @@ import com.jams.relicforge.bearer.BearerService;
 import com.jams.relicforge.bearer.RelicBearer;
 import com.jams.relicforge.core.backrooms.boss.BossBodies;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
+import com.jams.relicforge.entity.boss.RoomMoves;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyGenerator;
 import com.jams.relicforge.core.facsimile.BodyGenome;
@@ -81,15 +82,9 @@ import java.util.UUID;
  * <p>Step 1 has one: the Lobby's Custodian, in the Unfinished Room ({@code backrooms.BossLairs} wakes it).
  */
 public class DepartmentHead extends MutantFacsimile {
-    private static final DustParticleOptions HUM = new DustParticleOptions(new Vector3f(0.95f, 0.9f, 0.55f), 1.4f);
 
-    /** Room moves: the tell runs this long before it lands. */
-    static final int TELL = 20;
-    /** Ticks between room moves: somewhere between these, shorter by a quarter each stage. */
+    /** Ticks between room moves (each level's are in entity.boss.RoomMoves): somewhere between these, shorter by a quarter each stage. */
     static final int GAP_MIN = 140, GAP_MAX = 220;
-    /** Rearrange: walls this tall stand this long; Lights Out and Damp last this long. */
-    static final int WALL_HEIGHT = 4, WALL_TICKS = 160, DARK_TICKS = 120, DAMP_TICKS = 200, DAMP_RADIUS = 5;
-    static final double HUM_RADIUS = 10, NOCLIP_REACH = 24;
     /** Blocks a stage wrenches off the room at most. */
     static final int PULL_MOST = 28;
     /** A party member's share of the damage that earns them their own roll of its relic. */
@@ -127,7 +122,13 @@ public class DepartmentHead extends MutantFacsimile {
     }
 
     public BossSheet sheet() {
-        return BossSheet.of(level);
+        BossSheet s = BossSheet.of(level);
+        return s != null ? s : BossSheet.LOBBY;
+    }
+
+    /** Its level's id ("lobby", "parkade", ...). */
+    public String levelId() {
+        return level;
     }
 
     /**
@@ -199,8 +200,7 @@ public class DepartmentHead extends MutantFacsimile {
 
     /** The title as the provenance line on its relics keeps it. */
     public String titleText() {
-        String role = sheet().role();
-        return "the " + Character.toUpperCase(role.charAt(0)) + role.substring(1) + " of Floor " + number;
+        return String.format(java.util.Locale.ROOT, sheet().title(), number);
     }
 
     public List<String> parts() {
@@ -280,20 +280,8 @@ public class DepartmentHead extends MutantFacsimile {
     protected void afterMutate(ServerLevel sl, int stage) {
         String part = parts.isEmpty() ? "" : parts.get(parts.size() - 1);
         pull(sl, part);
+        room().onStage(this, sl, stage);
         roomGap = Math.min(roomGap, 40);
-    }
-
-    /** What a part is made of, in the room. */
-    static boolean madeOf(String part, BlockState s) {
-        Block b = s.getBlock();
-        return switch (BossSheet.id(part)) {
-            case "troffer_carapace" -> b instanceof FluorescentPanelBlock || b instanceof CeilingTileBlock;
-            case "cubicle_pauldron" -> b instanceof CubiclePartitionBlock;
-            case "ceiling_cables" -> b instanceof CeilingTileBlock;
-            case "carpet_mantle" -> b instanceof OfficeDeskBlock || b instanceof OfficeFurnitureBlock;
-            case "crt_head" -> b instanceof OfficeFurnitureBlock;
-            default -> b instanceof FluorescentPanelBlock;
-        };
     }
 
     private void pull(ServerLevel sl, String part) {
@@ -309,7 +297,7 @@ public class DepartmentHead extends MutantFacsimile {
                     p.set(x, y, z);
                     if (!sl.isLoaded(p)) continue;
                     BlockState s = sl.getBlockState(p);
-                    if (!madeOf(part, s) || placed.placed(p) || lent.lent(p) || sl.getBlockEntity(p) != null) continue;
+                    if (!room().madeOf(part, s) || placed.placed(p) || lent.lent(p) || sl.getBlockEntity(p) != null) continue;
                     found.add(p.immutable());
                 }
         // The nearest go first, so the stripped patch spreads out from where it stands.
@@ -318,7 +306,7 @@ public class DepartmentHead extends MutantFacsimile {
         for (int i = 0; i < Math.min(PULL_MOST, found.size()); i++) {
             BlockPos at = found.get(i);
             BlockState s = sl.getBlockState(at);
-            sl.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            sl.setBlock(at, room().stripped(sl, at, s), Block.UPDATE_ALL);
             Vec3 from = Vec3.atCenterOf(at);
             BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, s);
             for (int k = 0; k <= 8; k++) {
@@ -331,6 +319,16 @@ public class DepartmentHead extends MutantFacsimile {
 
     // --- the room moves ---------------------------------------------------------------------------
 
+    public RoomMoves room() {
+        return RoomMoves.of(level);
+    }
+
+    /** The room it fights in, inclusive: x0, y0 (the floor), z0, x1, y1 (the ceiling), z1; or null. */
+    @Nullable
+    public int[] arena() {
+        return arena;
+    }
+
     public Set<String> roomMoves() {
         return sheet().moves(parts);
     }
@@ -340,6 +338,7 @@ public class DepartmentHead extends MutantFacsimile {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || emerging() || mutating() || isMount()) return;
         if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
+        room().tick(this, sl);
         LivingEntity target = getTarget();
         boolean fighting = target != null && target.isAlive();
         if (!fighting) {
@@ -349,22 +348,25 @@ public class DepartmentHead extends MutantFacsimile {
         }
         if (roomMove != null) {
             if (--roomTicks <= 0) {
-                land(sl, roomMove, target);
+                room().land(this, sl, roomMove, target);
                 lastMove = roomMove;
                 roomMove = null;
                 int gap = GAP_MIN + getRandom().nextInt(GAP_MAX - GAP_MIN + 1);
                 roomGap = (int) (gap * (1 - 0.25 * stage()));
             } else {
-                tell(sl, roomMove);
+                getNavigation().stop();
+                room().tell(this, sl, roomMove);
             }
             return;
         }
-        if (--roomGap > 0 || move() != null || distanceTo(target) > NOCLIP_REACH) return;
-        List<String> moves = new ArrayList<>(roomMoves());
+        if (--roomGap > 0 || move() != null) return;
+        List<String> moves = new ArrayList<>();
+        for (String m : roomMoves()) if (room().ready(this, m, target)) moves.add(m);
         if (moves.size() > 1 && lastMove != null) moves.remove(lastMove);
+        if (moves.isEmpty()) return;
         roomMove = moves.get(getRandom().nextInt(moves.size()));
-        roomTicks = TELL;
-        startTell(sl, roomMove);
+        roomTicks = room().tellTicks(roomMove);
+        room().startTell(this, sl, roomMove);
     }
 
     /** Back towards its lair if it has wandered off with nobody to fight; put back if it's far gone. */
@@ -373,176 +375,6 @@ public class DepartmentHead extends MutantFacsimile {
         double d = Math.sqrt(home.distToCenterSqr(position()));
         if (d > LEASH_HARD) teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
         else if (d > LEASH) getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.0);
-    }
-
-    private void startTell(ServerLevel sl, String move) {
-        switch (move) {
-            case BossSheet.Moves.REARRANGE -> sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 2.0f, 1.06f);
-            case BossSheet.Moves.LIGHTS_OUT -> sl.playSound(null, getX(), getY(), getZ(), SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.HOSTILE, 1.5f, 0.7f);
-            case BossSheet.Moves.DAMP -> sl.playSound(null, getX(), getY(), getZ(), SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.HOSTILE, 2.0f, 0.6f);
-            case BossSheet.Moves.HUM -> sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.0f, 0.5f);
-            case BossSheet.Moves.NOCLIP -> sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_AMBIENT, SoundSource.HOSTILE, 1.5f, 0.4f);
-            default -> {}
-        }
-    }
-
-    /** The tell, every tick until it lands. */
-    private void tell(ServerLevel sl, String move) {
-        getNavigation().stop();
-        switch (move) {
-            case BossSheet.Moves.REARRANGE -> {
-                if (arena != null && tickCount % 4 == 0) {
-                    BlockState paper = com.jams.relicforge.registry.ModBlocks.BACKROOMS_WALLPAPER.get().defaultBlockState();
-                    for (int i = 0; i < 6; i++) {
-                        double x = arena[0] + getRandom().nextDouble() * (arena[3] - arena[0] + 1);
-                        double z = arena[2] + getRandom().nextDouble() * (arena[5] - arena[2] + 1);
-                        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, paper), x, arena[1] + 1.05, z, 3, 0.3, 0, 0.3, 0);
-                    }
-                }
-            }
-            case BossSheet.Moves.LIGHTS_OUT -> {
-                if (tickCount % 5 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(0.9), getZ(), 6, getBbWidth() * 0.4, 0.2, getBbWidth() * 0.4, 0.05);
-            }
-            case BossSheet.Moves.DAMP -> {
-                if (tickCount % 3 == 0) sl.sendParticles(ParticleTypes.DRIPPING_WATER, getX(), getY(0.7), getZ(), 4, getBbWidth() * 0.5, 0.4, getBbWidth() * 0.5, 0);
-            }
-            case BossSheet.Moves.HUM -> {
-                if (tickCount % 2 == 0) sl.sendParticles(HUM, getX(), getY(0.6), getZ(), 4, getBbWidth() * 0.6, getBbHeight() * 0.3, getBbWidth() * 0.6, 0);
-            }
-            case BossSheet.Moves.NOCLIP -> {
-                if (tickCount % 2 == 0) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY(0.5), getZ(), 8, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.2);
-            }
-            default -> {}
-        }
-    }
-
-    private void land(ServerLevel sl, String move, LivingEntity target) {
-        switch (move) {
-            case BossSheet.Moves.REARRANGE -> rearrange(sl, target);
-            case BossSheet.Moves.LIGHTS_OUT -> lightsOut(sl);
-            case BossSheet.Moves.DAMP -> damp(sl);
-            case BossSheet.Moves.HUM -> hum(sl);
-            case BossSheet.Moves.NOCLIP -> noclip(sl, target);
-            default -> {}
-        }
-    }
-
-    /**
-     * Walls slide up out of the floor along a few lines across the room, cutting it into corridors for a while,
-     * each with a gap somewhere; never through anyone standing in the way.
-     */
-    private void rearrange(ServerLevel sl, LivingEntity target) {
-        int[] a = arena;
-        if (a == null) return;
-        LentBlocks lent = LentBlocks.get(sl);
-        PlacedBlocks placed = PlacedBlocks.get(sl);
-        long due = sl.getGameTime() + WALL_TICKS;
-        WallpaperBlock paper = com.jams.relicforge.registry.ModBlocks.BACKROOMS_WALLPAPER.get();
-        int lines = 2 + stage();
-        int y0 = a[1] + 1, y1 = Math.min(a[4] - 1, a[1] + WALL_HEIGHT);
-        // One line always falls between it and its target, so the room splits where it matters.
-        for (int i = 0; i < lines; i++) {
-            boolean alongX = getRandom().nextBoolean();
-            int lo = alongX ? a[2] + 2 : a[0] + 2, hi = alongX ? a[5] - 2 : a[3] - 2;
-            if (hi <= lo) continue;
-            int at;
-            if (i == 0) {
-                double mid = alongX ? (getZ() + target.getZ()) / 2 : (getX() + target.getX()) / 2;
-                at = Math.max(lo, Math.min(hi, (int) Math.floor(mid)));
-            } else {
-                at = lo + getRandom().nextInt(hi - lo + 1);
-            }
-            int from = alongX ? a[0] : a[2], to = alongX ? a[3] : a[5];
-            int gap = from + 2 + getRandom().nextInt(Math.max(1, to - from - 4));
-            BlockState wall = paper.defaultBlockState().setValue(WallpaperBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
-            for (int u = from; u <= to; u++) {
-                if (u == gap || u == gap + 1) continue;
-                int x = alongX ? u : at, z = alongX ? at : u;
-                AABB column = new AABB(x, y0, z, x + 1, y1 + 1, z + 1);
-                if (!sl.getEntitiesOfClass(LivingEntity.class, column).isEmpty()) continue;
-                for (int y = y0; y <= y1; y++) {
-                    BlockPos p = new BlockPos(x, y, z);
-                    if (!sl.getBlockState(p).isAir() || placed.placed(p)) break;
-                    lent.lendQuietly(sl, p, wall, due + getRandom().nextInt(10));
-                }
-                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, wall), x + 0.5, y0 + 0.1, z + 0.5, 4, 0.3, 0, 0.3, 0);
-            }
-        }
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.0f, 0.5f);
-    }
-
-    /** Every light in the room goes out for a while. */
-    private void lightsOut(ServerLevel sl) {
-        int[] a = arena;
-        if (a == null) return;
-        LentBlocks lent = LentBlocks.get(sl);
-        long due = sl.getGameTime() + DARK_TICKS;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = a[1]; y <= a[4]; y++)
-            for (int x = a[0] - 1; x <= a[3] + 1; x++)
-                for (int z = a[2] - 1; z <= a[5] + 1; z++) {
-                    p.set(x, y, z);
-                    BlockState s = sl.getBlockState(p);
-                    if (!(s.getBlock() instanceof FluorescentPanelBlock) || !s.getValue(FluorescentPanelBlock.LIT) || lent.lent(p)) continue;
-                    lent.lendQuietly(sl, p.immutable(), s.setValue(FluorescentPanelBlock.LIT, false).setValue(FluorescentPanelBlock.FLICKERS, false), due);
-                }
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 2.5f, 0.5f);
-    }
-
-    /** The carpet soaks through round it: it slows anything walking it, and its own steps go quiet. */
-    private void damp(ServerLevel sl) {
-        LentBlocks lent = LentBlocks.get(sl);
-        long due = sl.getGameTime() + DAMP_TICKS;
-        int r = DAMP_RADIUS + stage();
-        BlockPos c = blockPosition();
-        for (int dx = -r; dx <= r; dx++)
-            for (int dz = -r; dz <= r; dz++) {
-                if (dx * dx + dz * dz > r * r) continue;
-                for (int dy = -2; dy <= 0; dy++) {
-                    BlockPos p = c.offset(dx, dy, dz);
-                    BlockState s = sl.getBlockState(p);
-                    if (!(s.getBlock() instanceof BackroomsCarpetBlock) || s.getValue(BackroomsCarpetBlock.DAMP) == 2 || lent.lent(p)) continue;
-                    lent.lendQuietly(sl, p, s.setValue(BackroomsCarpetBlock.DAMP, 2), due + getRandom().nextInt(20));
-                    if (getRandom().nextInt(3) == 0) sl.sendParticles(ParticleTypes.SPLASH, p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5, 2, 0.3, 0, 0.3, 0);
-                    break;
-                }
-            }
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.HOSTILE, 2.0f, 0.5f);
-    }
-
-    /** A pulse of the hum: sick and weak, out to ten blocks. */
-    private void hum(ServerLevel sl) {
-        double r = HUM_RADIUS * rangeScale() * 0.75;
-        for (Player p : sl.getEntitiesOfClass(Player.class, getBoundingBox().inflate(r))) {
-            if (p.isCreative() || p.isSpectator() || p.distanceTo(this) > r) continue;
-            p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120, 0), this);
-            p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0), this);
-        }
-        for (int i = 0; i < 24; i++) {
-            double ang = i * Math.PI * 2 / 24;
-            sl.sendParticles(HUM, getX() + Math.cos(ang) * r * 0.6, getY(0.4), getZ() + Math.sin(ang) * r * 0.6, 2, 0.2, 0.2, 0.2, 0);
-        }
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 2.5f, 0.5f);
-    }
-
-    /** It steps through a wall and comes out behind its target, out of the way of its eyes. */
-    private void noclip(ServerLevel sl, LivingEntity target) {
-        Vec3 look = target.getLookAngle().multiply(1, 0, 1);
-        if (look.lengthSqr() < 1e-4) look = new Vec3(0, 0, 1);
-        look = look.normalize();
-        Vec3 from = position();
-        for (double back : new double[] {2.5, 3.5, 1.8, 4.5}) {
-            Vec3 at = target.position().subtract(look.scale(back + getBbWidth() * 0.5));
-            AABB box = getBoundingBox().move(at.subtract(from));
-            if (!sl.noCollision(this, box)) continue;
-            sl.sendParticles(ParticleTypes.PORTAL, from.x, from.y + getBbHeight() * 0.5, from.z, 40, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.4);
-            teleportTo(at.x, at.y, at.z);
-            setYRot((float) Math.toDegrees(Math.atan2(-look.x, look.z)));
-            yBodyRot = getYRot();
-            sl.sendParticles(ParticleTypes.PORTAL, at.x, at.y + getBbHeight() * 0.5, at.z, 40, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.4);
-            sl.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.5f, 0.5f);
-            return;
-        }
     }
 
     // --- who fought it ---------------------------------------------------------------------------
@@ -577,7 +409,9 @@ public class DepartmentHead extends MutantFacsimile {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         spawnAtLocation(BossKeepsakeItem.badge(title(), sheet().level(), sl.getServer()));
-        spawnAtLocation(new ItemStack(ModItems.CEILING_TILE_SCRAP.get()));
+        net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                new net.minecraft.resources.ResourceLocation(sheet().material()));
+        if (material != null && material != net.minecraft.world.item.Items.AIR) spawnAtLocation(new ItemStack(material));
         float total = 0;
         for (float d : damage.values()) total += d;
         if (total <= 0) return;

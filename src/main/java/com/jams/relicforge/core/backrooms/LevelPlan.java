@@ -61,6 +61,30 @@ public interface LevelPlan {
         return id();
     }
 
+    /**
+     * rf281: a Department Head's lair in a region at an epoch (Backrooms bosses): its arena as a world box
+     * {x0, y0, z0, x1, y1, z1}, inclusive, y0 the floor block and y1 the ceiling, or null if the region holds none.
+     */
+    default int[] lairArena(int rx, int rz, int epoch) {
+        return null;
+    }
+
+    /**
+     * Whether a region is its group's lair region and open at an epoch: one region in each {@code group} by
+     * {@code group} block of regions is the group's, open at {@code open} of its epochs. Seeded by the level's seed.
+     */
+    static boolean lairRegion(long levelSeed, int rx, int rz, int epoch, int group, double open) {
+        int gx = Math.floorDiv(rx, group), gz = Math.floorDiv(rz, group);
+        com.jams.relicforge.core.random.SeededRandom g = new com.jams.relicforge.core.random.SeededRandom(
+                com.jams.relicforge.core.random.Seeds.combine(com.jams.relicforge.core.random.Seeds.combine(levelSeed,
+                        com.jams.relicforge.core.random.Seeds.ofString("lair")), com.jams.relicforge.core.random.Seeds.combine(gx, gz)));
+        int pick = g.nextInt(group * group);
+        if (rx != gx * group + pick % group || rz != gz * group + pick / group) return false;
+        long e = com.jams.relicforge.core.random.Seeds.combine(com.jams.relicforge.core.random.Seeds.combine(levelSeed,
+                com.jams.relicforge.core.random.Seeds.ofString("lair_open")), com.jams.relicforge.core.random.Seeds.combine(com.jams.relicforge.core.random.Seeds.combine(rx, rz), epoch));
+        return new com.jams.relicforge.core.random.SeededRandom(e).chance(open);
+    }
+
     default int regionOf(int v) {
         return Math.floorDiv(v, span());
     }

@@ -1,11 +1,9 @@
 package com.jams.relicforge.backrooms;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.LevelPlan;
 import com.jams.relicforge.core.backrooms.Epochs;
-import com.jams.relicforge.core.backrooms.Piece;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
-import com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.entity.DepartmentHead;
 import net.minecraft.ChatFormatting;
@@ -29,8 +27,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Department Heads' lairs (rf279, backrooms/bosses/backrooms-bosses-design.md section 2). A lair is the Unfinished
- * Room {@link BackroomsLayout#lair} puts in a region at some epochs. Its boss isn't there until someone crosses the
+ * Department Heads' lairs (rf279, backrooms/bosses/backrooms-bosses-design.md section 2). A lair is an arena a level's
+ * plan names in a region at some epochs ({@code LevelPlan.lairArena}: the Lobby's Unfinished Room, rf281 the Parkade's
+ * roof deck, a Boiler Rooms plant, a Pool Rooms lido). Its boss isn't there until someone crosses the
  * threshold: then it rises (the Mutant's arrival) somewhere across the room from them. While it lives, the region
  * holds still ({@link #pins}); once it dies the lair is "closed for refurbishment", empty until the region shuffles
  * away, and a later epoch may grow a fresh lair with a fresh boss.
@@ -64,36 +63,49 @@ public final class BossLairs extends SavedData {
 
     @Nullable
     static BossLairs get(ServerLevel level) {
-        if (!Backrooms.lobby(level)) return null;
+        BackroomsLevels.Def def = BackroomsLevels.of(level);
+        if (def == null || BossSheet.of(def.id()) == null) return null;
         return level.getDataStorage().computeIfAbsent(BossLairs::load, BossLairs::new, NAME);
+    }
+
+    /** Arenas already worked out, by region and epoch (an empty array for none). Not saved. */
+    private final Map<Long, int[]> arenas = new HashMap<>();
+    private static final int[] NONE = new int[0];
+
+    private int[] arena(LevelPlan plan, int rx, int rz, int epoch) {
+        if (arenas.size() > 1024) arenas.clear();
+        int[] a = arenas.computeIfAbsent(key(rx, rz, epoch), k -> {
+            int[] got = plan.lairArena(rx, rz, epoch);
+            return got == null ? NONE : got;
+        });
+        return a.length == 0 ? null : a;
     }
 
     // --- the threshold ---------------------------------------------------------------------------
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !Backrooms.lobby(level)) return;
-        if (level.getGameTime() % 20 != 0) return;
-        BackroomsLayout layout = Backrooms.layout();
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        if (level.getGameTime() % 20 != 0 || level.players().isEmpty()) return;
         BossLairs d = get(level);
-        if (layout == null || d == null) return;
-        Epochs epochs = BackroomsLevels.epochs(BackroomsLevels.LOBBY.id());
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (d == null || plan == null) return;
+        BossSheet sheet = BossSheet.of(plan.id());
+        Epochs epochs = BackroomsLevels.epochs(plan.id());
         if (level.getGameTime() % 1200 == 0 && d.lairs.values().removeIf(l -> epochs.epoch(l.rx, l.rz) > l.epoch)) d.setDirty();
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || player.isCreative() || level.getDifficulty() == Difficulty.PEACEFUL) continue;
-            int floor = BackroomsLayout.floorOf(player.getBlockY());
-            if (floor < 0 || floor >= BackroomsLayout.FLOORS) continue;
-            BackroomsLayout.Placed pl = layout.sampler(floor, epochs).pieceAt(player.getBlockX(), player.getBlockZ());
-            if (pl == null || !(pl.piece() instanceof UnfinishedRoom)) continue;
-            Piece.Ctx c = pl.ctx();
-            // Over the threshold: a step into the room, not in the doorway.
-            if (player.getBlockX() <= c.ix0 || player.getBlockX() >= c.ix1 || player.getBlockZ() <= c.iz0 || player.getBlockZ() >= c.iz1) continue;
-            int rx = layout.regionOf(player.getBlockX()), rz = layout.regionOf(player.getBlockZ());
-            d.enter(level, layout, pl, rx, rz, epochs.epoch(rx, rz), player);
+            int rx = plan.regionOf(player.getBlockX()), rz = plan.regionOf(player.getBlockZ());
+            int epoch = epochs.epoch(rx, rz);
+            int[] a = d.arena(plan, rx, rz, epoch);
+            // Over the threshold: a step into the arena, not in its doorway.
+            if (a == null || player.getBlockX() <= a[0] || player.getBlockX() >= a[3] || player.getBlockZ() <= a[2]
+                    || player.getBlockZ() >= a[5] || player.getBlockY() < a[1] || player.getBlockY() > a[4]) continue;
+            d.enter(level, sheet, a, rx, rz, epoch, player);
         }
     }
 
-    private void enter(ServerLevel level, BackroomsLayout layout, BackroomsLayout.Placed pl, int rx, int rz, int epoch, ServerPlayer player) {
+    private void enter(ServerLevel level, BossSheet sheet, int[] arena, int rx, int rz, int epoch, ServerPlayer player) {
         long k = key(rx, rz, epoch);
         Lair l = lairs.get(k);
         if (l != null && l.closed) return;
@@ -119,35 +131,36 @@ public final class BossLairs extends SavedData {
             l = new Lair(rx, rz, epoch);
             lairs.put(k, l);
         }
-        Piece.Ctx c = pl.ctx();
-        int[] arena = {c.ix0, c.base(0), c.iz0, c.ix1, c.top() - 1, c.iz1};
-        Vec3 at = farSide(level, c, player);
-        long seed = Seeds.combine(level.getSeed(), Seeds.combine(Seeds.ofString("department_head"), k));
-        DepartmentHead h = DepartmentHead.summon(level, at, BossSheet.LOBBY, seed, arena, new int[] {rx, rz, epoch}, player);
+        Vec3 at = farSide(level, arena, player);
+        long seed = Seeds.combine(level.getSeed(), Seeds.combine(Seeds.ofString("department_head/" + sheet.level()), k));
+        DepartmentHead h = DepartmentHead.summon(level, at, sheet, seed, arena.clone(), new int[] {rx, rz, epoch}, player);
         if (h == null) return;
         l.boss = h.getUUID();
         l.seen = level.getGameTime();
         l.missingSince = -1;
         setDirty();
         for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(at) < 48 * 48) {
-                p.displayClientMessage(Component.translatable("message.relicforge.backrooms.boss.wake").withStyle(ChatFormatting.GOLD), true);
+            if (p.distanceToSqr(at) < 64 * 64) {
+                p.displayClientMessage(Component.translatable("message.relicforge.backrooms.boss.wake." + sheet.level()).withStyle(ChatFormatting.GOLD), true);
             }
         }
     }
 
-    /** A spot on the floor across the room from where they came in. */
-    private static Vec3 farSide(ServerLevel level, Piece.Ctx c, ServerPlayer player) {
-        double cx = (c.ix0 + c.ix1 + 1) / 2.0, cz = (c.iz0 + c.iz1 + 1) / 2.0;
+    /** A spot on the floor across the arena from where they came in: two blocks of air over something solid. */
+    private static Vec3 farSide(ServerLevel level, int[] a, ServerPlayer player) {
+        double cx = (a[0] + a[3] + 1) / 2.0, cz = (a[2] + a[5] + 1) / 2.0;
         double dx = cx - player.getX(), dz = cz - player.getZ();
         double len = Math.max(1e-3, Math.sqrt(dx * dx + dz * dz));
-        int y = c.base(0) + 1;
-        for (double t : new double[] {0.6, 0.4, 0.2, 0}) {
-            double x = cx + dx / len * c.width * t * 0.5, z = cz + dz / len * c.depth * t * 0.5;
-            BlockPos p = BlockPos.containing(x, y, z);
-            if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()) return new Vec3(p.getX() + 0.5, y, p.getZ() + 0.5);
+        double w = a[3] - a[0] + 1, d = a[5] - a[2] + 1;
+        for (double t : new double[] {0.6, 0.45, 0.3, 0.15, 0}) {
+            double x = cx + dx / len * w * t * 0.5, z = cz + dz / len * d * t * 0.5;
+            for (int y = a[1] + 1; y < a[4] - 1; y++) {
+                BlockPos p = BlockPos.containing(x, y, z);
+                if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()
+                        && level.getBlockState(p.below()).isSolidRender(level, p.below())) return new Vec3(p.getX() + 0.5, y, p.getZ() + 0.5);
+            }
         }
-        return new Vec3(cx, y, cz);
+        return new Vec3(cx, a[1] + 1, cz);
     }
 
     // --- its boss ---------------------------------------------------------------------------------
@@ -185,9 +198,9 @@ public final class BossLairs extends SavedData {
     /** Whether a living boss's lair is in the box (a region of the level): if so, it holds still. */
     public static boolean pins(ServerLevel level, int x0, int z0, int x1, int z1) {
         BossLairs d = get(level);
-        BackroomsLayout layout = Backrooms.layout();
-        if (d == null || layout == null) return false;
-        int span = layout.span();
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (d == null || plan == null) return false;
+        int span = plan.span();
         for (Lair l : d.lairs.values()) {
             if (l.closed || l.boss == null) continue;
             int lx = l.rx * span, lz = l.rz * span;
