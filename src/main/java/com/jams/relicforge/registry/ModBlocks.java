@@ -455,6 +455,16 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.blight.annex.BreachGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                     .strength(30f, 1200f).requiresCorrectToolForDrops().sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(com.jams.relicforge.blight.annex.BreachGateBlock.OPEN) ? 12 : 4)
                     .pushReaction(PushReaction.BLOCK).noOcclusion()));
+    /** A death cache in the Annex (part 5, step 2): a fallen player's own things, waiting for their party. */
+    public static final RegistryObject<com.jams.relicforge.blight.annex.AnnexCacheBlock> ANNEX_CACHE = BLOCKS.register("annex_cache",
+            () -> new com.jams.relicforge.blight.annex.AnnexCacheBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1f, 3_600_000f).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 9).pushReaction(PushReaction.BLOCK)
+                    .noLootTable().noOcclusion()));
+    /** A Ward Lantern (part 5, step 2): in the Annex, a bubble the Annex ignores for two minutes; burns out and is gone. */
+    public static final RegistryObject<com.jams.relicforge.blight.annex.WardLanternBlock> WARD_LANTERN = BLOCKS.register("ward_lantern",
+            () -> new com.jams.relicforge.blight.annex.WardLanternBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .forceSolidOn().strength(3.5f).sound(SoundType.LANTERN).lightLevel(s -> 15).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY).noLootTable()));
     /** A Hold floor's Knot: cut it to open the floor's seals. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightKnotBlock> BLIGHT_KNOT = BLOCKS.register("blight_knot",
             () -> new com.jams.relicforge.blight.block.BlightKnotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)

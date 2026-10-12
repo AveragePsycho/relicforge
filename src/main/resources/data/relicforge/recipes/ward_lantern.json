@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:soul_lantern"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "relicforge:blight_ichor"
+    },
+    {
+      "item": "relicforge:blight_ichor"
+    }
+  ],
+  "result": {
+    "item": "relicforge:ward_lantern"
+  }
+}

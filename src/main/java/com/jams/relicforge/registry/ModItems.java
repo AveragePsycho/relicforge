@@ -217,6 +217,16 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> BREACH_GATE = ITEMS.register("breach_gate", () -> new BlockItem(ModBlocks.BREACH_GATE.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<Item> BREACH_KEY = ITEMS.register("breach_key",
             () -> new com.jams.relicforge.blight.annex.BreachKeyItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<BlockItem> WARD_LANTERN = ITEMS.register("ward_lantern",
+            () -> new BlockItem(ModBlocks.WARD_LANTERN.get(), new Item.Properties().stacksTo(4).rarity(net.minecraft.world.item.Rarity.RARE)) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level,
+                                            java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag flag) {
+                    tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.ward_lantern.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
+    public static final RegistryObject<Item> RECALL_FLARE = ITEMS.register("recall_flare",
+            () -> new com.jams.relicforge.blight.annex.RecallFlareItem(new Item.Properties().stacksTo(4).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<BlockItem> LEDGER_BOARD = ITEMS.register("ledger_board", () -> new BlockItem(ModBlocks.LEDGER_BOARD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_VENT = ITEMS.register("blight_vent", () -> new BlockItem(ModBlocks.BLIGHT_VENT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_LENS = ITEMS.register("blight_lens", () -> new BlockItem(ModBlocks.BLIGHT_LENS.get(), new Item.Properties()));

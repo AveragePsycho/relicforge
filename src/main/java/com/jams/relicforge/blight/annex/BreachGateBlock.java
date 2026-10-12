@@ -39,6 +39,20 @@ public class BreachGateBlock extends Block {
         return state.getValue(OPEN) ? PIT : super.getShape(state, level, pos, ctx);
     }
 
+    /** Empty-handed on a shut gate: a party member whose things wait in a cache goes back for them, no key needed. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                                     net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (state.getValue(OPEN) || !player.getItemInHand(hand).isEmpty()) return net.minecraft.world.InteractionResult.PASS;
+        if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || !(player instanceof ServerPlayer p) || level.dimension().equals(Breaches.ANNEX))
+            return net.minecraft.world.InteractionResult.PASS;
+        if (Breaches.of(sl.getServer()).reopenFor(sl, pos, p)) return net.minecraft.world.InteractionResult.CONSUME;
+        p.displayClientMessage(Component.translatable("annex.relicforge.gate_shut"), true);
+        return net.minecraft.world.InteractionResult.CONSUME;
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity e) {

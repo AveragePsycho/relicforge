@@ -280,19 +280,28 @@ public final class LedgerQuests {
         int strain = Holds.floorStrainAt(level, p.blockPosition());
         if (strain < 0) return;
         for (ItemEntity item : event.getDrops()) item.setUnlimitedLifetime();
+        BlockPos at = post(p, level, p.blockPosition(), strain, GRAVE_TICKS);
+        p.sendSystemMessage(Component.translatable("ledger.relicforge.grave_posted", at.getX(), at.getY(), at.getZ()));
+    }
+
+    /**
+     * Posts a Recover for a fallen player's things lying at {@code pos} (a Hold floor's drops, or the Annex's death
+     * cache), for {@code ticks}, paying as {@code strain}.
+     */
+    public static BlockPos post(ServerPlayer p, ServerLevel level, BlockPos pos, int strain, int ticks) {
         Ledger l = Ledger.of(p.server);
         Grave g = new Grave();
         g.id = ++l.nextId;
-        g.until = p.server.overworld().getGameTime() + GRAVE_TICKS;
+        g.until = p.server.overworld().getGameTime() + ticks;
         g.dim = level.dimension();
-        g.pos = p.blockPosition().immutable();
+        g.pos = pos.immutable();
         g.owner = p.getUUID();
         g.ownerName = p.getGameProfile().getName();
         g.strain = strain;
         l.graves.put(g.id, g);
         l.setDirty();
         l.stale();
-        p.sendSystemMessage(Component.translatable("ledger.relicforge.grave_posted", g.pos.getX(), g.pos.getY(), g.pos.getZ()));
+        return g.pos;
     }
 
     private static void graves(MinecraftServer server, Ledger l) {

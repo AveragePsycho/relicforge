@@ -2720,7 +2720,7 @@ their territory and hang shards from cave roofs; the Throne grows to radius 64 a
 Holds cut their own rune traps (Hive-only blueprints) deeper and worse floor by floor. Hegemons, the hostless bosses
 the Blight builds toward, are planned in project files blight/blight-hegemons-design.md.
 
-### The Annex (Blight part 5; step 1 built in rf264)
+### The Annex (Blight part 5; steps 1 and 2 built in rf264 and rf265)
 The Annex is a whole dimension the Blight has finished taking: an endgame raid, too hard to live in, that you breach,
 loot and leave. The full design is in project files blight/blight-annex-design.md. Built so far (step 1 of 7):
 - Set a **Breach Gate** in your world (crying obsidian, Blight ichor, an ender eye) and use a **Breach Key** on it
@@ -2732,6 +2732,15 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
 - The Foundries print creatures near you from what this world's Hives have eaten, as strong as the key's tier
   (strain 125 at tier 1 up to 350 at tier 10). Prints you leave far behind fall apart.
 - Crouch on the Beachhead's exit seal to go home to where you came in. A region closes once everyone has left.
-- Not yet: carrying loot out, death caches, Attention, other districts, tiers and records, the Underbelly, rewards and
-  Blight-touched relics.
+- **Haul.** Everything you pick up in the Annex is haul (its tooltip says so, and a counter shows top left). It's only
+  yours once you get out by a way out: the Beachhead's exit seal, or a **Recall Flare** (hold it ten seconds anywhere
+  in the Annex; everything near comes for you while it burns). Haul doesn't stay in an ender chest, and a box or bundle
+  you pack it into becomes haul too. Your own gear is never haul.
+- **Dying.** The Annex keeps your haul. Your own things go into a **Death Cache** where you fell; the region waits
+  three days for it and the Ledger posts a Recover. Use your Breach Gate empty-handed to go back for it, no key needed.
+- **You can't live there.** Beds and respawn anchors crumble, blocks you place are taken back after a couple of
+  minutes (with what's in them), and nothing there can be force-loaded.
+- **Ward Lantern.** Set one down and the Annex ignores a 12-block bubble for two minutes: no creature comes in and
+  nothing you build there is taken. One per region at a time; it burns out.
+- Not yet: Attention, other districts, tiers and records, the Underbelly, rewards and Blight-touched relics.
 Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`.

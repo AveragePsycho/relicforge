@@ -5696,3 +5696,30 @@ Blight part 5, the endgame raid dimension. Design: project files blight/blight-a
   the cull takes only prints (region Hive ids, not name-tagged); a shut gate takes down only the frame blocks it grew,
   and ones in unloaded chunks later ("Shutting"); key tier capped at 10000. Each visited region's plan holds about
   50 MB until it closes (fine for a few parties, watch it on big servers).
+
+## rf265: the Annex, step 2 (haul, death caches, extraction, no-settlement rules, the Ward Lantern)
+
+Design sections 4 (haul), 5.2 (exits), 5.3 (dying), 7 (why you can't live there). `core/blight/annex/AnnexRules` holds
+the numbers (cache 3 days, Lantern 12 blocks / 2 min, take after 2 min, 6 takes/s, cap 4096, flare 10 s / 160 blocks).
+- **Haul** (`blight/annex/Haul`): an item picked up in the Annex is marked (`RelicforgeHaul`, the region's cell) unless a
+  player threw it (own gear stays own); crafting from haul marks the result; a box or bundle holding haul becomes haul
+  (checked each second). Getting out by a way out (`Breaches.leave`: the exit seal or a flare) strips the marks, nested
+  ones too. Haul outside the Annex crumbles (each second, inventory and ender chest); haul put in an ender chest in the
+  Annex comes back out. HUD plaque top left in the Annex and a tooltip line (`client/blight/HaulHud`).
+- **Dying** (`Breaches.onDrops`, LOWEST): the haul is lost; own drops go into an unbreakable **Death Cache**
+  (`AnnexCacheBlock` + block entity, plating crate) where you fell (else beside the landing). The region waits for it
+  three days (`Region.caches`, closing skips it; its plan's chunk cache is dropped once empty 30 s), and
+  `LedgerQuests.post` (split out of the Hold Recover) posts a Recover. A party member uses a shut Breach Gate
+  empty-handed to reopen it onto that region (`reopenFor`), no key. Anyone who reaches a cache can open it.
+- **Recall Flare** (`RecallFlareItem`; firework rocket, ender pearl, echo shard, two ichor): in the Annex, hold 10 s;
+  every blighted creature within 160 comes for you; then out with your haul. Spent only when it fires.
+- **No settling** (`Settling`): beds and respawn anchors crumble on use, spawn can't be set there; blocks a player
+  places are noted per region and taken (with their contents) once they've stood 2 min (stand-in until Attention, step
+  3, takes over: the design takes past Attention 25), oldest first; `/forceload` in the Annex is refused and forced
+  chunks there are let go each second.
+- **Ward Lantern** (`WardLanternBlock`, soul lantern look; soul lantern, amethyst, two ichor): set down in the Annex it
+  lights a 12-block bubble for 2 min (`Region.lantern`), one per region (a second goes back to your hand): blighted
+  creatures inside are thrust out and drop targets inside, nothing prints for a player in it, placed blocks in it aren't
+  taken. It burns out and crumbles. Anywhere else it's a lamp.
+- Not done: Attention (step 3) and the cleared-site exit seals (step 4); items inside other mods' backpacks that keep
+  contents outside item NBT can still carry haul out (known gap). Not playtested.

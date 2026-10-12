@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "relicforge:block/ward_lantern"
+    },
+    "hanging=true": {
+      "model": "relicforge:block/ward_lantern_hanging"
+    }
+  }
+}

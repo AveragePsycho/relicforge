@@ -56,6 +56,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightRotorBlockEntity>> BLIGHT_ROTOR =
             BLOCK_ENTITIES.register("blight_rotor", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightRotorBlockEntity::new,
                     ModBlocks.BLIGHT_ROTOR.get()).build(null));
+    /** A death cache in the Annex (part 5, step 2): a fallen player's things. */
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.annex.AnnexCacheBlockEntity>> ANNEX_CACHE =
+            BLOCK_ENTITIES.register("annex_cache", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.annex.AnnexCacheBlockEntity::new,
+                    ModBlocks.ANNEX_CACHE.get()).build(null));
     /** The Model trophy (rf230): the Hegemon genome it draws. */
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.HegemonModelBlockEntity>> HEGEMON_MODEL =
             BLOCK_ENTITIES.register("blight_model", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.HegemonModelBlockEntity::new,

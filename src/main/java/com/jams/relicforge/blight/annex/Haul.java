@@ -1,0 +1,159 @@
+package com.jams.relicforge.blight.annex;
+
+import com.jams.relicforge.RelicForge;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Haul (part 5, section 4; step 2): everything you pick up in the Annex is marked, and only yours once you get out by
+ * a way out. Die and the Annex keeps it; leave any other way and it crumbles. Your own gear, brought in or thrown down
+ * and picked up again, is never haul; what you craft from haul is.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Haul {
+    private Haul() {}
+
+    /** On a haul item's tag: the cell of the region it was taken from. */
+    public static final String TAG = "RelicforgeHaul";
+
+    public static boolean is(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        return t != null && t.contains(TAG);
+    }
+
+    static void mark(ItemStack stack, int cell) {
+        if (!stack.isEmpty() && !is(stack)) stack.getOrCreateTag().putInt(TAG, cell);
+    }
+
+    /** Takes the mark off, and off everything packed inside it (a shulker box's or a bundle's), so it stacks again. */
+    static void unmark(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        if (t == null) return;
+        strip(t);
+        if (t.isEmpty()) stack.setTag(null);
+    }
+
+    private static void strip(Tag t) {
+        if (t instanceof CompoundTag c) {
+            c.remove(TAG);
+            for (String k : c.getAllKeys()) strip(c.get(k));
+        } else if (t instanceof ListTag l) {
+            for (Tag x : l) strip(x);
+        }
+    }
+
+    /** Whether something packed inside a stack (a shulker box's or a bundle's items) is haul. */
+    static boolean holdsHaul(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        if (t == null) return false;
+        for (String k : t.getAllKeys()) if (!k.equals(TAG) && nested(t.get(k))) return true;
+        return false;
+    }
+
+    private static boolean nested(Tag t) {
+        if (t instanceof CompoundTag c) {
+            if (c.contains(TAG)) return true;
+            for (String k : c.getAllKeys()) if (nested(c.get(k))) return true;
+        } else if (t instanceof ListTag l) {
+            for (Tag x : l) if (nested(x)) return true;
+        }
+        return false;
+    }
+
+    /** How many haul items a player carries. */
+    public static int count(Inventory inv) {
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (is(s)) n += s.getCount();
+        }
+        return n;
+    }
+
+    /** Getting out by a way out: the haul is yours. Returns how much there was. */
+    static int extract(Player p) {
+        int n = 0;
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!is(s) && !holdsHaul(s)) continue;
+            n += s.getCount();
+            unmark(s);
+        }
+        return n;
+    }
+
+    /** Haul anywhere but where it may be: crumbles. Returns how much. */
+    private static int crumble(Container c) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack s = c.getItem(i);
+            if (!is(s)) continue;
+            n += s.getCount();
+            c.setItem(i, ItemStack.EMPTY);
+        }
+        return n;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onPickup(EntityItemPickupEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        // Thrown by a player: their own (or still marked haul, if it was).
+        if (event.getItem().getOwner() instanceof Player) return;
+        int cell = com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
+        mark(event.getItem().getItem(), cell);
+    }
+
+    @SubscribeEvent
+    public static void onCrafted(PlayerEvent.ItemCraftedEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(Breaches.ANNEX)) return;
+        Container in = event.getInventory();
+        for (int i = 0; i < in.getContainerSize(); i++) {
+            if (is(in.getItem(i))) {
+                mark(event.getCrafting(), in.getItem(i).getTag().getInt(TAG));
+                return;
+            }
+        }
+    }
+
+    /**
+     * Every second, for each player: in the Annex, haul put in an ender chest comes back out (it isn't yours yet);
+     * anywhere else, haul nobody got out crumbles.
+     */
+    static void sweep(ServerPlayer p) {
+        if (p.isSpectator()) return;
+        PlayerEnderChestContainer ender = p.getEnderChestInventory();
+        if (p.level().dimension().equals(Breaches.ANNEX)) {
+            // Haul packed into your own box or bundle makes the whole thing haul.
+            Inventory inv = p.getInventory();
+            int cell = com.jams.relicforge.core.blight.annex.AnnexRegions.cell(p.getBlockX(), p.getBlockZ());
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack s = inv.getItem(i);
+                if (!s.isEmpty() && !is(s) && holdsHaul(s)) mark(s, cell);
+            }
+            for (int i = 0; i < ender.getContainerSize(); i++) {
+                ItemStack s = ender.getItem(i);
+                if (!is(s)) continue;
+                ender.setItem(i, ItemStack.EMPTY);
+                p.getInventory().placeItemBackInInventory(s);
+                p.displayClientMessage(Component.translatable("annex.relicforge.haul_ender"), true);
+            }
+            return;
+        }
+        int n = crumble(p.getInventory()) + crumble(ender);
+        if (n > 0) p.displayClientMessage(Component.translatable("annex.relicforge.haul_crumbled", n), false);
+    }
+}
