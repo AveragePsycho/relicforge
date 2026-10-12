@@ -74,7 +74,7 @@ public final class Crucibles extends SavedData {
                     net.minecraft.world.level.GameRules.BooleanValue.create(true));
 
     /** Where a Crucible came from (step 6): the debug command, an old Hold, a Convergence, or the Underbelly. */
-    public enum Source { DEBUG, ASCENSION, CONVERGENCE, UNDERBELLY }
+    public enum Source { DEBUG, ASCENSION, CONVERGENCE, UNDERBELLY, ANNEX }
     /** The debug command's Crucibles: their own row of pocket cells, two below the Holds' (a Hold's own is one below its Throne). */
     static final int ROW_Z = Holds.POCKET_Z + Holds.CELL * 2;
     /** Blocks of hall placed a tick while one grows. */
@@ -807,6 +807,7 @@ public final class Crucibles extends SavedData {
         switch (c.source) {
             case ASCENSION -> Holds.unmade(level.getServer(), c.hive, c.id);
             case CONVERGENCE -> Convergences.unmade(level.getServer(), c.id);
+            case ANNEX -> com.jams.relicforge.blight.annex.AnnexSites.crucibleWon(level.getServer(), c.id);
             default -> {}
         }
     }

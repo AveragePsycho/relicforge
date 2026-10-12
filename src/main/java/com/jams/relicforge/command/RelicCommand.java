@@ -110,7 +110,10 @@ public final class RelicCommand {
                         .then(Commands.literal("regions").executes(RelicCommand::annexRegions))
                         .then(Commands.literal("close").executes(RelicCommand::annexClose))
                         .then(Commands.literal("attention").then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
-                                .executes(c -> annexAttention(c, IntegerArgumentType.getInteger(c, "value"))))))
+                                .executes(c -> annexAttention(c, IntegerArgumentType.getInteger(c, "value")))))
+                        .then(Commands.literal("sites").executes(c -> annexSites(c, -1))
+                                .then(Commands.literal("clear").then(Commands.argument("site", IntegerArgumentType.integer(0, 16))
+                                        .executes(c -> annexSites(c, IntegerArgumentType.getInteger(c, "site")))))))
                 .then(Commands.literal("blight")
                         .executes(c -> blight(c, 10, null, false))
                         .then(Commands.literal("clear").executes(RelicCommand::blightClear))
@@ -528,6 +531,28 @@ public final class RelicCommand {
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal("Attention set to " + value + " (stages cross on the next second)"), false);
+        return 1;
+    }
+
+    /** The sites of the region you're in (step 4b), or clears one ({@code site} its number in that list). */
+    private static int annexSites(CommandContext<CommandSourceStack> c, int site) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        com.jams.relicforge.blight.annex.Breaches.Region r = p.level().dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)
+                ? com.jams.relicforge.blight.annex.Breaches.of(p.server).at(p.blockPosition()) : null;
+        if (r == null) {
+            c.getSource().sendFailure(Component.literal("Not in an open region of the Annex"));
+            return 0;
+        }
+        if (site >= 0) {
+            if (!com.jams.relicforge.blight.annex.AnnexSites.clearNow(p.serverLevel(), r, site)) {
+                c.getSource().sendFailure(Component.literal("No site " + site));
+                return 0;
+            }
+            c.getSource().sendSuccess(() -> Component.literal("Site " + site + " cleared"), false);
+            return 1;
+        }
+        String d = com.jams.relicforge.blight.annex.AnnexSites.describe(p.serverLevel(), r);
+        c.getSource().sendSuccess(() -> Component.literal(d.isEmpty() ? "No sites" : d), false);
         return 1;
     }
 

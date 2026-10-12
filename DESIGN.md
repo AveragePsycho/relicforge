@@ -2734,7 +2734,7 @@ their territory and hang shards from cave roofs; the Throne grows to radius 64 a
 Holds cut their own rune traps (Hive-only blueprints) deeper and worse floor by floor. Hegemons, the hostless bosses
 the Blight builds toward, are planned in project files blight/blight-hegemons-design.md.
 
-### The Annex (Blight part 5; steps 1 to 4a built, rf264 onward)
+### The Annex (Blight part 5; steps 1 to 4b built, rf264 onward)
 The Annex is a whole dimension the Blight has finished taking: an endgame raid, too hard to live in, that you breach,
 loot and leave. The full design is in project files blight/blight-annex-design.md. Built so far (step 1 of 7):
 - Set a **Breach Gate** in your world (crying obsidian, Blight ichor, an ender eye) and use a **Breach Key** on it
@@ -2769,5 +2769,12 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   specimen cases, and every noise there counts half again. In the **Siphon Fields** pits step down to the Siphons'
   bores, with a ramp up each corner and thorns on the steps. From tier 3 a region can hold the **Convergence**, a Spire
   breaking the ground.
-- Not yet: the districts' raid sites, Constructs, tiers and records, the Underbelly, rewards and Blight-touched relics.
-Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`.
+- **Sites.** Each district has one raid site, with a lit column over it and a job; clearing it opens an exit seal
+  there and raises Attention a step. One is the key's main site, and arriving tells you which way it lies. The
+  **Printer Hall** prints until you break its printers, then raises its Print. The **Tank Breach** has valves: break
+  them all within a minute and a half of the first, and the tank drains to let out what was in it. The **Crown** is a
+  giant Mast with a stair up it: break its high lenses and the Mast Forest goes blind (turrets stop, Attention slows).
+  The **Vault** sleeps: break its reliquaries quietly, or wake its Warden. The **Siphon Head** is a deep bore with a
+  stair down to its knot, guarded. The **Convergence**'s Spire seal leads down into a Crucible; win it to clear.
+- Not yet: Constructs, tiers and records, the Underbelly, rewards and Blight-touched relics.
+Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`, `annex sites`, `annex sites clear <n>`.

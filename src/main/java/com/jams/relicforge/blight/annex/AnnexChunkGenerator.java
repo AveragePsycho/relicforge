@@ -78,6 +78,9 @@ public class AnnexChunkGenerator extends ChunkGenerator {
             case ICHOR -> ModBlocks.BLIGHT_RESIN.get().defaultBlockState();
             case LATTICE -> ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case VEIN -> ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case KNOT -> ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case DOWN -> ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
+                    .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN).setValue(BlightSealBlock.OPEN, true);
         };
     }
 

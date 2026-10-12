@@ -5854,3 +5854,47 @@ sites with exit seals, 4c Constructs.
   short radial bars in the light tone instead of big nacre cubes; cage joints are light-tone knots; every remaining
   nacre rivet is drawn at 60% size so it reads as inlay. Picture: blight/hegemon-detail/strider_rf267.png. Not
   playtested.
+
+## rf272: the Annex, step 4b: sites with exit seals (Jams: "On to step 4")
+
+Design: project files blight/blight-annex-design.md section 4. One raid site in each district, on the yard of its kind
+nearest the wedge's middle at 0.58 R (`AnnexPlan.sites()`); one is the key's main site (`Site.main`, `main()`, for
+step 5's key drop). `Site(kind, yard, objectives, exit, boss, slots, radius, main)`; `SiteKind` carries its district,
+yard kind and strain (+10 to +30 on its boss and guards); `siteOn(yard)`.
+- Plan: `Fill.KNOT` (a site's objectives; blight knots in game) and `Fill.DOWN` (the Spire's open seal). `siteWorks`
+  sets the knots and a lit landmark column (`LANDMARK` 21 high; the Siphon Head's over its crest).
+  - Printer Hall (Foundry Yards): knots in up to four frame pillars, head high; `slots` for its Print's heart nodes.
+  - Tank Breach (Refinery Flats): valves (knots) in the tank's lip on the spokes.
+  - Crown (Mast Forest): its Mast swaps for `Kind.CROWN`, `CROWN_SCALE` 1.35 larger (what stood too near gives way);
+    objectives are its upper lenses; a gantry stair (`crownStair`, radii 3.2 and 3.8, three blocks of headroom cut)
+    winds up and through a hatch in the top ring, coming out on an odd spoke between the turret prongs.
+  - Vault (Index Cloisters): reliquaries (knots) in the court's cases.
+  - Siphon Head (Siphon Fields): a wider bore (`HEAD_BORE` 3.5) to `FLOOR + 2`, open over the top (the Siphon's own
+    rim cut away) so its winding stair comes out on the floor, the knot on the comb at the bottom (the way down for step 6).
+  - Crucible (Convergence): the Spire's seal is `Fill.DOWN`.
+- Runtime `AnnexSites` (state per site in `Breaches.Region.sites`, saved as "Sites"; `blind` saved as "Blind"):
+  stages DORMANT, ACTIVE, DRAINING, BOSS, CLEARED, run once a second by `second()`.
+  - Printer Hall prints every 6 s near it (cap 8) while its knots stand; then a BlightSovereign Print rises.
+  - Tank Breach: breaking a valve opens a 90 s window for the rest (missed: they regrow); then the ichor drains a
+    layer every 10 s and a pack of 4 prints climbs out (Constructs replace it in 4c).
+  - Crown: clears when its lenses are all broken; then the region is blind: Mast Forest turrets stop and Attention
+    rises at 0.75 (`Pressure.CROWN_BLIND`).
+  - Vault: noise of 1.2 within 8 blocks wakes a Warden-hosted Sovereign; break the reliquaries unheard and it clears
+    quietly.
+  - Siphon Head: 3 guards when someone comes within 12 of the knot; clears when the knot breaks.
+  - Crucible: crouching on the Spire's seal (`Holds.travel` -> `descend`) makes and enters a Crucible
+    (`Crucibles.Source.ANNEX`, skipped by the Ledger); winning it clears the site (`crucibleWon`); a region closing
+    abandons it (`closing`) so it leads home.
+  - Clearing (`clear`) sets an open exit seal at `Site.exit`, adds `Attention.SITE_STEP` 10 (`Attention.add`, taken
+    even under a Lantern) and tells the party. Bosses and guards carry `relicforge_annex_site_cell`/`_site` tags
+    (`onDeath`). Knot breaks make no noise.
+  - Arriving names the main site's way and distance in chat.
+- Debug: `/relicforge annex sites`, `annex sites clear <n>`. Preview: `SITES=1 render.sh ...` draws each site;
+  `AnnexDump sites`.
+- Tests: `AnnexSitesTest` (a site per district, one main, knots where they say, exits on their ground, the Siphon
+  Head's bore and the Crown's stair climbable by a walker search, every lens in reach). Not playtested.
+- Review fixes (same commit): the Crown is picked first and never clears a Spire, so it can't take another site's
+  yard; a Tank Breach's pack only loses a guard to a death or a real removal (not to unloading); valves regrow over
+  anything replaceable; a cleared site's leftover guards are dismissed (and on close); a seal whose chunk isn't loaded
+  is set the next second (`State.seal`); Attention's waiting step is saved ("Step"); `onDeath` skips cancelled deaths.
+

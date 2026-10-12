@@ -23,7 +23,7 @@ def load(path):
     tmp = path + ".h"
     with open(tmp, "w") as f:
         for p, name in rows:
-            if name in ("AIR", "EXIT", "ICHOR", "LATTICE", "VEIN"):
+            if name in ("AIR", "EXIT", "ICHOR", "LATTICE", "VEIN", "KNOT", "DOWN"):
                 continue
             f.write("%d %d %d %s\n" % (p[0], p[1], p[2], name))
     sc = H.load(tmp)
@@ -38,6 +38,10 @@ def load(path):
             sc[p] = ("blight_lattice", {"half": "false"})
         elif name == "VEIN":
             sc[p] = ("blight_conduit", {"lit": "true"})
+        elif name == "KNOT":
+            sc[p] = ("blight_knot", {"aspect": 0})
+        elif name == "DOWN":
+            sc[p] = ("blight_seal", {"aspect": 0, "kind": "down", "open": "true"})
     # The ground's top layer only: drop what can't be seen from above.
     return sc
 

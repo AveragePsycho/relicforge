@@ -66,7 +66,11 @@ public final class AnnexPlan {
         /** A Spire's open lattice (step 4). */
         LATTICE,
         /** A Spire's lit conduits (step 4). */
-        VEIN
+        VEIN,
+        /** A site's knot: what its job is to break (step 4b). */
+        KNOT,
+        /** An open way down (a Spire's seal to its Crucible; step 4b). */
+        DOWN
     }
 
     public record Cell(int x, int y, int z, Part part, Fill fill) {}
@@ -76,7 +80,50 @@ public final class AnnexPlan {
     }
 
     /** What stands on a yard: a Work of the Hive's, or (step 4) an ichor tank, or a Convergence's Spire. */
-    public enum Kind { FOUNDRY, REFINERY, MAST, INDEX, SIPHON, TANK, SPIRE }
+    public enum Kind { FOUNDRY, REFINERY, MAST, INDEX, SIPHON, TANK, SPIRE, CROWN }
+
+    /**
+     * A site (design section 4; step 4b): one in each district, a set piece on one of its yards with a job and (but
+     * the Crown) a boss. {@code strain} is what it adds to the region's for its boss and guards.
+     */
+    public enum SiteKind {
+        PRINTER_HALL(District.FOUNDRY_YARDS, Kind.FOUNDRY, 10),
+        TANK_BREACH(District.REFINERY_FLATS, Kind.TANK, 15),
+        CROWN(District.MAST_FOREST, Kind.MAST, 15),
+        VAULT(District.INDEX_CLOISTERS, Kind.INDEX, 20),
+        SIPHON_HEAD(District.SIPHON_FIELDS, Kind.SIPHON, 20),
+        CRUCIBLE(District.CONVERGENCE, Kind.SPIRE, 30);
+
+        public final District district;
+        public final Kind on;
+        public final int strain;
+
+        SiteKind(District district, Kind on, int strain) {
+            this.district = district;
+            this.on = on;
+            this.strain = strain;
+        }
+
+        public static SiteKind of(District d) {
+            for (SiteKind k : values()) if (k.district == d) return k;
+            throw new IllegalArgumentException(d.name());
+        }
+
+        public String key() {
+            return "annex.relicforge.site." + name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /**
+     * A site: what it is, the yard it stands on, its objectives (blocks to break: knots, or the Crown's lenses), the
+     * block that becomes its exit seal once it's cleared, where its boss rises (null for the Crown), the slots a
+     * Printer Hall's Print grows its heart nodes in, how far it reaches, and whether it is the key's main site.
+     * Positions are x, y, z from the landing.
+     */
+    public record Site(SiteKind kind, Yard yard, List<int[]> objectives, int[] exit, int[] boss, List<int[]> slots, int radius, boolean main) {}
+
+    /** The Crown's Mast is this much larger than the others. */
+    public static final double CROWN_SCALE = 1.35;
 
     /**
      * A district (design section 2.3; step 4): a wedge of the region with its own mix of yards and its own ground.
@@ -155,6 +202,8 @@ public final class AnnexPlan {
     private final SpirePlan.Plan spire;
     /** Yards by the chunks their ground reaches (for the pits, tanks and what must keep clear of them). */
     private final Map<Long, List<Yard>> yardsByChunk = new HashMap<>();
+    /** The region's sites, one per district (where the district has a yard to raise it on). */
+    private final List<Site> sites;
     private volatile Map<Long, Map<Long, Cell>> byChunk;
     private volatile List<int[]> turrets;
 
@@ -170,7 +219,9 @@ public final class AnnexPlan {
         this.bounds = districts(rng.fork("districts"), this.tier, ds);
         this.districts = Collections.unmodifiableList(ds);
         this.spire = ds.contains(District.CONVERGENCE) ? SpirePlan.plan(seed ^ 0xA22E_C0DEL, strain(this.tier) + 30) : null;
-        this.yards = Collections.unmodifiableList(layout(rng.fork("yards")));
+        List<Yard> ys = layout(rng.fork("yards"));
+        this.sites = Collections.unmodifiableList(sites(ys, rng.fork("sites")));
+        this.yards = Collections.unmodifiableList(ys);
         for (Yard y : yards) {
             int r = ground(y) + 2;
             for (int cx = (y.x() - r) >> 4; cx <= (y.x() + r) >> 4; cx++)
@@ -237,6 +288,16 @@ public final class AnnexPlan {
 
     public List<Yard> yards() {
         return yards;
+    }
+
+    public List<Site> sites() {
+        return sites;
+    }
+
+    /** The key's main site (the one whose clearing will drop the next key, step 5). */
+    public Site main() {
+        for (Site s : sites) if (s.main()) return s;
+        return null;
     }
 
     /** The districts round the region, counter-clockwise. */
@@ -378,6 +439,156 @@ public final class AnnexPlan {
             if (clear) out.add(y);
         }
         return out;
+    }
+
+    // --- sites (step 4b) -----------------------------------------------------------------------------------------
+
+    /** The middle of district i's wedge (radians). */
+    private double middle(int i) {
+        double a0 = bounds[i], a1 = i + 1 < bounds.length ? bounds[i + 1] : bounds[0] + 2 * Math.PI;
+        return (a0 + a1) / 2;
+    }
+
+    /**
+     * Raises a site in each district on the yard of its kind nearest the wedge's middle, part way out (the Crown's
+     * Mast grows larger, and what stood too near it gives way), and marks one the key's main site.
+     */
+    private List<Site> sites(List<Yard> ys, SeededRandom rng) {
+        List<Site> out = new ArrayList<>();
+        // The Crown first: its Mast grows and clears what stood too near before the others pick their yards.
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < districts.size(); i++) order.add(i);
+        order.sort(java.util.Comparator.comparing(i -> districts.get(i) != District.MAST_FOREST));
+        for (int i : order) {
+            District d = districts.get(i);
+            SiteKind k = SiteKind.of(d);
+            double a = middle(i), r = AnnexRegions.RADIUS * 0.58;
+            double tx = Math.cos(a) * r, tz = Math.sin(a) * r;
+            Yard best = null;
+            for (Yard y : ys) {
+                if (y.kind() != k.on || y.district() != d) continue;
+                if (best == null || Math.hypot(y.x() - tx, y.z() - tz) < Math.hypot(best.x() - tx, best.z() - tz)) best = y;
+            }
+            if (best == null) continue;
+            if (k == SiteKind.CROWN) {
+                Yard crown = new Yard(Kind.CROWN, best.x(), best.z(), best.facing(), 2, d);
+                ys.set(ys.indexOf(best), crown);
+                ys.removeIf(o -> o != crown && o.kind() != Kind.SPIRE && Math.hypot(o.x() - crown.x(), o.z() - crown.z()) < ground(o) + ground(crown) + 1);
+                best = crown;
+            }
+            out.add(site(k, best, false));
+        }
+        out.sort(java.util.Comparator.comparingInt(s -> districts.indexOf(s.kind().district)));
+        if (!out.isEmpty()) {
+            int m = rng.nextInt(out.size());
+            Site s = out.get(m);
+            out.set(m, new Site(s.kind(), s.yard(), s.objectives(), s.exit(), s.boss(), s.slots(), s.radius(), true));
+        }
+        return out;
+    }
+
+    /** The plan of the Crown's larger Mast. */
+    HivePlan.Plan crownPlan() {
+        return new HivePlan.Plan(hive.seed(), hive.order(), hive.proportion() * CROWN_SCALE, hive.turn(), hive.sites());
+    }
+
+    /** Up to four of the n spokes, spread round. */
+    private int[] spokes() {
+        int n = hive.order(), k = Math.min(4, n);
+        int[] out = new int[k];
+        for (int i = 0; i < k; i++) out[i] = i * n / k;
+        return out;
+    }
+
+    private int[] round(double x, int y, double z) {
+        return new int[]{(int) Math.round(x), y, (int) Math.round(z)};
+    }
+
+    private Site site(SiteKind k, Yard y, boolean main) {
+        int n = hive.order();
+        double p = hive.proportion(), cos = Math.cos(Math.PI / n);
+        List<int[]> obj = new ArrayList<>(), slots = new ArrayList<>();
+        int[] exit, boss;
+        int[] spot = spot(y);
+        switch (k) {
+            case PRINTER_HALL -> {
+                // Its printers: knots set in the frame's corner pillars, head high.
+                double rc = Shape.fit(n, 4.6 * p) / cos - 0.4;
+                for (int i : spokes()) {
+                    double a = hive.spoke(i);
+                    obj.add(round(y.x() + Math.cos(a) * rc, y.floor() + 4, y.z() + Math.sin(a) * rc));
+                }
+                for (int i = 0; i < n; i++) {
+                    double a = hive.spoke(i);
+                    slots.add(round(y.x() + Math.cos(a) * rc, y.floor() + 7, y.z() + Math.sin(a) * rc));
+                }
+                exit = new int[]{y.x(), y.floor(), y.z()};
+                boss = new int[]{y.x(), y.floor() + 1, y.z()};
+            }
+            case TANK_BREACH -> {
+                // Its valves: knots in the lip on the spokes.
+                double rr = (tankR() - 0.5) / cos;
+                for (int i : spokes()) {
+                    double a = hive.spoke(i);
+                    obj.add(round(y.x() + Math.cos(a) * rr, GROUND + 1, y.z() + Math.sin(a) * rr));
+                }
+                exit = new int[]{spot[0], spot[1] - 1, spot[2]};
+                boss = spot;
+            }
+            case CROWN -> {
+                // Its lenses, high on the Mast: break them all and the forest is blind.
+                Shape m = HivePlan.mast(crownPlan());
+                int top = HivePlan.mastHeight(crownPlan());
+                for (Shape.Cell c : m.cells())
+                    if (c.part() == Part.LENS && c.y() >= top * 0.6) obj.add(new int[]{y.x() + c.x(), y.floor() + c.y(), y.z() + c.z()});
+                exit = new int[]{spot[0], spot[1] - 1, spot[2]};
+                boss = null;
+            }
+            case VAULT -> {
+                // Its reliquaries: knots in the court's cases.
+                double rcase = Math.max(1.6, Shape.fit(n, 3.9 * p) - 1.6);
+                for (int i : spokes()) {
+                    double a = hive.spoke(i);
+                    obj.add(round(y.x() + Math.cos(a) * rcase, y.floor() + 2, y.z() + Math.sin(a) * rcase));
+                }
+                exit = new int[]{spot[0], spot[1] - 1, spot[2]};
+                boss = spot;
+            }
+            case SIPHON_HEAD -> {
+                // Its knot, at the bottom of the bore.
+                obj.add(new int[]{y.x(), FLOOR + 3, y.z()});
+                exit = new int[]{y.x(), FLOOR + 2, y.z()};
+                boss = new int[]{y.x() + 2, FLOOR + 3, y.z()};
+            }
+            case CRUCIBLE -> {
+                // Down its seal to the Crucible; the way out opens in its base hall.
+                exit = new int[]{y.x() - 2, GROUND, y.z()};
+                boss = null;
+            }
+            default -> throw new IllegalStateException();
+        }
+        return new Site(k, y, List.copyOf(obj), exit, boss, List.copyOf(slots), ground(y), main);
+    }
+
+    /** The site raised on a yard, or null. */
+    public Site siteOn(Yard y) {
+        for (Site s : sites) if (s.yard().equals(y)) return s;
+        return null;
+    }
+
+    /** Where a Spire's seal down is (x, y, z from the landing), or null. */
+    public int[] spireSeal() {
+        int[] at = spireAt();
+        if (at == null) return null;
+        int[] s = spire.seal();
+        return new int[]{at[0] + s[0], GROUND + 1 + s[1], at[1] + s[2]};
+    }
+
+    /** Where you stand coming back up out of a Spire's Crucible. */
+    public int[] spireLanding() {
+        int[] at = spireAt();
+        int[] l = spire.landing();
+        return new int[]{at[0] + l[0], GROUND + 1 + l[1], at[1] + l[2]};
     }
 
     // --- drawing --------------------------------------------------------------------------------------------------
@@ -564,12 +775,15 @@ public final class AnnexPlan {
         for (Yard y : yards) {
             if (y.kind() == Kind.SPIRE) {
                 spire(put, y);
+                Site site = siteOn(y);
+                if (site != null) siteWorks(put, site);
                 continue;
             }
             Shape s = shapes.computeIfAbsent(y.kind().name(), k -> switch (y.kind()) {
                 case FOUNDRY -> HivePlan.foundry(hive, y.facing());
                 case REFINERY -> HivePlan.refinery(hive);
                 case MAST -> HivePlan.mast(hive);
+                case CROWN -> HivePlan.mast(crownPlan());
                 case INDEX -> HivePlan.index(hive, y.facing());
                 case SIPHON -> HivePlan.siphon(hive);
                 case TANK -> tankShape();
@@ -582,6 +796,8 @@ public final class AnnexPlan {
                 if (p == Part.FILL) continue;
                 put.at(y.x() + c.x(), y.floor() + c.y(), y.z() + c.z(), p, Fill.PART);
             }
+            Site site = siteOn(y);
+            if (site != null) siteWorks(put, site);
         }
         conduits(put);
         relays(put);
@@ -616,6 +832,7 @@ public final class AnnexPlan {
             case REFINERY -> (Shape.fit(n, 3.3 * p) + 2.3) / Math.cos(Math.PI / n); // out along a corner, past the tank's step
             case MAST -> top(y) - 1.5; // on its footing's rim
             case INDEX -> 1.2; // in its court, beside the lens
+            case CROWN -> top(y) - 1.5;
             case SIPHON -> (Math.max(1.7, Shape.fit(n, 2.4)) + 1.1 + (top(y) - 1) - 3.2) / 2 + 0.5;
             case SPIRE -> -1;
         };
@@ -638,7 +855,9 @@ public final class AnnexPlan {
             case SIPHON -> HivePlan.Kind.SIPHON;
             case TANK -> null;
             case SPIRE -> null;
+            case CROWN -> HivePlan.Kind.MAST;
         };
+        if (y.kind() == Kind.CROWN) return HivePlan.siteRadius(k, hive.order(), hive.proportion() * CROWN_SCALE) + 1;
         if (y.kind() == Kind.TANK) return (int) Math.ceil(tankR());
         if (y.kind() == Kind.SPIRE) return spire.radius() + 3;
         return HivePlan.siteRadius(k, hive.order(), hive.proportion()) + 1;
@@ -794,6 +1013,104 @@ public final class AnnexPlan {
         if (struts && Math.floorMod(x * 7 + z * 13, STRUT_EVERY) == 0) {
             for (int yy = GROUND + 1; yy < y; yy++) put.at(x, yy, z, Part.STRUT, Fill.PART);
         }
+    }
+
+    // --- step 4b: the sites' own Works ------------------------------------------------------------------------------
+
+    /** A site over its yard's Work: its knots, its landmark, and what its job needs (a stair, a deeper bore, a seal). */
+    private void siteWorks(Placer put, Site s) {
+        Yard y = s.yard();
+        switch (s.kind()) {
+            case SIPHON_HEAD -> head(put, y);
+            case CROWN -> crownStair(put, y);
+            case CRUCIBLE -> {
+                int[] d = spireSeal();
+                put.at(d[0], d[1], d[2], null, Fill.DOWN);
+            }
+            default -> {}
+        }
+        if (s.kind() != SiteKind.CROWN) for (int[] o : s.objectives()) put.at(o[0], o[1], o[2], null, Fill.KNOT);
+        // Landmarks: a lit column over each, seen from across the region (the Crown and the Spire are their own).
+        switch (s.kind()) {
+            case PRINTER_HALL -> {
+                int n = hive.order();
+                double r = (top(y) + y.rise() - 0.5) / Math.cos(Math.PI / n) - 0.6;
+                for (int i = 0; i < n; i++) {
+                    double a = hive.spoke(i);
+                    int x = y.x() + (int) Math.round(Math.cos(a) * r), z = y.z() + (int) Math.round(Math.sin(a) * r);
+                    column(put, x, z, GROUND + 1, GROUND + LANDMARK);
+                }
+            }
+            case TANK_BREACH -> column(put, y.x(), y.z(), GROUND + 4, GROUND + LANDMARK);
+            case VAULT -> column(put, y.x(), y.z(), y.floor() + 1, y.floor() + LANDMARK);
+            case SIPHON_HEAD -> column(put, y.x(), y.z(), y.floor() + SIPHON_CREST + 4, GROUND + LANDMARK + 2);
+            default -> {}
+        }
+    }
+
+    /** How high over the ground a site's landmark column stands; the Siphon's crest over its terrace (HivePlan.siphon). */
+    static final int LANDMARK = 21, SIPHON_CREST = 11;
+
+    private void column(Placer put, int x, int z, int from, int to) {
+        for (int yy = from; yy < to; yy++) put.at(x, yy, z, Part.PILLAR, Fill.PART);
+        put.at(x, to, z, Part.LENS, Fill.PART);
+    }
+
+    /** A gantry step whose top is at {@code surface} (a half or a whole block). */
+    private void step(Placer put, int x, double surface, int z) {
+        if (surface == Math.floor(surface)) put.at(x, (int) surface - 1, z, Part.GANTRY_TOP, Fill.PART);
+        else put.at(x, (int) Math.floor(surface), z, Part.GANTRY, Fill.PART);
+    }
+
+    /**
+     * The Siphon Head's bore: wider than a Siphon's, down to the bottom of the world, walled in plating and grilles,
+     * a stair of gantry steps winding down its wall to its knot on a floor of comb.
+     */
+    private void head(Placer put, Yard y) {
+        int f = y.floor();
+        double rb = HEAD_BORE;
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                double d = Math.hypot(dx, dz);
+                int x = y.x() + dx, z = y.z() + dz;
+                if (d <= rb) {
+                    // Open over it too (the Siphon's own narrower rim stood here), so the stair comes out on the floor.
+                    for (int yy = FLOOR + 3; yy <= f + 1; yy++) put.at(x, yy, z, Part.AIR, Fill.PART);
+                    put.at(x, FLOOR + 2, z, Part.COMB, Fill.PART);
+                } else if (d <= rb + 1.1) {
+                    for (int yy = FLOOR + 2; yy < f; yy++) put.at(x, yy, z, Math.floorMod(yy, 3) == 0 ? Part.GRILLE : Part.PLATE, Fill.PART);
+                }
+            }
+        }
+        double s = f + 0.5;
+        for (int i = 0; s > FLOOR + 3; i++, s -= 0.5) {
+            double a = hive.turn() + i * 0.3;
+            for (double rr : new double[]{2.6, 3.3}) step(put, y.x() + (int) Math.round(Math.cos(a) * rr), s, y.z() + (int) Math.round(Math.sin(a) * rr));
+        }
+    }
+
+    /** The Siphon Head's bore radius. */
+    public static final double HEAD_BORE = 3.5;
+
+    /**
+     * The Crown's stair: gantry steps winding up round its column and through the ring at its top (a hatch cut where it
+     * passes), with headroom cleared.
+     */
+    private void crownStair(Placer put, Yard y) {
+        int top = HivePlan.mastHeight(crownPlan()), f = y.floor();
+        List<double[]> steps = new ArrayList<>();
+        double s = f + 1.5;
+        // It comes out on the ring on an odd spoke, between the turrets' prongs (on the even ones).
+        int last = 2 * top;
+        for (int i = 0; i <= last; i++, s += 0.5) {
+            double a = hive.spoke(1) - (last - i) * 0.3;
+            for (double rr : new double[]{3.2, 3.8}) steps.add(new double[]{y.x() + Math.round(Math.cos(a) * rr), s, y.z() + Math.round(Math.sin(a) * rr)});
+        }
+        for (double[] st : steps) {
+            int x = (int) st[0], z = (int) st[2], b = (int) Math.ceil(st[1]);
+            for (int yy = b; yy <= b + 2 && yy <= f + top + 1; yy++) put.at(x, yy, z, Part.AIR, Fill.PART);
+        }
+        for (double[] st : steps) step(put, (int) st[0], st[1], (int) st[2]);
     }
 
     // --- step 4: the districts' own Works ---------------------------------------------------------------------------

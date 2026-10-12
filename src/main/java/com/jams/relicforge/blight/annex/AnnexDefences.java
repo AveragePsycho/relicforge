@@ -44,7 +44,10 @@ final class AnnexDefences {
         });
         double reach = Defence.TURRET_RANGE + 8;
         List<BlockPos> near = new ArrayList<>();
+        int[] o = AnnexRegions.centre(r.cell);
         for (BlockPos t : all) {
+            // A blinded Crown's forest sees nothing (step 4b).
+            if (r.blind && r.plan().district(t.getX() - o[0], t.getZ() - o[1]) == com.jams.relicforge.core.blight.annex.AnnexPlan.District.MAST_FOREST) continue;
             for (ServerPlayer p : here) {
                 if (p.distanceToSqr(t.getX() + 0.5, t.getY() + 0.5, t.getZ() + 0.5) < reach * reach) {
                     near.add(t);

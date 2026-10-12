@@ -257,7 +257,7 @@ public final class Ledger extends SavedData {
         }
         List<Board.CrucibleFact> crucibles = new ArrayList<>();
         for (Crucibles.Crucible c : crs.all()) {
-            if (c.source == Crucibles.Source.DEBUG || c.dim == null) continue;
+            if (c.source == Crucibles.Source.DEBUG || c.source == Crucibles.Source.ANNEX || c.dim == null) continue;
             BlockPos at = c.anchor != null ? c.anchor : c.back != null ? c.back : c.origin;
             net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> d = c.anchor != null && c.anchorDim != null ? c.anchorDim
                     : c.back != null && c.backDim != null ? c.backDim : c.dim;

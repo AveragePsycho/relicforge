@@ -55,14 +55,25 @@ public final class Attention {
     public static final int MAX_STRAIN = 20;
 
     private double value;
-    private double pending;
+    private double pending, step;
     private long cutUntil;
 
     public Attention() {}
 
     public Attention(double value, long cutUntil) {
+        this(value, cutUntil, 0);
+    }
+
+    /** As saved: with a step still waiting to be taken (a site cleared while nobody was in the region). */
+    public Attention(double value, long cutUntil, double step) {
         this.value = Math.max(0, Math.min(100, value));
         this.cutUntil = cutUntil;
+        this.step = Math.max(0, step);
+    }
+
+    /** A step waiting for the next {@link #second} (saved with the region). */
+    public double step() {
+        return step;
     }
 
     public double value() {
@@ -102,10 +113,19 @@ public final class Attention {
         return true;
     }
 
+    /** A site cleared (step 4b): Attention takes a step at the next {@link #second}, whatever else is going on. */
+    public void add(double amount) {
+        step += Math.max(0, amount);
+    }
+
+    /** What clearing a site adds (design section 5.1: "what you take: each site cleared adds a step"). */
+    public static final double SITE_STEP = 10;
+
     /** Sets it (a debug command, or a region reopened for a cache); never above 100. */
     public void set(double v) {
         value = Math.max(0, Math.min(100, v));
         pending = 0;
+        step = 0;
     }
 
     /**
@@ -115,9 +135,12 @@ public final class Attention {
      */
     public Stage second(long now, boolean sneaking, boolean sheltered, double rate) {
         Stage before = stage();
+        value = Math.min(100, value + step);
+        step = 0;
         if (sheltered) {
             pending = 0;
-            return null;
+            Stage now0 = stage();
+            return now0.ordinal() > before.ordinal() ? now0 : null;
         }
         double time = PER_MINUTE / 60 * (sneaking ? 0.5 : 1) * (now < cutUntil ? 0.5 : 1);
         double noise = Math.min(pending, NOISE_CAP) * (now < cutUntil ? 0.75 : 1);

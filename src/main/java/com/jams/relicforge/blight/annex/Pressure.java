@@ -68,7 +68,7 @@ public final class Pressure {
             return;
         }
         Attention.Stage before = r.attention.stage();
-        r.attention.second(now, sneaking, sheltered, 1);
+        r.attention.second(now, sneaking, sheltered, r.blind ? CROWN_BLIND : 1);
         // Every stage crossed this second (one at a time in play; a debug jump crosses several).
         for (Attention.Stage s : Attention.Stage.values())
             if (s.ordinal() > before.ordinal() && s.ordinal() <= r.attention.stage().ordinal()) reach(annex, r, here, s, now);
@@ -353,7 +353,7 @@ public final class Pressure {
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level) || !level.dimension().equals(Breaches.ANNEX)) return;
         String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(event.getState().getBlock()).getPath();
-        if (!id.startsWith("blight_")) return;
+        if (!id.startsWith("blight_") || event.getState().is(ModBlocks.BLIGHT_KNOT.get())) return; // a site's knots are its own business
         Breaches.Region r = Breaches.of(level.getServer()).at(event.getPos());
         if (r == null || r.placed.containsKey(event.getPos().asLong())) return;
         if (event.getState().is(ModBlocks.BLIGHT_PIPE.get()) && r.attention.cut(level.getGameTime())) {
@@ -371,7 +371,11 @@ public final class Pressure {
         // The Index Cloisters are the quiet district: loud there, and everything hears.
         boolean cloister = r.plan().district(at.getX() - c[0], at.getZ() - c[1]) == AnnexPlan.District.INDEX_CLOISTERS;
         r.attention.noise(n, cloister ? INDEX_NOISE : 1);
+        AnnexSites.heard(r, at, n.amount * (cloister ? INDEX_NOISE : 1));
     }
+
+    /** How fast Attention rises once the region's Crown is blinded (design section 5.1: "blinding Crowns slow it"). */
+    static final double CROWN_BLIND = 0.75;
 
     /** How much louder noise is in the Index Cloisters. */
     static final double INDEX_NOISE = 1.5;

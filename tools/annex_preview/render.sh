@@ -20,3 +20,11 @@ for K in ${KINDS:-FOUNDRY TANK MAST INDEX SIPHON SPIRE}; do
   java -cp $O AnnexDump box $SEED $TIER $CELL $((FX-R)) $((FZ-R)) $((2*R+1)) $((2*R+1)) $O/$K.txt
   python3 tools/annex_preview/annex_render.py $O/$K.txt "$1/$(echo $K | tr A-Z a-z).png" 215 28 9
 done
+# Step 4b: each site.
+if [ -n "$SITES" ]; then
+  java -cp $O AnnexDump sites $SEED $TIER $CELL | grep -v JAVA_TOOL | while read K SX SZ M; do
+    R=36; [ $K = CRUCIBLE ] && R=40
+    java -cp $O AnnexDump box $SEED $TIER $CELL $((SX-R)) $((SZ-R)) $((2*R+1)) $((2*R+1)) $O/site_$K.txt
+    python3 tools/annex_preview/annex_render.py $O/site_$K.txt "$1/site_$(echo $K | tr A-Z a-z).png" 215 28 8
+  done
+fi

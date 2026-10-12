@@ -145,6 +145,9 @@ public final class Breaches extends SavedData {
         /** When the Collapse began (-1: not yet); whether it has run its course. */
         long collapseStart = -1;
         boolean collapsed;
+        /** Each site's state, by its place in the plan's list (step 4b); whether its Crown has been blinded. */
+        final Map<Integer, AnnexSites.State> sites = new HashMap<>();
+        boolean blind;
         /** The Hunters printed for this region (step 3). */
         final Set<UUID> hunters = new HashSet<>();
 
@@ -215,6 +218,7 @@ public final class Breaches extends SavedData {
             t.putLong("LanternUntil", lanternUntil);
             t.putDouble("Attention", attention.value());
             t.putLong("CutUntil", attention.cutUntil());
+            t.putDouble("Step", attention.step());
             t.putLong("PurgeStart", purgeStart);
             t.putInt("PurgeN", purgeN);
             t.putLong("CollapseStart", collapseStart);
@@ -222,6 +226,10 @@ public final class Breaches extends SavedData {
             ListTag hs = new ListTag();
             for (UUID u : hunters) hs.add(StringTag.valueOf(u.toString()));
             t.put("Hunters", hs);
+            CompoundTag ss = new CompoundTag();
+            for (Map.Entry<Integer, AnnexSites.State> e : sites.entrySet()) ss.put(String.valueOf(e.getKey()), e.getValue().save());
+            t.put("Sites", ss);
+            t.putBoolean("Blind", blind);
             return t;
         }
 
@@ -243,7 +251,7 @@ public final class Breaches extends SavedData {
             for (Tag c : t.getList("Caches", Tag.TAG_COMPOUND)) r.caches.add(Cache.load((CompoundTag) c));
             if (t.contains("Lantern")) r.lantern = BlockPos.of(t.getLong("Lantern"));
             r.lanternUntil = t.getLong("LanternUntil");
-            r.attention = new Attention(t.getDouble("Attention"), t.getLong("CutUntil"));
+            r.attention = new Attention(t.getDouble("Attention"), t.getLong("CutUntil"), t.getDouble("Step"));
             r.purgeStart = t.contains("PurgeStart") ? t.getLong("PurgeStart") : -1;
             r.purgeN = t.getInt("PurgeN");
             r.collapseStart = t.contains("CollapseStart") ? t.getLong("CollapseStart") : -1;
@@ -254,6 +262,14 @@ public final class Breaches extends SavedData {
                 } catch (IllegalArgumentException ignored) {
                 }
             }
+            CompoundTag ss = t.getCompound("Sites");
+            for (String k : ss.getAllKeys()) {
+                try {
+                    r.sites.put(Integer.parseInt(k), AnnexSites.State.load(ss.getCompound(k)));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            r.blind = t.getBoolean("Blind");
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
                 try {
@@ -546,6 +562,15 @@ public final class Breaches extends SavedData {
         flash(annex, at);
         Pressure.arrived(p);
         p.displayClientMessage(Component.translatable("annex.relicforge.arrived", r.tier, AnnexPlan.strain(r.tier)), true);
+        AnnexPlan.Site main = r.plan().main();
+        if (main != null) {
+            // Step 4b: where the key's main site lies, as the crow flies.
+            double dx = main.yard().x(), dz = main.yard().z();
+            String[] dirs = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
+            int k = (int) Math.floorMod(Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45.0), 8);
+            p.sendSystemMessage(Component.translatable("annex.relicforge.main_site", Component.translatable(main.kind().key()),
+                    Component.translatable("annex.relicforge.dir." + dirs[k]), (int) Math.hypot(dx, dz)).withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
         com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
                 new com.jams.relicforge.network.AnnexPacket((float) r.attention.value()));
         return true;
@@ -694,6 +719,7 @@ public final class Breaches extends SavedData {
                 if (!here.isEmpty()) {
                     Pressure.second(annex, b, r, here, now);
                     AnnexDefences.second(annex, r, here, now);
+                    AnnexSites.second(annex, r, here, now);
                     dirty = true;
                 } else {
                     AnnexDefences.idle(annex, r.cell);
@@ -819,6 +845,8 @@ public final class Breaches extends SavedData {
                 : net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getLevel(ANNEX);
         if (annex != null) Pressure.dismiss(annex, r);
         AnnexDefences.forget(r.cell);
+        if (net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null)
+            AnnexSites.closing(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(), r);
         regions.remove(r);
         PLANS.remove(r.cell);
         closed.add(r.cell);

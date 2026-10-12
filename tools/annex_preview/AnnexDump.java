@@ -32,6 +32,10 @@ public class AnnexDump {
             System.out.println(best.x() + " " + best.z());
             return;
         }
+        if (a[0].equals("sites")) {
+            for (AnnexPlan.Site st : p.sites()) System.out.println(st.kind() + " " + st.yard().x() + " " + st.yard().z() + (st.main() ? " main" : ""));
+            return;
+        }
         if (a[0].equals("districts")) {
             System.out.println(p.districts());
             return;
@@ -46,7 +50,7 @@ public class AnnexDump {
                 if (y < AnnexPlan.GROUND - AnnexPlan.PIT - 12) return;
                 switch (fill) {
                     case EXIT -> out.println(x + " " + y + " " + z + " EXIT");
-                    case ICHOR, LATTICE, VEIN -> out.println(x + " " + y + " " + z + " " + fill.name());
+                    case ICHOR, LATTICE, VEIN, KNOT, DOWN -> out.println(x + " " + y + " " + z + " " + fill.name());
                     case PART -> {
                         if (part != Part.AIR && part != Part.CUT) out.println(x + " " + y + " " + z + " " + part.name());
                         else out.println(x + " " + y + " " + z + " AIR");
@@ -79,6 +83,7 @@ public class AnnexDump {
                 else if (fill == AnnexPlan.Fill.ICHOR) rgb = 0xC86A1E;
                 else if (fill == AnnexPlan.Fill.LATTICE) rgb = 0x8090B8;
                 else if (fill == AnnexPlan.Fill.VEIN) rgb = 0x6FC8FF;
+                else if (fill == AnnexPlan.Fill.KNOT || fill == AnnexPlan.Fill.DOWN) rgb = 0xFF3A6A;
                 else if (fill == AnnexPlan.Fill.EXIT) rgb = 0xFFFFFF;
                 else if (part != null) {
                     int base = switch (part) {
