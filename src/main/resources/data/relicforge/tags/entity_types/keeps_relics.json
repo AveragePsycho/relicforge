@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "relicforge:mutant_facsimile"
+    "relicforge:mutant_facsimile",
+    "relicforge:department_head"
   ]
 }

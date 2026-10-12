@@ -291,6 +291,7 @@ public final class RelicCommand {
                         .then(Commands.literal("haunt").executes(RelicCommand::backroomsHaunt))
                         .then(Commands.literal("mimic").executes(RelicCommand::backroomsMimic))
                         .then(Commands.literal("seepage").executes(RelicCommand::backroomsSeepage))
+                        .then(Commands.literal("boss").executes(RelicCommand::backroomsBoss))
                         .then(Commands.literal("piece")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1197,6 +1198,20 @@ public final class RelicCommand {
         int n = com.jams.relicforge.rune.RuneTraps.carveChunk(player.serverLevel(), player.chunkPosition(), true);
         c.getSource().sendSuccess(() -> Component.literal(n == 0 ? "No traps carved (is this chunk inside a trap site?)" : "Carved " + n + " trap(s)"), false);
         return n;
+    }
+
+    /** rf278: a Department Head (the Custodian) called up near you, as a Requisition would; its lair is {@code piece unfinished_room}. */
+    private static int backroomsBoss(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        net.minecraft.world.phys.Vec3 at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(6));
+        var h = com.jams.relicforge.entity.DepartmentHead.summon(player.serverLevel(), at,
+                com.jams.relicforge.core.backrooms.boss.BossSheet.LOBBY, player.getRandom().nextLong(), null, null, player);
+        if (h == null) {
+            c.getSource().sendFailure(Component.literal("Couldn't call one up here"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(h.title().getString() + ": parts " + h.parts() + ", moves " + h.roomMoves()), false);
+        return 1;
     }
 
     private static int backroomsPiece(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {

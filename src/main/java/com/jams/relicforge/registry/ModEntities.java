@@ -50,6 +50,14 @@ public final class ModEntities {
                     .clientTrackingRange(12)
                     .build(RelicForge.id("mutant_facsimile").toString()));
 
+    /** A Department Head (rf278): a Backrooms level's boss, a Mutant Facsimile built out of its level. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.DepartmentHead>> DEPARTMENT_HEAD = ENTITIES.register("department_head",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.DepartmentHead>of(com.jams.relicforge.entity.DepartmentHead::new, MobCategory.MONSTER)
+                    .sized(2.2f, 4.5f)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(RelicForge.id("department_head").toString()));
+
     /** A Facsimile that sits still as a few blocks copied from around it, and comes out when you get close (MimicFacsimile). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.MimicFacsimile>> MIMIC_FACSIMILE = ENTITIES.register("mimic_facsimile",
             () -> EntityType.Builder.<com.jams.relicforge.entity.MimicFacsimile>of(com.jams.relicforge.entity.MimicFacsimile::new, MobCategory.MONSTER)
@@ -216,6 +224,7 @@ public final class ModEntities {
             event.put(SUNKEN_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
+            event.put(DEPARTMENT_HEAD.get(), com.jams.relicforge.entity.DepartmentHead.createAttributes().build());
             event.put(BLIGHT_SOVEREIGN.get(), com.jams.relicforge.entity.BlightSovereign.createAttributes().build());
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
             event.put(ANNEX_CONSTRUCT.get(), com.jams.relicforge.entity.AnnexConstruct.createAttributes().build());

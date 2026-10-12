@@ -50,11 +50,15 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.WINGED_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.MIMIC_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
+                output.accept(ModItems.DEPARTMENT_HEAD_SPAWN_EGG.get());
                 output.accept(ModItems.BLIGHT_CHITIN.get());
                 output.accept(ModItems.BLIGHT_COMB.get());
                 output.accept(ModItems.BLIGHT_RESIN.get());
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
                 output.accept(ModItems.MUTANT_EFFIGY.get());
+                output.accept(ModItems.REQUISITION_LOBBY.get());
+                output.accept(ModItems.CEILING_TILE_SCRAP.get());
+                output.accept(ModItems.NAME_BADGE.get());
                 output.accept(ModItems.ASSIMILATION_TONIC.get());
                 for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
                     output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));

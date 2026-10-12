@@ -233,17 +233,53 @@ public class MutantFacsimile extends Facsimile {
         b.clear();
         b.markRolled();
         SeededRandom rng = new SeededRandom(random.nextLong() ^ getUUID().getMostSignificantBits());
-        for (Rarity r : Mutant.START_RELICS) give(b, r, Mutant.START_LEVEL, rng, s);
+        for (Rarity r : startRelics()) give(b, r, Mutant.START_LEVEL, rng, s);
         if (isAddedToWorld()) BearerEvents.armed(this, b);
     }
 
     private void give(RelicBearer b, Rarity rarity, int level, SeededRandom rng, BodyStats s) {
         for (int tries = 0; tries < 8; tries++) {
-            RelicGenome g = RelicContent.generator().generate(rarity, rng.nextLong(), s.affinity());
-            if (!BearerService.usable(this, g)) continue;
+            RelicGenome g = rollRelic(rarity, rng.nextLong(), s);
+            if (!usableRelic(g)) continue;
             b.add(RelicNbt.toStack(g.withLevel(level)));
             return;
         }
+    }
+
+    /** The relics it starts with (a Department Head carries its own level's, backrooms.boss). */
+    protected List<Rarity> startRelics() {
+        return Mutant.START_RELICS;
+    }
+
+    /** The rank of relic that awakens at a stage, or null. */
+    protected Rarity awakens(int stage) {
+        return Mutant.awakened(stage);
+    }
+
+    protected RelicGenome rollRelic(Rarity rarity, long seed, BodyStats s) {
+        return RelicContent.generator().generate(rarity, seed, s.affinity());
+    }
+
+    protected boolean usableRelic(RelicGenome g) {
+        return BearerService.usable(this, g);
+    }
+
+    /** The body it grows into at a stage (a Department Head takes from the room instead, backrooms.boss). */
+    protected BodyGenome mutateBody(BodyPool pool, BodyGenome g, long seed, int stage) {
+        return Mutant.mutate(pool, g, seed, stage);
+    }
+
+    /** Called once a stage's change is done (new body, relics, sheds and roar). */
+    protected void afterMutate(ServerLevel sl, int stage) {
+    }
+
+    /** How many times it has changed (0, 1 or 2). */
+    public int stage() {
+        return stage;
+    }
+
+    protected ServerBossEvent bossEvent() {
+        return bossEvent;
     }
 
     // --- arriving -----------------------------------------------------------------------------------
@@ -382,7 +418,7 @@ public class MutantFacsimile extends Facsimile {
         BodyGenome g = genome();
         if (g != null && pool.complete()) {
             float share = getHealth() / Math.max(1f, getMaxHealth());
-            setBody(Mutant.mutate(pool, g, g.seed() ^ getUUID().getLeastSignificantBits(), stage));
+            setBody(mutateBody(pool, g, g.seed() ^ getUUID().getLeastSignificantBits(), stage));
             BodyStats s = stats();
             if (s != null) {
                 applyStats(s);
@@ -392,7 +428,7 @@ public class MutantFacsimile extends Facsimile {
         RelicBearer b = RelicBearer.get(this).orElse(null);
         BodyStats s = stats();
         if (b != null && s != null) {
-            Rarity awakens = Mutant.awakened(stage);
+            Rarity awakens = awakens(stage);
             SeededRandom rng = new SeededRandom(getUUID().getLeastSignificantBits() * 31 + stage);
             if (awakens != null) give(b, awakens, Mutant.START_LEVEL, rng, s);
             if (stage == 2) levelUp(b, Mutant.LEVEL_UP_AT_SECOND);
@@ -402,6 +438,7 @@ public class MutantFacsimile extends Facsimile {
         MutantMoves.roar(this, MutantMoves.ROAR_RADIUS * rangeScale());
         sounds().play(FacsimileSounds.Cue.ROAR);
         sl.sendParticles(FLESH, getX(), getY(0.5), getZ(), 60, getBbWidth() * 0.6, getBbHeight() * 0.4, getBbWidth() * 0.6, 0);
+        afterMutate(sl, stage);
     }
 
     private void levelUp(RelicBearer b, int levels) {
@@ -418,7 +455,7 @@ public class MutantFacsimile extends Facsimile {
         for (int i = 0; i < count; i++) {
             Facsimile child = ModEntities.FACSIMILE.get().create(sl);
             if (child == null) continue;
-            BodyGenome g = BodyGenerator.generate(pool, getRandom().nextLong());
+            BodyGenome g = shedBody(pool, getRandom().nextLong());
             List<String> quirks = new ArrayList<>();
             for (String q : g.quirks()) if (Mutant.QUIRKS.contains(q)) quirks.add(q);
             g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
@@ -436,7 +473,12 @@ public class MutantFacsimile extends Facsimile {
         }
     }
 
-    private void darkness(ServerLevel sl, int ticks) {
+    /** The body of a lesser Facsimile torn off it. */
+    protected BodyGenome shedBody(BodyPool pool, long seed) {
+        return BodyGenerator.generate(pool, seed);
+    }
+
+    protected void darkness(ServerLevel sl, int ticks) {
         for (Player p : sl.getEntitiesOfClass(Player.class, getBoundingBox().inflate(32))) {
             if (p.isCreative() || p.isSpectator()) continue;
             p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, ticks, 0, false, false), this);

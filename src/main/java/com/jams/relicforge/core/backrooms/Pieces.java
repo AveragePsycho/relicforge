@@ -8,6 +8,7 @@ import com.jams.relicforge.core.backrooms.pieces.EndlessHall;
 import com.jams.relicforge.core.backrooms.pieces.FloodedRoom;
 import com.jams.relicforge.core.backrooms.pieces.PenroseStair;
 import com.jams.relicforge.core.backrooms.pieces.StairsToNowhere;
+import com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom;
 import com.jams.relicforge.core.backrooms.pieces.UpsideDownRoom;
 
 import java.util.List;
@@ -25,7 +26,8 @@ public final class Pieces {
             new Cubicles(),
             new FloodedRoom(),
             new DoorGallery(),
-            new StairsToNowhere());
+            new StairsToNowhere(),
+            new UnfinishedRoom()); // never rolled: BackroomsLayout.lair places it
 
     public static Piece byId(String id) {
         for (Piece p : ALL) if (p.id().equals(id)) return p;
