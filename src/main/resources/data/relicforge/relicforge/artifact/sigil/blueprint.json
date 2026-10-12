@@ -1,0 +1,44 @@
+{
+  "name": "Blighted Sigil of the Blueprint",
+  "weight": 4,
+  "min_rarity": "fabled",
+  "blighted": true,
+  "categories": ["weapon"],
+  "tint": "#3FD0FF",
+  "gear_rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.3, "cooldown": 4, "target": "!boss"},
+      "do": [
+        {"type": "root", "seconds": 2},
+        {
+          "type": "set_block",
+          "block": "crystal",
+          "shape": "dome",
+          "radius": 2,
+          "seconds": 2,
+          "target": "point"
+        }
+      ]
+    }
+  ],
+  "costs": [
+    {"stat": "move_speed", "value": -0.05}
+  ],
+  "twists": [
+    {
+      "id": "drafted",
+      "word": "Drafted",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "hit",
+          "if": {"target_effect": "relicforge:rooted"},
+          "do": [
+            {"type": "amplify", "seconds": 3, "multiplier": 1.3}
+          ]
+        }
+      ]
+    }
+  ]
+}

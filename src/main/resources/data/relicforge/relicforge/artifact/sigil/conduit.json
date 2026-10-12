@@ -1,0 +1,45 @@
+{
+  "name": "Blighted Sigil of the Conduit",
+  "weight": 4,
+  "min_rarity": "fabled",
+  "blighted": true,
+  "categories": ["trinket", "weapon"],
+  "tint": "#3FD0FF",
+  "stats": [
+    {"stat": "crit_chance", "min": 0.03, "max": 0.06}
+  ],
+  "gear_rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.4, "cooldown": 2},
+      "do": [
+        {"type": "link", "mode": "echo", "share": 0.35, "seconds": 6}
+      ]
+    }
+  ],
+  "costs": [
+    {"stat": "resistance", "value": -0.05}
+  ],
+  "twists": [
+    {
+      "id": "on_the_beat",
+      "word": "Beating",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "crit",
+          "do": [
+            {
+              "type": "area",
+              "radius": 5,
+              "effects": [
+                {"type": "damage", "share": 0.3},
+                {"type": "vulnerable", "seconds": 2, "amplifier": 1}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

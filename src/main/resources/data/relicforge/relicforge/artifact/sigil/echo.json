@@ -1,0 +1,36 @@
+{
+  "name": "Sigil of the Echo",
+  "weight": 4,
+  "min_rarity": "rare",
+  "categories": ["trinket"],
+  "kinds": ["amulet", "ring"],
+  "tint": "#B7A6E8",
+  "relic_rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.25},
+      "do": [
+        {"type": "afterimage", "delay": 1, "power": 0.6}
+      ],
+      "for": {
+        "any": ["relic"]
+      }
+    }
+  ],
+  "twists": [
+    {
+      "id": "resonant",
+      "word": "Resonant",
+      "weight": 4,
+      "modifiers": [
+        {
+          "stat": "cooldown",
+          "multiply": 0.9,
+          "for": {
+            "any": ["relic"]
+          }
+        }
+      ]
+    }
+  ]
+}

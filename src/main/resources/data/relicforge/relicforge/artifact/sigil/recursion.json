@@ -1,0 +1,44 @@
+{
+  "name": "Blighted Sigil of Recursion",
+  "weight": 4,
+  "min_rarity": "fabled",
+  "blighted": true,
+  "categories": ["trinket"],
+  "tint": "#3FD0FF",
+  "stats": [
+    {"stat": "element_power", "min": 0.08, "max": 0.14}
+  ],
+  "relic_rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "afterimage", "delay": 0.5, "power": 0.4}
+      ],
+      "for": {
+        "any": ["relic"]
+      }
+    }
+  ],
+  "costs": [
+    {"stat": "max_mana", "value": -15}
+  ],
+  "twists": [
+    {
+      "id": "self_similar",
+      "word": "Self-similar",
+      "weight": 3,
+      "relic_rules": [
+        {
+          "when": "cast",
+          "if": {"chance": 0.15},
+          "do": [
+            {"type": "afterimage", "delay": 0.75, "power": 0.4}
+          ],
+          "for": {
+            "any": ["relic"]
+          }
+        }
+      ]
+    }
+  ]
+}

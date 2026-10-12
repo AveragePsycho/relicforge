@@ -1,0 +1,68 @@
+{
+  "name": "Sigil of the Hourglass",
+  "weight": 3,
+  "min_rarity": "fabled",
+  "categories": ["trinket"],
+  "tint": "#D9C27A",
+  "stats": [
+    {"stat": "cooldown_recovery", "min": 0.05, "max": 0.1}
+  ],
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 30},
+      "do": [
+        {
+          "type": "area",
+          "radius": 8,
+          "effects": [
+            {"type": "time_slow", "seconds": 4}
+          ]
+        }
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "stilled",
+      "word": "Stilled",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "invoke",
+          "if": {"cooldown": 30},
+          "do": [
+            {
+              "type": "area",
+              "radius": 8,
+              "effects": [
+                {"type": "root", "seconds": 1.5}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hastened",
+      "word": "Hastened",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "invoke",
+          "if": {"cooldown": 30},
+          "do": [
+            {
+              "type": "attribute",
+              "attribute": "minecraft:generic.movement_speed",
+              "amount": 0.3,
+              "operation": "multiply",
+              "seconds": 6,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

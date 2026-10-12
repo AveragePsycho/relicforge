@@ -94,6 +94,7 @@ public final class ArtifactNbt {
         }
         t.put("Affixes", affixes);
         t.putString("Name", g.name());
+        if (!g.sigils().isEmpty()) t.put("Sigils", com.jams.relicforge.sigil.SigilNbt.writeAll(g.sigils())); // rf269
         return t;
     }
 
@@ -109,7 +110,8 @@ public final class ArtifactNbt {
             }
             return Optional.of(new ArtifactGenome(t.getLong("Seed"), Rarity.byId(t.getString("Rarity")), Quality.byId(t.getString("Quality")),
                     kind, t.getString("Base"), t.getString("Material"), t.getString("Element"), rolls(t.getIntArray("BaseRolls")),
-                    rolls(t.getIntArray("MaterialRolls")), affixes, t.getString("Name")));
+                    rolls(t.getIntArray("MaterialRolls")), affixes, t.getString("Name"),
+                    com.jams.relicforge.sigil.SigilNbt.readAll(t.getList("Sigils", Tag.TAG_COMPOUND))));
         } catch (RuntimeException e) {
             return Optional.empty();
         }

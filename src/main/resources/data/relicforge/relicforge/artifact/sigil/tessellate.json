@@ -1,0 +1,37 @@
+{
+  "name": "Blighted Sigil of Tessellation",
+  "weight": 3,
+  "min_rarity": "fabled",
+  "blighted": true,
+  "categories": ["armor"],
+  "kinds": ["boots", "leggings"],
+  "tint": "#3FD0FF",
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 16},
+      "do": [
+        {
+          "type": "set_block",
+          "block": "crystal",
+          "shape": "floor",
+          "radius": 4,
+          "replace": ["air", "water", "lava"],
+          "seconds": 8,
+          "target": "point"
+        },
+        {
+          "type": "area",
+          "radius": 4,
+          "effects": [
+            {"type": "root", "seconds": 2},
+            {"type": "damage", "share": 0.4}
+          ]
+        }
+      ]
+    }
+  ],
+  "costs": [
+    {"stat": "stamina_regen", "value": -0.1}
+  ]
+}

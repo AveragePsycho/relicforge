@@ -265,6 +265,16 @@ public final class RelicCommand {
                                                         .executes(c -> artifact(c, StringArgumentType.getString(c, "rarity"),
                                                                 StringArgumentType.getString(c, "kind"), StringArgumentType.getString(c, "material"),
                                                                 StringArgumentType.getString(c, "quality"))))))))
+                // rf269: /relicforge sigil [any|blighted|<id>] [rarity]
+                .then(Commands.literal("sigil")
+                        .executes(c -> sigil(c, "any", null))
+                        .then(Commands.argument("sigil", StringArgumentType.string())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("any", "blighted"),
+                                        RelicContent.artifacts().sigils().stream().map(sg -> sg.id())), b))
+                                .executes(c -> sigil(c, StringArgumentType.getString(c, "sigil"), null))
+                                .then(Commands.argument("rarity", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
+                                        .executes(c -> sigil(c, StringArgumentType.getString(c, "sigil"), StringArgumentType.getString(c, "rarity"))))))
                 .then(Commands.literal("backrooms")
                         .executes(RelicCommand::backrooms)
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
@@ -326,6 +336,33 @@ public final class RelicCommand {
     }
 
     /** Rolls an artifact (depth pass, step 3) as the forge would: any material, the given rank, kind and quality. */
+    private static int sigil(CommandContext<CommandSourceStack> c, String which, String rarityId) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        Rarity rarity;
+        try {
+            rarity = rarityId == null ? Rarity.MYTHIC : Rarity.byId(rarityId);
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("Unknown rarity " + rarityId));
+            return 0;
+        }
+        long seed = player.getRandom().nextLong();
+        var pool = RelicContent.artifacts();
+        java.util.Optional<com.jams.relicforge.core.artifact.SigilGenome> g;
+        if (which.equals("any")) g = com.jams.relicforge.core.artifact.Sigils.generate(pool, seed, com.jams.relicforge.core.artifact.Sigils.Request.of(rarity));
+        else if (which.equals("blighted")) {
+            g = com.jams.relicforge.core.artifact.Sigils.generate(pool, seed, com.jams.relicforge.core.artifact.Sigils.Request.blighted(rarity));
+        } else g = pool.sigil(which).map(d -> com.jams.relicforge.core.artifact.Sigils.roll(d, seed, rarity));
+        if (g.isEmpty()) {
+            c.getSource().sendFailure(Component.literal("No sigil fits that (unknown id, or none at that rank)"));
+            return 0;
+        }
+        ItemStack stack = com.jams.relicforge.sigil.SigilNbt.toStack(g.get());
+        Component name = stack.getHoverName();
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        c.getSource().sendSuccess(() -> Component.literal("Rolled ").append(name), false);
+        return 1;
+    }
+
     private static int artifact(CommandContext<CommandSourceStack> c, String rarityId, String kindId, String material, String qualityId)
             throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();

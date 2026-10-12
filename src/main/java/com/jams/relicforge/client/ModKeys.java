@@ -45,6 +45,10 @@ public final class ModKeys {
     public static final KeyMapping UNLEASH = new KeyMapping("key.relicforge.unleash",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
 
+    /** Invoke the held artifact's sigil stones; sneaking, the worn pieces' and trinkets' (rf269). */
+    public static final KeyMapping INVOKE = new KeyMapping("key.relicforge.invoke_sigil",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(CHARACTER);
@@ -54,5 +58,6 @@ public final class ModKeys {
         event.register(CORE);
         event.register(PANEL);
         event.register(UNLEASH);
+        event.register(INVOKE);
     }
 }

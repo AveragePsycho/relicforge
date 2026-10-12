@@ -1,0 +1,72 @@
+{
+  "name": "Sigil of the Faultline",
+  "weight": 4,
+  "min_rarity": "rare",
+  "categories": ["armor", "weapon"],
+  "kinds": ["battleaxe", "boots", "greatsword", "hammer", "mace"],
+  "tint": "#8C6B3E",
+  "stats": [
+    {"stat": "might", "min": 1, "max": 3}
+  ],
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 14},
+      "do": [
+        {
+          "type": "area",
+          "radius": 5,
+          "effects": [
+            {"type": "launch", "strength": 1.2},
+            {"type": "damage", "share": 0.5}
+          ]
+        },
+        {
+          "type": "set_block",
+          "block": "element",
+          "shape": "ring",
+          "radius": 5,
+          "height": 2,
+          "seconds": 8,
+          "target": "point"
+        }
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "sundering",
+      "word": "Sundering",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "invoke",
+          "if": {"cooldown": 14},
+          "do": [
+            {"type": "quicksand", "radius": 3, "seconds": 6, "target": "point"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tremoring",
+      "word": "Tremoring",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "landing",
+          "do": [
+            {
+              "type": "area",
+              "radius": 3,
+              "effects": [
+                {"type": "damage", "share": 0.4},
+                {"type": "knockback", "strength": 0.8}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

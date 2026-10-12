@@ -1,0 +1,52 @@
+{
+  "name": "Sigil of the Executioner",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["weapon"],
+  "tint": "#7A1E22",
+  "gear_rules": [
+    {
+      "when": "hit",
+      "if": {"target_health_below": 0.3, "target": "!boss"},
+      "do": [
+        {"type": "damage", "share": 1}
+      ]
+    },
+    {
+      "when": "kill",
+      "do": [
+        {"type": "restore", "resource": "stamina", "share": 0.25},
+        {"type": "heal", "share": 0.2, "target": "self"}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "grim",
+      "word": "Grim",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "area",
+              "radius": 5,
+              "effects": [
+                {"type": "fear", "seconds": 3}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merciless",
+      "word": "Merciless",
+      "weight": 4,
+      "stats": [
+        {"stat": "crit_damage", "min": 0.1, "max": 0.2}
+      ]
+    }
+  ]
+}

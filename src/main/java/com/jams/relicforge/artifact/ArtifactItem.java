@@ -72,6 +72,7 @@ public interface ArtifactItem {
             }
         }
         for (Map.Entry<String, Double> e : p.stats().entrySet()) ArtifactStats.modifier(e.getKey(), e.getValue(), key, b::put);
+        if (kind.melee()) com.jams.relicforge.sigil.SigilPowers.modifiers(stack, p, b); // rf269: a grown weapon
         return b.build();
     }
 

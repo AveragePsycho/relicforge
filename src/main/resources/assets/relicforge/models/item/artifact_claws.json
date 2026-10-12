@@ -1102,5 +1102,13 @@
     0.75
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:grown": 1
+   },
+   "model": "relicforge:item/artifact_claws_grown"
+  }
+ ]
 }

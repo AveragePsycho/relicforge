@@ -13,7 +13,7 @@ import java.util.function.BiFunction;
 
 /**
  * Every artifact base, material, affix and set, read from the same datapack files as the relic
- * axes: {@code relicforge/artifact/<base|material|affix|set>/<id>.json}. Ids are the file name
+ * axes: {@code relicforge/artifact/<base|material|affix|set|sigil>/<id>.json}. Ids are the file name
  * (or "namespace:name" outside relicforge); a later pack overrides by path; {@code "disabled": true}
  * removes an entry. Entries roll in id order, so the same seed makes the same piece from the same pool.
  */
@@ -24,13 +24,20 @@ public final class ArtifactPool {
     private final Map<String, ArtifactMaterial> materials;
     private final Map<String, ArtifactAffix> affixes;
     private final Map<String, ArtifactSet> sets;
+    private final Map<String, SigilDef> sigils;
 
     public ArtifactPool(Map<String, ArtifactBase> bases, Map<String, ArtifactMaterial> materials,
                         Map<String, ArtifactAffix> affixes, Map<String, ArtifactSet> sets) {
+        this(bases, materials, affixes, sets, Map.of());
+    }
+
+    public ArtifactPool(Map<String, ArtifactBase> bases, Map<String, ArtifactMaterial> materials,
+                        Map<String, ArtifactAffix> affixes, Map<String, ArtifactSet> sets, Map<String, SigilDef> sigils) {
         this.bases = java.util.Collections.unmodifiableMap(new TreeMap<>(bases));
         this.materials = java.util.Collections.unmodifiableMap(new TreeMap<>(materials));
         this.affixes = java.util.Collections.unmodifiableMap(new TreeMap<>(affixes));
         this.sets = java.util.Collections.unmodifiableMap(new TreeMap<>(sets));
+        this.sigils = java.util.Collections.unmodifiableMap(new TreeMap<>(sigils));
     }
 
     public static final ArtifactPool EMPTY = new ArtifactPool(Map.of(), Map.of(), Map.of(), Map.of());
@@ -43,6 +50,7 @@ public final class ArtifactPool {
         Map<String, ArtifactMaterial> materials = new TreeMap<>();
         Map<String, ArtifactAffix> affixes = new TreeMap<>();
         Map<String, ArtifactSet> sets = new TreeMap<>();
+        Map<String, SigilDef> sigils = new TreeMap<>();
         for (PoolLoader.RawFile f : files) {
             String path = f.path();
             if (!path.startsWith(FOLDER) || !path.endsWith(".json")) continue;
@@ -60,13 +68,14 @@ public final class ArtifactPool {
                     case "material" -> put(materials, id, json, off, ArtifactJson::material);
                     case "affix" -> put(affixes, id, json, off, ArtifactJson::affix);
                     case "set" -> put(sets, id, json, off, ArtifactJson::set);
+                    case "sigil" -> put(sigils, id, json, off, ArtifactJson::sigil);
                     default -> errors.add(f.namespace() + ":" + path + ": unknown artifact folder " + folder);
                 }
             } catch (RuntimeException | StackOverflowError e) {
                 errors.add(f.namespace() + ":" + path + ": " + e.getMessage());
             }
         }
-        return new Result(new ArtifactPool(bases, materials, affixes, sets), errors);
+        return new Result(new ArtifactPool(bases, materials, affixes, sets, sigils), errors);
     }
 
     private static <T> void put(Map<String, T> into, String id, Map<String, Object> json, boolean off,
@@ -82,6 +91,7 @@ public final class ArtifactPool {
         materials.forEach((id, m) -> out.put(FOLDER + "material/" + id + ".json", Json.write(ArtifactJson.write(m))));
         affixes.forEach((id, a) -> out.put(FOLDER + "affix/" + id + ".json", Json.write(ArtifactJson.write(a))));
         sets.forEach((id, s) -> out.put(FOLDER + "set/" + id + ".json", Json.write(ArtifactJson.write(s))));
+        sigils.forEach((id, s) -> out.put(FOLDER + "sigil/" + id + ".json", Json.write(ArtifactJson.write(s))));
         return out;
     }
 
@@ -99,6 +109,15 @@ public final class ArtifactPool {
 
     public List<ArtifactSet> sets() {
         return List.copyOf(sets.values());
+    }
+
+    /** Sigil stones' sigils (rf269), in id order. */
+    public List<SigilDef> sigils() {
+        return List.copyOf(sigils.values());
+    }
+
+    public Optional<SigilDef> sigil(String id) {
+        return Optional.ofNullable(sigils.get(id));
     }
 
     public Optional<ArtifactBase> base(String id) {
@@ -126,6 +145,6 @@ public final class ArtifactPool {
     }
 
     public int size() {
-        return bases.size() + materials.size() + affixes.size() + sets.size();
+        return bases.size() + materials.size() + affixes.size() + sets.size() + sigils.size();
     }
 }

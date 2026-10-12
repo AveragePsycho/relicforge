@@ -1,0 +1,42 @@
+{
+  "name": "Sigil of the {Element} Heart",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["trinket", "weapon"],
+  "tint": "#C0C0C0",
+  "stats": [
+    {"stat": "{element}_power", "min": 0.12, "max": 0.22}
+  ],
+  "modifiers": [
+    {
+      "stat": "stacks_per_hit",
+      "add": 1,
+      "for": {
+        "any": ["element:{element}"]
+      }
+    },
+    {
+      "stat": "threshold",
+      "add": -1,
+      "for": {
+        "any": ["element:{element}"]
+      }
+    }
+  ],
+  "twists": [
+    {
+      "id": "abiding",
+      "word": "Abiding",
+      "weight": 4,
+      "modifiers": [
+        {
+          "stat": "stack_duration",
+          "multiply": 1.5,
+          "for": {
+            "any": ["element:{element}"]
+          }
+        }
+      ]
+    }
+  ]
+}

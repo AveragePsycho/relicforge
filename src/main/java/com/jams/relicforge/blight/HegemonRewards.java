@@ -55,6 +55,8 @@ public final class HegemonRewards {
         }
         drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), ICHOR));
         drop(level, at, new ItemStack(ModItems.HEGEMON_KERNEL.get()));
+        ItemStack sigil = com.jams.relicforge.sigil.SigilDrops.hegemon(rng.nextLong()); // rf269: a sigil stone
+        if (!sigil.isEmpty()) drop(level, at, sigil);
         if (g != null) drop(level, at, HegemonModelBlock.of(g));
         Component msg = Component.translatable("blight.relicforge.hegemon_paid", g != null ? g.name() : h.getDisplayName().getString());
         for (ServerPlayer p : in) p.sendSystemMessage(msg);

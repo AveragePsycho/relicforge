@@ -1,0 +1,64 @@
+{
+  "name": "Sigil of the Colossus",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["weapon"],
+  "kinds": ["battleaxe", "blade", "claws", "dagger", "greatsword", "hammer", "katana", "mace", "polearm", "rapier", "scythe", "spear", "staff"],
+  "tint": "#8A6A48",
+  "stats": [
+    {"stat": "might", "min": 2, "max": 4}
+  ],
+  "power": "grow",
+  "power_params": {"damage": 0.5, "reach": 1.5, "share": 0.45, "speed": -0.2, "sweep": 3},
+  "twists": [
+    {
+      "id": "quaking",
+      "word": "Quaking",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "crit",
+          "do": [
+            {
+              "type": "area",
+              "radius": 3,
+              "effects": [
+                {"type": "launch", "strength": 1.1},
+                {"type": "damage", "share": 0.4}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "toppling",
+      "word": "Toppling",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "area",
+              "radius": 4,
+              "effects": [
+                {"type": "knockback", "strength": 1.6},
+                {"type": "root", "seconds": 1.5}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unbowed",
+      "word": "Unbowed",
+      "weight": 3,
+      "stats": [
+        {"stat": "knockback_res", "min": 0.1, "max": 0.2},
+        {"stat": "toughness", "min": 1, "max": 2}
+      ]
+    }
+  ]
+}

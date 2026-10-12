@@ -88,7 +88,7 @@ public final class ArtifactRules {
         long now = player.level().getGameTime();
         for (ArtifactLoadout.GearRule g : l.gearRules()) {
             if (!g.rule().when().equals(when)) continue;
-            RelicGenome relic = g.source().relic();
+            RelicGenome relic = g.relic();
             run(player, g.rule(), g.key(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now);
         }
         // Relic affixes on a trigger relics don't have themselves fire through a relic they name.
@@ -103,6 +103,37 @@ public final class ArtifactRules {
             if (slot < 0) continue;
             run(player, r, "relic/" + i, core.genome(slot), core.profile(slot), target, at, now);
         }
+    }
+
+    /**
+     * What happened when some of a player's gear rules were set off by hand (rf269, Invoke Sigil).
+     *
+     * @param fired    rules that went off
+     * @param waiting  rules still cooling down
+     * @param readyIn  ticks until the soonest waiting one is ready (0 when none waits)
+     */
+    public record Firing(int fired, int waiting, long readyIn) {}
+
+    /** The gear rules for {@code when} that {@code pick} takes, each on its own cooldown. */
+    public static Firing fireOnly(ServerPlayer player, String when, java.util.function.Predicate<ArtifactLoadout.GearRule> pick,
+                                  @Nullable LivingEntity target, @Nullable Vec3 at) {
+        ArtifactLoadout l = ArtifactService.loadout(player);
+        long now = player.level().getGameTime();
+        Map<String, Long> ready = READY.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
+        int fired = 0, waiting = 0;
+        long soonest = Long.MAX_VALUE;
+        for (ArtifactLoadout.GearRule g : l.gearRules()) {
+            if (!g.rule().when().equals(when) || !pick.test(g)) continue;
+            long at0 = ready.getOrDefault(g.key(), Long.MIN_VALUE);
+            if (at0 > now) {
+                waiting++;
+                soonest = Math.min(soonest, at0 - now);
+                continue;
+            }
+            RelicGenome relic = g.relic();
+            if (run(player, g.rule(), g.key(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) fired++;
+        }
+        return new Firing(fired, waiting, waiting == 0 ? 0 : soonest);
     }
 
     /** The selected relic if the rule's scope takes it, else the first that it does; -1 for none. */
@@ -126,14 +157,14 @@ public final class ArtifactRules {
         run(player, r, key, relic, profile, null, null, player.level().getGameTime());
     }
 
-    private static void run(ServerPlayer player, MotifRule r, String key, RelicGenome relic, @Nullable CastProfile profile,
-                            @Nullable LivingEntity target, @Nullable Vec3 at, long now) {
-        if (profile == null) return;
+    private static boolean run(ServerPlayer player, MotifRule r, String key, RelicGenome relic, @Nullable CastProfile profile,
+                               @Nullable LivingEntity target, @Nullable Vec3 at, long now) {
+        if (profile == null) return false;
         Map<String, Long> ready = READY.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
-        if (ready.getOrDefault(key, Long.MIN_VALUE) > now) return;
+        if (ready.getOrDefault(key, Long.MIN_VALUE) > now) return false;
         MotifRule.Situation s = com.jams.relicforge.cast.RuleFacts.situation(player, 0, 0, 0,
                 target != null && target != player ? target : null, relic.seed());
-        if (!r.passes(s)) return;
+        if (!r.passes(s)) return false;
         double cd = defaultCooldown(r);
         if (cd > 0) ready.put(key, now + Math.round(cd * 20));
 
@@ -164,6 +195,7 @@ public final class ArtifactRules {
                         SoundSource.PLAYERS, 0.5f, 1.3f);
             }
         });
+        return true;
     }
 
     // --- events -----------------------------------------------------------------------------

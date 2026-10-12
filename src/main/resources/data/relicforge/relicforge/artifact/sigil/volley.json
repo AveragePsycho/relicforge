@@ -1,0 +1,55 @@
+{
+  "name": "Sigil of the Volley",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["weapon"],
+  "kinds": ["bow"],
+  "tint": "#C9A15A",
+  "modifiers": [
+    {
+      "stat": "targets",
+      "add": 1,
+      "for": {
+        "any": ["projectile"]
+      }
+    }
+  ],
+  "gear_rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.35, "cooldown": 1},
+      "do": [
+        {"type": "cast_relic", "power": 0.4}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "pinning",
+      "word": "Pinning",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "hit",
+          "if": {"chance": 0.25},
+          "do": [
+            {"type": "root", "seconds": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marking",
+      "word": "Marking",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "hit",
+          "do": [
+            {"type": "mark", "seconds": 4}
+          ]
+        }
+      ]
+    }
+  ]
+}

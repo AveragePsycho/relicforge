@@ -1,0 +1,36 @@
+{
+  "name": "Sigil of the Bastion",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["armor"],
+  "kinds": ["chestplate", "leggings"],
+  "tint": "#6B7A8F",
+  "stats": [
+    {"stat": "resistance", "min": 0.04, "max": 0.08}
+  ],
+  "gear_rules": [
+    {
+      "when": "struck",
+      "if": {"cooldown": 12},
+      "do": [
+        {"type": "ward", "share": 0.8, "seconds": 6, "target": "self"}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "reflecting",
+      "word": "Reflecting",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "struck",
+          "if": {"chance": 0.3},
+          "do": [
+            {"type": "damage", "share": 0.5}
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "name": "Sigil of the Tempest",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["weapon"],
+  "tint": "#9FC8FF",
+  "stats": [
+    {"stat": "lightning_power", "min": 0.08, "max": 0.15}
+  ],
+  "gear_rules": [
+    {
+      "when": "crit",
+      "do": [
+        {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 1}
+      ]
+    },
+    {
+      "when": "hit",
+      "if": {"chance": 0.2},
+      "do": [
+        {
+          "type": "area",
+          "radius": 2.5,
+          "effects": [
+            {"type": "damage", "share": 0.4},
+            {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 1}
+          ]
+        }
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "thundering",
+      "word": "Thundering",
+      "weight": 3,
+      "gear_rules": [
+        {
+          "when": "kill",
+          "if": {"world": "thunder"},
+          "do": [
+            {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "galvanic",
+      "word": "Galvanic",
+      "weight": 4,
+      "modifiers": [
+        {
+          "stat": "damage",
+          "multiply": 1.15,
+          "for": {
+            "any": ["element:lightning"]
+          }
+        }
+      ]
+    }
+  ]
+}

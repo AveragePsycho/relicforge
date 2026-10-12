@@ -31,6 +31,8 @@ public final class RelicItemColors {
         // The Breach Gate (part 5): the seal's light in the Annex's blue.
         event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.core.blight.Aspect.ANNEX.colour,
                 com.jams.relicforge.registry.ModItems.BREACH_GATE.get());
+        // Sigil stones (rf269): the stone in its sigil's colour, the glyph in its rank's (a Blighted one's in the Annex blue).
+        event.register(com.jams.relicforge.sigil.SigilStoneItem::tint, com.jams.relicforge.registry.ModItems.SIGIL_STONE.get());
         // Alchemy (rf108): a flask's liquid takes its brew's colour.
         event.register((stack, tint) -> tint != 0 ? -1
                 : com.jams.relicforge.alchemy.BrewNbt.fromStack(stack).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0x9FC4E8),

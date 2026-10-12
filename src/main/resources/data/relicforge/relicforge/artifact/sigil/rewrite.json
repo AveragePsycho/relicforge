@@ -1,0 +1,46 @@
+{
+  "name": "Blighted Sigil of Rewrite",
+  "weight": 3,
+  "min_rarity": "fabled",
+  "blighted": true,
+  "categories": ["armor"],
+  "kinds": ["chestplate"],
+  "tint": "#3FD0FF",
+  "gear_rules": [
+    {
+      "when": "low_health",
+      "if": {"cooldown": 120},
+      "do": [
+        {"type": "heal", "share": 3, "target": "self"},
+        {"type": "cleanse", "target": "self"},
+        {"type": "resist", "damage": "any", "share": 1, "seconds": 2, "target": "self"}
+      ]
+    }
+  ],
+  "costs": [
+    {"stat": "vitality", "value": -2}
+  ],
+  "twists": [
+    {
+      "id": "flaking",
+      "word": "Flaking",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "low_health",
+          "if": {"cooldown": 120},
+          "do": [
+            {
+              "type": "area",
+              "radius": 4,
+              "effects": [
+                {"type": "damage", "share": 0.8},
+                {"type": "knockback", "strength": 1.5}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

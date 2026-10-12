@@ -59,6 +59,7 @@ public final class StatEvents {
             }
             // The wielded artifact's hit and crit rules (depth pass, step 3).
             com.jams.relicforge.artifact.ArtifactRules.blow(attacker, victim, crit);
+            com.jams.relicforge.sigil.SigilPowers.melee(attacker, victim, amount); // rf269: a grown weapon's sweep
         }
         amount = StatEffects.resisted(victim, source, amount);
         if (victim instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> core.stats().hurtAt(p.level().getGameTime()));

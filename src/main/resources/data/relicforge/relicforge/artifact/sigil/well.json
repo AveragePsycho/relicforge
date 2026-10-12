@@ -1,0 +1,61 @@
+{
+  "name": "Sigil of the Well",
+  "weight": 4,
+  "min_rarity": "rare",
+  "categories": ["trinket"],
+  "tint": "#2B2F5E",
+  "modifiers": [
+    {
+      "stat": "radius",
+      "multiply": 1.15,
+      "for": {
+        "any": ["relic"]
+      }
+    }
+  ],
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 20},
+      "do": [
+        {"type": "gravity_well", "radius": 7, "seconds": 4, "strength": 1.2, "target": "point"}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "crushing",
+      "word": "Crushing",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "invoke",
+          "if": {"cooldown": 20},
+          "do": [
+            {
+              "type": "area",
+              "radius": 4,
+              "effects": [
+                {"type": "damage", "share": 0.5}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "singular",
+      "word": "Singular",
+      "weight": 3,
+      "modifiers": [
+        {
+          "stat": "targets",
+          "add": 1,
+          "for": {
+            "any": ["projectile"]
+          }
+        }
+      ]
+    }
+  ]
+}

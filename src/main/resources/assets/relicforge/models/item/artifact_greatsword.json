@@ -1539,5 +1539,13 @@
     0.42
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:grown": 1
+   },
+   "model": "relicforge:item/artifact_greatsword_grown"
+  }
+ ]
 }

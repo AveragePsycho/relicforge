@@ -1,0 +1,58 @@
+{
+  "name": "Sigil of the Rift",
+  "weight": 4,
+  "min_rarity": "rare",
+  "categories": ["weapon"],
+  "kinds": ["battleaxe", "blade", "claws", "dagger", "greatsword", "hammer", "katana", "mace", "polearm", "rapier", "scythe", "spear", "staff"],
+  "tint": "#3A2A6E",
+  "stats": [
+    {"stat": "move_speed", "min": 0.03, "max": 0.06}
+  ],
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 8},
+      "do": [
+        {"type": "teleport", "to": "point"},
+        {
+          "type": "area",
+          "radius": 3,
+          "effects": [
+            {"type": "damage", "share": 0.6},
+            {"type": "knockback", "strength": 1}
+          ]
+        }
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "severing",
+      "word": "Severing",
+      "weight": 3,
+      "gear_rules": [
+        {
+          "when": "crit",
+          "if": {"chance": 0.25, "target": "!boss"},
+          "do": [
+            {"type": "banish", "seconds": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phantom",
+      "word": "Phantom",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "invoke",
+          "if": {"cooldown": 8},
+          "do": [
+            {"type": "images", "count": 2, "seconds": 6, "target": "self"}
+          ]
+        }
+      ]
+    }
+  ]
+}

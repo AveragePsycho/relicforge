@@ -1,0 +1,37 @@
+{
+  "name": "Sigil of the Stormcaller",
+  "weight": 3,
+  "min_rarity": "fabled",
+  "categories": ["trinket"],
+  "kinds": ["amulet", "charm"],
+  "tint": "#4B6E9C",
+  "stats": [
+    {"stat": "lightning_power", "min": 0.1, "max": 0.18}
+  ],
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 120},
+      "do": [
+        {"type": "weather", "to": "thunder", "seconds": 120, "target": "self"},
+        {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 3, "target": "point"}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "galvanic",
+      "word": "Galvanic",
+      "weight": 4,
+      "modifiers": [
+        {
+          "stat": "damage",
+          "multiply": 1.15,
+          "for": {
+            "any": ["element:lightning"]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -45,6 +45,31 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.2
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:sigil_stone",
+          "functions": [
+            {
+              "function": "relicforge:roll_sigil",
+              "rarities": {
+                "rare": 5,
+                "fabled": 3,
+                "mythic": 1
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

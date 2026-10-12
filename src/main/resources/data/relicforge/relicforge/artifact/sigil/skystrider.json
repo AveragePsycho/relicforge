@@ -1,0 +1,47 @@
+{
+  "name": "Sigil of the Skystrider",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["armor"],
+  "kinds": ["boots"],
+  "tint": "#BFE3F2",
+  "stats": [
+    {"stat": "move_speed", "min": 0.06, "max": 0.1}
+  ],
+  "gear_rules": [
+    {
+      "when": "landing",
+      "do": [
+        {
+          "type": "area",
+          "radius": 3.5,
+          "effects": [
+            {"type": "damage", "share": 0.5},
+            {"type": "launch", "strength": 0.8}
+          ]
+        }
+      ]
+    },
+    {
+      "when": "sprint_start",
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 4, "amplifier": 1, "target": "self"}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "featherfall",
+      "word": "Featherfall",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "sprint_start",
+          "do": [
+            {"type": "resist", "damage": "fall", "share": 1, "seconds": 10, "target": "self"}
+          ]
+        }
+      ]
+    }
+  ]
+}

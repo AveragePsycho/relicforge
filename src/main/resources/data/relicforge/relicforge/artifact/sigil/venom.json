@@ -1,0 +1,84 @@
+{
+  "name": "Sigil of Venom",
+  "weight": 6,
+  "categories": ["weapon"],
+  "tint": "#5FA83A",
+  "gear_rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.5},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:poison", "seconds": 6, "amplifier": 2}
+      ]
+    },
+    {
+      "when": "crit",
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:wither", "seconds": 5, "amplifier": 1}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "spreading",
+      "word": "Spreading",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "area",
+              "radius": 4,
+              "effects": [
+                {"type": "mob_effect", "effect": "minecraft:poison", "seconds": 6, "amplifier": 1}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paralytic",
+      "word": "Paralytic",
+      "weight": 3,
+      "gear_rules": [
+        {
+          "when": "hit",
+          "if": {"chance": 0.15},
+          "do": [
+            {"type": "root", "seconds": 1.5}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "corroding",
+      "word": "Corroding",
+      "weight": 3,
+      "gear_rules": [
+        {
+          "when": "hit",
+          "if": {"chance": 0.3},
+          "do": [
+            {"type": "shred", "seconds": 4, "amplifier": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "virulent",
+      "word": "Virulent",
+      "weight": 3,
+      "gear_rules": [
+        {
+          "when": "hit",
+          "if": {"target_effect": "minecraft:poison"},
+          "do": [
+            {"type": "vulnerable", "seconds": 3, "amplifier": 1}
+          ]
+        }
+      ]
+    }
+  ]
+}

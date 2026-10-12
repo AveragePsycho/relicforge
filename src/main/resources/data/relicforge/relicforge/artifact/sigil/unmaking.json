@@ -1,0 +1,39 @@
+{
+  "name": "Blighted Sigil of Unmaking",
+  "weight": 3,
+  "min_rarity": "mythic",
+  "blighted": true,
+  "categories": ["weapon"],
+  "tint": "#3FD0FF",
+  "gear_rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "shred", "seconds": 4, "amplifier": 1}
+      ]
+    },
+    {
+      "when": "crit",
+      "if": {"cooldown": 2},
+      "do": [
+        {"type": "amplify", "seconds": 4, "multiplier": 1.35}
+      ]
+    },
+    {
+      "when": "kill",
+      "do": [
+        {
+          "type": "area",
+          "radius": 3.5,
+          "effects": [
+            {"type": "damage", "share": 0.6}
+          ]
+        }
+      ]
+    }
+  ],
+  "costs": [
+    {"stat": "armor", "value": -3},
+    {"stat": "health_regen", "value": -0.2}
+  ]
+}

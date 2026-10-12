@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:generic",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:sigil_stone",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "relicforge:roll_sigil",
+              "rarities": {
+                "fabled": 3,
+                "mythic": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:sigil_stone",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "relicforge:roll_sigil",
+              "blighted": true,
+              "rarities": {
+                "fabled": 3,
+                "mythic": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

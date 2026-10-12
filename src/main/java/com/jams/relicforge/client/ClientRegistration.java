@@ -206,6 +206,17 @@ public final class ClientRegistration {
                     (stack, level, entity, seed) -> com.jams.relicforge.artifact.ArtifactBowItem.pull(stack, entity));
             net.minecraft.client.renderer.item.ItemProperties.register(artifactBow, new net.minecraft.resources.ResourceLocation("pulling"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+            // rf269: a weapon grown by its Colossus stone is drawn bigger (artifact_<kind>_grown, tools/gen_artifact_models.py) ...
+            for (var kind : com.jams.relicforge.core.artifact.ArtifactKind.values()) {
+                if (!kind.melee() || kind.category != com.jams.relicforge.core.artifact.ArtifactCategory.WEAPON) continue;
+                net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.artifact(kind),
+                        new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "grown"),
+                        (stack, level, entity, seed) -> com.jams.relicforge.sigil.SigilPowers.grown(stack) ? 1f : 0f);
+            }
+            // ... and a Blighted sigil stone has its own lattice-seamed model.
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.SIGIL_STONE.get(),
+                    new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "blighted"),
+                    (stack, level, entity, seed) -> com.jams.relicforge.sigil.SigilStoneItem.blighted(stack));
             // Artifact armour icons by class (models/item/artifact_<slot>_<class>_<rank>.json, tools/gen_armor_model.py): 0 unmade, then ArmorClass order from 1 ...
             for (var kind : com.jams.relicforge.core.artifact.ArtifactKind.of(com.jams.relicforge.core.artifact.ArtifactCategory.ARMOR)) {
                 net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.artifact(kind),

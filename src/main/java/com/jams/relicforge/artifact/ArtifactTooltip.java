@@ -64,6 +64,10 @@ public final class ArtifactTooltip {
             for (MotifRule rule : r.rules()) rule(rule, relic, r.affix().kind() == ArtifactAffix.Kind.RELIC, colour, tooltip);
         }
 
+        // rf269: the sigil stones set in it, and how many sockets are left.
+        com.jams.relicforge.sigil.SigilTooltip.sockets(p, tooltip);
+        for (com.jams.relicforge.core.artifact.SigilProfile sp : p.sigils()) com.jams.relicforge.sigil.SigilTooltip.lines(sp, tooltip, true);
+
         if (!p.setKey().isEmpty()) set(stack, p, relic, tooltip);
         if (flag.isAdvanced()) {
             tooltip.add(Component.literal(String.format(Locale.ROOT, "seed %016x  %s/%s", g.seed(), g.base(), g.material()))
@@ -103,7 +107,7 @@ public final class ArtifactTooltip {
         }
     }
 
-    private static MutableComponent stat(ArtifactProfile.Line l) {
+    public static MutableComponent stat(ArtifactProfile.Line l) {
         return Component.literal(StatFormat.amount(l.stat(), l.value()) + " ").append(statName(l.stat()));
     }
 
@@ -143,7 +147,7 @@ public final class ArtifactTooltip {
         return RelicItem.pretty(word).toLowerCase(Locale.ROOT);
     }
 
-    private static void rule(MotifRule rule, RelicGenome relic, boolean forRelics, ChatFormatting colour, List<Component> tooltip) {
+    public static void rule(MotifRule rule, RelicGenome relic, boolean forRelics, ChatFormatting colour, List<Component> tooltip) {
         for (PowerExplainer.Line line : PowerExplainer.ruleLines(List.of(rule), relic, RelicContent.pool())) {
             Object[] args = line.args().stream().map(RelicItem::argument).toArray();
             String text = Component.translatable(line.key(), args).getString();

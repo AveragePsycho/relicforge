@@ -12,9 +12,11 @@ import java.util.Objects;
  * with no roll (the pack added one) sits mid-range.
  *
  * @param element the piece's element (from an elemental material), or ""
+ * @param sigils  the sigil stones set in it (rf269, {@link Sigils}), oldest first
  */
 public record ArtifactGenome(long seed, Rarity rarity, Quality quality, ArtifactKind kind, String base, String material,
-                             String element, List<Double> baseRolls, List<Double> materialRolls, List<Affix> affixes, String name) {
+                             String element, List<Double> baseRolls, List<Double> materialRolls, List<Affix> affixes, String name,
+                             List<SigilGenome> sigils) {
     public ArtifactGenome {
         Objects.requireNonNull(rarity);
         Objects.requireNonNull(quality);
@@ -24,6 +26,13 @@ public record ArtifactGenome(long seed, Rarity rarity, Quality quality, Artifact
         materialRolls = List.copyOf(materialRolls);
         affixes = List.copyOf(affixes);
         name = Objects.requireNonNullElse(name, "");
+        sigils = sigils == null ? List.of() : List.copyOf(sigils);
+    }
+
+    /** A piece with no sigil stones set in it. */
+    public ArtifactGenome(long seed, Rarity rarity, Quality quality, ArtifactKind kind, String base, String material,
+                          String element, List<Double> baseRolls, List<Double> materialRolls, List<Affix> affixes, String name) {
+        this(seed, rarity, quality, kind, base, material, element, baseRolls, materialRolls, affixes, name, List.of());
     }
 
     /**
@@ -43,7 +52,12 @@ public record ArtifactGenome(long seed, Rarity rarity, Quality quality, Artifact
     }
 
     public ArtifactGenome withQuality(Quality q) {
-        return new ArtifactGenome(seed, rarity, q, kind, base, material, element, baseRolls, materialRolls, affixes, name);
+        return new ArtifactGenome(seed, rarity, q, kind, base, material, element, baseRolls, materialRolls, affixes, name, sigils);
+    }
+
+    /** The same piece with these sigil stones set in it (rf269). */
+    public ArtifactGenome withSigils(List<SigilGenome> set) {
+        return new ArtifactGenome(seed, rarity, quality, kind, base, material, element, baseRolls, materialRolls, affixes, name, set);
     }
 
     static double roll(List<Double> rolls, int i) {

@@ -1090,5 +1090,13 @@
     0.8
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:grown": 1
+   },
+   "model": "relicforge:item/artifact_dagger_grown"
+  }
+ ]
 }

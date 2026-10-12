@@ -1,0 +1,44 @@
+{
+  "name": "Sigil of the Phoenix",
+  "weight": 3,
+  "min_rarity": "fabled",
+  "categories": ["armor", "trinket"],
+  "kinds": ["amulet", "helmet"],
+  "tint": "#FF7A2A",
+  "stats": [
+    {"stat": "fire_power", "min": 0.08, "max": 0.15}
+  ],
+  "gear_rules": [
+    {
+      "when": "low_health",
+      "if": {"cooldown": 240},
+      "do": [
+        {"type": "undying", "seconds": 6, "health": 0.4, "target": "self"},
+        {
+          "type": "area",
+          "radius": 4,
+          "effects": [
+            {"type": "ignite", "seconds": 4},
+            {"type": "knockback", "strength": 1.2}
+          ]
+        }
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "rekindled",
+      "word": "Rekindled",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "low_health",
+          "if": {"cooldown": 240},
+          "do": [
+            {"type": "mend", "share": 1.5, "seconds": 6, "target": "self"}
+          ]
+        }
+      ]
+    }
+  ]
+}

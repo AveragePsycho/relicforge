@@ -1,0 +1,41 @@
+{
+  "name": "Sigil of Displacement",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "kinds": ["ring"],
+  "tint": "#5AC8C8",
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 8},
+      "do": [
+        {"type": "swap"}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "disorienting",
+      "word": "Disorienting",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "invoke",
+          "if": {"cooldown": 8},
+          "do": [
+            {"type": "confuse", "seconds": 3}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ambushing",
+      "word": "Ambushing",
+      "weight": 4,
+      "stats": [
+        {"stat": "crit_chance", "min": 0.03, "max": 0.06}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "Sigil of the Rampart",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["armor", "trinket"],
+  "kinds": ["chestplate", "ring"],
+  "tint": "#9A8F7E",
+  "stats": [
+    {"stat": "resistance", "min": 0.03, "max": 0.06}
+  ],
+  "gear_rules": [
+    {
+      "when": "invoke",
+      "if": {"cooldown": 12},
+      "do": [
+        {
+          "type": "set_block",
+          "block": "element",
+          "shape": "wall",
+          "width": 7,
+          "height": 3,
+          "seconds": 10,
+          "target": "point"
+        }
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "domed",
+      "word": "Domed",
+      "weight": 3,
+      "gear_rules": [
+        {
+          "when": "invoke",
+          "if": {"cooldown": 12},
+          "do": [
+            {
+              "type": "set_block",
+              "block": "crystal",
+              "shape": "dome",
+              "radius": 4,
+              "seconds": 6,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crystalline",
+      "word": "Crystalline",
+      "weight": 4,
+      "stats": [
+        {"stat": "toughness", "min": 1, "max": 2}
+      ]
+    }
+  ]
+}

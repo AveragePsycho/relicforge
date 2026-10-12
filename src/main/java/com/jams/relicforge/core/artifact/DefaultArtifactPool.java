@@ -39,7 +39,9 @@ public final class DefaultArtifactPool {
         materials(materials);
         affixes(affixes);
         sets(sets);
-        return new ArtifactPool(bases, materials, affixes, sets);
+        Map<String, SigilDef> sigils = new TreeMap<>();
+        DefaultSigils.create(sigils);
+        return new ArtifactPool(bases, materials, affixes, sets, sigils);
     }
 
     // --- bases ------------------------------------------------------------------------------

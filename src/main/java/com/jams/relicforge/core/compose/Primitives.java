@@ -194,7 +194,9 @@ public final class Primitives {
      * relic (artifacts, sets) as those systems arrive.
      */
     public static final Set<String> WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached",
-            "struck", "block", "dodge", "low_health", "landing", "sprint_start", "interval", "boon_used", "finisher");
+            "struck", "block", "dodge", "low_health", "landing", "sprint_start", "interval", "boon_used", "finisher",
+            // rf269: a sigil stone's rule, fired by the Invoke Sigil key
+            "invoke");
 
     /** Triggers the relic runtime fires today. */
     public static final Set<String> LIVE_WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached", "finisher");

@@ -1,0 +1,40 @@
+{
+  "name": "Sigil of the Leech",
+  "weight": 6,
+  "categories": ["weapon"],
+  "tint": "#9E1B32",
+  "stats": [
+    {"stat": "vitality", "min": 1, "max": 3}
+  ],
+  "gear_rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "heal", "share": 0.12, "target": "self"}
+      ]
+    }
+  ],
+  "twists": [
+    {
+      "id": "gorging",
+      "word": "Gorging",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "kill",
+          "do": [
+            {"type": "mend", "share": 0.6, "seconds": 4, "target": "self"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sanguine",
+      "word": "Sanguine",
+      "weight": 3,
+      "stats": [
+        {"stat": "health_regen", "min": 0.1, "max": 0.2}
+      ]
+    }
+  ]
+}

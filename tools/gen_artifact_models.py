@@ -109,11 +109,16 @@ def mail(x, y):
     v = 132 if (rx in (1, 2) and ry == 1) else (226 if ry == 0 and rx in (1, 2) else 184)
     return v + noise(5), v + noise(5), v + noise(5)
 
+def stone(x, y):
+    # rf269: a sigil stone's body, greyscale (tinted by its sigil): mottled, with a few pale flecks.
+    v = 150 + noise(14) + (26 if rng.random() < 0.08 else 0)
+    return v, v, v
+
 for name, fn in [('metal', metal), ('dark', dark), ('trim', trim), ('gem', gem), ('wood', wood),
-                 ('leather', leather), ('string', string), ('fletch', fletch), ('cloth', cloth), ('hide', hide), ('mail', mail)]:
+                 ('leather', leather), ('string', string), ('fletch', fletch), ('cloth', cloth), ('hide', hide), ('mail', mail), ('stone', stone)]:
     tex(name, fn)
 
-TINT = {'metal': 0, 'dark': 0, 'trim': 1, 'gem': 1, 'cloth': 0, 'hide': 0, 'mail': 0}
+TINT = {'metal': 0, 'dark': 0, 'trim': 1, 'gem': 1, 'cloth': 0, 'hide': 0, 'mail': 0, 'stone': 0}
 GLOWING = {'gem'}
 
 # --- model building ---------------------------------------------------------------------------
@@ -661,6 +666,77 @@ def charm():
     d['gui'] = {'rotation': [15, -20, 0], 'translation': [0, 0, 0], 'scale': [1.0, 1.0, 1.0]}
     return m.json(d)
 
+# --- sigil stones (rf269) ---------------------------------------------------------------------------
+
+def sigil_stone():
+    """A lozenge tablet stood on end, tinted by its sigil; a glyph cut through both faces glows in the stone's rank."""
+    m = Model()
+    m.box([4.6, 4.0, 7.0], [11.4, 12.0, 9.0], 'stone')                 # body
+    m.cube([8, 12.0, 8], [4.8, 4.8, 2.0], 'stone', ('z', 45, [8, 12.0, 8]))  # point above
+    m.cube([8, 4.0, 8], [4.8, 4.8, 2.0], 'stone', ('z', 45, [8, 4.0, 8]))    # point below
+    m.box([5.2, 4.6, 6.7], [10.8, 11.4, 9.3], 'stone')                 # a shallow bevel on both faces
+    for z0, z1 in ((9.3, 9.7), (6.3, 6.7)):                           # the glyph, front and back: a rune
+        zc, dz = (z0 + z1) / 2, z1 - z0
+        m.box([7.5, 4.6, z0], [8.5, 11.4, z1], 'gem')                   # stem
+        for y, side in ((9.6, -1), (9.6, 1), (6.2, -1), (6.2, 1)):      # two pairs of arms, raised and lowered
+            ang = 45 if side * (1 if y > 8 else -1) < 0 else -45
+            m.cube([8 + side * 1.4, y, zc], [2.8, 0.9, dz], 'gem', ('z', ang, [8 + side * 1.4, y, zc]))
+        m.cube([8, 8, zc], [1.9, 1.9, dz + 0.1], 'gem', ('z', 45, [8, 8, zc]))  # heart
+    d = object_display(0.95)
+    d['gui'] = {'rotation': [15, -25, 0], 'translation': [0, 0, 0], 'scale': [0.95, 0.95, 0.95]}
+    return m.json(d)
+
+def sigil_stone_blighted():
+    """The Blight's stone: black chitin, ribbed with lit seams in the Annex blue (the glyph tint), its tip split off and
+    hovering on a filament, as the Blight's parts do (blight/blight-visual-identity.md)."""
+    m = Model()
+    m.box([4.6, 4.0, 7.0], [11.4, 12.0, 9.0], 'dark')
+    m.cube([8, 4.0, 8], [4.8, 4.8, 2.0], 'dark', ('z', 45, [8, 4.0, 8]))
+    m.box([5.2, 4.6, 6.7], [10.8, 11.4, 9.3], 'dark')
+    for y in (5.2, 7.0, 8.8, 10.6):                                      # lit ribs, all the way round
+        m.box([4.4, y, 6.8], [11.6, y + 0.5, 9.2], 'gem')
+    m.box([7.6, 4.2, 9.3], [8.4, 11.8, 9.6], 'gem')                      # spine seam, front and back
+    m.box([7.6, 4.2, 6.4], [8.4, 11.8, 6.7], 'gem')
+    m.box([7.85, 12.0, 7.85], [8.15, 13.6, 8.15], 'gem')                 # the filament
+    m.cube([8, 15.0, 8], [3.0, 3.0, 1.8], 'dark', ('z', 45, [8, 15.0, 8]))   # the hovering tip
+    d = object_display(0.95)
+    d['gui'] = {'rotation': [15, -25, 0], 'translation': [0, -0.5, 0], 'scale': [0.9, 0.9, 0.9]}
+    return m.json(d)
+
+# Grown weapons (rf269, the Colossus sigil): the same model drawn bigger in hand, the grip kept where the hand is.
+GROWN = {'thirdperson_righthand': 1.7, 'thirdperson_lefthand': 1.7, 'firstperson_righthand': 1.35, 'firstperson_lefthand': 1.35}
+MELEE = ['blade', 'battleaxe', 'hammer', 'spear', 'dagger', 'greatsword', 'katana', 'rapier', 'scythe', 'mace', 'polearm', 'staff', 'claws']
+
+def _rot(rx, ry, rz, v):
+    """Vanilla's rotationXYZ: v turned about z, then y, then x (degrees)."""
+    x, y, z = v
+    a = math.radians(rz); x, y = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+    a = math.radians(ry); x, z = x * math.cos(a) + z * math.sin(a), -x * math.sin(a) + z * math.cos(a)
+    a = math.radians(rx); y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+    return [x, y, z]
+
+def grip(model):
+    """Where the hand holds a weapon: the middle of its leather wrap, else low on the shaft."""
+    boxes = [e for e in model['elements'] if any(f.get('texture') == '#leather' for f in e['faces'].values())]
+    if not boxes:
+        return [8, 2, 8]
+    lo = [min(e['from'][i] for e in boxes) for i in range(3)]
+    hi = [max(e['to'][i] for e in boxes) for i in range(3)]
+    return [(lo[i] + hi[i]) / 2 for i in range(3)]
+
+def grown(kind, model):
+    """A child of the weapon's model whose hand transforms scale it up about its grip: T' = T + R((S - S')(g - 8))."""
+    g = [c - 8 for c in grip(model)]
+    display = {}
+    for slot, k in GROWN.items():
+        d = model['display'][slot]
+        s = d['scale']
+        rot = d.get('rotation', [0, 0, 0])
+        delta = _rot(*rot, [(s[i] - s[i] * k) * g[i] for i in range(3)])
+        display[slot] = {'rotation': rot, 'translation': [round(d['translation'][i] + delta[i], 3) for i in range(3)],
+                         'scale': [round(c * k, 3) for c in s]}
+    return {'credit': 'Relic Forge, generated by tools/gen_artifact_models.py', 'parent': f'relicforge:item/artifact_{kind}', 'display': display}
+
 # --- write ------------------------------------------------------------------------------------
 
 MODELS = {
@@ -678,7 +754,15 @@ def write(name, model):
 
 if __name__ == '__main__':
     for kind, fn in MODELS.items():
-        write(f'artifact_{kind}', fn())
+        model = fn()
+        if kind in MELEE:
+            model['overrides'] = [{'predicate': {'relicforge:grown': 1}, 'model': f'relicforge:item/artifact_{kind}_grown'}]
+            write(f'artifact_{kind}_grown', grown(kind, model))
+        write(f'artifact_{kind}', model)
+    stone_model = sigil_stone()
+    stone_model['overrides'] = [{'predicate': {'relicforge:blighted': 1}, 'model': 'relicforge:item/sigil_stone_blighted'}]
+    write('sigil_stone', stone_model)
+    write('sigil_stone_blighted', sigil_stone_blighted())
     bow = bow_model(0)
     bow['overrides'] = [
         {'predicate': {'pulling': 1}, 'model': 'relicforge:item/artifact_bow_pulling_0'},

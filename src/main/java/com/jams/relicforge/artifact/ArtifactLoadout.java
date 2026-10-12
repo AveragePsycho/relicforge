@@ -37,8 +37,30 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
      *
      * @param source the piece whose rank and element the rule's numbers come from
      * @param key    stable per rule, for its cooldown
+     * @param as     the relic it fires as when not the piece's own (a sigil stone's rules fire at the stone's rank,
+     *               rf269), or null
      */
-    public record GearRule(MotifRule rule, ArtifactProfile source, String key) {}
+    public record GearRule(MotifRule rule, ArtifactProfile source, String key, @javax.annotation.Nullable com.jams.relicforge.core.relic.RelicGenome as) {
+        public GearRule(MotifRule rule, ArtifactProfile source, String key) {
+            this(rule, source, key, null);
+        }
+
+        /** The relic the rule fires as. */
+        public com.jams.relicforge.core.relic.RelicGenome relic() {
+            return as != null ? as : source.relic();
+        }
+
+        /** Whether it came from a sigil stone ("<where>/sigil<n>/<i>"). */
+        public boolean sigil() {
+            return key.contains("/sigil");
+        }
+
+        /** Where the piece it came from is: "mainhand", "head", "trinket0"... */
+        public String where() {
+            int slash = key.indexOf('/');
+            return slash < 0 ? key : key.substring(0, slash);
+        }
+    }
 
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
 
@@ -68,6 +90,14 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
             ArtifactProfile p = piece.profile();
             book = book.plus(p.relicBook());
             for (int i = 0; i < p.gearRules().size(); i++) rules.add(new GearRule(p.gearRules().get(i), p, piece.where() + "/" + i));
+            // rf269: a sigil stone's rules fire at the stone's own rank and element.
+            for (int n = 0; n < p.sigils().size(); n++) {
+                com.jams.relicforge.core.artifact.SigilProfile sp = p.sigils().get(n);
+                com.jams.relicforge.core.relic.RelicGenome as = sp.relic();
+                for (int i = 0; i < sp.gearRules().size(); i++) {
+                    rules.add(new GearRule(sp.gearRules().get(i), p, piece.where() + "/sigil" + n + "/" + sp.def().id() + "/" + i, as));
+                }
+            }
             if (p.genome().kind().trinket()) p.stats().forEach((k, v) -> extra.merge(k, v, Double::sum));
             if (!p.setKey().isEmpty()) {
                 sets.merge(p.setKey(), 1, Integer::sum);

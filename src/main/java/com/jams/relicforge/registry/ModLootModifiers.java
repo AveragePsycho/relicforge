@@ -28,6 +28,11 @@ public final class ModLootModifiers {
             LOOT_FUNCTIONS.register("roll_artifact", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
                     new com.jams.relicforge.loot.RollArtifactFunction.Serializer()));
 
+    /** {@code relicforge:roll_sigil} (rf269, loot.RollSigilFunction): a sigil stone. */
+    public static final RegistryObject<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> ROLL_SIGIL =
+            LOOT_FUNCTIONS.register("roll_sigil", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
+                    new com.jams.relicforge.loot.RollSigilFunction.Serializer()));
+
     public static final RegistryObject<Codec<com.jams.relicforge.loot.SmeltingTouchModifier>> SMELTING_TOUCH =
             LOOT_MODIFIERS.register("smelting_touch", com.jams.relicforge.loot.SmeltingTouchModifier.CODEC);
 }

@@ -217,7 +217,7 @@ public final class ArtifactGenerator {
             }
         }
         return new ArtifactGenome(g.seed(), g.rarity(), g.quality(), g.kind(), g.base(), g.material(), g.element(),
-                g.baseRolls(), g.materialRolls(), affixes, g.name());
+                g.baseRolls(), g.materialRolls(), affixes, g.name(), g.sigils());
     }
 
     /**

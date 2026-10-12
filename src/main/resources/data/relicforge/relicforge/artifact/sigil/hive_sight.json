@@ -1,0 +1,24 @@
+{
+  "name": "Blighted Sigil of Hive Sight",
+  "weight": 3,
+  "min_rarity": "fabled",
+  "blighted": true,
+  "categories": ["armor"],
+  "kinds": ["helmet"],
+  "tint": "#3FD0FF",
+  "stats": [
+    {"stat": "crit_damage", "min": 0.1, "max": 0.2}
+  ],
+  "gear_rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 3},
+      "do": [
+        {"type": "reveal", "what": "monsters", "radius": 24, "seconds": 4, "target": "self"}
+      ]
+    }
+  ],
+  "costs": [
+    {"stat": "status_resist", "value": -0.1}
+  ]
+}

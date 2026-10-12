@@ -1,0 +1,64 @@
+{
+  "name": "Blighted Sigil of Accretion",
+  "weight": 4,
+  "min_rarity": "fabled",
+  "blighted": true,
+  "categories": ["weapon"],
+  "tint": "#3FD0FF",
+  "gear_rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.35, "cooldown": 1},
+      "do": [
+        {
+          "type": "set_block",
+          "block": "crystal",
+          "shape": "pillar",
+          "height": 2,
+          "seconds": 3,
+          "target": "point"
+        },
+        {
+          "type": "area",
+          "radius": 2.5,
+          "effects": [
+            {"type": "damage", "share": 0.5}
+          ]
+        }
+      ]
+    }
+  ],
+  "costs": [
+    {"stat": "healing_power", "value": -0.15}
+  ],
+  "twists": [
+    {
+      "id": "budding",
+      "word": "Budding",
+      "weight": 4,
+      "gear_rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "set_block",
+              "block": "crystal",
+              "shape": "ring",
+              "radius": 3,
+              "height": 2,
+              "seconds": 4,
+              "target": "point"
+            },
+            {
+              "type": "area",
+              "radius": 3,
+              "effects": [
+                {"type": "damage", "share": 0.6}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

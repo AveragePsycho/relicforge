@@ -52,6 +52,11 @@ public final class ClientInput {
         while (ModKeys.UNLEASH.consumeClick()) {
             if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.UnleashPacket(ClientCoreState.selected));
         }
+        while (ModKeys.INVOKE.consumeClick()) {
+            if (mc.screen == null && mc.player != null) {
+                ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.InvokeSigilPacket(mc.player.isShiftKeyDown()));
+            }
+        }
         while (ModKeys.CORE.consumeClick()) {
             if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new OpenCorePacket());
         }

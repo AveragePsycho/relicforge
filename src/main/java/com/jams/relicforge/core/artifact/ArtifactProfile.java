@@ -27,10 +27,12 @@ import java.util.Set;
  * @param stats    stat (or core attribute) id to total, "{element}" filled in
  * @param affixes  each affix as rolled, in order, with its resolved stat values
  * @param setKey   the set it counts towards ("id" or "id/element"), or ""
+ * @param sigils   the sigil stones set in it (rf269): their stats are in {@code stats}, their modifiers and relic
+ *                 rules in the relic book; their gear rules stay with them (they fire at the stone's rank)
  */
 public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, ArtifactMaterial material, Map<String, Double> numbers,
                               Map<String, Double> stats, List<Line> implicits, List<Rolled> affixes, RuleBook relicBook,
-                              List<MotifRule> gearRules, String setKey) {
+                              List<MotifRule> gearRules, String setKey, List<SigilProfile> sigils) {
 
     /** A stat the piece grants: the stat id (element filled in) and its value. */
     public record Line(String stat, double value) {}
@@ -111,9 +113,18 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
             mods.addAll(m);
             rolled.add(new Rolled(def, e, lines, m, r));
         }
+        List<SigilProfile> sigils = new ArrayList<>();
+        for (SigilGenome sg : g.sigils()) {
+            SigilProfile sp = SigilProfile.of(sg, pool, g.element());
+            if (sp == null) continue;
+            for (Line l : sp.allStats()) stats.merge(l.stat(), l.value(), Double::sum);
+            mods.addAll(sp.modifiers());
+            relicRules.addAll(sp.relicRules());
+            sigils.add(sp);
+        }
         String setKey = mat.set().isEmpty() ? "" : ArtifactSet.key(mat.set(), mat.elemental() ? g.element() : "");
         RuleBook book = relicRules.isEmpty() && mods.isEmpty() ? RuleBook.EMPTY : new RuleBook(relicRules, mods);
-        return new ArtifactProfile(g, base, mat, n, stats, implicits, rolled, book, gearRules, setKey);
+        return new ArtifactProfile(g, base, mat, n, stats, implicits, rolled, book, gearRules, setKey, List.copyOf(sigils));
     }
 
     /** The set's bonuses active at this many pieces, element filled in. */

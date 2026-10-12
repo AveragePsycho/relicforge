@@ -76,7 +76,85 @@ public final class ArtifactJson {
         return new ArtifactSet(id, str(j, "name", id), bonuses);
     }
 
+    /** A sigil stone's sigil (rf269); see {@link SigilDef}. */
+    public static SigilDef sigil(String id, Map<String, Object> j) {
+        Set<ArtifactKind> kinds = kinds(j.get("kinds"));
+        String power = str(j, "power", "");
+        if (!power.isEmpty() && !SigilDef.POWERS.contains(power)) {
+            throw new IllegalArgumentException("unknown \"power\": " + power + " (one of " + new java.util.TreeSet<>(SigilDef.POWERS) + ")");
+        }
+        Map<String, Object> params = new LinkedHashMap<>();
+        if (j.get("power_params") instanceof Map<?, ?> m) for (Map.Entry<?, ?> e : m.entrySet()) params.put(String.valueOf(e.getKey()), e.getValue());
+        List<SigilDef.Twist> twists = new ArrayList<>();
+        if (j.get("twists") instanceof List<?> l) {
+            for (Object o : l) {
+                if (!(o instanceof Map<?, ?> m)) continue;
+                @SuppressWarnings("unchecked") Map<String, Object> t = (Map<String, Object>) m;
+                String tid = str(t, "id", "");
+                if (tid.isEmpty()) throw new IllegalArgumentException("a twist needs an \"id\"");
+                twists.add(new SigilDef.Twist(tid, str(t, "word", tid), weight(t), StatLine.readAll(t.get("stats")), modifiers(t.get("modifiers")),
+                        checked(t.get("gear_rules")), checked(t.get("relic_rules"))));
+            }
+        }
+        return new SigilDef(id, str(j, "name", id), weight(j), rarity(j), Boolean.TRUE.equals(j.get("blighted")), categories(j.get("categories")),
+                kinds, tint(j.get("tint")), StatLine.readAll(j.get("stats")), modifiers(j.get("modifiers")), checked(j.get("gear_rules")),
+                checked(j.get("relic_rules")), power, params, StatLine.readAll(j.get("costs")), twists);
+    }
+
+    private static Set<ArtifactKind> kinds(Object v) {
+        Set<ArtifactKind> kinds = EnumSet.noneOf(ArtifactKind.class);
+        for (String k : strings(v)) {
+            ArtifactKind kind = ArtifactKind.byId(k);
+            if (kind == null) throw new IllegalArgumentException("unknown kind: " + k);
+            kinds.add(kind);
+        }
+        return kinds;
+    }
+
+    private static List<MotifRule> checked(Object v) {
+        List<MotifRule> rules = AxisJson.readRules(v);
+        for (MotifRule r : rules) {
+            String p = AxisJson.problem(r);
+            if (p != null) throw new IllegalArgumentException(p);
+        }
+        return rules;
+    }
+
     // --- writing ----------------------------------------------------------------------------
+
+    public static Map<String, Object> write(SigilDef d) {
+        Map<String, Object> j = new LinkedHashMap<>();
+        j.put("name", d.name());
+        j.put("weight", d.weight());
+        if (d.minRarity() != Rarity.COMMON) j.put("min_rarity", d.minRarity().id());
+        if (d.blighted()) j.put("blighted", true);
+        j.put("categories", d.categories().stream().map(ArtifactCategory::id).sorted().toList());
+        if (!d.kinds().isEmpty()) j.put("kinds", d.kinds().stream().map(ArtifactKind::id).sorted().toList());
+        j.put("tint", String.format("#%06X", d.tint() & 0xFFFFFF));
+        if (!d.stats().isEmpty()) j.put("stats", StatLine.writeAll(d.stats()));
+        if (!d.modifiers().isEmpty()) j.put("modifiers", writeModifiers(d.modifiers()));
+        if (!d.gearRules().isEmpty()) j.put("gear_rules", AxisJson.writeRules(d.gearRules()));
+        if (!d.relicRules().isEmpty()) j.put("relic_rules", AxisJson.writeRules(d.relicRules()));
+        if (!d.power().isEmpty()) j.put("power", d.power());
+        if (!d.powerParams().isEmpty()) j.put("power_params", new TreeMap<>(d.powerParams()));
+        if (!d.costs().isEmpty()) j.put("costs", StatLine.writeAll(d.costs()));
+        if (!d.twists().isEmpty()) {
+            List<Object> twists = new ArrayList<>();
+            for (SigilDef.Twist t : d.twists()) {
+                Map<String, Object> tj = new LinkedHashMap<>();
+                tj.put("id", t.id());
+                tj.put("word", t.word());
+                tj.put("weight", t.weight());
+                if (!t.stats().isEmpty()) tj.put("stats", StatLine.writeAll(t.stats()));
+                if (!t.modifiers().isEmpty()) tj.put("modifiers", writeModifiers(t.modifiers()));
+                if (!t.gearRules().isEmpty()) tj.put("gear_rules", AxisJson.writeRules(t.gearRules()));
+                if (!t.relicRules().isEmpty()) tj.put("relic_rules", AxisJson.writeRules(t.relicRules()));
+                twists.add(tj);
+            }
+            j.put("twists", twists);
+        }
+        return j;
+    }
 
     public static Map<String, Object> write(ArtifactBase b) {
         Map<String, Object> j = new LinkedHashMap<>();

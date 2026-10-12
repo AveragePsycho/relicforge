@@ -1430,5 +1430,13 @@
     0.48
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:grown": 1
+   },
+   "model": "relicforge:item/artifact_staff_grown"
+  }
+ ]
 }
