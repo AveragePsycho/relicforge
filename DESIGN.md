@@ -2157,7 +2157,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   Unfinished Room) that holds still while it lives and closes when it dies; a Requisition calls a fresh one. Each level
   plugs in a BossSheet, a RoomMoves and a `LevelPlan.lairArena`. Built: the Lobby's Custodian; the Parkade's
   Attendant, the Boiler Rooms' Foreman and the Pool Rooms' Lifeguard; the Mall's Floorwalker and the Hotel's Night
-  Manager. Next: School and Library.
+  Manager; the School's Principal and the Library's Archivist. Next: step 5 (loot).
 
 ## Relic panels (built in rf83)
 

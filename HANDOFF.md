@@ -6298,3 +6298,28 @@ Not playtested.
   only if it took something; the Night Manager's chandelier falls; `CastingService.releaseCharge` honours Silenced;
   Closing Time checks a way out; no extra puppets after a reload; fewer string particles.
 - Next: step 4 (School, Library) when Jams says; a playtest of steps 2 and 3 first would help.
+
+## rf291: Backrooms bosses, step 4: the Principal (School) and the Archivist (Library) (Jams: "continue")
+
+Design: project files backrooms/bosses/backrooms-bosses-design.md (sections 3.7, 3.8). Previews in backrooms/bosses/step4/.
+Not playtested.
+- **The Principal of Homeroom N (School).** Lair: the gym (always drawn in a lair region) with two-high lockers,
+  bleachers and a chalkboard scoreboard (`SchoolLevel.lairDoors`). Crowns: locker bank, PA horn, chalkboard; parts
+  desk legs, hand bell, chair stack. Moves (`SchoolRoom`): The Bell (signature; lent wall lines with 2-wide gaps, it
+  leaves by one door and comes back by another), Detention (held in front of it until hurt enough, 5 s at most; state
+  in `roomData`), Dodgeball (balls that speed up off walls; new `Look.BALL`), Roll Call (Marks everyone, hunts the top
+  damager, `DepartmentHead.damageBy`), Pop Quiz (chalk shapes; the named one is safe). Material: locker key. Relics
+  (origin `relicforge:school`): Dodgeball, Detention, Hall Pass, The Bell, Pop Quiz.
+- **The Archivist of Stack N (Library).** Lair: the reading hall with a coffered dome and low stacks. Crowns: bookcase
+  torso with ladder legs, ladder legs, card catalogue; every one wears the lamp head, page ruff and open book. It
+  hunts by sound: `core/backrooms/boss/Hearing` + `backrooms/LibraryNoise` keep a per-player noise meter (sprint, jump,
+  cast, break blocks, get hit; shown on the action bar in the Library); `RoomMoves.senses` gates its targeting; a hit
+  on it gives the attacker away. Moves (`LibraryRoom`): Shush (signature; Silenced 2 s, its next own blow x1.5), Card
+  Fan (new `Look.CARD`), Avalanche (a lent fallen shelf line), Overdue (a growing fine paid by hitting it), Rewrite
+  (your last instant attack relic cast back at 0.6). Material: library card. Relics (origin `relicforge:library`):
+  Card Fan, Shush, Overdue, Marginalia (afterimage), Quiet Study (new motif action `quiet`: the cast makes no noise,
+  and creatures it strikes that hadn't noticed you don't turn on you for 2 s; never a Department Head).
+- Review fixes (same number): see the commit "rf291: step 4 review fixes". Generic: an `area` effect never hurts
+  players PvP spares, and a self-centred area spares a player caster's allies and pets (Car Alarm, The Bell, ...).
+- Skipped: the Archivist's page wings and ladder slide.
+- Next: step 5 (loot) per the design's build order.
