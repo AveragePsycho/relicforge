@@ -903,6 +903,7 @@ public final class Crucibles extends SavedData {
             s.placed.add(key);
             c.log.add(key);
             s.next++;
+            s.waited = 0; // a hold-off is per block: short ones mustn't add up to a skipped block (rf262)
             done++;
             if (done % 3 == 1) thread(level, c, source(h, Vec3.atCenterOf(at)), Vec3.atCenterOf(at));
         }

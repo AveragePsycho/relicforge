@@ -104,9 +104,11 @@ public final class HegemonShot {
         List<Quad> quads = new ArrayList<>();
         PoseStack pose = new PoseStack();
         HegemonRenderer.Draw chitin = new HegemonRenderer.Draw(pose, new Catcher(quads, false), tier, 0xF000F0, 0, (float) time, c);
+        chitin.sym = g.symmetry();
         for (HegemonPose.Posed p : posed) if (alive[p.index()] && !chitin.over(p.part())) HegemonRenderer.chitin(chitin, p);
         HegemonRenderer.Draw lit = new HegemonRenderer.Draw(pose, new Catcher(quads, true), tier, 0xF000F0, 0, (float) time, c);
         lit.boxes = chitin.boxes;
+        lit.sym = g.symmetry();
         for (HegemonPose.Posed p : posed) if (alive[p.index()] && !lit.over(p.part())) HegemonRenderer.lit(lit, p);
         System.out.println(g.name() + " " + g.locomotion() + ": " + lit.boxes + " boxes, " + quads.size() + " quads (tier " + tier + ")");
         return quads;

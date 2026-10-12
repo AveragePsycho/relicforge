@@ -5602,3 +5602,16 @@ Package 6 of relic-powers/player-side-plan.md. Not playtested. Details are in DE
 - In game to check: wind launch height and fall damage on bearers' victims; the sound stun on beams; the five cues;
   rider icons (Jump Boost, Night Vision) lingering up to 13 s after unequip, like data boons.
 
+
+## rf262: Hegemon models in the Works look; Crucible fixes; arena rework proposed (questions 64-71)
+
+- `client/blight/HegemonRenderer` redrawn in the Works palette (three chitin tones + nacre, as Tenders): spars and
+  legs as X-braced girders with collars and conduit pulses running to the core on the beat, grilles on trunk spars,
+  stepped plates with nacre rivets and per-plate glyphs in the genome's symmetry, crystal cores with beat-ratcheting
+  rotors, ringed looms with a lit spiral, hub nodes, symmetry crowns, three-strand filaments, Strider foot pads,
+  upward flakes. Renderer only (no genome change). Budgets near 3200 / mid 1100 / far 220. `Draw.sym` must be set
+  from the genome (HegemonShot does).
+- Fixes: lattice hold-off counter resets per block (`Crucibles`); a set piece that can't start retries twice
+  (`HegemonSetPieces`); Tessellate runs until every lit cell has dropped.
+- Pictures: project files blight/hegemon-detail/. Arena rework proposal: blight/hegemon-arena-rework.md (Q64-71),
+  nothing of it built yet. Not playtested.
