@@ -6016,3 +6016,11 @@ Design: project files blight/blight-annex-design.md section 6.
   and is forgotten when killed; Choir: each creature screeches once and what it wakes stays quiet (no cascade, no n²);
   the key message goes to the whole party (a Crucible clear); Ledger tabs a little wider, long labels shrink, the rank
   name drawn smaller so the Renown count never runs into it.
+
+## rf278: the Collapse fog fills your view (Jams: it wasn't wide enough to cover the view)
+
+`AnnexFx.fog` drew a fixed arc of the ring (about 240 blocks either side of you), so looking along the wall, or with a
+wide FOV or a long view distance, you saw where it stopped. Now it draws every part of the ring within your view
+distance (`visibleHalf`: the ring's points within `gameRenderer.getRenderDistance()` + 24 of the camera, the whole
+ring when it all is), in segments of about 5 blocks, and its opaque back wall rises to y 720 so no sky shows over it
+when you look up. The Purge wall reaches as far as you can see too. Not playtested.
