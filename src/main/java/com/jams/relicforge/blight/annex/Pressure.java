@@ -228,6 +228,11 @@ public final class Pressure {
     public static void onMindDeath(LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof com.jams.relicforge.entity.AnnexConstruct c) || c.level().isClientSide) return;
         Breaches b = Breaches.of(c.getServer());
+        // Its pay (step 7), if a player killed it: a Kernel Shard now and then, a Second Mind's prize.
+        if (event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player && c.level() instanceof ServerLevel sl) {
+            Breaches.Region at = b.at(c.blockPosition());
+            if (at != null) AnnexPay.construct(sl, at, c.position(), c.getUUID().equals(at.mind), c.getRandom().nextLong(), c.genome());
+        }
         for (Breaches.Region r : b.regions())
             if (c.getUUID().equals(r.mind)) {
                 r.mind = null;

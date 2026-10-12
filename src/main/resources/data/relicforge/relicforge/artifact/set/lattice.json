@@ -1,0 +1,29 @@
+{
+  "name": "Latticed",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "might", "value": 5},
+        {"stat": "spirit", "value": 5},
+        {"stat": "element_power", "value": 0.05}
+      ]
+    },
+    "4": {
+      "rules": [
+        {
+          "when": "hit",
+          "if": {"chance": 0.25},
+          "do": [
+            {
+              "type": "area",
+              "radius": 3,
+              "effects": [
+                {"type": "damage", "share": 0.4}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

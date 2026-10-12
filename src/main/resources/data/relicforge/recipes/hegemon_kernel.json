@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "relicforge:hegemon_kernel_shard" },
+    { "item": "relicforge:hegemon_kernel_shard" },
+    { "item": "relicforge:hegemon_kernel_shard" },
+    { "item": "relicforge:hegemon_kernel_shard" },
+    { "item": "relicforge:hegemon_kernel_shard" }
+  ],
+  "result": {
+    "item": "relicforge:hegemon_kernel"
+  }
+}

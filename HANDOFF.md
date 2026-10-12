@@ -6166,3 +6166,31 @@ Not playtested.
 - Review fixes: see the commit "rf282: step 2 review fixes".
 - Tests: ParkadeBossTest, BoilerBossTest, PoolBossTest; renders via tools/lifeguard_preview.py and scratchpad scripts.
 - Next: step 3 (Mall, Hotel) when Jams says; a playtest of the three first would help.
+
+## rf284: the Annex, step 7a and 7b: site prizes, Kernel Shards, Reclaimed relics, Lattice Ingots, trophies (Jams: "Start on 7")
+
+Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Grafts and Marks, section 8.1) next.
+
+- **Site prizes** (core `AnnexRewards`, server `AnnexPay`). Every cleared site drops a prize at its exit, glowing and
+  marked haul: relics (level 8), artifacts, ichor, Kernel Shards, Lattice Ingots, Reclaimed relics and sigil stones,
+  by kind (Printer Hall 1 relic + 1 artifact; Tank Breach adds shards and an ingot; Crown 2 artifacts; Vault Reclaimed
+  relics; Siphon Head 2 relics; Crucible shards and ingots on top of its Hegemon's own prize), growing with the tier.
+  The main site adds a relic, ingots and a sigil (`SigilDrops.annex`, the rf270 hook). Everything is multiplied by
+  the key's risk pay (`KeyRisk.pay`; fractions are a chance at one more): step 5's "pay waits for step 7" is done.
+  The party (anywhere in the region or below it) gets Assimilation XP (2000 + 100 × strain) and Renown (2 + tier, +3
+  for the main site), times the pay. Ranks: never Common or Uncommon; Rare falls and Mythic climbs with tier (8% at
+  tier 1, over half by tier 10). If the exit's chunk isn't loaded (a Crucible won below), the prize and any main-site
+  keys wait in `State.prize` until it is (this also fixes the step 5 keys dropping into an unloaded chunk).
+- **Kernel Shards**: Tank Breaches and Crucibles pay them, ordinary Constructs drop one 30% of the time, a Second
+  Mind two. Five shards make a Hegemon Kernel (shapeless recipe `hegemon_kernel.json`), so the Annex feeds its own keys.
+- **Reclaimed relics** (Vaults): Fabled or Mythic (Mythic 20% at tier 1 up to 70%), level 8, saying whose they were
+  (`RelicItem.setReclaimed`: "Reclaimed from the Annex's Index. It was X's."; X is a player whose effigy stands in a
+  Hive's Index, `Hives.fallen`, or the world's name). 7c makes some arrive Blight-touched.
+- **Lattice Ingot** (item `lattice_ingot`, Annex-only): the artifact material `annex_lattice`, tier 6, Fabled up,
+  forged at the Workshop Hearth like the Kernel, with its own set **Latticed** (2: might, spirit, element power; 4:
+  a quarter of hits burst in a 3-block area for 40%). Its power stays the Kernel's 1.4 (more breaks the armour-cap
+  test); it is tougher, longer-lasting and leans harder. Data re-exported.
+- **Trophies**: a Second Mind always drops its Model (`HegemonModelBlock.of` its Construct genome), other Constructs
+  5% of the time; clearing a tier higher than any in the world's records drops an **Annex Banner** per party member
+  (black, Hive-blue, "Annex Banner: tier N", lore naming the party and day).
+- `AnnexRewardsTest`. Not playtested.

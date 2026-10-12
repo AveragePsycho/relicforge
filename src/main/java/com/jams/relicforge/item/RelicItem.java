@@ -127,7 +127,8 @@ public class RelicItem extends Item {
                     // rf279: where it came from, for a relic given by a Department Head.
                     String from = provenance(stack);
                     if (!from.isEmpty()) {
-                        wrap(tooltip, Component.translatable("tooltip.relicforge.provenance", Component.translatable(from)).getString(), "",
+                        String said = stack.getTag() != null && stack.getTag().getBoolean(RECLAIMED) ? "tooltip.relicforge.reclaimed" : "tooltip.relicforge.provenance";
+                        wrap(tooltip, Component.translatable(said, Component.translatable(from)).getString(), "",
                                 ChatFormatting.DARK_AQUA);
                     }
                     floorLines(stack, g, level, from.isEmpty(), tooltip);
@@ -186,6 +187,15 @@ public class RelicItem extends Item {
         } else {
             stack.getOrCreateTag().putString(PROVENANCE, title);
         }
+    }
+
+    /** The stack tag marking a relic as Reclaimed from the Annex's Index (step 7): its provenance says whose it was. */
+    public static final String RECLAIMED = "Reclaimed";
+
+    /** Marks a relic as Reclaimed from the Annex's Index, taken from {@code from} (a player's name, or a world's). */
+    public static void setReclaimed(ItemStack stack, String from) {
+        setProvenance(stack, from);
+        stack.getOrCreateTag().putBoolean(RECLAIMED, true);
     }
 
     /** Who a relic came from, or "". */

@@ -987,7 +987,19 @@ public final class Breaches extends SavedData {
             if (q != null) names.add(q.getGameProfile().getName());
             else annex.getServer().getProfileCache().get(u).ifPresent(g -> names.add(g.getName()));
         }
-        records = AnnexRecords.keep(records, new LedgerView.AnnexRecord(r.tier, r.risks, String.join(", ", names), annex.getDayTime() / 24000L));
+        // A world record (step 7): the highest tier anyone has cleared here. A banner each, naming it.
+        int best = 0;
+        for (LedgerView.AnnexRecord x : records) best = Math.max(best, x.tier());
+        long day = annex.getDayTime() / 24000L;
+        if (r.tier > best) for (UUID u : r.party) {
+            ItemStack banner = AnnexPay.banner(r.tier, String.join(", ", names), day);
+            Haul.mark(banner, r.cell);
+            ItemEntity e = new ItemEntity(annex, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, banner, 0, 0.3, 0);
+            e.setUnlimitedLifetime();
+            e.setGlowingTag(true);
+            annex.addFreshEntity(e);
+        }
+        records = AnnexRecords.keep(records, new LedgerView.AnnexRecord(r.tier, r.risks, String.join(", ", names), day));
         setDirty();
     }
 

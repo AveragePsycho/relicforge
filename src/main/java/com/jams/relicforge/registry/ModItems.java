@@ -254,6 +254,20 @@ public final class ModItems {
                     tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.ward_lantern.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    /** A Lattice Ingot (the Annex, step 7): the Annex's own artifact material, tier 6, found nowhere else. */
+    public static final RegistryObject<Item> LATTICE_INGOT = ITEMS.register("lattice_ingot",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level,
+                                            java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag flag) {
+                    tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.lattice_ingot.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+
+                @Override
+                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
+                    return true;
+                }
+            });
     public static final RegistryObject<Item> KEY_IMPRINT = ITEMS.register("key_imprint",
             () -> new com.jams.relicforge.blight.annex.KeyImprintItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<Item> RECALL_FLARE = ITEMS.register("recall_flare",
