@@ -119,12 +119,45 @@ public record BossSheet(String level, String role, String origin, double health,
         public static final String LINE_SPEED = "line_speed", STAMP = "stamp", SCALD = "scald", BATCH = "batch", PRESSURE = "pressure";
     }
 
+    /**
+     * rf284: the Mall's Floorwalker (design 3.5, Jams's revised look): a pale knot of arms hung head-down from a ceiling
+     * track, a shutter on its chest and a mannequin's blank head, working mannequins on strings ({@link Puppets}). Every
+     * crown is the knot (its arms, its shutter, its head, its mannequin skin) on one of three tracks: a ceiling trolley
+     * (listed twice, the default), an escalator's handrail down its back, or a shop sign it hangs from. Section 5's
+     * numbers: 420 health, the Mutant's attack x1.1, Rare relics, four moves at the start.
+     */
+    public static final BossSheet MALL = new BossSheet("mall", "floorwalker", "relicforge:mall", 420, 1.1, Rarity.RARE, 4,
+            List.of("legs:trolley_hangers+" + MallMoves.KNOT, "legs:trolley_hangers+" + MallMoves.KNOT,
+                    "fixture:escalator_spine+" + MallMoves.KNOT, "fixture:hung_sign+" + MallMoves.KNOT),
+            List.of("fixture:price_gun", "fixture:escalator_spine", "fixture:hung_sign"),
+            Map.of("legs:trolley_hangers", MallMoves.ESCALATOR, "fixture:escalator_spine", MallMoves.ESCALATOR,
+                    "fixture:hung_sign", MallMoves.MARK_DOWN, "fixture:price_gun", MallMoves.MARK_DOWN,
+                    "fixture:shutter_chest", MallMoves.CLOSING_TIME, "fixture:shutter_cape", MallMoves.CLOSING_TIME,
+                    "head:mannequin_head", MallMoves.CLEARANCE, "fixture:arm_knot", MallMoves.DISPLAY,
+                    "fixture:mannequin_limbs", MallMoves.DISPLAY),
+            MallMoves.DISPLAY,
+            // The shops' mannequins (the shops empty out and it gets more puppets), the shutters, then a shop sign.
+            List.of("fixture:mannequin_limbs", "fixture:shutter_cape", "fixture:hung_sign", "fixture:price_gun"),
+            "relicforge:mannequin_hand", "the Floorwalker of Unit %s");
+
+    /** The Mall's level moves (design 3.5). */
+    public static final class MallMoves {
+        private MallMoves() {}
+
+        public static final String DISPLAY = "display", CLOSING_TIME = "closing_time", CLEARANCE = "clearance",
+                ESCALATOR = "escalator", MARK_DOWN = "mark_down";
+        /** What every crown brings with its track: the shutter on its chest, the mannequin's head, the knot of arms, the pale skin. */
+        static final String KNOT = "fixture:shutter_chest+head:mannequin_head+fixture:arm_knot+skin:mannequin";
+    }
+
     /** Every level's sheet, by level id (rf282: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
             "lobby", LOBBY,
             "pool_rooms", POOL_ROOMS,
             "parkade", PARKADE,
-            "boiler_rooms", BOILER);
+            "boiler_rooms", BOILER,
+            // rf284
+            "mall", MALL);
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {

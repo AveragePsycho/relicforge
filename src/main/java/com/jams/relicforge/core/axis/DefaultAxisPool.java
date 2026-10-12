@@ -1223,6 +1223,7 @@ public final class DefaultAxisPool {
         poolRooms(pool);
         parkade(pool);
         boilerRooms(pool);
+        mall(pool);   // rf284
         return pool;
     }
 
@@ -1384,6 +1385,45 @@ public final class DefaultAxisPool {
                         fx("summon", "entity", "relicforge:facsimile", "count", 1, "seconds", 20, "target", "point"))),
                 "A quarter of your kills come back as a wrapped form off the line: a small Facsimile that fights for you for 20 s.")
                 .withOrigin(Provenance.BOILER_ROOMS));
+    }
+
+    /**
+     * rf284: the Mall's five (the Floorwalker's own, origin "relicforge:mall"), Rare at least. They only roll on a relic
+     * the Floorwalker gives, or one forged from it. Last, so every earlier entry keeps its order.
+     */
+    private static void mall(AxisPool pool) {
+        // A shop mannequin stands where you aim (a real one, lent: it goes back by itself), turns to face what it fires at.
+        pool.add(new AxisEntry("window_display", AxisType.DELIVERY, 3, Rarity.RARE, tags("construct", "summon", "projectile", "turret"),
+                none(), none(), List.of("Window Display", "Shopfront", "Dummy"))
+                .withSettings(DeliverySpec.of("sentinel", "mannequin", "cooldown", 10)).withOrigin(Provenance.MALL));
+        // Shoplifting: its loot lifted as if it had died, the next hit on it marked, and you're off quick.
+        pool.add(new AxisEntry("five_finger_discount", AxisType.PAYLOAD, 5, Rarity.RARE, tags("exotic", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Five-Finger", "Shoplifted"),
+                List.of(fx("steal", "mode", "pickpocket"),
+                        fx("mark", "seconds", 4),
+                        fx("mob_effect", "effect", "minecraft:speed", "seconds", 3, "amplifier", 1, "target", "self")), List.of(), "")
+                .withOrigin(Provenance.MALL));
+        // The shutters come down round what it hits, and the lights go off.
+        pool.add(new AxisEntry("closing_time", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "earthwork"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Closing-Time", "Shuttered"),
+                List.of(fx("set_block", "block", "relicforge:shop_shutter", "shape", "ring", "radius", 2, "height", 3, "seconds", 4),
+                        fx("mob_effect", "effect", "minecraft:darkness", "seconds", 3, "amplifier", 0)), List.of(),
+                "Shop shutters come down in a ring 2 blocks round what it hits, 3 high, for 4 s (into open air only), "
+                        + "and the lights go off on it for 3 s.").withOrigin(Provenance.MALL));
+        // Everything must go: harder on what's already half gone, and a kill gives back some of the cast.
+        pool.add(new AxisEntry("clearance", AxisType.MOTIF, 5, Rarity.RARE, none(), tags("damage"), none(),
+                List.of("of Clearance", "of the Closing-Down Sale"), List.of(),
+                List.of(MotifRule.of("hit", Map.of("target_health_below", 0.5), fx("hit_power", "multiplier", 1.3)),
+                        MotifRule.of("kill", Map.of(), fx("refund", "share", 0.25))), "").withOrigin(Provenance.MALL));
+        // Everybody freeze: cast crouched and everything round you holds still, as you do, and blows hardly touch you.
+        pool.add(new AxisEntry("mannequin_challenge", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
+                List.of("of the Mannequin Challenge", "of Holding Still"), List.of(),
+                List.of(MotifRule.of("cast", ordered("self", "sneaking", "cooldown", 12),
+                        fx("area", "radius", 6, "target", "self", "effects", List.of(fx("root", "seconds", 2), fx("disarm", "seconds", 2))),
+                        fx("resist", "damage", List.of("melee", "projectile"), "share", 0.8, "seconds", 2, "target", "self"))),
+                "When you cast while sneaking (at most once every 12 s), everything within 6 blocks of you freezes for 2 s: it "
+                        + "can't move or strike. Meanwhile melee and projectile hits on you do a fifth of their damage.")
+                .withOrigin(Provenance.MALL));
     }
 
     /**

@@ -521,14 +521,17 @@ public final class Conjuring {
     /** Summons a floating sentinel that fires the relic's bolt at the nearest valid target in sight. */
     public static void sentinel(CastContext ctx, Vec3 point) {
         ServerLevel level = ctx.level();
-        Vec3 at = point.add(0, 1.4, 0);
+        int ticks = (int) (SENTINEL_TICKS * durationScale(ctx));
+        // rf284: the Mall's Window Display (the "mannequin" look): a shop mannequin stands there instead, and fires.
+        long due = level.getGameTime() + ticks + 20;
+        BlockPos stand = Targeting.settings(ctx.genome().delivery()).look().equals("mannequin") ? mannequin(ctx, point, due) : null;
+        Vec3 at = stand != null ? Vec3.atBottomCenterOf(stand).add(0, 2.05, 0) : point.add(0, 1.4, 0);
         Timed sentinel = new Timed();
         Deque<Timed> mine = SENTINELS.computeIfAbsent(ctx.caster().getUUID(), k -> new ArrayDeque<>());
         mine.addLast(sentinel);
         while (mine.size() > MAX_SENTINELS) mine.removeFirst().done = true;
 
         Visuals.summon(level, ctx.genome(), at, true);
-        int ticks = (int) (SENTINEL_TICKS * durationScale(ctx));
         int pulses = ticks / 10;
         RelicScheduler.repeat(10, pulses, 10, i -> {
             if (sentinel.done) return;
@@ -538,7 +541,7 @@ public final class Conjuring {
                 Visuals.summon(level, ctx.genome(), at, true); // dissolves in the same burst it arrived in
                 return;
             }
-            Visuals.summon(level, ctx.genome(), at, false);
+            if (stand == null) Visuals.summon(level, ctx.genome(), at, false);
             if ((i * 10) % SENTINEL_INTERVAL != 0) return;
             // One bolt per target (extra_target adds targets); split_cast forks each bolt in two at half power.
             int volley = 1 + ctx.profile().extraTargets();
@@ -546,6 +549,7 @@ public final class Conjuring {
                             e -> Targeting.isValidTarget(ctx, e) && visible(ctx, at, e))
                     .stream().sorted(Comparator.comparingDouble(e -> e.distanceToSqr(at))).limit(volley).toList();
             if (targets.isEmpty()) return;
+            if (stand != null) face(level, stand, targets.get(0).position().subtract(at), due);
             for (LivingEntity target : targets) {
                 Vec3 dir = target.getBoundingBox().getCenter().subtract(at).normalize();
                 if (ctx.effects().split()) {
@@ -557,6 +561,51 @@ public final class Conjuring {
             }
             com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.SHULKER_SHOOT, SoundSource.PLAYERS, 0.6f, 1.3f);
         });
+    }
+
+    /**
+     * rf284: a shop mannequin lent on the ground at (or just below) {@code point} for the sentinel's life, facing the way
+     * the caster looks (it goes back by itself when {@code due} comes); where it stands, or null if there's no room for one
+     * (or the caster may not change the ground here).
+     */
+    @org.jetbrains.annotations.Nullable
+    private static BlockPos mannequin(CastContext ctx, Vec3 point, long due) {
+        ServerLevel level = ctx.level();
+        if (!Casters.mayAlterTerrain(ctx)) return null;
+        com.jams.relicforge.effect.LentBlocks lent = com.jams.relicforge.effect.LentBlocks.get(level);
+        BlockPos p = BlockPos.containing(point);
+        for (int down = 0; down <= 4; down++, p = p.below()) {
+            if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir()) continue;
+            if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
+            if (lent.lent(p) || lent.lent(p.above()) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(p).expandTowards(0, 1, 0)).isEmpty()) return null;
+            Direction face = Direction.getNearest(-ctx.look().x, 0, -ctx.look().z);
+            if (!face.getAxis().isHorizontal()) face = Direction.NORTH;
+            lent.lendQuietly(level, p, piece(com.jams.relicforge.core.backrooms.Tile.FIX_MANNEQUIN, face), due);
+            lent.lendQuietly(level, p.above(), piece(com.jams.relicforge.core.backrooms.Tile.FIX_MANNEQUIN_TOP, face), due);
+            com.jams.relicforge.effect.RelicSounds.play(level, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, SoundEvents.ARMOR_STAND_PLACE, SoundSource.PLAYERS, 1.0f, 0.8f);
+            return p;
+        }
+        return null;
+    }
+
+    private static BlockState piece(int piece, Direction face) {
+        return ModBlocks.MALL_FIXTURE.get().defaultBlockState()
+                .setValue(com.jams.relicforge.backrooms.BackroomsFurnitureBlock.VARIANT, piece)
+                .setValue(com.jams.relicforge.backrooms.BackroomsFurnitureBlock.FACING, face);
+    }
+
+    /** It turns to face what it fires at (still lent till the same time: a spot lent again keeps what was there first). */
+    private static void face(ServerLevel level, BlockPos stand, Vec3 to, long due) {
+        Direction face = Direction.getNearest(to.x, 0, to.z);
+        BlockState s = level.getBlockState(stand);
+        if (!face.getAxis().isHorizontal() || !s.is(ModBlocks.MALL_FIXTURE.get())
+                || s.getValue(com.jams.relicforge.backrooms.BackroomsFurnitureBlock.FACING) == face) return;
+        com.jams.relicforge.effect.LentBlocks lent = com.jams.relicforge.effect.LentBlocks.get(level);
+        if (!lent.lent(stand) || !lent.lent(stand.above())) return;
+        lent.lendQuietly(level, stand, s.setValue(com.jams.relicforge.backrooms.BackroomsFurnitureBlock.FACING, face), due);
+        BlockState top = level.getBlockState(stand.above());
+        if (top.is(ModBlocks.MALL_FIXTURE.get())) lent.lendQuietly(level, stand.above(),
+                top.setValue(com.jams.relicforge.backrooms.BackroomsFurnitureBlock.FACING, face), due);
     }
 
     private static boolean visible(CastContext ctx, Vec3 from, LivingEntity target) {

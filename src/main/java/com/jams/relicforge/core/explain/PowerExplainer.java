@@ -606,9 +606,13 @@ public final class PowerExplainer {
             case "wall" -> out.add(Line.of(Section.DELIVERY, "delivery.wall", String.valueOf(2 * (int) Math.round(cp.radius()) + 1),
                     String.valueOf(DeliveryRules.wallHeight(g)), range,
                     fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS * dur)));
-            case "sentinel" -> out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
-                    num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
-                    String.valueOf(DeliveryRules.MAX_SENTINELS)));
+            case "sentinel" -> {
+                out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
+                        num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
+                        String.valueOf(DeliveryRules.MAX_SENTINELS)));
+                // rf284: the Mall's Window Display stands a shop mannequin there instead.
+                if (set.look().equals("mannequin")) out.add(Line.of(Section.DELIVERY, "delivery.look.mannequin"));
+            }
             default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
         }
     }

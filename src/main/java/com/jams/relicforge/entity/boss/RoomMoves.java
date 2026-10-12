@@ -53,6 +53,11 @@ public interface RoomMoves {
     default void gone(DepartmentHead h, ServerLevel sl) {
     }
 
+    /** rf284: what it takes of a blow, after armour (the Floorwalker's puppets shield its knot); all of it by default. */
+    default float hurt(DepartmentHead h, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return amount;
+    }
+
     /** Whether a move can start now against this target (in reach, in the water, ...). */
     default boolean ready(DepartmentHead h, String move, LivingEntity target) {
         return h.distanceTo(target) <= 24;
@@ -62,7 +67,8 @@ public interface RoomMoves {
             "lobby", new LobbyRoom(),
             "pool_rooms", new PoolRoom(),
             "parkade", new ParkadeRoom(),
-            "boiler_rooms", new BoilerRoom());
+            "boiler_rooms", new BoilerRoom(),
+            "mall", new MallRoom());   // rf284
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

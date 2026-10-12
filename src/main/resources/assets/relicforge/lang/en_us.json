@@ -5153,5 +5153,21 @@
   "relicforge.motif.wet_floor": "Wet Floor",
   "relicforge.motif.deep_end": "Deep End",
   "explain.relicforge.effect.gravity_well.drown": "Opens an undertow where it lands, dragging everything within %s blocks toward it for %ss; anything in water is dragged under too, and its breath runs out fast.",
-  "explain.relicforge.delivery.look.rope": "It strings what it hits on a floating lane rope and hauls them in together (one creature alone is hauled toward you)."
+  "explain.relicforge.delivery.look.rope": "It strings what it hits on a floating lane rope and hauls them in together (one creature alone is hauled toward you).",
+  "entity.relicforge.department_head.floorwalker": "the Floorwalker of Unit %s",
+  "item.relicforge.name_badge.level.mall": "The Mall, the atrium",
+  "item.relicforge.mannequin_hand": "Mannequin Hand",
+  "item.relicforge.requisition_mall": "Requisition (the Mall)",
+  "item.relicforge.requisition_mall.desc": "Fill it in inside the Mall, somewhere with room. A member of staff will be with you shortly.",
+  "item.relicforge.requisition_mall.wrong_level": "This form is for the Mall.",
+  "message.relicforge.backrooms.boss.wake.mall": "The music stops. Every mannequin in the atrium turns its head.",
+  "message.relicforge.backrooms.boss.floorwalker.closing": "Attention shoppers: the Mall is now closing.",
+  "message.relicforge.backrooms.boss.floorwalker.clearance": "Clearance! Everything must go.",
+  "message.relicforge.backrooms.boss.floorwalker.marked": "Marked down: you take %s%% more damage.",
+  "relicforge.delivery.window_display": "Window Display",
+  "relicforge.payload.five_finger_discount": "Five-Finger Discount",
+  "relicforge.payload.closing_time": "Closing Time",
+  "relicforge.motif.clearance": "Clearance",
+  "relicforge.motif.mannequin_challenge": "Mannequin Challenge",
+  "explain.relicforge.delivery.look.mannequin": "A real shop mannequin stands there for it (it goes back when it's done), turning to face whatever it shoots at."
 }

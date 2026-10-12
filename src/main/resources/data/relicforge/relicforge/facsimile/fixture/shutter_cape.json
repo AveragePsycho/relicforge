@@ -1,0 +1,94 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:mall",
+  "shutter"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 5
+ },
+ "affinity": [
+  "rampart",
+  "element:metal"
+ ],
+ "attach": [
+  "back",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "housing",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.5,
+      0,
+      -10.5
+     ],
+     "to": [
+      6.5,
+      2.6,
+      -7.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    }
+   ]
+  },
+  {
+   "name": "slats",
+   "parent": "housing",
+   "pivot": [
+    0,
+    1.2,
+    -8.5
+   ],
+   "rot": [
+    -8,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -6,
+      0,
+      0
+     ],
+     "to": [
+      6,
+      0.8,
+      14
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/shop_shutter_0"
+    },
+    {
+     "from": [
+      -6.2,
+      -0.1,
+      14
+     ],
+     "to": [
+      6.2,
+      1.0,
+      15.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/shop_shutter_1",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  }
+ ]
+}
