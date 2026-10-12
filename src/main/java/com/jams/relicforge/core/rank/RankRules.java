@@ -117,7 +117,7 @@ public final class RankRules {
         return fabledEntry(pool, rarity, deliveries, rng, Set.of());
     }
 
-    /** As above; an entry with an origin (rf275) is a lean option only if its origin is among {@code origins}. */
+    /** As above; an entry with an origin (rf278) is a lean option only if its origin is among {@code origins}. */
     public static AxisEntry fabledEntry(AxisPool pool, Rarity rarity, List<AxisEntry> deliveries, SeededRandom rng, Set<String> origins) {
         if (rarity != Rarity.FABLED || !rng.chance(FABLED_LEAN)) return null;
         List<AxisEntry> options = new ArrayList<>();

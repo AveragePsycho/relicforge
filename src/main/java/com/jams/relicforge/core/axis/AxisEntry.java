@@ -40,7 +40,7 @@ import java.util.Set;
  *                    everything else (and for the built-in triggers, whose behaviour is found by id)
  * @param conjure     for forms (rf242, core.conjure.FormSpec): the built-in form it's made like, its trick and numbers;
  *                    {@code FormSpec.NONE} for everything else (and for built-in forms as they come)
- * @param origin      provenance (rf275): a namespaced id like "relicforge:lobby" for an entry that belongs to one place
+ * @param origin      provenance (rf278): a namespaced id like "relicforge:lobby" for an entry that belongs to one place
  *                    or boss and never rolls on an ordinary relic, or "" for an entry anyone can roll. The rolling
  *                    paths (RelicGenerator, Fusion, RankRules, Twins, RelicComposer) gate it; {@link #fits} does not
  */
@@ -90,7 +90,7 @@ public record AxisEntry(
         origin = origin == null ? "" : origin;
     }
 
-    /** An entry anyone can roll (every entry before rf275). */
+    /** An entry anyone can roll (every entry before rf278). */
     public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
                      Set<String> excludes, List<String> words, List<EffectSpec> effects, List<MotifRule> rules, String description,
                      com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile, com.jams.relicforge.core.element.ElementSpec element,
@@ -216,13 +216,13 @@ public record AxisEntry(
                 element, tweaks, boon, resource, settings, trigger, spec, origin);
     }
 
-    /** The same entry belonging to {@code id} (rf275), e.g. "relicforge:lobby"; "" for an ordinary entry. */
+    /** The same entry belonging to {@code id} (rf278), e.g. "relicforge:lobby"; "" for an ordinary entry. */
     public AxisEntry withOrigin(String id) {
         return new AxisEntry(this.id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description,
                 projectile, element, tweaks, boon, resource, settings, trigger, conjure, id);
     }
 
-    /** True for an entry with a provenance (rf275): it rolls only where its origin is asked for or inherited. */
+    /** True for an entry with a provenance (rf278): it rolls only where its origin is asked for or inherited. */
     public boolean hasOrigin() {
         return !origin.isEmpty();
     }

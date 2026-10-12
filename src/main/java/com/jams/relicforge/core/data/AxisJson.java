@@ -128,7 +128,7 @@ public final class AxisJson {
 
     /** Why an entry can't be used (a malformed status effect id, an unknown "when"), or null if it's fine. */
     public static String problem(AxisEntry e) {
-        // rf275: provenance is a namespaced id, like relicforge:lobby.
+        // rf278: provenance is a namespaced id, like relicforge:lobby.
         if (e.hasOrigin() && !ORIGIN.matcher(e.origin()).matches()) {
             return "bad \"origin\" \"" + e.origin() + "\" (a namespaced id like relicforge:lobby)";
         }
@@ -258,7 +258,7 @@ public final class AxisJson {
                 }
                 String shape = fx.str("shape", "spot");
                 if (!com.jams.relicforge.core.compose.BlockShapes.SHAPES.contains(shape)) return "unknown set_block shape \"" + shape + "\"";
-                // rf275: a lent block's properties, like {"damp": 2}: names and values as a block state writes them.
+                // rf278: a lent block's properties, like {"damp": 2}: names and values as a block state writes them.
                 Object state = fx.params().get("state");
                 if (state != null) {
                     if (!(state instanceof Map<?, ?> props)) return "set_block's \"state\" is a block's properties, like {\"damp\": 2}";

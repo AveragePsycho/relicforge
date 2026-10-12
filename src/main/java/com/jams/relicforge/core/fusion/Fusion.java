@@ -91,7 +91,7 @@ public final class Fusion {
         List<Integer> levels = new ArrayList<>();
         for (RelicGenome g : inputs) levels.add(g.level());
         int level = Leveling.fusedLevel(levels);
-        // rf275: fresh picks may take an origin's entries only if an input carries that origin (Jams, 84C);
+        // rf278: fresh picks may take an origin's entries only if an input carries that origin (Jams, 84C);
         // inherited entries come as they are.
         Set<String> origins = new java.util.TreeSet<>();
         for (RelicGenome g : inputs) origins.addAll(com.jams.relicforge.core.axis.Provenance.originsOf(g, pool));

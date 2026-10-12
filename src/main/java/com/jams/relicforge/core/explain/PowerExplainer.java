@@ -584,7 +584,7 @@ public final class PowerExplainer {
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
             case "dash" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
             case "blink" -> {
-                // rf275: a blink that steps through walls says how thick a wall it takes.
+                // rf278: a blink that steps through walls says how thick a wall it takes.
                 double through = settings(g).num("through", g.rarity().ordinal(), 0);
                 if (through >= 1) out.add(Line.of(Section.DELIVERY, "delivery.blink.through", range, String.valueOf((int) through),
                         num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));

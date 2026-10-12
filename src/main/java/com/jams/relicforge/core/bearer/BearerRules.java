@@ -177,7 +177,7 @@ public final class BearerRules {
     }
 
     /**
-     * As above; rf275: a relic with a provenance (core.axis.Provenance) is for players too, unless {@code allowOrigin} (a
+     * As above; rf278: a relic with a provenance (core.axis.Provenance) is for players too, unless {@code allowOrigin} (a
      * Department Head carrying its own entries), since an ordinary bearer must never show one.
      */
     public static boolean forPlayers(com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.axis.AxisPool pool,

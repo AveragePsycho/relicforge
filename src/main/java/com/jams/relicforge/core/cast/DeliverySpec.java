@@ -26,7 +26,7 @@ import java.util.Map;
  *
  * @param shape    how it reaches the world, one of {@link #SHAPES} ("" for its tags' shape)
  * @param numbers  range, radius (blocks), cooldown (seconds), cost (times the usual), targets (more creatures), angle
- *                 (degrees of a cone or arc), hop (blocks a chain jumps), through (rf275: solid blocks a blink may pass
+ *                 (degrees of a cone or arc), hop (blocks a chain jumps), through (rf278: solid blocks a blink may pass
  *                 through to the open space beyond a wall, at most {@link #MAX_THROUGH}); plain or growing
  * @param look     how it is drawn: an area or a ring around you as "ring", "rain", "eruption" or "cataclysm" (rf256: the
  *                 ground splitting far and wide), an arc as "swing" (rf256: a heavy weapon's swing); rf257 "breath" (cone),
@@ -162,7 +162,7 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
         if (com.jams.relicforge.core.martial.MartialArt.is(e.id())) {
             return "a martial art strikes as its art says; it takes no \"settings\"";
         }
-        // rf275: only a blink steps through walls.
+        // rf278: only a blink steps through walls.
         boolean blink = s.shape().equals("blink") || s.shape().isEmpty() && e.provides().contains("blink");
         if (s.has("through") && !blink) return "\"through\" is how far a blink steps through solid walls: it needs a blink (\"shape\": \"blink\")";
         if (s.shape().equals("beam") && !e.provides().contains("channel")) {
