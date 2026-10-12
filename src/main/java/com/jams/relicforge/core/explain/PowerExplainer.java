@@ -534,6 +534,8 @@ public final class PowerExplainer {
                             secs(DeliveryRules.METEOR_TICKS)));
                     // rf282: a lane rope hauls what it strings in together.
                     if (settings(g).look().equals("rope")) out.add(Line.of(Section.DELIVERY, "delivery.look.rope"));
+                    // rf282: a ram raid throws what it hits aside.
+                    if (settings(g).look().equals("ram")) out.add(Line.of(Section.DELIVERY, "delivery.look.ram"));
                 } else {
                     out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
                 }
@@ -1271,6 +1273,18 @@ public final class PowerExplainer {
                 List<EffectSpec> kids = e.children();
                 Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);
                 yield Key.of(t.equals("self") ? "effect.area.self" : "effect.area", num(e.num("radius", 3)), first);
+            }
+            // rf282: a wait, then its effects; a haze left lying that keeps putting its effects on what stands in it.
+            case "later" -> {
+                List<EffectSpec> kids = e.children();
+                Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);
+                yield Key.of("effect.later", secs(Primitives.seconds(e, 5, sus) * 20), first);
+            }
+            case "cloud" -> {
+                List<EffectSpec> kids = e.children();
+                Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);
+                yield Key.of(t.equals("self") ? "effect.cloud.self" : "effect.cloud", num(e.num("radius", 2.5)),
+                        secs(Primitives.seconds(e, 3, sus) * 20), first);
             }
             case "self_damage" -> Key.of("effect.self_damage", pct(e.num("share", 0.05)));
             case "add_stacks" -> Key.of("effect.add_stacks", String.valueOf(e.integer("amount", 1)), new Literal(fx.stackName()));

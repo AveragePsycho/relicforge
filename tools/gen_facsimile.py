@@ -1775,6 +1775,128 @@ part("fixture", "pool_light_eyes", provides=[POOL, "lights"], affinity=["beam", 
                                tex_faces={"north": B("pool_tank_lamp")}, fit=["north"], glow=["north"])])])
 
 # ---------------------------------------------------------------------------------------------
+# The Parkade: the Attendant (Backrooms bosses step 2). Its car crown needs a crawler under it (the body lifts the car
+# on four limbs like a crab); the ticket booth needs a body standing up in it. Everything in the Parkade's own textures:
+# the parked cars' paint, glass, grille and tyres, the sodium lamps, the columns' hazard stripes and bay letters.
+PARKADE = "level:parkade"
+CAR_PAINT, DOOR_PAINT = B("parked_car_paint_0"), B("parked_car_paint_1")
+STRIPES, LAMP_BOX, LAMP_LENS = B("parkade_pillar_1"), B("sodium_housing"), B("sodium_lens_on")
+
+# A whole parked car carried on its back, nose up. On the back socket local -Z runs up the spine (forward, on a
+# crawler) and +Y up out of it. The cabin sits over the head, so the face watches out through the empty windscreen;
+# the engine bay in front is a mouth lined with teeth, and the bonnet hinged up over it is the upper jaw (it gapes
+# wider to bite), its headlights on the lip for eyes. Wheels hang off the sills, limp.
+car = [cube((-10, -4, -14), (10, 2, 10), "dark", tex=CAR_PAINT,
+            tex_faces={"south": B("parked_car_rear"), "down": B("parked_car_under")}, fit=["south"]),
+       cube((-10, -4, -26), (10, 0, -14), "dark", tex=CAR_PAINT, tex_faces={"north": B("parked_car_front"),
+                                                                           "down": B("parked_car_under")}, fit=["north"]),
+       # the cabin: four pillars and a roof, side and rear glass, no windscreen
+       cube((-10, 2, -14), (-9, 12, -13), "dark", tex=CAR_PAINT), cube((9, 2, -14), (10, 12, -13), "dark", tex=CAR_PAINT),
+       cube((-10, 2, -2), (-9, 12, -1), "dark", tex=CAR_PAINT), cube((9, 2, -2), (10, 12, -1), "dark", tex=CAR_PAINT),
+       cube((-10, 12, -14.5), (10, 13, -1), "dark", tex=CAR_PAINT),
+       cube((-9.8, 2, -13), (-9.3, 12, -2), "dark", tex=B("parked_car_glass")),
+       cube((9.3, 2, -13), (9.8, 12, -2), "dark", tex=B("parked_car_glass")),
+       cube((-9, 2, -1.8), (9, 12, -1.3), "dark", tex=B("parked_car_glass")),
+       # the engine bay: a red gullet, an engine of meat, teeth all round its rim
+       cube((-9, 0, -25), (9, 0.5, -14.5), "gum"), cube((-4, 0.5, -22), (4, 2.5, -16), "muscle")] \
+      + [cube((x - 0.6, 0, -25.6), (x + 0.6, 2.6, -24.4), "teeth") for x in (-8, -5.6, -3.2, -0.8, 1.6, 4, 6.4, 8.6)] \
+      + [cube((sx * 9.4 - 0.6, 0, z - 0.6), (sx * 9.4 + 0.6, 2.2, z + 0.6), "teeth") for sx in (-1, 1) for z in (-22, -18.5, -15.5)]
+bonnet = [cube((-10, -0.8, -12), (10, 0, 0), "dark", tex=CAR_PAINT)] \
+         + [cube((x - 0.6, -3.2, -11.7), (x + 0.6, -0.8, -10.5), "teeth") for x in (-7.8, -5.2, -2.6, 0, 2.6, 5.2, 7.8)] \
+         + [cube((sx * 6 - 2.2, -1.8, -12.8), (sx * 6 + 2.2, 0.6, -11.6), "dark", tex=LAMP_BOX,
+                 tex_faces={"north": LAMP_LENS}, fit=["north"], glow=["north"]) for sx in (-1, 1)]
+wheels = [bone("wheel%d" % i, [cube((-1.5, -6, -3), (1.5, 0, 3), "dark", tex=B("parked_car_tyre"))], parent="car",
+               pivot=(sx * 10, -3, z), rot=(0, 0, sx * 32 + tilt), role="sway")
+          for i, (sx, z, tilt) in enumerate(((-1, -20, -6), (1, -20, 4), (-1, 5, 3), (1, 5, -8)))]
+part("fixture", "car_shell", provides=[PARKADE, "car"], requires_any=["family:crawler"],
+     stats={"armor": 4, "health": 10, "knockback": 0.3}, affinity=["dash_strike", "knockback", "element:force"],
+     attach=["back"],
+     bones=[bone("car", car, rot=(8, 0, 0)),
+            bone("bonnet", bonnet, parent="car", pivot=(0, 0, -14), rot=(30, 0, 0), role="jaw")] + wheels)
+
+# Doors torn off another car (a different colour), hinged open off its flanks like ribs. (On a side socket: local +X runs
+# up the body, +Y out of the flank, -Z forward.)
+part("fixture", "car_doors", provides=[PARKADE, "doors"], stats={"armor": 2, "health": 4},
+     affinity=["rampart", "element:metal"], attach=["side_l", "side_r"],
+     bones=[bone("door", [cube((-6, 0.5, -11), (3, 1.5, 0), "dark", tex=DOOR_PAINT),
+                          cube((3, 0.6, -10.5), (8, 1.4, -0.5), "dark", tex=B("parked_car_glass")),
+                          cube((8, 0.5, -11), (9, 1.5, 0), "dark", tex=DOOR_PAINT),
+                          cube((0, 1.5, -9.5), (0.8, 2, -7.5), "dark", tex=LAMP_BOX)],
+                 pivot=(0, 0, 5), rot=(28, 0, 0))])
+
+# A ticket booth for a torso, the body standing inside it: concrete walls with the columns' hazard band at the foot, a
+# bay letter over the window, a sodium lamp under the eave, and the window is its mouth. (On the chest socket: local +Y
+# out of the front, +Z up the body, X across.)
+part("fixture", "ticket_booth", provides=[PARKADE, "booth"], requires_any=["family:biped"],
+     stats={"armor": 3, "health": 8}, affinity=["vulnerability", "element:metal"], attach=["chest"],
+     bones=[bone("booth", [cube((-7, -9, -11), (7, 2, 6), "dark", tex=B("parkade_pillar_0")),
+                           cube((-7.05, -9.05, -11.05), (7.05, 2.05, -8.5), "dark", tex=STRIPES),
+                           cube((-8.5, -10.5, 6), (8.5, 3.5, 7.5), "dark", tex=B("backrooms_concrete_0")),
+                           cube((-5, 2, -3), (5, 2.3, 4.5), "gum"),
+                           cube((-6, 2, -4.2), (6, 3, -3), "dark", tex=STRIPES),
+                           cube((-3, 2.05, 4.6), (3, 2.35, 5.9), "dark", tex=B("parkade_pillar_2"), fit=["up"]),
+                           cube((-1.6, 2.2, 5.2), (1.6, 3.4, 6), "dark", tex=LAMP_BOX,
+                                tex_faces={"north": LAMP_LENS}, fit=["north"], glow=["north"])]
+                          + [cube((x - 0.5, 2, -3), (x + 0.5, 2.9, -1.6), "teeth") for x in (-4, -2, 0, 2, 4)]
+                          + [cube((x - 0.5, 2, 3.1), (x + 0.5, 2.9, 4.5), "teeth") for x in (-3, -1, 1, 3)])])
+
+# A coil of ramp for a spine: deck slabs wound round its back one after another, kerbs striped, the bay letters
+# painted on them counting wrong. (On the back socket: -Z up the spine, +Y out of it.)
+coil = []
+for i, (z, turn, letter) in enumerate(((7, -75, 5), (2.5, -45, 2), (-2, -15, 8), (-6.5, 15, 3), (-11, 45, 6), (-15.5, 75, 4))):
+    lift = 3 + i * 0.5
+    coil.append(bone("slab%d" % i, [cube((-8, lift, -2.6), (8, lift + 1.6, 2.6), "dark", tex=B("backrooms_concrete_0"),
+                                         tex_faces={"up": B("parkade_floor_0")}),
+                                    cube((6.4, lift + 1.6, -2.6), (8, lift + 2.8, 2.6), "dark", tex=STRIPES),
+                                    cube((-2.6, lift + 1.6, -1.9), (1.6, lift + 1.9, 1.9), "dark", tex=B("parkade_pillar_%d" % letter),
+                                         fit=["up"])],
+                     pivot=(0, -2.5, z), rot=(0, 0, turn)))
+part("fixture", "ramp_coil", provides=[PARKADE, "ramp"], stats={"armor": 3, "health": 6, "knockback": 0.2},
+     affinity=["ground_eruption", "element:earth"], attach=["back"], bones=coil)
+
+# Headlights for eyes: two sodium lamp housings on stalks, their lenses lit. (On the crown: -Z forward, +Y up.)
+part("fixture", "headlight_eyes", provides=[PARKADE, "headlights"], affinity=["beam", "blind", "element:radiance"],
+     attach=["crown", "chest", "back"],
+     bones=[bone("eye%d" % i, [cube((-0.5, 0, -0.5), (0.5, 3, 0.5)),
+                               cube((-1.8, 3, -2.4), (1.8, 6, 1.2), "dark", tex=LAMP_BOX, tex_faces={"north": LAMP_LENS},
+                                    fit=["north"], glow=["north"])],
+                 pivot=(sx * 2.4, 0, 0), rot=(-10, 0, -sx * 18), role="twitch") for i, sx in enumerate((-1, 1))])
+
+# A car park's boom barrier for an arm: the striped pole on its hinge box, swung out of the flank and forward; it sweeps
+# back as it strikes. (On a side socket: +X up the body, +Y out of the flank, -Z forward.)
+part("fixture", "barrier_arm", provides=[PARKADE, "barrier"], stats={"attack": 2}, affinity=["sweeping_arc", "element:metal"],
+     attach=["side_l", "side_r"],
+     bones=[bone("hinge", [cube((-2.2, 0, -2.2), (2.2, 3.5, 2.2), "dark", tex=LAMP_BOX),
+                           cube((-1.6, -2.5, -1.6), (1.6, 0, 1.6), "dark", tex=B("backrooms_concrete_0"))]),
+            bone("pole", [cube((-0.8, 0, -0.8), (0.8, 30, 0.8), "dark", tex=STRIPES),
+                          cube((-1, 28, -1), (1, 31, 1), "dark", tex=B("parkade_pillar_2"))],
+                 parent="hinge", pivot=(0, 2.5, 0), rot=(-38, 0, -14), role="jaw")])
+
+# A sodium lamp on a stalk of flesh, curled forward over its head like an angler's lure, lit. (On the nape: +Y out of the
+# back, -Z towards the head.)
+part("fixture", "sodium_lure", provides=[PARKADE, "lure"], affinity=["flare", "element:radiance"],
+     attach=["nape", "crown", "back"],
+     bones=[bone("stalk0", [cube((-0.7, 0, -0.7), (0.7, 7, 0.7), "muscle")], rot=(-12, 0, 0), role="cord"),
+            bone("stalk1", [cube((-0.6, 0, -0.6), (0.6, 7, 0.6), "muscle")], parent="stalk0", pivot=(0, 7, 0),
+                 rot=(-28, 0, 0), role="cord"),
+            bone("stalk2", [cube((-0.5, 0, -0.5), (0.5, 6, 0.5), "muscle")], parent="stalk1", pivot=(0, 7, 0),
+                 rot=(-40, 0, 0), role="cord"),
+            bone("lamp", [cube((-2.6, -1, -2.6), (2.6, 2.2, 2.6), "dark", tex=LAMP_BOX,
+                               tex_faces={"down": LAMP_LENS}, fit=["down"], glow=["down"])],
+                 parent="stalk2", pivot=(0, 6, 0), rot=(-60, 0, 0), role="cord")])
+
+# A pay-and-display machine grown into it: a lamp-housing box with a lit amber screen and a ticket hanging out of its
+# slot. (+Y out of the surface it's on.)
+part("fixture", "payment_machine", provides=[PARKADE, "machine"], stats={"health": 3}, affinity=["vulnerability", "debuff"],
+     attach=["chest", "side_l", "side_r", "back"],
+     bones=[bone("machine", [cube((-3.2, 0, -4.5), (3.2, 5, 4.5), "dark", tex=LAMP_BOX),
+                             cube((-2.2, 5, 0.5), (2.2, 5.3, 3.5), "dark", tex=LAMP_LENS, fit=["up"], glow=["up"]),
+                             cube((-2.2, 5, -2.6), (2.2, 5.25, -1.9), "dark"),
+                             cube((-1.4, 5, -1.2), (1.4, 5.4, -0.4), "dark", tex=B("parkade_pillar_9"), fit=["up"])]),
+            bone("ticket", [cube((-1.4, 0, -6), (1.4, 0.2, 0), "bone")], parent="machine", pivot=(0, 5.1, -2.2),
+                 rot=(-50, 0, 0), role="sway")])
+
+# ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 
 for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9efe0"], ["element:ice"]),

@@ -1,0 +1,260 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:parkade",
+  "booth"
+ ],
+ "requires_any": [
+  "family:biped"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 8
+ },
+ "affinity": [
+  "vulnerability",
+  "element:metal"
+ ],
+ "attach": [
+  "chest"
+ ],
+ "bones": [
+  {
+   "name": "booth",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -7,
+      -9,
+      -11
+     ],
+     "to": [
+      7,
+      2,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_0"
+    },
+    {
+     "from": [
+      -7.05,
+      -9.05,
+      -11.05
+     ],
+     "to": [
+      7.05,
+      2.05,
+      -8.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -8.5,
+      -10.5,
+      6
+     ],
+     "to": [
+      8.5,
+      3.5,
+      7.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0"
+    },
+    {
+     "from": [
+      -5,
+      2,
+      -3
+     ],
+     "to": [
+      5,
+      2.3,
+      4.5
+     ],
+     "mat": "gum"
+    },
+    {
+     "from": [
+      -6,
+      2,
+      -4.2
+     ],
+     "to": [
+      6,
+      3,
+      -3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -3,
+      2.05,
+      4.6
+     ],
+     "to": [
+      3,
+      2.35,
+      5.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_2",
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      -1.6,
+      2.2,
+      5.2
+     ],
+     "to": [
+      1.6,
+      3.4,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/sodium_housing",
+     "tex_faces": {
+      "north": "relicforge:block/sodium_lens_on"
+     },
+     "fit": [
+      "north"
+     ],
+     "glow": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -4.5,
+      2,
+      -3
+     ],
+     "to": [
+      -3.5,
+      2.9,
+      -1.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -2.5,
+      2,
+      -3
+     ],
+     "to": [
+      -1.5,
+      2.9,
+      -1.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -0.5,
+      2,
+      -3
+     ],
+     "to": [
+      0.5,
+      2.9,
+      -1.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      1.5,
+      2,
+      -3
+     ],
+     "to": [
+      2.5,
+      2.9,
+      -1.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      3.5,
+      2,
+      -3
+     ],
+     "to": [
+      4.5,
+      2.9,
+      -1.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -3.5,
+      2,
+      3.1
+     ],
+     "to": [
+      -2.5,
+      2.9,
+      4.5
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -1.5,
+      2,
+      3.1
+     ],
+     "to": [
+      -0.5,
+      2.9,
+      4.5
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      0.5,
+      2,
+      3.1
+     ],
+     "to": [
+      1.5,
+      2.9,
+      4.5
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      2.5,
+      2,
+      3.1
+     ],
+     "to": [
+      3.5,
+      2.9,
+      4.5
+     ],
+     "mat": "teeth"
+    }
+   ]
+  }
+ ]
+}

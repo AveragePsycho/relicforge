@@ -1,0 +1,405 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:parkade",
+  "ramp"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6,
+  "knockback": 0.2
+ },
+ "affinity": [
+  "ground_eruption",
+  "element:earth"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "slab0",
+   "pivot": [
+    0,
+    -2.5,
+    7
+   ],
+   "rot": [
+    0,
+    0,
+    -75
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      3.0,
+      -2.6
+     ],
+     "to": [
+      8,
+      4.6,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0",
+     "tex_faces": {
+      "up": "relicforge:block/parkade_floor_0"
+     }
+    },
+    {
+     "from": [
+      6.4,
+      4.6,
+      -2.6
+     ],
+     "to": [
+      8,
+      5.8,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -2.6,
+      4.6,
+      -1.9
+     ],
+     "to": [
+      1.6,
+      4.9,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_5",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "slab1",
+   "pivot": [
+    0,
+    -2.5,
+    2.5
+   ],
+   "rot": [
+    0,
+    0,
+    -45
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      3.5,
+      -2.6
+     ],
+     "to": [
+      8,
+      5.1,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0",
+     "tex_faces": {
+      "up": "relicforge:block/parkade_floor_0"
+     }
+    },
+    {
+     "from": [
+      6.4,
+      5.1,
+      -2.6
+     ],
+     "to": [
+      8,
+      6.3,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -2.6,
+      5.1,
+      -1.9
+     ],
+     "to": [
+      1.6,
+      5.4,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_2",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "slab2",
+   "pivot": [
+    0,
+    -2.5,
+    -2
+   ],
+   "rot": [
+    0,
+    0,
+    -15
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      4.0,
+      -2.6
+     ],
+     "to": [
+      8,
+      5.6,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0",
+     "tex_faces": {
+      "up": "relicforge:block/parkade_floor_0"
+     }
+    },
+    {
+     "from": [
+      6.4,
+      5.6,
+      -2.6
+     ],
+     "to": [
+      8,
+      6.8,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -2.6,
+      5.6,
+      -1.9
+     ],
+     "to": [
+      1.6,
+      5.9,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_8",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "slab3",
+   "pivot": [
+    0,
+    -2.5,
+    -6.5
+   ],
+   "rot": [
+    0,
+    0,
+    15
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      4.5,
+      -2.6
+     ],
+     "to": [
+      8,
+      6.1,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0",
+     "tex_faces": {
+      "up": "relicforge:block/parkade_floor_0"
+     }
+    },
+    {
+     "from": [
+      6.4,
+      6.1,
+      -2.6
+     ],
+     "to": [
+      8,
+      7.3,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -2.6,
+      6.1,
+      -1.9
+     ],
+     "to": [
+      1.6,
+      6.4,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_3",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "slab4",
+   "pivot": [
+    0,
+    -2.5,
+    -11
+   ],
+   "rot": [
+    0,
+    0,
+    45
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      5.0,
+      -2.6
+     ],
+     "to": [
+      8,
+      6.6,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0",
+     "tex_faces": {
+      "up": "relicforge:block/parkade_floor_0"
+     }
+    },
+    {
+     "from": [
+      6.4,
+      6.6,
+      -2.6
+     ],
+     "to": [
+      8,
+      7.8,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -2.6,
+      6.6,
+      -1.9
+     ],
+     "to": [
+      1.6,
+      6.9,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_6",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "slab5",
+   "pivot": [
+    0,
+    -2.5,
+    -15.5
+   ],
+   "rot": [
+    0,
+    0,
+    75
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      5.5,
+      -2.6
+     ],
+     "to": [
+      8,
+      7.1,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/backrooms_concrete_0",
+     "tex_faces": {
+      "up": "relicforge:block/parkade_floor_0"
+     }
+    },
+    {
+     "from": [
+      6.4,
+      7.1,
+      -2.6
+     ],
+     "to": [
+      8,
+      8.3,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_1"
+    },
+    {
+     "from": [
+      -2.6,
+      7.1,
+      -1.9
+     ],
+     "to": [
+      1.6,
+      7.4,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_4",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  }
+ ]
+}

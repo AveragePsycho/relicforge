@@ -1,0 +1,127 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:parkade",
+  "machine"
+ ],
+ "stats": {
+  "health": 3
+ },
+ "affinity": [
+  "vulnerability",
+  "debuff"
+ ],
+ "attach": [
+  "chest",
+  "side_l",
+  "side_r",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "machine",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.2,
+      0,
+      -4.5
+     ],
+     "to": [
+      3.2,
+      5,
+      4.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/sodium_housing"
+    },
+    {
+     "from": [
+      -2.2,
+      5,
+      0.5
+     ],
+     "to": [
+      2.2,
+      5.3,
+      3.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/sodium_lens_on",
+     "fit": [
+      "up"
+     ],
+     "glow": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      -2.2,
+      5,
+      -2.6
+     ],
+     "to": [
+      2.2,
+      5.25,
+      -1.9
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -1.4,
+      5,
+      -1.2
+     ],
+     "to": [
+      1.4,
+      5.4,
+      -0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/parkade_pillar_9",
+     "fit": [
+      "up"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ticket",
+   "parent": "machine",
+   "pivot": [
+    0,
+    5.1,
+    -2.2
+   ],
+   "rot": [
+    -50,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.4,
+      0,
+      -6
+     ],
+     "to": [
+      1.4,
+      0.2,
+      0
+     ],
+     "mat": "bone"
+    }
+   ]
+  }
+ ]
+}

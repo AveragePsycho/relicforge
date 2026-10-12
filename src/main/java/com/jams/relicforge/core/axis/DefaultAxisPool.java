@@ -1220,6 +1220,7 @@ public final class DefaultAxisPool {
                 "Undying", "Last-Breath", "Defiant");
         lobby(pool);
         poolRooms(pool);
+        parkade(pool);
         return pool;
     }
 
@@ -1301,6 +1302,42 @@ public final class DefaultAxisPool {
                 List.of(MotifRule.of("hit", Map.of("target", "in_water"), fx("hit_power", "multiplier", 1.35)),
                         MotifRule.of("cast", Map.of("self", "underwater"), fx("refund", "share", 1.0))), "")
                 .withOrigin(Provenance.POOL_ROOMS));
+    }
+
+    /**
+     * rf282: the Parkade's five (the Attendant's own, origin "relicforge:parkade"), Rare at least. Last, after the Lobby's,
+     * so every earlier entry keeps its order.
+     */
+    private static void parkade(AxisPool pool) {
+        // A dash inside a ghost car's shell: what it hits is thrown aside, and you skid on past (the "ram" look).
+        pool.add(new AxisEntry("ram_raid", AxisType.DELIVERY, 4, Rarity.RARE, tags("dash", "physical", "mobility"), none(), none(),
+                List.of("Ram-Raid", "Joyride", "Rampage"))
+                .withSettings(DeliverySpec.of("dash", "ram", "range", 10, "cooldown", 5)).withOrigin(Provenance.PARKADE));
+        // Full beam in the face: a moment blind, and picked out for the next hit.
+        pool.add(new AxisEntry("high_beams", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("High-Beam", "Dazzling"),
+                List.of(fx("mob_effect", "effect", "minecraft:blindness", "seconds", 2, "amplifier", 0),
+                        fx("mark", "seconds", 4)), List.of(), "").withOrigin(Provenance.PARKADE));
+        // A ticket: Marked now, and the fine lands five seconds on (half the hit again).
+        pool.add(new AxisEntry("pay_and_display", AxisType.PAYLOAD, 5, Rarity.RARE, tags("debuff", "damage"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Ticketed", "Fined"),
+                List.of(fx("mark", "seconds", 5),
+                        fx("later", "seconds", 5, "effects", List.of(fx("damage", "share", 0.5)))), List.of(), "").withOrigin(Provenance.PARKADE));
+        // Touch the car and it goes off: everything near you reels, and you're away.
+        pool.add(new AxisEntry("car_alarm", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
+                List.of("of the Car Alarm", "of the Night Lot"), List.of(),
+                List.of(MotifRule.of("struck", ordered("cooldown", 15),
+                        fx("area", "radius", 8, "target", "self", "effects", List.of(fx("confuse", "seconds", 2))),
+                        fx("mob_effect", "effect", "minecraft:speed", "seconds", 4, "amplifier", 1, "target", "self"))),
+                "When you're struck (at most once every 15 s), everything within 8 blocks of you is confused for 2 s, "
+                        + "and you get Speed II for 4 s.").withOrigin(Provenance.PARKADE));
+        // Cast on the run and you leave a choking haze behind you.
+        pool.add(new AxisEntry("exhaust", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
+                List.of("of Exhaust", "of the Fumes"), List.of(),
+                List.of(MotifRule.of("cast", ordered("self", "sprinting"),
+                        fx("cloud", "radius", 2.5, "seconds", 3, "target", "self", "effects",
+                                List.of(fx("mob_effect", "effect", "minecraft:blindness", "seconds", 1, "amplifier", 0))))),
+                "").withOrigin(Provenance.PARKADE));
     }
 
     /**

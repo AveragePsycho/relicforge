@@ -26,6 +26,9 @@ import java.util.Set;
  *                                               anything in water is dragged down too and loses that much air a second
  *   swap          []                            caster and target trade places
  *   area          [radius, effects]             applies its effects to everything around the target
+ *   later         [seconds, effects]            rf282: its effects land again that long after, on the same target
+ *   cloud         [radius, seconds, effects]    rf282: a haze left lying (a step behind you for "self"); twice a
+ *                                               second its effects land on what stands in it
  *   self_damage   [share]                       the caster pays share of max health
  * Stack actions (payoffs; "stacks" means this relic's affliction stacks on the target):
  *   add_stacks    [amount]                      adds stacks (may set off further rules)
@@ -163,7 +166,9 @@ public final class Primitives {
             "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link",
             "weather", "time", "steal", "transmute", "enchant", "repair", "give",
             "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images", "mend", "undying", "revive", "aim",
-            "spend", "gain");
+            "spend", "gain",
+            // rf282: the Parkade's
+            "later", "cloud");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

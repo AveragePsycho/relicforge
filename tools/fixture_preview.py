@@ -4,7 +4,8 @@ Custodian put together from them (hunched, a slender torso, gaunt and grasping a
 atlas faces from the Facsimile atlas, block-textured faces from the real block textures (a texel to a pixel, tiled every
 16, or the whole texture on a fitted face; glowing faces brightened). Run from the repo root after tools/gen_facsimile.py:
 
-    python3 tools/fixture_preview.py [out.png]        (default tools/preview/fixture_parts.png)
+    python3 tools/fixture_preview.py [out.png]           (default tools/preview/fixture_parts.png)
+    python3 tools/fixture_preview.py parkade [out.png]   the Attendant's parts (default tools/preview/parkade_boss.png)
 
 The put-together body follows core.facsimile.BodyAssembly's rules (torso leant by the plan's pitch, limbs and head
 turned back upright, growths and fixtures in their sockets' frames); stretch is left at 1 and nothing is animated.
@@ -139,18 +140,21 @@ def put_on(scene, frames, index, carrier, socket, slot, pid, skin):
     draw_bones(scene, fr, bones, skin)
 
 
-def custodian(scene):
-    skin = 'skin_waxy'
-    plan = P.load('plan', 'hunched')['plan']
+def assemble(scene, plan_id, torso_id, head_id, arms, legs, fixtures, head_fixtures=(), skin='skin_waxy'):
+    """A body put together by hand: plan, torso, head, arm and leg ids (left, right), fixtures as (socket, id) on the
+    torso and on the head."""
+    plan = P.load('plan', plan_id)['plan']
     pitch = plan['pitch']
-    torso = P.load('torso', 'slender')
+    torso = P.load('torso', torso_id)
     tb = bones_of(torso)
     tf = chain(lambda b: T(*b['pivot']) @ R(b['rot'][0] - pitch, b['rot'][1], b['rot'][2]), tb)
     index = {b['name']: i for i, b in enumerate(tb)}
     draw_bones(scene, tf, tb, skin)
     # Limbs: the plan's turn written for the left, mirrored for the right, turned back upright against the lean.
-    for pair, kind, pids in (('shoulder', 'arm', ('gaunt', 'grasping')), ('hip', 'leg', ('swivel', 'swivel'))):
+    for pair, kind, pids in (('shoulder', 'arm', arms), ('hip', 'leg', legs)):
         limb = plan['limbs'][pair]
+        if limb.get('kind') == 'none':
+            continue
         counter = pitch if limb.get('upright') else 0
         lr = limb.get('rot', [0, 0, 0])
         for side, pid in zip((-1, 1), pids):
@@ -166,7 +170,7 @@ def custodian(scene):
                        @ R(b['rot'][0] + turn[0], b['rot'][1] + turn[1], b['rot'][2] + turn[2]), bones)
             draw_bones(scene, fr, bones, skin)
     # The head, its face lifted back level.
-    head = P.load('head', 'crt_head')
+    head = P.load('head', head_id)
     hb = bones_of(head)
     neck = torso['sockets']['neck']
     nbase = tf[index[neck['bone']]]
@@ -174,10 +178,40 @@ def custodian(scene):
                @ R(b['rot'][0] + neck['rot'][0] + pitch, b['rot'][1] + neck['rot'][1], b['rot'][2] + neck['rot'][2]), hb)
     draw_bones(scene, hf, hb, skin)
     hindex = {b['name']: i for i, b in enumerate(hb)}
-    for socket, pid in (('back', 'troffer_carapace'), ('side_l', 'cubicle_pauldron'), ('side_r', 'cubicle_pauldron'),
-                        ('nape', 'carpet_mantle')):
+    for socket, pid in fixtures:
         put_on(scene, tf, index, torso, socket, 'fixture', pid, skin)
-    put_on(scene, hf, hindex, head, 'crown', 'fixture', 'ceiling_cables', skin)
+    for socket, pid in head_fixtures:
+        put_on(scene, hf, hindex, head, socket, 'fixture', pid, skin)
+
+
+def custodian(scene):
+    assemble(scene, 'hunched', 'slender', 'crt_head', ('gaunt', 'grasping'), ('swivel', 'swivel'),
+             (('back', 'troffer_carapace'), ('side_l', 'cubicle_pauldron'), ('side_r', 'cubicle_pauldron'),
+              ('nape', 'carpet_mantle')), (('crown', 'ceiling_cables'),))
+
+
+def attendant(scene, torso='slender', head='slack_jaw', stage=2):
+    """The Attendant as it is mostly rolled: a crawler on hand-legs under its car, a boom barrier; at its stages it
+    takes doors off another car, then a lamp."""
+    fx = [('back', 'car_shell'), ('side_l', 'barrier_arm')]
+    if stage >= 1:
+        fx.append(('side_r', 'car_doors'))
+    if stage >= 2:
+        fx.append(('nape', 'sodium_lure'))
+    assemble(scene, 'crawler', torso, head, ('claws', 'grasping'), ('hand_feet', 'hand_feet'), fx, skin='skin_mottled')
+
+
+def booth_attendant(scene):
+    """The ticket-booth crown: an upright body standing in its booth, headlights for eyes, a pay machine on its back."""
+    assemble(scene, 'upright', 'slender', 'blank', ('hammerfist', 'claws'), ('human', 'human'),
+             (('chest', 'ticket_booth'), ('side_l', 'barrier_arm'), ('back', 'payment_machine')), (('crown', 'headlight_eyes'),),
+             skin='skin_ashen')
+
+
+def coil_attendant(scene):
+    """The ramp-coil crown on a hunched body: the coil down its back, a lure, the pay machine on its flank."""
+    assemble(scene, 'hunched', 'emaciated', 'many_eyes', ('blade', 'blade'), ('backward_knee', 'backward_knee'),
+             (('back', 'ramp_coil'), ('nape', 'sodium_lure'), ('side_r', 'payment_machine')), skin='skin_waxy')
 
 
 def panel(build, title, yaw=-35, size=(300, 330), pitch=15, bg=(52, 48, 32)):
@@ -205,7 +239,14 @@ def part_alone(slot, pid):
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(P.OUT, 'fixture_parts.png')
+    args = sys.argv[1:]
+    level = 'lobby'
+    if args and args[0] in ('lobby', 'parkade'):
+        level = args.pop(0)
+    if level == 'parkade':
+        parkade(args[0] if args else os.path.join(P.OUT, 'parkade_boss.png'))
+        return
+    out = args[0] if args else os.path.join(P.OUT, 'fixture_parts.png')
     os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
     panels = [panel(custodian, 'The Custodian', size=(420, 520), yaw=-35),
               panel(custodian, 'from behind, below', size=(420, 520), yaw=150, pitch=-20)]
@@ -221,6 +262,26 @@ def main():
     sheet = Image.new('RGBA', (840, 1040), (16, 16, 20, 255))
     sheet.paste(top, (0, 0))
     sheet.paste(rows, (0, 520))
+    sheet.save(out)
+    print('wrote', out)
+
+
+def parkade(out):
+    """The Attendant from the front and from behind (its stage-2 body), its other two crowns, then each part alone."""
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    bg = (40, 42, 46)
+    big = [panel(attendant, 'The Attendant', size=(560, 460), yaw=35, pitch=16, bg=bg),
+           panel(attendant, 'from behind', size=(560, 460), yaw=-150, pitch=20, bg=bg),
+           panel(booth_attendant, 'ticket booth crown', size=(560, 460), yaw=35, pitch=12, bg=bg),
+           panel(coil_attendant, 'ramp coil crown', size=(560, 460), yaw=-150, pitch=25, bg=bg)]
+    parts = [('fixture', 'car_shell'), ('fixture', 'car_doors'), ('fixture', 'ticket_booth'), ('fixture', 'ramp_coil'),
+             ('fixture', 'headlight_eyes'), ('fixture', 'barrier_arm'), ('fixture', 'sodium_lure'), ('fixture', 'payment_machine')]
+    small = [panel(part_alone(slot, pid), pid, size=(280, 260), yaw=35, bg=bg) for slot, pid in parts]
+    sheet = Image.new('RGBA', (1120, 920 + 520), (16, 16, 20, 255))
+    for i, p in enumerate(big):
+        sheet.paste(p, ((i % 2) * 560, (i // 2) * 460))
+    for i, p in enumerate(small):
+        sheet.paste(p, ((i % 4) * 280, 920 + (i // 4) * 260))
     sheet.save(out)
     print('wrote', out)
 

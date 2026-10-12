@@ -22,7 +22,8 @@ public final class BossBodies {
 
     public record Rolled(BodyGenome body, List<String> parts) {}
 
-    static final int TRIES = 16;
+    /** Bodies tried before settling for the one wearing most (rf282: enough to find a crawler for a car to ride). */
+    static final int TRIES = 48;
 
     public static Rolled roll(BodyPool pool, BossSheet sheet, List<String> parts, long seed) {
         List<String> order = new ArrayList<>();
@@ -45,13 +46,17 @@ public final class BossBodies {
         return best;
     }
 
-    /** The body with a part on it, or null if it can't take it (no legs to swap, no socket free, no such part). */
+    /**
+     * The body with a part on it, or null if it can't take it (no legs to swap, no socket free, no such part, or rf282
+     * a fixture that asks for a kind of body this isn't: the Attendant's car rides only on a crawler).
+     */
     @Nullable
     public static BodyGenome wear(BodyPool pool, BodyGenome g, String part, long seed) {
         String id = BossSheet.id(part);
         switch (BossSheet.slot(part)) {
             case "fixture" -> {
-                if (pool.get(BodyPart.Slot.FIXTURE, id).isEmpty()) return null;
+                BodyPart fx = pool.get(BodyPart.Slot.FIXTURE, id).orElse(null);
+                if (fx == null || !fx.requiresAny().isEmpty() && fx.requiresAny().stream().noneMatch(tags(pool, g)::contains)) return null;
                 BodyGenome out = BodyGenerator.withFixture(pool, g, id, new SeededRandom(seed));
                 return out == null || out.equals(g) ? null : out;
             }
@@ -70,5 +75,12 @@ public final class BossBodies {
                 return null;
             }
         }
+    }
+
+    /** What a body's parts provide (its plan's family among them). */
+    static java.util.Set<String> tags(BodyPool pool, BodyGenome g) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (BodyPart p : com.jams.relicforge.core.facsimile.BodyStats.parts(pool, g)) out.addAll(p.provides());
+        return out;
     }
 }
