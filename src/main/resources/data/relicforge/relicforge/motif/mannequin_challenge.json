@@ -1,0 +1,32 @@
+{
+  "order": 417,
+  "weight": 4,
+  "min_rarity": "rare",
+  "words": ["of the Mannequin Challenge", "of Holding Still"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"self": "sneaking", "cooldown": 12},
+      "do": [
+        {
+          "type": "area",
+          "radius": 6,
+          "target": "self",
+          "effects": [
+            {"type": "root", "seconds": 2},
+            {"type": "disarm", "seconds": 2}
+          ]
+        },
+        {
+          "type": "resist",
+          "damage": ["melee", "projectile"],
+          "share": 0.8,
+          "seconds": 2,
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "description": "When you cast while sneaking (at most once every 12 s), everything within 6 blocks of you freezes for 2 s: it can't move or strike. Meanwhile melee and projectile hits on you do a fifth of their damage.",
+  "origin": "relicforge:mall"
+}

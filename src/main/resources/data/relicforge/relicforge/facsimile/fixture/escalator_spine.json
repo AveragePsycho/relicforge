@@ -1,0 +1,525 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:mall",
+  "escalator"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6,
+  "speed": 0.01
+ },
+ "affinity": [
+  "pull",
+  "slip_stream",
+  "element:metal"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "step0",
+   "pivot": [
+    0,
+    0,
+    -8
+   ],
+   "rot": [
+    10,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      3.6,
+      1.6,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_escalator_riser",
+     "tex_faces": {
+      "up": "relicforge:block/mall_escalator_tread"
+     }
+    },
+    {
+     "from": [
+      -4.4,
+      0,
+      -2.0
+     ],
+     "to": [
+      -3.6,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      4.4,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      -4.7,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      -3.3,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    },
+    {
+     "from": [
+      3.3,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      4.7,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    }
+   ]
+  },
+  {
+   "name": "step1",
+   "pivot": [
+    0,
+    0,
+    -4
+   ],
+   "rot": [
+    -2,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      3.6,
+      1.6,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_escalator_riser",
+     "tex_faces": {
+      "up": "relicforge:block/mall_escalator_tread"
+     }
+    },
+    {
+     "from": [
+      -4.4,
+      0,
+      -2.0
+     ],
+     "to": [
+      -3.6,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      4.4,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      -4.7,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      -3.3,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    },
+    {
+     "from": [
+      3.3,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      4.7,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    }
+   ]
+  },
+  {
+   "name": "step2",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    8,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      3.6,
+      1.6,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_escalator_riser",
+     "tex_faces": {
+      "up": "relicforge:block/mall_escalator_tread"
+     }
+    },
+    {
+     "from": [
+      -4.4,
+      0,
+      -2.0
+     ],
+     "to": [
+      -3.6,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      4.4,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      -4.7,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      -3.3,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    },
+    {
+     "from": [
+      3.3,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      4.7,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    }
+   ]
+  },
+  {
+   "name": "step3",
+   "pivot": [
+    0,
+    0,
+    4
+   ],
+   "rot": [
+    -4,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      3.6,
+      1.6,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_escalator_riser",
+     "tex_faces": {
+      "up": "relicforge:block/mall_escalator_tread"
+     }
+    },
+    {
+     "from": [
+      -4.4,
+      0,
+      -2.0
+     ],
+     "to": [
+      -3.6,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      4.4,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      -4.7,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      -3.3,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    },
+    {
+     "from": [
+      3.3,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      4.7,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    }
+   ]
+  },
+  {
+   "name": "step4",
+   "pivot": [
+    0,
+    0,
+    8
+   ],
+   "rot": [
+    6,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      3.6,
+      1.6,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_escalator_riser",
+     "tex_faces": {
+      "up": "relicforge:block/mall_escalator_tread"
+     }
+    },
+    {
+     "from": [
+      -4.4,
+      0,
+      -2.0
+     ],
+     "to": [
+      -3.6,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      3.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      4.4,
+      3.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_counter_glass"
+    },
+    {
+     "from": [
+      -4.7,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      -3.3,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    },
+    {
+     "from": [
+      3.3,
+      3.4,
+      -2.1
+     ],
+     "to": [
+      4.7,
+      4.4,
+      2.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    }
+   ]
+  },
+  {
+   "name": "comb",
+   "pivot": [
+    0,
+    0.4,
+    10
+   ],
+   "rot": [
+    38,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      -0.4,
+      0
+     ],
+     "to": [
+      3.6,
+      1.2,
+      5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_escalator_tread"
+    },
+    {
+     "from": [
+      -4.7,
+      2.2,
+      0
+     ],
+     "to": [
+      -3.3,
+      3.2,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    },
+    {
+     "from": [
+      3.3,
+      2.2,
+      0
+     ],
+     "to": [
+      4.7,
+      3.2,
+      6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_handrail"
+    }
+   ]
+  }
+ ]
+}

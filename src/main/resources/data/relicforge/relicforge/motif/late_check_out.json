@@ -1,0 +1,17 @@
+{
+  "order": 414,
+  "weight": 4,
+  "min_rarity": "rare",
+  "words": ["of Late Check-out", "of the Extended Stay"],
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"health_below": 0.35, "cooldown": 90},
+      "do": [
+        {"type": "undying", "seconds": 6, "health": 0.2, "target": "self"}
+      ]
+    }
+  ],
+  "description": "When you're struck below 35% health (at most once every 90 s), you're given a late check-out: for 6 s the next blow that would kill you leaves you on 20% of your health instead.",
+  "origin": "relicforge:hotel"
+}

@@ -1,0 +1,9 @@
+{
+  "order": 99,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["area", "blink", "mobility"],
+  "words": ["Room Service", "Bellhop", "Door-to-Door"],
+  "settings": {"shape": "blink", "range": 20, "cooldown": 6, "through": 2, "look": "door"},
+  "origin": "relicforge:hotel"
+}

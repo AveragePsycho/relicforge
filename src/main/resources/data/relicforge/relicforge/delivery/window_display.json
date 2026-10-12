@@ -1,0 +1,9 @@
+{
+  "order": 100,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["construct", "projectile", "summon", "turret"],
+  "words": ["Window Display", "Shopfront", "Dummy"],
+  "settings": {"shape": "sentinel", "cooldown": 10, "look": "mannequin"},
+  "origin": "relicforge:mall"
+}

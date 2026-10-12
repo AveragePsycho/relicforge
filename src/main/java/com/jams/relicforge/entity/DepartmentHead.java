@@ -129,6 +129,11 @@ public class DepartmentHead extends MutantFacsimile {
         return s != null ? s : BossSheet.LOBBY;
     }
 
+    /** rf284: the seed it was rolled from (its lair's), for what its room moves roll per boss (the Floorwalker's puppets). */
+    public long seed() {
+        return seed;
+    }
+
     /** Its level's id ("lobby", "parkade", ...). */
     public String levelId() {
         return level;
@@ -335,9 +340,14 @@ public class DepartmentHead extends MutantFacsimile {
     public Facsimile lesser(ServerLevel sl, Vec3 at) {
         BodyPool pool = RelicContent.bodies();
         if (!pool.complete()) return null;
+        return lesser(sl, at, shedBody(pool, getRandom().nextLong()));
+    }
+
+    /** rf284: as {@link #lesser(ServerLevel, Vec3)}, in a body of its own choosing (the Floorwalker's mannequins). */
+    @Nullable
+    public Facsimile lesser(ServerLevel sl, Vec3 at, BodyGenome g) {
         Facsimile child = ModEntities.FACSIMILE.get().create(sl);
         if (child == null) return null;
-        BodyGenome g = shedBody(pool, getRandom().nextLong());
         List<String> quirks = new ArrayList<>();
         for (String q : g.quirks()) if (Mutant.QUIRKS.contains(q)) quirks.add(q);
         g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
@@ -348,6 +358,15 @@ public class DepartmentHead extends MutantFacsimile {
         if (getTarget() != null) child.setTarget(getTarget());
         sl.addFreshEntity(child);
         return child;
+    }
+
+    /**
+     * rf284: hung head down from the ceiling (the Floorwalker's knot on its track) or not: the client draws it upside
+     * down under the ceiling, and it doesn't fall. Its room moves carry it about up there.
+     */
+    public void hang(boolean on) {
+        if (clinging() != on) flag(CLINGING, on);
+        if (isNoGravity() != on) setNoGravity(on);
     }
 
     // --- the room moves ---------------------------------------------------------------------------
@@ -447,6 +466,7 @@ public class DepartmentHead extends MutantFacsimile {
     /** Counted here, not in hurt(): the killing blow's loot is dropped inside hurt, and it has to count. */
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
+        if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);   // rf284: the Floorwalker's puppets shield it
         float before = getHealth();
         super.actuallyHurt(source, amount);
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);

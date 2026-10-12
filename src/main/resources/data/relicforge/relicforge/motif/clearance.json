@@ -1,0 +1,23 @@
+{
+  "order": 416,
+  "weight": 5,
+  "min_rarity": "rare",
+  "requires_any": ["damage"],
+  "words": ["of Clearance", "of the Closing-Down Sale"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target_health_below": 0.5},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.3}
+      ]
+    },
+    {
+      "when": "kill",
+      "do": [
+        {"type": "refund", "share": 0.25}
+      ]
+    }
+  ],
+  "origin": "relicforge:mall"
+}

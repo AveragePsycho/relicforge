@@ -1,0 +1,144 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:mall",
+  "price_gun"
+ ],
+ "stats": {
+  "attack": 0.5
+ },
+ "affinity": [
+  "vulnerability",
+  "mark",
+  "debuff"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "chest"
+ ],
+ "bones": [
+  {
+   "name": "gun",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.4,
+      0,
+      -4.5
+     ],
+     "to": [
+      2.4,
+      3.2,
+      2.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_wall_7"
+    },
+    {
+     "from": [
+      -1.9,
+      3.2,
+      -3.5
+     ],
+     "to": [
+      1.9,
+      4.2,
+      1.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    },
+    {
+     "from": [
+      -1.4,
+      0.5,
+      2.5
+     ],
+     "to": [
+      1.4,
+      2.5,
+      6.5
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -1.6,
+      1.0,
+      -6.2
+     ],
+     "to": [
+      1.6,
+      2.4,
+      -4.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    },
+    {
+     "from": [
+      -1.2,
+      0.6,
+      -2.0
+     ],
+     "to": [
+      1.2,
+      2.6,
+      0.4
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "tags",
+   "parent": "gun",
+   "pivot": [
+    0,
+    1.2,
+    -6.0
+   ],
+   "rot": [
+    -20,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.0,
+      -6,
+      -0.1
+     ],
+     "to": [
+      1.0,
+      0,
+      0.1
+     ],
+     "mat": "bone"
+    },
+    {
+     "from": [
+      -1.0,
+      -6.4,
+      -0.12
+     ],
+     "to": [
+      1.0,
+      -5.6,
+      0.12
+     ],
+     "mat": "gum"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+  "order": 300,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "earthwork"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Closing-Time", "Shuttered"],
+  "effects": [
+    {
+      "type": "set_block",
+      "block": "relicforge:shop_shutter",
+      "shape": "ring",
+      "radius": 2,
+      "height": 3,
+      "seconds": 4
+    },
+    {"type": "mob_effect", "effect": "minecraft:darkness", "seconds": 3, "amplifier": 0}
+  ],
+  "description": "Shop shutters come down in a ring 2 blocks round what it hits, 3 high, for 4 s (into open air only), and the lights go off on it for 3 s.",
+  "origin": "relicforge:mall"
+}

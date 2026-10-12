@@ -1,0 +1,19 @@
+{
+  "order": 415,
+  "weight": 4,
+  "min_rarity": "rare",
+  "requires_any": ["damage"],
+  "words": ["of the Turndown", "of the Night Porter"],
+  "rules": [
+    {
+      "when": "kill",
+      "if": {"health_below": 0.5},
+      "do": [
+        {"type": "cleanse", "target": "self"},
+        {"type": "mend", "share": 0.5, "seconds": 6, "target": "self"}
+      ]
+    }
+  ],
+  "description": "A kill made while you're below half health turns the bed down: your harmful effects are washed off and you mend half the cast's damage over 6 s.",
+  "origin": "relicforge:hotel"
+}

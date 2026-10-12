@@ -5170,5 +5170,21 @@
   "effect.relicforge.silenced": "Silenced",
   "message.relicforge.silenced": "Do not disturb: your relics don't answer",
   "explain.relicforge.effect.silence": "Silences what it hits for %ss: its relics don't answer (a cast fizzles, a held one breaks off).",
-  "explain.relicforge.delivery.look.door": "You go out by a door of light and come in by another where you aim, stepping through a wall up to 2 blocks thick between, and a desk bell rings where you arrive."
+  "explain.relicforge.delivery.look.door": "You go out by a door of light and come in by another where you aim, stepping through a wall up to 2 blocks thick between, and a desk bell rings where you arrive.",
+  "entity.relicforge.department_head.floorwalker": "the Floorwalker of Unit %s",
+  "item.relicforge.name_badge.level.mall": "The Mall, the atrium",
+  "item.relicforge.mannequin_hand": "Mannequin Hand",
+  "item.relicforge.requisition_mall": "Requisition (the Mall)",
+  "item.relicforge.requisition_mall.desc": "Fill it in inside the Mall, somewhere with room. A member of staff will be with you shortly.",
+  "item.relicforge.requisition_mall.wrong_level": "This form is for the Mall.",
+  "message.relicforge.backrooms.boss.wake.mall": "The music stops. Every mannequin in the atrium turns its head.",
+  "message.relicforge.backrooms.boss.floorwalker.closing": "Attention shoppers: the Mall is now closing.",
+  "message.relicforge.backrooms.boss.floorwalker.clearance": "Clearance! Everything must go.",
+  "message.relicforge.backrooms.boss.floorwalker.marked": "Marked down: you take %s%% more damage.",
+  "relicforge.delivery.window_display": "Window Display",
+  "relicforge.payload.five_finger_discount": "Five-Finger Discount",
+  "relicforge.payload.closing_time": "Closing Time",
+  "relicforge.motif.clearance": "Clearance",
+  "relicforge.motif.mannequin_challenge": "Mannequin Challenge",
+  "explain.relicforge.delivery.look.mannequin": "A real shop mannequin stands there for it (it goes back when it's done), turning to face whatever it shoots at."
 }

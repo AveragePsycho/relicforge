@@ -1,5 +1,5 @@
 {
-  "order": 387,
+  "order": 393,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["Slippery When Wet", "of the Wet Tile"],

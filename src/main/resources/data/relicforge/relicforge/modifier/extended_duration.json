@@ -1,5 +1,5 @@
 {
-  "order": 415,
+  "order": 425,
   "weight": 7,
   "provides": ["boon_modifier:timed"],
   "requires_any": ["conjured", "construct", "control", "lingering", "touch", "zone"]

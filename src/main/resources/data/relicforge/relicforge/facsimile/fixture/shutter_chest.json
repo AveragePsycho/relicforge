@@ -1,0 +1,238 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:mall",
+  "shutter"
+ ],
+ "requires_any": [
+  "family:biped"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6
+ },
+ "affinity": [
+  "wall",
+  "barrier",
+  "element:metal"
+ ],
+ "attach": [
+  "chest"
+ ],
+ "bones": [
+  {
+   "name": "shutter",
+   "pivot": [
+    0,
+    -0.6,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -5.4,
+      0,
+      5.2
+     ],
+     "to": [
+      5.4,
+      2.8,
+      8.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    },
+    {
+     "from": [
+      -4.8,
+      0.4,
+      -3.2
+     ],
+     "to": [
+      4.8,
+      1.2,
+      5.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/shop_shutter_0"
+    },
+    {
+     "from": [
+      -5.0,
+      0.3,
+      -3.6
+     ],
+     "to": [
+      5.0,
+      1.5,
+      -2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/shop_shutter_1",
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      -5.6,
+      -0.4,
+      -7.0
+     ],
+     "to": [
+      -4.8,
+      1.6,
+      8.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    },
+    {
+     "from": [
+      4.8,
+      -0.4,
+      -7.0
+     ],
+     "to": [
+      5.6,
+      1.6,
+      8.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    },
+    {
+     "from": [
+      -4.6,
+      0,
+      -6.5
+     ],
+     "to": [
+      4.6,
+      0.4,
+      -3.4
+     ],
+     "mat": "gum"
+    },
+    {
+     "from": [
+      -4.05,
+      0.2,
+      -6.4
+     ],
+     "to": [
+      -3.15,
+      1.4,
+      -5.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -2.25,
+      0.2,
+      -6.4
+     ],
+     "to": [
+      -1.35,
+      1.4,
+      -5.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -0.45,
+      0.2,
+      -6.4
+     ],
+     "to": [
+      0.45,
+      1.4,
+      -5.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      1.35,
+      0.2,
+      -6.4
+     ],
+     "to": [
+      2.25,
+      1.4,
+      -5.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      3.15,
+      0.2,
+      -6.4
+     ],
+     "to": [
+      4.05,
+      1.4,
+      -5.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -3.15,
+      0.2,
+      -4.6
+     ],
+     "to": [
+      -2.25,
+      1.6,
+      -3.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -1.35,
+      0.2,
+      -4.6
+     ],
+     "to": [
+      -0.45,
+      1.6,
+      -3.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      0.45,
+      0.2,
+      -4.6
+     ],
+     "to": [
+      1.35,
+      1.6,
+      -3.6
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      2.25,
+      0.2,
+      -4.6
+     ],
+     "to": [
+      3.15,
+      1.6,
+      -3.6
+     ],
+     "mat": "teeth"
+    }
+   ]
+  }
+ ]
+}

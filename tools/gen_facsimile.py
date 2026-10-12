@@ -2188,6 +2188,157 @@ part("fixture", "guest_doors", provides=[HOTEL, "doors"], stats={"armor": 3, "he
      bones=[bone("hinge", [cube((-1.4, -3, -0.2), (1.4, 14, 1.0), "dark", tex=B("hotel_door_casing"))], rot=UPRIGHT_FROM_BACK),
             guest_door(0, -1), guest_door(1, 1)])
 
+# The Mall: the Floorwalker (rf284, Backrooms bosses step 3). Jams's revised look: a pale knot of arms hung head-down from
+# a ceiling track, a roller shutter on its chest and a mannequin's blank head, working the shop floor's mannequins on
+# strings. Its crowns are its tracks (the ceiling trolley it hangs from by its feet, an escalator's handrail down its
+# back, a hung shop sign); the knot, the shutter and the head come with every one. The puppets wear the same head and the
+# mannequin skin, dressed off the racks. Everything in the Mall's own textures: the mannequins' resin, the shutters'
+# slats, chrome, the escalator treads and handrail, the fascias and the neon signs.
+MALL = "level:mall"
+RESIN, CHROME, SLATS = B("mall_mannequin"), B("mall_chrome"), B("shop_shutter_0")
+
+# A roller shutter for a ribcage, pulled down most of the way over its chest: the housing across the top of the chest,
+# the slats down from it, the bottom rail with its lock, and under the rail a gap onto a dark gullet lined with teeth.
+# (On the chest socket: local +Y out of the front, +Z up the body, X across.)
+shutter_mouth = [cube((-4.6, 0, -6.5), (4.6, 0.4, -3.4), "gum")] \
+    + [cube((x - 0.45, 0.2, -6.4), (x + 0.45, 1.4, -5.4), "teeth") for x in (-3.6, -1.8, 0, 1.8, 3.6)] \
+    + [cube((x - 0.45, 0.2, -4.6), (x + 0.45, 1.6, -3.6), "teeth") for x in (-2.7, -0.9, 0.9, 2.7)]
+part("fixture", "shutter_chest", provides=[MALL, "shutter"], requires_any=["family:biped"],
+     stats={"armor": 3, "health": 6}, affinity=["wall", "barrier", "element:metal"], attach=["chest"],
+     bones=[bone("shutter", [cube((-5.4, 0, 5.2), (5.4, 2.8, 8.2), "dark", tex=CHROME),
+                             cube((-4.8, 0.4, -3.2), (4.8, 1.2, 5.2), "dark", tex=SLATS),
+                             cube((-5.0, 0.3, -3.6), (5.0, 1.5, -2.8), "dark", tex=B("shop_shutter_1"), fit=["up"]),
+                             cube((-5.6, -0.4, -7.0), (-4.8, 1.6, 8.0), "dark", tex=CHROME),
+                             cube((4.8, -0.4, -7.0), (5.6, 1.6, 8.0), "dark", tex=CHROME)] + shutter_mouth,
+                 pivot=(0, -0.6, 0))])
+
+# A shop mannequin's head where its own should be: a smooth egg of resin, no face, a chrome collar where it twists onto
+# the neck, the faintest ridge of a nose. Its puppets wear it too. (A head: -Z forward, +Y up.)
+part("head", "mannequin_head", 1, provides=[MALL, "faceless", "mannequin"], requires_any=[MALL],
+     affinity=["invisibility", "puppet", "element:psychic"],
+     bones=[NECK(3, (1.0, 1.5)),
+            bone("head", [cube((-1.6, 0, -1.6), (1.6, 0.8, 1.6), "dark", tex=CHROME),
+                          cube((-3.0, 0.8, -3.4), (3.0, 8.6, 3.0), "dark", tex=RESIN),
+                          cube((-2.4, 8.6, -2.8), (2.4, 9.4, 2.4), "dark", tex=RESIN),
+                          cube((-0.5, 3.6, -3.8), (0.5, 5.6, -3.4), "dark", tex=RESIN)],
+                 parent="neck", pivot=(0, 3, 0), role="head")],
+     sockets=CROWN(9.4))
+
+
+# Hanger rods for legs, the trolley it rides along the ceiling for feet: pale thighs running into chrome rods in a
+# sleeve, and at each foot a trolley's bogie with its wheels on the sole (it hangs upside down from its track, its soles
+# on the rail). Human lengths, so it stands (and hangs) as a human leg does.
+def trolley_foot():
+    out = [cube((-1.6, -1.4, -2.8), (1.6, 0, 2.8), "dark", tex=B("machine_steel"))]
+    for z in (-1.9, 1.9):
+        out += [cube((-1.9, -2.9, z - 0.9), (-1.0, -1.1, z + 0.9), "dark"), cube((1.0, -2.9, z - 0.9), (1.9, -1.1, z + 0.9), "dark")]
+    out.append(cube((-0.6, -2.4, -2.2), (0.6, -1.4, 2.2), "dark", tex=CHROME))
+    return out
+
+
+part("leg", "trolley_hangers", 1, provides=[MALL, "trolley"], requires_any=[MALL], stats={"speed": 0.02},
+     affinity=["pull", "element:metal"],
+     bones=[bone("upper", [cube((-1.5, -6, -1.5), (1.5, 0, 1.5)),
+                           cube((-1.9, -7, -1.9), (1.9, -5.6, 1.9), "dark", tex=CHROME),
+                           cube((-0.8, -12, -0.8), (0.8, -7, 0.8), "dark", tex=CHROME)],
+                 stretch=(1.0, 1.15), role="upper"),
+            bone("lower", [cube((-0.9, -12, -0.9), (0.9, 0, 0.9), "dark", tex=B("machine_steel")),
+                           cube((-1.3, -1.2, -1.3), (1.3, 0.4, 1.3), "dark", tex=CHROME)],
+                 parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("foot", trolley_foot(), parent="lower", pivot=(0, -12, 0), role="end")])
+
+# The knot: a fist of pale arms grown out of its back, gaunt and too long, each bent at an elbow too many, their hands
+# open and working (they twitch at strings nobody sees). The arms take its skin. (On the back: -Z up the spine, +Y out.)
+knot = []
+for i, (z, yaw, lean, ln, fold) in enumerate(((-5, -55, 30, 9, 50), (-3, 40, 26, 10, 60), (0.5, -20, 18, 8, 70),
+                                                (2.5, 75, 34, 9, 45), (4.5, -85, 30, 7, 65))):
+    knot.append(bone("reach%d" % i, [cube((-0.9, 0, -0.9), (0.9, ln, 0.9))], pivot=((i - 2) * 1.2, -0.5, z),
+                     rot=(lean, yaw, 0)))
+    knot.append(bone("fore%d" % i, [cube((-0.8, 0, -0.8), (0.8, ln - 1, 0.8))], parent="reach%d" % i, pivot=(0, ln, 0),
+                     rot=(fold, 0, 0), role="sway"))
+    grip = hand("grip%d" % i, "fore%d" % i, ln - 1, palm_w=1.1, finger_count=3, finger_len=3.5, thick=0.3, role="twitch")
+    grip["rot"] = [180, 0, 0]
+    knot.append(grip)
+part("fixture", "arm_knot", provides=[MALL, "arms"], stats={"attack": 1.0, "health": 4}, affinity=["grab", "puppet", "pull"],
+     attach=["back", "nape", "side_l", "side_r"], bones=knot)
+
+# An escalator for a spine: a run of steps down its back, grooved treads and yellow-edged risers, kinked at every step,
+# a black handrail on a glass balustrade up each side (its track, when it rides one). (On the back: -Z up the spine.)
+steps = []
+for i, (zc, kink) in enumerate(((-8, 10), (-4, -2), (0, 8), (4, -4), (8, 6))):
+    steps.append(bone("step%d" % i, [
+        cube((-3.6, 0, -2.0), (3.6, 1.6, 2.0), "dark", tex=B("mall_escalator_riser"), tex_faces={"up": B("mall_escalator_tread")}),
+        cube((-4.4, 0, -2.0), (-3.6, 3.4, 2.0), "dark", tex=B("mall_counter_glass")),
+        cube((3.6, 0, -2.0), (4.4, 3.4, 2.0), "dark", tex=B("mall_counter_glass")),
+        cube((-4.7, 3.4, -2.1), (-3.3, 4.4, 2.1), "dark", tex=B("mall_handrail")),
+        cube((3.3, 3.4, -2.1), (4.7, 4.4, 2.1), "dark", tex=B("mall_handrail")),
+    ], pivot=(0, 0, zc), rot=(kink, 0, 0)))
+steps.append(bone("comb", [cube((-3.6, -0.4, 0), (3.6, 1.2, 5), "dark", tex=B("mall_escalator_tread")),
+                           cube((-4.7, 2.2, 0), (-3.3, 3.2, 6), "dark", tex=B("mall_handrail")),
+                           cube((3.3, 2.2, 0), (4.7, 3.2, 6), "dark", tex=B("mall_handrail"))],
+                   pivot=(0, 0.4, 10), rot=(38, 0, 0), role="sway"))
+part("fixture", "escalator_spine", provides=[MALL, "escalator"], stats={"armor": 3, "health": 6, "speed": 0.01},
+     affinity=["pull", "slip_stream", "element:metal"], attach=["back"], bones=steps)
+
+# A shop's sign hung off its shoulders on two chains (the track it rides, in that crown): the two-block neon STYLE board,
+# still lit, readable from both sides. (On the nape: +Y out of the back, +Z down it, X across.)
+part("fixture", "hung_sign", provides=[MALL, "sign"], stats={"health": 3}, affinity=["flare", "blind", "element:radiance"],
+     attach=["nape", "back"],
+     bones=[bone("chains", [cube((-6.6, 0, -0.3), (-6.0, 7, 0.3), "dark"), cube((6.0, 0, -0.3), (6.6, 7, 0.3), "dark")],
+                 rot=(-20, 0, 0)),
+            bone("sign", [cube((-8, 0, -0.8), (0, 8, 0.8), "dark", tex=B("mall_sign_0_0_lit"), fit=["north", "south"],
+                               glow=["north", "south"]),
+                          cube((0, 0, -0.8), (8, 8, 0.8), "dark", tex=B("mall_sign_0_1_lit"), fit=["north", "south"],
+                               glow=["north", "south"]),
+                          cube((-8.3, 7.6, -1.0), (8.3, 8.4, 1.0), "dark", tex=CHROME)],
+                 parent="chains", pivot=(0, 7, 0), rot=(70, 0, 0), role="sway")])
+
+# A price gun grown into its flank, a roll of tags in it and a strip of them hanging from its nose. (On a side socket:
+# +X up the body, +Y out of the flank, -Z forward.)
+part("fixture", "price_gun", provides=[MALL, "price_gun"], stats={"attack": 0.5}, affinity=["vulnerability", "mark", "debuff"],
+     attach=["side_l", "side_r", "chest"],
+     bones=[bone("gun", [cube((-2.4, 0, -4.5), (2.4, 3.2, 2.5), "dark", tex=B("mall_wall_7")),
+                         cube((-1.9, 3.2, -3.5), (1.9, 4.2, 1.5), "dark", tex=CHROME),
+                         cube((-1.4, 0.5, 2.5), (1.4, 2.5, 6.5), "dark"),
+                         cube((-1.6, 1.0, -6.2), (1.6, 2.4, -4.5), "dark", tex=CHROME),
+                         cube((-1.2, 0.6, -2.0), (1.2, 2.6, 0.4), "bone")]),
+            bone("tags", [cube((-1.0, -6, -0.1), (1.0, 0, 0.1), "bone"),
+                          cube((-1.0, -6.4, -0.12), (1.0, -5.6, 0.12), "gum")],
+                 parent="gun", pivot=(0, 1.2, -6.0), rot=(-20, 0, 0), role="sway")])
+
+# What a stage pulls off the shop floor: mannequins' limbs pushed into its flank at the joints, resin arms and a leg
+# sticking out stiff, chrome at the sockets.
+mlimbs = [bone("limb%d" % i, [cube((-1.0, 0, -1.0), (1.0, ln, 1.0), "dark", tex=RESIN),
+                              cube((-1.3, -0.3, -1.3), (1.3, 0.6, 1.3), "dark", tex=CHROME),
+                              cube((-1.2, ln, -0.7), (1.2, ln + 2.6, 0.7), "dark", tex=RESIN)],
+                  pivot=(x, 0, z), rot=(rx, 0, rz), role=role)
+          for i, (x, z, ln, rx, rz, role) in enumerate(((-3, -2, 11, -30, 20, "twitch"), (1, 1, 14, 10, -25, "growth"),
+                                                       (4, -3, 9, -55, 5, "twitch")))]
+part("fixture", "mannequin_limbs", provides=[MALL, "mannequins"], stats={"health": 5, "armor": 1}, affinity=["puppet", "decoy"],
+     attach=["side_l", "side_r", "back", "nape"], bones=mlimbs)
+
+# And a shop's shutter, torn out of its front and hung down its back like a cape, its housing across the shoulders.
+# (On the back: -Z up the spine, +Y out of it.)
+part("fixture", "shutter_cape", provides=[MALL, "shutter"], stats={"armor": 3, "health": 5}, affinity=["rampart", "element:metal"],
+     attach=["back", "nape"],
+     bones=[bone("housing", [cube((-6.5, 0, -10.5), (6.5, 2.6, -7.5), "dark", tex=CHROME)]),
+            bone("slats", [cube((-6, 0, 0), (6, 0.8, 14), "dark", tex=SLATS),
+                           cube((-6.2, -0.1, 14), (6.2, 1.0, 15.2), "dark", tex=B("shop_shutter_1"), fit=["up"])],
+                 parent="housing", pivot=(0, 1.2, -8.5), rot=(-8, 0, 0), role="sway")])
+
+# The puppets' dress. A garment off a rail, draped over the chest and shoulders (on the chest: +Y out, +Z up).
+part("fixture", "rack_garment", provides=[MALL, "garment"], stats={"armor": 1}, affinity=["shield", "element:force"], attach=["chest"],
+     bones=[bone("garment", [cube((-4.6, -0.2, -6), (4.6, 0.6, 3.5), "dark", tex=B("mall_garment_1")),
+                             cube((-4.8, -4.5, 3.5), (4.8, 0.6, 4.4), "dark", tex=B("mall_garment_1"))]),
+            bone("hem", [cube((-4.6, -0.2, -3), (4.6, 0.5, 0), "dark", tex=B("mall_garment_1"))], parent="garment",
+                 pivot=(0, 0, -6), rot=(-12, 0, 0), role="sway")])
+
+# A price tag on its string, hung off a shoulder (+Y out of the surface).
+part("fixture", "price_tag", provides=[MALL, "tag"], affinity=["vulnerability", "mark", "debuff"], attach=["side_l", "side_r", "nape", "chest"],
+     bones=[bone("string", [cube((-0.15, 0, -0.15), (0.15, 3.5, 0.15), "dark")], rot=(0, 0, 25)),
+            bone("tag", [cube((-1.2, 0, -0.1), (1.2, 3.2, 0.1), "bone"), cube((-0.4, 2.4, -0.15), (0.4, 2.8, 0.15), "dark")],
+                 parent="string", pivot=(0, 3.5, 0), rot=(0, 0, 170), role="sway")])
+
 # ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 

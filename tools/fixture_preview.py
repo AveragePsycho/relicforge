@@ -6,10 +6,12 @@ atlas faces from the Facsimile atlas, block-textured faces from the real block t
 
     python3 tools/fixture_preview.py [out.png]           (default tools/preview/fixture_parts.png)
     python3 tools/fixture_preview.py parkade [out.png]   the Attendant's parts (default tools/preview/parkade_boss.png)
+    python3 tools/fixture_preview.py mall [out.png]      rf284: the Floorwalker (default tools/preview/mall_boss.png)
 
 The put-together body follows core.facsimile.BodyAssembly's rules (torso leant by the plan's pitch, limbs and head
 turned back upright, growths and fixtures in their sockets' frames); stretch is left at 1 and nothing is animated.
 """
+import math
 import os
 import sys
 
@@ -241,10 +243,13 @@ def part_alone(slot, pid):
 def main():
     args = sys.argv[1:]
     level = 'lobby'
-    if args and args[0] in ('lobby', 'parkade'):
+    if args and args[0] in ('lobby', 'parkade', 'mall'):
         level = args.pop(0)
     if level == 'parkade':
         parkade(args[0] if args else os.path.join(P.OUT, 'parkade_boss.png'))
+        return
+    if level == 'mall':   # rf284
+        mall(args[0] if args else os.path.join(P.OUT, 'mall_boss.png'))
         return
     out = args[0] if args else os.path.join(P.OUT, 'fixture_parts.png')
     os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
@@ -282,6 +287,101 @@ def parkade(out):
         sheet.paste(p, ((i % 2) * 560, (i // 2) * 460))
     for i, p in enumerate(small):
         sheet.paste(p, ((i % 4) * 280, 920 + (i // 4) * 260))
+    sheet.save(out)
+    print('wrote', out)
+
+
+# --- rf284: the Mall's Floorwalker ----------------------------------------------------------------------------------
+
+def moved(build, m):
+    """build() drawn through the matrix m (the knot hung head down, a puppet scaled and set down beside it)."""
+    def b(sc):
+        sub = P.Scene()
+        build(sub)
+        for pts, rgb, normal in sub.quads:
+            sc.add_quad([np.array(m @ np.array([*p[:3], 1.0]))[:3] for p in pts], rgb, np.array(m[:3, :3] @ normal))
+    return b
+
+
+def floorwalker_knot(track='trolley', stage=0):
+    """The knot as it's mostly rolled, drawn upright (the client turns it under the ceiling): an upright body, the shutter
+    on its chest, the arms in a knot, the mannequin's head; on a ceiling trolley, an escalator's handrail or a sign."""
+    def build(scene):
+        legs = ('trolley_hangers', 'trolley_hangers') if track == 'trolley' else ('human', 'human')
+        fx = [('chest', 'shutter_chest')]
+        if track == 'escalator':
+            fx += [('back', 'escalator_spine'), ('nape', 'arm_knot')]
+        elif track == 'sign':
+            fx += [('nape', 'hung_sign'), ('back', 'arm_knot')]
+        else:
+            fx += [('back', 'arm_knot'), ('side_r', 'price_gun')]
+        if stage >= 1:
+            fx.append(('side_l', 'mannequin_limbs'))
+        if stage >= 2:
+            fx.append(('nape', 'shutter_cape') if track != 'sign' else ('side_r', 'shutter_cape'))
+        assemble(scene, 'upright', 'slender', 'mannequin_head', ('gaunt', 'grasping'), legs, fx, skin='skin_mannequin')
+    return build
+
+
+def puppet(dress=()):
+    def build(scene):
+        assemble(scene, 'upright', 'slender', 'mannequin_head', ('gaunt', 'gaunt'), ('human', 'human'), list(dress), skin='skin_mannequin')
+    return build
+
+
+def string(scene, a, b, rgb=(236, 232, 220), w=0.25):
+    """A puppet's string: a thin pale strip from a to b, crossed so it shows from any side."""
+    a, b = np.array(a, float), np.array(b, float)
+    for off in (np.array([w, 0, 0]), np.array([0, 0, w])):
+        n = np.cross(b - a, off)
+        scene.add_quad([a - off, a + off, b + off, b - off], rgb, n)
+        scene.add_quad([a + off, a - off, b - off, b + off], rgb, -n)
+
+
+CEILING = 96    # body pixels: the skylight over the atrium, squeezed down so the scene fits a panel
+
+
+def floorwalker_scene(track='trolley', stage=1):
+    """The fight as it looks: the knot hung head down under its track, strings down to four of the Mall's mannequins."""
+    knot = moved(floorwalker_knot(track, stage), T(0, CEILING, 0) @ R(0, 0, 180))
+    small = 0.65 / 1.7   # a puppet's scale against the knot's
+    spots = [(-34, -18, ()), (30, -24, (('chest', 'rack_garment'),)), (-22, 30, (('side_l', 'price_tag'),)),
+             (36, 26, (('chest', 'rack_garment'), ('nape', 'price_tag')))]
+
+    def build(sc):
+        rail = {'from': (-44, CEILING, -2), 'to': (44, CEILING + 3, 2), 'mat': 'dark', 'tex': 'relicforge:block/mall_chrome'}
+        draw_cube(sc, np.eye(4), rail, 'skin_mannequin', (255, 255, 255), 0)
+        hung = P.Scene()
+        knot(hung)
+        sc.quads += hung.quads
+        low = min(p[1] for q in hung.quads for p in q[0])   # its hands: where the strings start
+        for x, z, dress in spots:
+            one = P.Scene()
+            moved(puppet(dress), T(x, 0, z) @ R(0, math.degrees(math.atan2(-x, -z)), 0) @ S(small, small, small))(one)
+            sc.quads += one.quads
+            top = max(p[1] for q in one.quads for p in q[0])
+            string(sc, (x * 0.12, low + 3, z * 0.12), (x, top, z))
+    return build
+
+
+def mall(out):
+    """The Floorwalker hung under its track working its puppets (front, below), its other tracks, then each part alone."""
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    bg = (44, 40, 46)
+    big = [panel(floorwalker_scene('trolley', 1), 'The Floorwalker and its puppets', size=(560, 520), yaw=30, pitch=10, bg=bg),
+           panel(floorwalker_scene('trolley', 2), 'stage 2, from below', size=(560, 520), yaw=-150, pitch=-18, bg=bg),
+           panel(moved(floorwalker_knot('escalator'), R(0, 0, 180)), 'escalator handrail track', size=(560, 460), yaw=-140, pitch=12, bg=bg),
+           panel(moved(floorwalker_knot('sign'), R(0, 0, 180)), 'shop sign track', size=(560, 460), yaw=35, pitch=12, bg=bg)]
+    parts = [('fixture', 'shutter_chest'), ('head', 'mannequin_head'), ('leg', 'trolley_hangers'), ('fixture', 'arm_knot'),
+             ('fixture', 'escalator_spine'), ('fixture', 'hung_sign'), ('fixture', 'price_gun'), ('fixture', 'mannequin_limbs'),
+             ('fixture', 'shutter_cape'), ('fixture', 'rack_garment'), ('fixture', 'price_tag')]
+    small = [panel(part_alone(slot, pid), pid, size=(280, 260), yaw=35, bg=bg) for slot, pid in parts]
+    small.append(panel(puppet((('chest', 'rack_garment'), ('nape', 'price_tag'))), 'a puppet', size=(280, 260), yaw=35, bg=bg))
+    sheet = Image.new('RGBA', (1120, 980 + 3 * 260), (16, 16, 20, 255))
+    for i, p in enumerate(big):
+        sheet.paste(p, ((i % 2) * 560, (i // 2) * 520))
+    for i, p in enumerate(small):
+        sheet.paste(p, ((i % 4) * 280, 980 + (i // 4) * 260))
     sheet.save(out)
     print('wrote', out)
 

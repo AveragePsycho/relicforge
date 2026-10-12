@@ -1,0 +1,214 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:mall",
+  "trolley"
+ ],
+ "requires_any": [
+  "level:mall"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "stats": {
+  "speed": 0.02
+ },
+ "affinity": [
+  "pull",
+  "element:metal"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.15
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      -6,
+      -1.5
+     ],
+     "to": [
+      1.5,
+      0,
+      1.5
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -1.9,
+      -7,
+      -1.9
+     ],
+     "to": [
+      1.9,
+      -5.6,
+      1.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    },
+    {
+     "from": [
+      -0.8,
+      -12,
+      -0.8
+     ],
+     "to": [
+      0.8,
+      -7,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -12,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.15
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      -12,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      0,
+      0.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/machine_steel"
+    },
+    {
+     "from": [
+      -1.3,
+      -1.2,
+      -1.3
+     ],
+     "to": [
+      1.3,
+      0.4,
+      1.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    }
+   ]
+  },
+  {
+   "name": "foot",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -12,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -1.6,
+      -1.4,
+      -2.8
+     ],
+     "to": [
+      1.6,
+      0,
+      2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/machine_steel"
+    },
+    {
+     "from": [
+      -1.9,
+      -2.9,
+      -2.8
+     ],
+     "to": [
+      -1.0,
+      -1.1,
+      -1.0
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      1.0,
+      -2.9,
+      -2.8
+     ],
+     "to": [
+      1.9,
+      -1.1,
+      -1.0
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -1.9,
+      -2.9,
+      1.0
+     ],
+     "to": [
+      -1.0,
+      -1.1,
+      2.8
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      1.0,
+      -2.9,
+      1.0
+     ],
+     "to": [
+      1.9,
+      -1.1,
+      2.8
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -0.6,
+      -2.4,
+      -2.2
+     ],
+     "to": [
+      0.6,
+      -1.4,
+      2.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    }
+   ]
+  }
+ ]
+}

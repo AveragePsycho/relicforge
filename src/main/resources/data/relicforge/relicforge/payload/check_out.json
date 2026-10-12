@@ -1,0 +1,13 @@
+{
+  "order": 298,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "damage", "exotic"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Checked-Out", "Shown-Out"],
+  "effects": [
+    {"type": "damage", "share": 0.5},
+    {"type": "banish", "seconds": 4}
+  ],
+  "origin": "relicforge:hotel"
+}

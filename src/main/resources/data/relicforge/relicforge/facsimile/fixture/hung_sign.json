@@ -1,0 +1,138 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:mall",
+  "sign"
+ ],
+ "stats": {
+  "health": 3
+ },
+ "affinity": [
+  "flare",
+  "blind",
+  "element:radiance"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "chains",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -20,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.6,
+      0,
+      -0.3
+     ],
+     "to": [
+      -6.0,
+      7,
+      0.3
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      6.0,
+      0,
+      -0.3
+     ],
+     "to": [
+      6.6,
+      7,
+      0.3
+     ],
+     "mat": "dark"
+    }
+   ]
+  },
+  {
+   "name": "sign",
+   "parent": "chains",
+   "pivot": [
+    0,
+    7,
+    0
+   ],
+   "rot": [
+    70,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -8,
+      0,
+      -0.8
+     ],
+     "to": [
+      0,
+      8,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_sign_0_0_lit",
+     "fit": [
+      "north",
+      "south"
+     ],
+     "glow": [
+      "north",
+      "south"
+     ]
+    },
+    {
+     "from": [
+      0,
+      0,
+      -0.8
+     ],
+     "to": [
+      8,
+      8,
+      0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_sign_0_1_lit",
+     "fit": [
+      "north",
+      "south"
+     ],
+     "glow": [
+      "north",
+      "south"
+     ]
+    },
+    {
+     "from": [
+      -8.3,
+      7.6,
+      -1.0
+     ],
+     "to": [
+      8.3,
+      8.4,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mall_chrome"
+    }
+   ]
+  }
+ ]
+}

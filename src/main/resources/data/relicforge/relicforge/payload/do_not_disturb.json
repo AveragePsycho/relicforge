@@ -1,0 +1,13 @@
+{
+  "order": 297,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Do-Not-Disturb", "Hushed"],
+  "effects": [
+    {"type": "silence", "seconds": 3},
+    {"type": "disarm", "seconds": 2}
+  ],
+  "origin": "relicforge:hotel"
+}

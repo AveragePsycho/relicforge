@@ -32,7 +32,7 @@ public final class MallLevel extends GridLevel {
     public static final int CELLS = 8, CELL = 9, MIN_CELL = 7, MAX_CELL = 12, FLOORS = 3, STOREY = 7, HEIGHT = 24;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 7, STAIR_OPEN = 2;
     /** The atrium's galleries: how far they stand out from its walls. */
-    static final int GALLERY = 2;
+    public static final int GALLERY = 2;
 
     /** What a shop sells (rf161). */
     enum Shop { EMPTY, CLOTHES, ARCADE, EATERY, MANNEQUINS }
@@ -57,7 +57,8 @@ public final class MallLevel extends GridLevel {
         }
     }
 
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span atrium, int epoch) implements Mazed {}
+    /** {@code lair} (rf284): the region holds the Floorwalker's lair at this epoch (its atrium is dressed for it). */
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span atrium, int epoch, boolean lair) implements Mazed {}
 
     public MallLevel(long worldSeed) {
         super(worldSeed, "mall", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -82,10 +83,95 @@ public final class MallLevel extends GridLevel {
         return rand(rx, rz, epoch, floor, "mood").pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
     }
 
+    /**
+     * The region's atrium, or null. rf284: a lair region always has one, open through all three storeys (the same roll
+     * with the chance taken out; if the flights crowd that out, the first place it fits from a seeded start).
+     */
     Span atrium(int rx, int rz, int epoch, Flight[] fl) {
         boolean wide = rand(rx, rz, epoch, 0, "atrium-shape").chance(0.5);
-        int storeys = rand(rx, rz, epoch, 0, "atrium-height").chance(0.6) ? FLOORS : 2;
-        return span(rx, rz, epoch, fl, wide ? 3 : 2, wide ? 2 : 3, storeys, 0.75, "atrium");
+        boolean lair = lair(rx, rz, epoch);
+        int storeys = lair || rand(rx, rz, epoch, 0, "atrium-height").chance(0.6) ? FLOORS : 2;
+        int w = wide ? 3 : 2, d = wide ? 2 : 3;
+        Span s = span(rx, rz, epoch, fl, w, d, storeys, lair ? 1 : 0.75, "atrium");
+        if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, w, d, 1);
+        if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, w, d, 0);
+        return s;
+    }
+
+    // ---- the Floorwalker's lair (rf284, Backrooms bosses step 3) ------------------------------------------------
+
+    /** Regions are grouped this many to a side; one of each group is the group's lair region, open at this share of its epochs. */
+    public static final int LAIR_GROUP = 4;
+    public static final double LAIR_OPEN = 0.6;
+
+    /** Whether a region holds the Floorwalker's lair at an epoch: its atrium, always drawn there then, three storeys tall. */
+    public boolean lair(int rx, int rz, int epoch) {
+        return LevelPlan.lairRegion(seed, rx, rz, epoch, LAIR_GROUP, LAIR_OPEN);
+    }
+
+    /** A lair's atrium where the roll found none: every place tried in turn, kept {@code ring} cells clear of the flights. */
+    private Span lairAtrium(int rx, int rz, int epoch, Flight[] fl, int w, int d, int ring) {
+        int px = CELLS - w - 1, pz = CELLS - d - 1, start = rand(rx, rz, epoch, 0, "lair atrium").nextInt(px * pz);
+        for (int i = 0; i < px * pz; i++) {
+            int p = (start + i) % (px * pz), x0 = 1 + p % px, z0 = 1 + p / px;
+            boolean clash = false;
+            for (Flight f : fl) {
+                if (f == null) continue;
+                for (int z = z0 - ring; z < z0 + d + ring; z++) for (int x = x0 - ring; x < x0 + w + ring; x++) clash |= f.touches(x, z);
+            }
+            if (!clash) return new Span(0, FLOORS, x0, z0, x0 + w, z0 + d);
+        }
+        return null;
+    }
+
+    /**
+     * The lair's arena: the atrium from its ground floor to the skylight, its wall ring included (the shop fronts round it,
+     * which Closing Time shutters and a stage strips). Null where there's no lair.
+     */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (!lair(rx, rz, epoch)) return null;
+        Span at = atrium(rx, rz, epoch, flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1));
+        if (at == null) return null;
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        int ox = rx * span(), oz = rz * span();
+        return new int[] {ox + cx[at.cx0()], base(at.floor()), oz + cz[at.cz0()], ox + cx[at.cx1()],
+                base(at.floor() + at.storeys() - 1) + STOREY - 1, oz + cz[at.cz1()]};
+    }
+
+    /**
+     * A lair atrium's ground floor (rf284): the Floorwalker's mannequins. One every other block along the walls, facing in,
+     * in front of the windows, grilles and plain wall (never a way through); and a loose crowd round the fountain or the
+     * carousel, all facing it. True if it stood one here.
+     */
+    private boolean display(Cache<Storey> cache, Span at, int f, int rx, int rz, int x, int z, int b, Out out) {
+        int[] l = spanLocal(at, rx, rz, x, z);
+        int w = l[2], d = l[3];
+        int wall = l[0] == 0 ? Tile.W : l[0] == w - 1 ? Tile.E : l[1] == 0 ? Tile.N : l[1] == d - 1 ? Tile.S : -1;
+        if (wall >= 0) {
+            int along = wall == Tile.W || wall == Tile.E ? l[1] : l[0], len = wall == Tile.W || wall == Tile.E ? d : w;
+            if (along < 2 || along > len - 3 || along % 2 != 0) return false;
+            int front = frontAt(cache, f, x + (wall == Tile.E ? 1 : wall == Tile.W ? -1 : 0), z + (wall == Tile.S ? 1 : wall == Tile.N ? -1 : 0));
+            if (front < 1 || front > 3) return false;
+            out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, (wall + 2) & 3, Tile.FIX_MANNEQUIN));
+            out.set(x, b + 2, z, Tile.piece(Tile.MALL_FIXTURE, (wall + 2) & 3, Tile.FIX_MANNEQUIN_TOP));
+            return true;
+        }
+        int u = l[0] - (w / 2 - 1), v = l[1] - (d / 2 - 1);
+        int ring = Math.max(Math.max(-u, u - 1), Math.max(-v, v - 1));
+        if (ring < 5 || l[0] < 3 || l[0] > w - 4 || l[1] < 3 || l[1] > d - 4 || Math.floorMod(u, 3) != 0 || Math.floorMod(v, 3) != 0) return false;
+        int facing = Math.abs(u) >= Math.abs(v) ? (u > 0 ? Tile.W : Tile.E) : (v > 0 ? Tile.N : Tile.S);
+        out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, facing, Tile.FIX_MANNEQUIN));
+        out.set(x, b + 2, z, Tile.piece(Tile.MALL_FIXTURE, facing, Tile.FIX_MANNEQUIN_TOP));
+        return true;
+    }
+
+    /** What stands in the wall line at a column on storey {@code f} ({@link #solid}'s answer), or 0 off the wall lines. */
+    private int frontAt(Cache<Storey> cache, int f, int x, int z) {
+        int[] ax = locate(true, x), az = locate(false, z);
+        Part part = part(ax, az);
+        if (part == Part.INSIDE) return 0;
+        return solid(cache, cache.get(Math.floorDiv(x, span()), Math.floorDiv(z, span()), f), f, ax, az, part);
     }
 
     Storey storey(int rx, int rz, int epoch, int floor) {
@@ -98,7 +184,7 @@ public final class MallLevel extends GridLevel {
         if (down != null) forced.add(crossing(down));
         List<int[]> rooms = atrium != null && atrium.covers(floor) ? List.of(atrium.cells()) : List.of();
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
-        return new Storey(m[0], m[1], mood, up, down, atrium, epoch);
+        return new Storey(m[0], m[1], mood, up, down, atrium, epoch, lair(rx, rz, epoch));
     }
 
     @Override
@@ -150,6 +236,8 @@ public final class MallLevel extends GridLevel {
                 int edge = galleryEdge(at, rx, rz, x, z, GALLERY);
                 if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.GLASS_RAIL, edge));
                 else if (at.top(f)) banner(at, rx, rz, x, z, b, out);
+            } else if (st.lair() && display(cache, at, f, rx, rz, x, z, b, out)) {
+                // the Floorwalker's mannequins (rf284)
             } else if (hash(ep, rx, rz, at.floor(), 121) < 0.4) {
                 carousel(at, rx, rz, x, z, b, out);
             } else {
@@ -579,6 +667,7 @@ public final class MallLevel extends GridLevel {
     public String describe(int x, int y, int z, Epochs epochs) {
         int f = floorOf(y), rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
         int ep = epochs.epoch(rx, rz);
-        return "Mall: storey " + f + ", " + mood(rx, rz, ep, f).name().toLowerCase() + ", region " + rx + " " + rz + " epoch " + ep;
+        return "Mall: storey " + f + ", " + mood(rx, rz, ep, f).name().toLowerCase() + ", region " + rx + " " + rz + " epoch " + ep
+                + (lair(rx, rz, ep) ? ", lair" : "");
     }
 }

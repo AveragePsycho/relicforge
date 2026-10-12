@@ -1,5 +1,5 @@
 {
-  "order": 545,
+  "order": 555,
   "weight": 6,
   "min_rarity": "uncommon",
   "provides": ["boon", "boon:movement", "physical_boon"],
