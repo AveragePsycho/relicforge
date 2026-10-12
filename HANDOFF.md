@@ -5767,3 +5767,27 @@ the region (`Pressure.second`, from `Breaches.onServerTick`); saved on the regio
 - Debug: `/relicforge annex attention <0-100>` (the stage is crossed, with its effects, on the next second).
 - Not yet: sites cleared adding a step and Crowns blinded slowing it (step 4), key risks' rate (step 5).
   Tests: `AttentionTest`. Not playtested.
+
+## rf269: sigil stones (Jams: single-use embeddables for artifacts, plus Blighted ones for the Annex)
+
+Design and questions 72-78 (answered on defaults A): project files sigils/sigil-stones-design.md, preview
+sigils/sigil_stones.png.
+- Core (pure): `core/artifact/SigilDef` (data: stats, modifiers, gear/relic rules, `power`, `costs`, `twists`),
+  `SigilGenome` (a rolled stone; also stored on `ArtifactGenome.sigils`), `SigilProfile` (resolved at the stone's own
+  rank; costs unscaled; `relic()` is the pseudo-relic its gear rules fire as), `Sigils` (sockets 1, 2 at Fabled+;
+  twists 0/0/1/1/2; `generate`, `roll`, `refusal`, `embed` breaking the oldest), `DefaultSigils` (21 plain + 8
+  Blighted, exported to `data/relicforge/relicforge/artifact/sigil/`). `ArtifactProfile` merges sigil stats, modifiers
+  and relic rules; sigil gear rules run through `ArtifactRules` keyed `<where>/sigil<n>/<id>/<i>` as their own relic.
+- Runtime (`sigil/`): `SigilStoneItem` (`relicforge:sigil_stone`, NBT "Sigil"), `SigilService` (anvil setting,
+  Invoke Sigil via `InvokeSigilPacket`, `marks(player)`), `SigilPowers` ("grow": `RelicforgeGrown` stack tag,
+  attribute modifiers, sweep), `SigilDrops` (Hegemon and Annex rolls), `SigilTooltip`. Key Z (`ModKeys.INVOKE`).
+- New trigger `"when": "invoke"` (Primitives.WHEN); `ArtifactRules.fireOnly`.
+- Loot: `relicforge:roll_sigil` function, `loot_tables/gameplay/sigils_annex.json`, 20% pool on the Mutant's table,
+  one stone per unmade Hegemon (`HegemonRewards.paid`).
+- Models: `tools/gen_artifact_models.py` makes sigil_stone, sigil_stone_blighted and `artifact_<kind>_grown` for 13
+  melee kinds (predicate `relicforge:grown`).
+- Annex hooks, not wired (the Annex thread owns that code): Annex step 7 rewards can use `gameplay/sigils_annex` or
+  `SigilDrops.annex(seed, tier)`; Attention's rate (step 5 "key risks") can multiply by 1.25 per
+  `SigilService.marks(player)` (Q76A).
+- Debug: `/relicforge sigil [any|blighted|<id>] [rarity]`; creative Artifacts tab lists each sigil.
+- Tests: `SigilTest`. Not playtested.

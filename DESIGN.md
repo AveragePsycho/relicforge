@@ -2695,6 +2695,19 @@ A relic only rolls what can work where it lands:
    artifacts.
 10. Canon fingerprinting; custom set pieces (Slip Stream phasing, Blanket Fort).
 
+## Sigil stones (rf269)
+
+Single-use stones set into artifacts at an anvil (artifact left, stone right; 5 + 3 per rank levels). Each artifact
+has one sigil socket, Fabled and Mythic pieces two; a stone set into a full piece breaks the oldest, and a piece never
+takes the same sigil twice. A stone's numbers scale with its own rank, its rules fire as a relic of that rank, and it
+rolls twists (0 / 0 / 1 / 1 / 2 by rank) that add lines and a word to its name. Invoke Sigil (Z) fires the held
+weapon's invoke rules; sneaking, the worn pieces' and trinkets'. 21 plain sigils (Colossus grows the weapon at will,
+Venom, Rift, Faultline, Well, Hourglass, Spellblade, Echo...) and 8 Blighted ones (Annex only, Fabled+, with costs
+that never shrink, each a Mark). Data: `relicforge/artifact/sigil/<id>.json`, the artifact effect language plus
+`"when": "invoke"`, `costs`, `twists` and `"power": "grow"`. Sources: Hegemons, the Mutant, the `relicforge:roll_sigil`
+loot function, `gameplay/sigils_annex` and `SigilDrops.annex(seed, tier)` for the Annex. Full design and open
+questions 72-78 in project files sigils/sigil-stones-design.md.
+
 ## Debug commands (op)
 
 - `/relicforge generate <rarity> [seed]`
@@ -2707,6 +2720,7 @@ A relic only rolls what can work where it lands:
 - `/relicforge bearer [rarity]`, `/relicforge bearer held`, `/relicforge bearer clear` arm the mob you're looking at
 - `/relicforge backrooms` noclips you in; `backrooms leave` goes home; `backrooms piece <id>` jumps to the nearest set piece
 - `/relicforge artifact [rarity] [kind|any] [material|any] [quality]` rolls an artifact into your inventory
+- `/relicforge sigil [any|blighted|<id>] [rarity]` rolls a sigil stone into your inventory
 
 ### Scrolling tooltips
 A Relicforge item's tooltip taller than the screen scrolls with the mouse wheel while hovered: the name stays on
