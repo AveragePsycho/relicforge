@@ -113,7 +113,11 @@ public final class RelicCommand {
                                 .executes(c -> annexAttention(c, IntegerArgumentType.getInteger(c, "value")))))
                         .then(Commands.literal("sites").executes(c -> annexSites(c, -1))
                                 .then(Commands.literal("clear").then(Commands.argument("site", IntegerArgumentType.integer(0, 16))
-                                        .executes(c -> annexSites(c, IntegerArgumentType.getInteger(c, "site")))))))
+                                        .executes(c -> annexSites(c, IntegerArgumentType.getInteger(c, "site"))))))
+                        .then(Commands.literal("construct").executes(c -> annexConstruct(c, 200, -1))
+                                .then(Commands.argument("strain", IntegerArgumentType.integer(100, 100000)).executes(c -> annexConstruct(c, IntegerArgumentType.getInteger(c, "strain"), -1))
+                                        .then(Commands.argument("seed", IntegerArgumentType.integer()).executes(c -> annexConstruct(c,
+                                                IntegerArgumentType.getInteger(c, "strain"), IntegerArgumentType.getInteger(c, "seed")))))))
                 .then(Commands.literal("blight")
                         .executes(c -> blight(c, 10, null, false))
                         .then(Commands.literal("clear").executes(RelicCommand::blightClear))
@@ -535,6 +539,24 @@ public final class RelicCommand {
     }
 
     /** The sites of the region you're in (step 4b), or clears one ({@code site} its number in that list). */
+    /** Debug: a Construct (Annex step 4c) a few blocks in front of you, anywhere: its body, size and moves said. */
+    private static int annexConstruct(CommandContext<CommandSourceStack> c, int strain, int seed) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        long s = seed >= 0 ? seed : player.getRandom().nextInt(1 << 30);
+        net.minecraft.world.phys.Vec3 at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(6));
+        var m = com.jams.relicforge.entity.AnnexConstruct.make(player.serverLevel(), net.minecraft.core.BlockPos.containing(at), s, strain);
+        if (m == null) {
+            c.getSource().sendFailure(Component.literal("No room for it there"));
+            return 0;
+        }
+        var plan = m.plan();
+        String said = "Construct seed " + s + ", strain " + strain + ": " + plan.genome().locomotion().name().toLowerCase(java.util.Locale.ROOT)
+                + String.format(java.util.Locale.ROOT, ", %.1f across, ", plan.span()) + (int) m.getMaxHealth() + " health, moves "
+                + plan.moves().stream().map(o -> o.move().name().toLowerCase(java.util.Locale.ROOT) + (o.copies() > 1 ? " x" + o.copies() : "")).toList();
+        c.getSource().sendSuccess(() -> Component.literal(said), false);
+        return 1;
+    }
+
     private static int annexSites(CommandContext<CommandSourceStack> c, int site) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         com.jams.relicforge.blight.annex.Breaches.Region r = p.level().dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)

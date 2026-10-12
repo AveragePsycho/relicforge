@@ -247,10 +247,11 @@ public final class AnnexSites {
                 changed = true;
             }
             if (st.drained >= 3 && layer >= 3) {
-                // Drained: what guarded the tank comes up out of it (Constructs, once there are Constructs: step 4c).
+                // Drained: what guarded the tank comes up out of it, a Construct pack (step 4c) with prints at heel.
                 BlockPos spot = at(c, s.boss());
                 for (int k = 0; k < 4; k++) {
-                    Mob m = AnnexLife.print(annex, r, spot, s.kind().strain + 10);
+                    Mob m = k < 2 ? AnnexLife.construct(annex, r, spot, s.kind().strain) : null;
+                    if (m == null) m = AnnexLife.print(annex, r, spot, s.kind().strain + 10);
                     if (m != null) guard(m, r, i, st);
                 }
                 st.stage = State.BOSS;
@@ -326,10 +327,11 @@ public final class AnnexSites {
         if (!st.guarded) {
             for (ServerPlayer p : here) {
                 if (p.blockPosition().distSqr(knot) > 12 * 12) continue;
-                // At the bottom of the bore: what keeps the knot comes out of the walls.
+                // At the bottom of the bore: what keeps the knot comes out of the walls, a Construct and prints.
                 BlockPos spot = at(c, s.boss());
                 for (int k = 0; k < 3; k++) {
-                    Mob m = AnnexLife.print(annex, r, spot, s.kind().strain + 10);
+                    Mob m = k == 0 ? AnnexLife.construct(annex, r, spot, s.kind().strain) : null;
+                    if (m == null) m = AnnexLife.print(annex, r, spot, s.kind().strain + 10);
                     if (m != null) guard(m, r, i, st);
                 }
                 st.guarded = true;

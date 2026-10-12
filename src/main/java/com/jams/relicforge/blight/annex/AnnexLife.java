@@ -6,6 +6,7 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
 import com.jams.relicforge.core.blight.annex.Attention;
+import com.jams.relicforge.entity.AnnexConstruct;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -107,6 +108,38 @@ final class AnnexLife {
         return mob;
     }
 
+    /** Constructs a region may have about at once (step 4c): six, one more every second tier. */
+    static int constructCap(int tier) {
+        return 6 + tier / 2;
+    }
+
+    /**
+     * A Construct (step 4c) at {@code at}, at the region's strain (Attention's share on it) plus {@code extra}, grown from
+     * a seed of its own. Null if the region has its fill of them, or there's no room.
+     */
+    @javax.annotation.Nullable
+    static AnnexConstruct construct(ServerLevel annex, Breaches.Region r, BlockPos at, int extra) {
+        int[] c = AnnexRegions.centre(r.cell);
+        int reach = AnnexRegions.RADIUS;
+        AABB region = new AABB(c[0] - reach, annex.getMinBuildHeight(), c[1] - reach, c[0] + reach, annex.getMaxBuildHeight(), c[1] + reach);
+        if (annex.getEntitiesOfClass(AnnexConstruct.class, region).size() >= constructCap(r.tier)) return null;
+        long seed = com.jams.relicforge.core.random.Seeds.combine(r.seed, annex.getGameTime() * 31 + annex.getRandom().nextInt(1 << 20));
+        int strain = r.plan().strain() + r.attention.strain() + extra;
+        BlockPos spot = at;
+        for (int up = 0; up < 4; up++, spot = spot.above()) {
+            AnnexConstruct m = AnnexConstruct.make(annex, spot, seed, strain);
+            if (m == null) continue;
+            annex.playSound(null, spot, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.5f, 1.4f);
+            return m;
+        }
+        return null;
+    }
+
+    /** Whether something is the Annex's own: a print (blighted) or a Construct. */
+    static boolean annexBorn(LivingEntity e) {
+        return e instanceof AnnexConstruct || Blight.get(e) != null;
+    }
+
     /**
      * A lit Ward Lantern: no creature comes into its bubble (any inside are thrust out), and none keeps hunting someone
      * sheltering in it.
@@ -116,7 +149,7 @@ final class AnnexLife {
         if (at == null || !r.inBubble(at, t) || !annex.isLoaded(at)) return;
         double reach = com.jams.relicforge.core.blight.annex.AnnexRules.LANTERN_RADIUS;
         Vec3 c = Vec3.atCenterOf(at);
-        for (Mob m : annex.getEntitiesOfClass(Mob.class, new AABB(at).inflate(reach + 40), m -> Blight.get(m) != null)) {
+        for (Mob m : annex.getEntitiesOfClass(Mob.class, new AABB(at).inflate(reach + 40), AnnexLife::annexBorn)) {
             LivingEntity target = m.getTarget();
             if (target != null && r.inBubble(target.position(), t)) m.setTarget(null);
             if (!r.inBubble(m.position(), t) && m.position().distanceTo(c) > reach + 2) continue;

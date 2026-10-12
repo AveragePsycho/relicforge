@@ -328,6 +328,26 @@ public final class HegemonShot {
             rewrite(a[1], Long.parseLong(a[2]), Integer.parseInt(a[3]), a[4]);
             return;
         }
+        if (a[0].equals("constructs")) {
+            // Annex Constructs (part 5, step 4c) at one strain, all at one scale, a person (1.8 tall) beside each.
+            int strain = Integer.parseInt(a[2]), count = Integer.parseInt(a[3]), cols = 4, cell = 360;
+            int rows = (count + cols - 1) / cols;
+            BufferedImage img = canvas(cols * cell, rows * cell);
+            for (int i = 0; i < count; i++) {
+                long seed = 4000 + i * 7919L;
+                var plan = com.jams.relicforge.core.blight.annex.ConstructPlan.of(seed, strain);
+                HegemonGenome g = plan.genome();
+                List<Quad> quads = draw(g, 60 + i * 13, 0, 0);
+                float x = (float) (plan.span() / 2 + 1);
+                quads.add(new Quad(new float[]{x, 0, -0.3f, x, 0, 0.3f, x, 1.8f, 0.3f, x, 1.8f, -0.3f}, 0.85f, 0.6f, 0.3f, true, 1, 0, 0));
+                quads.add(new Quad(new float[]{x - 0.3f, 0, 0, x + 0.3f, 0, 0, x + 0.3f, 1.8f, 0, x - 0.3f, 1.8f, 0}, 0.85f, 0.6f, 0.3f, true, 0, 0, 1));
+                raster(quads, img, (i % cols) * cell, (i / cols) * cell, cell, 12);
+                label(img, (i % cols) * cell, (i / cols) * cell, g.locomotion().name().toLowerCase() + " " + seed + ": "
+                        + plan.moves().stream().map(o -> o.move().name().toLowerCase()).toList());
+            }
+            ImageIO.write(img, "png", new File(a[1]));
+            return;
+        }
         if (a[0].equals("sheet")) {
             String cls = a[2];
             int strain = Integer.parseInt(a[3]), count = Integer.parseInt(a[4]), cols = 4, cell = 360;

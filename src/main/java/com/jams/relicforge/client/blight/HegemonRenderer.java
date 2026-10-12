@@ -328,7 +328,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
         }
     }
 
-    private static Vector3f v(V3 v) {
+    static Vector3f v(V3 v) {
         return new Vector3f((float) v.x(), (float) v.y(), (float) v.z());
     }
 

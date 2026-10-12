@@ -5898,3 +5898,35 @@ yard kind and strain (+10 to +30 on its boss and guards); `siteOn(yard)`.
   anything replaceable; a cleared site's leftover guards are dismissed (and on close); a seal whose chunk isn't loaded
   is set the next second (`State.seal`); Attention's waiting step is saved ("Step"); `onDeath` skips cancelled deaths.
 
+## rf273: the Annex, step 4c: Constructs (Jams: "On to step 4")
+
+Design: project files blight/blight-annex-design.md section 4 ("Creatures"). The Annex's elites: small bodies of the
+Hegemon grammar. Not the Works' `BlightConstruct` (rf211, Lancets folded together); this is `AnnexConstruct`
+(entity `relicforge:annex_construct`, shown as "Construct").
+- `core/blight/annex/ConstructPlan`: `of(seed, strain)` (cached) grows a body with `HegemonGen.generate` at strain 100
+  within `Limits(26 parts, 1 core)`, of any class but the Anchor, then `shrink`s it so its widest or tallest measure is
+  `span(strain)` (3 blocks at strain 125 up to 8 at 350), and picks 2 to 4 of `HegemonMoves.options` by weight (tries
+  8 seeds for one with 2+). `health` 40 x `Strain.health`, `armour` `Strain.armour`, `damage` half a Hegemon's,
+  `reach` 0.6 of a Hegemon's + 2 (never past 24), `TELL` 18 ticks.
+- `entity/AnnexConstruct`: only the seed (synced LONG) and strain are kept and sent; both sides grow the same body.
+  Hitbox from its size (at most 2.6 wide, 4.5 tall). Goal `KeepInReach` closes to 0.75 of its shortest move's reach.
+  On the server every 10 ticks it picks a ready move in reach (`HegemonMoves.pick`), tells for 18 ticks (synced focus
+  part and tick: the renderer lights the vein to that part; a slam's ground is ringed), then lands it: BEAM (line of
+  sight), PULSE (ring on the ground, jump it), LANCE (a line to where you stood), SLAM (the marked ground), LASH,
+  TETHER (pulls you in), VOLLEY (along its spokes), DIVE (it lunges, hitting what it runs into once). Its moves skip
+  the Annex's own (`foe`). Cooldowns are half a Hegemon's + 1 s.
+- `client/blight/AnnexConstructRenderer`: `HegemonRenderer`'s chitin and light passes on its pose (rolling, coiling
+  and pacing as it moves), plus the tell.
+- Where: `AnnexLife.construct` (cap `6 + tier / 2` a region; region strain + Attention's + extra). A Tank Breach's
+  pack is 2 Constructs and 2 prints; a Siphon Head's guard 1 and 2; each Hunter team leads with one (+30).
+  `AnnexLife.annexBorn` (prints and Constructs) now drives the Ward Lantern's push and Attention's hit/kill noise.
+- Debug: `/relicforge annex construct [strain] [seed]` (anywhere). Preview:
+  `tools/hegemon_preview/ingame.sh constructs <strain> [count]` (a 1.8-tall person beside each, one scale).
+- Not yet: Kernel Shards from them (step 7), their own key risk (Second Mind, step 5).
+- Tests: `ConstructPlanTest`. Not playtested.
+- Review fixes (same commit): `HiveMind.kin` and `Defences.kin` count Constructs (prints, set pieces, thorns and
+  turrets leave them be, and a print's blow on one is cancelled); a Construct drops a target of the Annex's own and
+  never strikes one; `KeepInReach` ticks every tick (it never repathed for half of them); VOLLEY's spokes start at its
+  quarry; fewer particle packets; its pose reckoned once a tick on the server. Known: the cap counts loaded Constructs
+  over the region's box.
+

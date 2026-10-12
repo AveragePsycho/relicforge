@@ -378,7 +378,8 @@ public final class Defences {
 
     /** Whether something is the Blight's own (never a defence's target). */
     static boolean kin(LivingEntity e) {
-        if (e instanceof com.jams.relicforge.entity.BlightTender || e instanceof com.jams.relicforge.entity.BlightConstruct || e instanceof BlightSentry) return true;
+        if (e instanceof com.jams.relicforge.entity.BlightTender || e instanceof com.jams.relicforge.entity.BlightConstruct || e instanceof BlightSentry
+                || e instanceof com.jams.relicforge.entity.AnnexConstruct) return true;
         return e instanceof Mob m && Blight.get(m) != null;
     }
 

@@ -89,6 +89,14 @@ public final class ModEntities {
                     .clientTrackingRange(16)
                     .build(RelicForge.id("blight_sovereign").toString()));
 
+    /** An Annex Construct (part 5, step 4c): its real size is its grown body; this box is a start. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.AnnexConstruct>> ANNEX_CONSTRUCT = ENTITIES.register("annex_construct",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.AnnexConstruct>of(com.jams.relicforge.entity.AnnexConstruct::new, MobCategory.MONSTER)
+                    .sized(1.5f, 2f)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(RelicForge.id("annex_construct").toString()));
+
     /** A Blight Hegemon (part 3, step 2): its real reach is its posed parts; this box is only its middle. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightHegemon>> BLIGHT_HEGEMON = ENTITIES.register("blight_hegemon",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightHegemon>of(com.jams.relicforge.entity.BlightHegemon::new, MobCategory.MONSTER)
@@ -210,6 +218,7 @@ public final class ModEntities {
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
             event.put(BLIGHT_SOVEREIGN.get(), com.jams.relicforge.entity.BlightSovereign.createAttributes().build());
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
+            event.put(ANNEX_CONSTRUCT.get(), com.jams.relicforge.entity.AnnexConstruct.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
             event.put(HEGEMON_BUD.get(), com.jams.relicforge.entity.HegemonBud.createAttributes().build());

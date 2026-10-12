@@ -145,7 +145,9 @@ public final class Pressure {
             ServerPlayer p = here.get(annex.getRandom().nextInt(here.size()));
             BlockPos bed = AnnexLife.bed(annex, r, p, 24, 72);
             if (bed == null) continue;
-            Mob m = AnnexLife.print(annex, r, bed, 30);
+            // One of each team a Construct (step 4c), where the region has room for it.
+            Mob m = made == 0 ? AnnexLife.construct(annex, r, bed, 30) : null;
+            if (m == null) m = AnnexLife.print(annex, r, bed, 30);
             if (m == null) continue;
             m.getPersistentData().putInt(HUNTER, r.cell);
             m.setPersistenceRequired();
@@ -331,15 +333,15 @@ public final class Pressure {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent event) {
         if (event.isCanceled() || !(event.getEntity().level() instanceof ServerLevel level) || !level.dimension().equals(Breaches.ANNEX)) return;
-        boolean blightHurt = Blight.get(event.getEntity()) != null && event.getSource().getEntity() instanceof Player;
-        boolean playerHurt = event.getEntity() instanceof Player && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity l && Blight.get(l) != null;
+        boolean blightHurt = AnnexLife.annexBorn(event.getEntity()) && event.getSource().getEntity() instanceof Player;
+        boolean playerHurt = event.getEntity() instanceof Player && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity l && AnnexLife.annexBorn(l);
         if (blightHurt || playerHurt) noise(level, event.getEntity().blockPosition(), Attention.Noise.HIT);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDeath(LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity().level() instanceof ServerLevel level) || !level.dimension().equals(Breaches.ANNEX)) return;
-        if (Blight.get(event.getEntity()) != null) noise(level, event.getEntity().blockPosition(), Attention.Noise.KILL);
+        if (AnnexLife.annexBorn(event.getEntity())) noise(level, event.getEntity().blockPosition(), Attention.Noise.KILL);
     }
 
     @SubscribeEvent

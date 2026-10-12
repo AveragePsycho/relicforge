@@ -4105,6 +4105,7 @@
   "entity.relicforge.blight_tender": "Blight Tender",
   "entity.relicforge.hegemon_bud": "Hegemon Bud",
   "entity.relicforge.blight_construct": "Blight Construct",
+  "entity.relicforge.annex_construct": "Construct",
   "blight.relicforge.crucible": "The Crucible",
   "blight.relicforge.hegemon_rises": "%s rises",
   "blight.relicforge.crucible_sealed": "The Crucible seals behind you",

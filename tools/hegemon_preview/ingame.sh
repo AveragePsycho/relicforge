@@ -5,6 +5,7 @@
 #   tools/hegemon_preview/ingame.sh walk <seed> [strain] [cut]                       -> a Strider walking (cut: two legs gone)
 #   tools/hegemon_preview/ingame.sh motion <seed> <coil|roller> [strain]             -> eases up, stops (a Roller opens)
 #   tools/hegemon_preview/ingame.sh rewrite <seed> [strain] [class|any]              -> limbs cut, unspooling, blueprint, assembling
+#   tools/hegemon_preview/ingame.sh constructs <strain> [count]                     -> Annex Constructs, a person beside each
 # Compiles the mod against the real Forge jars (as tools/compile_check.sh does), so it takes a minute the first time.
 set -e
 cd "$(dirname "$0")/../.."
@@ -26,6 +27,9 @@ elif [ "$1" = "walk" ]; then
 elif [ "$1" = "rewrite" ]; then
   $RUN rewrite $O/ingame_rewrite_$2.png $2 ${3:-200} ${4:-any}
   echo "$O/ingame_rewrite_$2.png"
+elif [ "$1" = "constructs" ]; then
+  $RUN constructs $O/ingame_constructs_$2.png ${2:-200} ${3:-12}
+  echo "$O/ingame_constructs_$2.png"
 elif [ "$1" = "sheet" ]; then
   $RUN sheet $O/ingame_$2.png $2 ${3:-200} ${4:-12}
   echo "$O/ingame_$2.png"

@@ -2734,7 +2734,7 @@ their territory and hang shards from cave roofs; the Throne grows to radius 64 a
 Holds cut their own rune traps (Hive-only blueprints) deeper and worse floor by floor. Hegemons, the hostless bosses
 the Blight builds toward, are planned in project files blight/blight-hegemons-design.md.
 
-### The Annex (Blight part 5; steps 1 to 4b built, rf264 onward)
+### The Annex (Blight part 5; steps 1 to 4 built, rf264 onward)
 The Annex is a whole dimension the Blight has finished taking: an endgame raid, too hard to live in, that you breach,
 loot and leave. The full design is in project files blight/blight-annex-design.md. Built so far (step 1 of 7):
 - Set a **Breach Gate** in your world (crying obsidian, Blight ichor, an ender eye) and use a **Breach Key** on it
@@ -2776,5 +2776,8 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   giant Mast with a stair up it: break its high lenses and the Mast Forest goes blind (turrets stop, Attention slows).
   The **Vault** sleeps: break its reliquaries quietly, or wake its Warden. The **Siphon Head** is a deep bore with a
   stair down to its knot, guarded. The **Convergence**'s Spire seal leads down into a Crucible; win it to clear.
-- Not yet: Constructs, tiers and records, the Underbelly, rewards and Blight-touched relics.
-Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`, `annex sites`, `annex sites clear <n>`.
+- **Constructs.** The Annex's elites, found nowhere else: small bodies of a Hegemon's parts, 3 to 8 blocks across
+  (bigger at higher tiers), each with 2 to 4 of a Hegemon's moves, which light up in a vein before they land. They
+  climb out of a drained Tank Breach, guard the Siphon Head's knot, and lead every Hunter team.
+- Not yet: tiers and records, the Underbelly, rewards and Blight-touched relics.
+Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`, `annex sites`, `annex sites clear <n>`, `annex construct [strain] [seed]`.

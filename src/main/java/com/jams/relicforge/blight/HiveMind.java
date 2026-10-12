@@ -38,10 +38,10 @@ public final class HiveMind {
 
     /**
      * Whether {@code m} carries the Blight at all, still turning or turned, of any Hive. The Blight never fights
-     * itself: what it takes grows the Hive (Jams, 2026-10-09).
+     * itself: what it takes grows the Hive (Jams, 2026-10-09). An Annex Construct (step 4c) is kin too.
      */
     public static boolean kin(LivingEntity m) {
-        return m != null && Blight.get(m) != null;
+        return m != null && (Blight.get(m) != null || m instanceof com.jams.relicforge.entity.AnnexConstruct);
     }
 
     /** {@code source} (blighted, in {@code s}'s Hive) has found {@code prey}: the Hive learns of it. */
