@@ -66,6 +66,14 @@ public interface RoomMoves {
         return false;
     }
 
+    /**
+     * rf291: whether it can find this creature to fight it at all (the Archivist is nearly blind and hunts by sound); a
+     * creature it can't is no target for it, and one it loses track of is let go. Always, by default.
+     */
+    default boolean senses(DepartmentHead h, LivingEntity e) {
+        return true;
+    }
+
     /** Whether a move can start now against this target (in reach, in the water, ...). */
     default boolean ready(DepartmentHead h, String move, LivingEntity target) {
         return h.distanceTo(target) <= 24;
@@ -77,7 +85,8 @@ public interface RoomMoves {
             "parkade", new ParkadeRoom(),
             "boiler_rooms", new BoilerRoom(),
             "hotel", new HotelRoom(),   // rf289
-            "mall", new MallRoom());   // rf289
+            "mall", new MallRoom(),   // rf289
+            "library", new LibraryRoom());   // rf291
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

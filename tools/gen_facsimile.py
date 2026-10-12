@@ -2340,6 +2340,160 @@ part("fixture", "price_tag", provides=[MALL, "tag"], affinity=["vulnerability", 
                  parent="string", pivot=(0, 3.5, 0), rot=(0, 0, 170), role="sway")])
 
 # ---------------------------------------------------------------------------------------------
+# The Library: the Archivist (rf291, Backrooms bosses step 4). Jams's revised look: stooped over its own shelves on
+# ladder legs, one tall bookcase for a body with two card-catalogue drawers pulled out of it as toothed mouths, a green
+# banker's lamp grown on its crown and two small lamp-lens eyes, a neat ruff of pages behind its head, one hand to its
+# lips and the other holding an open book. Everything in the Library's own textures: the bookcases' shelves and oak, the
+# reading lamps' green glass and brass, the pendants' bulbs; the pages and index cards are the office desk's pale top,
+# the drawers the Hotel's walnut ones.
+LIBRARY = "level:library"
+OAK, OAK_DARK, SHELVES, GREEN = B("library_wall_0"), B("library_wall_1"), B("library_bookshelf_0"), B("reading_glass_on")
+PAGE, BULB, LIB_BRASS = B("office_desk_top"), B("pendant_bulb_on"), B("hotel_brass")
+
+
+# A card-catalogue drawer pulled out of the case as a mouth: its walnut front and sides, a dark gullet where the cards
+# were, gums along the top of its front and teeth standing up off it. (In an upright frame: +Y up, -Z out.)
+def drawer_mouth(x0, x1, y0, y1, z_back, depth):
+    zf = z_back - depth
+    out = [cube((x0, y0, zf), (x1, y1, zf + 0.6), "dark", tex=B("hotel_walnut"), tex_faces={"north": B("hotel_drawers")}),
+           cube((x0, y0, zf + 0.6), (x0 + 0.5, y1 - 0.4, z_back), "dark", tex=B("hotel_walnut")),
+           cube((x1 - 0.5, y0, zf + 0.6), (x1, y1 - 0.4, z_back), "dark", tex=B("hotel_walnut")),
+           cube((x0 + 0.5, y0, zf + 0.6), (x1 - 0.5, y0 + 0.5, z_back), "dark", tex=B("hotel_walnut")),
+           cube((x0 + 0.5, y0 + 0.5, zf + 0.6), (x1 - 0.5, y1 - 0.9, z_back), "dark"),
+           cube((x0 + 0.5, y1 - 0.9, zf + 0.6), (x1 - 0.5, y1 - 0.5, zf + 1.4), "gum")]
+    n = max(3, int((x1 - x0) / 1.1))
+    for i in range(n):
+        x = x0 + 0.6 + (x1 - x0 - 1.2) * (i + 0.5) / n
+        out.append(cube((x - 0.35, y1 - 0.5, zf + 0.1), (x + 0.35, y1 + 0.7 + 0.3 * (i % 2), zf + 0.8), "teeth"))
+        out.append(cube((x - 0.3, y1 - 0.5, z_back - 0.9), (x + 0.3, y1 + 0.4, z_back - 0.3), "teeth"))
+    return out
+
+
+# One tall bookcase for a body, the torso shut inside it: shelves of books across the top half, the bottom half's shelf
+# emptied where two catalogue drawers are pulled out of it as mouths. It rises past the shoulders behind the neck, so it
+# stoops over it. (On the chest; the root bone is upright: +Y up, -Z out of the chest.)
+part("fixture", "bookcase_torso", provides=[LIBRARY, "bookcase", "shelves"], requires_any=["family:biped"],
+     stats={"armor": 4, "health": 10}, affinity=["wall", "rampart", "element:earth"], attach=["chest"],
+     bones=[bone("case", [cube((-6.2, -1.0, -1.6), (6.2, 7.2, 5.6), "dark", tex=OAK, tex_faces={"north": SHELVES, "up": B("library_oak_end")},
+                               fit=["north"]),
+                          cube((-6.2, -9.5, -1.6), (6.2, -1.0, 5.6), "dark", tex=OAK, tex_faces={"north": B("library_bookshelf_1")},
+                               fit=["north"]),
+                          cube((-6.6, 7.2, -2.0), (6.6, 8.0, 6.0), "dark", tex=OAK_DARK),
+                          cube((-6.6, -10.2, -2.0), (6.6, -9.5, 6.0), "dark", tex=OAK_DARK)]
+                 + drawer_mouth(-5.4, -0.5, -7.6, -3.4, -1.6, 3.6) + drawer_mouth(0.5, 5.4, -7.2, -3.0, -1.6, 2.6),
+                 pivot=(0, -0.6, -1.0), rot=UPRIGHT_FROM_FRONT)])
+
+# A card catalogue for a body in place of the bookcase (or, taken off the reading tables at a stage, strapped across its
+# back): a squat oak cabinet faced with rows of little walnut drawers, two of them pulled out as mouths.
+catalogue = [cube((-5.6, -8.0, -1.4), (5.6, 6.0, 4.6), "dark", tex=OAK_DARK, tex_faces={"up": B("library_oak_end")})]
+for row, y in enumerate((2.6, -0.8)):
+    for col, x in enumerate((-5.2, -1.6, 2.0)):
+        catalogue.append(cube((x, y, -1.8), (x + 3.2, y + 3.0, -1.4), "dark", tex=B("hotel_drawers"), fit=["north"]))
+part("fixture", "card_catalogue", provides=[LIBRARY, "catalogue", "drawers"], stats={"armor": 3, "health": 8},
+     affinity=["mark", "chain", "element:psychic"], attach=["chest", "back"],
+     bones=[bone("cabinet", catalogue + drawer_mouth(-5.0, -0.4, -6.8, -2.6, -1.4, 3.4) + drawer_mouth(0.4, 5.0, -6.4, -2.4, -1.4, 2.2),
+                 pivot=(0, -0.6, -1.0), rot=UPRIGHT_FROM_FRONT)])
+
+# Rolling library ladders for legs: two oak rails down each leg with rungs between them, the flesh of the thigh caught
+# inside the top of the frame, and at the foot the ladder's brass wheel and its hook. Knee and ankle as on a human leg
+# (the same lengths: the IK stands it the same). It rolls.
+rungs = lambda ys: [cube((-1.5, y - 0.35, -0.35), (1.5, y + 0.35, 0.35), "dark", tex=OAK) for y in ys]
+rails = lambda: [cube((-2.3, -12, -0.6), (-1.5, 0, 0.6), "dark", tex=OAK), cube((1.5, -12, -0.6), (2.3, 0, 0.6), "dark", tex=OAK)]
+part("leg", "ladder_legs", 1, provides=[LIBRARY, "casters", "ladder"], requires_any=[LIBRARY], stats={"speed": 0.02, "health": 4},
+     affinity=["dash_strike", "pull"],
+     bones=[bone("upper", [cube((-1.4, -5.5, -1.4), (1.4, 0, 1.4))] + rails() + rungs((-6.5, -9.5)),
+                 stretch=(1.0, 1.1), role="upper"),
+            bone("lower", rails() + rungs((-2.5, -5.5, -8.5, -11.3)),
+                 parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.1), role="lower"),
+            bone("foot", [cube((-2.4, -0.8, -1.2), (2.4, 0, 1.2), "dark", tex=LIB_BRASS),
+                          cube((-0.6, -2.6, -1.3), (0.6, -0.8, 1.3), "dark"),
+                          cube((-0.4, -0.8, -2.8), (0.4, 0, -1.2), "dark", tex=LIB_BRASS)],
+                 parent="lower", pivot=(0, -12, 0), role="end")])
+
+# A head with a green banker's lamp grown on its crown, its shade out over the brow and lit; two small lamp lenses for
+# eyes in brass rims; a thin mouth, and a hand come up from under its jaw holding one finger to its lips (shh). The head
+# bone carries the hand, so the finger stays at the lips however it turns. Its own neck is long: it stoops.
+part("head", "lamp_head", 1, provides=[LIBRARY, "lamp", "shush"], requires_any=[LIBRARY],
+     affinity=["blind", "confuse", "element:psychic"],
+     bones=[NECK(4, (1.0, 1.5)),
+            bone("head", [cube((-3.0, 0, -3.2), (3.0, 7.4, 3.0)),
+                          cube((-3.2, 5.6, -3.4), (3.2, 6.4, 2.6), "dark", tex=OAK_DARK),
+                          cube((-2.7, 3.9, -3.6), (-0.7, 5.6, -3.15), "dark", tex=LIB_BRASS),
+                          cube((0.7, 3.9, -3.6), (2.7, 5.6, -3.15), "dark", tex=LIB_BRASS),
+                          cube((-2.35, 4.2, -3.75), (-1.05, 5.3, -3.5), "dark", tex=GREEN, glow=True),
+                          cube((1.05, 4.2, -3.75), (2.35, 5.3, -3.5), "dark", tex=GREEN, glow=True),
+                          cube((-1.5, 1.6, -3.35), (1.5, 2.1, -3.15), "dark"),
+                          cube((-1.0, 7.4, -1.0), (1.0, 7.9, 1.0), "dark", tex=LIB_BRASS),
+                          cube((-0.4, 7.9, -0.4), (0.4, 11.0, 0.4), "dark", tex=LIB_BRASS),
+                          cube((-0.4, 10.6, -2.6), (0.4, 11.2, 0.4), "dark", tex=LIB_BRASS),
+                          cube((-3.2, 11.0, -4.4), (3.2, 12.8, -0.8), "dark", tex=GREEN, glow=True),
+                          cube((-1.0, 10.4, -3.2), (1.0, 11.0, -2.0), "dark", tex=BULB, glow=True),
+                          # the hand at its lips: a forearm up from under the jaw, a fist, the finger raised
+                          cube((-0.9, -6.5, -5.4), (0.9, 0.4, -3.6)),
+                          cube((-1.4, 0.4, -5.6), (1.4, 1.8, -3.5)),
+                          cube((-0.35, 1.2, -3.95), (0.35, 3.6, -3.35))],
+                 parent="neck", pivot=(0, 4, 0), role="head")])
+
+# A neat ruff of pages behind its head, fanned out round the back of the neck like a collar. (On the nape; the root
+# bone is upright: +Y up, +Z out of the back.)
+ruff = [bone("collar", [cube((-3.0, 0, -0.5), (3.0, 1.6, 1.6), "dark", tex=OAK_DARK)], rot=UPRIGHT_FROM_BACK)]
+for i, a in enumerate(range(-105, 106, 21)):
+    ruff.append(bone("page%d" % i, [cube((-1.5, 2.0, 0), (1.5, 11.5 - abs(a) / 35.0, 0.25), "dark", tex=PAGE)],
+                     parent="collar", pivot=(0, 1.2, 1.9 + 0.08 * (i % 2)), rot=(-18, 0, a)))
+part("fixture", "page_ruff", provides=[LIBRARY, "pages"], stats={"health": 2}, affinity=["shield", "element:psychic"],
+     attach=["nape", "back"], bones=ruff)
+
+# The other hand, holding an open book: a gaunt arm out of the flank, bent forward, and on its palm the book lying open,
+# its pages up. (On a side socket: +X up the body, +Y out of the flank, -Z forward; the right one is mirrored.)
+part("fixture", "open_book", provides=[LIBRARY, "book"], affinity=["mark", "vulnerability", "debuff"],
+     attach=["side_r", "side_l"],
+     bones=[bone("arm", [cube((-1.0, 0, -1.0), (1.0, 3.5, 1.0))]),
+            bone("fore", [cube((-0.9, -0.9, -8.0), (0.9, 0.9, 0.6)), cube((-1.2, -1.6, -10.0), (1.4, 1.6, -7.6))],
+                 parent="arm", pivot=(0, 3.5, 0)),
+            bone("book", [cube((0, -4.8, -3.4), (0.5, 4.8, 3.4), "dark", tex=B("hotel_leather")),
+                          cube((0.5, -4.5, -3.1), (1.3, -0.15, 3.1), "dark", tex=PAGE),
+                          cube((0.5, 0.15, -3.1), (1.3, 4.5, 3.1), "dark", tex=PAGE),
+                          cube((1.3, -0.15, 2.4), (1.5, 0.15, 3.6), "dark", tex=B("hotel_velvet"))],
+                 parent="fore", pivot=(1.4, 0, -8.8))])
+
+# What a stage pulls off the bookcases: shelf boards driven into its back, books still standing on them. (On the back:
+# -Z up the back, +Y out of it.)
+shelves = []
+for i, (zc, fan) in enumerate(((-6.0, 12), (-1.0, 3), (4.0, -8))):
+    shelves.append(bone("shelf%d" % i, [cube((-6.4, 0, -0.5), (6.4, 5.0, 0.5), "dark", tex=OAK)]
+                        + [cube((x, 0.4, -3.4 + 0.3 * (k % 3)), (x + 1.1, 4.6 - 0.4 * (k % 2), -0.5), "dark", tex=SHELVES)
+                           for k, x in enumerate((-5.8, -4.5, -3.2, -1.6, -0.3, 1.2, 2.6, 4.2))],
+                        pivot=(0, 0, zc), rot=(fan, 0, 0)))
+part("fixture", "fallen_shelves", provides=[LIBRARY, "shelves"], stats={"armor": 3, "health": 6},
+     affinity=["wall", "barrier", "element:earth"], attach=["back"], bones=shelves)
+
+
+# The reading tables' green lamps, two on brass stalks curling up over its shoulders. (On the nape or the back; the root
+# bone is upright: +Y up, +Z out of the back.)
+def banker_lamp(name, parent, pivot, rot, length):
+    return bone(name, [cube((-0.4, 0, -0.4), (0.4, length, 0.4), "dark", tex=LIB_BRASS),
+                       cube((-0.4, length - 0.4, -2.2), (0.4, length + 0.2, 0.4), "dark", tex=LIB_BRASS),
+                       cube((-2.6, length, -3.8), (2.6, length + 1.6, -0.8), "dark", tex=GREEN, glow=True),
+                       cube((-0.8, length - 0.5, -2.8), (0.8, length, -1.8), "dark", tex=BULB, glow=True)],
+                parent=parent, pivot=pivot, rot=rot)
+
+
+lamps = [bone("mount", [cube((-3.5, -1.0, -0.5), (3.5, 1.0, 1.5), "dark", tex=OAK_DARK)], rot=UPRIGHT_FROM_BACK)]
+for k, side in enumerate((-1, 1)):
+    lamps.append(banker_lamp("lamp%d" % k, "mount", (side * 2.8, 0.8, 0.8), (-8, 0, -side * 24), 9))
+part("fixture", "reading_lamps", provides=[LIBRARY, "lamps", "lights"], stats={"health": 3},
+     affinity=["flare", "blind", "element:radiance"], attach=["nape", "back"], bones=lamps)
+
+# A library date stamp grown out of its flank, the walnut handle in the flesh and the brass head with its inked pad
+# out. (+Y out of the surface.)
+part("fixture", "date_stamp", provides=[LIBRARY, "stamp"], stats={"attack": 0.5}, affinity=["mark", "vulnerability", "debuff"],
+     attach=["side_l", "side_r", "belly"],
+     bones=[bone("stamp", [cube((-0.8, 0, -0.8), (0.8, 3.6, 0.8), "dark", tex=B("hotel_walnut")),
+                           cube((-1.3, 3.0, -1.3), (1.3, 4.0, 1.3), "dark", tex=B("hotel_walnut")),
+                           cube((-2.2, 4.0, -1.6), (2.2, 5.4, 1.6), "dark", tex=LIB_BRASS),
+                           cube((-2.0, 5.4, -1.4), (2.0, 5.9, 1.4), "dark")], rot=(0, 0, 12))])
+
+# ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 
 for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9efe0"], ["element:ice"]),

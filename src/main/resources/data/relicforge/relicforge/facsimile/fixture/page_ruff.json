@@ -1,0 +1,391 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:library",
+  "pages"
+ ],
+ "stats": {
+  "health": 2
+ },
+ "affinity": [
+  "shield",
+  "element:psychic"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "collar",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.0,
+      0,
+      -0.5
+     ],
+     "to": [
+      3.0,
+      1.6,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/library_wall_1"
+    }
+   ]
+  },
+  {
+   "name": "page0",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.9
+   ],
+   "rot": [
+    -18,
+    0,
+    -105
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      8.5,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page1",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.98
+   ],
+   "rot": [
+    -18,
+    0,
+    -84
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      9.1,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page2",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.9
+   ],
+   "rot": [
+    -18,
+    0,
+    -63
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      9.7,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page3",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.98
+   ],
+   "rot": [
+    -18,
+    0,
+    -42
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      10.3,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page4",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.9
+   ],
+   "rot": [
+    -18,
+    0,
+    -21
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      10.9,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page5",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.98
+   ],
+   "rot": [
+    -18,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      11.5,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page6",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.9
+   ],
+   "rot": [
+    -18,
+    0,
+    21
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      10.9,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page7",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.98
+   ],
+   "rot": [
+    -18,
+    0,
+    42
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      10.3,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page8",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.9
+   ],
+   "rot": [
+    -18,
+    0,
+    63
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      9.7,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page9",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.98
+   ],
+   "rot": [
+    -18,
+    0,
+    84
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      9.1,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  },
+  {
+   "name": "page10",
+   "parent": "collar",
+   "pivot": [
+    0,
+    1.2,
+    1.9
+   ],
+   "rot": [
+    -18,
+    0,
+    105
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      2.0,
+      0
+     ],
+     "to": [
+      1.5,
+      8.5,
+      0.25
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/office_desk_top"
+    }
+   ]
+  }
+ ]
+}

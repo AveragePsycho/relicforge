@@ -109,6 +109,11 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
                     super.render(entity, yaw, partialTick, poseStack, buffers, light);
                     return;
                 }
+                case CARD -> {
+                    card(d, pos, heading, v, time, rarity);
+                    super.render(entity, yaw, partialTick, poseStack, buffers, light);
+                    return;
+                }
                 default -> { }
             }
         }
@@ -271,6 +276,26 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
         d.billboard(glow, pos, (0.34f + 0.03f * rarity) * flicker, v.primary(), 0.5f);
         d.billboard(glow, pos.add(dir.scale(0.2)), 0.12f, 0xFFFFFF, 1f);
+    }
+
+    /**
+     * rf291: an index card (the Library's Card Fan): a short pale oblong turning end over end about its heading, ruled
+     * with a thin line of the relic's colour, and a faint glow behind it.
+     */
+    private static void card(WorldFx.Draw d, Vec3 pos, Vec3 heading, VisualProfile v, float time, int rarity) {
+        Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 up = side.cross(dir).normalize();
+        double turn = time * 0.7;
+        Vec3 across = side.scale(Math.cos(turn)).add(up.scale(Math.sin(turn))).scale(0.2);
+        VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+        int paper = ColorMath.mix(v.highlight(), 0xF4EEDC, 0.8f);
+        d.ribbon(beam, List.of(pos.subtract(across), pos.add(across)), 0.26f, 0.26f, paper, 0.95f, 0.95f, 0, 1f);
+        d.ribbon(beam, List.of(pos.subtract(across.scale(0.8)), pos.add(across.scale(0.8))), 0.03f, 0.03f, v.primary(), 1f, 1f, 0, 1f);
+        VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+        d.billboard(glow, pos.subtract(dir.scale(0.2)), 0.22f + 0.02f * rarity, v.primary(), 0.4f);
     }
 
     /** rf257: a falling arrow of light: a long thin shaft, its head bright, and two fletching vanes at the tail. */

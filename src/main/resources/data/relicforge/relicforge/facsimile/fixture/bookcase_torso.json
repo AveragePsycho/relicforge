@@ -1,0 +1,488 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:library",
+  "bookcase",
+  "shelves"
+ ],
+ "requires_any": [
+  "family:biped"
+ ],
+ "stats": {
+  "armor": 4,
+  "health": 10
+ },
+ "affinity": [
+  "wall",
+  "rampart",
+  "element:earth"
+ ],
+ "attach": [
+  "chest"
+ ],
+ "bones": [
+  {
+   "name": "case",
+   "pivot": [
+    0,
+    -0.6,
+    -1.0
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -6.2,
+      -1.0,
+      -1.6
+     ],
+     "to": [
+      6.2,
+      7.2,
+      5.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/library_wall_0",
+     "tex_faces": {
+      "north": "relicforge:block/library_bookshelf_0",
+      "up": "relicforge:block/library_oak_end"
+     },
+     "fit": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -6.2,
+      -9.5,
+      -1.6
+     ],
+     "to": [
+      6.2,
+      -1.0,
+      5.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/library_wall_0",
+     "tex_faces": {
+      "north": "relicforge:block/library_bookshelf_1"
+     },
+     "fit": [
+      "north"
+     ]
+    },
+    {
+     "from": [
+      -6.6,
+      7.2,
+      -2.0
+     ],
+     "to": [
+      6.6,
+      8.0,
+      6.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/library_wall_1"
+    },
+    {
+     "from": [
+      -6.6,
+      -10.2,
+      -2.0
+     ],
+     "to": [
+      6.6,
+      -9.5,
+      6.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/library_wall_1"
+    },
+    {
+     "from": [
+      -5.4,
+      -7.6,
+      -5.2
+     ],
+     "to": [
+      -0.5,
+      -3.4,
+      -4.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut",
+     "tex_faces": {
+      "north": "relicforge:block/hotel_drawers"
+     }
+    },
+    {
+     "from": [
+      -5.4,
+      -7.6,
+      -4.6
+     ],
+     "to": [
+      -4.9,
+      -3.8,
+      -1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut"
+    },
+    {
+     "from": [
+      -1.0,
+      -7.6,
+      -4.6
+     ],
+     "to": [
+      -0.5,
+      -3.8,
+      -1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut"
+    },
+    {
+     "from": [
+      -4.9,
+      -7.6,
+      -4.6
+     ],
+     "to": [
+      -1.0,
+      -7.1,
+      -1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut"
+    },
+    {
+     "from": [
+      -4.9,
+      -7.1,
+      -4.6
+     ],
+     "to": [
+      -1.0,
+      -4.3,
+      -1.6
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -4.9,
+      -4.3,
+      -4.6
+     ],
+     "to": [
+      -1.0,
+      -3.9,
+      -3.8
+     ],
+     "mat": "gum"
+    },
+    {
+     "from": [
+      -4.688,
+      -3.9,
+      -5.1
+     ],
+     "to": [
+      -3.988,
+      -2.7,
+      -4.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -4.638,
+      -3.9,
+      -2.5
+     ],
+     "to": [
+      -4.038,
+      -3.0,
+      -1.9
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -3.763,
+      -3.9,
+      -5.1
+     ],
+     "to": [
+      -3.063,
+      -2.4,
+      -4.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -3.713,
+      -3.9,
+      -2.5
+     ],
+     "to": [
+      -3.113,
+      -3.0,
+      -1.9
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -2.838,
+      -3.9,
+      -5.1
+     ],
+     "to": [
+      -2.138,
+      -2.7,
+      -4.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -2.788,
+      -3.9,
+      -2.5
+     ],
+     "to": [
+      -2.188,
+      -3.0,
+      -1.9
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -1.913,
+      -3.9,
+      -5.1
+     ],
+     "to": [
+      -1.213,
+      -2.4,
+      -4.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      -1.863,
+      -3.9,
+      -2.5
+     ],
+     "to": [
+      -1.263,
+      -3.0,
+      -1.9
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      0.5,
+      -7.2,
+      -4.2
+     ],
+     "to": [
+      5.4,
+      -3.0,
+      -3.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut",
+     "tex_faces": {
+      "north": "relicforge:block/hotel_drawers"
+     }
+    },
+    {
+     "from": [
+      0.5,
+      -7.2,
+      -3.6
+     ],
+     "to": [
+      1.0,
+      -3.4,
+      -1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut"
+    },
+    {
+     "from": [
+      4.9,
+      -7.2,
+      -3.6
+     ],
+     "to": [
+      5.4,
+      -3.4,
+      -1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut"
+    },
+    {
+     "from": [
+      1.0,
+      -7.2,
+      -3.6
+     ],
+     "to": [
+      4.9,
+      -6.7,
+      -1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_walnut"
+    },
+    {
+     "from": [
+      1.0,
+      -6.7,
+      -3.6
+     ],
+     "to": [
+      4.9,
+      -3.9,
+      -1.6
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      1.0,
+      -3.9,
+      -3.6
+     ],
+     "to": [
+      4.9,
+      -3.5,
+      -2.8
+     ],
+     "mat": "gum"
+    },
+    {
+     "from": [
+      1.212,
+      -3.5,
+      -4.1
+     ],
+     "to": [
+      1.913,
+      -2.3,
+      -3.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      1.262,
+      -3.5,
+      -2.5
+     ],
+     "to": [
+      1.863,
+      -2.6,
+      -1.9
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      2.138,
+      -3.5,
+      -4.1
+     ],
+     "to": [
+      2.838,
+      -2.0,
+      -3.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      2.188,
+      -3.5,
+      -2.5
+     ],
+     "to": [
+      2.788,
+      -2.6,
+      -1.9
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      3.062,
+      -3.5,
+      -4.1
+     ],
+     "to": [
+      3.763,
+      -2.3,
+      -3.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      3.113,
+      -3.5,
+      -2.5
+     ],
+     "to": [
+      3.712,
+      -2.6,
+      -1.9
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      3.988,
+      -3.5,
+      -4.1
+     ],
+     "to": [
+      4.688,
+      -2.0,
+      -3.4
+     ],
+     "mat": "teeth"
+    },
+    {
+     "from": [
+      4.038,
+      -3.5,
+      -2.5
+     ],
+     "to": [
+      4.638,
+      -2.6,
+      -1.9
+     ],
+     "mat": "teeth"
+    }
+   ]
+  }
+ ]
+}

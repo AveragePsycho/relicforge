@@ -90,7 +90,9 @@ public record ProjectileSpec(
         /** rf257: a vast slow sphere that drinks the light round it (death orb). */
         GLOBE,
         /** rf257: a flat spiked mine with a blinking eye that waits where it sticks (limpet mine). */
-        MINE;
+        MINE,
+        /** rf291: an index card, thin and pale, spinning flat as it flies (the Library's Card Fan). */
+        CARD;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);

@@ -442,6 +442,12 @@ public class DepartmentHead extends MutantFacsimile {
         return isAlliedTo(e);
     }
 
+    /** rf291: only what its room lets it sense is a target (the Archivist hears; the rest see as any Facsimile does). */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return super.canAttack(target) && (level().isClientSide || room().senses(this, target));
+    }
+
     public Set<String> roomMoves() {
         return sheet().moves(parts);
     }

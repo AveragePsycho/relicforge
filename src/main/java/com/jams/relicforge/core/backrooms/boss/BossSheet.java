@@ -178,6 +178,39 @@ public record BossSheet(String level, String role, String origin, double health,
         static final String KNOT = "fixture:shutter_chest+head:mannequin_head+fixture:arm_knot+skin:mannequin";
     }
 
+    /**
+     * rf291: the Library's Archivist (design 3.8, Jams's revised look): stooped over its own shelves on ladder legs, one
+     * tall bookcase for a body with two catalogue drawers pulled out as toothed mouths, a banker's lamp on its crown and
+     * lamp-lens eyes, a ruff of pages, a finger to its lips and an open book in the other hand. Every crown brings that
+     * look (the head, the ruff, the book); the crowns are the bookcase with its ladders (listed twice, the default), the
+     * ladders alone, or a card catalogue for a body. It hunts by sound (entity.boss.LibraryRoom, {@link Hearing}).
+     * Section 5's numbers: 500 health, the Mutant's attack x1.2, Rare relics, four moves at the start.
+     */
+    public static final BossSheet LIBRARY = new BossSheet("library", "archivist", "relicforge:library", 500, 1.2, Rarity.RARE, 4,
+            List.of("fixture:bookcase_torso+legs:ladder_legs+" + LibraryMoves.LOOK, "fixture:bookcase_torso+legs:ladder_legs+" + LibraryMoves.LOOK,
+                    "legs:ladder_legs+" + LibraryMoves.LOOK, "fixture:card_catalogue+" + LibraryMoves.LOOK),
+            List.of("fixture:card_catalogue", "fixture:fallen_shelves", "fixture:reading_lamps", "fixture:date_stamp"),
+            Map.of("fixture:bookcase_torso", LibraryMoves.AVALANCHE, "legs:ladder_legs", LibraryMoves.AVALANCHE,
+                    "fixture:fallen_shelves", LibraryMoves.AVALANCHE, "fixture:card_catalogue", LibraryMoves.CARD_FAN,
+                    "fixture:page_ruff", LibraryMoves.CARD_FAN, "head:lamp_head", LibraryMoves.REWRITE,
+                    "fixture:reading_lamps", LibraryMoves.REWRITE, "fixture:open_book", LibraryMoves.OVERDUE,
+                    "fixture:date_stamp", LibraryMoves.OVERDUE),
+            LibraryMoves.SHUSH,
+            // The bookcases (the aisles open up), the reading lamps (the hall goes darker), then the card catalogue (the
+            // reading tables' drawers).
+            List.of("fixture:fallen_shelves", "fixture:reading_lamps", "fixture:card_catalogue", "fixture:date_stamp"),
+            "relicforge:library_card", "the Archivist of Stack %s");
+
+    /** The Library's level moves (design 3.8). */
+    public static final class LibraryMoves {
+        private LibraryMoves() {}
+
+        public static final String SHUSH = "shush", CARD_FAN = "card_fan", AVALANCHE = "avalanche", OVERDUE = "overdue",
+                REWRITE = "rewrite";
+        /** What every crown brings: the lamp head with its finger to its lips, the ruff of pages, the open book. */
+        static final String LOOK = "head:lamp_head+fixture:page_ruff+fixture:open_book";
+    }
+
     /** Every level's sheet, by level id (rf282: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
             "lobby", LOBBY,
@@ -186,7 +219,8 @@ public record BossSheet(String level, String role, String origin, double health,
             "boiler_rooms", BOILER,
             "hotel", HOTEL,   // rf289
             // rf289
-            "mall", MALL);
+            "mall", MALL,
+            "library", LIBRARY);   // rf291
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {

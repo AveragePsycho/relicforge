@@ -1192,6 +1192,7 @@ public final class PowerExplainer {
             case "afterimage" -> Key.of("do.afterimage", secs(a.num("delay", 30)), pct(a.num("power", 0.6)));
             case "rewind" -> Key.of("do.rewind", secs(a.num("delay", 60)));
             case "sacrifice_thrall" -> Key.of("do.sacrifice_thrall", pct(a.num("power", 1.5) - 1));
+            case "quiet" -> Key.of("do.quiet", secs(a.num("ticks", 40)));   // rf291
             default -> effectPhrase(a, g, cp, fx);
         };
     }

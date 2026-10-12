@@ -38,7 +38,8 @@ public final class LibraryLevel extends GridLevel {
         }
     }
 
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span hall, int epoch) implements Mazed {}
+    /** {@code lair} (rf291): the region holds the Archivist's lair at this epoch (its hall is drawn and dressed for it). */
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span hall, int epoch, boolean lair) implements Mazed {}
 
     public LibraryLevel(long worldSeed) {
         super(worldSeed, "library", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -62,13 +63,13 @@ public final class LibraryLevel extends GridLevel {
         Mood mood = mood(rx, rz, epoch, floor);
         Flight[] fl = flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1);
         Flight up = floor + 1 < FLOORS ? fl[floor] : null, down = floor > 0 ? fl[floor - 1] : null;
-        Span hall = span(rx, rz, epoch, fl, 3, 3, 2, 0.7, "hall");
+        Span hall = hall(rx, rz, epoch, fl);
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
         List<int[]> rooms = hall != null && hall.covers(floor) ? List.of(hall.cells()) : List.of();
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
-        return new Storey(m[0], m[1], mood, up, down, hall, epoch);
+        return new Storey(m[0], m[1], mood, up, down, hall, epoch, lair(rx, rz, epoch));
     }
 
     @Override
@@ -78,6 +79,7 @@ public final class LibraryLevel extends GridLevel {
             for (int x = x0; x < x0 + sizeX; x++) {
                 for (int f = 0; f < FLOORS; f++) column(cache, f, x, z, out);
                 for (int y = base(FLOORS); y < HEIGHT; y++) out.set(x, y, z, Tile.FILLER);
+                dome(cache, x, z, out);
             }
         }
     }
@@ -151,6 +153,10 @@ public final class LibraryLevel extends GridLevel {
             if (use == 0 && v % 3 == 0 && v <= d - 2 && u >= 2 && u <= w - 2) {
                 // A row of stacks, four high, open at both ends.
                 for (int y = b + 1; y <= b + 4; y++) out.set(x, y, z, shelf(st, x, y, z, f));
+            } else if (in && st.lair() && v % 6 == 0 && v <= d - 3 && u >= 2 && u <= w - 3 && u % 5 != 0) {
+                // rf291: a lair hall's low stacks between the tables, three high, gapped every few blocks (cover, and
+                // what the Archivist's Avalanche pulls down).
+                for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, shelf(st, x, y, z, f));
             } else if (use == 1 && u % 4 == 2 && u <= w - 2 && v % 3 == 2 && v <= d - 2) {
                 // A reading table, its lamp.
                 out.set(x, b + 1, z, Tile.of(Tile.DESK, (u / 4) % 2 == 0 ? Tile.S : Tile.N));
@@ -221,6 +227,81 @@ public final class LibraryLevel extends GridLevel {
             else if (step < STAIR_OPEN && y == b + 9) t = Tile.of(Tile.LIBRARY_FLOOR, 0);
             out.set(x, y, z, t);
         }
+    }
+
+    // ---- the Archivist's lair (rf291, Backrooms bosses step 4) ----------------------------------------------
+
+    /** Regions are grouped this many to a side; one of each group is the group's lair region, open at this share of its epochs. */
+    public static final int LAIR_GROUP = 4;
+    public static final double LAIR_OPEN = 0.6;
+    /** How far in from the hall's walls its dome steps up a block, and two. */
+    static final int DOME_IN = GALLERY + 2, DOME_TOP = GALLERY + 5;
+
+    /** Whether a region holds the Archivist's lair at an epoch: its reading hall, always drawn there then, under a dome. */
+    public boolean lair(int rx, int rz, int epoch) {
+        return LevelPlan.lairRegion(seed, rx, rz, epoch, LAIR_GROUP, LAIR_OPEN);
+    }
+
+    /**
+     * The region's reading hall (rf158), or null: three cells square, both storeys, clear of the flights. A lair region
+     * (rf291) always has one: the same roll with the chance taken out (a hall that was there anyway stays as it was), and
+     * if the flights crowd that one out, the first place it fits from a seeded start.
+     */
+    Span hall(int rx, int rz, int epoch, Flight[] fl) {
+        boolean lair = lair(rx, rz, epoch);
+        Span s = span(rx, rz, epoch, fl, 3, 3, FLOORS, lair ? 1 : 0.7, "hall");
+        for (int ring = 1; s == null && lair && ring >= 0; ring--) s = lairHall(rx, rz, epoch, fl, ring);
+        return s;
+    }
+
+    /** A lair's hall where the roll found none: every place tried in turn, kept {@code ring} cells clear of the flights. */
+    private Span lairHall(int rx, int rz, int epoch, Flight[] fl, int ring) {
+        int places = CELLS - 4, start = rand(rx, rz, epoch, 0, "lair hall").nextInt(places * places);
+        for (int i = 0; i < places * places; i++) {
+            int p = (start + i) % (places * places), x0 = 1 + p % places, z0 = 1 + p / places;
+            boolean clash = false;
+            for (Flight f : fl) {
+                if (f == null) continue;
+                for (int z = z0 - ring; z < z0 + 3 + ring; z++) for (int x = x0 - ring; x < x0 + 3 + ring; x++) clash |= f.touches(x, z);
+            }
+            if (!clash) return new Span(0, FLOORS, x0, z0, x0 + 3, z0 + 3);
+        }
+        return null;
+    }
+
+    /**
+     * rf291: the lair's arena: the reading hall from its floor to the top of its dome, its walls included (so a stage
+     * can pull the bookcases out of them), the gallery inside.
+     */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (!lair(rx, rz, epoch)) return null;
+        Span h = hall(rx, rz, epoch, flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1));
+        if (h == null) return null;
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        int ox = rx * span(), oz = rz * span();
+        return new int[] {ox + cx[h.cx0()], base(h.floor()), oz + cz[h.cz0()], ox + cx[h.cx1()], HEIGHT - 1, oz + cz[h.cz1()]};
+    }
+
+    /**
+     * The dome over a lair's reading hall (the design's "reading hall under the dome"): in from the gallery the coffered
+     * ceiling steps up a block, and over the middle a block more, into the level's last two blocks; pendants hang in it
+     * on the same four-block grid as the rest of the ceiling. Drawn after the filler over the top storey.
+     */
+    private void dome(Cache<Storey> cache, int x, int z, Out out) {
+        int rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
+        int f = FLOORS - 1;
+        Storey st = cache.get(rx, rz, f);
+        Span hall = st.hall();
+        if (!st.lair() || hall == null || !hall.covers(f)) return;
+        int[] l = spanLocal(hall, rx, rz, x, z);
+        int in = Math.min(Math.min(l[0], l[1]), Math.min(l[2] - 1 - l[0], l[3] - 1 - l[1]));
+        if (in < DOME_IN) return;
+        int b = base(f), top = in >= DOME_TOP ? b + 10 : b + 9;
+        for (int y = b + 8; y < top; y++) out.set(x, y, z, Tile.AIR);
+        boolean lamp = l[0] % 4 == 2 && l[1] % 4 == 2;
+        out.set(x, top, z, lamp ? Tile.of(Tile.PENDANT, lampState(hash(st.epoch(), x, z, f, 14), st.mood().dead * 0.5, st.mood().flicker))
+                : COFFER);
     }
 
     @Override

@@ -1225,6 +1225,7 @@ public final class DefaultAxisPool {
         boilerRooms(pool);
         hotel(pool);   // rf289
         mall(pool);   // rf289
+        library(pool);   // rf291
         return pool;
     }
 
@@ -1462,6 +1463,44 @@ public final class DefaultAxisPool {
                 "When you cast while sneaking (at most once every 12 s), everything within 6 blocks of you freezes for 2 s: it "
                         + "can't move or strike. Meanwhile melee and projectile hits on you do a fifth of their damage.")
                 .withOrigin(Provenance.MALL));
+    }
+
+    /**
+     * rf291: the Library's five (the Archivist's own; core.axis.Provenance), Rare and up. They carry the origin
+     * "relicforge:library", so they only roll on a relic the Archivist gives, or one forged from it. After the Mall's, so
+     * every earlier entry keeps its order. (No clash with the Library's floor stock: torn pages, paper cut, fine print...)
+     */
+    private static void library(AxisPool pool) {
+        // Card Fan: seven index cards flicked out in a fan, fast and thin, each passing through one creature.
+        pool.add(new AxisEntry("card_fan", AxisType.DELIVERY, 4, Rarity.RARE, tags("projectile", "missile", "multi"), none(), none(),
+                List.of("Card Fan", "Index", "Catalogue"))
+                .withProjectile(Tweak.sets("look", "card", "speed", 2.4, "gravity", 0, "size", 0.05, "life", 1.2, "count", 7,
+                        "spread", 8, "pierce", 1, "falloff", 0.85, "share", 0.3))
+                .withOrigin(Provenance.LIBRARY));
+        // Shush: a finger to the lips. Silenced (no relics answer) and slowed a moment.
+        pool.add(new AxisEntry("shush", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Shushed", "Quietened"),
+                List.of(fx("silence", "seconds", 2),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0)), List.of(), "")
+                .withOrigin(Provenance.LIBRARY));
+        // Overdue: stamped late. Vulnerable II for 6 s, and marked.
+        pool.add(new AxisEntry("overdue", AxisType.PAYLOAD, 5, Rarity.RARE, tags("debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Overdue", "Late-Stamped"),
+                List.of(fx("vulnerable", "seconds", 6, "amplifier", 1),
+                        fx("mark", "seconds", 6)), List.of(), "").withOrigin(Provenance.LIBRARY));
+        // Marginalia: every third cast, a note in the margin: its echo goes off again a moment later at half strength.
+        pool.add(new AxisEntry("marginalia", AxisType.MOTIF, 4, Rarity.RARE, none(), none(),
+                tags("toggle", "channel", "touch", "self_only", "conjured", "dash", "blink", "rite_cast"),
+                List.of("of Marginalia", "of the Margins"), List.of(),
+                List.of(MotifRule.of("cast", Map.of("every", 3), fx("afterimage", "delay", 20, "power", 0.5))), "")
+                .withOrigin(Provenance.LIBRARY));
+        // Quiet Study: cast crouched and it's silent, unnoticed, and harder.
+        pool.add(new AxisEntry("quiet_study", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
+                List.of("of Quiet Study", "of the Reading Room"), List.of(),
+                List.of(MotifRule.of("cast", ordered("self", "sneaking"), fx("power", "multiplier", 1.25), fx("quiet", "ticks", 40))),
+                "When you cast while sneaking the cast is silent and hits 25% harder: nothing that hunts by sound hears it (the "
+                        + "Archivist among them), and for 2 s creatures that hadn't noticed you don't turn on you when it hits them.")
+                .withOrigin(Provenance.LIBRARY));
     }
 
     /**

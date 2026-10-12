@@ -199,7 +199,9 @@ public final class Primitives {
     public static final Set<String> STACK_ACTIONS = Set.of("add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify");
 
     public static final List<String> MOTIF_ACTIONS = List.of("power", "hit_power", "crescendo", "cost_to_health", "refund",
-            "cycle_element", "afterimage", "rewind", "sacrifice_thrall");
+            "cycle_element", "afterimage", "rewind", "sacrifice_thrall",
+            // rf291: the Library's Quiet Study (a silent cast)
+            "quiet");
 
     /**
      * Every trigger a rule can name. Relic motifs run on cast, hit, crit, kill, stacks_applied,

@@ -123,7 +123,7 @@ public final class MotifRuntime {
         CastContext out = ctx;
         // rf260: a kit's last step or a hold let go is a finisher, and the "finisher" rules go off with it.
         boolean finisher = PressRules.finisher(ctx.press(), EffectPrimitives.payloadEffects(ctx.genome()));
-        boolean finished = false;
+        boolean finished = false, hushed = false;
         for (MotifRule r : rules) {
             boolean finishing = finisher && r.when().equals(PressRules.FINISHER);
             if (!r.when().equals("cast") && !finishing || !r.passes(s)) continue;
@@ -157,13 +157,18 @@ public final class MotifRuntime {
                         if (com.jams.relicforge.summon.ThrallService.sacrifice(p)) power *= a.num("power", 1.5);
                     }
                     case "cost_to_health", "hit_power" -> {} // paid in CastingService / applied per hit
+                    // rf291: the Library's Quiet Study: a silent cast (backrooms.LibraryNoise).
+                    case "quiet" -> {
+                        com.jams.relicforge.backrooms.LibraryNoise.hush(p, (int) a.num("ticks", 40));
+                        hushed = true;
+                    }
                     default -> EffectPrimitives.apply(ctx, a, null, ctx.feet());
                 }
             }
         }
         t.lastCast = now;
         if (finished) finisherCue(ctx);
-        if (power > 1.001) {
+        if (power > 1.001 && !hushed) {
             Visuals.charge(ctx, ctx.hand(), (float) Math.min(1, power - 1));
             if (theme != ProcTheme.NONE) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.EMPOWER, p.position(), p.position(), 0, theme.ordinal());
             else com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.7f);
@@ -304,7 +309,7 @@ public final class MotifRuntime {
 
     /** Actions that only mean something to the motif runtime itself (never applied to a target). */
     private static final java.util.Set<String> MOTIF_ONLY = java.util.Set.of("hit_power", "power", "crescendo", "cycle_element",
-            "afterimage", "rewind", "cost_to_health", "refund", "sacrifice_thrall");
+            "afterimage", "rewind", "cost_to_health", "refund", "sacrifice_thrall", "quiet");
 
     private static final java.util.Map<java.util.UUID, java.util.Map<MotifRule, Long>> READY = new java.util.HashMap<>();
 
@@ -336,7 +341,7 @@ public final class MotifRuntime {
                     case "afterimage" -> {
                         if (r.when().equals("kill") && !ctx.echo()) afterimage(ctx, (int) a.num("delay", 30), a.num("power", 0.6));
                     }
-                    case "hit_power", "power", "crescendo", "cycle_element", "rewind", "cost_to_health", "sacrifice_thrall" -> {}
+                    case "hit_power", "power", "crescendo", "cycle_element", "rewind", "cost_to_health", "sacrifice_thrall", "quiet" -> {}
                     case "refund" -> refund(ctx, t, a.num("share", 0.5));
                     default -> {
                         EffectPrimitives.apply(ctx, a, target, target.position());

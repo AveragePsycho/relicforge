@@ -5212,5 +5212,22 @@
   "relicforge.payload.closing_time": "Closing Time",
   "relicforge.motif.clearance": "Clearance",
   "relicforge.motif.mannequin_challenge": "Mannequin Challenge",
-  "explain.relicforge.delivery.look.mannequin": "A real shop mannequin stands there for it (it goes back when it's done), turning to face whatever it shoots at."
+  "explain.relicforge.delivery.look.mannequin": "A real shop mannequin stands there for it (it goes back when it's done), turning to face whatever it shoots at.",
+  "entity.relicforge.department_head.archivist": "the Archivist of Stack %s",
+  "item.relicforge.name_badge.level.library": "The Library, the reading hall",
+  "item.relicforge.library_card": "Library Card",
+  "item.relicforge.requisition_library": "Requisition (the Library)",
+  "item.relicforge.requisition_library.desc": "Fill it in inside the Library, somewhere with room, and quietly. Someone will come to find you.",
+  "item.relicforge.requisition_library.wrong_level": "This form is for the Library.",
+  "message.relicforge.backrooms.boss.wake.library": "Somewhere under the dome, a page turns. Shh.",
+  "message.relicforge.library.noise": "Noise %s",
+  "message.relicforge.library.overdue": "Overdue! Hit the Archivist to pay your fine.",
+  "message.relicforge.library.fine": "Overdue fine: %s",
+  "message.relicforge.library.paid": "Fine paid.",
+  "relicforge.delivery.card_fan": "Card Fan",
+  "relicforge.payload.shush": "Shush",
+  "relicforge.payload.overdue": "Overdue",
+  "relicforge.motif.marginalia": "Marginalia",
+  "relicforge.motif.quiet_study": "Quiet Study",
+  "explain.relicforge.do.quiet": "the cast is silent: nothing that hunts by sound hears it, and for %ss creatures that hadn't noticed you don't turn on you."
 }

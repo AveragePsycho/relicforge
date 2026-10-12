@@ -114,6 +114,11 @@ public final class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_MALL = ITEMS.register("requisition_mall",
             () -> new com.jams.relicforge.item.RequisitionItem("mall", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    /** rf291: the Library's: the Archivist's library card, and its Requisition. */
+    public static final RegistryObject<Item> LIBRARY_CARD = ITEMS.register("library_card",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LIBRARY = ITEMS.register("requisition_library",
+            () -> new com.jams.relicforge.item.RequisitionItem("library", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",

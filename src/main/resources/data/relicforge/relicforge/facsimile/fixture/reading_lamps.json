@@ -1,0 +1,202 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:library",
+  "lamps",
+  "lights"
+ ],
+ "stats": {
+  "health": 3
+ },
+ "affinity": [
+  "flare",
+  "blind",
+  "element:radiance"
+ ],
+ "attach": [
+  "nape",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "mount",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.5,
+      -1.0,
+      -0.5
+     ],
+     "to": [
+      3.5,
+      1.0,
+      1.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/library_wall_1"
+    }
+   ]
+  },
+  {
+   "name": "lamp0",
+   "parent": "mount",
+   "pivot": [
+    -2.8,
+    0.8,
+    0.8
+   ],
+   "rot": [
+    -8,
+    0,
+    24
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      9,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.4,
+      8.6,
+      -2.2
+     ],
+     "to": [
+      0.4,
+      9.2,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -2.6,
+      9,
+      -3.8
+     ],
+     "to": [
+      2.6,
+      10.6,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/reading_glass_on",
+     "glow": true
+    },
+    {
+     "from": [
+      -0.8,
+      8.5,
+      -2.8
+     ],
+     "to": [
+      0.8,
+      9,
+      -1.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pendant_bulb_on",
+     "glow": true
+    }
+   ]
+  },
+  {
+   "name": "lamp1",
+   "parent": "mount",
+   "pivot": [
+    2.8,
+    0.8,
+    0.8
+   ],
+   "rot": [
+    -8,
+    0,
+    -24
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      9,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -0.4,
+      8.6,
+      -2.2
+     ],
+     "to": [
+      0.4,
+      9.2,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/hotel_brass"
+    },
+    {
+     "from": [
+      -2.6,
+      9,
+      -3.8
+     ],
+     "to": [
+      2.6,
+      10.6,
+      -0.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/reading_glass_on",
+     "glow": true
+    },
+    {
+     "from": [
+      -0.8,
+      8.5,
+      -2.8
+     ],
+     "to": [
+      0.8,
+      9,
+      -1.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pendant_bulb_on",
+     "glow": true
+    }
+   ]
+  }
+ ]
+}
