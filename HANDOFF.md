@@ -6010,3 +6010,9 @@ Design: project files blight/blight-annex-design.md section 6.
   `swift second_mind`). Ledger sheets: tools/ledger_preview (annex.png, annex_sealed.png); copies in project files
   blight/annex-step5/.
 - Not yet: the pay multiplier only shows; step 7's rewards will read it. Tests: `KeyRiskTest`. Not playtested.
+- Review fixes (same commit): deaths in a Spire's Crucible count for the region (One Life, the clean second key;
+  `AnnexSites.crucibleRegion`, `Crucibles.holds`); deaths count only for the region you're standing in; Second Mind
+  wakes a minute after the party first lands (`Region.landed`), goes with the region's Hunters when it's dismissed,
+  and is forgotten when killed; Choir: each creature screeches once and what it wakes stays quiet (no cascade, no n²);
+  the key message goes to the whole party (a Crucible clear); Ledger tabs a little wider, long labels shrink, the rank
+  name drawn smaller so the Renown count never runs into it.

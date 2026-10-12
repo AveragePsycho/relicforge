@@ -502,6 +502,14 @@ public final class AnnexSites {
         return false;
     }
 
+    /** The region whose Spire's Crucible {@code e} stands in, or null. */
+    @javax.annotation.Nullable
+    static Breaches.Region crucibleRegion(MinecraftServer server, net.minecraft.world.entity.Entity e) {
+        for (Breaches.Region r : Breaches.of(server).regions())
+            for (State st : r.sites.values()) if (st.crucible >= 0 && Crucibles.holds(server, st.crucible, e)) return r;
+        return null;
+    }
+
     /** A Crucible's Hegemon is dead: if it was under an Annex Spire, that site is cleared. */
     public static void crucibleWon(MinecraftServer server, int id) {
         ServerLevel annex = server.getLevel(Breaches.ANNEX);

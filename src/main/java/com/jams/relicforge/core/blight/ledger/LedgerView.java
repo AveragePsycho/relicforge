@@ -18,7 +18,7 @@ import java.util.Set;
  */
 public final class LedgerView {
     public static final int W = 380, H = 238;
-    private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 62, TAB_H = 14, TAB_STEP = 65, LIST_Y = 44, LIST_X = 10,
+    private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 66, TAB_H = 14, TAB_STEP = 68, LIST_Y = 44, LIST_X = 10,
             LIST_W = 164, SIDE_X = 186, SIDE_W = 184, BUTTON_Y = H - 26;
 
     public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX }
@@ -238,12 +238,14 @@ public final class LedgerView {
             String key = "ledger.relicforge.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
             Object arg = t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size()
                     : t == Tab.UNMADE ? data.unmade().size() : legend() ? data.annex().size() : "-";
-            c.text(key, x + TAB_W / 2 - c.width(key, arg) / 2, y + 3, on ? BRASS : hover ? INK : MUTED, arg);
+            int tc = on ? BRASS : hover ? INK : MUTED;
+            if (c.width(key, arg) <= TAB_W - 4) c.text(key, x + TAB_W / 2 - c.width(key, arg) / 2, y + 3, tc, arg);
+            else c.scaled(key, x + TAB_W / 2f - c.width(key, arg) * 0.375f, y + 4, 0.75f, tc, arg);
         }
         // Standing: rank, Renown and the bar to the next rank.
         String rk = "ledger.relicforge.rank." + Renown.RANKS[rank];
         int rx = ox + TAB_X + Tab.values().length * TAB_STEP + 4, rw = ox + W - 10 - rx;
-        c.text(rk, rx, oy + TAB_Y - 1, VALUE);
+        c.scaled(rk, rx, oy + TAB_Y, 0.75f, VALUE);
         String rn = "ledger.relicforge.renown";
         c.scaled(rn, ox + W - 10 - c.width(rn, data.renown()) * 0.75f, oy + TAB_Y, 0.75f, MUTED, data.renown());
         int next = Renown.toNext(data.renown());

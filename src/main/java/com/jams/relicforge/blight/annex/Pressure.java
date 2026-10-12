@@ -157,26 +157,30 @@ public final class Pressure {
     /** Second Mind: how much stronger than the region it is, and how long after the party lands it wakes. */
     static final int MIND_STRAIN = 60, MIND_WAKES = 60 * 20;
 
-    /** Choir: a creature hunting one of the party screeches, and everything near it with nothing to fight joins in. */
+    /** In a creature's persistent data: it has screeched (Choir), or was woken by one that did; it won't again. */
+    static final String SCREECHED = "relicforge_annex_screeched";
+
+    /**
+     * Choir: a creature that finds one of the party screeches once, and everything within {@link #CHOIR_REACH} of it with
+     * nothing to fight comes for that player (and stays quiet itself, so one alert spreads once, not on and on).
+     */
     private static void choir(ServerLevel annex, Breaches.Region r, List<ServerPlayer> here) {
         long now = annex.getGameTime();
         List<ServerPlayer> open = here.stream().filter(p -> !r.inBubble(p.position(), now)).toList();
         if (open.isEmpty()) return;
         net.minecraft.world.phys.AABB box = open.get(0).getBoundingBox();
         for (ServerPlayer p : open) box = box.minmax(p.getBoundingBox());
-        List<Mob> all = annex.getEntitiesOfClass(Mob.class, box.inflate(64 + CHOIR_REACH, 32, 64 + CHOIR_REACH),
-                m -> AnnexLife.annexBorn(m) && m.isAlive() && at(r, m));
         int screeches = 0;
-        for (Mob m : all) {
-            if (!(m.getTarget() instanceof ServerPlayer p) || !open.contains(p)) continue;
-            boolean woke = false;
-            for (Mob o : all) {
-                if (o == m || o.getTarget() != null || o.distanceToSqr(m) > CHOIR_REACH * CHOIR_REACH) continue;
+        for (Mob m : annex.getEntitiesOfClass(Mob.class, box.inflate(64, 32, 64), m -> AnnexLife.annexBorn(m) && m.isAlive()
+                && !m.getPersistentData().getBoolean(SCREECHED) && m.getTarget() instanceof ServerPlayer p && open.contains(p) && at(r, m))) {
+            ServerPlayer p = (ServerPlayer) m.getTarget();
+            m.getPersistentData().putBoolean(SCREECHED, true);
+            for (Mob o : annex.getEntitiesOfClass(Mob.class, m.getBoundingBox().inflate(CHOIR_REACH, 16, CHOIR_REACH),
+                    o -> o != m && o.getTarget() == null && AnnexLife.annexBorn(o) && o.distanceToSqr(m) <= CHOIR_REACH * CHOIR_REACH)) {
                 o.setTarget(p);
-                woke = true;
+                o.getPersistentData().putBoolean(SCREECHED, true);
             }
-            if (woke && screeches++ < 2)
-                annex.playSound(null, m.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 2.5f, 1.3f);
+            if (screeches++ < 2) annex.playSound(null, m.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 2.5f, 1.3f);
         }
     }
 
@@ -191,7 +195,7 @@ public final class Pressure {
     private static void secondMind(ServerLevel annex, Breaches b, Breaches.Region r, List<ServerPlayer> here, long now) {
         List<ServerPlayer> open = here.stream().filter(p -> !p.isCreative() && !p.isSpectator() && !r.inBubble(p.position(), now)).toList();
         if (!r.mindMade) {
-            if (open.isEmpty() || now - r.opened < MIND_WAKES) return;
+            if (open.isEmpty() || r.landed < 0 || now - r.landed < MIND_WAKES) return;
             ServerPlayer p = open.get(annex.getRandom().nextInt(open.size()));
             BlockPos bed = AnnexLife.bed(annex, r, p, 40, 96);
             if (bed == null) return;
@@ -212,16 +216,23 @@ public final class Pressure {
             }
             return;
         }
-        if (r.mind == null || open.isEmpty() || !(annex.getEntity(r.mind) instanceof Mob m)) return;
-        if (!m.isAlive()) {
-            r.mind = null;
-            b.setDirty();
-            return;
-        }
+        if (r.mind == null || open.isEmpty() || !(annex.getEntity(r.mind) instanceof Mob m) || !m.isAlive()) return; // unloaded, or dying
         if (m.getTarget() != null && m.getTarget().isAlive()) return;
         ServerPlayer near = nearest(open, m);
         m.setTarget(near);
         m.getNavigation().moveTo(near, 1.1);
+    }
+
+    /** The Second Mind is killed: its region forgets it (it isn't made again). */
+    @SubscribeEvent
+    public static void onMindDeath(LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof com.jams.relicforge.entity.AnnexConstruct c) || c.level().isClientSide) return;
+        Breaches b = Breaches.of(c.getServer());
+        for (Breaches.Region r : b.regions())
+            if (c.getUUID().equals(r.mind)) {
+                r.mind = null;
+                b.setDirty();
+            }
     }
 
     // --- Hunted: Hunters and Masts -------------------------------------------------------------------------------
@@ -273,6 +284,7 @@ public final class Pressure {
     /** Takes a region's Hunters away (it closed, or the party came back for a cache and it calmed). */
     static void dismiss(ServerLevel annex, Breaches.Region r) {
         for (java.util.UUID id : r.hunters) if (annex.getEntity(id) instanceof Mob m) m.discard();
+        if (r.mind != null && annex.getEntity(r.mind) instanceof Mob m) m.discard();
         r.hunters.clear();
     }
 

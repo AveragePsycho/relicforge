@@ -162,6 +162,8 @@ public final class Breaches extends SavedData {
         boolean mindMade;
         /** Its main site's keys have dropped. */
         boolean keyed;
+        /** When the party first landed (game time; Second Mind wakes a minute after). */
+        long landed = -1;
 
         public boolean has(KeyRisk k) {
             return KeyRisk.has(risks, k);
@@ -263,6 +265,7 @@ public final class Breaches extends SavedData {
             if (mind != null) t.putUUID("Mind", mind);
             t.putBoolean("MindMade", mindMade);
             t.putBoolean("Keyed", keyed);
+            t.putLong("Landed", landed);
             return t;
         }
 
@@ -312,6 +315,7 @@ public final class Breaches extends SavedData {
             if (t.hasUUID("Mind")) r.mind = t.getUUID("Mind");
             r.mindMade = t.getBoolean("MindMade");
             r.keyed = t.getBoolean("Keyed");
+            r.landed = t.contains("Landed") ? t.getLong("Landed") : r.opened;
             CompoundTag a = t.getCompound("Away");
             for (String k : a.getAllKeys()) {
                 try {
@@ -634,6 +638,7 @@ public final class Breaches extends SavedData {
         if (!DimensionTravel.send(p, ANNEX, at, (float) Math.toDegrees(r.plan().heart()) - 90)) return false;
         LAST_TRAVEL.put(p.getUUID(), p.server.getTickCount());
         r.party.add(p.getUUID());
+        if (!r.entered) r.landed = annex.getGameTime();
         r.entered = true;
         r.empty = 0;
         b.setDirty();
@@ -866,9 +871,11 @@ public final class Breaches extends SavedData {
     /** A death in a region is remembered (One Life; and a clear with one drops only the one key). */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX)) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
         Breaches b = of(p.server);
-        Region r = b.mine(p);
+        // Where they fell: in the region they stand in, or in the Crucible under one's Spire.
+        Region r = p.level().dimension().equals(ANNEX) ? b.at(p.blockPosition())
+                : p.level().dimension().equals(ModDimensions.POCKET) ? AnnexSites.crucibleRegion(p.server, p) : null;
         if (r == null || !r.fallen.add(p.getUUID())) return;
         b.setDirty();
         if (r.has(KeyRisk.ONE_LIFE)) p.sendSystemMessage(Component.translatable("annex.relicforge.one_life_lost").withStyle(net.minecraft.ChatFormatting.RED));
@@ -903,9 +910,11 @@ public final class Breaches extends SavedData {
             annex.addFreshEntity(e);
         }
         annex.playSound(null, at, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 2f, 0.6f);
-        for (ServerPlayer p : annex.players())
-            if (at(r, p.blockPosition())) p.sendSystemMessage(Component.translatable(clean ? "annex.relicforge.keys_dropped_clean" : "annex.relicforge.keys_dropped", next)
+        for (UUID u : r.party) {
+            ServerPlayer p = annex.getServer().getPlayerList().getPlayer(u);
+            if (p != null) p.sendSystemMessage(Component.translatable(clean ? "annex.relicforge.keys_dropped_clean" : "annex.relicforge.keys_dropped", next)
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
         // The record: the party's names (as the server knows them), its tier and risks.
         List<String> names = new ArrayList<>();
         for (UUID u : r.party) {
