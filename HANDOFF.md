@@ -6206,3 +6206,14 @@ Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Gr
   Second Mind's prize is found by its region (wherever it dies) and pets' kills count; Annex Renown goes through
   `Ledger.earn` (rank-ups told, HUD kept up); prizes stop growing past tier 31 (`AnnexRewards.GROWTH_CAP`; pay still
   multiplies); tooltip lines for material tiers 5 and 6.
+
+## rf285: a Facsimile looked at mid-stride stops dead (Jams: "a facsimile that was in motion doesn't fully freeze when looked at and they continue to slide towards their destination, IK breaking during the slide")
+
+- `Facsimile.tickHold` (was the middle of `aiStep`) now runs *before* `super.aiStep`, so a look freezes it the same tick
+  instead of after that tick's walk.
+- `Facsimile.travel`: while `holding()`/`stilled()` (and nobody rides it) it drops its walk input, speed, jump and
+  horizontal velocity, so nothing (MoveControl's last step, a lunge's carry, momentum) slides it on; it only falls.
+- `HoldStillGoal` ticks every tick (it ran every other tick).
+- Client: LimbRig/HandRig only freeze the feet once the drawn body has actually stopped (moved < 0.01 a tick); while
+  the client catches up to where the server stopped it, the feet keep stepping instead of being left behind.
+- Not playtested.
