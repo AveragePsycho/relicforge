@@ -2719,3 +2719,19 @@ sponge pillars, hanging shards, a helix round the Knot); Hives raise spires, rin
 their territory and hang shards from cave roofs; the Throne grows to radius 64 and nearly twice its Sovereign's height.
 Holds cut their own rune traps (Hive-only blueprints) deeper and worse floor by floor. Hegemons, the hostless bosses
 the Blight builds toward, are planned in project files blight/blight-hegemons-design.md.
+
+### The Annex (Blight part 5; step 1 built in rf263)
+The Annex is a whole dimension the Blight has finished taking: an endgame raid, too hard to live in, that you breach,
+loot and leave. The full design is in project files blight/blight-annex-design.md. Built so far (step 1 of 7):
+- Set a **Breach Gate** in your world (crying obsidian, Blight ichor, an ender eye) and use a **Breach Key** on it
+  (a Hegemon Kernel and four ichor). The gate opens for a minute onto a fresh region of the Annex and grows a seal's
+  frame round itself; crouch on it to go through. Everyone who goes through the same gate lands in the same region.
+- Each Breach is a fresh region (never one you've seen before), 384 blocks round its Beachhead, closed by the Ward.
+  This first region is the **Foundry Yards**: stepped plinths of Foundries under conduits on portal frames, Refineries,
+  Masts pointing at the caged blue light in the sky, the Beachhead clear where you land.
+- The Foundries print creatures near you from what this world's Hives have eaten, as strong as the key's tier
+  (strain 125 at tier 1 up to 350 at tier 10). Prints you leave far behind fall apart.
+- Crouch on the Beachhead's exit seal to go home to where you came in. A region closes once everyone has left.
+- Not yet: carrying loot out, death caches, Attention, other districts, tiers and records, the Underbelly, rewards and
+  Blight-touched relics.
+Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`.

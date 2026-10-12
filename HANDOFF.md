@@ -5615,3 +5615,42 @@ Package 6 of relic-powers/player-side-plan.md. Not playtested. Details are in DE
   (`HegemonSetPieces`); Tessellate runs until every lit cell has dropped.
 - Pictures: project files blight/hegemon-detail/. Arena rework proposal: blight/hegemon-arena-rework.md (Q64-71),
   nothing of it built yet. Not playtested.
+
+## rf263: the Annex, step 1 (dimension, Foundry Yards region, Breach Gate and key, Beachhead, exits)
+
+Blight part 5, the endgame raid dimension. Design: project files blight/blight-annex-design.md (answers 54A-60A,
+61C, 62A, 63A). This is build step 1 of section 11; steps 2-7 are not built.
+- `core/blight/annex/AnnexRegions`: every Breach claims a fresh region on its own never-reused 2048-block grid cell
+  (32 per row along +x, rows along +z), radius 384, Ward past it. `files(n)` names the r.X.Z.mca files a cell can
+  write (none shared with another cell); `heart(n)` is the azimuth of the caged light, read off the cell so the client
+  sky and the server's Masts agree.
+- `core/blight/annex/AnnexPlan`: pure, seeded plan of one region (seed, tier, cell): a Beachhead round the landing
+  (clear, with the EXIT seal), ~60+ Foundry yards on stepped plinths (print bed = comb heart at the floor), a few
+  Refinery and Mast yards, trunk conduits on portal frames at `CONDUIT_Y`, relays, comb patches, horizon Masts toward
+  the heart, the Ward wall (barrier) at the edge, bedrock floor. `strain(tier)` = 125 at tier 1 up to 350 at tier 10.
+  Rasterized per chunk with a lazy chunk-indexed cache; `HiveWorks.block(Part, aspect)` (now public) picks blocks.
+- `blight/annex/AnnexChunkGenerator` (pattern of the Backrooms generator) draws open regions' plans; anything not in
+  an open region is void. Datapack: dimension/annex, dimension_type/annex (no beds: vanilla bed explosion for now,
+  design wants a crumble in step 2), worldgen/biome/annex. `client/blight/AnnexSky`: dark sky, the caged light at
+  `heart(cell)`. Aspect `ANNEX` (0x2E9BFF).
+- `blight/annex/Breaches` (SavedData on the overworld): regions, open gates, closed cells. A key used on a Breach
+  Gate opens a fresh region and holds the gate open 60 s (`GATE_OPEN`), growing the seal's gate frame only into air
+  (positions saved as "Grown", only those come down). Crouch on an open gate to land on the Beachhead; everyone through
+  one gate lands in the same region. A region closes once empty for 30 s (`CLOSE_AFTER`, 2 min if nobody ever went
+  in) and no unexpired gate points at it; gate expiry waits until the gate's chunk is loaded. Closed cells' region
+  files are deleted at the next server start. Logging in inside a closed region sends you home. The EXIT seal
+  (`BlightSealBlock.Kind.EXIT`) sends you home to where you came in from.
+- `blight/annex/AnnexLife`: near players only, Foundry yards 12-56 blocks away print creatures from the Index (kinds
+  this world's Hives have eaten, answer 63A, else common prey) at the region's strain, cap 4 + tier (max 12, lower
+  under `BlightLoad`); prints 112+ blocks from every player fall apart.
+- Items/blocks: Breach Gate (crafted: crying obsidian, Blight ichor, ender eye; strength 30/1200), Breach Key
+  (crafted: Hegemon Kernel + 4 ichor; tier and seed in its tag). The design puts the key at the Relic Forge workshop;
+  it's a plain recipe for now.
+- Commands: `/relicforge annex open [tier]` (open a region and go in), `annex key [tier]`, `annex leave`,
+  `annex regions`, `annex close`.
+- Known gaps (later steps): Annex blocks are minable and don't rebuild (Works rebuilding is step 3+), turrets are
+  static until Attention (step 3), no haul/death caches/Lantern (step 2), one district only (step 4), no tiers beyond
+  strain, no risks/records (step 5), no Underbelly (6), no rewards or Blight-touched relics (7).
+- Tests: `AnnexPlanTest` (cells and files, strain, determinism, clear Beachhead, yards apart and climbable, Ward,
+  conduits). Renders: `tools/annex_preview/render.sh <outdir> [seed tier cell]`, pictures in project files
+  blight/annex/step1/. Not playtested.
