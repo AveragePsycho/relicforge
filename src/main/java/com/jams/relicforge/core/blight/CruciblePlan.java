@@ -17,14 +17,29 @@ import java.util.List;
 public final class CruciblePlan {
     private CruciblePlan() {}
 
-    /** What a block of the hall is: nothing, chitin, lit comb, open air, or a scaffold's lattice. */
-    public enum Block { NONE, SHELL, COMB, AIR, LATTICE }
+    /**
+     * What a block of the hall is: nothing, chitin, lit comb, open air, a scaffold's lattice, a half-block of lattice
+     * (the undercroft's ramps), a lens in the wall (rf263, fired with Kernel shards), or membrane (the gallery's window).
+     */
+    public enum Block { NONE, SHELL, COMB, AIR, LATTICE, HALF, LENS, MEMBRANE }
 
     public static final int WALL = 2;
     /** Blocks round the entry nothing is ever built in (its seal stays clear). */
     public static final int ENTRY_CLEAR = 8;
     /** The floor's hex grid: columns rise from cells this far apart. */
     public static final int GRID = 8;
+    /**
+     * The undercroft under its floor (rf263, Jams's answer 67A): Tessellate's cells drop into it. Its floor is the
+     * block at -9 (you stand at -8), its shell goes down to {@code -UNDER}; ramps climb back up to the hall.
+     */
+    public static final int UNDER = 10, UNDER_FLOOR = -8;
+    /** The rooms west of the entry (rf263, 69A): an antechamber and, over it, a gallery looking in through membrane. */
+    public static final int ROOM_X0 = -17, ROOM_X1 = -7, ROOM_Z = 6, ANTE_TOP = 6, GALLERY_Y = 8, GALLERY_TOP = 11;
+    /** The stair from the antechamber up to the gallery: a shaft round a lit pillar (as a Hold's, HoldStair). */
+    public static final int STAIR_X = -14, STAIR_Z = 3;
+    /** Where the fallen come back (the antechamber's floor) and the hall's lenses' height. */
+    public static final int[] RESPAWN = {-10, 0, -3};
+    public static final int LENS_Y = 3;
 
     /** A half-built scaffold against the wall: a hex frame of lattice at (x, z), {@code r} across, up to {@code top}. */
     public record Scaffold(int x, int z, int r, int top, long seed) {}
@@ -38,9 +53,19 @@ public final class CruciblePlan {
         public int[] inner() {
             return cells.get(cells.size() - 1);
         }
+
+        /** Its valve (rf263): a Knot two fifths of the way in from the wall, the one place it can be cut. */
+        public int[] valve() {
+            return cells.get(cells.size() * 2 / 5);
+        }
     }
 
-    public record Plan(int radius, int height, int cx, int cz, long seed, List<Scaffold> scaffolds, List<Conduit> conduits) {
+    /**
+     * @param lenses the hall's lenses (x, y, z), set in the inner face of its wall between the conduits
+     * @param ramps  the angles round the middle of the ramps up out of the undercroft
+     */
+    public record Plan(int radius, int height, int cx, int cz, long seed, List<Scaffold> scaffolds, List<Conduit> conduits,
+                       List<int[]> lenses, List<Double> ramps) {
         public double hexDistance(double x, double z) {
             return ThronePlan.hex(x - cx, z - cz);
         }
@@ -94,12 +119,91 @@ public final class CruciblePlan {
             return unit(seed, 0x7171L + stretch * 31L + Math.round(d)) < 0.45;
         }
 
+        /** Whether (x, y, z) is open air in the antechamber. */
+        public boolean antechamber(double x, double y, double z) {
+            return x >= ROOM_X0 && x < ROOM_X1 + 1 && Math.abs(z) < ROOM_Z + 0.5 && y >= 0 && y < ANTE_TOP + 1;
+        }
+
+        /** Whether (x, y, z) is open air in the gallery (where a Witness watches it build unseen). */
+        public boolean gallery(double x, double y, double z) {
+            return x >= ROOM_X0 && x < ROOM_X1 + 1 && Math.abs(z) < ROOM_Z + 0.5 && y >= GALLERY_Y && y < GALLERY_TOP + 1;
+        }
+
+        /**
+         * The rooms' block at (x, y, z), or null where the hall decides: their shell, inside, the door through the
+         * wall at the entry's corner, the gallery's window above it and the stair's shaft.
+         */
+        Block room(int x, int y, int z, double d) {
+            boolean hall = d <= radius;
+            if (x < ROOM_X0 - 2 || x > -2 || Math.abs(z) > ROOM_Z + 2 || y < -WALL || y > GALLERY_TOP + 2) return null;
+            if (x >= ROOM_X1 + 1 && Math.abs(z) <= 1 && y >= 0 && y <= 2) return Block.AIR; // the door (and no rib across it)
+            if (Math.abs(z) <= 3 && y >= GALLERY_Y && y <= GALLERY_Y + 2 && x >= ROOM_X1 + 1) {
+                if (!hall) return Block.MEMBRANE;
+                return d > radius - 1 ? Block.AIR : null; // no rib in front of the glass
+            }
+            if (hall) return null;
+            if (antechamber(x, y, z) || gallery(x, y, z)) return Block.AIR;
+            // The gallery's floor is open over the stair's shaft.
+            if (y == ANTE_TOP + 1 && Math.hypot(x - STAIR_X, z - STAIR_Z) <= 2.5) return Block.AIR;
+            if (y == -1 && Math.abs(x - (ROOM_X0 + ROOM_X1) / 2) <= 1 && Math.abs(z) <= 1) return Block.COMB;
+            return Block.SHELL;
+        }
+
+        /**
+         * Where on a ramp out of the undercroft (x, z) is: the height of its walking surface there (from the
+         * undercroft's floor up to the hall's, half a block a step), or NaN off every ramp.
+         */
+        public double rampSurface(double x, double z) {
+            for (double a : ramps) {
+                double ux = Math.cos(a), uz = Math.sin(a);
+                double px = x - cx, pz = z - cz;
+                double along = px * ux + pz * uz, side = -px * uz + pz * ux;
+                if (Math.abs(side) > 1.5) continue;
+                double top = (radius - 4) / ThronePlan.hex(ux, uz), bottom = top - 2 * (-UNDER_FLOOR);
+                if (along < bottom - 0.5 || along > top + 0.5) continue;
+                return Math.min(0, UNDER_FLOOR + Math.max(0, along - bottom) * 0.5);
+            }
+            return Double.NaN;
+        }
+
+        /** The undercroft's block at (x, y, z), {@code y} below the hall's floor (-3 down to -UNDER). */
+        Block under(int x, int y, int z, double d) {
+            if (d > radius - 1) return Block.SHELL;
+            double s = rampSurface(x + 0.5, z + 0.5);
+            if (!Double.isNaN(s)) {
+                int k = (int) Math.floor(s + 1e-6);
+                if (y < k) return Block.SHELL;
+                if (y == k && s - k > 0.25) return Block.HALF;
+                return Block.AIR;
+            }
+            if (y <= UNDER_FLOOR - 1) {
+                return y == UNDER_FLOOR - 1 && Math.floorMod((int) Math.round(d), 12) == 6 && unit(seed, 0x0DE7L + Math.round(d) * 7 + (x + z) / 9) < 0.5
+                        ? Block.COMB : Block.SHELL;
+            }
+            // Posts, three across, hold the hall's floor up every 12 blocks.
+            return Math.floorMod(x - cx + 1, 12) <= 2 && Math.floorMod(z - cz + 1, 12) <= 2 ? Block.SHELL : Block.AIR;
+        }
+
         /** The hall's block at (x, y, z). */
         public Block block(int x, int y, int z) {
             double d = hexDistance(x, z);
+            Block rm = room(x, y, z, d);
+            if (rm != null) return rm;
             if (d > radius + WALL) return Block.NONE;
-            if (y < -WALL || y >= height + WALL) return Block.NONE;
+            if (y < -UNDER || y >= height + WALL) return Block.NONE;
+            if (y < -WALL) return under(x, y, z, d);
+            if (y < 0 && d <= radius - 1) {
+                // A ramp up out of the undercroft opens the floor where it comes up through it.
+                double s = rampSurface(x + 0.5, z + 0.5);
+                if (!Double.isNaN(s)) {
+                    int k = (int) Math.floor(s + 1e-6);
+                    if (y < k) return Block.SHELL;
+                    if (y == k && s - k > 0.25) return Block.HALF;
+                    if (s > -4.5) return Block.AIR;
+                }
+            }
             double theta = Math.atan2(z - cz, x - cx);
+            for (int[] l : lenses) if (l[0] == x && l[1] == y && l[2] == z) return Block.LENS;
             if (d > radius) {
                 // A conduit's socket glows in the wall where it starts.
                 if (y >= 0 && y <= 2 && d <= radius + 1) {
@@ -139,6 +243,12 @@ public final class CruciblePlan {
          */
         public Finish finish(int x, int y, int z) {
             double d = hexDistance(x, z);
+            if (d > radius && x <= -2 && x >= ROOM_X0 - 2 && Math.abs(z) <= ROOM_Z + 2 && y >= -WALL) {
+                // The rooms: plated, a glyph band round each at head height, plated floors.
+                if (y == 2 || y == GALLERY_Y + 2) return Finish.GLYPH;
+                return Finish.PLATE;
+            }
+            if (y < -WALL) return y == UNDER_FLOOR - 1 ? Finish.PLATE : y > UNDER_FLOOR - 1 ? Finish.PILLAR : Finish.CHITIN;
             int c = ceiling(x, z);
             if (d > radius) return d <= radius + 1 && y >= 0 && y < c ? (y == 2 ? Finish.GLYPH : Finish.PLATE) : Finish.CHITIN;
             if (y < 0) return y == -1 ? Finish.PLATE : Finish.CHITIN;
@@ -241,7 +351,59 @@ public final class CruciblePlan {
             int top = (int) Math.round(h * (0.3 + rng.nextDouble() * 0.35));
             scaffolds.add(new Scaffold(x, z, sr, top, rng.nextLong()));
         }
-        return new Plan(r, h, cx, cz, seed, List.copyOf(scaffolds), List.copyOf(conduits));
+        // Lenses (rf263): in the wall between the conduits, never on the entry's side, three at most, evenly picked.
+        List<Double> between = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            double a = conduits.get(i).angle(), b = conduits.get((i + 1) % n).angle();
+            double mid = a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) / 2;
+            if (Math.abs(Math.atan2(Math.sin(mid - Math.PI), Math.cos(mid - Math.PI))) < Math.PI / 4) continue;
+            between.add(mid);
+        }
+        List<int[]> lenses = new ArrayList<>();
+        int take = Math.min(3, between.size());
+        Plan bare = new Plan(r, h, cx, cz, seed, List.copyOf(scaffolds), List.copyOf(conduits), List.of(), List.of());
+        for (int i = 0; i < take; i++) {
+            double a0 = between.get(i * between.size() / take);
+            // In the wall's inner face, beside open air (between two ribs): nudged round until it is.
+            for (int k = 0; k < 40; k++) {
+                double a = a0 + (k % 2 == 0 ? 1 : -1) * (k / 2) * 0.01;
+                double ux = Math.cos(a), uz = Math.sin(a), t = (r + 0.6) / ThronePlan.hex(ux, uz);
+                int x = cx + (int) Math.round(ux * t), z = cz + (int) Math.round(uz * t);
+                if (bare.hexDistance(x, z) <= r || bare.hexDistance(x, z) > r + 1.5) continue;
+                int ix = cx + (int) Math.round(ux * (t - 1)), iz = cz + (int) Math.round(uz * (t - 1));
+                boolean open = false;
+                for (int[] d : new int[][]{{ix - x, iz - z}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    if (Math.abs(d[0]) + Math.abs(d[1]) != 1) continue;
+                    open |= bare.block(x + d[0], LENS_Y, z + d[1]) == Block.AIR;
+                }
+                if (!open) continue;
+                lenses.add(new int[]{x, LENS_Y, z});
+                break;
+            }
+        }
+        // Ramps out of the undercroft: three, clear of the conduits, the lenses and the entry's side.
+        List<Double> ramps = new ArrayList<>();
+        double rampTurn = rng.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 24 && ramps.size() < 3; i++) {
+            double a = rampTurn + i * Math.PI * 2 / 24 * 7; // stepping round, well spread
+            boolean clear = Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) > Math.PI / 4;
+            for (Conduit c : conduits) clear &= Math.abs(Math.atan2(Math.sin(a - c.angle()), Math.cos(a - c.angle()))) > 0.3;
+            for (double b : between) clear &= Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.15;
+            for (double b : ramps) clear &= Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 1.2;
+            if (clear) ramps.add(a);
+        }
+        // Scaffolds standing where a ramp comes up go.
+        List<Scaffold> kept = new ArrayList<>();
+        for (Scaffold sc : scaffolds) {
+            boolean clear = true;
+            for (double a : ramps) {
+                double ux = Math.cos(a), uz = Math.sin(a), px = sc.x() - cx, pz = sc.z() - cz;
+                double along = px * ux + pz * uz, side = -px * uz + pz * ux;
+                clear &= !(Math.abs(side) < sc.r() + 3 && along > r * 0.5);
+            }
+            if (clear) kept.add(sc);
+        }
+        return new Plan(r, h, cx, cz, seed, List.copyOf(kept), List.copyOf(conduits), List.copyOf(lenses), List.copyOf(ramps));
     }
 
     /** Floor cells along a line out from the middle at {@code angle}, from just inside the wall to {@code inner} out, edge to edge. */

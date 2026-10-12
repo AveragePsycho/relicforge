@@ -2,6 +2,7 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.CruciblePlan;
+import com.jams.relicforge.core.blight.hegemon.CrucibleJobs;
 import com.jams.relicforge.core.blight.hegemon.HegemonBoxes;
 import com.jams.relicforge.core.blight.hegemon.HegemonGen;
 import com.jams.relicforge.core.blight.hegemon.HegemonGenome;
@@ -280,5 +281,185 @@ class BlightCrucibleTest {
         assertTrue(h.cores() > before);
         assertTrue(h.cores() <= h.coresMax() + 1e-9);
         assertEquals(h.standing(), (int) java.util.stream.IntStream.range(0, g.parts().size()).filter(i -> HegemonBoxes.alive(g.parts(), h.cutBits())[i]).count());
+    }
+
+    // --- rf263: the Crucible reworked (Jams's answers 64B-71A) -------------------------------------------------------
+
+    private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+    private static boolean open(CruciblePlan.Block b) {
+        return b == CruciblePlan.Block.AIR;
+    }
+
+    @Test
+    void theRoomsAndTheUndercroftAreClosed() {
+        for (int strain : new int[]{100, 300}) {
+            CruciblePlan.Plan p = CruciblePlan.plan(strain, strain * 17L);
+            int r = p.radius();
+            for (int x = CruciblePlan.ROOM_X0 - 3; x <= p.cx() + r + 3; x++) {
+                for (int z = -r - 3; z <= r + 3; z += (x < 0 ? 1 : 2)) {
+                    for (int y = -CruciblePlan.UNDER - 1; y < (x < 0 ? CruciblePlan.GALLERY_TOP + 3 : 0); y++) {
+                        if (!open(p.block(x, y, z))) continue;
+                        for (int[] d : SIDES) {
+                            assertNotEquals(CruciblePlan.Block.NONE, p.block(x + d[0], y + d[1], z + d[2]), "open to the void at " + x + "," + y + "," + z);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void theAntechamberLeadsInAndTheGalleryLooksIn() {
+        CruciblePlan.Plan p = CruciblePlan.plan(200, 5);
+        int[] s = CruciblePlan.RESPAWN;
+        assertTrue(p.antechamber(s[0], s[1], s[2]));
+        assertEquals(CruciblePlan.Block.AIR, p.block(s[0], 0, s[2]));
+        assertEquals(CruciblePlan.Block.AIR, p.block(s[0], 1, s[2]));
+        assertNotEquals(CruciblePlan.Block.AIR, p.block(s[0], -1, s[2]), "a floor to stand on");
+        // A way on foot from the antechamber through the door to the entry.
+        for (int x = s[0]; x <= 1; x++) {
+            assertEquals(CruciblePlan.Block.AIR, p.block(x, 0, 0), "door at " + x);
+            assertEquals(CruciblePlan.Block.AIR, p.block(x, 1, 0), "door at " + x);
+            assertNotEquals(CruciblePlan.Block.AIR, p.block(x, -1, 0), "floor at " + x);
+        }
+        // The gallery's window is membrane, open air on both sides of it.
+        int y = CruciblePlan.GALLERY_Y + 1;
+        assertEquals(CruciblePlan.Block.MEMBRANE, p.block(-5, y, 0));
+        assertTrue(p.gallery(-8, y, 0));
+        assertEquals(CruciblePlan.Block.AIR, p.block(-8, y, 0));
+        assertEquals(CruciblePlan.Block.AIR, p.block(2, y, 0));
+        // The stair's shaft opens the gallery's floor; the gallery isn't the hall (watching it from there wakes nothing).
+        assertEquals(CruciblePlan.Block.AIR, p.block(CruciblePlan.STAIR_X + 2, CruciblePlan.ANTE_TOP + 1, CruciblePlan.STAIR_Z));
+        assertTrue(p.hexDistance(-8, 0) > p.radius() + 1);
+    }
+
+    @Test
+    void rampsClimbOutOfTheUndercroft() {
+        CruciblePlan.Plan p = CruciblePlan.plan(250, 11);
+        assertEquals(3, p.ramps().size());
+        for (double a : p.ramps()) {
+            double ux = Math.cos(a), uz = Math.sin(a);
+            double lo = 99, hi = -99, prev = Double.NaN;
+            for (double t = 0; t < p.radius() * 1.2; t += 0.25) {
+                double sfc = p.rampSurface(p.cx() + ux * t, p.cz() + uz * t);
+                if (Double.isNaN(sfc)) continue;
+                if (!Double.isNaN(prev)) assertTrue(sfc - prev <= 0.5 + 1e-9, "half a block a step at most");
+                prev = sfc;
+                lo = Math.min(lo, sfc);
+                hi = Math.max(hi, sfc);
+            }
+            assertEquals(CruciblePlan.UNDER_FLOOR, lo, 1e-9, "from the undercroft's floor");
+            assertEquals(0, hi, 1e-9, "up to the hall's");
+        }
+        // The undercroft is open under the floor, between its posts.
+        int open = 0;
+        for (int x = p.cx() - 20; x < p.cx() + 20; x++) if (p.block(x, CruciblePlan.UNDER_FLOOR, 7) == CruciblePlan.Block.AIR) open++;
+        assertTrue(open > 20);
+    }
+
+    @Test
+    void lensesAndValvesSitWhereTheyCanBeReached() {
+        for (int strain : new int[]{100, 300, 600}) {
+            CruciblePlan.Plan p = CruciblePlan.plan(strain, strain + 3L);
+            assertFalse(p.lenses().isEmpty());
+            assertTrue(p.lenses().size() <= 3);
+            for (int[] l : p.lenses()) {
+                assertEquals(CruciblePlan.Block.LENS, p.block(l[0], l[1], l[2]));
+                assertTrue(p.hexDistance(l[0], l[2]) > p.radius(), "in the wall");
+                boolean faces = false;
+                for (int[] d : SIDES) faces |= p.block(l[0] + d[0], l[1] + d[1], l[2] + d[2]) == CruciblePlan.Block.AIR;
+                assertTrue(faces, "it faces into the hall");
+                assertFalse(p.entry(l[0], l[2]));
+            }
+            for (CruciblePlan.Conduit c : p.conduits()) {
+                int[] v = c.valve();
+                assertEquals(CruciblePlan.Block.AIR, p.block(v[0], 0, v[1]), "on open floor");
+                double d = p.hexDistance(v[0], v[1]);
+                assertTrue(d > p.radius() * 0.4 && d < p.radius() - 3, "mid-floor");
+            }
+        }
+    }
+
+    @Test
+    void jobsHaveHeartsAndKeepTheRules() {
+        CruciblePlan.Plan p = CruciblePlan.plan(300, 23);
+        V3 body = new V3(p.cx(), 0, p.cz());
+        List<HegemonLattice.Piece> standing = new ArrayList<>();
+        SeededRandom rng = new SeededRandom(9);
+        Set<HegemonLattice.Kind> seen = new HashSet<>();
+        for (int i = 0; i < 12; i++) {
+            List<HegemonLattice.Piece> next = CrucibleJobs.next(p, rng, List.of(new V3(p.cx(), 4, p.cz())), body, 10, standing, List.of(), true, 2);
+            if (next.isEmpty()) break;
+            for (HegemonLattice.Piece piece : next) {
+                seen.add(piece.kind());
+                assertFalse(piece.blocks().isEmpty());
+                for (int[] b : piece.blocks()) {
+                    assertTrue(p.inside(b[0], b[2]));
+                    assertFalse(p.entry(b[0], b[2]));
+                    assertFalse(p.conduit(b[0], b[2], 0));
+                }
+                int[] h = CrucibleJobs.heart(piece);
+                assertEquals(piece.kind().hasHeart(), h != null);
+                if (h != null) for (int[] b : piece.blocks()) assertFalse(b[0] == h[0] && b[1] == h[1] && b[2] == h[2], "its heart is its own block");
+                assertTrue(CrucibleJobs.life(piece.kind()) > 0, piece.kind() + " comes down by itself");
+                standing.add(piece);
+            }
+        }
+        assertTrue(seen.containsAll(Set.of(HegemonLattice.Kind.FOUNDRY, HegemonLattice.Kind.MAST, HegemonLattice.Kind.PYLON)), "" + seen);
+        assertEquals(CrucibleJobs.PYLONS, standing.stream().filter(x -> x.kind() == HegemonLattice.Kind.PYLON).count());
+        // No Beam, no pylons; phase 1, no Foundry.
+        List<HegemonLattice.Piece> none = new ArrayList<>();
+        for (int i = 0; i < 6; i++) none.addAll(CrucibleJobs.next(p, new SeededRandom(i), List.of(), body, 10, none, List.of(), false, 1));
+        assertTrue(none.stream().noneMatch(x -> x.kind() == HegemonLattice.Kind.PYLON || x.kind() == HegemonLattice.Kind.FOUNDRY));
+    }
+
+    @Test
+    void itAnswersWhereYouStand() {
+        CruciblePlan.Plan p = CruciblePlan.plan(200, 31);
+        V3 body = new V3(p.cx(), 0, p.cz());
+        double px = p.cx(), pz = p.cz() + 30;
+        List<HegemonLattice.Piece> far = CrucibleJobs.next(p, new SeededRandom(1), List.of(), body, 10, List.of(),
+                List.of(new CrucibleJobs.Player(px, pz, CrucibleJobs.ANSWER_AFTER, 0)), false, 1);
+        assertEquals(HegemonLattice.Kind.WALL, far.get(0).kind());
+        for (int[] b : far.get(0).blocks()) assertTrue(b[2] < pz && b[2] > p.cz(), "between you and it");
+        List<HegemonLattice.Piece> close = CrucibleJobs.next(p, new SeededRandom(1), List.of(), body, 10, List.of(),
+                List.of(new CrucibleJobs.Player(p.cx() + 9, p.cz(), 0, CrucibleJobs.ANSWER_AFTER)), false, 1);
+        assertEquals(HegemonLattice.Kind.COVER, close.get(0).kind());
+        for (int[] b : close.get(0).blocks()) assertTrue(Math.hypot(b[0] - (p.cx() + 9), b[2] - p.cz()) > 3, "never in your space");
+    }
+
+    @Test
+    void conduitsFeedAndStarveTheirCores() {
+        boolean[] lit = {true, true, true, true};
+        // Four conduits, three cores: core 0 gets two.
+        assertEquals(0, CrucibleJobs.feeds(3, 3));
+        assertTrue(CrucibleJobs.fed(0, 3, lit));
+        lit[0] = false;
+        assertTrue(CrucibleJobs.fed(0, 3, lit), "still one left");
+        assertFalse(CrucibleJobs.starved(0, 3, lit));
+        lit[3] = false;
+        assertTrue(CrucibleJobs.starved(0, 3, lit));
+        assertFalse(CrucibleJobs.fed(0, 3, lit));
+        // A core with no conduit of its own is never starved.
+        assertFalse(CrucibleJobs.starved(4, 5, new boolean[]{false, false}));
+    }
+
+    @Test
+    void accretionSpiralsInARingAtATime() {
+        CruciblePlan.Plan p = CruciblePlan.plan(200, 2);
+        List<HegemonSetPiece.Cell> cells = HegemonSetPiece.accretion(p, 3, 1.0);
+        assertTrue(cells.size() > 8, "more than one ring");
+        for (int i = 1; i < cells.size(); i++) assertEquals(HegemonSetPiece.ACCRETION_STEP, cells.get(i).light() - cells.get(i - 1).light());
+        // Within a ring it goes round one way.
+        double prev = -1;
+        int turns = 0;
+        for (int i = 0; i < Math.min(HegemonSetPiece.ACCRETION_PER_RING, cells.size()); i++) {
+            HegemonSetPiece.Cell c = cells.get(i);
+            double a = Math.floorMod((long) Math.round((Math.atan2(c.z() - p.cz(), c.x() - p.cx()) - 1.0) * 1e6), (long) Math.round(Math.PI * 2e6)) / 1e6;
+            if (a < prev) turns++;
+            prev = a;
+        }
+        assertEquals(0, turns);
     }
 }

@@ -5616,7 +5616,40 @@ Package 6 of relic-powers/player-side-plan.md. Not playtested. Details are in DE
 - Pictures: project files blight/hegemon-detail/. Arena rework proposal: blight/hegemon-arena-rework.md (Q64-71),
   nothing of it built yet. Not playtested.
 
-## rf263: the Annex, step 1 (dimension, Foundry Yards region, Breach Gate and key, Beachhead, exits)
+## rf263: Crucible rework (Jams's answers 64B 65D 66C 67A 68B 69A 70B 71A)
+
+Design: project files blight/hegemon-arena-rework.md. Picture: blight/hegemon-detail/crucible_rework.png
+(`tools/hegemon_preview/crucible.sh 150 7 12`: entry view, roof cut away, a section through the undercroft, the
+antechamber). Not playtested.
+- Hall (`core/blight/CruciblePlan`, version 2): an undercroft 8 down (posts every 12) with three ramps up through
+  the floor, an antechamber (respawn `RESPAWN`) and gallery (membrane window over the door) west of the entry with a
+  HoldStair between them (placed in `Crucibles.furnish`), up to three wall lenses between conduits, each conduit's
+  valve (`Conduit.valve()`) a Knot. Old halls (`Crucible.version` 1) are grown again when idle and empty.
+- Conduits as supply lines (`blight/CrucibleWorks`): only the valve can be cut (other conduit blocks refuse to
+  break); a cut brings a Mender (a crucible Tender, `BlightTender.crucible/conduit`, brain in `CrucibleWorks.think`
+  hooked from `Tenders.think`) after 20 s that relights it after 3 s at the valve; killing two Menders, or a Kernel
+  shard used on the dark conduit, keeps the cut. Every conduit of a core cut: it's starved and opens. A fed core's
+  parts hit x1.25 (`CrucibleWorks.charge`).
+- Lattice with jobs (`core/blight/hegemon/CrucibleJobs`, replaces `HegemonLattice.next` in `Crucibles.build`): access
+  ramps first, answering cover (a wall in front of a player who kept away 5 s, a ring of posts round one who stayed at
+  its body), a Foundry from phase 2 (prints a Lancet after 20 s), a Mast (its nearest core takes half), Pylons if it
+  has a Beam (`CrucibleWorks.relay` banks a blocked Beam). Hearts (lens/grille/rotor at the top, `Standing.heart`)
+  bring the piece down when broken. Every piece has a life (`CrucibleJobs.life`).
+- Set pieces: Tessellate drops real floor (`CrucibleWorks.drop`, back after 6 s, slow falling) and draws the safe path;
+  Accretion spirals in a ring at a time; Helix reaches 10 up and closes to 0.08 of its radius; Recursion sends the
+  buds themselves out (`entity/HegemonBud`, a Vex drawn by `HegemonRenderer.bud` from the bud's subtree, carrying the
+  move its copies make; `BlightHegemon.away` hides them on the body); Blueprint shapes go up on every Rewrite
+  (`HegemonSetPieces.rewriting`); a conduit cut opens Lantern for good instead of ending it. Its moves carry on at
+  half tempo during a set piece (`BlightHegemon.moves`).
+- Turning the hall: broken cores (always) and plates (35%) drop a Kernel shard (`hegemon_kernel_shard`); used on a
+  wall lens it charges 1 s and fires into the nearest standing core for 4% of its full health through armour and
+  closed plates, and exposes it (`BlightHegemon.lensStruck`), 10 s per lens.
+- Rooms: the fallen respawn in the antechamber while it fights; a wipe carries the hall's dropped items there; gallery
+  players count as Witness watchers. Not built: the Ledger preview and a lattice chest in the antechamber.
+- Core tests: BlightCrucibleTest (rooms closed, ramps climb, lenses and valves reachable, jobs keep the rules,
+  answering, feeding and starving, accretion spiral). In game to check: Mender pathing to valves, the undercroft
+  ramps, lens damage feel, bud movement and Lancet prints.
+## rf264: the Annex, step 1 (dimension, Foundry Yards region, Breach Gate and key, Beachhead, exits)
 
 Blight part 5, the endgame raid dimension. Design: project files blight/blight-annex-design.md (answers 54A-60A,
 61C, 62A, 63A). This is build step 1 of section 11; steps 2-7 are not built.

@@ -571,6 +571,10 @@ public final class Tenders {
     // --- one Tender, every tick ---------------------------------------------------------------------------------
 
     public static void think(ServerLevel level, BlightTender t) {
+        if (t.crucible >= 0) {
+            CrucibleWorks.think(level, t); // a Crucible's Mender or Lancet (rf263)
+            return;
+        }
         long now = level.getGameTime();
         Hives.Hive mine = Hives.of(level).byId(t.hive);
         if (mine != null && HiveMind.hushed(level, mine)) {
@@ -1129,6 +1133,10 @@ public final class Tenders {
 
     public static void died(ServerLevel level, BlightTender t) {
         drop(level, t);
+        if (t.crucible >= 0) {
+            CrucibleWorks.tenderDied(level, t);
+            return;
+        }
         // Its socket seals over (rf222): the panel closes to plain plating.
         Hives.Hive h = Hives.of(level).byId(t.hive);
         if (h != null && t.home != null && level.isLoaded(t.home) && socket(level.getBlockState(t.home))) {
