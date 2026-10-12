@@ -6251,3 +6251,11 @@ Design section 8.1 (61C), with its defaults. Sheets in project files blight/anne
 - `PoolFixtureBlock`: the lane rope's north shape was east-west (x 0-16) while its model runs north-south (x 6-10,
   z 0-16), so the outline crossed the rope. Now `box(6, 0, 0, 10, 2, 16)`, turned with the facing like every piece.
   Collision stays empty (you swim through the ropes). Not playtested.
+
+## rf288: pool lounger back props meet the backrest
+
+Jams (with a screenshot): the poolside lounger's back supports don't touch the reclined back. The two props in
+`gen_backrooms_levels.rf180_assets` stood at z 14-15 and stopped at y 12, a few pixels under and in front of the back's
+top straps. They now sit under the top strap (z 14.35) and rise into its side tubes (y ~16.75), with a low crossbar
+between them like the other leg pairs. Only `lounger_head.json` changed. Preview:
+/mnt/project-files/backrooms/lounger-props/before_after.png. Not playtested.

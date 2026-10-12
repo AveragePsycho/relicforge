@@ -2727,8 +2727,10 @@ def rf180_assets():
         head.append(box((2, y, z), (14, y + 1.1, z + 1.2), "blue" if i in (5, 6) else "white"))
         head += [box((1, y - 0.3, z), (2, y + 1.4, z + 1.25), F), box((14, y - 0.3, z), (15, y + 1.4, z + 1.25), F)]
     head.append(box((1, seat + 0.4 + 8 * 1.45, 15.4), (15, seat + 1.4 + 8 * 1.45, 16.4), F))
-    # The back's prop down to the ground behind.
-    head += [box((1.5, 0, 14), (2.5, seat + 6, 15), F), box((13.5, 0, 14), (14.5, seat + 6, 15), F)]
+    # The back's prop down to the ground behind, up into the top strap's side tubes so it holds the back.
+    zt, yt = 7 + 7 * 1.05, seat + 0.4 + 7 * 1.45 - 0.3
+    head += [box((1.5, 0, zt), (2.5, yt + 0.5, zt + 1), F), box((13.5, 0, zt), (14.5, yt + 0.5, zt + 1), F),
+             box((1.5, 1.5, zt + 0.25), (14.5, 2.25, zt + 0.75), F)]
     lm("lounger_head", head)
     piece_state("pool_lounger", ["lounger_foot", "lounger_head"])
 
