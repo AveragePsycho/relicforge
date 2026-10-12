@@ -6129,3 +6129,40 @@ playtested.
   but not finds, boss relics may roll stock). ProvenanceTest now allows the floor stock origin.
 - Next: playtest. Watch for floor relics showing up too often or too rarely on Facsimiles, and for Lost Property
   spawning too often or too rarely.
+
+## rf282: Backrooms bosses, step 2: the Attendant (Parkade), the Foreman (Boiler Rooms), the Lifeguard (Pool Rooms) (Jams: "Start on step 2")
+
+Design: project files backrooms/bosses/backrooms-bosses-design.md (sections 3.2 to 3.4). Previews in backrooms/bosses/step2/.
+Not playtested.
+- **Generic machinery.** `LevelPlan.lairArena(rx, rz, epoch)` (the box a level's boss fights in, or null) and
+  `LevelPlan.lairRegion` (one region per 4x4 group, open 60% of epochs); `BossLairs` is now every level's (arenas cached,
+  wake message `message.relicforge.backrooms.boss.wake.<level>`, pins its region while the boss lives, closed until
+  the region shuffles once it dies). `BossSheet.ALL` holds every level's sheet (material and title per sheet).
+  `entity/boss/RoomMoves` is a level's moves (tell, land, madeOf, tick, onStage, ready, gone), one per level in
+  `BY_LEVEL`; the Lobby's moved to `LobbyRoom`. `RequisitionItem(level)` per level; `/relicforge backrooms boss [level]`.
+  A Department Head's relics may also roll its level's floor stock (rf281, 94A).
+- **The Attendant of Bay N (Parkade).** Lair: a roof region with fuller bays, every lamp lit, a ticket booth.
+  Crowns: the car shell on hand-legs (most often), the ticket booth, the ramp coil; parts headlight eyes, barrier arm,
+  sodium lure, payment machine, car doors. Moves (`ParkadeRoom`): High Beams (signature; lamps out, two tracking
+  beams, blinding cone, a charge down them), Barrier (an arm sweeps round at shin height: jump it), Pay and Display
+  (Marked, the fine lands 5 s on, 1.5x if you ran), Car Alarm (parked cars become lesser Facsimiles), Exhaust (reverses
+  off in a cloud). Stages pull whole cars, a lamp, the booth. Material: headlight lens. Relics (origin
+  `relicforge:parkade`): Ram Raid (dash, "ram" look), High Beams, Pay and Display (new `later` effect), Car Alarm
+  (struck), Exhaust (new `cloud` effect). `DepartmentHead.lesser`; an `area` with target self centres on the caster.
+- **The Foreman of Line N (Boiler Rooms).** Lair: a two-storey processing hall with hanging forms, a catwalk and valves
+  on every free wall spot. Crowns: belt spine, boiler belly, press head; parts hooked forms, gauge eyes, steam pipes,
+  band saw, press ram, scald vat. Moves (`BoilerRoom`): Line Speed (signature; every belt runs fast, `ProcessingBlock.RUNNING`),
+  Stamp (hazard square, then the press), Scald (steam cone), Batch (hanging forms drop as lesser Facsimiles), Pressure
+  (passive gauge on the boss bar; turn a wall valve, `BackroomsFixtureBlock.use`, to bleed it, or it blows).
+  Stages pull belts, the press, a vat. Material: pressure gauge. New `relicforge:steam` damage type; payload `damage`
+  can name its `type`; `set_block` `line` shape and `ground` replace word; delivery `belt` setting. Relics (origin
+  `relicforge:boiler_rooms`): Conveyor, Stamped, Scald, Overpressure, Quota.
+- **The Lifeguard of Lane N (Pool Rooms).** Lair: the lido hall, always drawn. Crowns: lifeguard chair (legs),
+  springboard jaw, drain face; parts tile hide, high board, lounger cage, rescue float, lane ropes, gills, pool-light
+  eyes. Moves (`PoolRoom`): Undertow (signature; pull to the deep end, air drained), Whistle, Lane Rope, Belly Flop (off
+  the high board), Quiet (under the water, unseen). The water rises a block per stage (lent, kerbed at the hall's ring,
+  given back when it dies: `LentBlocks.giveBackNow`). Material: lane rope float. Relics (origin `relicforge:pool_rooms`):
+  Lane Rope (chain, "rope" look), Undertow (`gravity_well` `drown`), Chlorine, Wet Floor (lent `wet_tile`), Deep End.
+- Review fixes: see the commit "rf282: step 2 review fixes".
+- Tests: ParkadeBossTest, BoilerBossTest, PoolBossTest; renders via tools/lifeguard_preview.py and scratchpad scripts.
+- Next: step 3 (Mall, Hotel) when Jams says; a playtest of the three first would help.
