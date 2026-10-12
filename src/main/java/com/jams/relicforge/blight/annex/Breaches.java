@@ -477,6 +477,7 @@ public final class Breaches extends SavedData {
             r.attention.set(Math.min(r.attention.value(), 70));
             r.purgeStart = -1;
             r.collapseStart = -1;
+            Cataclysm.forget(r);
             r.collapsed = false;
             ServerLevel annex = level.getServer().getLevel(ANNEX);
             if (annex != null) Pressure.dismiss(annex, r);
@@ -501,7 +502,10 @@ public final class Breaches extends SavedData {
         if (r == null) return false;
         r.attention.set(Math.max(0, value - 0.01));
         if (value < 75) r.purgeStart = -1;
-        if (value < 100) r.collapseStart = -1;
+        if (value < 100) {
+            r.collapseStart = -1;
+            Cataclysm.forget(r);
+        }
         of(p.server).setDirty();
         return true;
     }
@@ -571,8 +575,7 @@ public final class Breaches extends SavedData {
             p.sendSystemMessage(Component.translatable("annex.relicforge.main_site", Component.translatable(main.kind().key()),
                     Component.translatable("annex.relicforge.dir." + dirs[k]), (int) Math.hypot(dx, dz)).withStyle(net.minecraft.ChatFormatting.AQUA));
         }
-        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
-                new com.jams.relicforge.network.AnnexPacket((float) r.attention.value()));
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), Pressure.packet(r));
         return true;
     }
 
@@ -845,6 +848,7 @@ public final class Breaches extends SavedData {
                 : net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getLevel(ANNEX);
         if (annex != null) Pressure.dismiss(annex, r);
         AnnexDefences.forget(r.cell);
+        Cataclysm.forget(r);
         if (net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null)
             AnnexSites.closing(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(), r);
         regions.remove(r);

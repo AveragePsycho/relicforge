@@ -7,17 +7,31 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Server to client (Annex step 3): the region's Attention, once a second while you're in the Annex, for the HUD ring. */
-public record AnnexPacket(float attention) {
+/**
+ * Server to client (Annex step 3), once a second while you're in the Annex: the region's Attention for the HUD ring,
+ * and what the client needs to draw its Purge wall and Collapse fog (rf276): the region's middle, the current Purge's
+ * heading and start tick (-1: none crossing), the Collapse's start tick (-1: none) and where its Cataclysm walks
+ * round the edge (radians; NaN: nowhere yet).
+ */
+public record AnnexPacket(float attention, int cx, int cz, float purgeAngle, long purgeStart, long collapseStart, float giant) {
     public static void encode(AnnexPacket m, FriendlyByteBuf buf) {
         buf.writeFloat(m.attention);
+        buf.writeInt(m.cx);
+        buf.writeInt(m.cz);
+        buf.writeFloat(m.purgeAngle);
+        buf.writeLong(m.purgeStart);
+        buf.writeLong(m.collapseStart);
+        buf.writeFloat(m.giant);
     }
 
     public static AnnexPacket decode(FriendlyByteBuf buf) {
-        return new AnnexPacket(buf.readFloat());
+        return new AnnexPacket(buf.readFloat(), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readLong(), buf.readLong(), buf.readFloat());
     }
 
     public static void handle(AnnexPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.blight.HaulHud.attention(msg.attention()));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            com.jams.relicforge.client.blight.HaulHud.attention(msg.attention());
+            com.jams.relicforge.client.blight.AnnexFx.update(msg);
+        });
     }
 }

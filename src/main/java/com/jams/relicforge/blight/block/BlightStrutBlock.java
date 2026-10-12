@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -20,10 +21,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * ({@link #LO}, {@link #HI}, the low and high ends along its axis) runs straight on into the next strut, ends in a
  * collar in the air, or meets a block (a gantry, a lens, a wall, the ground) with a flange plate, so a run of struts
  * reads as one post standing on what it holds up. A pipe at an end joins it (rf215): the pipe reaches an arm to it.
+ * rf276: an upright strut under a gantry hung at the top of its block (or over one laid at the bottom) {@link End#REACH}es
+ * on through that block's open part to meet the grate, so the post holds the catwalk up instead of stopping short.
  */
 public class BlightStrutBlock extends RotatedPillarBlock {
     public enum End implements StringRepresentable {
-        JOIN, CAP, FOOT;
+        JOIN, CAP, FOOT, REACH;
 
         @Override
         public String getSerializedName() {
@@ -64,6 +67,8 @@ public class BlightStrutBlock extends RotatedPillarBlock {
         if (o.getBlock() instanceof BlightStrutBlock && o.getValue(AXIS) == axis) return End.JOIN;
         // A pipe it holds up (rf215): the pipe puts an arm down to meet it, so the post runs on into the arm.
         if (o.getBlock() instanceof BlightPipeBlock) return End.JOIN;
+        if (axis == Direction.Axis.Y && o.getBlock() instanceof BlightGantryBlock
+                && o.getValue(BlightGantryBlock.HALF) == (d == Direction.UP ? Half.TOP : Half.BOTTOM)) return End.REACH;
         if (o.isAir() || o.canBeReplaced() || o.getCollisionShape(level, at).isEmpty()) return End.CAP;
         return End.FOOT;
     }

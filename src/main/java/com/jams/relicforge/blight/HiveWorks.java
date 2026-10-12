@@ -444,6 +444,11 @@ public final class HiveWorks {
                             BlockState j = pb.joined(level, pos, s);
                             if (j != s) level.setBlock(pos, j, 2);
                         }
+                        // So does a strut laid before rf276 reached into the gantry over it.
+                        if (s.getBlock() instanceof com.jams.relicforge.blight.block.BlightStrutBlock sb) {
+                            BlockState j = sb.joined(level, pos, s);
+                            if (j != s) level.setBlock(pos, j, 2);
+                        }
                         if (w.stood) Tenders.fixed(h, pos);
                         continue;
                     }

@@ -5930,3 +5930,36 @@ Hegemon grammar. Not the Works' `BlightConstruct` (rf211, Lancets folded togethe
   quarry; fewer particle packets; its pose reckoned once a tick on the server. Known: the cap counts loaded Constructs
   over the region's box.
 
+
+## rf276: Annex playtest fixes: titles, Purge wall, recon beams, strut joins, the Collapse fog and the Cataclysm
+
+Jams's first look at the Annex: the Hunted and Purge titles ran off the screen, the Purge wall and recon tower beams
+looked thin, tank struts stopped short of the gantry catwalks over them, and the Collapse needed to look like
+something. Jams picked "Fog and Hegemon" for the Collapse.
+- Titles: each stage's subtitle is a few words ("Hunters are coming", "Get under a roof", ...); the long line is
+  `annex.relicforge.stage.<stage>.info`, sent to chat once by `Pressure.reach`.
+- `network/AnnexPacket` now carries the Purge's angle and start, the Collapse's start and the giant's angle
+  (`Pressure.packet(r)`); `client/blight/AnnexFx` draws from it. Protocol 64.
+- The Purge wall (`AnnexFx`, additive): a sheet of light in fading strips with bright edges and a ground line,
+  rising blueprint bars, filaments, a hex comb flickering near the camera, sparks and a hum. Its damage is unchanged
+  (the server no longer spams dust).
+- The Collapse: a rolling wall of fog closing in (an opaque back sheet and four translucent rolling layers,
+  `RelicRenderTypes.FOG_WALL`), the view's fog pulled in near and past it, smoke, ink and lightning along it. Past the
+  edge a player takes magic damage, Wither and Blindness; any other living thing (not Constructs) past it near a
+  player is unmade in smoke. The ground no longer drops away.
+- The Cataclysm (`blight/annex/Cataclysm` on the server, `AnnexFx` on the client): a giant Strider grown from the
+  region's cell (strain 400, 1.8 scale) strides round the fog's edge (16 blocks a second toward the player furthest
+  out), half seen through it, and every 7 to 10 seconds reaches out of the fog at a player within 56 blocks of the edge:
+  a limb with a claw, a closing hex on the ground, 2 seconds to move, then 10 + strain x 0.06 magic damage within 4.5
+  blocks and a fling toward the fog (`AnnexReachPacket`, an action-bar warning, a roar). Client only for the body:
+  nothing to hit. Forgotten when the region resets.
+- Recon towers (`TurretRenderer`): dashes of light run down the sight line, a hex mark closes on the target as it
+  charges (white and doubled when held), and the shot is a `WorldFx` beam with a white-hot core, flashes at both ends,
+  a ring and sparks where it lands.
+- Struts: `BlightStrutBlock.End.REACH`: an upright strut under a top-hung gantry (or over a floor gantry) runs on
+  through that block's open part to the grate with a flange (models `blight_strut_reach_hi/lo`), so tank and other
+  catwalks stand on their posts. `HiveWorks` re-joins old struts as its builders pass.
+- Not playtested; no offline preview of the fog, wall or giant yet.
+- Review fixes (same commit): the turret's shot shows even when its update arrives late (lag); the Collapse kills
+  (not discards) what it catches and only smothers pets, mounts and ridden things, never armour stands; a giant's blow
+  whose moment passed while no one was there is dropped, not landed unwarned; a closed region forgets its giant.
