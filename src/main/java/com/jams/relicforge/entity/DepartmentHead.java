@@ -11,6 +11,7 @@ import com.jams.relicforge.backrooms.OfficeFurnitureBlock;
 import com.jams.relicforge.backrooms.WallpaperBlock;
 import com.jams.relicforge.bearer.BearerService;
 import com.jams.relicforge.bearer.RelicBearer;
+import com.jams.relicforge.core.backrooms.boss.BossBodies;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyGenerator;
@@ -144,7 +145,7 @@ public class DepartmentHead extends MutantFacsimile {
         h.parts.addAll(sheet.startParts(seed));
         h.lair = lair;
         h.home = BlockPos.containing(at);
-        h.arena = arena != null ? arena : around(sl, h.home);
+        h.arena = arena != null ? arena : around(h.home);
         h.moveTo(at.x, at.y, at.z, target == null ? sl.getRandom().nextFloat() * 360 : (float) Math.toDegrees(Math.atan2(at.x - target.getX(), target.getZ() - at.z)), 0);
         h.finalizeSpawn(sl, sl.getCurrentDifficultyAt(h.home), MobSpawnType.EVENT, null, null);
         h.setCustomName(h.title());
@@ -154,8 +155,27 @@ public class DepartmentHead extends MutantFacsimile {
         return h;
     }
 
+    /** Called up any other way (a spawn egg, /summon): a fresh roll, fighting in the room round where it stands. */
+    @Nullable
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor world,
+                                                                   net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason,
+                                                                   @Nullable net.minecraft.world.entity.SpawnGroupData data,
+                                                                   @Nullable CompoundTag tag) {
+        if (parts.isEmpty()) {
+            seed = world.getRandom().nextLong();
+            number = sheet().titleNumber(seed);
+            parts.addAll(sheet().startParts(seed));
+        }
+        if (home == null) home = blockPosition();
+        if (arena == null) arena = around(home);
+        net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(world, difficulty, reason, data, tag);
+        if (!hasCustomName()) setCustomName(title());
+        return out;
+    }
+
     /** A room round a spot for one called up outside a lair: 12 blocks each way, its floor to 8 above. */
-    static int[] around(ServerLevel sl, BlockPos at) {
+    static int[] around(BlockPos at) {
         int floor = at.getY() - 1;
         return new int[] {at.getX() - 12, floor, at.getZ() - 12, at.getX() + 12, floor + 8, at.getZ() + 12};
     }
@@ -179,49 +199,10 @@ public class DepartmentHead extends MutantFacsimile {
     /** A Mutant's body (from the lair's seed) wearing the level's fittings. */
     @Override
     protected BodyGenome rollBody(BodyPool pool, long ignored) {
-        BodyGenome g = Mutant.body(pool, Seeds.combine(seed, Seeds.ofString("boss_body")));
-        List<String> order = new ArrayList<>();
-        for (String p : parts) if (!BossSheet.slot(p).equals("fixture")) order.add(p);
-        for (String p : parts) if (BossSheet.slot(p).equals("fixture")) order.add(p);
-        List<String> worn = new ArrayList<>();
-        for (String p : order) {
-            BodyGenome next = wear(pool, g, p, Seeds.combine(seed, Seeds.ofString(p)));
-            if (next != null) {
-                g = next;
-                worn.add(p);
-            }
-        }
+        BossBodies.Rolled r = BossBodies.roll(pool, sheet(), parts, seed);
         parts.clear();
-        parts.addAll(worn);
-        return g;
-    }
-
-    /** The body with a part on it, or null if it can't take it (no legs to swap, no socket free, no such part). */
-    @Nullable
-    static BodyGenome wear(BodyPool pool, BodyGenome g, String part, long seed) {
-        String slot = BossSheet.slot(part), id = BossSheet.id(part);
-        switch (slot) {
-            case "fixture" -> {
-                if (pool.get(BodyPart.Slot.FIXTURE, id).isEmpty()) return null;
-                BodyGenome out = BodyGenerator.withFixture(pool, g, id, new SeededRandom(seed));
-                return out == null || out.equals(g) ? null : out;
-            }
-            case "head" -> {
-                if (pool.get(BodyPart.Slot.HEAD, id).isEmpty()) return null;
-                return g.withHead(id);
-            }
-            case "legs" -> {
-                if (g.legL() == null || pool.get(BodyPart.Slot.LEG, id).isEmpty()) return null;
-                return g.withLegs(id);
-            }
-            case "arm" -> {
-                if (g.armR() == null || pool.get(BodyPart.Slot.ARM, id).isEmpty()) return null;
-                return g.withArms(g.armL(), id);
-            }
-            default -> {
-                return null;
-            }
-        }
+        parts.addAll(r.parts());
+        return r.body();
     }
 
     /** Its level's health and attack ladder (design section 5) in place of the Mutant's. */
@@ -270,7 +251,7 @@ public class DepartmentHead extends MutantFacsimile {
         for (int tries = 0; tries < 4; tries++) {
             String p = sheet().pull(has, stage);
             if (p == null) break;
-            BodyGenome next = wear(pool, g, p, Seeds.combine(seed, Seeds.ofString(p)));
+            BodyGenome next = BossBodies.wear(pool, g, p, Seeds.combine(seed, Seeds.ofString(p)));
             if (next != null) {
                 parts.add(p);
                 return next;
@@ -295,7 +276,7 @@ public class DepartmentHead extends MutantFacsimile {
             case "troffer_carapace" -> b instanceof FluorescentPanelBlock || b instanceof CeilingTileBlock;
             case "cubicle_pauldron" -> b instanceof CubiclePartitionBlock;
             case "ceiling_cables" -> b instanceof CeilingTileBlock;
-            case "carpet_mantle", "mop_arm" -> b instanceof OfficeDeskBlock || b instanceof OfficeFurnitureBlock;
+            case "carpet_mantle" -> b instanceof OfficeDeskBlock || b instanceof OfficeFurnitureBlock;
             case "crt_head" -> b instanceof OfficeFurnitureBlock;
             default -> b instanceof FluorescentPanelBlock;
         };

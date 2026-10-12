@@ -26,10 +26,10 @@ public record BossSheet(String level, String role, String origin, double health,
     public static final BossSheet LOBBY = new BossSheet("lobby", "custodian", "relicforge:lobby", 240, 0.8, Rarity.UNCOMMON, 3,
             List.of("fixture:troffer_carapace", "fixture:cubicle_pauldron", "legs:swivel", "head:crt_head"),
             List.of("fixture:troffer_carapace", "fixture:cubicle_pauldron", "fixture:carpet_mantle", "fixture:ceiling_cables",
-                    "head:crt_head", "legs:swivel", "arm:mop_arm"),
+                    "head:crt_head", "legs:swivel"),
             Map.of("fixture:troffer_carapace", Moves.LIGHTS_OUT, "fixture:cubicle_pauldron", Moves.REARRANGE,
                     "fixture:carpet_mantle", Moves.DAMP, "fixture:ceiling_cables", Moves.NOCLIP, "head:crt_head", Moves.HUM,
-                    "legs:swivel", Moves.NOCLIP, "arm:mop_arm", Moves.DAMP),
+                    "legs:swivel", Moves.NOCLIP),
             Moves.REARRANGE,
             // What each stage pulls off the room, in order, and the part it becomes.
             List.of("fixture:troffer_carapace", "fixture:cubicle_pauldron", "fixture:ceiling_cables", "fixture:carpet_mantle"));

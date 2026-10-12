@@ -38,6 +38,27 @@ public record BodyGenome(long seed, String plan, String torso, int segments, Str
                 List.copyOf(fixtures));
     }
 
+    /** The same body with another head (rf278: a Department Head's); growths and fixtures on the old head go with it. */
+    public BodyGenome withHead(String newHead) {
+        return new BodyGenome(seed, plan, torso, segments, newHead, armL, armR, legL, legR, offHead(growths), skin, gait, quirks,
+                scale, tint, offHead(fixtures));
+    }
+
+    /** The same body on another pair of legs, walking with {@code newGait} (rf278: the Custodian's swivel base glides). */
+    public BodyGenome withLegs(String leg, String newGait) {
+        return new BodyGenome(seed, plan, torso, segments, head, armL, armR, leg, leg, growths, skin, newGait, quirks, scale, tint, fixtures);
+    }
+
+    public BodyGenome withArms(String left, String right) {
+        return new BodyGenome(seed, plan, torso, segments, head, left, right, legL, legR, growths, skin, gait, quirks, scale, tint, fixtures);
+    }
+
+    private static List<Growth> offHead(List<Growth> gs) {
+        List<Growth> out = new ArrayList<>();
+        for (Growth g : gs) if (g.segment() >= 0) out.add(g);
+        return List.copyOf(out);
+    }
+
     /** Every socket taken by a growth or a fixture, as "segment/socket". */
     public java.util.Set<String> takenSockets() {
         java.util.Set<String> out = new java.util.LinkedHashSet<>();

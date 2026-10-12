@@ -2,7 +2,11 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.backrooms.BackroomsLayout;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Placed;
+import com.jams.relicforge.core.backrooms.boss.BossBodies;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
+import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.facsimile.Mutant;
 import com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom;
 import org.junit.jupiter.api.Test;
 
@@ -99,6 +103,28 @@ class DepartmentHeadTest {
                 assertTrue(!has.contains(p));
                 has.add(p);
             }
+        }
+    }
+
+    /** 100 Custodians: each wears every part it rolled (its crown always), and stands and fits in the Unfinished Room. */
+    @Test
+    void custodianBodiesWearTheirParts() throws java.io.IOException {
+        BodyPool pool = FacsimileTest.pool();
+        BossSheet sheet = BossSheet.LOBBY;
+        int roomHeight = 2 * BackroomsLayout.STOREY - 2;
+        for (long seed = 0; seed < 100; seed++) {
+            List<String> want = sheet.startParts(seed);
+            BossBodies.Rolled r = BossBodies.roll(pool, sheet, want, seed);
+            assertNotNull(r);
+            assertTrue(r.parts().contains(want.get(0)), "crown worn: " + want + " -> " + r.parts());
+            assertEquals(want.size(), r.parts().size(), "every part worn: " + want + " -> " + r.parts());
+            assertTrue(sheet.moves(r.parts()).size() >= 3);
+            BodyAssembly.Assembled a = BodyAssembly.assemble(pool, r.body());
+            double h = Math.min(Mutant.MAX_HEIGHT, a.heightBlocks());
+            assertTrue(h < roomHeight, "fits under the ceiling: " + h);
+            // A stage's pull goes on too.
+            String pull = sheet.pull(r.parts(), 1);
+            assertNotNull(pull);
         }
     }
 }
