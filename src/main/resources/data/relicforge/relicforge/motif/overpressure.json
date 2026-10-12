@@ -1,0 +1,35 @@
+{
+  "order": 337,
+  "weight": 4,
+  "min_rarity": "rare",
+  "excludes": ["channel", "toggle"],
+  "words": ["of Overpressure", "of the Red Line"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "gain", "resource": "heat", "amount": 20, "target": "self"}
+      ]
+    },
+    {
+      "when": "cast",
+      "if": {
+        "resource_above": {"heat": 80}
+      },
+      "do": [
+        {"type": "power", "multiplier": 1.8},
+        {
+          "type": "area",
+          "radius": 3.5,
+          "target": "self",
+          "effects": [
+            {"type": "steam", "share": 0.4},
+            {"type": "knockback", "strength": 1.2}
+          ]
+        }
+      ]
+    }
+  ],
+  "description": "Each cast builds 20 Heat (it cools 12 a second after 1.5 s). A cast made with more than 80 goes off 1.8 times as hard and vents in a blast of steam 3.5 blocks round you; then the gauge tips over, and your Heat relics lock for 4 s while it vents to nothing.",
+  "origin": "relicforge:boiler_rooms"
+}

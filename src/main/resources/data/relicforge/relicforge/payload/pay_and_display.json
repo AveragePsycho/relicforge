@@ -1,0 +1,19 @@
+{
+  "order": 247,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["damage", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Ticketed", "Fined"],
+  "effects": [
+    {"type": "mark", "seconds": 5},
+    {
+      "type": "later",
+      "seconds": 5,
+      "effects": [
+        {"type": "damage", "share": 0.5}
+      ]
+    }
+  ],
+  "origin": "relicforge:parkade"
+}

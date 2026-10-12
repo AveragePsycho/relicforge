@@ -1,0 +1,25 @@
+{
+  "order": 335,
+  "weight": 4,
+  "min_rarity": "rare",
+  "words": ["of the Car Alarm", "of the Night Lot"],
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"cooldown": 15},
+      "do": [
+        {
+          "type": "area",
+          "radius": 8,
+          "target": "self",
+          "effects": [
+            {"type": "confuse", "seconds": 2}
+          ]
+        },
+        {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 4, "amplifier": 1, "target": "self"}
+      ]
+    }
+  ],
+  "description": "When you're struck (at most once every 15 s), everything within 8 blocks of you is confused for 2 s, and you get Speed II for 4 s.",
+  "origin": "relicforge:parkade"
+}

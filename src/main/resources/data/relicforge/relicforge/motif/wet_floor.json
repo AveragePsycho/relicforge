@@ -1,0 +1,24 @@
+{
+  "order": 333,
+  "weight": 5,
+  "min_rarity": "rare",
+  "requires_any": ["damage"],
+  "words": ["of the Wet Floor", "of Caution"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {
+          "type": "set_block",
+          "block": "relicforge:wet_tile",
+          "shape": "floor",
+          "radius": 1,
+          "replace": ["#minecraft:dirt", "#minecraft:sand", "#minecraft:base_stone_overworld", "minecraft:gravel", "#minecraft:planks", "#minecraft:wool", "#minecraft:terracotta", "relicforge:pool_tile", "relicforge:mall_tile", "relicforge:backrooms_carpet", "relicforge:backrooms_concrete"],
+          "seconds": 6
+        }
+      ]
+    }
+  ],
+  "description": "Each hit turns the floor under what it hits to slick wet tile for 6 s (a block round): anything on it skids and slides as if on ice.",
+  "origin": "relicforge:pool_rooms"
+}

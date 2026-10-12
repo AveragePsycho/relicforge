@@ -1896,6 +1896,138 @@ part("fixture", "payment_machine", provides=[PARKADE, "machine"], stats={"health
             bone("ticket", [cube((-1.4, 0, -6), (1.4, 0.2, 0), "bone")], parent="machine", pivot=(0, 5.1, -2.2),
                  rot=(-50, 0, 0), role="sway")])
 
+# Level 2, the Boiler Rooms: the Foreman. A processing line stacked on itself: belts down its back, a boiler for a
+# belly, a press for a head, and the line's leavings hung and piped all over it.
+BOILER = "level:boiler_rooms"
+
+# A run of conveyor sections down its back, each a belt in its frame with goods still riding it, kinked at every joint
+# like a centipede's plates, the last one trailing off below. (On the back socket: local -Z runs up the back, +Y out.)
+belts = []
+for i, (zc, kink) in enumerate(((-7.5, 8), (-2.5, -4), (2.5, 6), (7.5, -6))):
+    goods = []
+    if i % 2 == 0:
+        goods.append(cube((-2.6 + i * 0.6, 2.0, -1.3), (-0.4 + i * 0.6, 4.2, 1.1), "dark", tex=B("goods_brick"),
+                          tex_faces={"up": B("goods_brick_top")}))
+    else:
+        goods.append(cube((0.6, 2.0, -1.0), (2.8, 3.8, 1.2), "dark", tex=B("goods_tin"), tex_faces={"up": B("goods_tin_top")}))
+    belts.append(bone("belt%d" % i, [
+        cube((-4, 0, -2.4), (4, 1.4, 2.4), "dark", tex=B("line_frame")),
+        cube((-3.4, 1.4, -2.4), (3.4, 2.0, 2.4), "dark", tex=B("line_frame"), tex_faces={"up": B("line_belt")}, fit=["up"]),
+    ] + goods, pivot=(0, 0, zc), rot=(kink, 0, 0)))
+belts.append(bone("tail", [
+    cube((-3.4, 0, 0), (3.4, 1.4, 7), "dark", tex=B("line_frame"), tex_faces={"up": B("line_belt")}, fit=["up"]),
+    cube((-3.8, -0.4, 6.6), (3.8, 2.2, 7.6), "dark", tex=B("line_beam")),
+], pivot=(0, 0.2, 10), rot=(40, 0, 0), role="sway"))
+part("fixture", "belt_spine", provides=[BOILER, "belts"], stats={"armor": 3, "health": 6, "speed": 0.01},
+     affinity=["pull", "slip_stream", "element:earth"], attach=["back"], bones=belts)
+
+# A boiler for a belly, strapped on in bands, its firebox door open on the fire. (On the chest socket: local +Y
+# forward, +Z up the body.) A flue runs up from its top.
+part("fixture", "boiler_belly", provides=[BOILER, "boiler"], stats={"armor": 4, "health": 10, "speed": -0.01},
+     affinity=["cone", "burst_damage", "element:fire"], attach=["belly", "chest", "back"],
+     bones=[bone("boiler", [
+         cube((-4.5, 0, -6), (4.5, 5, 4), "dark", tex=B("boiler_shell")),
+         cube((-3.6, 5.0, -5.4), (3.6, 5.6, 1.6), "dark", tex=B("boiler_band"),
+              tex_faces={"up": B("boiler_firebox")}, fit=["up"], glow=["up"]),
+         cube((-4.9, -0.2, -4.0), (4.9, 5.3, -3.0), "dark", tex=B("boiler_band")),
+         cube((-4.9, -0.2, 2.0), (4.9, 5.3, 3.0), "dark", tex=B("boiler_band")),
+         cube((-1.1, 1.4, 4), (1.1, 3.6, 9), "dark", tex=B("pipe_metal")),
+         cube((-1.6, 0.9, 8.4), (1.6, 4.1, 9.4), "dark", tex=B("pipe_bracket")),
+     ], pivot=(0, -0.5, 0))])
+
+# A press where the head goes: the die plate in hazard stripes at the bottom, the ram above it in its guides, the
+# crosshead on top. It turns and nods like any head; its crown is the crosshead.
+part("head", "press_head", 1, provides=[BOILER, "press"], requires_any=[BOILER],
+     affinity=["ground_eruption", "terrain_spikes", "element:force"],
+     bones=[NECK(2.5, (1.0, 1.3)),
+            bone("head", [cube((-4.5, 0, -4), (4.5, 1.5, 4), "dark", tex=B("machine_hazard")),
+                          cube((-4.6, 1.5, -1.0), (-3.4, 7.5, 1.0), "dark", tex=B("machine_steel")),
+                          cube((3.4, 1.5, -1.0), (4.6, 7.5, 1.0), "dark", tex=B("machine_steel")),
+                          cube((-2.6, 2.6, -2.6), (2.6, 7.5, 2.6), "dark", tex=B("machine_steel")),
+                          cube((-5.2, 7.5, -3.6), (5.2, 11, 3.6), "dark", tex=B("machine_press_head"), fit=True)],
+                 parent="neck", pivot=(0, 2.5, 0), role="head")],
+     sockets=CROWN(11))
+
+# Wrapped forms on hooks, hung from a rail standing off its nape and swinging as it moves. (On the nape: +Y out of
+# the back, +Z down it.)
+forms = [bone("rail", [cube((-0.7, 0, -0.7), (0.7, 7, 0.7), "dark", tex=B("pipe_metal")),
+                       cube((-7.5, 7, -0.6), (7.5, 8.2, 0.6), "dark", tex=B("line_beam"))])]
+for i, (x, ln, stained) in enumerate(((-5.5, 9, False), (0.5, 11, True), (5.5, 8, False))):
+    forms.append(bone("form%d" % i, [
+        cube((-0.3, -0.3, 0), (0.3, 0.3, 1.5), "dark"),
+        cube((-1.6, -1.6, 1.5), (1.6, 1.6, 1.5 + ln), "dark", tex=B("line_wrap_stained" if stained else "line_wrap")),
+    ], parent="rail", pivot=(x, 7.6, 0.6), rot=(0, 0, (i - 1) * 6), role="sway"))
+part("fixture", "hooked_forms", provides=[BOILER, "forms"], stats={"health": 4},
+     affinity=["summon", "puppet", "element:necrotic"], attach=["nape", "back"], bones=forms)
+
+# Pressure gauges on stalks for eyes, their dials lit, a red tick at the line. (On the crown: +Y up, the face north.)
+gauges = []
+for i, (x, lean, ln) in enumerate(((-3.5, 18, 6), (0, -6, 8), (3.5, -20, 5))):
+    gauges.append(bone("stalk%d" % i, [cube((-0.5, 0, -0.5), (0.5, ln, 0.5), "dark", tex=B("pipe_metal"))],
+                       pivot=(x, 0, 0), rot=(-8, 0, lean)))
+    gauges.append(bone("gauge%d" % i, [
+        cube((-1.8, 0, -1.0), (1.8, 3.6, 1.0), "dark", tex=B("machine_steel"),
+             tex_faces={"north": B("caged_bulb_on")}, fit=["north"], glow=["north"]),
+        cube((-0.15, 1.7, -1.3), (1.2, 2.0, -1.0), "dark"),
+        cube((1.2, 2.8, -1.25), (1.6, 3.3, -1.0), "dark", tex=B("valve_red")),
+    ], parent="stalk%d" % i, pivot=(0, ln, 0), rot=(8, 0, -lean * 0.6), role="sway"))
+part("fixture", "gauge_eyes", provides=[BOILER, "gauges", "eyes"], affinity=["beam", "sentinel", "element:psychic"],
+     attach=["crown", "chest", "nape"], bones=gauges)
+
+# Steam pipes for tendrils off its flanks, three jointed lengths each, brackets at the joints and a vent at the end.
+# (On a side socket: +X up the body, +Y out of the flank.)
+pipes = []
+for t, (z, up) in enumerate(((-1.5, 25), (1.5, -15))):
+    parent = None
+    for s in range(3):
+        name = "pipe%d_%d" % (t, s)
+        cubes = [cube((-0.7, 0, -0.7), (0.7, 5, 0.7), "dark", tex=B("pipe_metal")),
+                 cube((-1.0, 4.4, -1.0), (1.0, 5.4, 1.0), "dark", tex=B("pipe_bracket"))]
+        if s == 2:
+            cubes.append(cube((-1.3, 5.4, -1.3), (1.3, 6.4, 1.3), "dark", tex=B("pipe_bracket"),
+                              tex_faces={"up": B("steam_vent_top")}, fit=["up"]))
+        pipes.append(bone(name, cubes, parent=parent, pivot=(0, 5 if parent else 0, 0 if parent else z),
+                          rot=(0, 0, up if s == 0 else -up * 0.7), role="growth" if s == 0 else "sway"))
+        parent = name
+part("fixture", "steam_pipes", provides=[BOILER, "pipes"], affinity=["cone", "knockback", "element:water"],
+     attach=["side_l", "side_r", "nape", "back"], bones=pipes)
+
+# A band saw for an arm off its flank: the frame in machine paint, the two wheel housings, the blade running between
+# them on the open side. (+X up the body, +Y out.)
+part("fixture", "band_saw", provides=[BOILER, "saw"], stats={"attack": 1.0},
+     affinity=["shred", "sweeping_arc", "element:force"], attach=["side_r", "side_l"],
+     bones=[bone("saw", [
+         cube((-1.5, 0, -1.5), (1.5, 3, 1.5), "dark", tex=B("machine_paint")),
+         cube((-7, 3, -2.2), (9, 5, 2.2), "dark", tex=B("machine_paint")),
+         cube((-7, 5, -2.2), (-3, 12, 2.2), "dark", tex=B("machine_paint")),
+         cube((5, 5, -2.2), (9, 12, 2.2), "dark", tex=B("machine_paint")),
+         cube((-3, 10.4, -0.5), (5, 12, 0.5), "dark", tex=B("machine_saw_blade"), fit=True),
+         cube((-3, 5, -0.5), (5, 6.6, 0.5), "dark", tex=B("machine_saw_blade"), fit=True),
+         cube((-7.3, 12, -1.6), (9.3, 13, 1.6), "dark", tex=B("machine_hazard")),
+     ], rot=(0, 0, -10))])
+
+# A small press bolted on, its ram half down. (On a side: +X up, +Y out; on the back: -Z up, +Y out.)
+part("fixture", "press_ram", provides=[BOILER, "press"], stats={"armor": 2, "knockback": 0.15},
+     affinity=["ground_eruption", "burst_damage", "element:earth"], attach=["side_l", "side_r", "back", "nape"],
+     bones=[bone("press", [
+         cube((-3.5, 0, -3), (3.5, 1.2, 3), "dark", tex=B("machine_hazard")),
+         cube((-3.5, 1.2, -0.8), (-2.3, 9, 0.8), "dark", tex=B("machine_steel")),
+         cube((2.3, 1.2, -0.8), (3.5, 9, 0.8), "dark", tex=B("machine_steel")),
+         cube((-1.8, 3.5, -1.8), (1.8, 9, 1.8), "dark", tex=B("machine_steel")),
+         cube((-4, 9, -2.6), (4, 12, 2.6), "dark", tex=B("machine_press_head"), fit=True),
+     ])])
+
+# A vat of what the line cooks, slung at its side, the top open and glowing. (On a side the top of the vat faces +X,
+# up the body.)
+part("fixture", "scald_vat", provides=[BOILER, "vat"], stats={"health": 6, "speed": -0.01},
+     affinity=["lingering_residue", "damage_over_time", "element:water"], attach=["side_l", "side_r", "belly", "chest", "back"],
+     bones=[bone("vat", [
+         cube((-4, 0.5, -3), (3.6, 6, 3), "dark", tex=B("line_vat"), tex_faces={"east": B("line_vat_top")},
+              fit=["east"], glow=["east"]),
+         cube((-1.0, 0, -1.0), (1.0, 0.5, 1.0), "dark", tex=B("pipe_bracket")),
+         cube((3.6, 2.4, -0.6), (6.5, 3.6, 0.6), "dark", tex=B("pipe_metal")),
+     ])])
+
 # ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 

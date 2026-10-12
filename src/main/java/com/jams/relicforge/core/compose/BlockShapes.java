@@ -16,12 +16,14 @@ import java.util.Set;
  *   <li>{@code floor}: a disc of {@code radius} (each column finds its own surface in the world)</li>
  *   <li>{@code ring}: a circle of {@code radius}, {@code height} tall</li>
  *   <li>{@code dome}: a hollow half sphere of {@code radius}</li>
+ *   <li>{@code line} (rf282): a path {@code width} long straight ahead along the caster's aim, settling onto the ground
+ *   like a floor (the Boiler Rooms' conveyor lays its belt so)</li>
  * </ul>
  */
 public final class BlockShapes {
     private BlockShapes() {}
 
-    public static final Set<String> SHAPES = Set.of("spot", "pillar", "wall", "floor", "ring", "dome");
+    public static final Set<String> SHAPES = Set.of("spot", "pillar", "wall", "floor", "ring", "dome", "line");
 
     public static final double MAX_RADIUS = 8;
     public static final int MAX_WIDTH = 15, MAX_HEIGHT = 8;
@@ -30,13 +32,13 @@ public final class BlockShapes {
 
     /** Whether each column of the shape settles onto its own surface (a floor follows the ground or the water). */
     public static boolean follows(String shape) {
-        return shape.equals("floor");
+        return shape.equals("floor") || shape.equals("line");
     }
 
     /**
      * The offsets {dx, dy, dz} of a shape, nearest the centre first (so a capped shape keeps its middle).
      *
-     * @param fx the caster's aim, flattened (only a wall uses it)
+     * @param fx the caster's aim, flattened (only a wall and a line use it)
      */
     public static List<int[]> offsets(String shape, double radius, int width, int height, double fx, double fz) {
         double r = Math.max(0.5, Math.min(MAX_RADIUS, radius));
@@ -61,6 +63,12 @@ public final class BlockShapes {
                     }
                 }
                 for (int y = 0; y < h; y++) for (int[] c : line) add(out, seen, c[0], y, c[2]);
+            }
+            case "line" -> {
+                // Half-block steps keep a diagonal path closed; it starts at the origin and runs w blocks ahead.
+                double len = Math.hypot(fx, fz);
+                double dx = len < 1e-6 ? 0 : fx / len, dz = len < 1e-6 ? 1 : fz / len;
+                for (double t = 0; t <= w - 1 + 1e-9; t += 0.5) add(out, seen, (int) Math.round(t * dx), 0, (int) Math.round(t * dz));
             }
             case "floor" -> {
                 int n = (int) Math.ceil(r);

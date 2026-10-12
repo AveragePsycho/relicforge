@@ -134,7 +134,7 @@ public final class EffectPrimitives {
         double power = ctx.intensity();
         switch (e.type()) {
             case "damage" -> {
-                if (target != null && target != caster) AfflictionService.damage(ctx, target, ctx.profile().damage() * e.num("share", 0) * power);
+                if (target != null && target != caster) AfflictionService.damage(ctx, target, ctx.profile().damage() * e.num("share", 0) * power, e.str("type", ""));
             }
             case "mob_effect" -> {
                 ResourceLocation id = ResourceLocation.tryParse(e.str("effect", "minecraft:slowness"));

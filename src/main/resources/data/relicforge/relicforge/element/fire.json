@@ -1,5 +1,5 @@
 {
-  "order": 370,
+  "order": 385,
   "weight": 10,
   "provides": ["element:fire"],
   "words": ["Scalding", "Searing", "Blazing"]

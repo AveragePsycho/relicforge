@@ -1,0 +1,14 @@
+{
+  "order": 248,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "damage", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Stamping", "Pressed"],
+  "effects": [
+    {"type": "damage", "share": 0.9},
+    {"type": "root", "seconds": 1},
+    {"type": "shred", "seconds": 4, "amplifier": 1}
+  ],
+  "origin": "relicforge:boiler_rooms"
+}

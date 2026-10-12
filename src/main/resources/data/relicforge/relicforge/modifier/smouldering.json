@@ -1,5 +1,5 @@
 {
-  "order": 342,
+  "order": 357,
   "weight": 4,
   "requires_any": ["damage"],
   "rules": [

@@ -539,6 +539,13 @@ public class Facsimile extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        // rf282: one a relic summons (the Boiler Rooms' Quota) is brood-sized: a small body, frail, no relics of its own.
+        if (reason == MobSpawnType.MOB_SUMMONED && getType() == ModEntities.FACSIMILE.get() && entityData.get(BODY).isEmpty()
+                && RelicContent.bodies().complete()) {
+            becomeSummoned(BodyGenerator.minion(RelicContent.bodies(), level.getRandom().nextLong()));
+            RelicBearer.get(this).ifPresent(RelicBearer::markRolled);
+            return out;
+        }
         if (variant().equals("aquatic") && reason != MobSpawnType.SPAWN_EGG && reason != MobSpawnType.COMMAND) {
             seaRoom = waterRoom(level, blockPosition());
         }
@@ -1975,6 +1982,19 @@ public class Facsimile extends Monster {
         if (s == null) return;
         base(Attributes.MAX_HEALTH, Math.min(14, s.health()));   // frail
         base(Attributes.MOVEMENT_SPEED, s.speed() + 0.05);   // small and quick
+        base(Attributes.ATTACK_DAMAGE, s.attack() * 0.5);
+        base(Attributes.ARMOR, 0);
+        base(Attributes.FOLLOW_RANGE, s.followRange());
+        setHealth(getMaxHealth());
+    }
+
+    /** rf282: a relic's summoned Facsimile, as small and frail as a brood's (its summoner's clock, not a parent's, ends it). */
+    private void becomeSummoned(BodyGenome g) {
+        setBody(g);
+        BodyStats s = stats();
+        if (s == null) return;
+        base(Attributes.MAX_HEALTH, Math.min(14, s.health()));
+        base(Attributes.MOVEMENT_SPEED, s.speed() + 0.05);
         base(Attributes.ATTACK_DAMAGE, s.attack() * 0.5);
         base(Attributes.ARMOR, 0);
         base(Attributes.FOLLOW_RANGE, s.followRange());

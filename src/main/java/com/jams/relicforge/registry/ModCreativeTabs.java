@@ -62,6 +62,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.CEILING_TILE_SCRAP.get());
                 output.accept(ModItems.REQUISITION_PARKADE.get());
                 output.accept(ModItems.HEADLIGHT_LENS.get());
+                output.accept(ModItems.REQUISITION_BOILER_ROOMS.get());
+                output.accept(ModItems.PRESSURE_GAUGE.get());
                 output.accept(ModItems.NAME_BADGE.get());
                 output.accept(ModItems.REQUISITION_POOL_ROOMS.get());   // rf282
                 output.accept(ModItems.LANE_ROPE_FLOAT.get());

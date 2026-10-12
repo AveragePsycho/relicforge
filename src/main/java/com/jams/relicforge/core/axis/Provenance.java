@@ -21,6 +21,8 @@ public final class Provenance {
     public static final String POOL_ROOMS = "relicforge:pool_rooms";
     /** rf282: the Parkade (Level 2's car park): the Attendant's own entries. */
     public static final String PARKADE = "relicforge:parkade";
+    /** rf282: the Boiler Rooms (Level 2): the Foreman's own entries. */
+    public static final String BOILER_ROOMS = "relicforge:boiler_rooms";
 
     /** Whether {@code e} may be rolled fresh where only {@code allowed} origins are welcome (an ordinary entry always may). */
     public static boolean allowed(AxisEntry e, Set<String> allowed) {

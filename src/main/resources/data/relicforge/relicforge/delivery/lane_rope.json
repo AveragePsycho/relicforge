@@ -1,0 +1,15 @@
+{
+  "order": 88,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["jumps", "multi", "projectile"],
+  "words": ["Lane Rope", "Lifeline", "Float Line"],
+  "settings": {
+    "shape": "chain",
+    "cooldown": 3,
+    "targets": {"base": 2, "per_tier": 1},
+    "hop": 8,
+    "look": "rope"
+  },
+  "origin": "relicforge:pool_rooms"
+}

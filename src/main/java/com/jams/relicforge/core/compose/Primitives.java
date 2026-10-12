@@ -7,7 +7,8 @@ import java.util.Set;
  * The vocabulary datapacks compose payloads and motifs from. Parameter names in brackets.
  *
  * Effects (payloads, and motif actions):
- *   damage        [share]                       share of the relic's damage, as part of the hit
+ *   damage        [share, type]                 share of the relic's damage, as part of the hit (rf282: type, one
+ *                                               of the mod's damage types, is the hit's own instead of the element's)
  *   mob_effect    [effect, seconds, amplifier, target]   any status effect, vanilla or modded
  *   knockback     [strength]   pull [strength]   launch [strength]
  *   ignite        [seconds]
@@ -172,8 +173,11 @@ public final class Primitives {
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;
-    /** Where set_block may lay blocks without a list of ids: into air, or over these fluids. */
-    public static final Set<String> REPLACE_WORDS = Set.of("air", "water", "lava", "fluid");
+    /**
+     * Where set_block may lay blocks without a list of ids: into air, or over these fluids; or (rf282) "ground", the top
+     * of any solid full block with open air over it.
+     */
+    public static final Set<String> REPLACE_WORDS = Set.of("air", "water", "lava", "fluid", "ground");
     /** Vanilla things a summon can bring that aren't creatures: they arrive, but don't follow or fight (explanations say so). */
     public static final Set<String> NOT_CREATURES = Set.of("minecraft:lightning_bolt", "minecraft:tnt", "minecraft:evoker_fangs",
             "minecraft:falling_block", "minecraft:fireball", "minecraft:small_fireball", "minecraft:wither_skull", "minecraft:arrow",
@@ -233,5 +237,14 @@ public final class Primitives {
         double share = 0;
         for (EffectSpec e : effects) if (e.type().equals("damage") && e.target().equals("target")) share += e.num("share", 0);
         return share;
+    }
+
+    /**
+     * rf282: the damage a list of effects says its hit deals, the first "damage" with a {@code "type"} (one of
+     * core.element.ElementBook.DAMAGE_TYPES, e.g. the Boiler Rooms' "steam"); "" for the element's own.
+     */
+    public static String hitType(List<EffectSpec> effects) {
+        for (EffectSpec e : effects) if (e.type().equals("damage") && !e.str("type", "").isEmpty()) return e.str("type", "");
+        return "";
     }
 }

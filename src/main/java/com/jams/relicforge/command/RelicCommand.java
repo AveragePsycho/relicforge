@@ -1249,7 +1249,7 @@ public final class RelicCommand {
         return n;
     }
 
-    /** rf279: a Department Head called up near you, as a Requisition would (rf281: any level's, by name). */
+    /** rf279: a Department Head called up near you, as a Requisition would (rf282: any level's, by name). */
     private static int backroomsBoss(CommandContext<CommandSourceStack> c, String level) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         // The level named, else the level you're in, else the Lobby's.

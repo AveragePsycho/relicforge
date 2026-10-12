@@ -1,5 +1,5 @@
 {
-  "order": 185,
+  "order": 188,
   "weight": 1,
   "min_rarity": "rare",
   "provides": ["exotic", "heal"],

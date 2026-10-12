@@ -1,0 +1,14 @@
+{
+  "order": 245,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["cleanse", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Chlorine", "Chlorinated"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:blindness", "seconds": 1, "amplifier": 0},
+    {"type": "mob_effect", "effect": "minecraft:weakness", "seconds": 5, "amplifier": 0},
+    {"type": "cleanse", "target": "self"}
+  ],
+  "origin": "relicforge:pool_rooms"
+}

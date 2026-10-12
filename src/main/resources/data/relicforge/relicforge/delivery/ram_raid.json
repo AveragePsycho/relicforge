@@ -1,0 +1,9 @@
+{
+  "order": 89,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["dash", "mobility", "physical"],
+  "words": ["Ram-Raid", "Joyride", "Rampage"],
+  "settings": {"shape": "dash", "range": 10, "cooldown": 5, "look": "ram"},
+  "origin": "relicforge:parkade"
+}

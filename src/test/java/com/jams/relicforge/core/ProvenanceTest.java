@@ -32,7 +32,8 @@ class ProvenanceTest {
         int n = 0;
         for (AxisType axis : AxisType.values()) {
             for (AxisEntry e : pool.entries(axis)) {
-                if (!e.hasOrigin() || !e.origin().equals(Provenance.LOBBY)) continue;   // other levels' own tests check theirs
+                // rf282: each level's own entries are checked by its own test (BoilerBossTest for the Boiler Rooms').
+                if (!e.hasOrigin() || !e.origin().equals(Provenance.LOBBY) && !LOBBY.contains(e.id())) continue;
                 n++;
                 assertTrue(LOBBY.contains(e.id()), e.id());
                 assertEquals(Rarity.UNCOMMON, e.minRarity(), e.id());

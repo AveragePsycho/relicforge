@@ -1,0 +1,18 @@
+{
+  "order": 338,
+  "weight": 4,
+  "min_rarity": "rare",
+  "requires_any": ["damage"],
+  "words": ["of the Quota", "of Piecework"],
+  "rules": [
+    {
+      "when": "kill",
+      "if": {"chance": 0.25},
+      "do": [
+        {"type": "summon", "entity": "relicforge:facsimile", "count": 1, "seconds": 20, "target": "point"}
+      ]
+    }
+  ],
+  "description": "A quarter of your kills come back as a wrapped form off the line: a small Facsimile that fights for you for 20 s.",
+  "origin": "relicforge:boiler_rooms"
+}

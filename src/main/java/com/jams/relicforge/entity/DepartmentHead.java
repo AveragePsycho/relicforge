@@ -109,6 +109,7 @@ public class DepartmentHead extends MutantFacsimile {
     private String roomMove, lastMove;
     private int roomTicks, roomGap = 100;
     private int rolls;
+    private CompoundTag roomData = new CompoundTag();
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -346,6 +347,27 @@ public class DepartmentHead extends MutantFacsimile {
         return RoomMoves.of(level);
     }
 
+    /** rf282: what its level's room moves keep on it from tick to tick (a level's RoomMoves is one for every boss). Saved. */
+    public CompoundTag roomData() {
+        return roomData;
+    }
+
+    /** rf282: a word after its name on the boss bar (the Foreman's pressure gauge), or null for its name alone. */
+    public void barNote(@Nullable Component note) {
+        bossEvent().setName(note == null ? getDisplayName() : getDisplayName().copy().append(" ").append(note));
+    }
+
+    /** rf282: a lesser Facsimile stood up at {@code at} to fight for it (the Foreman's Batch); it dies with it. */
+    @Nullable
+    public Facsimile brood(ServerLevel sl, Vec3 at) {
+        return shedAt(sl, at);
+    }
+
+    /** rf282: how many of the Facsimiles it has shed or stood up are still about. */
+    public int broodAlive(ServerLevel sl) {
+        return shedsAlive(sl);
+    }
+
     /** The room it fights in, inclusive: x0, y0 (the floor), z0, x1, y1 (the ceiling), z1; or null. */
     @Nullable
     public int[] arena() {
@@ -480,6 +502,7 @@ public class DepartmentHead extends MutantFacsimile {
         CompoundTag dmg = new CompoundTag();
         for (Map.Entry<UUID, Float> e : damage.entrySet()) dmg.putFloat(e.getKey().toString(), e.getValue());
         tag.put("Damage", dmg);
+        tag.put("RoomData", roomData);
     }
 
     @Override
@@ -494,6 +517,7 @@ public class DepartmentHead extends MutantFacsimile {
         lair = tag.contains("Lair") ? tag.getIntArray("Lair") : null;
         if (lair != null && lair.length != 3) lair = null;
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
+        roomData = tag.getCompound("RoomData");
         damage.clear();
         CompoundTag dmg = tag.getCompound("Damage");
         for (String k : dmg.getAllKeys()) {

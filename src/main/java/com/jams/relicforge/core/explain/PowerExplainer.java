@@ -575,7 +575,13 @@ public final class PowerExplainer {
                     out.add(Line.of(Section.DELIVERY, "delivery.cone", reach));
                 }
             }
-            case "area" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.area", range, radius));
+            case "area" -> {
+                // rf282: a conveyor's area stamps down at the end of its belt.
+                double belt = set.num("belt", tier, 0);
+                if (belt >= 1) out.add(Line.of(Section.DELIVERY, "delivery.shape.area.belt",
+                        String.valueOf((int) Math.min(DeliverySpec.BELT_LENGTH, Math.round(cp.range()) + 1)), secs(belt * 20), radius));
+                else out.add(Line.of(Section.DELIVERY, "delivery.shape.area", range, radius));
+            }
             case "around" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.around", radius));
             case "arc" -> {
                 if (set.has("angle") || Math.abs(cp.angle() - DeliverySpec.ARC_ANGLE) > 0.5) {
@@ -870,7 +876,8 @@ public final class PowerExplainer {
     // --- damage ------------------------------------------------------------------------------
 
     private static void damageLine(RelicGenome g, CastProfile cp, List<Line> out) {
-        Key type = new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0)));
+        String own = POOL.get() == null ? "" : EffectProfile.hitType(g.payloads(), POOL.get()); // rf282: a payload's own damage type
+        Key type = new Key("explain.relicforge.damage_type." + (own.isEmpty() ? damageType(g.elements().isEmpty() ? "" : g.elements().get(0)) : own));
         double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get(), scale(g));
         if (share <= 0) {
             if (!g.delivery().equals("self_transform") && !g.delivery().equals("veil")) {
@@ -1199,7 +1206,8 @@ public final class PowerExplainer {
         String t = e.target();
         String allies = num(Primitives.ALLY_RADIUS);
         return switch (e.type()) {
-            case "damage" -> Key.of("effect.damage", num(cp.damage() * e.num("share", 0)), new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0))));
+            case "damage" -> Key.of("effect.damage", num(cp.damage() * e.num("share", 0)), new Key("explain.relicforge.damage_type."
+                    + (e.str("type", "").isEmpty() ? damageType(g.elements().isEmpty() ? "" : g.elements().get(0)) : e.str("type", ""))));
             case "mob_effect" -> {
                 String id = e.str("effect", "minecraft:slowness");
                 String[] parts = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
@@ -1526,6 +1534,7 @@ public final class PowerExplainer {
             case "floor" -> Key.of("shape.floor", across);
             case "ring" -> Key.of("shape.ring", across, String.valueOf(h));
             case "dome" -> Key.of("shape.dome", across);
+            case "line" -> Key.of("shape.line", String.valueOf(w));
             default -> Key.of("shape.spot");
         };
     }

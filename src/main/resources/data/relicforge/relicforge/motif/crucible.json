@@ -1,5 +1,5 @@
 {
-  "order": 298,
+  "order": 307,
   "weight": 3,
   "requires_any": ["damage"],
   "excludes": ["channel", "toggle"],

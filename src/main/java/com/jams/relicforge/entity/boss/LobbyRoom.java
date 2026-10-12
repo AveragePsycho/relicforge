@@ -31,7 +31,7 @@ import org.joml.Vector3f;
 
 /**
  * The Custodian's room moves in the Unfinished Room (rf279, design 3.1): Rearrange (its signature), Lights Out, Damp,
- * Hum and Noclip. Moved out of DepartmentHead in rf281 so each level keeps its own.
+ * Hum and Noclip. Moved out of DepartmentHead in rf282 so each level keeps its own.
  */
 public final class LobbyRoom implements RoomMoves {
     private static final DustParticleOptions HUM = new DustParticleOptions(new Vector3f(0.95f, 0.9f, 0.55f), 1.4f);

@@ -1,0 +1,24 @@
+{
+  "order": 334,
+  "weight": 5,
+  "min_rarity": "rare",
+  "requires_any": ["damage"],
+  "words": ["of the Deep End", "of Still Water"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "in_water"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.35}
+      ]
+    },
+    {
+      "when": "cast",
+      "if": {"self": "underwater"},
+      "do": [
+        {"type": "refund", "share": 1}
+      ]
+    }
+  ],
+  "origin": "relicforge:pool_rooms"
+}

@@ -62,7 +62,7 @@ public interface LevelPlan {
     }
 
     /**
-     * rf281: a Department Head's lair in a region at an epoch (Backrooms bosses): its arena as a world box
+     * rf282: a Department Head's lair in a region at an epoch (Backrooms bosses): its arena as a world box
      * {x0, y0, z0, x1, y1, z1}, inclusive, y0 the floor block and y1 the ceiling, or null if the region holds none.
      */
     default int[] lairArena(int rx, int rz, int epoch) {

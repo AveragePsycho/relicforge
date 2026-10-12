@@ -1,0 +1,13 @@
+{
+  "order": 246,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["High-Beam", "Dazzling"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:blindness", "seconds": 2, "amplifier": 0},
+    {"type": "mark", "seconds": 4}
+  ],
+  "origin": "relicforge:parkade"
+}

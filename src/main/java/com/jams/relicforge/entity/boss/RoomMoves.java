@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.Map;
 
 /**
- * What a Department Head does with its level's room (rf281, Backrooms bosses): its room moves (each named in its
+ * What a Department Head does with its level's room (rf282, Backrooms bosses): its room moves (each named in its
  * {@code BossSheet}: a tell, then the move landing), what its parts are made of when a stage pulls them off the room,
  * and anything the level does while it fights (the Pool Rooms' water rising). One per level, in {@link #of}.
  */
@@ -61,7 +61,8 @@ public interface RoomMoves {
     Map<String, RoomMoves> BY_LEVEL = Map.of(
             "lobby", new LobbyRoom(),
             "pool_rooms", new PoolRoom(),
-            "parkade", new ParkadeRoom());
+            "parkade", new ParkadeRoom(),
+            "boiler_rooms", new BoilerRoom());
 
     static RoomMoves of(String level) {
         return BY_LEVEL.getOrDefault(level, BY_LEVEL.get("lobby"));

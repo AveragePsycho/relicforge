@@ -210,6 +210,11 @@ public final class Targeting {
                     meteor(ctx, point, radius);
                     yield Hit.none();
                 }
+                if (set.has("belt")) {
+                    // rf282: a conveyor runs from your feet towards the aim; the hit stamps down at its end when it stops.
+                    conveyor(ctx, feet, point, radius, set.num("belt", ctx.genome().rarity().ordinal(), 6));
+                    yield Hit.none();
+                }
                 if (set.look().equals("nova") || set.look().equals("thorns")) Visuals.look(ctx, set.look(), point, point, radius, 0);
                 else if (delivery.equals("rain_zone") || set.look().equals("rain")) Visuals.rain(ctx, point, radius);
                 else if (delivery.equals("ground_eruption") || set.look().equals("eruption")) Visuals.eruption(ctx, point, radius);
@@ -335,6 +340,39 @@ public final class Targeting {
                 e.push(away.x * 0.6, 0.45, away.z * 0.6);
                 e.hurtMarked = true;
             }
+        });
+    }
+
+    /**
+     * rf282 (the Boiler Rooms' Conveyor): a belt laid into the ground from the caster's feet towards {@code point}, straight
+     * along the nearest of the four ways and as long as the aim reaches (at most DeliverySpec.BELT_LENGTH), running flat
+     * out for {@code seconds} and carrying whatever stands on it (the caster too) to its far end, where everything within
+     * {@code radius} then takes the cast, stamped as by a press. The belt is lent to the world (effect.LentBlocks) and
+     * needs a caster who may change the ground there; without one the stamp still comes down at the end.
+     */
+    private static void conveyor(CastContext ctx, Vec3 feet, Vec3 point, double radius, double seconds) {
+        net.minecraft.core.Direction dir = net.minecraft.core.Direction.getNearest(point.x - feet.x, 0, point.z - feet.z);
+        if (dir.getAxis().isVertical()) dir = ctx.caster().getDirection();
+        double reach = (point.x - feet.x) * dir.getStepX() + (point.z - feet.z) * dir.getStepZ();
+        int length = (int) Math.max(2, Math.min(com.jams.relicforge.core.cast.DeliverySpec.BELT_LENGTH, Math.round(reach) + 1));
+        int ticks = (int) Math.round(seconds * 20);
+        com.jams.relicforge.core.compose.EffectSpec belt = com.jams.relicforge.core.compose.EffectSpec.of("set_block",
+                "block", "relicforge:process_line", "state", java.util.Map.of("facing", dir.getSerializedName(),
+                        "variant", com.jams.relicforge.core.backrooms.Tile.LINE_BELT, "running", true),
+                "shape", "line", "width", length, "replace", List.of("ground"), "target", "self");
+        com.jams.relicforge.effect.BlockWorks.lay(ctx, belt, feet, ticks, dir.getStepX(), dir.getStepZ());
+        Vec3 end = new Vec3(Math.floor(feet.x) + 0.5 + dir.getStepX() * (length - 1), feet.y, Math.floor(feet.z) + 0.5 + dir.getStepZ() * (length - 1));
+        Visuals.ring(ctx, end, radius);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), feet.x, feet.y, feet.z, net.minecraft.sounds.SoundEvents.PISTON_EXTEND,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.2f, 0.6f);
+        com.jams.relicforge.effect.RelicScheduler.later(ticks, () -> {
+            if (ctx.caster().isRemoved() || ctx.caster().level() != ctx.level()) return;
+            Visuals.ring(ctx, end, radius);
+            Visuals.burst(ctx, end, 12);
+            com.jams.relicforge.effect.RelicSounds.play(ctx.level(), end.x, end.y, end.z, net.minecraft.sounds.SoundEvents.ANVIL_LAND,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1.5f, 0.5f);
+            List<LivingEntity> hit = inArea(ctx, end, radius);
+            com.jams.relicforge.cast.EffectRunner.resolve(ctx, hit, end, false);
         });
     }
 

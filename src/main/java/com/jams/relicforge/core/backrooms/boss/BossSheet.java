@@ -95,11 +95,36 @@ public record BossSheet(String level, String role, String origin, double health,
                 CAR_ALARM = "car_alarm", EXHAUST = "exhaust";
     }
 
-    /** Every level's sheet, by level id (rf281: one per level as each is built). */
+    /**
+     * rf282: the Boiler Rooms' Foreman (design 3.3), the processing line stood up and walking. Section 5's numbers (340,
+     * the Mutant's attack, Rare relics, 3 parts). Its crowns: a belt spine, a boiler belly, a press for a head.
+     */
+    public static final BossSheet BOILER = new BossSheet("boiler_rooms", "foreman", "relicforge:boiler_rooms", 340, 1.0, Rarity.RARE, 3,
+            List.of("fixture:belt_spine", "fixture:boiler_belly", "head:press_head"),
+            List.of("fixture:belt_spine", "fixture:boiler_belly", "head:press_head", "fixture:hooked_forms", "fixture:gauge_eyes",
+                    "fixture:steam_pipes", "fixture:band_saw", "fixture:press_ram", "fixture:scald_vat"),
+            Map.of("fixture:belt_spine", BoilerMoves.LINE_SPEED, "fixture:band_saw", BoilerMoves.LINE_SPEED,
+                    "fixture:boiler_belly", BoilerMoves.PRESSURE, "fixture:gauge_eyes", BoilerMoves.PRESSURE,
+                    "head:press_head", BoilerMoves.STAMP, "fixture:press_ram", BoilerMoves.STAMP,
+                    "fixture:hooked_forms", BoilerMoves.BATCH, "fixture:steam_pipes", BoilerMoves.SCALD, "fixture:scald_vat", BoilerMoves.SCALD),
+            BoilerMoves.LINE_SPEED,
+            // Each stage takes belt sections off the lines, then the press, then a vat.
+            List.of("fixture:belt_spine", "fixture:press_ram", "fixture:scald_vat", "fixture:hooked_forms", "fixture:steam_pipes"),
+            "relicforge:pressure_gauge", "the Foreman of Line %s");
+
+    /** The Boiler Rooms' level moves (design 3.3). Pressure is no move it starts: its gauges climb as it's hurt. */
+    public static final class BoilerMoves {
+        private BoilerMoves() {}
+
+        public static final String LINE_SPEED = "line_speed", STAMP = "stamp", SCALD = "scald", BATCH = "batch", PRESSURE = "pressure";
+    }
+
+    /** Every level's sheet, by level id (rf282: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
             "lobby", LOBBY,
             "pool_rooms", POOL_ROOMS,
-            "parkade", PARKADE);
+            "parkade", PARKADE,
+            "boiler_rooms", BOILER);
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {

@@ -1,0 +1,24 @@
+{
+  "order": 336,
+  "weight": 4,
+  "min_rarity": "rare",
+  "words": ["of Exhaust", "of the Fumes"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"self": "sprinting"},
+      "do": [
+        {
+          "type": "cloud",
+          "radius": 2.5,
+          "seconds": 3,
+          "target": "self",
+          "effects": [
+            {"type": "mob_effect", "effect": "minecraft:blindness", "seconds": 1, "amplifier": 0}
+          ]
+        }
+      ]
+    }
+  ],
+  "origin": "relicforge:parkade"
+}

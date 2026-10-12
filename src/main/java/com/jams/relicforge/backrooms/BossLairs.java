@@ -28,7 +28,7 @@ import java.util.UUID;
 
 /**
  * Department Heads' lairs (rf279, backrooms/bosses/backrooms-bosses-design.md section 2). A lair is an arena a level's
- * plan names in a region at some epochs ({@code LevelPlan.lairArena}: the Lobby's Unfinished Room, rf281 the Parkade's
+ * plan names in a region at some epochs ({@code LevelPlan.lairArena}: the Lobby's Unfinished Room, rf282 the Parkade's
  * roof deck, a Boiler Rooms plant, a Pool Rooms lido). Its boss isn't there until someone crosses the
  * threshold: then it rises (the Mutant's arrival) somewhere across the room from them. While it lives, the region
  * holds still ({@link #pins}); once it dies the lair is "closed for refurbishment", empty until the region shuffles

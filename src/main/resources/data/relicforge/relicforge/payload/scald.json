@@ -1,0 +1,15 @@
+{
+  "order": 249,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "damage", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Scalding", "Steam-Cut"],
+  "effects": [
+    {"type": "steam", "share": 0.7},
+    {"type": "knockback", "strength": 1},
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 3, "amplifier": 0},
+    {"type": "mob_effect", "effect": "minecraft:weakness", "seconds": 3, "amplifier": 0}
+  ],
+  "origin": "relicforge:boiler_rooms"
+}

@@ -1,0 +1,20 @@
+{
+  "order": 244,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "exotic"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Undertow", "Riptide"],
+  "effects": [
+    {
+      "type": "gravity_well",
+      "radius": 4,
+      "seconds": 3,
+      "strength": 1,
+      "drown": 40,
+      "target": "point"
+    },
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 3, "amplifier": 1}
+  ],
+  "origin": "relicforge:pool_rooms"
+}

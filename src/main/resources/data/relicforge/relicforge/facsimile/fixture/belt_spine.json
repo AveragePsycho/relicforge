@@ -1,0 +1,340 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:boiler_rooms",
+  "belts"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6,
+  "speed": 0.01
+ },
+ "affinity": [
+  "pull",
+  "slip_stream",
+  "element:earth"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "belt0",
+   "pivot": [
+    0,
+    0,
+    -7.5
+   ],
+   "rot": [
+    8,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -2.4
+     ],
+     "to": [
+      4,
+      1.4,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame"
+    },
+    {
+     "from": [
+      -3.4,
+      1.4,
+      -2.4
+     ],
+     "to": [
+      3.4,
+      2.0,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame",
+     "tex_faces": {
+      "up": "relicforge:block/line_belt"
+     },
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      -2.6,
+      2.0,
+      -1.3
+     ],
+     "to": [
+      -0.4,
+      4.2,
+      1.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/goods_brick",
+     "tex_faces": {
+      "up": "relicforge:block/goods_brick_top"
+     }
+    }
+   ]
+  },
+  {
+   "name": "belt1",
+   "pivot": [
+    0,
+    0,
+    -2.5
+   ],
+   "rot": [
+    -4,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -2.4
+     ],
+     "to": [
+      4,
+      1.4,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame"
+    },
+    {
+     "from": [
+      -3.4,
+      1.4,
+      -2.4
+     ],
+     "to": [
+      3.4,
+      2.0,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame",
+     "tex_faces": {
+      "up": "relicforge:block/line_belt"
+     },
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      0.6,
+      2.0,
+      -1.0
+     ],
+     "to": [
+      2.8,
+      3.8,
+      1.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/goods_tin",
+     "tex_faces": {
+      "up": "relicforge:block/goods_tin_top"
+     }
+    }
+   ]
+  },
+  {
+   "name": "belt2",
+   "pivot": [
+    0,
+    0,
+    2.5
+   ],
+   "rot": [
+    6,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -2.4
+     ],
+     "to": [
+      4,
+      1.4,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame"
+    },
+    {
+     "from": [
+      -3.4,
+      1.4,
+      -2.4
+     ],
+     "to": [
+      3.4,
+      2.0,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame",
+     "tex_faces": {
+      "up": "relicforge:block/line_belt"
+     },
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      -1.4,
+      2.0,
+      -1.3
+     ],
+     "to": [
+      0.8,
+      4.2,
+      1.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/goods_brick",
+     "tex_faces": {
+      "up": "relicforge:block/goods_brick_top"
+     }
+    }
+   ]
+  },
+  {
+   "name": "belt3",
+   "pivot": [
+    0,
+    0,
+    7.5
+   ],
+   "rot": [
+    -6,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -2.4
+     ],
+     "to": [
+      4,
+      1.4,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame"
+    },
+    {
+     "from": [
+      -3.4,
+      1.4,
+      -2.4
+     ],
+     "to": [
+      3.4,
+      2.0,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame",
+     "tex_faces": {
+      "up": "relicforge:block/line_belt"
+     },
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      0.6,
+      2.0,
+      -1.0
+     ],
+     "to": [
+      2.8,
+      3.8,
+      1.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/goods_tin",
+     "tex_faces": {
+      "up": "relicforge:block/goods_tin_top"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "pivot": [
+    0,
+    0.2,
+    10
+   ],
+   "rot": [
+    40,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -3.4,
+      0,
+      0
+     ],
+     "to": [
+      3.4,
+      1.4,
+      7
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_frame",
+     "tex_faces": {
+      "up": "relicforge:block/line_belt"
+     },
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      -3.8,
+      -0.4,
+      6.6
+     ],
+     "to": [
+      3.8,
+      2.2,
+      7.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/line_beam"
+    }
+   ]
+  }
+ ]
+}
