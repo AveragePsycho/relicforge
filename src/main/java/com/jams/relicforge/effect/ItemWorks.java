@@ -123,7 +123,6 @@ public final class ItemWorks {
      */
     private static List<ItemStack> pickpocket(ServerLevel level, ServerPlayer p, LivingEntity target) {
         if (target instanceof Player || target.getPersistentData().getBoolean(ItemRules.PICKED) || bound(target)) return List.of();
-        target.getPersistentData().putBoolean(ItemRules.PICKED, true);
         LootTable table = level.getServer().getLootData().getLootTable(target.getLootTable());
         LootParams params = new LootParams.Builder(level)
                 .withParameter(LootContextParams.THIS_ENTITY, target)
@@ -137,6 +136,8 @@ public final class ItemWorks {
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : table.getRandomItems(params)) if (!s.isEmpty()) out.add(s);
         if (out.isEmpty()) p.displayClientMessage(Component.translatable("message.relicforge.items.empty_pockets"), true);
+        // rf285: picked only once something was taken: an empty roll mustn't cost it the drops it has when it dies.
+        else target.getPersistentData().putBoolean(ItemRules.PICKED, true);
         return out;
     }
 

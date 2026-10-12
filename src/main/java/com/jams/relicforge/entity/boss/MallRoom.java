@@ -290,6 +290,13 @@ public final class MallRoom implements RoomMoves {
         }
     }
 
+    /** rf285: how many of its puppets' ids name nothing loaded (yet): saved before a reload, still to come back. */
+    private static int unresolved(ServerLevel sl, State st) {
+        int n = 0;
+        for (UUID id : st.puppets) if (sl.getEntity(id) == null) n++;
+        return n;
+    }
+
     /** How many puppets stand. */
     private static int standing(ServerLevel sl, State st) {
         int n = 0;
@@ -478,7 +485,7 @@ public final class MallRoom implements RoomMoves {
                 // Chimes, going down; the shutters' line on the floor round you.
                 if (h.tickCount % 10 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 3.0f, 1.2f - (h.tickCount % 40) / 80f);
                 if (st.closeAt != null && h.tickCount % 3 == 0) {
-                    for (BlockPos p : ring(st.closeAt, h)) sl.sendParticles(SHUTTER_LINE, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5, 1, 0.2, 0, 0.2, 0);
+                    for (BlockPos p : ring(sl, st.closeAt, h)) sl.sendParticles(SHUTTER_LINE, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5, 1, 0.2, 0, 0.2, 0);
                 }
             }
             case MallMoves.ESCALATOR -> {
@@ -581,7 +588,7 @@ public final class MallRoom implements RoomMoves {
         long due = sl.getGameTime() + CLOSED_TICKS + 20L * h.stage();
         BlockState shutter = ModBlocks.SHUTTER.get().defaultBlockState();
         st.lent.removeIf(p -> !lent.lent(p));
-        for (BlockPos foot : ring(at, h)) {
+        for (BlockPos foot : ring(sl, at, h)) {
             for (int dy = 0; dy < RING_HEIGHT; dy++) {
                 BlockPos p = foot.above(dy);
                 if (!sl.isLoaded(p) || !sl.getBlockState(p).isAir() || lent.lent(p)) continue;
@@ -596,18 +603,56 @@ public final class MallRoom implements RoomMoves {
         for (UUID id : st.puppets) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) f.setTarget(target);
     }
 
-    /** The square of shutters round a spot, a block in from its corners, with one gap: the side towards the knot. */
-    private static List<BlockPos> ring(BlockPos at, DepartmentHead h) {
-        List<BlockPos> out = new ArrayList<>();
-        double dx = h.getX() - (at.getX() + 0.5), dz = h.getZ() - (at.getZ() + 0.5);
-        int gx = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? RING : -RING) : 0, gz = gx == 0 ? (dz > 0 ? RING : -RING) : 0;
+    /**
+     * The square of shutters round a spot, a block in from its corners, with one gap: the side towards the knot. rf285:
+     * the gap is one you can get out by (a wall, a rail or a mannequin may stand in the knot's way): the ring's spots
+     * are tried nearest the knot's side first, and the first that leaves a way out (two blocks high, walked from the
+     * spot to beyond the ring) is the gap. If none would, the spot is boxed in already and no shutters come down at all.
+     */
+    private static List<BlockPos> ring(ServerLevel sl, BlockPos at, DepartmentHead h) {
+        List<int[]> spots = new ArrayList<>();
         for (int x = -RING; x <= RING; x++)
             for (int z = -RING; z <= RING; z++) {
                 if (Math.max(Math.abs(x), Math.abs(z)) != RING || Math.abs(x) == RING && Math.abs(z) == RING) continue;
-                if (x == gx && z == gz) continue;
-                out.add(at.offset(x, 0, z));
+                spots.add(new int[] {x, z});
             }
-        return out;
+        double dx = h.getX() - (at.getX() + 0.5), dz = h.getZ() - (at.getZ() + 0.5);
+        double len = Math.max(1e-6, Math.sqrt(dx * dx + dz * dz));
+        // Nearest the knot's way first (the old gap, the middle of the side facing it, leads when it's open).
+        List<int[]> gaps = new ArrayList<>(spots);
+        gaps.sort((u, v) -> Double.compare((v[0] * dx + v[1] * dz) / (len * Math.hypot(v[0], v[1])),
+                (u[0] * dx + u[1] * dz) / (len * Math.hypot(u[0], u[1]))));
+        for (int[] gap : gaps) {
+            if (!escapes(sl, at, spots, gap)) continue;
+            List<BlockPos> out = new ArrayList<>();
+            for (int[] s : spots) if (s != gap) out.add(at.offset(s[0], 0, s[1]));
+            return out;
+        }
+        return List.of();
+    }
+
+    /** rf285: whether, with the ring's other spots shuttered, there's a two-high walk from {@code at} out past the ring. */
+    private static boolean escapes(ServerLevel sl, BlockPos at, List<int[]> spots, int[] gap) {
+        int w = RING + 1, size = 2 * w + 1;
+        boolean[] shut = new boolean[size * size], seen = new boolean[size * size];
+        for (int[] s : spots) if (s != gap) shut[(s[0] + w) * size + s[1] + w] = true;
+        java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+        todo.add(new int[] {0, 0});
+        seen[w * size + w] = true;
+        while (!todo.isEmpty()) {
+            int[] c = todo.poll();
+            if (Math.max(Math.abs(c[0]), Math.abs(c[1])) == w) return true;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                int x = c[0] + d.getStepX(), z = c[1] + d.getStepZ(), i = (x + w) * size + z + w;
+                if (seen[i] || shut[i]) continue;
+                seen[i] = true;
+                BlockPos p = at.offset(x, 0, z);
+                if (!sl.isLoaded(p) || !sl.getBlockState(p).getCollisionShape(sl, p).isEmpty()
+                        || !sl.getBlockState(p.above()).getCollisionShape(sl, p.above()).isEmpty()) continue;
+                todo.add(new int[] {x, z});
+            }
+        }
+        return false;
     }
 
     /** Clearance: the mannequins you aren't looking at step towards you (and shove if they reach you); the puppets lunge. */
@@ -724,6 +769,9 @@ public final class MallRoom implements RoomMoves {
         if (n <= 0) return;
         BodyPool pool = RelicContent.bodies();
         if (!pool.complete()) return;
+        // rf285: after a reload its saved puppets may not have loaded yet, and they still count toward the most it may
+        // have: none is strung till every one has come back (or been given up on, puppets()), so a reload never makes more.
+        if (unresolved(sl, st) > 0) return;
         int room = Puppets.MOST - standing(sl, st);
         n = Math.min(n, room);
         LivingEntity target = h.getTarget();
@@ -859,12 +907,21 @@ public final class MallRoom implements RoomMoves {
         Vec3 from = new Vec3(h.getX(), h.getY() + 0.3, h.getZ());
         Vec3 to = new Vec3(f.getX(), f.getY() + f.getBbHeight(), f.getZ());
         double len = from.distanceTo(to);
-        int n = (int) Math.min(48, len / 0.7);
+        // rf285: a packet per point per nearby player adds up (several puppets, every few ticks): nobody near, nothing
+        // sent; otherwise a few points along it, each a small puff spread along its stretch of string, a third the packets.
+        Vec3 mid = from.lerp(to, 0.5);
+        double near = 32 + len / 2;
+        boolean seen = false;
+        for (ServerPlayer p : sl.players()) if (!p.isSpectator() && p.distanceToSqr(mid) < near * near) seen = true;
+        if (!seen) return;
+        int n = (int) Math.max(1, Math.min(16, Math.ceil(len / 1.8)));
+        Vec3 step = to.subtract(from).scale(1.0 / n);
+        double sx = Math.abs(step.x) * 0.3, sy = Math.abs(step.y) * 0.3, sz = Math.abs(step.z) * 0.3;
         for (int k = 1; k <= n; k++) {
-            double t = k / (double) n;
+            double t = (k - 0.5) / n;
             Vec3 q = from.lerp(to, t);
             double sag = taut ? 0 : Math.sin(Math.PI * t) * Math.min(1.2, len * 0.05);
-            sl.sendParticles(STRING, q.x, q.y - sag, q.z, 1, 0, 0, 0, 0);
+            sl.sendParticles(STRING, q.x, q.y - sag, q.z, 3, sx, sy, sz, 0);
         }
     }
 

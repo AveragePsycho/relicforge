@@ -393,6 +393,15 @@ public final class CastingService {
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) return;
+        // rf285: silenced or nullified while it gathered (Do Not Disturb landing mid-charge), the charge comes to
+        // nothing, as a press, a timed hold or a sustained cast would; nothing is paid.
+        boolean silenced = com.jams.relicforge.effect.NullZones.silenced(player);
+        if (silenced || com.jams.relicforge.effect.NullZones.nullified(player)) {
+            actionBar(player, Component.translatable(silenced ? "message.relicforge.silenced" : "message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY));
+            com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
+                    .add(player.getLookAngle().scale(0.6)));
+            return;
+        }
         long held = player.level().getGameTime() - core.chargeStart();
         double factor = 1 + Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS);
         // rf251: a charged relic can be a kit too: each release is its next step.

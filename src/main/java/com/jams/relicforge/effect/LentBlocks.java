@@ -82,13 +82,24 @@ public final class LentBlocks extends SavedData {
     public boolean giveBackNow(ServerLevel level, BlockPos pos) {
         Entry e = entries.get(pos.asLong());
         if (e == null || !level.isLoaded(pos)) return false;
-        if (level.getBlockState(pos) == e.lent) {
+        if (asLent(level.getBlockState(pos), e.lent)) {
             giveBack(level, pos, e, false);
             return true;
         }
         entries.remove(pos.asLong());
         setDirty();
         return false;
+    }
+
+    /**
+     * Whether {@code now} is still what a quiet lend put there: exactly it, or (rf285) a Mall fitting turned another way
+     * (a mannequin turns by itself; lent ones are told not to, but one that did must still go back, never stay).
+     */
+    private static boolean asLent(BlockState now, BlockState lent) {
+        if (now == lent) return true;
+        var facing = com.jams.relicforge.backrooms.BackroomsFurnitureBlock.FACING;
+        return lent.getBlock() instanceof com.jams.relicforge.backrooms.MallFixtureBlock && now.is(lent.getBlock())
+                && now.hasProperty(facing) && lent.hasProperty(facing) && now.setValue(facing, lent.getValue(facing)) == lent;
     }
 
     /** Gives a lent spot back now (with its crumble), whatever stands there. */
@@ -117,7 +128,7 @@ public final class LentBlocks extends SavedData {
             // The same block, even if it has since changed shape (a pane joining its neighbours, snow on grass).
             // A quiet lend (a Department Head's room) must be exactly as lent: the room may have been redrawn round it.
             BlockState now0 = level.getBlockState(pos);
-            if (e.quiet ? now0 == e.lent : now0.is(e.lent.getBlock())) data.giveBack(level, pos, e, true);
+            if (e.quiet ? asLent(now0, e.lent) : now0.is(e.lent.getBlock())) data.giveBack(level, pos, e, true);
             else {
                 data.entries.remove(p); // something else is there now: the lent block is already gone
                 data.setDirty();

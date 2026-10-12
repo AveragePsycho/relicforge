@@ -328,8 +328,10 @@ public final class HotelRoom implements RoomMoves {
     private void lightsDown(DepartmentHead h, ServerLevel sl, State st) {
         LentBlocks lent = LentBlocks.get(sl);
         long due = sl.getGameTime() + DARK_TICKS;
+        BlockPos chosen = st.chandelier;
         for (BlockPos p : lamps(h, sl, st)) {
-            if (!sl.isLoaded(p)) continue;
+            // rf285: not the chandelier it's about to drop (lent unlit here, it would read as taken and never fall).
+            if (!sl.isLoaded(p) || p.equals(chosen)) continue;
             BlockState s = sl.getBlockState(p);
             if (!(s.getBlock() instanceof FluorescentPanelBlock) || !s.getValue(FluorescentPanelBlock.LIT) || lent.lent(p)) continue;
             lent.lendQuietly(sl, p, s.setValue(FluorescentPanelBlock.LIT, false).setValue(FluorescentPanelBlock.FLICKERS, false), due);
@@ -340,7 +342,9 @@ public final class HotelRoom implements RoomMoves {
         st.drop = null;
         st.chandelier = null;
         if (c == null) return;
-        if (lamp != null && sl.isLoaded(lamp) && sl.getBlockState(lamp).getBlock() == ModBlocks.HUNG_CHANDELIER.get() && !lent.lent(lamp)) {
+        // rf285: it comes down even if already lent (put out by the tell's flicker, or still dark from the last Lights
+        // Down): only this room ever lends a hung chandelier, and lending air over it keeps the lit one to come back.
+        if (lamp != null && sl.isLoaded(lamp) && sl.getBlockState(lamp).getBlock() == ModBlocks.HUNG_CHANDELIER.get()) {
             BlockState was = sl.getBlockState(lamp);
             lent.lendQuietly(sl, lamp, Blocks.AIR.defaultBlockState(), sl.getGameTime() + DROP_GONE);
             BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, was);

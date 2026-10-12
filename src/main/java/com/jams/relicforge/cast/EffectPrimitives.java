@@ -122,9 +122,14 @@ public final class EffectPrimitives {
         return (int) Math.round(Primitives.seconds(e, fallbackSeconds, ctx.sustained()) * 20);
     }
 
-    /** Bosses shrug off the effects that would take them over or move them about. */
+    /**
+     * Bosses shrug off the effects that would take them over or move them about. rf285: the mod's own bosses count
+     * whether or not a datapack tags them (a Department Head, a Blight Hegemon or Sovereign): no silencing, banishing
+     * or picking the pockets of one.
+     */
     public static boolean boss(LivingEntity e) {
-        return e.getType().is(Tags.EntityTypes.BOSSES);
+        return e.getType().is(Tags.EntityTypes.BOSSES) || e instanceof com.jams.relicforge.entity.DepartmentHead
+                || e instanceof com.jams.relicforge.entity.BlightHegemon || e instanceof com.jams.relicforge.entity.BlightSovereign;
     }
 
     public static void apply(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, Vec3 point) {

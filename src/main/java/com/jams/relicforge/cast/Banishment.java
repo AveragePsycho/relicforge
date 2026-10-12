@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -48,7 +47,7 @@ public final class Banishment {
     private static final List<Exile> EXILES = new ArrayList<>();
 
     public static boolean banish(LivingEntity target, int ticks) {
-        if (!(target.level() instanceof ServerLevel from) || !target.isAlive() || target.getType().is(Tags.EntityTypes.BOSSES)) return false;
+        if (!(target.level() instanceof ServerLevel from) || !target.isAlive() || EffectPrimitives.boss(target)) return false; // rf285: the mod's bosses too
         if (target.isPassenger() || target.isVehicle() || from.dimension().equals(ModDimensions.POCKET)) return false;
         if (EXILES.stream().anyMatch(e -> e.id().equals(target.getUUID()))) return false;
         ServerLevel limbo = from.getServer().getLevel(ModDimensions.POCKET);
