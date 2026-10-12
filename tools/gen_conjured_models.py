@@ -89,6 +89,43 @@ for name, fn in [('wood', wood), ('leather', leather), ('iron', iron), ('gold', 
                  ('glow', glow), ('core', core), ('string', string), ('dark', dark)]:
     tex(name, fn)
 
+# Floor materials (Backrooms floor relics): the plain stuff the levels are made of.
+def paint(x, y):            # safety yellow (wheel clamps)
+    n = noise(8); chip = -60 if (x * 5 + y * 3) % 23 == 0 else 0
+    return 232 + n + chip, 186 + n + chip, 34 + n * 0.5
+
+def red(x, y):              # life ring red, room-key fob red
+    n = noise(8)
+    return 188 + n, 38 + n * 0.5, 34 + n * 0.5
+
+def white(x, y):            # tile and enamel white
+    grout = -30 if x % 8 == 7 or y % 8 == 7 else 0
+    n = noise(5)
+    return 228 + n + grout, 230 + n + grout, 226 + n + grout
+
+def skin(x, y):             # mannequin fibreglass
+    n = noise(5); sheen = 10 if (x + y) % 9 == 0 else 0
+    return 214 + n + sheen, 196 + n + sheen, 178 + n + sheen
+
+def cloth(x, y):            # book cloth, bottle green
+    weave = 8 if (x + y) % 2 == 0 else -8
+    n = noise(5)
+    return 46 + weave + n, 88 + weave + n, 62 + weave + n
+
+def marble(x, y):
+    vein = -46 if abs(math.sin(x * 0.6 + y * 0.35) * 6 - (y % 6)) < 0.7 else 0
+    n = noise(6)
+    return 222 + vein + n, 218 + vein + n, 210 + vein + n
+
+def paper(x, y):            # page edges
+    line = -24 if y % 2 == 0 else 0
+    n = noise(4)
+    return 236 + line + n, 226 + line + n, 196 + line + n
+
+for name, fn in [('paint', paint), ('red', red), ('white', white), ('skin', skin), ('cloth', cloth),
+                 ('marble', marble), ('paper', paper)]:
+    tex(name, fn)
+
 GLOWING = {'glow', 'core'}
 
 # --- model building ---------------------------------------------------------------------------
@@ -1029,13 +1066,250 @@ def minefield():
         m.box([x - 0.2, 4, z - 0.2], [x + 0.2, 4.4, z + 0.2], 'glow')
     return m.json(device_display(1.4))
 
+
+# --- floor relics (Backrooms floor stock) ------------------------------------------------------
+# Plain things from each Backrooms floor, with the conjured glow worked into them.
+
+def light_tube():
+    """Lobby: a fluorescent tube, its length the glow, iron caps and pins at both ends."""
+    m = Model()
+    m.box([7.25, -5, 7.25], [8.75, 21, 8.75], 'glow')
+    m.box([7.6, -5, 7.6], [8.4, 21, 8.4], 'core')
+    for (y0, y1, py0, py1) in [(-6.5, -5, -7.5, -6.5), (21, 22.5, 22.5, 23.5)]:
+        m.box([7, y0, 7], [9, y1, 9], 'iron')
+        m.box([7.3, py0, 7.85], [7.7, py1, 8.15], 'iron'); m.box([8.3, py0, 7.85], [8.7, py1, 8.15], 'iron')
+    return m.json(weapon_display(0.6))
+
+def wet_mop():
+    """Lobby: a mop, a long wooden handle and a heavy sodden head of strands dripping glow."""
+    m = Model()
+    haft(m, -6, 17, w=1.4)
+    grip(m, -5, -1, 1.8)
+    m.box([6.8, 17, 6.8], [9.2, 19, 9.2], 'iron')             # the clamp
+    for i in range(8):                                       # strands hanging round the head
+        a = i * math.pi / 4
+        x, z = 8 + math.cos(a) * 2.2, 8 + math.sin(a) * 2.2
+        m.box([x - 0.6, 18.5, z - 0.6], [x + 0.6, 25 + (i % 3) * 0.6, z + 0.6], 'string')
+    m.box([6.6, 18.5, 6.6], [9.4, 26, 9.4], 'string')
+    for (x, z, y) in [(5.6, 8, 25.6), (10.3, 8.4, 26.2), (8, 5.7, 26.1), (8.3, 10.4, 25.5)]:
+        m.box([x - 0.35, y, z - 0.35], [x + 0.35, y + 1.2, z + 0.35], 'glow')   # drips at the strand ends
+    return m.json(weapon_display(0.55, gui_shift=(0, -1)))
+
+def wheel_clamp():
+    """Parkade: a yellow wheel clamp, a round plate over the hub with arms reaching round the tyre and a lock."""
+    m = Model()
+    m.box([3, 0, 6], [13, 10, 8], 'paint')                   # the plate
+    m.box([4, 10, 6], [12, 11.5, 8], 'paint'); m.box([4, -1.5, 6], [12, 0, 8], 'paint')
+    m.box([6, 3, 5.5], [10, 7, 6], 'glow')                   # the hub boss
+    m.box([7, 4, 5.25], [9, 6, 5.5], 'core')
+    for x0 in (3, 11.5):                                     # arms round the tyre
+        m.box([x0, 1, 8], [x0 + 1.5, 2.5, 14], 'paint')
+        m.box([x0, 1, 12.5], [x0 + 1.5, 8, 14], 'paint')
+        m.box([x0 + 0.2, 7.2, 12.3], [x0 + 1.3, 8.2, 12.5], 'glow')   # the jaws' teeth
+    m.box([11, 10.5, 5], [14, 14, 8], 'iron')                # the lock
+    m.box([12, 12, 4.75], [13, 13, 5], 'dark')
+    return m.json(device_display(1.1))
+
+def tyre_iron():
+    """Parkade: a four-way wheel brace held by one arm, the cross at the top, sockets glowing."""
+    m = Model()
+    m.box([7.25, -4, 7.25], [8.75, 18, 8.75], 'iron')
+    grip(m, -3, 3, 1.9)
+    m.box([1, 13.25, 7.25], [15, 14.75, 8.75], 'iron')       # the crossbar
+    for (x0, y0, x1, y1) in [(-0.5, 12.5, 1, 15.5), (15, 12.5, 16.5, 15.5)]:
+        m.box([x0, y0, 7], [x1, y1, 9], 'iron')
+        m.box([x0 - 0.2, y0 + 0.75, 7.5], [x1 + 0.2, y1 - 0.75, 8.5], 'glow')
+    m.box([7, 18, 7], [9, 20, 9], 'iron')                     # top socket
+    m.box([7.5, 18.4, 7.5], [8.5, 20.2, 8.5], 'glow')
+    m.box([6.8, 12.8, 6.8], [9.2, 15.2, 9.2], 'dark')         # the weld
+    return m.json(weapon_display(0.7))
+
+def meat_hook():
+    """Boiler Rooms: a butcher's S hook on a wooden T handle, a short chain dropping from it to a weight."""
+    m = Model()
+    m.box([4.5, -1, 7.3], [11.5, 0.5, 8.7], 'wood')          # T handle
+    grip(m, 0.5, 4, 1.5)
+    m.box([7.4, 4, 7.4], [8.6, 10, 8.6], 'iron')              # shank
+    m.box([7.4, 10, 7.4], [11.5, 11.2, 8.6], 'iron')          # over the top
+    m.box([10.4, 6.5, 7.45], [11.6, 10, 8.55], 'glow')        # down the far side
+    m.box([8.6, 5.4, 7.5], [11.6, 6.5, 8.5], 'glow')          # curling in
+    m.box([8.6, 6.5, 7.6], [9.6, 7.8, 8.4], 'core')           # the point, turned up
+    for i in range(5):                                       # the chain
+        y = -1.6 - i * 1.2
+        if i % 2 == 0: m.box([7.4, y - 0.65, 7.8], [8.6, y + 0.65, 8.2], 'iron')
+        else: m.box([7.8, y - 0.65, 7.4], [8.2, y + 0.65, 8.6], 'iron')
+    m.box([7, -9.2, 7], [9, -7.4, 9], 'iron')
+    m.box([7.5, -8.7, 6.8], [8.5, -7.9, 9.2], 'glow')
+    return m.json(weapon_display(0.7, gui_shift=(0, 1)))
+
+def saw_blade():
+    """Boiler Rooms: a band-saw disc, teeth all round, a glowing arbor hole."""
+    m = Model()
+    for rot in (None, ('z', 22.5, [8, 8, 8]), ('z', 45, [8, 8, 8]), ('z', 67.5, [8, 8, 8])):
+        m.box([2.5, 5, 7.5], [13.5, 11, 8.5], 'iron', rot)
+        m.box([1.5, 7.3, 7.6], [14.5, 8.7, 8.4], 'glow', rot)  # the teeth, set round the rim
+    m.box([5.5, 5.5, 7.4], [10.5, 10.5, 8.6], 'iron')
+    m.box([6.75, 6.75, 7.2], [9.25, 9.25, 8.8], 'dark')
+    m.box([7.25, 7.25, 7.0], [8.75, 8.75, 9.0], 'core')
+    d = json.loads(json.dumps(HANDHELD))
+    d['gui'] = {'rotation': [25, -25, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]}
+    return m.json(d)
+
+def pool_skimmer():
+    """Pool Rooms: a long aluminium pole and a square skimmer net, its frame lit."""
+    m = Model()
+    m.box([7.3, -8, 7.3], [8.7, 17, 8.7], 'white')
+    grip(m, -7, -2, 1.8)
+    m.box([7, 16, 7], [9, 18, 9], 'iron')                     # the clip
+    m.box([2, 18, 7.5], [14, 19, 8.5], 'glow')                # the frame
+    m.box([2, 27, 7.5], [14, 28, 8.5], 'glow')
+    m.box([2, 19, 7.5], [3, 27, 8.5], 'glow'); m.box([13, 19, 7.5], [14, 27, 8.5], 'glow')
+    m.box([3, 19, 7.85], [13, 27, 8.15], 'string')            # the net
+    m.box([3, 19.5, 8.15], [13, 21, 9.6], 'string')           # sagging at the bottom
+    return m.json(weapon_display(0.48, gui_shift=(0, -2)))
+
+def life_ring():
+    """Pool Rooms: a life ring in red and white quarters, a glowing band where they meet."""
+    m = Model()
+    segs = [(2, 5, 4, 11, 'red'), (12, 5, 14, 11, 'red'), (5, 2, 11, 4, 'white'), (5, 12, 11, 14, 'white'),
+            (3, 3, 5, 5, 'white'), (11, 3, 13, 5, 'red'), (3, 11, 5, 13, 'red'), (11, 11, 13, 13, 'white')]
+    for (x0, y0, x1, y1, mat) in segs:
+        m.box([x0, y0, 6.5], [x1, y1, 9.5], mat)
+    for (x0, y0, x1, y1) in [(1.9, 7.4, 4.1, 8.6), (11.9, 7.4, 14.1, 8.6), (7.4, 1.9, 8.6, 4.1), (7.4, 11.9, 8.6, 14.1)]:
+        m.box([x0, y0, 6.4], [x1, y1, 9.6], 'glow')
+    d = json.loads(json.dumps(HANDHELD))
+    d['gui'] = {'rotation': [25, -25, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]}
+    return m.json(d)
+
+def mannequin_arm():
+    """Mall: a mannequin's arm held by the wrist plug: forearm, elbow ball, upper arm, a shoulder joint lit."""
+    m = Model()
+    m.box([7.2, -4, 7.2], [8.8, -2, 8.8], 'iron')             # the wrist plug
+    grip(m, -2, 2, 1.8)
+    m.box([6.6, 2, 6.6], [9.4, 10, 9.4], 'skin')              # forearm
+    m.box([6.2, 10, 6.2], [9.8, 12.5, 9.8], 'glow')           # elbow ball
+    m.box([6.8, 10.6, 6.0], [9.2, 11.9, 6.2], 'core')
+    m.box([6, 12.5, 6], [10, 21, 10], 'skin')                 # upper arm
+    m.box([5.5, 21, 5.5], [10.5, 24, 10.5], 'skin')           # shoulder cap
+    m.box([6.5, 24, 6.5], [9.5, 25, 9.5], 'glow')             # its joint
+    m.box([7.5, 2, 9.4], [8.5, 9, 9.55], 'dark')              # a seam
+    return m.json(weapon_display(0.6))
+
+def roller_shutter():
+    """Mall: a shop's roller shutter on its box, slats down, a lit pull handle."""
+    m = Model()
+    m.box([0.5, 13, 5], [15.5, 16, 10], 'iron')               # the roller box
+    for i in range(12):                                      # slats
+        y = 1 + i
+        m.box([1, y, 7], [15, y + 0.8, 8.5], 'iron')
+        m.box([1, y + 0.8, 7.3], [15, y + 1, 8.2], 'dark')
+    m.box([0, 0, 6], [1, 13, 9.5], 'iron'); m.box([15, 0, 6], [16, 13, 9.5], 'iron')   # rails
+    m.box([1, 0, 6.8], [15, 1, 8.7], 'iron')                  # bottom bar
+    m.box([6, 1.6, 8.5], [10, 2.4, 9.6], 'glow')              # handle
+    m.box([6.5, 1.8, 9.6], [9.5, 2.2, 9.9], 'core')
+    return m.json(device_display())
+
+def room_key():
+    """Hotel: a brass room key on a teardrop fob, its number lit."""
+    m = Model()
+    m.box([7.4, 3.5, 7.7], [8.6, 10, 8.3], 'gold')            # the shank
+    m.box([8.6, 7.5, 7.75], [9.8, 8.4, 8.25], 'gold'); m.box([8.6, 9, 7.75], [9.4, 9.8, 8.25], 'gold')   # bit
+    m.box([6.5, 1.5, 7.6], [9.5, 3.5, 8.4], 'gold')           # bow
+    m.box([7.5, 0.8, 7.85], [8.5, 1.5, 8.15], 'gold')         # ring
+    m.box([6.5, -6, 7.4], [9.5, 0.8, 8.6], 'red')             # the fob
+    m.box([7, -7, 7.5], [9, -6, 8.5], 'red')
+    m.box([7, -4.5, 7.3], [9, -1, 8.7], 'glow')               # its number
+    m.box([7.5, -4, 7.2], [8.5, -1.5, 8.8], 'core')
+    return m.json(weapon_display(0.85))
+
+def service_bell():
+    """Hotel: a reception desk bell, a dark base and a lit dome with its plunger."""
+    m = Model()
+    m.box([3, 0, 3], [13, 1.5, 13], 'wood')
+    m.box([4, 1.5, 4], [12, 2.5, 12], 'gold')
+    m.box([4.5, 2.5, 4.5], [11.5, 5, 11.5], 'glow')
+    m.box([5.5, 5, 5.5], [10.5, 6.5, 10.5], 'glow')
+    m.box([6.75, 6.5, 6.75], [9.25, 7.25, 9.25], 'gold')
+    m.box([7.5, 7.25, 7.5], [8.5, 8.5, 8.5], 'gold')          # the plunger
+    m.box([7.25, 8.5, 7.25], [8.75, 9, 8.75], 'core')
+    return m.json(device_display(1.3))
+
+def geometry_compass():
+    """School: a pair of compasses held by the knob, legs open: a needle point and a pencil lead."""
+    m = Model()
+    m.box([7.4, -3, 7.4], [8.6, 0, 8.6], 'iron')              # knob
+    grip(m, -2.5, -0.5, 1.4)
+    m.box([6.6, 0, 7.4], [9.4, 2, 8.6], 'iron')               # the hinge
+    for side, mat, tip in [(-1, 'iron', 'core'), (1, 'iron', 'glow')]:
+        rot = ('z', side * 12, [8, 1, 8])
+        m.box([8 + side * 0.8 - 0.5, 2, 7.5], [8 + side * 0.8 + 0.5, 15, 8.5], mat, rot)
+        m.box([8 + side * 0.8 - 0.3, 15, 7.7], [8 + side * 0.8 + 0.3, 17.5, 8.3], tip, rot)
+    m.box([8.6, 9, 7.45], [10.6, 11, 8.55], 'wood', ('z', 12, [8, 1, 8]))   # the pencil collar
+    return m.json(weapon_display(0.8))
+
+def metre_stick():
+    """School: a wooden metre rule with a lit edge and its marks."""
+    m = Model()
+    m.box([6.8, -3, 7.6], [9.2, 23, 8.4], 'wood')
+    m.box([9.2, -3, 7.7], [9.6, 23, 8.3], 'glow')
+    grip(m, -2, 2, 2.6)
+    for i in range(10):
+        y = 3 + i * 2
+        m.box([6.8, y, 8.4], [7.8 + (1 if i % 5 == 4 else 0), y + 0.3, 8.5], 'dark')
+    m.box([6.6, 22.5, 7.5], [9.4, 23.3, 8.5], 'iron')         # the brass tip
+    return m.json(weapon_display(0.6))
+
+def hardback(blocking=False):
+    """Library: a thick clothbound book held as a shield (its cover faces out, +z, as the shield's face does),
+    page edges showing, its title lit, a strap behind."""
+    m = Model()
+    m.box([2, 1, 12.5], [14, 16, 13.5], 'cloth')              # front cover
+    m.box([2, 1, 8], [14, 16, 9], 'cloth')                    # back cover
+    m.box([1, 1, 8], [2, 16, 13.5], 'cloth')                  # spine
+    m.box([2, 1.5, 9], [13.5, 15.5, 12.5], 'paper')           # the pages
+    m.box([4, 11, 13.5], [12, 13, 13.9], 'glow')              # title
+    m.box([5, 11.5, 13.9], [11, 12.5, 14.1], 'core')
+    m.box([5, 4, 13.5], [11, 5, 13.9], 'gold')                # a rule
+    m.box([0.8, 3, 7.8], [2.2, 4, 13.7], 'gold'); m.box([0.8, 13, 7.8], [2.2, 14, 13.7], 'gold')   # spine bands
+    m.box([6, 6.5, 6.5], [10, 7.75, 8], 'leather')            # strap
+    m.box([6, 10, 6.5], [10, 11.25, 8], 'leather')
+    m.box([7.25, 7.75, 6.5], [8.75, 10, 7.25], 'wood')        # handle
+    out = m.json(shield(blocking)['display'])   # held exactly as the shield it's made like
+    if not blocking:
+        out['overrides'] = [{'predicate': {'blocking': 1}, 'model': 'relicforge:item/conjured_form/hardback_blocking'}]
+    return out
+
+def bookend():
+    """Library: a marble bookend on a short handle, its L of stone faced with a lit plaque."""
+    m = Model()
+    haft(m, -5, 12, w=1.6)
+    grip(m, -4, 2, 2.1)
+    m.box([6.8, 12, 6.8], [9.2, 13.5, 9.2], 'gold')           # collar
+    m.box([3, 13.5, 4.5], [13, 16.5, 11.5], 'marble')         # the base of the L
+    m.box([3, 16.5, 4.5], [6.5, 24, 11.5], 'marble')          # its upright
+    m.box([6.5, 16.5, 5.5], [7.5, 18, 10.5], 'marble')
+    m.box([2.6, 18.5, 6], [3, 22.5, 10], 'glow')              # the plaque
+    m.box([2.4, 19.5, 7], [2.6, 21.5, 9], 'core')
+    m.box([12.5, 13.5, 4.4], [13.2, 16.5, 11.6], 'glow')      # the striking edge
+    return m.json(weapon_display(0.6, gui_shift=(0, -1)))
+
+FLOOR_MODELS = {
+    'light_tube': light_tube, 'wet_mop': wet_mop, 'wheel_clamp': wheel_clamp, 'tyre_iron': tyre_iron,
+    'meat_hook': meat_hook, 'saw_blade': saw_blade, 'pool_skimmer': pool_skimmer, 'life_ring': life_ring,
+    'mannequin_arm': mannequin_arm, 'roller_shutter': roller_shutter, 'room_key': room_key, 'service_bell': service_bell,
+    'geometry_compass': geometry_compass, 'metre_stick': metre_stick, 'hardback': lambda: hardback(False),
+    'hardback_blocking': lambda: hardback(True), 'bookend': bookend,
+}
+FLOOR_SHADED = {'light_tube', 'wet_mop', 'tyre_iron', 'meat_hook', 'pool_skimmer', 'mannequin_arm', 'room_key',
+                'geometry_compass', 'metre_stick', 'bookend'}
+
 FORM_MODELS = {
     'nodachi': nodachi, 'war_fan': war_fan, 'hatchet': hatchet, 'caltrops': caltrops,
     'earthsplitter': earthsplitter, 'kusarigama': kusarigama, 'sai': sai, 'cestus': cestus,
     'throwing_knives': throwing_knives, 'shuriken': shuriken, 'bear_trap': lambda: bear_trap(False),
     'bear_trap_sprung': lambda: bear_trap(True), 'minefield': minefield,
-}
-FORM_SHADED = {'nodachi', 'war_fan', 'hatchet', 'earthsplitter', 'kusarigama', 'sai', 'throwing_knives'}
+} | FLOOR_MODELS
+FORM_SHADED = {'nodachi', 'war_fan', 'hatchet', 'earthsplitter', 'kusarigama', 'sai', 'throwing_knives'} | FLOOR_SHADED
 
 # --- write ------------------------------------------------------------------------------------
 
