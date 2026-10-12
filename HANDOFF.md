@@ -5846,3 +5846,11 @@ sites with exit seals, 4c Constructs.
 - Review fixes (same commit): no yard's ground reaches the ring causeway (pits dug through it before) and ring pylons
   skip yards; `AnnexDefences.idle` lets go of locks and stops ticking a region nobody is in; turret and district
   state cleared on server stop (`clearAll`); per-tick strain from `AnnexPlan.strain(tier)`.
+
+## rf267: Hegemon filaments and rivets (Jams: rings racing along the lower limbs; untextured boxes on the rings)
+
+- `HegemonRenderer`: a filament's light is a steady tapering rod through its collars, not three thin wound strands
+  (at any distance they aliased into bands racing along the limb, the flicker rf266 didn't catch). Rotor ticks are
+  short radial bars in the light tone instead of big nacre cubes; cage joints are light-tone knots; every remaining
+  nacre rivet is drawn at 60% size so it reads as inlay. Picture: blight/hegemon-detail/strider_rf267.png. Not
+  playtested.

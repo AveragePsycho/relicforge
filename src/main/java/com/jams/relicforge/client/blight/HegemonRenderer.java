@@ -127,6 +127,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
 
         /** A small cube of a tone at p (rivets, knots, ticks). */
         void knot(Vector3f p, float s, float[] t) {
+            if (t == T_NACRE) s *= 0.6f; // rivets: a fleck of inlay, not a block (rf267)
             pose.pushPose();
             pose.translate(p.x, p.y, p.z);
             pose.scale(s, s, s);
@@ -574,7 +575,10 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
                     if (fine) {
                         for (int i = 0; i < ticks; i++) {
                             double a = i * 2 * Math.PI / ticks;
-                            d.knot(new Vector3f((float) Math.cos(a) * rr * 0.93f, 0, (float) Math.sin(a) * rr * 0.93f), rw * 1.7f, T_NACRE);
+                            // A tick: a short radial bar set across the ring (rf267: big flat nacre cubes here read as
+                            // untextured boxes).
+                            float cx = (float) Math.cos(a), cz = (float) Math.sin(a);
+                            d.box(new Vector3f(cx * rr * 0.86f, 0, cz * rr * 0.86f), new Vector3f(cx * rr * 1.08f, 0, cz * rr * 1.08f), rw * 1.15f, T_LIGHT);
                         }
                     }
                     pose.popPose();
@@ -601,7 +605,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
                     d.box(new Vector3f(x, 0, z), new Vector3f(x * 0.7f, cr * 0.85f, z * 0.7f), bw, T_MID);
                     if (fine) {
                         // Nacre knots where its bars meet: the geodesic's vertices.
-                        d.knot(new Vector3f(x, 0, z), bw * 1.8f, T_NACRE);
+                        d.knot(new Vector3f(x, 0, z), bw * 1.35f, T_LIGHT);
                         d.knot(new Vector3f(x * 0.7f, cr * 0.85f, z * 0.7f), bw * 1.4f, T_LIGHT);
                         d.knot(new Vector3f(x * 0.7f, -cr * 0.85f, z * 0.7f), bw * 1.4f, T_LIGHT);
                     }
@@ -730,23 +734,14 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
                         pose.popPose();
                     }
                 } else if (fine || (d.tier == MID && !part.has(HegemonPart.BUDDED))) {
-                    // Three strands of light wound round each other, tapering to its tip.
-                    float len = at.distance(end);
-                    Vector3f dir = new Vector3f(end).sub(at).div(Math.max(1e-3f, len));
-                    Vector3f[] f = frame(dir);
-                    int strands = fine ? 3 : 2, seg = Math.max(4, (int) (len / (fine ? 0.9f : 1.6f)));
-                    float rad = Math.max(0.05f, r * 0.3f); // inside its collars: they used to poke through them as they spun
-                    for (int s = 0; s < strands; s++) {
-                        Vector3f last = null;
-                        for (int i = 0; i <= seg; i++) {
-                            float t = i / (float) seg;
-                            double ang = s * 2 * Math.PI / strands + t * len * 0.7 + d.step * 0.3;
-                            float rr = rad * (1 - 0.8f * t);
-                            Vector3f q = new Vector3f(at).lerp(end, t).add(new Vector3f(f[0]).mul((float) Math.cos(ang) * rr))
-                                    .add(new Vector3f(f[1]).mul((float) Math.sin(ang) * rr));
-                            if (last != null) d.lit(last, q, 0.08f, d.beat);
-                            last = q;
-                        }
+                    // A steady rod of light through its collars, tapering to its tip in a few still steps. (It was three
+                    // thin strands wound round each other: at any distance they shimmered into bands racing along it,
+                    // rf267.)
+                    int seg = fine ? 4 : 2;
+                    float rad = Math.max(0.1f, r * 0.5f);
+                    for (int i = 0; i < seg; i++) {
+                        Vector3f a0 = new Vector3f(at).lerp(end, i / (float) seg), a1 = new Vector3f(at).lerp(end, (i + 1) / (float) seg);
+                        d.lit(a0, a1, rad * (1 - 0.6f * i / seg), d.beat);
                     }
                 } else {
                     d.lit(at, end, Math.max(0.1f, r * 0.35f), d.beat);
