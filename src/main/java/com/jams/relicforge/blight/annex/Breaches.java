@@ -33,6 +33,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -45,6 +47,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -72,6 +75,14 @@ public final class Breaches extends SavedData {
     public static final int GATE_OPEN = 1200, CLOSE_AFTER = 600;
     /** A region nobody ever entered closes after this long. */
     public static final int UNENTERED = 2400;
+    /** A party member who logs out inside keeps their region open this long (ticks), so a crash or a dropped link loses nothing. */
+    public static final int AWAY_GRACE = 12000;
+    /** Above this, a player is over the Ward's top. */
+    static final int WARD_TOP = 250;
+    /** After going through a gate or a way out, a player can't go through another for this long (ticks). */
+    static final int TRAVEL_COOLDOWN = 60;
+    /** When each player last went through a gate or a way out (server ticks; not saved). */
+    private static final Map<UUID, Integer> LAST_TRAVEL = new ConcurrentHashMap<>();
 
     /** The open regions' plans by cell, for the chunk generator (any thread). */
     private static final Map<Integer, Plan> PLANS = new ConcurrentHashMap<>();
@@ -104,6 +115,8 @@ public final class Breaches extends SavedData {
         public final List<String> kinds;
         public final long opened;
         public final Set<UUID> party = new HashSet<>();
+        /** Party members who logged out inside, and when (game time). */
+        final Map<UUID, Long> away = new HashMap<>();
         boolean entered;
         int empty;
 
@@ -145,6 +158,9 @@ public final class Breaches extends SavedData {
             t.put("Party", p);
             t.putBoolean("Entered", entered);
             t.putInt("Empty", empty);
+            CompoundTag a = new CompoundTag();
+            away.forEach((u, when) -> a.putLong(u.toString(), when));
+            t.put("Away", a);
             return t;
         }
 
@@ -160,6 +176,13 @@ public final class Breaches extends SavedData {
             }
             r.entered = t.getBoolean("Entered");
             r.empty = t.getInt("Empty");
+            CompoundTag a = t.getCompound("Away");
+            for (String k : a.getAllKeys()) {
+                try {
+                    r.away.put(UUID.fromString(k), a.getLong(k));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
             return r;
         }
     }
@@ -201,6 +224,8 @@ public final class Breaches extends SavedData {
 
     private final List<Region> regions = new ArrayList<>();
     private final List<Gate> gates = new ArrayList<>();
+    /** Shut gates with frame blocks still standing in unloaded chunks, taken down once loaded. */
+    private final List<Gate> shutting = new ArrayList<>();
     /** Closed regions' cells whose files are still to be deleted. */
     private final List<Integer> closed = new ArrayList<>();
     private int nextCell;
@@ -214,6 +239,7 @@ public final class Breaches extends SavedData {
         b.nextCell = t.getInt("NextCell");
         for (Tag r : t.getList("Regions", Tag.TAG_COMPOUND)) b.regions.add(Region.load((CompoundTag) r));
         for (Tag g : t.getList("Gates", Tag.TAG_COMPOUND)) b.gates.add(Gate.load((CompoundTag) g));
+        for (Tag g : t.getList("Shutting", Tag.TAG_COMPOUND)) b.shutting.add(Gate.load((CompoundTag) g));
         for (int c : t.getIntArray("Closed")) b.closed.add(c);
         return b;
     }
@@ -227,6 +253,9 @@ public final class Breaches extends SavedData {
         ListTag g = new ListTag();
         for (Gate x : gates) g.add(x.save());
         t.put("Gates", g);
+        ListTag sh = new ListTag();
+        for (Gate x : shutting) sh.add(x.save());
+        t.put("Shutting", sh);
         t.putIntArray("Closed", closed.stream().mapToInt(Integer::intValue).toArray());
         return t;
     }
@@ -259,11 +288,34 @@ public final class Breaches extends SavedData {
 
     /** Opens a fresh region of the Annex for a key of {@code tier} and {@code seed}. */
     public Region open(MinecraftServer server, long seed, int tier) {
-        Region r = new Region(nextCell++, seed, Math.max(1, tier), indexKinds(server), server.overworld().getGameTime());
+        // A cell with files on disk was used before this data last saved (a crash): never draw over it.
+        while (used(server, nextCell)) {
+            closed.add(nextCell);
+            nextCell++;
+        }
+        Region r = new Region(nextCell++, seed, Math.max(1, Math.min(MAX_TIER, tier)), indexKinds(server), server.overworld().getGameTime());
         regions.add(r);
         PLANS.put(r.cell, new Plan(AnnexPlan.of(r.seed, r.tier, r.cell), r.kinds));
         setDirty();
         return r;
+    }
+
+    /** The highest tier a key can open (strain stays in range). */
+    public static final int MAX_TIER = 10000;
+
+    private static Path folder(MinecraftServer server) {
+        return server.getWorldPath(LevelResource.ROOT).resolve("dimensions").resolve(RelicForge.MODID).resolve("annex");
+    }
+
+    /** Whether any of a cell's region files exist. */
+    private static boolean used(MinecraftServer server, int cell) {
+        Path dim = folder(server);
+        int[] f = AnnexRegions.files(cell);
+        for (String folder : List.of("region", "entities", "poi"))
+            for (int x = f[0]; x <= f[2]; x++)
+                for (int z = f[1]; z <= f[3]; z++)
+                    if (Files.exists(dim.resolve(folder).resolve("r." + x + "." + z + ".mca"))) return true;
+        return false;
     }
 
     /**
@@ -302,10 +354,18 @@ public final class Breaches extends SavedData {
     public static void enter(ServerPlayer p, BlockPos gatePos) {
         Breaches b = of(p.server);
         Gate g = b.gate(p.level().dimension(), gatePos);
-        if (g == null || p.level().getGameTime() >= g.until) return;
+        if (g == null || p.level().getGameTime() >= g.until || travelledLately(p)) return;
         Region r = b.region(g.cell);
         if (r == null) return;
-        enter(p, r);
+        ResourceKey<Level> from = p.level().dimension();
+        float yaw = p.getYRot();
+        // Home is on top of the gate, not in its pit (an open pit would send you straight back in).
+        if (enter(p, r)) DimensionTravel.setReturn(p, from, Vec3.atBottomCenterOf(gatePos.above()), yaw);
+    }
+
+    private static boolean travelledLately(ServerPlayer p) {
+        Integer last = LAST_TRAVEL.get(p.getUUID());
+        return last != null && p.server.getTickCount() - last < TRAVEL_COOLDOWN;
     }
 
     /** Sends a player into a region, onto its Beachhead. */
@@ -316,6 +376,7 @@ public final class Breaches extends SavedData {
         flash(p.serverLevel(), p.position());
         Vec3 at = r.landing();
         if (!DimensionTravel.send(p, ANNEX, at, (float) Math.toDegrees(r.plan().heart()) - 90)) return false;
+        LAST_TRAVEL.put(p.getUUID(), p.server.getTickCount());
         r.party.add(p.getUUID());
         r.entered = true;
         r.empty = 0;
@@ -327,7 +388,8 @@ public final class Breaches extends SavedData {
 
     /** A player crouches on a way out: home, to where they came in from. */
     public static void leave(ServerPlayer p, BlockPos exit) {
-        if (!p.level().dimension().equals(ANNEX)) return;
+        if (!p.level().dimension().equals(ANNEX) || travelledLately(p)) return;
+        LAST_TRAVEL.put(p.getUUID(), p.server.getTickCount());
         flash(p.serverLevel(), p.position());
         DimensionTravel.returnHome(p);
         flash(p.serverLevel(), p.position());
@@ -337,8 +399,17 @@ public final class Breaches extends SavedData {
     /** Logging in (or falling) in the Annex: back onto the Beachhead of the region you were in, if it is still open. */
     @Nullable
     private static Vec3 rescue(ServerPlayer p) {
-        Region r = of(p.server).at(p.blockPosition());
+        Region r = of(p.server).mine(p);
         return r == null ? null : r.landing();
+    }
+
+    /** The open region a player in the Annex belongs to: the one they stand in, else the one they went into. */
+    @Nullable
+    Region mine(ServerPlayer p) {
+        Region r = at(p.blockPosition());
+        if (r != null) return r;
+        for (Region x : regions) if (x.party.contains(p.getUUID())) return x;
+        return null;
     }
 
     private static void flash(ServerLevel level, Vec3 at) {
@@ -363,12 +434,17 @@ public final class Breaches extends SavedData {
 
     /** The gate shuts: what it grew comes down (only those blocks, and only while they're still the Blight's). */
     static void shrink(ServerLevel level, Gate g) {
-        for (long l : g.grown) {
+        int aspect = Aspect.ANNEX.ordinal();
+        Map<Long, BlockState> grownAs = new HashMap<>();
+        for (SealFrame.Cell c : SealFrame.cells())
+            if (!c.floor()) grownAs.put(g.pos.offset(c.dx(), c.dy(), c.dz()).asLong(), com.jams.relicforge.blight.HiveWorks.block(c.part(), aspect));
+        g.grown.removeIf(l -> {
             BlockPos q = BlockPos.of(l);
-            if (level.isLoaded(q) && net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath().startsWith("blight_"))
-                level.removeBlock(q, false);
-        }
-        g.grown.clear();
+            if (!level.isLoaded(q)) return false; // taken down when its chunk is next loaded
+            BlockState was = grownAs.get(l);
+            if (was != null && level.getBlockState(q).is(was.getBlock())) level.removeBlock(q, false);
+            return true;
+        });
     }
 
     // --- ticking --------------------------------------------------------------------------------------------------
@@ -381,6 +457,18 @@ public final class Breaches extends SavedData {
         Breaches b = of(server);
         long now = server.overworld().getGameTime();
         boolean dirty = false;
+        for (Gate g : List.copyOf(b.shutting)) {
+            ServerLevel level = server.getLevel(g.dim);
+            if (level == null) {
+                b.shutting.remove(g);
+                dirty = true;
+                continue;
+            }
+            int before = g.grown.size();
+            shrink(level, g);
+            if (g.grown.size() != before) dirty = true;
+            if (g.grown.isEmpty()) b.shutting.remove(g);
+        }
         for (Gate g : List.copyOf(b.gates)) {
             ServerLevel level = server.getLevel(g.dim);
             if (level != null && level.isLoaded(g.pos)) {
@@ -388,6 +476,7 @@ public final class Breaches extends SavedData {
                 if (!s.is(ModBlocks.BREACH_GATE.get())) {
                     b.gates.remove(g); // broken while open
                     shrink(level, g);
+                    if (!g.grown.isEmpty()) b.shutting.add(g);
                     dirty = true;
                     continue;
                 }
@@ -402,6 +491,7 @@ public final class Breaches extends SavedData {
                 BlockState s = level.getBlockState(g.pos);
                 if (s.is(ModBlocks.BREACH_GATE.get())) level.setBlock(g.pos, s.setValue(BreachGateBlock.OPEN, false), 3);
                 shrink(level, g);
+                if (!g.grown.isEmpty()) b.shutting.add(g);
                 level.playSound(null, g.pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.2f, 0.6f);
             }
         }
@@ -416,6 +506,11 @@ public final class Breaches extends SavedData {
                     }
                 }
             }
+            if (!anyone && !r.away.isEmpty()) {
+                // Someone logged out inside: the region waits for them a while.
+                if (r.away.values().removeIf(when -> now - when >= AWAY_GRACE)) dirty = true;
+                anyone = !r.away.isEmpty();
+            }
             if (anyone) {
                 if (r.empty != 0) dirty = true;
                 r.empty = 0;
@@ -427,6 +522,23 @@ public final class Breaches extends SavedData {
             if ((r.entered && r.empty >= CLOSE_AFTER) || (!r.entered && now - r.opened >= UNENTERED)) {
                 b.close(r);
                 dirty = true;
+            }
+        }
+        if (annex != null) {
+            // Nobody leaves their region but by a way out: over the Ward (an elytra over its top) is back to the Beachhead.
+            for (ServerPlayer p : List.copyOf(annex.players())) {
+                if (p.isCreative() || p.isSpectator()) continue;
+                if (b.at(p.blockPosition()) != null && p.getY() < WARD_TOP) continue;
+                Region r = b.mine(p);
+                if (r == null) {
+                    DimensionTravel.returnHome(p);
+                    continue;
+                }
+                Vec3 at = r.landing();
+                p.stopFallFlying();
+                p.teleportTo(annex, at.x, at.y, at.z, p.getYRot(), p.getXRot());
+                p.fallDistance = 0;
+                p.displayClientMessage(Component.translatable("annex.relicforge.ward"), true);
             }
         }
         if (dirty) b.setDirty();
@@ -468,16 +580,49 @@ public final class Breaches extends SavedData {
 
     // --- the server's life ----------------------------------------------------------------------------------------
 
-    /** The server is up: the open regions' plans go to the generator, and closed regions' files are deleted. */
+    /**
+     * The overworld loads (before any level's spawn or force-loaded chunks are made): the open regions' plans go to the
+     * generator, so no Annex chunk is ever finished without its plan.
+     */
+    @SubscribeEvent
+    public static void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) plans(level.getServer());
+    }
+
+    private static void plans(MinecraftServer server) {
+        PLANS.clear();
+        for (Region r : of(server).regions) PLANS.put(r.cell, new Plan(AnnexPlan.of(r.seed, r.tier, r.cell), r.kinds));
+    }
+
+    /** Logging out inside: the region waits for you ({@link #AWAY_GRACE}). */
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.level().dimension().equals(ANNEX)) return;
+        Breaches b = of(p.server);
+        Region r = b.mine(p);
+        if (r == null) return;
+        r.away.put(p.getUUID(), p.server.overworld().getGameTime());
+        b.setDirty();
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        Breaches b = of(p.server);
+        for (Region r : b.regions) if (r.away.remove(p.getUUID()) != null) b.setDirty();
+    }
+
+    /** The server is up: closed regions' files are deleted (and the plans checked once more). */
     @SubscribeEvent
     public static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         Breaches b = of(server);
-        PLANS.clear();
-        for (Region r : b.regions) PLANS.put(r.cell, new Plan(AnnexPlan.of(r.seed, r.tier, r.cell), r.kinds));
+        plans(server);
         if (b.closed.isEmpty()) return;
-        Path dim = server.getWorldPath(LevelResource.ROOT).resolve("dimensions").resolve(RelicForge.MODID).resolve("annex");
+        Path dim = folder(server);
+        List<Integer> failed = new ArrayList<>();
         for (int cell : b.closed) {
+            boolean ok = true;
             int[] f = AnnexRegions.files(cell);
             for (String folder : List.of("region", "entities", "poi")) {
                 for (int x = f[0]; x <= f[2]; x++) {
@@ -486,12 +631,15 @@ public final class Breaches extends SavedData {
                             Files.deleteIfExists(dim.resolve(folder).resolve("r." + x + "." + z + ".mca"));
                         } catch (IOException e) {
                             RelicForge.LOGGER.warn("Couldn't delete a closed Annex region's file r.{}.{}.mca: {}", x, z, e.toString());
+                            ok = false;
                         }
                     }
                 }
             }
+            if (!ok) failed.add(cell); // tried again at the next start
         }
         b.closed.clear();
+        b.closed.addAll(failed);
         b.setDirty();
     }
 

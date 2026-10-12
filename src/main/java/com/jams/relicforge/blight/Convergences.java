@@ -244,7 +244,7 @@ public final class Convergences extends SavedData {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
-        if (level.dimension().equals(ModDimensions.POCKET)) return;
+        if (level.dimension().equals(ModDimensions.POCKET) || level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return;
         long now = level.getGameTime();
         Convergences cs = of(level.getServer());
         if (now % LOOK_EVERY == LOOK_EVERY / 2 && !level.players().isEmpty()) look(level);

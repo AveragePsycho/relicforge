@@ -4777,5 +4777,6 @@
   "annex.relicforge.gate_opened": "The gate opens onto the Annex (tier %s, strain %s). It stays open for a minute.",
   "annex.relicforge.arrived": "The Annex, tier %s (strain %s). The way out is the seal on the Beachhead.",
   "annex.relicforge.extracted": "You're out of the Annex.",
-  "annex.relicforge.exit_hint": "The way out: crouch to leave the Annex"
+  "annex.relicforge.exit_hint": "The way out: crouch to leave the Annex",
+  "annex.relicforge.ward": "The Ward turns you back to the Beachhead"
 }

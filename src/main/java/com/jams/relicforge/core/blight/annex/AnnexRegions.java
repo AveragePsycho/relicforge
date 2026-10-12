@@ -51,12 +51,13 @@ public final class AnnexRegions {
     }
 
     /**
-     * The region files (r.X.Z.mca, 512 blocks a side) cell {@code n} may have written: {minX, minZ, maxX, maxZ}, all
-     * inside the cell, so deleting them touches no other region.
+     * The region files (r.X.Z.mca, 512 blocks a side) cell {@code n} may have written: {minX, minZ, maxX, maxZ}, the
+     * whole cell (chunks past the Ward get made too, for view distance), all inside it, so deleting them touches no
+     * other region.
      */
     public static int[] files(int n) {
-        int[] c = centre(n);
-        int lo = -RADIUS - 32, hi = RADIUS + 32;
-        return new int[]{Math.floorDiv(c[0] + lo, 512), Math.floorDiv(c[1] + lo, 512), Math.floorDiv(c[0] + hi, 512), Math.floorDiv(c[1] + hi, 512)};
+        if (n < 0) throw new IllegalArgumentException("cell " + n);
+        int per = CELL / 512, x0 = (n % ROW) * per, z0 = (n / ROW) * per;
+        return new int[]{x0, z0, x0 + per - 1, z0 + per - 1};
     }
 }

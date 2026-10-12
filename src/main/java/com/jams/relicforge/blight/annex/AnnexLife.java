@@ -90,11 +90,13 @@ final class AnnexLife {
         annex.playSound(null, bed, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.5f, 0.6f);
     }
 
-    /** Printed creatures no player is near fall apart (they're cheap to print again). */
+    /** Printed creatures (a region's Hive id) no player is near fall apart (they're cheap to print again). */
     private static void cull(ServerLevel annex) {
         List<Mob> gone = new ArrayList<>();
         for (Entity e : annex.getAllEntities()) {
-            if (!(e instanceof Mob m) || Blight.get(m) == null) continue;
+            if (!(e instanceof Mob m) || m.isPersistenceRequired()) continue;
+            Blight.State s = Blight.get(m);
+            if (s == null || (s.hive() & 0xFF00_0000_0000_0000L) != Breaches.hive(0)) continue; // only prints
             if (annex.getNearestPlayer(m, KEEP) == null) gone.add(m);
         }
         for (Mob m : gone) m.discard();

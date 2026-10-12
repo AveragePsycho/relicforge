@@ -32,7 +32,7 @@ public class BreachKeyItem extends Item {
 
     public static int tier(ItemStack stack) {
         CompoundTag t = stack.getTag();
-        return t != null && t.contains(TIER) ? Math.max(1, t.getInt(TIER)) : 1;
+        return t != null && t.contains(TIER) ? Math.max(1, Math.min(Breaches.MAX_TIER, t.getInt(TIER))) : 1;
     }
 
     public static ItemStack of(Item item, int tier) {

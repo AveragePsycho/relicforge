@@ -944,6 +944,8 @@ public final class Hives extends SavedData {
     static BlockPos site(ServerLevel level, Hives hs, int x, int z, int nearY) {
         // rf234: never in the pocket, where fold realms, Hold floors and Crucibles stand on their own grid.
         if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return null;
+        // Nor in the Annex: its regions are the Blight's already, and they close.
+        if (level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return null;
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
         if (level.dimension() == Level.OVERWORLD
                 && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;

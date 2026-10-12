@@ -5687,3 +5687,12 @@ Blight part 5, the endgame raid dimension. Design: project files blight/blight-a
 - Tests: `AnnexPlanTest` (cells and files, strain, determinism, clear Beachhead, yards apart and climbable, Ward,
   conduits). Renders: `tools/annex_preview/render.sh <outdir> [seed tier cell]`, pictures in project files
   blight/annex/step1/. Not playtested.
+- Review fixes (same rf): over the Ward (or above y 250, an elytra) puts a survival player back on their Beachhead
+  (or home if their region is gone); home after a gate is on top of the gate, not in its pit, and gates/ways out have a
+  3 s cooldown; a party member who logs out inside holds the region open 10 min (`AWAY_GRACE`, "Away" in the save;
+  dying still closes it once empty, until step 2's death caches); no Hives or Convergences start in the Annex; a cell
+  with files on disk is never drawn (crash before save); a closed cell deletes its whole 4x4 file block and retries a
+  failed delete at the next start; plans load on the overworld's `LevelEvent.Load` (before force-loaded chunks);
+  the cull takes only prints (region Hive ids, not name-tagged); a shut gate takes down only the frame blocks it grew,
+  and ones in unloaded chunks later ("Shutting"); key tier capped at 10000. Each visited region's plan holds about
+  50 MB until it closes (fine for a few parties, watch it on big servers).
