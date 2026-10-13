@@ -34,6 +34,18 @@ public final class ModSounds {
         com.jams.relicforge.entity.MobVoice.register(SOUNDS);
     }
 
+    /**
+     * Polish package 11: the Department Heads' cues (core.backrooms.boss.BossCues): each subtitled cue's own event and the
+     * quiet wrappers its other layers play through, by event name ({@code boss.<cue>}, {@code boss.layer.<sound>}).
+     */
+    public static final Map<String, RegistryObject<SoundEvent>> BOSS = new LinkedHashMap<>();
+
+    static {
+        for (String e : com.jams.relicforge.core.backrooms.boss.BossCues.events()) {
+            BOSS.put(e, SOUNDS.register(e, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(e))));
+        }
+    }
+
     /** Polish 14: the sting when a player comes back out of one of our dimensions (tools/gen_dimension_music.py). */
     public static final RegistryObject<SoundEvent> TRAVEL_HOME = SOUNDS.register("travel.home",
             () -> SoundEvent.createVariableRangeEvent(RelicForge.id("travel.home")));

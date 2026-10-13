@@ -6789,7 +6789,33 @@ the Hive's Pulse, mortar bursts and Crucible threads were drawn as particle trai
 - Not playtested. Check in game: wipe on a Sovereign and walk out (it should reset in ~5 s), fight a Lord with two
   players (bar drops to the right share), stand under a Hive's Pulse on Particles: Minimal.
 
-## rf315: item models to the bar (polish package 17)
+## rf315: Department Head tells and sounds (polish package 11)
+
+Before, the eight Heads warned with streams of particle packets (the Hotel's ring was 48 packets every 3 ticks), so tells
+vanished on Particles: Minimal and flooded the network, and moves sounded as one stock vanilla sound at volume 2-4 whose
+subtitle named the vanilla sound ("Raid Horn blows"). Now:
+- `network/BossTellPacket` (PROTOCOL 67): one packet per tell, 15 kinds (RING, CONE, LANE, BOX, WALL, DOOR, MARK, SHAPE,
+  TETHER, ARM, BALL, CARD, IMPACT, AURA, DROP). Keyed by boss and slot: the same slot replaces, ticks 0 removes, a dead
+  boss's shapes go. `client/backrooms/BossTells` draws them as full-bright additive geometry after particles, animated
+  from age (fills in, pulses faster in the last quarter); IMPACT is WorldFx rings/flash plus `ScreenFx.impact` shake.
+  A RING with `arg` 1 follows its target in x/z but stays at the packet's floor height (the Mall's knot).
+- `entity/boss/Tells`: the server helpers every room calls (ring, ringOn, cone, coneAt, lane, box, wall, door, mark,
+  unmark, shape, tether, arm, ball, card, impact, aura, drop, clear) and `cue(...)`. Slots: MAIN 1, SECOND 2, each room
+  its own from 10; marks/tethers are per creature automatically.
+- `core/backrooms/boss/BossCues`: the cue table (~105 cues, 2-3 vanilla layers each, some delayed). A subtitled cue's
+  first layer plays through `relicforge:boss.<cue>` (its subtitle), the others through quiet wrappers
+  `relicforge:boss.layer.<vanilla sound>`; `beat(...)` cues (repeating ticks inside a tell) are all wrappers.
+  `ModSounds.BOSS` registers them from the table. Pitches below 0.5 are written as 0.5 (vanilla clamps them).
+  New cue: add it to BossCues, then its sounds.json entry and subtitle (BossCuesTest fails until both exist).
+- Every room (Lobby, Parkade, Boiler, Pool, Mall, Hotel, School, Library) moved its tells onto these, kept at most a
+  cheap flavour particle call every 4-6 ticks, and gave its landings an impact. Notable: the Custodian's rearrange
+  shows the coming walls as ghosts (lines planned at tell start, used at landing); High Beams follow then lock with the
+  charge lane drawn; Closing Time works out its shutter ring at tell start and shows each spot as a hazard box; the Pop
+  Quiz draws its shapes to the same geometry as `SchoolRoom.inside` and flashes the right one; dodgeballs and index cards
+  are drawn on the client from one packet (cards fly themselves). Gameplay (damage, timing, targeting) is unchanged.
+- Tests: `BossCuesTest` (every event in sounds.json, every subtitle in en_us.json, sane layers). Not playtested.
+
+## rf316: item models to the bar (polish package 17)
 
 - **The Annex rewards are 3D** (they were the last flat sprites): `breach_key`, `key_imprint`, `recall_flare`,
   `lattice_ingot`, `hegemon_kernel`, `hegemon_kernel_shard`, `ward_lantern`, from new `tools/gen_annex_items.py` over a

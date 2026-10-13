@@ -24,8 +24,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -62,9 +60,12 @@ import java.util.WeakHashMap;
 public final class SchoolRoom implements RoomMoves {
     private static final DustParticleOptions CHALK = new DustParticleOptions(new Vector3f(0.95f, 0.95f, 0.9f), 1.2f);
     private static final DustParticleOptions RUBBER = new DustParticleOptions(new Vector3f(0.78f, 0.12f, 0.1f), 2.4f);
-    private static final DustParticleOptions SEAM = new DustParticleOptions(new Vector3f(0.45f, 0.05f, 0.05f), 1.4f);
     private static final DustParticleOptions MARKING = new DustParticleOptions(new Vector3f(1.0f, 0.82f, 0.2f), 1.3f);
     private static final DustParticleOptions LOCKER = new DustParticleOptions(new Vector3f(0.35f, 0.45f, 0.6f), 1.2f);
+    /** Its tells' colours (polish 11): chalk, the ball's rubber, the court's markings, a locker's steel, a wrong answer. */
+    private static final int WHITE = 0xF2F2E6, RUBBER_RED = 0xC71F1A, GOLD = 0xFFD133, STEEL = 0x59739A, WRONG = 0x8C1A1A;
+    /** Slots: the Bell's walls (one per stretch, from here up), where it comes in, the quiz's shapes, the balls in flight. */
+    private static final int WALL_SLOT = 10, DOOR_IN = 40, ARRIVAL = 41, QUIZ_SLOT = 42, BALL_SLOT = 50, BALL_SLOTS = 30;
 
     /** The Bell: its tell (the PA, then the bell); walls this tall stand this long; the blow where it comes back in. */
     static final int BELL_TELL = 50, WALL_HEIGHT = 3, WALL_TICKS = 160;
@@ -95,7 +96,7 @@ public final class SchoolRoom implements RoomMoves {
     /** A ball in flight. */
     private static final class Ball {
         Vec3 pos, vel;
-        int age, bounces;
+        int age, bounces, slot;
         final Map<Integer, Integer> struck = new HashMap<>();
     }
 
@@ -110,6 +111,7 @@ public final class SchoolRoom implements RoomMoves {
         final List<Ball> balls = new ArrayList<>();
         List<Shape> quiz = List.of();
         String answer;
+        int nextBall;
     }
 
     private final Map<DepartmentHead, State> states = new WeakHashMap<>();
@@ -142,7 +144,13 @@ public final class SchoolRoom implements RoomMoves {
     @Override
     public void onStage(DepartmentHead h, ServerLevel sl, int stage) {
         State st = states.get(h);
-        if (st != null) st.quiz = List.of();
+        if (st == null) return;
+        if (!st.quiz.isEmpty()) {
+            // The quiz is called off: its shapes go.
+            for (int i = 0; i < st.quiz.size(); i++) Tells.clear(h, QUIZ_SLOT + i);
+            Tells.clear(h, Tells.MAIN);
+        }
+        st.quiz = List.of();
     }
 
     @Override
@@ -184,13 +192,48 @@ public final class SchoolRoom implements RoomMoves {
                 st.out = nearest(doors, h.position(), null);
                 st.in = target == null ? null : nearest(doors, target.position(), st.out);
                 st.lines = lines(h);
+                // Each stretch of wall that will rise (either side of its gap), the door it comes back by, and the blow there.
+                int slot = WALL_SLOT;
+                double y = h.arena() == null ? h.getY() : h.arena()[1] + 1;
+                for (Line l : st.lines) {
+                    wallGhost(h, slot++, l, l.from(), l.gap() - 1, y);
+                    wallGhost(h, slot++, l, l.gap() + 2, l.to(), y);
+                }
+                if (st.in != null) {
+                    Tells.door(h, DOOR_IN, st.in.centre(), st.in.dx(), st.in.dz(), WHITE, BELL_TELL);
+                    Vec3 at = spot(sl, st.in, h);
+                    if (at != null) Tells.ring(h, ARRIVAL, at, BELL_RADIUS + h.getBbWidth() * 0.5, GOLD, BELL_TELL);
+                }
                 crackle(h, sl);
             }
-            case SchoolMoves.DETENTION -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.IRON_DOOR_OPEN, SoundSource.HOSTILE, 2.0f, 0.6f);
-            case SchoolMoves.ROLL_CALL -> crackle(h, sl);
+            case SchoolMoves.DETENTION -> {
+                // The locker in its chest opens toward its quarry, and turns with them.
+                if (target != null) Tells.coneAt(h, Tells.MAIN, target, DETAIN_REACH + h.getBbWidth() * 0.5, 30, STEEL, tellTicks(move));
+                Tells.cue(h, "school.detention");
+            }
+            case SchoolMoves.DODGEBALL -> {
+                // The fan the balls will go out in, turning with its quarry.
+                if (target != null) {
+                    double half = (BALLS + h.stage() - 1) / 2.0 * 22 + 10;
+                    Tells.coneAt(h, Tells.MAIN, target, 24, half, RUBBER_RED, tellTicks(move));
+                }
+                Tells.cue(h, "school.dodgeball");
+            }
+            case SchoolMoves.ROLL_CALL -> {
+                Tells.aura(h, Tells.MAIN, h.getBbWidth() * 1.2, GOLD, tellTicks(move));
+                if (target != null) Tells.mark(h, target, Tells.CHALK, WHITE, tellTicks(move));
+                crackle(h, sl);
+            }
             case SchoolMoves.POP_QUIZ -> {
                 setQuiz(h, sl, st, target);
                 if (st.answer != null) {
+                    // Every shape chalked on the court, and the answer on its board overhead.
+                    for (int i = 0; i < st.quiz.size(); i++) {
+                        Shape s = st.quiz.get(i);
+                        Tells.shape(h, QUIZ_SLOT + i, s.at(), kind(s.kind()), QUIZ_SIZE, false, false, GOLD, QUIZ_TELL);
+                    }
+                    Tells.shape(h, Tells.MAIN, h.position(), kind(st.answer), 0.8, true, false, WHITE, QUIZ_TELL);
+                    Tells.cue(h, "school.pop_quiz");
                     announce(h, sl, Component.translatable("message.relicforge.backrooms.boss.principal.pop_quiz",
                             Component.translatable("message.relicforge.backrooms.boss.principal.shape." + st.answer)).withStyle(ChatFormatting.YELLOW));
                 }
@@ -209,39 +252,35 @@ public final class SchoolRoom implements RoomMoves {
             case SchoolMoves.THE_BELL -> {
                 // The PA: a crackle and the two-note chime; chalk lines on the court where the walls will come up; the door
                 // it'll come back by lights up for the last second.
-                if (h.tickCount % 3 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 3, 0.3, 0.2, 0.3, 0.05);
+                // (The walls' ghosts and the door are the client's, sent at the start.)
+                if (h.tickCount % 5 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 4, 0.3, 0.2, 0.3, 0.05);
                 if (st.tell == 6) chime(h, sl, 1.0f);
                 if (st.tell == 14) chime(h, sl, 0.8f);
-                if (st.tell % 5 == 0) for (Line l : st.lines) drawLine(h, sl, l);
-                if (st.in != null && st.tell > BELL_TELL - 20 && h.tickCount % 2 == 0) doorway(sl, st.in, 4);
+                if (st.in != null && st.tell > BELL_TELL - 20 && h.tickCount % 5 == 0) doorway(sl, st.in, 8);
             }
             case SchoolMoves.DETENTION -> {
                 // A locker in its chest swings open toward its quarry.
-                if (target != null && h.tickCount % 2 == 0) {
+                if (target != null && h.tickCount % 4 == 0) {
                     Vec3 at = h.position().add(flat(target.position().subtract(h.position())).scale(h.getBbWidth() * 0.6)).add(0, h.getBbHeight() * 0.5, 0);
-                    sl.sendParticles(LOCKER, at.x, at.y, at.z, 3, 0.3, 0.5, 0.3, 0);
+                    sl.sendParticles(LOCKER, at.x, at.y, at.z, 6, 0.3, 0.5, 0.3, 0);
                 }
-                if (st.tell == 12) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CHAIN_HIT, SoundSource.HOSTILE, 1.5f, 0.6f);
+                if (st.tell % 8 == 4) Tells.cue(h, "school.locker_rattle");
             }
             case SchoolMoves.DODGEBALL -> {
                 // A ball thunking against the floor at its feet, three times.
                 if (st.tell % 10 == 1) {
-                    sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 1.8f, 0.7f);
+                    if (st.tell > 1) Tells.cue(h, "school.thunk");
                     Vec3 side = flat(h.getLookAngle());
                     sl.sendParticles(RUBBER, h.getX() + side.z * h.getBbWidth() * 0.6, h.getY() + 0.3, h.getZ() - side.x * h.getBbWidth() * 0.6, 8, 0.15, 0.15, 0.15, 0);
                 }
             }
             case SchoolMoves.ROLL_CALL -> {
-                if (h.tickCount % 3 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 3, 0.3, 0.2, 0.3, 0.05);
-                if (st.tell % 8 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 1.5f, 0.5f + st.tell * 0.01f);
+                if (h.tickCount % 5 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 4, 0.3, 0.2, 0.3, 0.05);
+                if (st.tell % 8 == 0) Tells.cue(sl, h.position(), "school.drum", 0.75f, 1f + st.tell * 0.02f);
             }
             case SchoolMoves.POP_QUIZ -> {
-                // The answer chalked over its head; every shape lit on the court.
-                if (st.answer != null && h.tickCount % 4 == 0) {
-                    drawShape(sl, st.answer, new Vec3(h.getX(), h.getY() + h.getBbHeight() + 1.4, h.getZ()), 0.8, true, CHALK);
-                }
-                if (h.tickCount % 4 == 0) for (Shape s : st.quiz) drawShape(sl, s.kind(), s.at(), QUIZ_SIZE, false, MARKING);
-                if (st.tell % 20 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.HOSTILE, 1.5f, 1.4f);
+                // The shapes and the answer over its head are the client's (sent at the start); the clock ticks.
+                if (st.answer != null && st.tell % 20 == 0) Tells.cue(h, "school.tick");
             }
             default -> {}
         }
@@ -273,7 +312,7 @@ public final class SchoolRoom implements RoomMoves {
         st.out = null;
         st.in = null;
         st.lines = List.of();
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 3.0f, 0.9f);
+        Tells.cue(h, "school.bell");
         Vec3 at = in == null ? null : spot(sl, in, h);
         raiseWalls(h, sl, lines, at);
         if (at == null) return;
@@ -281,8 +320,9 @@ public final class SchoolRoom implements RoomMoves {
         h.getNavigation().stop();
         h.teleportTo(at.x, at.y, at.z);
         doorway(sl, in, 16);
-        sl.playSound(null, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 2.0f, 1.2f);
         double r = BELL_RADIUS + h.getBbWidth() * 0.5;
+        Tells.impact(h, at, r, GOLD, 0.6);
+        Tells.cue(sl, at, "school.bell_land");
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * BELL_SCALE);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, 3, r))) {
             if (h.spares(e) || e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
@@ -337,10 +377,10 @@ public final class SchoolRoom implements RoomMoves {
                     if (!sl.isLoaded(p) || !sl.getBlockState(p).isAir() || placed.placed(p) || lent.lent(p)) break;
                     lent.lendQuietly(sl, p, wall, due + h.getRandom().nextInt(10));
                 }
-                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, wall), x + 0.5, y0 + 0.1, z + 0.5, 3, 0.3, 0, 0.3, 0);
+                if ((u & 1) == 0) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, wall), x + 0.5, y0 + 0.1, z + 0.5, 6, 0.4, 0, 0.4, 0);
             }
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.0f, 0.5f);
+        Tells.cue(h, "school.walls");
     }
 
     /** It takes hold of what's in reach and shuts it in a locker in its chest. */
@@ -352,7 +392,9 @@ public final class SchoolRoom implements RoomMoves {
         d.putLong("DetainUntil", sl.getGameTime() + DETAIN_MOST);
         d.putFloat("DetainHurt", 0);
         target.hurt(sl.damageSources().mobAttack(h), (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * SQUEEZE_SCALE));
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 2.0f, 0.6f);
+        Tells.clear(h, Tells.MAIN);
+        Tells.impact(h, target.position(), 1.2, STEEL, 0.35);
+        Tells.cue(h, "school.detained");
         if (target instanceof Player p) {
             p.displayClientMessage(Component.translatable("message.relicforge.backrooms.boss.principal.detention").withStyle(ChatFormatting.YELLOW), true);
         }
@@ -369,9 +411,10 @@ public final class SchoolRoom implements RoomMoves {
             Ball b = new Ball();
             b.pos = from.add(dir.scale(h.getBbWidth() * 0.5 + 0.6));
             b.vel = dir.scale(BALL_SPEED).add(0, 0.25, 0);
+            b.slot = BALL_SLOT + st.nextBall++ % BALL_SLOTS;
             st.balls.add(b);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.HOSTILE, 2.0f, 0.5f);
+        Tells.cue(h, "school.dodgeball_throw");
     }
 
     /** Everyone in the gym is named and Marked, and it hunts whoever has hurt it most. */
@@ -385,6 +428,7 @@ public final class SchoolRoom implements RoomMoves {
             if (i > 0) names.append(", ");
             names.append(p.getDisplayName());
             p.addEffect(new MobEffectInstance(ModEffects.MARKED.get(), ROLL_CALL_TICKS, 0), h);
+            Tells.mark(h, p, Tells.CHALK, GOLD, ROLL_CALL_TICKS);
             if (top == null || h.damageBy(p.getUUID()) > h.damageBy(top.getUUID())) top = p;
         }
         for (Player p : present) {
@@ -395,7 +439,9 @@ public final class SchoolRoom implements RoomMoves {
         h.roomData().putLong("HuntUntil", sl.getGameTime() + ROLL_CALL_TICKS);
         h.setTarget(top);
         h.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ROLL_CALL_TICKS, 0, false, false));
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 3.0f, 0.7f);
+        // The one it's hunting is chalked red.
+        Tells.mark(h, top, Tells.CHALK, RUBBER_RED, ROLL_CALL_TICKS);
+        Tells.cue(h, "school.roll_call");
         sl.sendParticles(MARKING, top.getX(), top.getY() + top.getBbHeight() + 0.5, top.getZ(), 16, 0.3, 0.2, 0.3, 0);
     }
 
@@ -421,8 +467,14 @@ public final class SchoolRoom implements RoomMoves {
             if (e.hurt(sl.damageSources().mobAttack(h), damage)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), h);
             sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ(), 10, 0.3, 0.4, 0.3, 0.1);
         }
-        for (Shape s : quiz) drawShape(sl, s.kind(), s.at(), QUIZ_SIZE, false, s.kind().equals(answer) ? CHALK : SEAM);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 3.0f, 0.5f);
+        // Pencils down: the right shape lit white for a moment, the wrong ones dark red.
+        for (int i = 0; i < quiz.size(); i++) {
+            Shape s = quiz.get(i);
+            boolean right = s.kind().equals(answer);
+            Tells.shape(h, QUIZ_SLOT + i, s.at(), kind(s.kind()), QUIZ_SIZE, false, right, right ? WHITE : WRONG, 15);
+        }
+        Tells.clear(h, Tells.MAIN);
+        Tells.cue(h, "school.pencils_down");
     }
 
     // --- every tick -------------------------------------------------------------------------------
@@ -483,7 +535,7 @@ public final class SchoolRoom implements RoomMoves {
         v.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0, false, false), h);
         if (h.tickCount % 20 == 0) {
             v.hurt(sl.damageSources().mobAttack(h), (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * SQUEEZE_SCALE));
-            sl.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 1.2f, 0.5f);
+            Tells.cue(sl, v.position(), "school.squeeze");
         }
         if (h.tickCount % 4 == 0) sl.sendParticles(LOCKER, v.getX(), v.getY(0.5), v.getZ(), 3, v.getBbWidth() * 0.5, v.getBbHeight() * 0.4, v.getBbWidth() * 0.5, 0);
     }
@@ -500,7 +552,7 @@ public final class SchoolRoom implements RoomMoves {
         Vec3 push = flat(v.position().subtract(h.position()));
         v.setDeltaMovement(push.x * 0.6, 0.3, push.z * 0.6);
         v.hurtMarked = true;
-        sl.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.IRON_DOOR_OPEN, SoundSource.HOSTILE, 1.6f, 0.7f);
+        Tells.cue(sl, v.position(), "school.released");
     }
 
     /** After Roll Call it keeps after the one it named, until the time's up or they're gone. */
@@ -510,6 +562,7 @@ public final class SchoolRoom implements RoomMoves {
         Entity e = sl.getEntity(d.getUUID("Hunt"));
         if (sl.getGameTime() >= d.getLong("HuntUntil") || !(e instanceof LivingEntity v) || !v.isAlive()
                 || v instanceof Player p && (p.isCreative() || p.isSpectator()) || h.distanceTo(v) > 48) {
+            if (e != null) Tells.unmark(h, e);
             d.remove("Hunt");
             d.remove("HuntUntil");
             return;
@@ -524,6 +577,7 @@ public final class SchoolRoom implements RoomMoves {
             Ball b = st.balls.get(i);
             if (++b.age > BALL_LIFE || b.bounces > BALL_BOUNCES || !sl.isLoaded(BlockPos.containing(b.pos))) {
                 sl.sendParticles(ParticleTypes.POOF, b.pos.x, b.pos.y, b.pos.z, 4, 0.2, 0.2, 0.2, 0.02);
+                Tells.clear(h, b.slot);
                 st.balls.remove(i);
                 continue;
             }
@@ -538,14 +592,14 @@ public final class SchoolRoom implements RoomMoves {
                     Vec3 push = flat(b.vel);
                     e.setDeltaMovement(e.getDeltaMovement().add(push.x * 0.6, 0.25, push.z * 0.6));
                     e.hurtMarked = true;
+                    Tells.impact(h, e.position(), 1, RUBBER_RED, 0.25);
                 }
                 // Off it, back the way it came, and counted as a bounce.
                 b.vel = new Vec3(-b.vel.x, Math.abs(b.vel.y) * 0.5 + 0.15, -b.vel.z);
                 b.bounces++;
                 thunk(sl, b.pos);
             }
-            sl.sendParticles(RUBBER, b.pos.x, b.pos.y, b.pos.z, 5, 0.12, 0.12, 0.12, 0);
-            sl.sendParticles(SEAM, b.pos.x, b.pos.y, b.pos.z, 1, 0.05, 0.05, 0.05, 0);
+            Tells.ball(h, b.slot, b.pos, 0.35, RUBBER_RED);
         }
     }
 
@@ -591,7 +645,7 @@ public final class SchoolRoom implements RoomMoves {
     }
 
     private static void thunk(ServerLevel sl, Vec3 at) {
-        sl.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 1.4f, 0.8f + sl.getRandom().nextFloat() * 0.3f);
+        Tells.cue(sl, at, "school.thunk", 0.7f, 1f);
     }
 
     // --- the quiz ---------------------------------------------------------------------------------
@@ -663,35 +717,13 @@ public final class SchoolRoom implements RoomMoves {
         return c;
     }
 
-    /** A shape's outline in dust: lying on the court, or standing upright over its head (the chalkboard's). */
-    private static void drawShape(ServerLevel sl, String kind, Vec3 at, double size, boolean upright, DustParticleOptions dust) {
-        List<double[]> pts = new ArrayList<>();
-        switch (kind) {
-            case "square" -> {
-                double s = size * 0.85;
-                for (int i = 0; i < 4; i++) {
-                    double t = -s + i * s * 2 / 4;
-                    pts.add(new double[] {t, -s});
-                    pts.add(new double[] {s, t});
-                    pts.add(new double[] {-t, s});
-                    pts.add(new double[] {-s, -t});
-                }
-            }
-            case "triangle" -> {
-                double[][] c = corners(size * 1.15);
-                for (int i = 0; i < 3; i++) {
-                    double[] u = c[i], v = c[(i + 1) % 3];
-                    for (int k = 0; k < 5; k++) pts.add(new double[] {u[0] + (v[0] - u[0]) * k / 5, u[1] + (v[1] - u[1]) * k / 5});
-                }
-            }
-            default -> {
-                for (int i = 0; i < 16; i++) pts.add(new double[] {Math.cos(i * Math.PI / 8) * size, Math.sin(i * Math.PI / 8) * size});
-            }
-        }
-        for (double[] p : pts) {
-            if (upright) sl.sendParticles(dust, at.x + p[0], at.y - p[1], at.z, 1, 0, 0, 0, 0);
-            else sl.sendParticles(dust, at.x + p[0], at.y + 0.1, at.z + p[1], 1, 0, 0, 0, 0);
-        }
+    /** A shape's kind as the client's tells number it (0 circle, 1 square, 2 triangle). */
+    private static int kind(String shape) {
+        return switch (shape) {
+            case "square" -> 1;
+            case "triangle" -> 2;
+            default -> 0;
+        };
     }
 
     // --- helpers ----------------------------------------------------------------------------------
@@ -753,15 +785,12 @@ public final class SchoolRoom implements RoomMoves {
         return best;
     }
 
-    /** Chalk dust along one of the Bell's lines, its gap left clear. */
-    private static void drawLine(DepartmentHead h, ServerLevel sl, Line l) {
-        int[] a = h.arena();
-        if (a == null) return;
-        for (int u = l.from(); u <= l.to(); u += 2) {
-            if (u == l.gap() || u == l.gap() + 1) continue;
-            double x = l.alongX() ? u + 0.5 : l.at() + 0.5, z = l.alongX() ? l.at() + 0.5 : u + 0.5;
-            sl.sendParticles(CHALK, x, a[1] + 1.1, z, 1, 0.2, 0, 0.2, 0);
-        }
+    /** A wall's ghost along one stretch of a Bell line (blocks {@code u0} to {@code u1} along it), at floor height {@code y}. */
+    private static void wallGhost(DepartmentHead h, int slot, Line l, int u0, int u1, double y) {
+        if (u1 < u0) return;
+        Vec3 a = l.alongX() ? new Vec3(u0, y, l.at() + 0.5) : new Vec3(l.at() + 0.5, y, u0);
+        Vec3 b = l.alongX() ? new Vec3(u1 + 1, y, l.at() + 0.5) : new Vec3(l.at() + 0.5, y, u1 + 1);
+        Tells.wall(h, slot, a, b, WALL_HEIGHT, WHITE, BELL_TELL);
     }
 
     /** Light in a doorway. */
@@ -772,13 +801,13 @@ public final class SchoolRoom implements RoomMoves {
 
     /** The PA crackling into life. */
     private static void crackle(DepartmentHead h, ServerLevel sl) {
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.HOSTILE, 1.6f, 0.5f);
+        Tells.cue(h, "school.pa");
         sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 10, 0.4, 0.3, 0.4, 0.1);
     }
 
     /** One note of the PA's chime. */
     private static void chime(DepartmentHead h, ServerLevel sl, float pitch) {
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.HOSTILE, 3.0f, pitch);
+        Tells.cue(sl, h.position(), "school.chime", 1f, pitch);
     }
 
     /** The players in its gym. */

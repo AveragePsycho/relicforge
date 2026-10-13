@@ -2190,7 +2190,11 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   Manager; the School's Principal and the Library's Archivist. Polish package 10: a Head resets (top of its current stage,
   adds and room tricks cleared, damage forgotten) after 8 s with nobody in its room; a target 6+ blocks out of the room
   for 3 s is let go, and blows from that far out don't land; its bar shows only to players in its room (and its target);
-  each Head has its own subtitled voice over the Mutant's growl, and a defeat plays a "department closed" sting. Loot (rf292): a name badge (its title, the day, its
+  each Head has its own subtitled voice over the Mutant's growl, and a defeat plays a "department closed" sting. Polish package 11: every
+  warning is drawn on the client as glowing shapes (rings, fans, lanes, hazard boxes, wall ghosts, lit doorways, tags
+  over heads, chalk shapes, cords, the barrier arm, falling chandeliers, flying cards and balls) from one packet per
+  tell, so it shows with Particles on Minimal and pulses faster in its last quarter; landings flash and shake the
+  screen; every move sounds as a layered cue whose subtitle says what the Head is doing ("Barrier arm swings"). Loot (rf292): a name badge (its title, the day, its
   level's colour; pins on in the Spatial Core's charm slot for show; the Ledger's Unmade page shows the world's last
   twelve), two of its level's material, and its relic. The eight materials are the **Fixtures**, artifact materials that
   drop off nothing else (tier 3, modest, each leaning its room's way; one set with no bonus yet, a rule per level later),
