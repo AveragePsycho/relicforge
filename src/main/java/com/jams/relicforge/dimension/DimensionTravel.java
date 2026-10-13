@@ -1,6 +1,7 @@
 package com.jams.relicforge.dimension;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -9,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -87,9 +89,16 @@ public final class DimensionTravel {
             player.stopRiding();
             player.fallDistance = 0;
             player.teleportTo(level, p.pos().x, p.pos().y, p.pos().z, p.yaw(), player.getXRot());
-            return;
+        } else {
+            toRespawn(player);
         }
-        toRespawn(player);
+        arrived(player);
+    }
+
+    /** Coming back out is heard where they land (and by anyone near), so the trip home isn't silent. */
+    private static void arrived(ServerPlayer player) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.TRAVEL_HOME.get(),
+                SoundSource.PLAYERS, 0.9f, 1.0f);
     }
 
     /** Where a player went in from, if they're out in one of our dimensions. */

@@ -143,6 +143,28 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         return new HearthPlan(JobKind.ARTIFACT, rarity, ranked(el), material.id(), Problem.NONE, 0, patterns);
     }
 
+    /**
+     * How much of each stack a job takes, as copies in the same order (empty where none is taken).
+     * Relics and shards go whole (a shard job needs exactly ten, and an artifact counts every shard
+     * towards its rank); an artifact takes only {@link #MATERIAL_COUNT} of its material and leaves the rest.
+     */
+    public static List<ItemStack> taken(List<ItemStack> stacks) {
+        List<ItemStack> out = new ArrayList<>();
+        int material = MATERIAL_COUNT;
+        for (ItemStack s : stacks) {
+            if (s.isEmpty()) {
+                out.add(ItemStack.EMPTY);
+            } else if (RelicNbt.fromStack(s).isPresent() || RelicShardItem.rarity(s).isPresent()) {
+                out.add(s.copy());
+            } else {
+                int n = Math.min(material, s.getCount());
+                material -= n;
+                out.add(n > 0 ? s.copyWithCount(n) : ItemStack.EMPTY);
+            }
+        }
+        return out;
+    }
+
     /** The artifact material an item is, by the item an anvil repairs that material with. */
     public static ArtifactMaterial materialOf(ArtifactPool pool, ItemStack s) {
         var key = ForgeRegistries.ITEMS.getKey(s.getItem());

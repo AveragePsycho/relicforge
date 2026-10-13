@@ -142,4 +142,27 @@ class AnnexPlanTest {
         assertTrue(posts > 5, "held up on posts: " + posts);
         assertTrue(beams > 5, "under beams: " + beams);
     }
+
+    /** rf303: the Works' cells are packed per chunk; what a chunk draws (last put wins) is what {@code at} reads back. */
+    @Test
+    void packedCellsReadBackAsDrawn() {
+        AnnexPlan plan = AnnexPlan.of(12345L, 4, 3);
+        AnnexPlan.Yard y = plan.yards().get(0);
+        java.util.Map<Long, AnnexPlan.Cell> last = new java.util.HashMap<>();
+        int x0 = y.x() - 24, z0 = y.z() - 24;
+        plan.fill(x0, z0, 48, 48, (x, yy, z, part, fill) -> last.put(com.jams.relicforge.core.blight.works.Shape.key(x, yy, z), new AnnexPlan.Cell(x, yy, z, part, fill)));
+        assertTrue(last.size() > 1000, "the yard draws something");
+        int works = 0;
+        for (AnnexPlan.Cell c : last.values()) {
+            AnnexPlan.Cell got = plan.at(c.x(), c.y(), c.z());
+            if (c.part() == Part.AIR || c.part() == Part.CUT) {
+                assertNull(got, "open air reads as nothing");
+                continue;
+            }
+            assertEquals(c, got);
+            if (c.part() != null && c.fill() == AnnexPlan.Fill.PART) works++;
+        }
+        assertTrue(works > 100, "the yard's Work is among them");
+        assertEquals(plan.turrets().size(), AnnexPlan.of(12345L, 4, 3).turrets().size(), "built the same each time");
+    }
 }

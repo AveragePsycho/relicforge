@@ -13,9 +13,12 @@ public final class HitParts {
     private HitParts() {}
 
     /** The most pieces a body is split into (an entity sets aside this many hitboxes when it's made). */
-    public static final int SLOTS = 12;
+    public static final int SLOTS = 8;   // (kept low: every entity query in a level looks at every one)
 
     public enum Piece { TORSO, HEAD, ARM, LEG }
+
+    /** How many of each piece a body keeps a box of its own for before any of them is folded away (by {@link Piece} order). */
+    private static final int[] KEEP = {1, 1, 0, 2};
 
     /** One piece's box at rest, body pixels (Y up from its soles, facing -Z, before its scale). */
     public record Part(Piece piece, double[] min, double[] max) {
@@ -74,20 +77,31 @@ public final class HitParts {
             gone[g] = mins.get(g)[0] > maxs.get(g)[0];
         }
         int live = 0;
-        for (boolean x : gone) if (!x) live++;
+        int[] kinds = new int[Piece.values().length];
+        for (int g = 0; g < roots.size(); g++) {
+            if (gone[g]) continue;
+            live++;
+            kinds[piece(bones.get(roots.get(g)).kind()).ordinal()]++;
+        }
         while (live > SLOTS) {
-            // The smallest piece that hangs from another goes into it.
+            // The smallest piece that hangs from another goes into it: one a body has to spare first
+            // (it keeps a head and two legs of their own while it has them, to be hit where it's drawn).
             int smallest = -1;
-            double least = Double.MAX_VALUE;
-            for (int g = 0; g < roots.size(); g++) {
-                if (gone[g] || up[g] < 0) continue;
-                double v = new Part(null, mins.get(g), maxs.get(g)).volume();
-                if (v < least) {
-                    least = v;
-                    smallest = g;
+            for (int pass = 0; pass < 2 && smallest < 0; pass++) {
+                double least = Double.MAX_VALUE;
+                for (int g = 0; g < roots.size(); g++) {
+                    if (gone[g] || up[g] < 0) continue;
+                    Piece kind = piece(bones.get(roots.get(g)).kind());
+                    if (pass == 0 && kinds[kind.ordinal()] <= KEEP[kind.ordinal()]) continue;
+                    double v = new Part(null, mins.get(g), maxs.get(g)).volume();
+                    if (v < least) {
+                        least = v;
+                        smallest = g;
+                    }
                 }
             }
             if (smallest < 0) break;
+            kinds[piece(bones.get(roots.get(smallest)).kind()).ordinal()]--;
             int into = up[smallest];
             while (gone[into] && up[into] >= 0) into = up[into];
             for (int k = 0; k < 3; k++) {

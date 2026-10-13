@@ -1,5 +1,5 @@
 {
-  "structures": ["minecraft:ancient_city"],
+  "structures": ["#relicforge:rune_trap/ancient_city"],
   "per_chunk": 0.5,
   "max_per_chunk": 2,
   "danger": 3

@@ -31,6 +31,10 @@ public final class ModSounds {
         }
     }
 
+    /** Polish 14: the sting when a player comes back out of one of our dimensions (tools/gen_dimension_music.py). */
+    public static final RegistryObject<SoundEvent> TRAVEL_HOME = SOUNDS.register("travel.home",
+            () -> SoundEvent.createVariableRangeEvent(RelicForge.id("travel.home")));
+
     // --- polish package 10: the Department Heads' own voices, a Head's defeat, a Mutant heard from far off --------------
 
     /** Each Department Head's role (core.backrooms.boss.BossSheet.role) and the kinds of its voice; each kind has a "_layer". */
