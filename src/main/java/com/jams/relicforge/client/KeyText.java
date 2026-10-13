@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Key names in lang text follow the player's own bindings (rf312). Text that only the client ever
+ * Key names in lang text follow the player's own bindings (rf313). Text that only the client ever
  * shows (guide pages, tooltips) writes a key as {@code {key.relicforge.unleash}} (any key mapping's
  * id, vanilla ones too, like {@code {key.sneak}}) and is drawn through {@link #fill}; text the server
  * sends passes {@code Component.keybind(...)} as a {@code %s} argument instead.

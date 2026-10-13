@@ -767,7 +767,7 @@ public final class SkyScreens {
             Events.tick(mc.level, mc.gameRenderer.getMainCamera());
         }
 
-        /** {@code /skyscreen glitch|repair|refresh}: show the screens' slips on demand (ops only, rf312). */
+        /** {@code /skyscreen glitch|repair|refresh}: show the screens' slips on demand (ops only, rf313). */
         @SubscribeEvent
         public static void commands(RegisterClientCommandsEvent event) {
             event.getDispatcher().register(Commands.literal("skyscreen").requires(s -> s.hasPermission(2))
