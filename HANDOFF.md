@@ -6689,3 +6689,34 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   `artifact_legs_leather_{glow,lit}_uncommon` (the glow layer loads them by name; tools/armor_kit.py writes them) and
   `block/parkade_deck_side` (written by tools/gen_backrooms_levels.py, package 16's).
 - Not playtested.
+
+## rf307: item models to the bar (polish package 17)
+
+- **The Annex rewards are 3D** (they were the last flat sprites): `breach_key`, `key_imprint`, `recall_flare`,
+  `lattice_ingot`, `hegemon_kernel`, `hegemon_kernel_shard`, `ward_lantern`, from new `tools/gen_annex_items.py` over a
+  small palette in `textures/item/annex/` (black chitin, Annex blue light, Annex steel, the Bargainer's brass and teal).
+  Lit parts are unshaded and full-bright (`forge_data` light 15). The key, flare and shard are built upright and turned
+  45 degrees in the model, so vanilla's handheld transforms hold them like tools (the key by its bow). The flat pngs are
+  deleted.
+- **The placed Ward Lantern** (`models/block/ward_lantern{,_hanging}.json`) is the same chitin-and-blue lantern as the
+  item, in a vanilla lantern's footprint, instead of vanilla's soul lantern.
+- **Blight block items show their block:** `blight_pipe` (joint, two arms, flanges), `blight_body` (plating with a
+  Salvaged husk pressed out of its face, lit cracks), `blight_specimen` (the membrane case on a plinth with a husk inside,
+  inward-facing far walls so it reads as glass) in `tools/gen_blight_works_blocks.py`; new `textures/item/blight_salvaged`.
+  `ledger_board` is the two-tall board at half size, built from the block's two models by `tools/gen_ledger_board.py`.
+  `blight_ichor` is a 3D drop with a lit seam (`tools/gen_blight_blocks.py` `ichor_model`).
+- **Item tints:** `RelicItemColors` paints every `ModBlocks.blightAspected()` item's tint 0 in its block's default Hive
+  colour (they showed bare white overlays before).
+- **The Model trophy item** (`blight_model`) draws its plinth and its Hegemon turning on it, like the placed block:
+  `client/BlightModelItemRenderer` (BEWLR; the item model is `builtin/entity`), hooked by `initializeClient` on the
+  `HEGEMON_MODEL` block item in ModItems (agreed with the coordinator since package 22 owns that line). A blank Model
+  shows the plinth alone.
+- **Backrooms boss loot is off vanilla textures:** new `tools/gen_backrooms_boss_items.py` writes the palette
+  `textures/item/boss/*` (paper, print, ink, stamps, clip steel, brass, gold, clipboards, cord, card, tag, paints) and
+  the nine items the scratchpad scripts made (name badge, ceiling tile scrap, headlight lens, pressure gauge, mannequin
+  hand, the Lobby/Parkade/Boiler/Mall Requisitions). `tools/gen_{pool,hotel,library,school}_boss_assets.py` import its
+  `PALETTE`; patterned block faces on small parts (locker front, library wall, desk top, reading glass) are swapped too.
+  Requisitions turn a little in the slot (`REQUISITION_GUI`) so the clipboard's edge shows.
+- **Note:** `tools/gen_blight_works_blocks.py` would drop the struts' `reach` parts from `blockstates/blight_strut.json`
+  (rf276 added them by hand); revert that file after running it.
+- Stills: project files `item-models/polish17/` (before, after). Not checked in game.

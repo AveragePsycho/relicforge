@@ -2759,6 +2759,13 @@ questions 72-78 in project files sigils/sigil-stones-design.md.
   station tiers and the lab; Facsimiles and Mutants; the Backrooms and a Department Head; the Blight up to a Hegemon,
   the Annex and a Lattice ingot. Crafting recipes unlock in the recipe book once you hold an ingredient.
 
+## Item models (polish package 17)
+
+Every item is a 3D model; none is a flat sprite. Rewards look like what they are made of: the Annex's in black chitin
+with its blue light (lit parts full-bright), Blight blocks as the blocks themselves in their Hive's colour, the Model
+trophy with its Hegemon on the plinth. The Backrooms bosses' loot uses its own small palette (paper, print, stamps,
+brass, clipboards) rather than vanilla block faces, so resource packs don't repaint it and small parts read cleanly.
+
 ## Debug commands (op)
 
 - `/relicforge generate <rarity> [seed]`
