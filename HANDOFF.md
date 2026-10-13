@@ -90,6 +90,39 @@ Since rf39 the GitHub repo `Reaper4032/magicmod2026` (branch `master`) is the so
 
 Keep `DESIGN.md` updated with every feature: it's the user's reference.
 
+## For server admins (rf295)
+
+Three dials, from coarse to fine. Nothing here needs a client change.
+
+**Server config**, per world in `serverconfig/relicforge-server.toml` (ship defaults for a modpack in
+`defaultconfigs/relicforge-server.toml`). Code: `config/ServerConfig.java`.
+- `backrooms.entry` (true): accidental falls into the Backrooms. Off stops all of them; `/relicforge backrooms` still works.
+- `backrooms.noclipChance` (0.06 per suffocation hurt), `voidChance` (0.10 per void hurt),
+  `dragOnKillChance` (0.25 per Facsimile kill), `dragOnGrabChance` (0.06 per grab squeeze).
+- `annex.enabled` (true): Breaches open into the Annex.
+- `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
+  Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
+- `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
+The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (polish package 2) and
+`blight/annex` (package 3); until those land the keys exist but the code still uses its constants.
+
+**Game rules** (`/gamerule`, saved with the world):
+- `relicforgeBlightSpread` (true): wounds from blighted creatures spread the Blight.
+- `relicforgeBlightHives` (true): Hives grow and spread on their own. `relicforgeBlightMaxHives`: most Hives within 512 blocks.
+- `relicforgeBlightHegemons` (true): Hegemons appear on their own.
+- `relicforgeSkyPowers` (true): relic powers that change weather and time.
+- `relicforgeSingularMythics` (false): each Mythic relic exists once per world.
+
+**Datapacks** (override the same paths under `data/relicforge/`):
+- `forge/biome_modifier/*_facsimile*_spawns.json`: where and how often each Facsimile kind spawns.
+- `relicforge_bearers/default.json`: which mobs carry relics, base and max chance, per-dimension and per-mob odds.
+- `loot_modifiers/{relic,artifact}_drops.json`: relic and artifact drop rates.
+- `relicforge/rune_trap_site/*.json`: where worldgen rune traps appear (`/relicforge trap` to test).
+- `tags/entity_types/blight_immune.json` and `keeps_relics.json`; `relicforge/*` holds every relic part as data.
+
+Optional mods: Curios (worn artifacts in its slots) and Better Combat (conjured weapon movesets);
+both are declared optional in `mods.toml`. Forge 47.4 or newer is required.
+
 ## What's built (by area)
 
 1. **Relic core:** genome made of axes (delivery, payload, motif, modifier, element, form, all
