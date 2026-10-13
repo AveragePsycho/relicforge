@@ -204,7 +204,8 @@ public final class AnnexPlan {
     private final Map<Long, List<Yard>> yardsByChunk = new HashMap<>();
     /** The region's sites, one per district (where the district has a yard to raise it on). */
     private final List<Site> sites;
-    private volatile Map<Long, Map<Long, Cell>> byChunk;
+    /** Every Work's cells, packed by chunk (built on first use; see {@link Chunk}). */
+    private volatile Map<Long, Chunk> byChunk;
     private volatile List<int[]> turrets;
 
     private AnnexPlan(long seed, int tier, double heart) {
@@ -595,32 +596,27 @@ public final class AnnexPlan {
 
     /** Draws the blocks of the box from (x0, z0), {@code w} by {@code d} columns: the ground, then the Works over it. */
     public void fill(int x0, int z0, int w, int d, Sink sink) {
-        Map<Long, Map<Long, Cell>> chunks = chunks();
-        for (int x = x0; x < x0 + w; x++) {
-            for (int z = z0; z < z0 + d; z++) {
-                Map<Long, Cell> in = chunks.get(chunkKey(x >> 4, z >> 4));
-                ground(x, z, in, sink);
-            }
-        }
+        Map<Long, Chunk> chunks = chunks();
+        for (int x = x0; x < x0 + w; x++)
+            for (int z = z0; z < z0 + d; z++) ground(x, z, sink);
         for (int cx = x0 >> 4; cx <= (x0 + w - 1) >> 4; cx++) {
             for (int cz = z0 >> 4; cz <= (z0 + d - 1) >> 4; cz++) {
-                Map<Long, Cell> in = chunks.get(chunkKey(cx, cz));
+                Chunk in = chunks.get(chunkKey(cx, cz));
                 if (in == null) continue;
-                for (Cell c : in.values()) {
-                    if (c.x() < x0 || c.x() >= x0 + w || c.z() < z0 || c.z() >= z0 + d) continue;
-                    sink.put(c.x(), c.y(), c.z(), c.part(), c.fill());
-                }
+                in.each((x, y, z, part, fill) -> {
+                    if (x >= x0 && x < x0 + w && z >= z0 && z < z0 + d) sink.put(x, y, z, part, fill);
+                });
             }
         }
     }
 
     /** One block of the region: a Work's cell, else the ground's; null for open air. */
     public Cell at(int x, int y, int z) {
-        Map<Long, Cell> in = chunks().get(chunkKey(x >> 4, z >> 4));
-        Cell c = in == null ? null : in.get(Shape.key(x, y, z));
+        Chunk in = chunks().get(chunkKey(x >> 4, z >> 4));
+        Cell c = in == null ? null : in.get(x, y, z);
         if (c != null) return c.part() == Part.AIR || c.part() == Part.CUT ? null : c;
         Cell[] got = new Cell[1];
-        ground(x, z, null, (gx, gy, gz, part, fill) -> {
+        ground(x, z, (gx, gy, gz, part, fill) -> {
             if (gy == y) got[0] = new Cell(gx, gy, gz, part, fill);
         });
         return got[0];
@@ -631,7 +627,7 @@ public final class AnnexPlan {
         return (long) x * x + (long) z * z <= (long) AnnexRegions.RADIUS * AnnexRegions.RADIUS;
     }
 
-    private void ground(int x, int z, Map<Long, Cell> works, Sink sink) {
+    private void ground(int x, int z, Sink sink) {
         long r2 = (long) x * x + (long) z * z;
         long edge = (long) AnnexRegions.RADIUS * AnnexRegions.RADIUS;
         if (r2 > (long) (AnnexRegions.RADIUS + 1) * (AnnexRegions.RADIUS + 1)) return;
@@ -751,8 +747,8 @@ public final class AnnexPlan {
         return fu < 0.5 && fv < YARD / 2.0 - 14;
     }
 
-    private Map<Long, Map<Long, Cell>> chunks() {
-        Map<Long, Map<Long, Cell>> c = byChunk;
+    private Map<Long, Chunk> chunks() {
+        Map<Long, Chunk> c = byChunk;
         if (c != null) return c;
         synchronized (this) {
             if (byChunk == null) byChunk = build();
@@ -765,11 +761,11 @@ public final class AnnexPlan {
     }
 
     /** Every Work's cells, placed once and filed by chunk. Later puts win, as in a {@link Shape}. */
-    private Map<Long, Map<Long, Cell>> build() {
-        Map<Long, Map<Long, Cell>> out = new HashMap<>();
+    private Map<Long, Chunk> build() {
+        Map<Long, Chunk.Builder> open = new HashMap<>();
         Placer put = (x, y, z, part, fill) -> {
             if (!inside(x, z)) return;
-            out.computeIfAbsent(chunkKey(x >> 4, z >> 4), k -> new HashMap<>()).put(Shape.key(x, y, z), new Cell(x, y, z, part, fill));
+            open.computeIfAbsent(chunkKey(x >> 4, z >> 4), k -> new Chunk.Builder(x >> 4, z >> 4)).put(x, y, z, part, fill);
         };
         Map<String, Shape> shapes = new HashMap<>();
         for (Yard y : yards) {
@@ -806,7 +802,98 @@ public final class AnnexPlan {
         pylons(put);
         ward(put);
         beachhead(put);
+        Map<Long, Chunk> out = new HashMap<>(open.size() * 2);
+        open.forEach((k, b) -> out.put(k, b.pack()));
         return out;
+    }
+
+    /**
+     * One chunk's Work cells, packed into arrays (a region holds a few hundred thousand of them, and boxed they'd cost
+     * ~50 MB while it's open): each cell's key (its y and its column in the chunk), sorted, and its part and fill.
+     */
+    static final class Chunk {
+        private static final Part[] PARTS = Part.values();
+        private static final Fill[] FILLS = Fill.values();
+        private final int cx, cz;
+        private final int[] keys;
+        /** Part ordinal + 1 (0: none), and fill ordinal. */
+        private final byte[] parts, fills;
+
+        private Chunk(int cx, int cz, int[] keys, byte[] parts, byte[] fills) {
+            this.cx = cx;
+            this.cz = cz;
+            this.keys = keys;
+            this.parts = parts;
+            this.fills = fills;
+        }
+
+        static int key(int x, int y, int z) {
+            return ((y + 0x8000) << 8) | ((x & 15) << 4) | (z & 15);
+        }
+
+        Cell get(int x, int y, int z) {
+            int i = java.util.Arrays.binarySearch(keys, key(x, y, z));
+            return i < 0 ? null : cell(i);
+        }
+
+        private Cell cell(int i) {
+            int k = keys[i];
+            return new Cell((cx << 4) | ((k >> 4) & 15), (k >>> 8) - 0x8000, (cz << 4) | (k & 15), part(i), FILLS[fills[i]]);
+        }
+
+        private Part part(int i) {
+            int p = parts[i] & 255;
+            return p == 0 ? null : PARTS[p - 1];
+        }
+
+        void each(Sink sink) {
+            for (int i = 0; i < keys.length; i++) {
+                int k = keys[i];
+                sink.put((cx << 4) | ((k >> 4) & 15), (k >>> 8) - 0x8000, (cz << 4) | (k & 15), part(i), FILLS[fills[i]]);
+            }
+        }
+
+        /** Gathers a chunk's puts in order; the last put to a block wins. */
+        static final class Builder {
+            private final int cx, cz;
+            private int[] keys = new int[256];
+            private short[] values = new short[256];
+            private int n;
+
+            Builder(int cx, int cz) {
+                this.cx = cx;
+                this.cz = cz;
+            }
+
+            void put(int x, int y, int z, Part part, Fill fill) {
+                if (n == keys.length) {
+                    keys = java.util.Arrays.copyOf(keys, n * 2);
+                    values = java.util.Arrays.copyOf(values, n * 2);
+                }
+                keys[n] = key(x, y, z);
+                values[n++] = (short) (((part == null ? 0 : part.ordinal() + 1) << 8) | fill.ordinal());
+            }
+
+            Chunk pack() {
+                // Sort by key, then by order put, so the last put to each block comes last among its key's.
+                long[] order = new long[n];
+                for (int i = 0; i < n; i++) order[i] = ((long) keys[i] << 32) | i;
+                java.util.Arrays.sort(order);
+                int kept = 0;
+                for (int i = 0; i < n; i++) if (i + 1 == n || (int) (order[i + 1] >>> 32) != (int) (order[i] >>> 32)) kept++;
+                int[] ks = new int[kept];
+                byte[] ps = new byte[kept], fs = new byte[kept];
+                int j = 0;
+                for (int i = 0; i < n; i++) {
+                    if (i + 1 < n && (int) (order[i + 1] >>> 32) == (int) (order[i] >>> 32)) continue;
+                    int at = (int) order[i];
+                    ks[j] = keys[at];
+                    ps[j] = (byte) (values[at] >> 8);
+                    fs[j++] = (byte) values[at];
+                }
+                return new Chunk(cx, cz, ks, ps, fs);
+            }
+        }
     }
 
     /** Every lens turret in the region (x, y, z from the landing): on the Masts, and on the Mast Forest's pickets. */
@@ -814,8 +901,10 @@ public final class AnnexPlan {
         List<int[]> t = turrets;
         if (t != null) return t;
         List<int[]> got = new ArrayList<>();
-        for (Map<Long, Cell> in : chunks().values())
-            for (Cell c : in.values()) if (c.part() == Part.TURRET && c.fill() == Fill.PART) got.add(new int[]{c.x(), c.y(), c.z()});
+        for (Chunk in : chunks().values())
+            in.each((x, y, z, part, fill) -> {
+                if (part == Part.TURRET && fill == Fill.PART) got.add(new int[]{x, y, z});
+            });
         return turrets = Collections.unmodifiableList(got);
     }
 

@@ -1946,6 +1946,7 @@ plus armour classes.
   - exactly ten shards of one rank: a relic from shards (the old hold-to-fuse on shards still works);
   - 3+ of one artifact material (by the material's repair item): an artifact. Relic shards beside it
     raise its rank: three or more of a rank make it that rank (never below the material's minimum).
+    Beginning takes only three of the material; the rest stays in the Hearth (rf310).
   - Elements (the altar's rings, at most five): the relics' elements, or the shards' `element:`
     affinities and an elemental material's.
   - It scans 6 blocks around itself every two seconds; the screen lists the stations found, the tier,
@@ -2666,6 +2667,10 @@ The Blight never fights itself, whatever the Hive (Jams, 2026-10-09: it should g
 rf185 (step 5, rewards): blighted creatures carry relics ranked by strain (Fabled from 30, Mythic from 75, always a
 bearer from 51), kills pay Assimilation XP, Hive Ichor and ichor artifacts (Hivebound set), Hearts drop a relic and
 an artifact ranked 30 strain higher.
+rf304 (server polish): takeovers leave player builds, cared-for villagers (traded, named, leashed) and claimed land
+alone and have their own game rule; Hives take root only in tagged dimensions (`relicforge:blight_hives`), so
+another mod's dimension stays clean unless the pack opts in; Hold and Crucible builds bow to `BlightLoad` and a 3 ms
+slice of the tick.
 rf186: mutation attacks are real effects you can read and dodge: resin is a thrown glob, the reaching limb whips out
 and back, the core telegraphs and locks its aim before a beam, tethers hook in and reel.
 rf188 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
@@ -2745,6 +2750,15 @@ that never shrink, each a Mark). Data: `relicforge/artifact/sigil/<id>.json`, th
 loot function, `gameplay/sigils_annex` and `SigilDrops.annex(seed, tier)` for the Annex. Full design and open
 questions 72-78 in project files sigils/sigil-stones-design.md.
 
+## Creative tabs and advancements (polish package 18)
+
+- **Creative tabs:** "Relic Forge" (the player's items, grouped), "Relic Forge: The Blight" (Blight and Annex items,
+  building blocks, the Works' machines), "Artifacts" (sample artifacts and sigil stones). Sample relics and the Test
+  Powers tab are for operators only (the Operator Items Tab option). Every spawn egg is also in vanilla's Spawn Eggs tab.
+- **Advancements:** one tab that walks a new player through the mod: shards and the Hearth, relics and artifacts,
+  station tiers and the lab; Facsimiles and Mutants; the Backrooms and a Department Head; the Blight up to a Hegemon,
+  the Annex and a Lattice ingot. Crafting recipes unlock in the recipe book once you hold an ingredient.
+
 ## Debug commands (op)
 
 - `/relicforge generate <rarity> [seed]`
@@ -2791,6 +2805,9 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   three days for it and the Ledger posts a Recover. Use your Breach Gate empty-handed to go back for it, no key needed.
 - **You can't live there.** Beds and respawn anchors crumble, blocks you place are taken back after a couple of
   minutes (with what's in them), and nothing there can be force-loaded.
+- **No back doors (rf303).** Only the Annex's own ways lead out: a way out, a Recall Flare, a seal, death. A nether
+  portal won't light there, and other mods' teleports or a relic's fold, banishment or slipstream are turned back
+  ("The Annex holds you"). The same holds down in a region's Underbelly or Crucible. Ops' commands still work.
 - **Ward Lantern.** Set one down and the Annex ignores a 12-block bubble for two minutes: no creature comes in and
   nothing you build there is taken. One per region at a time; it burns out.
 - **Attention.** A ring at the top left fills as the Annex notices you: slowly with time, faster with fighting,

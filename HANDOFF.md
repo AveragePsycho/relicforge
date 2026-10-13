@@ -103,12 +103,13 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
-The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (polish package 2) and
-`blight/annex` (package 3); until those land the keys exist but the code still uses its constants.
+The Backrooms switch is read by `Backrooms`/`BackroomsEvents` (polish package 2). The Annex switch is read by
+`blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
 
 **Game rules** (`/gamerule`, saved with the world):
 - `relicforgeBlightSpread` (true): wounds from blighted creatures spread the Blight.
 - `relicforgeBlightHives` (true): Hives grow and spread on their own. `relicforgeBlightMaxHives`: most Hives within 512 blocks.
+- `relicforgeBlightTakeovers` (true): Hives take over villages, mineshafts and lone trees in their territory (rf304).
 - `relicforgeBlightHegemons` (true): Hegemons appear on their own.
 - `relicforgeSkyPowers` (true): relic powers that change weather and time.
 - `relicforgeSingularMythics` (false): each Mythic relic exists once per world.
@@ -118,6 +119,8 @@ The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (poli
 - `relicforge_bearers/default.json`: which mobs carry relics, base and max chance, per-dimension and per-mob odds.
 - `loot_modifiers/{relic,artifact}_drops.json`: relic and artifact drop rates.
 - `relicforge/rune_trap_site/*.json`: where worldgen rune traps appear (`/relicforge trap` to test).
+- `tags/dimension/blight_hives.json` (vanilla three + Backrooms levels) and `blight_free.json` (empty): which
+  dimensions Hives may take root in (rf304). Other mods' dimensions get none unless added.
 - `tags/entity_types/blight_immune.json` and `keeps_relics.json`; `relicforge/*` holds every relic part as data.
 
 Optional mods: Curios (worn artifacts in its slots) and Better Combat (conjured weapon movesets);
@@ -6565,7 +6568,127 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
 - Biome sounds are inline `sound_id`s (no registration); only `travel.home` is a registered event (`ModSounds.TRAVEL_HOME`).
 - Not playtested. Worth a listen for loudness against the Backrooms hums and vanilla music.
 
-## rf303: key names follow the player's bindings; last English strings in code (polish package 22)
+## rf303: Annex exits, memory and arrival (polish package 3)
+
+- **No back doors:** `blight/annex/AnnexBorders` cancels `PortalSpawnEvent` in the Annex and any
+  `EntityTravelToDimensionEvent` out of it (or, for players, out of a region's Underbelly/Crucible in the pocket) unless
+  the trip is the Annex's own. It decides by the call stack: a `com.jams.relicforge.blight.` frame (Breaches, Underbelly,
+  Holds, Crucibles, Recall Flare), a command (`net.minecraft.server.commands.`, `command.RelicCommand`), or
+  `DimensionTravel`'s own keeping with no other mod frame behind it. So a pocket fold, Banishment, Duel, SlipStream,
+  Movement or another mod's teleport is turned back with "The Annex holds you". Creative and spectator pass.
+- **Memory:** `AnnexPlan` stores the Works' cells per chunk as packed arrays (`AnnexPlan.Chunk`: sorted int keys of
+  y/local x/local z, a byte each for part and fill) instead of boxed `Map<Long, Map<Long, Cell>>`. A region's plan went
+  from ~40 MB to ~4 MB of heap; every block drawn is identical (fingerprinted fill/at/turrets on three plans before and
+  after; `AnnexPlanTest.packedCellsReadBackAsDrawn`). Plans are built once per start (`plans` only fills missing ones).
+- **Closed regions' files** are deleted a minute after closing (`Breaches.DELETE_AFTER`), once no chunk of the cell is
+  loaded and the chunk writer is flushed; one that can't be (a file held open, e.g. on Windows) waits for the next
+  start as before.
+- **Generator:** `AnnexChunkGenerator` no-ops `createStructures`, `createReferences` and `applyBiomeDecoration`.
+- **Sound:** the Attention stage shriek / Warden emerge plays to each party member alone (`playNotifySound`), not once
+  per player to everyone. Arrival stings, heard by the arriving player only: `Breaches.sting` on landing in a region
+  and on coming back up from the Underbelly (heartbeat, sculk bloom, low beacon hum; deeper with strain);
+  `Underbelly.sting` on each stretch's first floor (cave ambience, heartbeat, anchor deplete; deeper each stretch).
+- **Server switch:** `ServerConfig.annex()` off: `openGate`/`reopenFor`/gate entry refuse with "The Breaches are
+  sealed on this server". `/relicforge annex open` (op) still works.
+- Not playtested. Worth checking: a nether portal frame lit in the Annex, a fold relic used there, and a region's
+  `r.*.mca` files disappearing about a minute after it closes.
+
+## rf304: Overworld Blight grief and lag (polish package 5)
+
+- **Takeovers spare what players care about** (`blight/Takeovers`): a village/mineshaft box with any player-placed
+  block in its columns (`PlacedBlocks.anyIn`) is skipped in both passes, and any single placed block is never
+  transmuted or relaid. Villagers that have traded (XP), are named, or are on a lead are not taken (`Takeovers.kept`).
+  Every block change first posts a `BreakEvent` as a `[Blight]` fake player, so claim mods (and Domain shells) refuse
+  it; lent blocks are never asked. Game rule `relicforgeBlightTakeovers` (`Hives.TAKEOVERS`) switches takeovers off;
+  places already under way stop where they are.
+- **Dimensions** (`Hives.mayRoot`, checked in `Hives.site`): Hives take root only in dimensions in the
+  `relicforge:blight_hives` dimension tag (vanilla three + the eight Backrooms levels) and not in `relicforge:blight_free`.
+  If the allow tag fails to load it falls back to `minecraft:` and `relicforge:` dimensions. Commands still place Hives anywhere.
+- **Build budgets**: Hold floors (`Holds` job, 2500/7500 blocks) and Crucible halls (`Crucibles.grow`, 6000 blocks,
+  12 slices) now scale by `BlightLoad.scaled` and stop at 3 ms of a tick (`TICK_NANOS`), carrying on next tick.
+- **Leaks**: `Hives.BREAKERS` is keyed by dimension + position, holds the player's UUID and a start tick (stale after
+  1200 ticks), is cleared on logout and server stop. `Echoes.PATTERNS` is dropped per Hive via `Echoes.forget`
+  (called from `HiveWorks.forget`) and cleared on server stop.
+- Not playtested. Test: `/gamerule relicforgeBlightTakeovers false`, `/relicforge blight takeover` near a village with a
+  placed block or a named villager.
+
+## rf310: Workshop and alchemy polish (polish plan package 19)
+
+- **Hearth stacks (Tier 1):** beginning an artifact took every input stack (64 diamonds in, one artifact out). Now
+  `HearthPlan.taken(slots)` says what a job uses: relics and shards whole, only `MATERIAL_COUNT` (3) of the material.
+  `RelicForgeBlockEntity.handleButton` passes those copies to `WorkshopService.start` (so the workpiece's saved
+  inputs are what was used) and leaves the rest in the slots.
+- **Client-trusted scores:** every forge stage now has an honest least time (`HEAT` 300, anvil `ANVIL_LEAST` 64,
+  altar `ALTAR_LEAST` 60, table `RUNE_LEAST` 16 per rune, quench its replay). Back in under a quarter of it is
+  rejected as before; back sooner than the whole of it caps the client's score with `WorkshopService.plausible`
+  (half, plus half the share of the least it took). The lab's stages use their existing `leastTicks` the same way,
+  and the brew's altar stage (`LabService.altarResult`) gets the altar's floor and cap; it had none.
+- **`/relicguide`:** five minutes between copies per player (creative exempt), `message.relicforge.guide.wait`.
+- **Reskin:** the Hearth, the Athanor, all nine minigames, their results card, hint strip and `FitButton` (buttons
+  and tooltips) drop the purple slate for the Spatial Core's walnut and brass. New `client/ui/WorkshopSkin` (window,
+  sunk slots, "?" plate, brass heading) over `core/ui/ForgeFrame`. `MinigameScreen` gained `FRAME`/`TRACK`/`WELL`
+  and its subclasses lost their hard-coded purples (the quench's temper colours and essence violet stay: they are
+  the steel's and the essence's). `LabScene` text/muted/deep match. `HeatHud`'s bar is brass-framed.
+- **Athanor height:** `AthanorMenu.INVENTORY_Y` 170 -> 160, screen 252 -> 240, so the hotbar isn't cut off at small
+  GUI heights.
+- Not playtested; no lab or forge GIFs were re-rendered (the window frame isn't in the offline previews).
+
+## rf305: Facsimile body and server cost (polish package 8, Jams: "time for a final polishing pass")
+
+- **Hitboxes cost less.** Forge's `Level.getEntities` tests every part entity in the level on every query, so each
+  Facsimile now sets aside 8 hitbox slots, not 12 (`HitParts.SLOTS`; when a body has more pieces the smallest fold
+  into what they hang from, but it keeps a head and two legs of their own first, `HitParts.KEEP`). Pieces are only
+  placed while a player is within 40 blocks, it has a target or it was just hurt (`Facsimile.partsWanted`, looked at
+  every 10 ticks); otherwise only its own box is there. Corners are worked out once a body (`pieceCorners`), and an
+  empty slot isn't re-placed while the body hasn't moved (`FacsimilePart.place`).
+- **Squeeze checks throttled** (`tickSqueeze`): crouched/crawling every 2 ticks, walking a path every 3, idle every
+  10 (`roomy` counts ticks, so standing back up still takes 5).
+- **No boats or minecarts** for wild Facsimiles (`canRide`; thralls still can). **Thralls stay in peaceful**
+  (`shouldDespawnInPeaceful`). **Thrall catch-up teleport** checks for a safe spot like a tamed wolf (`safeLanding`:
+  walkable ground or open air for a flier, no collision, no liquid; behind the owner, else 12 random spots round them,
+  else it walks).
+- **Knockback through the freeze** (rf285): holding still zeroes only its own walking (`stopOwnWalking`); a knockback
+  or a blast sets `shoved` for 8 ticks (ended early once it's on the ground and stopped), and that push carries it.
+- **Fliers path while hunting** (`SkyGoal`): every 5 ticks a ray from it to its orbit spot; with rock in the way it
+  takes its flying path there (or to the prey, if the spot is inside rock) instead of gliding into the terrain.
+- **Mimics:** mine out what a disguised mimic sits on and it unfolds and drops (`floorHeld`, checked every 10 ticks;
+  one that settled with nothing under it is left be). Blows while it unfolds do 35% (`UNFOLDING_SHARE`).
+  New `entity/FacsimileTargets`: mobs don't target a mimic sitting in its disguise (iron golems and wolves gave it
+  away) unless it hurt them, and golems leave players' thralls alone unless the thrall hit them.
+- Not done: a Jade/WTHIT plugin to hide a disguised mimic's name and health (no Jade API jar to build against
+  offline; needs a `compileOnly` dependency added on Jams's machine). Not playtested; no spark profile taken.
+
+## rf306: creative tabs, tooltips, spawn eggs, advancements (polish package 18)
+
+- **Tabs** (`registry/ModCreativeTabs`): "Relic Forge" is now player items in groups (guide and workshop, the alchemy
+  lab with sample brews, shards, Facsimile remains and parts, Backrooms badges/Requisitions/materials, spawn eggs). New
+  tab **"Relic Forge: The Blight"**: Ledger and Annex gear, Kernel and Kernel Shard, the Hegemon model, ichor, every
+  Blight building block and all 14 Works machine/defence blocks (29 of these were in no tab). The sample
+  relics and the whole **Test Powers** tab now need `parameters.hasPermissions()` (cheats/op and the Operator Items Tab
+  option, Options > Controls); an empty tab isn't shown, so a server's creative players and JEI/EMI don't list them.
+  Order: Relic Forge, The Blight, Artifacts, Test Powers.
+- **Spawn eggs** for Blight Tender, Construct, Sentry, Sovereign, Hegemon, Annex Construct, Bargainer, Doppelganger
+  (`item/SetupSpawnEggItem`, `item/SpawnEggSetups`): each builds its mob as the mod's own spawns do (strain 20 in the
+  place's aspect and no Hive; a random Hegemon at `Hegemon.MIN_STRAIN`; an Annex Construct at strain 200; the
+  Bargainer via `Bargainers.place`; a Doppelganger of the user in their gear for a minute). Only onto a block; water
+  clicks, "baby from egg" and dispensers can't make a half-set-up mob (dispensers use the same setup; the Doppelganger
+  needs a user). All 14 eggs also go in vanilla's Spawn Eggs tab (`registry/ModTabContents`).
+- **Tooltips**: the 20 older materials (`facsimile_remains`, 15 Facsimile parts, megalodon jaw, Mutant carapace and
+  heart, Hive ichor) are `item/MaterialItem`s: `.desc` (where it came from) and `.use` (artifact slots and stats from
+  `DefaultArtifactPool`, plus recipes; all grind into reagents). `BossMaterialItem` now extends it.
+- **Advancements** (`tools/gen_advancements.py` writes them and their lang keys; vanilla triggers only): a tab rooted
+  at the Smith's Guide with four branches: shard, Hearth, relic, artifact, Tempered, Resonant (a station used with the
+  diamond/netherite while at that tier), Athanor; Facsimile kill, Mutant kill, megalodon jaw; Backrooms (any level),
+  Department Head, Requisition; ichor, Ledger Board, Sovereign, Hegemon, the Annex, Lattice ingot. Plus a recipe-book
+  unlock for each of the 30 crafting recipes (on holding any ingredient).
+- **Stale textures deleted** (98): the flat artifact icons and accents, flat `conjured_*` icons and glows, flat
+  Facsimile/Mutant part and shard icons, `block/relic_forge_{top,side,bottom}`, and the unused
+  `models/armor/artifact_layer_*` (armour uses `ArtifactArmorItem.getArmorTexture`). `tools/gen_artifacts.py` now
+  writes only `empty_{ring,amulet,charm}` (used as Spatial Core slot backgrounds by `menu/CoreMenu`, so kept), so
+  rerunning it can't put flat models back over the 3D ones. Kept despite the audit: the two fully transparent
+  `artifact_legs_leather_{glow,lit}_uncommon` (the glow layer loads them by name; tools/armor_kit.py writes them) and
+  `block/parkade_deck_side` (written by tools/gen_backrooms_levels.py, package 16's).
+## rf311: key names follow the player's bindings; last English strings in code (polish package 22)
 
 - **Key hints in text** no longer hard-code letters. Client-only text (guide pages, tooltips, demo lines) writes a key
   as `{key.relicforge.unleash}` (any key mapping id, vanilla too) and is drawn through `client/KeyText`

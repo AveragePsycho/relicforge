@@ -34,12 +34,16 @@ public class FacsimilePart extends PartEntity<Facsimile> {
 
     /** Puts the piece where it is now (null: the slot is empty). */
     void place(@Nullable HitParts.Piece piece, @Nullable AABB box) {
-        this.piece = box == null ? null : piece;
         Facsimile f = getParent();
         if (box == null) {
+            // Empty: a point on it (not under the world: the server checks a blow's reach against the piece the
+            // client hit, which it may not have placed). Left be while it hasn't moved.
+            if (this.piece == null && getX() == f.getX() && getY() == f.getY() && getZ() == f.getZ()) return;
+            this.piece = null;
             setPosRaw(f.getX(), f.getY(), f.getZ());
             setBoundingBox(new AABB(f.getX(), f.getY(), f.getZ(), f.getX(), f.getY(), f.getZ()));
         } else {
+            this.piece = piece;
             setPosRaw((box.minX + box.maxX) / 2, box.minY, (box.minZ + box.maxZ) / 2);
             setBoundingBox(box);
         }
