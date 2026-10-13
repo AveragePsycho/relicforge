@@ -6528,7 +6528,6 @@ A mob asks `ForgeEventFactory.getMobGriefingEvent`; a null actor asks the mobGri
   on death, logout and server stop; `MotifRuntime.rolledFor` is a weak reference. Banishment and Duel let go of
   forced chunks in their pocket strips on `ServerStartedEvent` (a crash used to leave them loaded forever).
 - Not playtested. Worth a check with a claim mod (FTB Chunks / Open Parties and Claims) on the server.
-<<<<<<< Updated upstream
 ## rf301: worldgen and spawn compatibility for modpacks (polish package 15)
 
 - **Rune trap sites name structure tags**, not vanilla ids: `rune_trap_site/<site>.json` points at
@@ -6544,7 +6543,6 @@ A mob asks `ForgeEventFactory.getMobGriefingEvent`; a null actor asks the mobGri
   CHUNK_GENERATION spawns as a backstop. Spawners, eggs, summons and our own mobs are untouched. A pack lets a mob back in
   with `#relicforge:dimension_spawn_allowed` (ships empty).
 - Not playtested. Worth a check with YUNG's and a mob mod (e.g. Alex's Mobs) in the pack.
-=======
 
 ## rf302: dimension music and ambience (polish package 14)
 
@@ -6566,4 +6564,3 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   soft G major bloom) where the player lands, for every way out (EXIT doors, extraction, folds, Underbelly, commands).
 - Biome sounds are inline `sound_id`s (no registration); only `travel.home` is a registered event (`ModSounds.TRAVEL_HOME`).
 - Not playtested. Worth a listen for loudness against the Backrooms hums and vanilla music.
->>>>>>> Stashed changes
