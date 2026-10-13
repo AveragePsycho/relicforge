@@ -61,7 +61,7 @@ public final class Grading {
         if (w.done(Stage.RESONANCE) && r.atLeast(Rarity.FABLED) && w.score(Stage.RESONANCE) < PARTIAL_FORMATION) {
             r = Rarity.values()[r.ordinal() - 1];
         }
-        if (q == Quality.PERFECT && r != Rarity.MYTHIC && w.tier.makes(r.promoted())) r = r.promoted();
+        if (q == Quality.PERFECT && r != Rarity.MYTHIC && w.tier.makes(r.promoted()) && !intoFabled(w, r)) r = r.promoted();
         r = w.tier.cap(r);
         int flaws = (q == Quality.FLAWED ? 1 : 0) + (w.brittleness >= 0.5 ? 1 : 0) + (w.brittleness >= 0.8 ? 1 : 0)
                 + (w.rarity.atLeast(Rarity.FABLED) ? w.broken : 0);
@@ -71,6 +71,14 @@ public final class Grading {
         double potency = q.scale() * (0.96 + 0.08 * w.hardness) * w.medium.potency * (1 + 0.02 * w.synergies) * (1 - 0.04 * flaws)
                 * (w.kind.relic() ? 1 + OVER_POTENCY * overs : 1);
         return new Outcome(q, r, flaws, potency, score);
+    }
+
+    /**
+     * rf325: a Perfect forging never lifts an artifact into Fabled. Only a Fabled material (a Lattice Ingot) starts
+     * one there; a piece already Fabled can still go on to Mythic.
+     */
+    static boolean intoFabled(WorkState w, Rarity r) {
+        return !w.kind.relic() && !r.atLeast(Rarity.FABLED) && r.promoted().atLeast(Rarity.FABLED);
     }
 
     /** A relic's potency after forging, kept within 0.6..1.45. */

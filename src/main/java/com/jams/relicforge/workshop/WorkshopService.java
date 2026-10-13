@@ -157,6 +157,9 @@ public final class WorkshopService {
 
     // --- upgrades -----------------------------------------------------------------------------
 
+    /** A Resonant upgrade takes this many Rare-or-better shards. */
+    public static final int RESONANT_SHARDS = 3;
+
     /**
      * A diamond (with two relic shards from the inventory) tempers a Crude block; a netherite ingot
      * (with 3 Rare shards) makes a Tempered one Resonant. True if the held item was one
@@ -175,7 +178,7 @@ public final class WorkshopService {
         }
         Predicate<ItemStack> shard = diamond ? s -> RelicShardItem.rarity(s).isPresent()
                 : s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.RARE)).isPresent();
-        int need = diamond ? 2 : com.jams.relicforge.core.workshop.ShardRanks.RESONANT_UPGRADE;
+        int need = diamond ? 2 : RESONANT_SHARDS;
         if (!player.isCreative() && count(player.getInventory(), shard) < need) {
             say(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
                     : "message.relicforge.workshop.upgrade.need_fabled"), ChatFormatting.YELLOW);

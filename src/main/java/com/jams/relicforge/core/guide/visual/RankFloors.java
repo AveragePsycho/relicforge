@@ -7,7 +7,7 @@ import com.jams.relicforge.core.guide.Icon;
 
 /**
  * Materials that start above Common, each row lighting in turn: diamond, Facsimile eyes and the
- * Mutant's parts start Uncommon; netherite starts Rare. Underneath, a Perfect forging's extra rank.
+ * Mutant's parts start Uncommon; netherite starts Rare. Underneath, a Perfect forging's extra rank (up to Rare, rf325).
  */
 public final class RankFloors extends Anim {
     @Override
@@ -21,11 +21,11 @@ public final class RankFloors extends Anim {
         boolean on = lit == 2;
         c.fill(x + 6, py - 4, x + w - 6, py + 38, on ? 0x30F2C14E : 0x18FFFFFF);
         c.text("artifact.relicforge.quality.perfect", x + 14, py + 8, Draw.STAMINA);
-        c.text("guide.relicforge.ui.plus_rank", x + 14, py + 18, Draw.rank(3));
-        Draw.rankChip(c, 2, x + 120, py + 10);
+        c.text("guide.relicforge.ui.plus_rank", x + 14, py + 18, Draw.rank(2));
+        Draw.rankChip(c, 1, x + 120, py + 10);
         Draw.arrow(c, x + 146, py + 14, 30, on ? Draw.EMBER : Draw.FRAME, t);
-        Draw.rankChip(c, 3, x + 206, py + 10);
-        if (on) Draw.sparkle(c, x + 230, py + 4, 3, Draw.rank(3));
+        Draw.rankChip(c, 2, x + 206, py + 10);
+        if (on) Draw.sparkle(c, x + 230, py + 4, 3, Draw.rank(2));
         Draw.centred(c, "guide.relicforge.ui.if_tier_allows", x + w / 2 + 30, py + 26, Draw.MUTED);
     }
 

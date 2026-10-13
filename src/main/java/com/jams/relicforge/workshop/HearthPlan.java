@@ -17,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -31,7 +30,8 @@ import java.util.Optional;
  *   <li>two to five relics (and nothing else): a fusion; the inputs can't be more than two ranks apart;</li>
  *   <li>exactly ten shards of one rank: a relic formed from them;</li>
  *   <li>at least {@link #MATERIAL_COUNT} of one artifact material (iron, diamond, a Facsimile's plates...):
- *       an artifact. Relic shards beside it raise its rank ({@link com.jams.relicforge.core.workshop.ShardRanks}).</li>
+ *       an artifact at its material's rank. Relic shards don't go in (rf325: no shard pile buys a Fabled or Mythic
+ *       piece; Lattice Ingots are the one sure way).</li>
  * </ul>
  */
 public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, String material, Problem problem, long seed,
@@ -41,7 +41,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
 
     public enum Problem {
         NONE, EMPTY, MIXED, FEW_RELICS, MANY_RELICS, SPREAD, SHARD_COUNT, SHARD_RANKS, UNKNOWN_ITEM, MIXED_MATERIALS,
-        FEW_MATERIALS, NO_PATTERN;
+        FEW_MATERIALS, NO_PATTERN, SHARD_ARTIFACT;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -125,14 +125,9 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
             count += s.getCount();
         }
         if (count < MATERIAL_COUNT) return bad(Problem.FEW_MATERIALS);
-        Map<Rarity, Integer> ranks = new EnumMap<>(Rarity.class);
+        if (!shards.isEmpty()) return bad(Problem.SHARD_ARTIFACT);
         Map<String, Integer> el = new LinkedHashMap<>();
-        for (ItemStack s : shards) {
-            ranks.merge(RelicShardItem.rarity(s).orElseThrow(), s.getCount(), Integer::sum);
-            for (String a : RelicShardItem.affinity(s)) if (a.startsWith("element:")) el.merge(a.substring(8), s.getCount(), Integer::sum);
-        }
-        Rarity rarity = com.jams.relicforge.core.workshop.ShardRanks.rank(ranks);
-        if (!rarity.atLeast(material.minRarity())) rarity = material.minRarity();
+        Rarity rarity = material.minRarity();
         for (String e : material.elements()) if (Stats.ELEMENTS.contains(e)) el.merge(e, 1, Integer::sum);
         List<String> patterns = new ArrayList<>();
         for (ArtifactKind k : ArtifactKind.values()) {
@@ -145,8 +140,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
 
     /**
      * How much of each stack a job takes, as copies in the same order (empty where none is taken).
-     * Relics and shards go whole (a shard job needs exactly ten, and an artifact counts every shard
-     * towards its rank); an artifact takes only {@link #MATERIAL_COUNT} of its material and leaves the rest.
+     * Relics and shards go whole (a shard job needs exactly ten); an artifact takes only {@link #MATERIAL_COUNT} of its material and leaves the rest.
      */
     public static List<ItemStack> taken(List<ItemStack> stacks) {
         List<ItemStack> out = new ArrayList<>();

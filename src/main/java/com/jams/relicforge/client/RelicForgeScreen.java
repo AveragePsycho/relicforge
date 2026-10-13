@@ -190,7 +190,7 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         }
     }
 
-    /** How to take what's loaded further: the next rank, and the workshop it would need. */
+    /** How to take what's loaded further, or for an artifact, where its rank comes from. */
     private static Component tip(HearthPlan plan, WorkshopTier tier) {
         if (!plan.ok()) {
             return plan.problem() == HearthPlan.Problem.EMPTY ? Component.translatable("screen.relicforge.hearth.tip.empty") : null;
@@ -199,17 +199,10 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
             case FUSION -> Component.translatable("screen.relicforge.hearth.tip.fusion");
             case SHARDS -> Component.translatable("screen.relicforge.hearth.tip.shards");
             case ARTIFACT -> {
+                // rf325: shards no longer raise an artifact's rank; its material sets it.
                 if (plan.rarity() == Rarity.MYTHIC) yield Component.translatable("screen.relicforge.hearth.tip.top");
-                Rarity next = plan.rarity().promoted();
-                Component name = Component.translatable("rarity.relicforge." + next.id()).withStyle(RelicItem.color(next));
-                com.jams.relicforge.core.workshop.ShardRanks.Need need = com.jams.relicforge.core.workshop.ShardRanks.need(next);
-                Component shard = Component.translatable("rarity.relicforge." + need.shard().id()).withStyle(RelicItem.color(need.shard()));
-                MutableComponent t = Component.translatable("screen.relicforge.hearth.tip.artifact", need.count(), shard, name);
-                if (!tier.makes(next)) {
-                    t.append(" ").append(Component.translatable("screen.relicforge.hearth.tip.needs",
-                            Component.translatable("workshop.relicforge.tier." + WorkshopTier.forRarity(next).id())));
-                }
-                yield t;
+                yield Component.translatable(plan.rarity().atLeast(Rarity.FABLED) ? "screen.relicforge.hearth.tip.artifact_fabled"
+                        : "screen.relicforge.hearth.tip.artifact");
             }
         };
     }

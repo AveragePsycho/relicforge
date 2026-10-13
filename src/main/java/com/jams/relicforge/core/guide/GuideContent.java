@@ -165,16 +165,15 @@ final class GuideContent {
                         .strip("guide.relicforge.ui.materials", materials()), cap("hearth", "artifacts"));
 
         book.addChapter("artifacts", Icon.artifact("blade", "iron", "fabled"))
+                // rf325: the material sets the rank; shards no longer raise it, and only Lattice Ingots make Fabled.
                 .page(() -> new RecipeDemo(List.of(
-                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "common"), "rarity.relicforge.common", iron(4)),
-                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "uncommon"), "rarity.relicforge.uncommon",
-                                with(iron(4), Icon.shard("uncommon", 3))),
-                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "rare"), "rarity.relicforge.rare",
-                                with(iron(4), Icon.shard("rare", 3))),
-                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "fabled"), "rarity.relicforge.fabled",
-                                with(iron(4), Icon.shard("rare", 6))),
-                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "mythic"), "rarity.relicforge.mythic",
-                                with(iron(4), Icon.shard("rare", 9))))), cap("artifacts", "shards"))
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "common"), "rarity.relicforge.common", iron(3)),
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "diamond", "uncommon"), "rarity.relicforge.uncommon",
+                                java.util.Collections.nCopies(3, Icon.of("minecraft:diamond"))),
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "netherite", "rare"), "rarity.relicforge.rare",
+                                java.util.Collections.nCopies(3, Icon.of("minecraft:netherite_ingot"))),
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "annex_lattice", "fabled"), "rarity.relicforge.fabled",
+                                java.util.Collections.nCopies(3, Icon.of("lattice_ingot"))))), cap("artifacts", "shards"))
                 .page(TierTable::new, cap("artifacts", "tiers"))
                 .page(RankFloors::new, cap("artifacts", "floors"))
                 .page(ArmourClasses::new, cap("artifacts", "classes"))
@@ -458,9 +457,4 @@ final class GuideContent {
         return java.util.Collections.nCopies(n, Icon.of("minecraft:iron_ingot"));
     }
 
-    private static List<Icon> with(List<Icon> list, Icon more) {
-        List<Icon> out = new java.util.ArrayList<>(list);
-        out.add(more);
-        return out;
-    }
 }

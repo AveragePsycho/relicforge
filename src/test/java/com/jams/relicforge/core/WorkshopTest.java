@@ -247,7 +247,12 @@ class WorkshopTest {
     @Test
     void gradingFollowsTheStageScores() {
         assertEquals(Quality.PERFECT, Grading.grade(scored(1, Rarity.RARE, WorkshopTier.TEMPERED)).quality());
-        assertEquals(Rarity.FABLED, Grading.grade(scored(1, Rarity.RARE, WorkshopTier.TEMPERED)).rarity(), "Perfect promotes");
+        WorkState relic = scored(1, Rarity.RARE, WorkshopTier.TEMPERED);
+        relic.kind = JobKind.FUSION;
+        assertEquals(Rarity.FABLED, Grading.grade(relic).rarity(), "Perfect promotes");
+        assertEquals(Rarity.RARE, Grading.grade(scored(1, Rarity.UNCOMMON, WorkshopTier.TEMPERED)).rarity(), "an artifact too");
+        assertEquals(Rarity.RARE, Grading.grade(scored(1, Rarity.RARE, WorkshopTier.TEMPERED)).rarity(),
+                "but never into Fabled (rf325: only Lattice Ingots make one)");
         assertEquals(Rarity.UNCOMMON, Grading.grade(scored(1, Rarity.UNCOMMON, WorkshopTier.CRUDE)).rarity(), "not past the tier");
         assertEquals(Quality.MASTERWORK, Grading.grade(scored(0.85, Rarity.RARE, WorkshopTier.TEMPERED)).quality());
         assertEquals(Quality.FINE, Grading.grade(scored(0.7, Rarity.RARE, WorkshopTier.TEMPERED)).quality());

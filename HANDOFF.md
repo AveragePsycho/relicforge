@@ -846,10 +846,11 @@ alpha 160. Real compile check clean.
 Aidan: Fabled and Mythic shards don't exist in play (creatures drop Common/Uncommon/Rare only, by
 design: `DropTable`, "Fabled and Mythic are only forged"), yet the Resonant upgrade asked for one and
 the artifact rules/hints asked for 3 Fabled/Mythic shards. Kept the design, changed the asks:
-- Resonant upgrade: netherite ingot + 3 Rare-or-better shards (`ShardRanks.RESONANT_UPGRADE`).
+- Resonant upgrade: netherite ingot + 3 Rare-or-better shards (now `WorkshopService.RESONANT_SHARDS`).
 - Artifact rank (`core/workshop/ShardRanks`, used by `HearthPlan`): 3+ of a rank = that rank;
   6+ Rare-or-better = Fabled; 9+ = Mythic. The Hearth hint asks for "6 Rare shards"/"9 Rare shards"
   (`ShardRanks.need`). Test `ShardRanksTest` checks every hint is satisfiable with droppable shards.
+- **Removed in rf325**: shards no longer set an artifact's rank (`ShardRanks` and its test are gone).
 - Lang (upgrade message, station info, guide welcome/artifacts/upgrades, Hearth help) updated.
 
 ## Station tiers, round 3: neon trim, emblems, gems only where they fit
@@ -7016,3 +7017,18 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - Facsimiles: the Fixtures page (each fixture's perk, 4 and 8 kinds), after the Department Heads' loot.
 - The Ledger: the Warden's shop by level (sneak-use).
 - GuideTest passes; not playtested.
+
+## rf325: no shard rank-ups for artifacts (Jams: "there shouldn't be a deterministic way to get fabled and above artifacts aside lattice ingots, remove the relic shard artifact rank up mechanic")
+
+- `HearthPlan`: an artifact's rank is its material's `minRarity`. Shards beside a material are refused with the new
+  problem `SHARD_ARTIFACT` ("Shards don't go in artifacts; the material sets the rank"), so none get eaten for nothing.
+  The Hearth still takes shards for a ten-shard relic; the netherite Resonant upgrade still takes 3 Rare shards.
+- `ShardRanks` and `ShardRanksTest` deleted; the Resonant shard count moved to `WorkshopService.RESONANT_SHARDS`.
+- `Grading.intoFabled`: a Perfect forging no longer lifts an artifact from Rare into Fabled (it still adds a rank below
+  that, and a Fabled piece can still go to Mythic). Without this, netherite or a Rare Fixtures part plus a Perfect
+  forging was a second sure way to Fabled.
+- So the only sure Fabled materials are `annex_lattice` (Lattice Ingot) and `hegemon_kernel` (the Hegemon's Kernel,
+  also Fabled since rf230; left as is, ask Jams if it should go too). Otherwise Fabled and Mythic artifacts come from loot.
+- Hearth screen tips and the `?` help, and the Smith's Guide Artifact Ranks pages (rank by material: iron, diamond,
+  netherite, Lattice Ingot; Perfect adds a rank up to Rare in `RankFloors`) say the same.
+- Not playtested.
