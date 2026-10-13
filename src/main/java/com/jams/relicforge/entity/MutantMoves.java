@@ -38,7 +38,7 @@ final class MutantMoves {
     static void shockwave(Facsimile f, Vec3 at, double radius, float damage, double throwUp, boolean groundOnly) {
         if (!(f.level() instanceof ServerLevel sl)) return;
         AABB box = new AABB(at.x - radius, at.y - 1.5, at.z - radius, at.x + radius, at.y + 2.5, at.z + radius);
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != f && e.isAlive() && !(e instanceof Facsimile)
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !FacsimileCombat.spares(f, e)
                 && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
             Vec3 to = e.position().subtract(at);
             double flat = Math.sqrt(to.x * to.x + to.z * to.z);
@@ -98,7 +98,8 @@ final class MutantMoves {
         if (!(f.level() instanceof ServerLevel sl)) return;
         Vec3 at = f.position();
         AABB box = f.getBoundingBox().inflate(radius, 2, radius);
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != f && e.isAlive() && !(e instanceof Facsimile))) {
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !FacsimileCombat.spares(f, e)
+                && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
             Vec3 to = e.position().subtract(at);
             double flat = Math.sqrt(to.x * to.x + to.z * to.z);
             if (flat > radius + f.getBbWidth() / 2) continue;
@@ -107,7 +108,6 @@ final class MutantMoves {
             e.setDeltaMovement(e.getDeltaMovement().add(out.x * push, 0.35, out.z * push));
             e.hurtMarked = true;
             if (e instanceof Player p) {
-                if (p.isCreative() || p.isSpectator()) continue;
                 if (p.isBlocking()) p.disableShield(true);
                 else p.getCooldowns().addCooldown(net.minecraft.world.item.Items.SHIELD, 60);
                 p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false), f);

@@ -887,6 +887,7 @@ public final class HiveWorks {
         PARTS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
         CONDUITS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
         SHELVES.remove(h.id);
+        Echoes.forget(h);
     }
 
     /** Debug (rf216): feeds the Hive enough for every Work. */
