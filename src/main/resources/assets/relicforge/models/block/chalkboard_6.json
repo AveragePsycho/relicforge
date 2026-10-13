@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/school_wall_0",
+    "north": "relicforge:block/chalkboard_6",
+    "south": "relicforge:block/school_wall_0",
+    "east": "relicforge:block/school_wall_0",
+    "west": "relicforge:block/school_wall_0",
+    "up": "relicforge:block/school_wall_0",
+    "down": "relicforge:block/school_wall_0"
+  }
+}

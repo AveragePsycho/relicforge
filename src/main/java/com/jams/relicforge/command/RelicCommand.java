@@ -1635,6 +1635,10 @@ public final class RelicCommand {
         return 0;
     }
 
+    /** Five minutes between /relicguide copies per player, by server tick. */
+    private static final int GUIDE_COOLDOWN = 5 * 60 * 20;
+    private static final java.util.Map<java.util.UUID, Integer> GUIDE_GIVEN = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static int guide(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
         // One copy at a time, so the command can't be used to flood the world with books.
@@ -1642,6 +1646,15 @@ public final class RelicCommand {
             c.getSource().sendFailure(Component.translatable("message.relicforge.guide.have"));
             return 0;
         }
+        // And a wait between copies, so dropping the book and asking again can't either (rf310).
+        int now = p.server.getTickCount();
+        Integer last = GUIDE_GIVEN.get(p.getUUID());
+        if (last != null && now - last < GUIDE_COOLDOWN && now >= last && !p.isCreative()) {
+            int secs = (GUIDE_COOLDOWN - (now - last) + 19) / 20;
+            c.getSource().sendFailure(Component.translatable("message.relicforge.guide.wait", secs));
+            return 0;
+        }
+        GUIDE_GIVEN.put(p.getUUID(), now);
         com.jams.relicforge.workshop.WorkshopEvents.giveGuide(p);
         c.getSource().sendSuccess(() -> Component.translatable("message.relicforge.guide.given"), false);
         return 1;

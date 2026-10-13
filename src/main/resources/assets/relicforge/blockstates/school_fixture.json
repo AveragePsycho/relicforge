@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,variant=0": {
+      "model": "relicforge:block/school_desk"
+    },
+    "facing=north,variant=1": {
+      "model": "relicforge:block/school_teacher"
+    },
+    "facing=north,variant=2": {
+      "model": "relicforge:block/school_clock"
+    },
+    "facing=north,variant=3": {
+      "model": "relicforge:block/school_notices"
+    },
+    "facing=north,variant=4": {
+      "model": "relicforge:block/school_fountain"
+    },
+    "facing=north,variant=5": {
+      "model": "relicforge:block/school_case"
+    },
+    "facing=north,variant=6": {
+      "model": "relicforge:block/school_case_top"
+    },
+    "facing=north,variant=7": {
+      "model": "relicforge:block/school_lunch"
+    },
+    "facing=north,variant=8": {
+      "model": "relicforge:block/school_hoop"
+    },
+    "facing=north,variant=9": {
+      "model": "relicforge:block/school_bell"
+    },
+    "facing=east,variant=0": {
+      "model": "relicforge:block/school_desk",
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "relicforge:block/school_teacher",
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "relicforge:block/school_clock",
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "relicforge:block/school_notices",
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "relicforge:block/school_fountain",
+      "y": 90
+    },
+    "facing=east,variant=5": {
+      "model": "relicforge:block/school_case",
+      "y": 90
+    },
+    "facing=east,variant=6": {
+      "model": "relicforge:block/school_case_top",
+      "y": 90
+    },
+    "facing=east,variant=7": {
+      "model": "relicforge:block/school_lunch",
+      "y": 90
+    },
+    "facing=east,variant=8": {
+      "model": "relicforge:block/school_hoop",
+      "y": 90
+    },
+    "facing=east,variant=9": {
+      "model": "relicforge:block/school_bell",
+      "y": 90
+    },
+    "facing=south,variant=0": {
+      "model": "relicforge:block/school_desk",
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "relicforge:block/school_teacher",
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "relicforge:block/school_clock",
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "relicforge:block/school_notices",
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "relicforge:block/school_fountain",
+      "y": 180
+    },
+    "facing=south,variant=5": {
+      "model": "relicforge:block/school_case",
+      "y": 180
+    },
+    "facing=south,variant=6": {
+      "model": "relicforge:block/school_case_top",
+      "y": 180
+    },
+    "facing=south,variant=7": {
+      "model": "relicforge:block/school_lunch",
+      "y": 180
+    },
+    "facing=south,variant=8": {
+      "model": "relicforge:block/school_hoop",
+      "y": 180
+    },
+    "facing=south,variant=9": {
+      "model": "relicforge:block/school_bell",
+      "y": 180
+    },
+    "facing=west,variant=0": {
+      "model": "relicforge:block/school_desk",
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "relicforge:block/school_teacher",
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "relicforge:block/school_clock",
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "relicforge:block/school_notices",
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "relicforge:block/school_fountain",
+      "y": 270
+    },
+    "facing=west,variant=5": {
+      "model": "relicforge:block/school_case",
+      "y": 270
+    },
+    "facing=west,variant=6": {
+      "model": "relicforge:block/school_case_top",
+      "y": 270
+    },
+    "facing=west,variant=7": {
+      "model": "relicforge:block/school_lunch",
+      "y": 270
+    },
+    "facing=west,variant=8": {
+      "model": "relicforge:block/school_hoop",
+      "y": 270
+    },
+    "facing=west,variant=9": {
+      "model": "relicforge:block/school_bell",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "title": {
+      "translate": "advancements.relicforge.resonant.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.resonant.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/tempered",
+  "criteria": {
+    "resonant": {
+      "trigger": "minecraft:item_used_on_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": [
+                  "relicforge:relic_forge",
+                  "relicforge:bellows_furnace",
+                  "relicforge:forge_anvil",
+                  "relicforge:resonance_altar",
+                  "relicforge:inscription_table",
+                  "relicforge:quench_trough",
+                  "relicforge:athanor",
+                  "relicforge:mortar",
+                  "relicforge:crucible",
+                  "relicforge:alembic",
+                  "relicforge:sealing_bench"
+                ],
+                "state": {
+                  "tier": "resonant"
+                }
+              }
+            }
+          },
+          {
+            "condition": "minecraft:match_tool",
+            "predicate": {
+              "items": [
+                "minecraft:netherite_ingot"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

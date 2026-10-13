@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.backrooms;
 
+import com.jams.relicforge.core.random.SeededRandom;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -11,11 +13,18 @@ import java.util.List;
  *
  * <p>Each storey of each region is a {@link GridLevel} maze of middling cells; dead-end cells are the
  * classrooms. Stairs join each storey to the next in every region.
+ *
+ * <p>The polish pass gives it its own furniture ({@link Tile#SCHOOL_FIXTURE}): pupils' desks with the chair built on in
+ * rows, the teacher's desk, a clock over the board and a noticeboard at the back; trophy cases, drinking fountains,
+ * noticeboards, clocks and lesson bells along the corridors; hoops in the gyms; and on the ground storey of most regions a
+ * canteen, rows of long tables with their benches and a serving counter across one end, under a red and cream check.
  */
 public final class SchoolLevel extends GridLevel {
     public static final int CELLS = 9, CELL = 8, MIN_CELL = 6, MAX_CELL = 11, FLOORS = 3, STOREY = 6, HEIGHT = 20;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 6, STAIR_OPEN = 1;
     static final int BALCONY = 2;
+    /** The share of regions with a canteen on their ground storey (polish pass). */
+    static final double CANTEENS = 0.55;
 
     public enum Mood {
         /** A school day, but nobody here. */
@@ -37,7 +46,8 @@ public final class SchoolLevel extends GridLevel {
         }
     }
 
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span gym, int epoch, boolean lair) implements Mazed {}
+    /** {@code canteen}: the region's canteen if this storey has it (polish pass). */
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span gym, Span canteen, int epoch, boolean lair) implements Mazed {}
 
     public SchoolLevel(long worldSeed) {
         super(worldSeed, "school", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -65,9 +75,32 @@ public final class SchoolLevel extends GridLevel {
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
-        List<int[]> rooms = gym != null && gym.covers(floor) ? List.of(gym.cells()) : List.of();
+        Span canteen = canteen(rx, rz, epoch, floor, fl, gym);
+        List<int[]> rooms = new ArrayList<>();
+        if (gym != null && gym.covers(floor)) rooms.add(gym.cells());
+        if (canteen != null) rooms.add(canteen.cells());
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
-        return new Storey(m[0], m[1], mood, up, down, gym, epoch, gym != null && lair(rx, rz, epoch));
+        return new Storey(m[0], m[1], mood, up, down, gym, canteen, epoch, gym != null && lair(rx, rz, epoch));
+    }
+
+    /**
+     * The region's canteen (polish pass), on its ground storey only: three cells by two, a cell in from the border, clear of
+     * the gym and of the stairs up and down.
+     */
+    private Span canteen(int rx, int rz, int epoch, int floor, Flight[] flights, Span gym) {
+        if (floor != 0) return null;
+        SeededRandom r = rand(rx, rz, epoch, floor, "canteen");
+        if (!r.chance(CANTEENS)) return null;
+        for (int attempt = 0; attempt < 12; attempt++) {
+            int x0 = r.nextInt(1, CELLS - 4), z0 = r.nextInt(1, CELLS - 3);
+            boolean clash = gym != null && gym.covers(floor) && x0 < gym.cx1() + 1 && x0 + 4 > gym.cx0() && z0 < gym.cz1() + 1 && z0 + 3 > gym.cz0();
+            for (Flight fl : flights) {
+                if (fl == null || fl.floor() < floor - 1 || fl.floor() > floor) continue;
+                for (int z = z0 - 1; z <= z0 + 2; z++) for (int x = x0 - 1; x <= x0 + 3; x++) if (fl.touches(x, z)) clash = true;
+            }
+            if (!clash) return new Span(floor, 1, x0, z0, x0 + 3, z0 + 2);
+        }
+        return null;
     }
 
     @Override
@@ -100,13 +133,16 @@ public final class SchoolLevel extends GridLevel {
         Span gym = st.gym();
         boolean in = inSpan(gym, f, ax, az, lxc, lzc);
         boolean upper = in && f > gym.floor(), gal = in && gallery(gym, rx, rz, x, z, BALCONY);
+        boolean canteen = inSpan(st.canteen(), f, ax, az, lxc, lzc);
         // Cells a flight runs through stay bare: a desk or a locker beside the stairs could shut a gap.
         boolean flightCell = (st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc));
-        boolean classroom = !in && !flightCell && part == Part.INSIDE && classroom(cache, f, ax, az);
+        boolean classroom = !in && !canteen && !flightCell && part == Part.INSIDE && classroom(cache, f, ax, az);
 
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
-        if (downStep < STAIR_OPEN) out.set(x, b, z, upper && !gal ? Tile.AIR : floorTile(st, f, x, z, ax, az, in, classroom, gym, rx, rz));
+        if (downStep < STAIR_OPEN) {
+            out.set(x, b, z, upper && !gal ? Tile.AIR : canteen ? Tile.of(Tile.LINOLEUM, 4) : floorTile(st, f, x, z, ax, az, in, classroom, gym, rx, rz));
+        }
         if (upStep >= 0) {
             stairs(st.up(), upStep, b, x, z, out);
             return;
@@ -122,10 +158,16 @@ public final class SchoolLevel extends GridLevel {
             if (wall == 3) {
                 for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.AIR);
             } else if (wall == 4) {
-                // A chalkboard on a classroom's front wall, facing in.
-                int written = hash(ep, x, z, f, 45) < 0.3 ? 4 : 0;
-                out.set(x, b + 2, z, Tile.of(Tile.CHALKBOARD, Tile.S | written));
-                out.set(x, b + 3, z, Tile.of(Tile.CHALKBOARD, Tile.S | written));
+                // A chalkboard on a classroom's front wall, facing in: three blocks by two, now and then with the last
+                // lesson still on it (polish pass: one piece of writing across the whole board, a section to a block).
+                if (hash(ep, ax[0], az[0], f, 45) < 0.3) {
+                    int col = ax[1] - ax[2] / 2 + 1;
+                    out.set(x, b + 2, z, Tile.of(Tile.CHALKBOARD, Tile.S | (2 + col) << 2));
+                    out.set(x, b + 3, z, Tile.of(Tile.CHALKBOARD, Tile.S | (5 + col) << 2));
+                } else {
+                    out.set(x, b + 2, z, Tile.of(Tile.CHALKBOARD, Tile.S));
+                    out.set(x, b + 3, z, Tile.of(Tile.CHALKBOARD, Tile.S));
+                }
             } else if (wall < 0) {
                 int kind = (-1 - wall) & 3, facing = (-1 - wall) >> 2;
                 out.set(x, b + 1, z, Tile.door(false, facing, kind, Tile.STYLE_SCHOOL));
@@ -146,30 +188,103 @@ public final class SchoolLevel extends GridLevel {
             if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.RAILING, edge));
         }
         if (in && !upper && st.lair()) gymFittings(cache, st, f, rx, rz, x, z, b, out);
-        if (classroom) {
-            // Rows of desks facing the board (north), a chair behind each; aisles between.
-            int u = ax[1], v = az[1];
-            if (u % 3 == 2 && u <= ax[2] - 2 && v % 3 == 2 && v + 1 <= az[2] - 2) {
-                out.set(x, b + 1, z, Tile.of(Tile.DESK, Tile.N));
-            } else if (u % 3 == 2 && u <= ax[2] - 2 && v % 3 == 0 && v >= 3 && v <= az[2] - 2) {
-                out.set(x, b + 1, z, Tile.of(Tile.CHAIR, Tile.N));
-            }
+        else if (in && !upper) hoop(st, f, gym, rx, rz, x, z, b, out);
+        if (canteen) {
+            canteen(spanLocal(st.canteen(), rx, rz, x, z), b, x, z, out);
+        } else if (classroom) {
+            classroom(cache, f, ax, az, b, x, z, out);
         } else if (!in && !flightCell && part == Part.INSIDE) {
-            // Lockers down the corridor walls, clear of the corners (a corner boxed in by two rows would be a trap).
-            int against = againstWall(cache, f, ax, az);
-            if (against >= 0) {
-                boolean alongX = against == Tile.N || against == Tile.S;
-                int pos = alongX ? ax[1] : az[1], len = alongX ? ax[2] : az[2];
-                int edgeX = against == Tile.E ? ax[0] + 1 : ax[0], edgeZ = against == Tile.S ? az[0] + 1 : az[0];
-                if (pos >= 3 && pos <= len - 3 && hash(ep, edgeX, edgeZ, f, against, 46) < 0.7) {
-                    int colour = (int) (hash(ep, edgeX, edgeZ, f, against, 47) * 4);
-                    int locker = Tile.of(Tile.LOCKER, ((against + 2) & 3) | colour << 2);
-                    out.set(x, b + 1, z, locker);
-                    out.set(x, b + 2, z, locker);
-                }
-            }
+            corridor(cache, ep, f, ax, az, b, x, z, out);
         }
         ceiling(st, in, gal, f, ax, az, b, x, z, out);
+    }
+
+    /**
+     * A classroom (polish pass): pupils' desks in rows facing the board (north), an aisle between every two; the teacher's
+     * desk at the front, off to one side, facing the class; the clock over the board; two noticeboards on the back wall.
+     * The row inside each wall is left clear, so a way in on any side stays open.
+     */
+    private void classroom(Cache<Storey> cache, int f, int[] ax, int[] az, int b, int x, int z, Out out) {
+        int u = ax[1], v = az[1], w = ax[2], d = az[2];
+        if (u % 2 == 0 && u >= 2 && u <= w - 2 && v % 2 == 0 && v >= 4 && v <= d - 2) {
+            out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.N, Tile.SCH_DESK));
+        } else if (v == 2 && u == w - 3) {
+            out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.S, Tile.SCH_TEACHER));
+        } else if (v == 1 && u == w / 2 && north(cache, ax[0], az[0], f) == Edge.WALL) {
+            out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.S, Tile.SCH_CLOCK));
+        } else if (v == d - 1 && (u == 2 || u == 3) && north(cache, ax[0], az[0] + 1, f) == Edge.WALL) {
+            out.set(x, b + 2, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.N, Tile.SCH_NOTICES));
+        }
+    }
+
+    /**
+     * A corridor column against a wall: lockers down the wall, clear of the corners (a corner boxed in by two rows would be a
+     * trap). In the polish pass some runs have a trophy case in their middle or a drinking fountain at their head, the walls
+     * without lockers a noticeboard; now and then a lesson bell or a clock high up over the middle.
+     */
+    private void corridor(Cache<Storey> cache, int ep, int f, int[] ax, int[] az, int b, int x, int z, Out out) {
+        int against = againstWall(cache, f, ax, az);
+        if (against < 0) return;
+        boolean alongX = against == Tile.N || against == Tile.S;
+        int pos = alongX ? ax[1] : az[1], len = alongX ? ax[2] : az[2], mid = len / 2;
+        int edgeX = against == Tile.E ? ax[0] + 1 : ax[0], edgeZ = against == Tile.S ? az[0] + 1 : az[0];
+        int face = (against + 2) & 3;
+        boolean lockers = hash(ep, edgeX, edgeZ, f, against, 46) < 0.7;
+        if (lockers && pos >= 3 && pos <= len - 3) {
+            double kind = hash(ep, edgeX, edgeZ, f, against, 48);
+            if (kind < 0.12 && Math.abs(pos - mid) <= 1) {
+                out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_CASE));
+                out.set(x, b + 2, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_CASE_TOP));
+            } else if (kind >= 0.12 && kind < 0.27 && pos == 3) {
+                out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_FOUNTAIN));
+            } else {
+                int colour = (int) (hash(ep, edgeX, edgeZ, f, against, 47) * 4);
+                int locker = Tile.of(Tile.LOCKER, face | colour << 2);
+                out.set(x, b + 1, z, locker);
+                out.set(x, b + 2, z, locker);
+            }
+        } else if (!lockers && (pos == mid || pos == mid + 1) && pos >= 2 && pos <= len - 2) {
+            out.set(x, b + 2, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_NOTICES));
+        }
+        if (pos == mid && hash(ep, edgeX, edgeZ, f, against, 49) < 0.12) {
+            out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_BELL));
+        } else if (pos == mid - 2 && pos >= 1 && hash(ep, edgeX, edgeZ, f, against, 50) < 0.1) {
+            out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_CLOCK));
+        }
+    }
+
+    /**
+     * A canteen's furniture (polish pass; {@code l} the column's span-local place): the serving counter across the north
+     * end with the kitchen side behind it, the clock on the wall over it, and long tables with their benches in rows down
+     * the hall, a gap every seventh block to get between them. Nothing within two blocks of the walls.
+     */
+    private static void canteen(int[] l, int b, int x, int z, Out out) {
+        int u = l[0], v = l[1], w = l[2], d = l[3];
+        if (v == 2 && u >= 2 && u <= w - 3) {
+            out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, Tile.S, Tile.FIX_COUNTER));
+        } else if (v == 0 && u == w / 2) {
+            out.set(x, b + 3, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.S, Tile.SCH_CLOCK));
+        } else if (v >= 5 && v <= d - 3 && (v - 5) % 3 == 0 && u >= 2 && u <= w - 3 && (u - 2) % 7 != 6) {
+            out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.N, Tile.SCH_LUNCH));
+        }
+    }
+
+    /**
+     * A gym's hoops (polish pass, not the lair's): one on the middle of each end wall, under the balcony; and caged lamps
+     * round its walls under the balcony every four blocks, so the court isn't left in the dark.
+     */
+    private void hoop(Storey st, int f, Span gym, int rx, int rz, int x, int z, int b, Out out) {
+        int[] l = spanLocal(gym, rx, rz, x, z);
+        int u = l[0], v = l[1], w = l[2], d = l[3];
+        int against = u == 0 ? Tile.W : u == w - 1 ? Tile.E : v == 0 ? Tile.N : v == d - 1 ? Tile.S : -1;
+        int along = against == Tile.W || against == Tile.E ? v : u;
+        if (against >= 0 && along % 4 == 2 && along != d / 2) {
+            int state = lampState(hash(st.epoch(), x, z, f, 14), st.mood().dead * 0.6, st.mood().flicker);
+            out.set(x, b + 3, z, Tile.of(Tile.CAGED_LAMP, ((against + 2) & 3) | state << 2));
+        }
+        if (v != d / 2) return;
+        if (u == 0) out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.E, Tile.SCH_HOOP));
+        else if (u == w - 1) out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.W, Tile.SCH_HOOP));
     }
 
     /**
@@ -182,6 +297,7 @@ public final class SchoolLevel extends GridLevel {
             int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
             Span gym = st.gym();
             if (gym != null && gym.covers(f) && spanPost(gym, lx, lz)) return 0;
+            if (st.canteen() != null && st.canteen().covers(f) && spanPost(st.canteen(), lx, lz)) return 0;
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
@@ -213,10 +329,10 @@ public final class SchoolLevel extends GridLevel {
             return Tile.of(Tile.GYM_FLOOR, line ? 1 : 0);
         }
         double r = hash(ep, x, z, f, 31);
-        if (r < 0.08) return Tile.of(Tile.LINOLEUM, 2);
         if (classroom) return Tile.of(Tile.LINOLEUM, 1);
         boolean band = ax[1] <= 1 || az[1] <= 1 || ax[1] == ax[2] - 1 || az[1] == az[2] - 1;
-        return Tile.of(Tile.LINOLEUM, band ? 3 : 0);
+        if (band) return Tile.of(Tile.LINOLEUM, 3);
+        return Tile.of(Tile.LINOLEUM, r < 0.08 ? 2 : 0); // scuffs only on the cream (polish pass: they glared on the border)
     }
 
     /** The drop ceiling, a strip light every four blocks; the gym's lower storey is open to its roof. */

@@ -103,12 +103,14 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
-The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (polish package 2) and
-`blight/annex` (package 3); until those land the keys exist but the code still uses its constants.
+The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
+doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
+`blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
 
 **Game rules** (`/gamerule`, saved with the world):
 - `relicforgeBlightSpread` (true): wounds from blighted creatures spread the Blight.
 - `relicforgeBlightHives` (true): Hives grow and spread on their own. `relicforgeBlightMaxHives`: most Hives within 512 blocks.
+- `relicforgeBlightTakeovers` (true): Hives take over villages, mineshafts and lone trees in their territory (rf304).
 - `relicforgeBlightHegemons` (true): Hegemons appear on their own.
 - `relicforgeSkyPowers` (true): relic powers that change weather and time.
 - `relicforgeSingularMythics` (false): each Mythic relic exists once per world.
@@ -118,6 +120,8 @@ The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (poli
 - `relicforge_bearers/default.json`: which mobs carry relics, base and max chance, per-dimension and per-mob odds.
 - `loot_modifiers/{relic,artifact}_drops.json`: relic and artifact drop rates.
 - `relicforge/rune_trap_site/*.json`: where worldgen rune traps appear (`/relicforge trap` to test).
+- `tags/dimension/blight_hives.json` (vanilla three + Backrooms levels) and `blight_free.json` (empty): which
+  dimensions Hives may take root in (rf304). Other mods' dimensions get none unless added.
 - `tags/entity_types/blight_immune.json` and `keeps_relics.json`; `relicforge/*` holds every relic part as data.
 
 Optional mods: Curios (worn artifacts in its slots) and Better Combat (conjured weapon movesets);
@@ -193,7 +197,7 @@ both are declared optional in `mods.toml`. Forge 47.4 or newer is required.
   - Grab uses a shared registry so only one Facsimile holds you, with grace afterwards.
   - Brood: at most 3 spawn alive and 8 in total per parent. Spawn are frail, drop nothing, and die
     with the parent.
-- New entity `facsimile_spit`, an acid glob rendered with `ThrownItemRenderer`.
+- New entity `facsimile_spit`, an acid glob (drawn by `client/facsimile/SpitRendering` since rf298).
 - Synced state: `BODY` (genome JSON), `STATE` (hold, wind-up and rush flags), `TARGET` (the id of
   what it's after) and `MOVE`/`MOVE_AT` (current move and phase). The client times a move's phase
   from when it received it.
@@ -6468,3 +6472,451 @@ possession and relic shots passed straight through limbs. Now:
   already baked (SkyScreens).
 - Compile check passes; no core changes. Not playtested: check the Ledger tracker with effects up, a narrow window
   in the Annex, and the panel/sheet at GUI scale 4 on a small window.
+
+## rf298: Facsimile combat fairness (polish package 6)
+
+- **Blocker fixed: thralls hurt their owner.** One rule, `FacsimileCombat.spares(f, e)`, now decides who a Facsimile's
+  area moves leave alone: the blade arc, slam and landing shockwaves, roar, and spit (`FacsimileSpit.canHitEntity`).
+  A wild one spares wild ones (thralls are now fair game to them). A thrall spares its owner, the owner's thralls,
+  pets (`OwnableEntity`), summons and anything `Allies.of` the owner, its rider, and every player except the one it is
+  set on, and that one only where its owner could hurt them (`canHarmPlayer`, so PvP-off and teams hold).
+- Roar no longer shoves or weakens creative/spectator players (the check came after the push).
+- **Stunned or Feared** Facsimiles drop the move they're in (grab, tether, drown, swoop and the rest) and start none.
+- **Ping-fair tells:** against a player, every wind-up waits `latency/50` extra ticks (at most 3). A grab's Slowness IV
+  is refreshed every 5 ticks instead of every tick.
+- **Assimilation XP farm closed:** no XP for brood spawn, boss sheds (`isMinion`), thralls, or anything a power
+  summoned (`Summons.summoned`, which also reads the tag after a restart).
+- **Acid spit** is a wobbling translucent green glob with a lit core and a drip trail, stretched along its flight
+  (`client/facsimile/SpitRendering`, registered at lowest priority so it overrides the old `ThrownItemRenderer` line in
+  `ClientRegistration`, which can go). It drips acid dust as it flies and bursts in a green spatter with hissing smoke.
+- Compile check passes; no core changes. Not playtested: have a thrall slam/roar next to its owner, a pet and a second
+  player with PvP off; stun a grabbing Facsimile; look at a spit in flight.
+
+## rf299: older power visuals onto PowerCues (polish package 23)
+
+Package 23 of polish/polish-plan.md. Not playtested.
+- 18 new `PowerCue`s (appended, so older ordinals hold) drawn by `client.vfx.PowerCueVfx`, replacing the last
+  vanilla particles in powers: SOUL_WAIT (Revival's fallen marker, rf256 leftover), SHRUG (DamageLinks immune blow,
+  rf256 leftover), FIZZLE (NullZones), BREAK_FREE (ControlResistance, per control), STUNNED and DAZED (stun stars,
+  now every 10 ticks), FALTER (AuraService and SignatureEvents), CRIT (StatEffects.critFlourish and keen),
+  SIGIL_GROW and SIGIL_SWEEP (SigilPowers), RESIST (PayloadApplier), DEFLECT (stillness aura), LATER and CLOUD
+  (EffectPrimitives), THRALL_RISE, GRAVE_MARK, THRALL_CRUMBLE (theme 1 sacrificed) (ThrallService), GRAFT (rf286 flakes).
+- "Colour" cues have no relic: `Visuals.tinted(level, rgb, cue, a, b, radius, theme)` sends the colour as the seed,
+  like the resource cues; their recipes draw from rgb, not f's palette. All recipes scale with `vfxDensity`.
+  Server sounds were left where they were. SOUL_WAIT, DAZED and CLOUD are idle cues (32 blocks).
+- `EffectPrimitives.boss()` now also covers `MutantFacsimile` and Hive Lords (`BlightForms.lord`), so banish, swap,
+  telekinesis, tame, chain-yank, dominion etc. pass them by, and the "boss" rule condition counts them.
+- Core state (`ModNetwork.sendState`) goes out on the 4-tick beat only when its contents changed (CastingService
+  `stateSignature`), plus every 40 ticks regardless and at once when marked dirty.
+## rf300: relic power protection checks (polish package 7)
+
+One helper for every power that changes blocks: `Casters.mayEdit(ctx, pos, into)` (or `(level, actor, pos, into)` for
+code without a cast). A player asks what a hand would: `mayBuild`, `level.mayInteract` (spawn protection), a
+`BreakEvent` if something solid is there and an `EntityPlaceEvent` if `into` isn't air, so claim mods can refuse.
+A mob asks `ForgeEventFactory.getMobGriefingEvent`; a null actor asks the mobGriefing rule. New terrain powers use it.
+- Starfall's scorched rim asks before each fire block.
+- Telekinesis tears blocks out only where `mayEdit` allows (no longer the mobGriefing rule, so a server with it off
+  keeps the power); a thrown block hitting a spot it may not settle in drops as an item. It no longer grips players
+  that `Allies.pvp` spares.
+- Quicksand asks per block (no longer mobGriefing for players). `QuicksandBlockEntity` saves `SparesPlayers` (cast by a
+  player with server PvP off) and `spares` also lets through players the caster's `canHarmPlayer` refuses (teams),
+  asked on both sides since the client moves the player. Breaking quicksand (creative) sets it back to what it was.
+- Conjured walls, ramparts, pillars, bridges, domes and Siege Engine blocks: `wallAt` and `raise` ask up front (a
+  refused wall costs nothing), and `TerrainSpikes.conjureRising`/`place` ask again when the block goes in. Domain
+  shells (`TerrainSpikes.conjure` direct) are unchanged.
+- Rune Machines (shove, harvest, sow) ask as the carver (`Machines.allowed`): the online player, else a
+  `FakePlayer` with the carver's UUID, so a claim that trusts them works. Wild arrays are exempt.
+- Duel refuses `EffectPrimitives.boss` targets and players PvP spares. New `data/forge/tags/entity_types/bosses.json`
+  lists department_head, blight_sovereign, blight_hegemon, mutant_facsimile (other mods read it too).
+- Leaks: Conjuring trap/device/sentinel queues prune empty per-caster entries past 32 casters; Hourglass trails drop
+  on death, logout and server stop; `MotifRuntime.rolledFor` is a weak reference. Banishment and Duel let go of
+  forced chunks in their pocket strips on `ServerStartedEvent` (a crash used to leave them loaded forever).
+- Not playtested. Worth a check with a claim mod (FTB Chunks / Open Parties and Claims) on the server.
+## rf301: worldgen and spawn compatibility for modpacks (polish package 15)
+
+- **Rune trap sites name structure tags**, not vanilla ids: `rune_trap_site/<site>.json` points at
+  `#relicforge:rune_trap/<site>` (`data/relicforge/tags/worldgen/structure/rune_trap/*.json`). Each tag lists the vanilla
+  ids plus optional YUNG's ids (`betterstrongholds:stronghold`, `betterfortresses:fortress`, `bettermineshafts:mineshaft`,
+  `betterdeserttemples:desert_temple`, `betterjungletemples:jungle_temple`), so those mods no longer erase the traps. A
+  pack adds its own structures to the tag. Guarded by `WorldgenTagsTest`.
+- **Facsimile and Mimic spawns** use `forge:and` of `#relicforge:facsimile_spawns` (default `#minecraft:is_overworld`) and
+  `forge:not #relicforge:no_facsimile_spawns` (mushroom_fields, deep_dark, optional `#forge:is_mushroom`). Deep dark left
+  out on Jams's call (2026-10-13). The sunken/winged modifiers are unchanged.
+- **`dimension/DimensionSpawns`**: in every `relicforge:` dimension (Backrooms levels, Annex, pocket) other mods' mobs
+  don't spawn naturally: `LevelEvent.PotentialSpawns` drops their entries, and `FinalizeSpawn` cancels NATURAL and
+  CHUNK_GENERATION spawns as a backstop. Spawners, eggs, summons and our own mobs are untouched. A pack lets a mob back in
+  with `#relicforge:dimension_spawn_allowed` (ships empty).
+- Not playtested. Worth a check with YUNG's and a mob mod (e.g. Alex's Mobs) in the pack.
+
+## rf302: dimension music and ambience (polish package 14)
+
+Every one of our dimensions used to play the overworld's C418 tracks, the Annex borrowed vanilla loops, and the pocket
+(folds, Holds, Crucibles, the Underbelly, banishment) sat on `minecraft:the_void` with no ambience at all.
+- **Music:** each biome now has a `music` entry with `replace_current_music`, so the overworld track stops on the
+  way in and one of ours plays after a long gap. `music.backrooms` (Level 0, Parkade, Boiler Rooms, Hotel, Mall,
+  School, Library; 5-15 min gaps): "hold music" on a worn tape that runs down on its third time round, and a sparse
+  B minor pad with a tired music box. `music.pool_rooms` (4-12 min): glass notes on D F A C E only, so they sit on
+  either chord of the Pool Rooms' hum. `music.annex` (3-10 min): a C drone with clusters, heartbeat and bending metal,
+  and a C/D flat ostinato under irregular pings. `music.pocket` (5-15 min): a quiet Lydian pad, uneasy not hostile.
+  All synthesised by `tools/gen_dimension_music.py` (streamed stereo, levelled to one loudness).
+- **Annex ambience** (`tools/gen_annex_sounds.py`): `annex.hum` (12 s seamless loop: wind, the Hives breathing at
+  38 Hz, the Lattice singing faintly, chitin clicks), `annex.distant` (Hive pulse, girder shearing, Hunter screech,
+  Works hammering; subtitled), `annex.mood` (skittering, then a breath).
+- **The pocket** gets its own biome `relicforge:pocket` (the void's colours, `pocket.hum` very quietly, cave mood,
+  pocket music). `dimension/pocket.json` points at it.
+- **Coming home:** `DimensionTravel.returnHome` plays `relicforge:travel.home` (an airy swell, a pressure whump, a
+  soft G major bloom) where the player lands, for every way out (EXIT doors, extraction, folds, Underbelly, commands).
+- Biome sounds are inline `sound_id`s (no registration); only `travel.home` is a registered event (`ModSounds.TRAVEL_HOME`).
+- Not playtested. Worth a listen for loudness against the Backrooms hums and vanilla music.
+
+## rf303: Annex exits, memory and arrival (polish package 3)
+
+- **No back doors:** `blight/annex/AnnexBorders` cancels `PortalSpawnEvent` in the Annex and any
+  `EntityTravelToDimensionEvent` out of it (or, for players, out of a region's Underbelly/Crucible in the pocket) unless
+  the trip is the Annex's own. It decides by the call stack: a `com.jams.relicforge.blight.` frame (Breaches, Underbelly,
+  Holds, Crucibles, Recall Flare), a command (`net.minecraft.server.commands.`, `command.RelicCommand`), or
+  `DimensionTravel`'s own keeping with no other mod frame behind it. So a pocket fold, Banishment, Duel, SlipStream,
+  Movement or another mod's teleport is turned back with "The Annex holds you". Creative and spectator pass.
+- **Memory:** `AnnexPlan` stores the Works' cells per chunk as packed arrays (`AnnexPlan.Chunk`: sorted int keys of
+  y/local x/local z, a byte each for part and fill) instead of boxed `Map<Long, Map<Long, Cell>>`. A region's plan went
+  from ~40 MB to ~4 MB of heap; every block drawn is identical (fingerprinted fill/at/turrets on three plans before and
+  after; `AnnexPlanTest.packedCellsReadBackAsDrawn`). Plans are built once per start (`plans` only fills missing ones).
+- **Closed regions' files** are deleted a minute after closing (`Breaches.DELETE_AFTER`), once no chunk of the cell is
+  loaded and the chunk writer is flushed; one that can't be (a file held open, e.g. on Windows) waits for the next
+  start as before.
+- **Generator:** `AnnexChunkGenerator` no-ops `createStructures`, `createReferences` and `applyBiomeDecoration`.
+- **Sound:** the Attention stage shriek / Warden emerge plays to each party member alone (`playNotifySound`), not once
+  per player to everyone. Arrival stings, heard by the arriving player only: `Breaches.sting` on landing in a region
+  and on coming back up from the Underbelly (heartbeat, sculk bloom, low beacon hum; deeper with strain);
+  `Underbelly.sting` on each stretch's first floor (cave ambience, heartbeat, anchor deplete; deeper each stretch).
+- **Server switch:** `ServerConfig.annex()` off: `openGate`/`reopenFor`/gate entry refuse with "The Breaches are
+  sealed on this server". `/relicforge annex open` (op) still works.
+- Not playtested. Worth checking: a nether portal frame lit in the Annex, a fold relic used there, and a region's
+  `r.*.mca` files disappearing about a minute after it closes.
+
+## rf304: Overworld Blight grief and lag (polish package 5)
+
+- **Takeovers spare what players care about** (`blight/Takeovers`): a village/mineshaft box with any player-placed
+  block in its columns (`PlacedBlocks.anyIn`) is skipped in both passes, and any single placed block is never
+  transmuted or relaid. Villagers that have traded (XP), are named, or are on a lead are not taken (`Takeovers.kept`).
+  Every block change first posts a `BreakEvent` as a `[Blight]` fake player, so claim mods (and Domain shells) refuse
+  it; lent blocks are never asked. Game rule `relicforgeBlightTakeovers` (`Hives.TAKEOVERS`) switches takeovers off;
+  places already under way stop where they are.
+- **Dimensions** (`Hives.mayRoot`, checked in `Hives.site`): Hives take root only in dimensions in the
+  `relicforge:blight_hives` dimension tag (vanilla three + the eight Backrooms levels) and not in `relicforge:blight_free`.
+  If the allow tag fails to load it falls back to `minecraft:` and `relicforge:` dimensions. Commands still place Hives anywhere.
+- **Build budgets**: Hold floors (`Holds` job, 2500/7500 blocks) and Crucible halls (`Crucibles.grow`, 6000 blocks,
+  12 slices) now scale by `BlightLoad.scaled` and stop at 3 ms of a tick (`TICK_NANOS`), carrying on next tick.
+- **Leaks**: `Hives.BREAKERS` is keyed by dimension + position, holds the player's UUID and a start tick (stale after
+  1200 ticks), is cleared on logout and server stop. `Echoes.PATTERNS` is dropped per Hive via `Echoes.forget`
+  (called from `HiveWorks.forget`) and cleared on server stop.
+- Not playtested. Test: `/gamerule relicforgeBlightTakeovers false`, `/relicforge blight takeover` near a village with a
+  placed block or a named villager.
+
+## rf310: Workshop and alchemy polish (polish plan package 19)
+
+- **Hearth stacks (Tier 1):** beginning an artifact took every input stack (64 diamonds in, one artifact out). Now
+  `HearthPlan.taken(slots)` says what a job uses: relics and shards whole, only `MATERIAL_COUNT` (3) of the material.
+  `RelicForgeBlockEntity.handleButton` passes those copies to `WorkshopService.start` (so the workpiece's saved
+  inputs are what was used) and leaves the rest in the slots.
+- **Client-trusted scores:** every forge stage now has an honest least time (`HEAT` 300, anvil `ANVIL_LEAST` 64,
+  altar `ALTAR_LEAST` 60, table `RUNE_LEAST` 16 per rune, quench its replay). Back in under a quarter of it is
+  rejected as before; back sooner than the whole of it caps the client's score with `WorkshopService.plausible`
+  (half, plus half the share of the least it took). The lab's stages use their existing `leastTicks` the same way,
+  and the brew's altar stage (`LabService.altarResult`) gets the altar's floor and cap; it had none.
+- **`/relicguide`:** five minutes between copies per player (creative exempt), `message.relicforge.guide.wait`.
+- **Reskin:** the Hearth, the Athanor, all nine minigames, their results card, hint strip and `FitButton` (buttons
+  and tooltips) drop the purple slate for the Spatial Core's walnut and brass. New `client/ui/WorkshopSkin` (window,
+  sunk slots, "?" plate, brass heading) over `core/ui/ForgeFrame`. `MinigameScreen` gained `FRAME`/`TRACK`/`WELL`
+  and its subclasses lost their hard-coded purples (the quench's temper colours and essence violet stay: they are
+  the steel's and the essence's). `LabScene` text/muted/deep match. `HeatHud`'s bar is brass-framed.
+- **Athanor height:** `AthanorMenu.INVENTORY_Y` 170 -> 160, screen 252 -> 240, so the hotbar isn't cut off at small
+  GUI heights.
+- Not playtested; no lab or forge GIFs were re-rendered (the window frame isn't in the offline previews).
+
+## rf305: Facsimile body and server cost (polish package 8, Jams: "time for a final polishing pass")
+
+- **Hitboxes cost less.** Forge's `Level.getEntities` tests every part entity in the level on every query, so each
+  Facsimile now sets aside 8 hitbox slots, not 12 (`HitParts.SLOTS`; when a body has more pieces the smallest fold
+  into what they hang from, but it keeps a head and two legs of their own first, `HitParts.KEEP`). Pieces are only
+  placed while a player is within 40 blocks, it has a target or it was just hurt (`Facsimile.partsWanted`, looked at
+  every 10 ticks); otherwise only its own box is there. Corners are worked out once a body (`pieceCorners`), and an
+  empty slot isn't re-placed while the body hasn't moved (`FacsimilePart.place`).
+- **Squeeze checks throttled** (`tickSqueeze`): crouched/crawling every 2 ticks, walking a path every 3, idle every
+  10 (`roomy` counts ticks, so standing back up still takes 5).
+- **No boats or minecarts** for wild Facsimiles (`canRide`; thralls still can). **Thralls stay in peaceful**
+  (`shouldDespawnInPeaceful`). **Thrall catch-up teleport** checks for a safe spot like a tamed wolf (`safeLanding`:
+  walkable ground or open air for a flier, no collision, no liquid; behind the owner, else 12 random spots round them,
+  else it walks).
+- **Knockback through the freeze** (rf285): holding still zeroes only its own walking (`stopOwnWalking`); a knockback
+  or a blast sets `shoved` for 8 ticks (ended early once it's on the ground and stopped), and that push carries it.
+- **Fliers path while hunting** (`SkyGoal`): every 5 ticks a ray from it to its orbit spot; with rock in the way it
+  takes its flying path there (or to the prey, if the spot is inside rock) instead of gliding into the terrain.
+- **Mimics:** mine out what a disguised mimic sits on and it unfolds and drops (`floorHeld`, checked every 10 ticks;
+  one that settled with nothing under it is left be). Blows while it unfolds do 35% (`UNFOLDING_SHARE`).
+  New `entity/FacsimileTargets`: mobs don't target a mimic sitting in its disguise (iron golems and wolves gave it
+  away) unless it hurt them, and golems leave players' thralls alone unless the thrall hit them.
+- Not done: a Jade/WTHIT plugin to hide a disguised mimic's name and health (no Jade API jar to build against
+  offline; needs a `compileOnly` dependency added on Jams's machine). Not playtested; no spark profile taken.
+
+## rf306: creative tabs, tooltips, spawn eggs, advancements (polish package 18)
+
+- **Tabs** (`registry/ModCreativeTabs`): "Relic Forge" is now player items in groups (guide and workshop, the alchemy
+  lab with sample brews, shards, Facsimile remains and parts, Backrooms badges/Requisitions/materials, spawn eggs). New
+  tab **"Relic Forge: The Blight"**: Ledger and Annex gear, Kernel and Kernel Shard, the Hegemon model, ichor, every
+  Blight building block and all 14 Works machine/defence blocks (29 of these were in no tab). The sample
+  relics and the whole **Test Powers** tab now need `parameters.hasPermissions()` (cheats/op and the Operator Items Tab
+  option, Options > Controls); an empty tab isn't shown, so a server's creative players and JEI/EMI don't list them.
+  Order: Relic Forge, The Blight, Artifacts, Test Powers.
+- **Spawn eggs** for Blight Tender, Construct, Sentry, Sovereign, Hegemon, Annex Construct, Bargainer, Doppelganger
+  (`item/SetupSpawnEggItem`, `item/SpawnEggSetups`): each builds its mob as the mod's own spawns do (strain 20 in the
+  place's aspect and no Hive; a random Hegemon at `Hegemon.MIN_STRAIN`; an Annex Construct at strain 200; the
+  Bargainer via `Bargainers.place`; a Doppelganger of the user in their gear for a minute). Only onto a block; water
+  clicks, "baby from egg" and dispensers can't make a half-set-up mob (dispensers use the same setup; the Doppelganger
+  needs a user). All 14 eggs also go in vanilla's Spawn Eggs tab (`registry/ModTabContents`).
+- **Tooltips**: the 20 older materials (`facsimile_remains`, 15 Facsimile parts, megalodon jaw, Mutant carapace and
+  heart, Hive ichor) are `item/MaterialItem`s: `.desc` (where it came from) and `.use` (artifact slots and stats from
+  `DefaultArtifactPool`, plus recipes; all grind into reagents). `BossMaterialItem` now extends it.
+- **Advancements** (`tools/gen_advancements.py` writes them and their lang keys; vanilla triggers only): a tab rooted
+  at the Smith's Guide with four branches: shard, Hearth, relic, artifact, Tempered, Resonant (a station used with the
+  diamond/netherite while at that tier), Athanor; Facsimile kill, Mutant kill, megalodon jaw; Backrooms (any level),
+  Department Head, Requisition; ichor, Ledger Board, Sovereign, Hegemon, the Annex, Lattice ingot. Plus a recipe-book
+  unlock for each of the 30 crafting recipes (on holding any ingredient).
+- **Stale textures deleted** (98): the flat artifact icons and accents, flat `conjured_*` icons and glows, flat
+  Facsimile/Mutant part and shard icons, `block/relic_forge_{top,side,bottom}`, and the unused
+  `models/armor/artifact_layer_*` (armour uses `ArtifactArmorItem.getArmorTexture`). `tools/gen_artifacts.py` now
+  writes only `empty_{ring,amulet,charm}` (used as Spatial Core slot backgrounds by `menu/CoreMenu`, so kept), so
+  rerunning it can't put flat models back over the 3D ones. Kept despite the audit: the two fully transparent
+  `artifact_legs_leather_{glow,lit}_uncommon` (the glow layer loads them by name; tools/armor_kit.py writes them) and
+  `block/parkade_deck_side` (written by tools/gen_backrooms_levels.py, package 16's).
+## rf313: key names follow the player's bindings; last English strings in code (polish package 22)
+
+- **Key hints in text** no longer hard-code letters. Client-only text (guide pages, tooltips, demo lines) writes a key
+  as `{key.relicforge.unleash}` (any key mapping id, vanilla too) and is drawn through `client/KeyText`
+  (`translatable`/`fill`); `GuiCanvas.component` runs every guide string through it. Text the server sends passes
+  `Component.keybind(...)` as a `%s` arg (the Assimilation level-up message). Converted: the level-up message,
+  the calamity Unleash line and every `demo.relicforge.calamity_*`, the waygate tooltip and demo, guide pages
+  `character.level/.attributes`, `ranks.unleash` and the radial "Let go of" caption. `GuideTest` and
+  `tools/guide_preview` render tokens as "B". The Inscription screen's "Hold B" is a fixed in-screen key, left as is.
+- **Default keys unchanged** (Jams chose to settle clashes in the modpack): a ready block for the pack's
+  options.txt is in project files `polish/relicforge-keys-options.txt` (cast X, character O, panel I, unleash U).
+- **English in code:** the Behemoth's fallback name uses `calamity.relicforge.behemoth`; the cascade note uses
+  `message.relicforge.cascade`; client `/skyscreen` now needs op level 2 and its message is translatable.
+  Rolled calamity names and payoff names are data/generated text, like relic names, and stay as they are.
+- Not playtested.
+
+
+## rf311: Mutants and Department Heads: arenas, resets, bars, voice (polish package 10)
+
+- **Natural Mutants sink away** (`MutantFacsimile.lonely`, `Mutant.LONELY_*`, `Mutant.sinksAway`): one that rose in
+  place of a deep spawn (`natural`, saved) with no target sinks away (dust, its sheds gone) once no non-spectator
+  player has been within 128 blocks for 10 minutes of game time (`LastNear`, saved, so time unloaded counts). Effigy
+  ones, Behemoths, Department Heads and named ones stay.
+- **`warnFarAndWide`** sends each player their own sound packet (it is placed at a false bearing per player), using
+  new events `relicforge:mutant.far` (subtitled) and `mutant.far_layer` (warden roar and heartbeat as `type: event`).
+- **Department Head resets** (`DepartmentHead.watchEmpty`/`reset`): with no living non-spectator player in its room
+  (`inRoom`, 2 blocks margin) for 8 s (`RESET_AFTER`) after it was hurt, it goes back to the top of its current
+  stage (`stageTop`: full, 2/3 or 1/3), forgets its damage map, discards its sheds and every Facsimile whose parent it
+  is in the arena (cars, mannequins), runs `RoomMoves.gone` (pool drains, puppets cut, Detention released, cards
+  cleared), clears effects and walks home. Parts it took stay taken. Creative players count as "in the room".
+- **Kiting**: a target more than 6 blocks (`OUTSIDE`) out of its room for 3 s (`KITE_TICKS`) is dropped and it walks
+  home; `canAttack` won't pick a new target that far out; player blows from that far out don't land (action bar:
+  "... can't be reached from out here."). With no target it now also walks home whenever it is outside its room.
+- **Boss bar**: `MutantFacsimile.barByTracking()` (false for a Head); a Head's bar is synced every 10 ticks to living,
+  non-spectator players in its room (within 96 blocks) plus its target, and cleared on death/removal.
+- **Voice**: `ModSounds.HEAD` registers `department_head.<role>.<ambient|hurt|death>` (subtitled) and `..._layer`
+  (not) for all eight roles; each is vanilla events re-pitched in `sounds.json` (`type: event`): the Custodian's
+  bucket and villager mutter, the Attendant's pillager and pistons, the Foreman's blaze and steam, the Lifeguard's
+  drowned and splashes, the Floorwalker's illusioner and armour stands, the Night Manager's vindicator and bell, the
+  Principal's evoker and chime, the Archivist's enderman whisper and pages. They play over the Mutant's own cue, the
+  layer 3-5 ticks later, pitched per boss from its seed.
+- **Defeat sting** (`BossLairs.defeated`): every player in or near the room hears `department_head.defeat` (challenge
+  chime) and `_layer` (beacon powering down, bell) at their own ear and reads "<title> is closed for refurbishment."
+- Tests: `MutantTest.aNaturalOneNobodyComesNearSinksAwayButNeverMidFight`, `DepartmentHeadVoiceTest`. Not playtested.
+
+## rf312: Mob voices and subtitles (polish package 13, polish/polish-plan.md)
+
+Before, a Facsimile cue put every vanilla layer's subtitle on screen ("Zombie Villager groans", "Warden roars", up to
+eight lines for one cue), Blight bodies spoke in one flat vanilla sound each, and copies, flasks and shards were
+generic or silent. Now:
+- **`entity/MobVoice`**: the layered-cue player, out of `FacsimileSounds` and open to any mob. `MobVoice.cue("what",
+  l(sound, volume, pitch, delayTicks)...)`; an entity's `new MobVoice(e, source, pitch)` with `play`/`tick`, or
+  `MobVoice.playAt(level, x, y, z, cue, ...)` at a place. Each layer plays through a subtitle-less wrapper
+  `relicforge:layer.<vanilla path>` (sounds.json `"type": "event"`), and the cue's one subtitle through a silent
+  carrier `relicforge:say.<what>` (`sounds/voice/hush.ogg`). Both are registered from sounds.json itself (it ships in
+  the jar on both sides), so a new one is one sounds.json entry. A missing wrapper falls back to the raw sound.
+- **`tools/voice_events.py`**: lists the wrappers and subtitles the cue tables need; `--write` appends the missing
+  sounds.json entries (subtitle text goes in en_us.json by hand, `subtitles.relicforge.say.<what>`).
+- **Facsimiles**: all 55 cues have their own subtitle (tells too, so a deaf player gets the warning). Department Heads'
+  own voices are rf311's; a cue defined elsewhere plays in a body's voice with `sounds().play(cue, loudness)`. The
+  mimic quirk keeps the player's own sounds and subtitles on purpose.
+- **`entity/BlightVoices`**: Constructs (chain, hum, clicking; their own steps), Sentries, Hegemon buds (the Vex
+  shriek replaced), printed copies (a player's voice a little wrong), Annex Constructs and Hegemons, both by body
+  (legs, hover, coil, wheel, orrery, tower), the Hegemon an octave under its Construct. Annex Construct moves (tell,
+  beam, pulse, lance, slam, lash, tether, volley, dive) are layered cues too.
+- **Doppelgangers** sound like players (hurt, death, falls). **Thrown flasks** burst audibly. **Mortar shards**
+  whistle at their landing spot 16 ticks before they hit (the burst stays `Defences.shardBurst`'s).
+- **Forms**: `ModSounds.FORMS` now holds every `form.*` sounds.json declares (28, was 12).
+- **Orphaned Constructs**: a Construct whose Hive is gone (looked for in its own level, then the overworld's) comes
+  apart within 5 seconds; before, one whose Hive died while it was unloaded stood forever.
+- Not playtested. Check in game: subtitles on, stand near a Facsimile, a Hive and an Annex Construct.
+
+
+## rf314: Blight boss fights (polish package 12, polish/polish-plan.md)
+
+Before, a Sovereign, Hive Lord or Warden kept its damage after a wipe, scaled its health for one player after a reload
+(and Lords and Wardens never scaled at all), took full damage from bows and powers fired from outside its hall, and
+the Hive's Pulse, mortar bursts and Crucible threads were drawn as particle trails sent every tick. Now:
+- **Resets** (the Crucible's rule): a Sovereign whose hall has been empty for 5 s after a fight (`Sovereign.RESET_AFTER`)
+  goes back to just under the top of the phase it reached (`Sovereign.phaseTop`), legs whole, Listening dropped, this
+  phase's heart nodes regrown, the creatures it called (now tracked and saved, "Called") sent away, and walks home.
+  A hurt Hive Lord or Warden with no player near for 8 s (`HiveLord.RESET_AFTER`) does the same (a Warden to full)
+  and walks back to its Heart or Knot.
+- **Party scaling**: a Sovereign rescales every 100 ticks like the Hegemon and saves its pool ("Pool"), so a reload
+  keeps a party's health. Lords and Wardens get a `PARTY` health modifier, half again per extra player near
+  (`Sovereign.party`, the same 16A rule), reckoned every 100 ticks keeping their share.
+- **Outside the hall**: a Sovereign ignores blows whose attacker (or shooter) stands outside its arena, with a dull
+  chitin clink.
+- **Warnings as client shapes**: `BlightStrikePacket` carries a second point and two new free-standing kinds,
+  `RING` (start radius, speed, flat reach then riding the ground, width) and `LINE`. The Pulse is one RING packet that
+  runs out at `PULSE_SPEED` (was ~4.5 × radius particles a tick, each with a heightmap lookup), its countdown beat a
+  still ring, the mortar burst a still ring, Crucible threads (Pylon beams, Mast membranes, Foundry prints, Menders,
+  lens shots) LINEs. The turret beam's particle trail is gone (`TurretRenderer` already draws it). Packets go to
+  players near the spot (`PacketDistributor.NEAR`). PROTOCOL 66.
+- **Feel**: `BlightStrikes` shakes the screen (through `ScreenFx`, so the slider holds) when a stomp or strike lands
+  near you (SPIKE), a Lord's pulse lands (BLAST), and when an Earthshaker ring or the Pulse runs under you. Its
+  particle bursts scale by the VFX density and vanilla Particles settings; the shapes themselves never drop out.
+- **Hush end**: the chord plays to each player alone (`playNotifySound`), not three sounds per player to everyone.
+- Not playtested. Check in game: wipe on a Sovereign and walk out (it should reset in ~5 s), fight a Lord with two
+  players (bar drops to the right share), stand under a Hive's Pulse on Particles: Minimal.
+
+## rf315: Department Head tells and sounds (polish package 11)
+
+Before, the eight Heads warned with streams of particle packets (the Hotel's ring was 48 packets every 3 ticks), so tells
+vanished on Particles: Minimal and flooded the network, and moves sounded as one stock vanilla sound at volume 2-4 whose
+subtitle named the vanilla sound ("Raid Horn blows"). Now:
+- `network/BossTellPacket` (PROTOCOL 67): one packet per tell, 15 kinds (RING, CONE, LANE, BOX, WALL, DOOR, MARK, SHAPE,
+  TETHER, ARM, BALL, CARD, IMPACT, AURA, DROP). Keyed by boss and slot: the same slot replaces, ticks 0 removes, a dead
+  boss's shapes go. `client/backrooms/BossTells` draws them as full-bright additive geometry after particles, animated
+  from age (fills in, pulses faster in the last quarter); IMPACT is WorldFx rings/flash plus `ScreenFx.impact` shake.
+  A RING with `arg` 1 follows its target in x/z but stays at the packet's floor height (the Mall's knot).
+- `entity/boss/Tells`: the server helpers every room calls (ring, ringOn, cone, coneAt, lane, box, wall, door, mark,
+  unmark, shape, tether, arm, ball, card, impact, aura, drop, clear) and `cue(...)`. Slots: MAIN 1, SECOND 2, each room
+  its own from 10; marks/tethers are per creature automatically.
+- `core/backrooms/boss/BossCues`: the cue table (~105 cues, 2-3 vanilla layers each, some delayed). A subtitled cue's
+  first layer plays through `relicforge:boss.<cue>` (its subtitle), the others through quiet wrappers
+  `relicforge:boss.layer.<vanilla sound>`; `beat(...)` cues (repeating ticks inside a tell) are all wrappers.
+  `ModSounds.BOSS` registers them from the table. Pitches below 0.5 are written as 0.5 (vanilla clamps them).
+  New cue: add it to BossCues, then its sounds.json entry and subtitle (BossCuesTest fails until both exist).
+- Every room (Lobby, Parkade, Boiler, Pool, Mall, Hotel, School, Library) moved its tells onto these, kept at most a
+  cheap flavour particle call every 4-6 ticks, and gave its landings an impact. Notable: the Custodian's rearrange
+  shows the coming walls as ghosts (lines planned at tell start, used at landing); High Beams follow then lock with the
+  charge lane drawn; Closing Time works out its shutter ring at tell start and shows each spot as a hazard box; the Pop
+  Quiz draws its shapes to the same geometry as `SchoolRoom.inside` and flashes the right one; dodgeballs and index cards
+  are drawn on the client from one packet (cards fly themselves). Gameplay (damage, timing, targeting) is unchanged.
+- Tests: `BossCuesTest` (every event in sounds.json, every subtitle in en_us.json, sane layers). Not playtested.
+
+## rf316: item models to the bar (polish package 17)
+
+- **The Annex rewards are 3D** (they were the last flat sprites): `breach_key`, `key_imprint`, `recall_flare`,
+  `lattice_ingot`, `hegemon_kernel`, `hegemon_kernel_shard`, `ward_lantern`, from new `tools/gen_annex_items.py` over a
+  small palette in `textures/item/annex/` (black chitin, Annex blue light, Annex steel, the Bargainer's brass and teal).
+  Lit parts are unshaded and full-bright (`forge_data` light 15). The key, flare and shard are built upright and turned
+  45 degrees in the model, so vanilla's handheld transforms hold them like tools (the key by its bow). The flat pngs are
+  deleted.
+- **The placed Ward Lantern** (`models/block/ward_lantern{,_hanging}.json`) is the same chitin-and-blue lantern as the
+  item, in a vanilla lantern's footprint, instead of vanilla's soul lantern.
+- **Blight block items show their block:** `blight_pipe` (joint, two arms, flanges), `blight_body` (plating with a
+  Salvaged husk pressed out of its face, lit cracks), `blight_specimen` (the membrane case on a plinth with a husk inside,
+  inward-facing far walls so it reads as glass) in `tools/gen_blight_works_blocks.py`; new `textures/item/blight_salvaged`.
+  `ledger_board` is the two-tall board at half size, built from the block's two models by `tools/gen_ledger_board.py`.
+  `blight_ichor` is a 3D drop with a lit seam (`tools/gen_blight_blocks.py` `ichor_model`).
+- **Item tints:** `RelicItemColors` paints every `ModBlocks.blightAspected()` item's tint 0 in its block's default Hive
+  colour (they showed bare white overlays before).
+- **The Model trophy item** (`blight_model`) draws its plinth and its Hegemon turning on it, like the placed block:
+  `client/BlightModelItemRenderer` (BEWLR; the item model is `builtin/entity`), hooked by `initializeClient` on the
+  `HEGEMON_MODEL` block item in ModItems (agreed with the coordinator since package 22 owns that line). A blank Model
+  shows the plinth alone.
+- **Backrooms boss loot is off vanilla textures:** new `tools/gen_backrooms_boss_items.py` writes the palette
+  `textures/item/boss/*` (paper, print, ink, stamps, clip steel, brass, gold, clipboards, cord, card, tag, paints) and
+  the nine items the scratchpad scripts made (name badge, ceiling tile scrap, headlight lens, pressure gauge, mannequin
+  hand, the Lobby/Parkade/Boiler/Mall Requisitions). `tools/gen_{pool,hotel,library,school}_boss_assets.py` import its
+  `PALETTE`; patterned block faces on small parts (locker front, library wall, desk top, reading glass) are swapped too.
+  Requisitions turn a little in the slot (`REQUISITION_GUI`) so the clipboard's edge shows.
+- **Note:** `tools/gen_blight_works_blocks.py` would drop the struts' `reach` parts from `blockstates/blight_strut.json`
+  (rf276 added them by hand); revert that file after running it.
+- Stills: project files `item-models/polish17/` (before, after). Not checked in game.
+
+## rf317: placed-block tracking per chunk, regrowth across restarts, no bed blasts in a fold (polish package 4)
+
+- `realm/PlacedBlocks` no longer keeps every placed block of a dimension in one SavedData rewritten each autosave.
+  Marks go in each chunk's data (`relicforge_placed`: `Level` + `Marks` long array, `ChunkDataEvent.Save/Load` as
+  `BackroomsShuffle` does), are held only while the chunk is loaded (dropped a tick after `ChunkEvent.Unload` unless
+  it came back), and the dimension's file (`relicforge_placed`, `Version` 2) keeps just `Built`, the chunks with marks.
+  `core/realm/PlacedIndex` holds them in open-addressed primitive long sets; a built chunk that isn't loaded is
+  "away" and answers built everywhere (`placed`, `anyIn`), which is the safe answer for every caller (they take or
+  overwrite blocks). Same API for readers (fold, shuffles, Kinesis, boss rooms).
+- Old worlds: the old `Chunks` list loads as `legacy`, still answers queries, and each chunk takes its marks the first
+  time it loads (`onChunkLoad`), so the old file drains away.
+- Stale marks: a piston carries the marks it moves (`PistonEvent.Pre`, LOWEST, after `resolve()`), and breaks clear
+  them; a mark over air is dropped when its chunk saves. FakePlayers still mark (unlike the plan's suggestion): per
+  chunk storage costs only what's built, and skipping them would let a fold copy a deployer's build.
+- `realm/RealmService`: the regrowth list is saved with the overworld (`relicforge_regrowth`, `Pending`; sprouts as a
+  state palette + positions + block entity tags), restored on `ServerStartedEvent` and cleared on stop. New ground
+  that was still being grown far off is asked for again (`Regrowth.growFresh` keeps its volume and seed).
+- `realm/PocketBeds`: using a bed or respawn anchor in the pocket is cancelled on both sides with
+  `message.relicforge.fold.no_sleep` instead of exploding (the pocket's `bed_works`/`respawn_anchor_works` are false).
+- Test: `RealmAndThrallTest.placedMarksGoWithTheirChunkAndAnAwayChunkCountsAsBuilt`. Not playtested.
+
+## rf318: Backrooms safety and performance (polish package 2, Jams: "final polishing pass" before the server)
+
+- **Roof softlock (blocker):** levels shorter than their dimension (School, Library 20; Mall 24; Hotel 26; Pool, Boiler 32)
+  are now sealed with ceiling filler from the plan's top to the build limit (`BackroomsChunkGenerator.fillFromNoise`,
+  also `getBaseColumn`). Anyone not in creative standing at or above a level's top (`BackroomsLevels.stranded`, every
+  level but the Parkade, whose roof is open to the sky) is put back at an arrival spot within half a second
+  (`BackroomsEvents.onPlayerTick`), and so on login. This covers chunks drawn before the seal.
+- **Relog after a shuffle:** logging out in a level holds the regions round you warm until you log back in
+  (`BackroomsShuffle.State.away`, saved as "Away"), so they don't shuffle or big-shift under you. Logging in buried
+  in a wall sets you on open floor nearby (`BackroomsLevels.rescue`), and a redraw that puts a wall on a player now
+  moves them too (`openNear`, else an arrival spot) instead of skipping players.
+- **Passage pairing:** `BackroomsPassages.find` draws the target plan one chunk at a time through each region tried
+  (at most 48 chunks) and checks at most 3 door-holding chunks in the world, instead of rasterising up to 12 whole
+  regions and loading every candidate's chunk. About 1 ms per chunk drawn (measured with the core plans).
+- **No falling in from the Annex or the pocket:** `Backrooms.drop` refuses from any of the mod's own dimensions except
+  for the op command, so suffocating or a Facsimile kill there can't skip the haul or the death cache.
+- **Server config:** `ServerConfig.backroomsEntry` gates noclip, void, both Facsimile drags and seepage doors; the four
+  chances come from the config (`Backrooms.noclip()` etc. replace the old constants).
+- **Sounds:** falling in plays its own sting, `relicforge:backrooms.arrival` (`tools/gen_backrooms_arrival.py`, 3.2 s:
+  air sucked through a wall, a thump, ringing ears, the hum swelling up with a tube stutter), sent only to that
+  player. The big shift's thud is sent per player (it was a world sound played once per player, so everyone heard
+  it several times). Fluorescent flicker fizz plays client-side from `FluorescentPanelBlock.onBlockStateChange`
+  instead of a server sound per flicker.
+- **Generator hygiene:** `createStructures` and `applyBiomeDecoration` are no-ops, so modpack biome modifiers and
+  `forge:any`-style structure tags stay out. `GridLevel.cuts` no longer clears its ConcurrentHashMap from inside
+  `computeIfAbsent`. Shuffle stamps of chunks that aren't loaded are dropped once saved (they never got unload
+  events), with a backstop past 4096 spare; `warm()` only marks the state dirty when someone is there.
+- **Verified:** whole mod compiles (`tools/compile_check.sh`); core tests pass. **Check in game:** chorus fruit onto
+  a School roof (new chunks are sealed; old ones send you back down), log out in a level for over 10 minutes and log
+  back in, a passage door pairing with no hitch, the arrival sting, and flickering panels still fizz.
+
+## rf319: School, Library and Parkade dressing (polish package 16, Jams: "final polishing pass" before the server)
+
+- Peel fix: `decor_peel()` in `tools/gen_backrooms.py` gated off both strips, so the nine `*_peel` wallpapers matched
+  the plain ones; strip 0 now always draws, strip 1 on a per-pattern hash, tears kept to rows 3-12.
+- New tile kinds 81 `SCHOOL_FIXTURE`, 82 `LIBRARY_FIXTURE`, 83 `PARKADE_FIXTURE` (`Tile.piece(kind, facing, part)`,
+  ten parts each, named `SCH_*`/`LIB_*`/`PK_*`; `Tile.openFixture` says which parts are walk-through for the
+  connectivity tests). Blocks `SchoolFixtureBlock`, `LibraryFixtureBlock`, `ParkadeFixtureBlock` (BackroomsFurnitureBlock,
+  VARIANT = part). Bells ring on use and now and then on their own, the fountain splashes, the clock ticks, the ladder
+  climbs (`isLadder`), pay stations beep, the exit sign and pay station give light, fans drone.
+- SchoolLevel: `Storey.canteen` (ground storey, 55%, 3x2 cells, LINOLEUM 4 check, MALL_FIXTURE counter); classroom
+  desks/teacher/clock/notices; corridor trophy cases, fountains, notices, bells; gym caged lamps + hoops (not on lair
+  walls). Chalkboard variant is now 3 bits (0 blank, 1 written, 2-7 a section of a 3x2 board with writing).
+- LibraryLevel: room uses STACKS/READING/BARE/CATALOGUE/STUDY; `reading()` long tables; non-lair hall ground floor
+  gets the circulation desk (lamps on its ends), catalogues, lectern, globes, tables. Lair halls are untouched (the
+  Archivist's LibraryRoom looks for office desks there).
+- ParkadeLevel: `fittings()` from `column()` on non-roof decks, skipped near ramps.
+- Assets: `python3 tools/gen_backrooms_levels.py polish16` (also run by the default and `rf156` runs, which now make the
+  canteen linoleum and the 8 chalkboards). Sounds: `python3 tools/gen_backrooms_sounds.py polish16` (new school/library
+  hums, `{school,library,parkade}_distant_3/4` appended in sounds.json; subtitles broadened).
+- Preview tool knows the new kinds. Test `BackroomsLevelsTest.ownFurnitureShowsUp` (every part of each level appears).
+- Before/after stills: project files backrooms/polish16/. Not playtested.

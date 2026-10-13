@@ -13,6 +13,8 @@ import com.jams.relicforge.core.blight.works.Tender;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.entity.BlightHegemon;
 import com.jams.relicforge.entity.BlightTender;
+import com.jams.relicforge.network.BlightStrikePacket;
+import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.registry.ModItems;
@@ -50,6 +52,7 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -82,13 +85,14 @@ public final class CrucibleWorks {
         return new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), size);
     }
 
-    private static void line(ServerLevel level, Vec3 a, Vec3 b, int colour, float size, double step) {
-        DustParticleOptions d = dust(colour, size);
-        int n = Math.max(2, (int) (a.distanceTo(b) / step));
-        for (int i = 0; i <= n; i++) {
-            Vec3 p = a.lerp(b, i / (double) n);
-            level.sendParticles(d, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
-        }
+    /**
+     * A thread of light from {@code a} to {@code b}, {@code width} blocks across, for {@code ticks}: one packet to the
+     * players near it, drawn on their side ({@code client.blight.BlightStrikes}), not a trail of particles.
+     */
+    private static void line(ServerLevel level, Vec3 a, Vec3 b, int colour, float width, int ticks) {
+        Vec3 mid = a.lerp(b, 0.5);
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(mid.x, mid.y, mid.z,
+                64 + a.distanceTo(b) / 2, level.dimension())), BlightStrikePacket.line(a, b, colour, width, ticks));
     }
 
     private static boolean[] lit(Crucibles.Crucible c) {
@@ -176,7 +180,7 @@ public final class CrucibleWorks {
     /** The banked leg of a Beam, from a Pylon's heart on to its target. */
     public static void beamLine(ServerLevel level, BlightHegemon h, Vec3 bank, Vec3 to) {
         int colour = h.aspect().colour;
-        line(level, bank, to, colour, 1.4f, 0.6);
+        line(level, bank, to, colour, 0.14f, 10);
         level.sendParticles(ParticleTypes.END_ROD, bank.x, bank.y, bank.z, 10, 0.2, 0.2, 0.2, 0.08);
         level.playSound(null, bank.x, bank.y, bank.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 3f, 1.4f);
     }
@@ -247,7 +251,7 @@ public final class CrucibleWorks {
                     // Its membrane: a thread of light from its heart to the core it shields, on the beat.
                     if (now % 20 == 0) {
                         int core = shielded(h, s.heart);
-                        if (core >= 0) line(level, Vec3.atCenterOf(s.heart), h.partPoint(core, 0), h.aspect().colour, 0.9f, 1.2);
+                        if (core >= 0) line(level, Vec3.atCenterOf(s.heart), h.partPoint(core, 0), h.aspect().colour, 0.05f, 14);
                     }
                 }
                 case PYLON -> {
@@ -315,7 +319,7 @@ public final class CrucibleWorks {
         long left = s.until - 40 - now;
         if (now % 10 == 0) {
             double f = 1 - Math.max(0, left) / (double) CrucibleJobs.PRINT;
-            line(level, Vec3.atCenterOf(s.heart), floor.add(0, 0.2 + f * 0.4, 0), h.aspect().colour, 0.8f, 0.5);
+            line(level, Vec3.atCenterOf(s.heart), floor.add(0, 0.2 + f * 0.4, 0), h.aspect().colour, 0.05f, 10);
             level.sendParticles(dust(h.aspect().colour, 1.2f), floor.x, floor.y + 0.2, floor.z, (int) (2 + f * 8), 0.2 * f, 0.2 * f, 0.2 * f, 0);
             if (now % 40 == 0) level.playSound(null, floor.x, floor.y, floor.z, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1f, 0.6f + (float) f);
         }
@@ -422,7 +426,7 @@ public final class CrucibleWorks {
         t.getLookControl().setLookAt(at.x, at.y + 0.5, at.z);
         t.act(1);
         t.worked++;
-        if (now % 4 == 0) line(level, t.position().add(0, 0.3, 0), at.add(0, 0.5, 0), c.aspect.colour, 0.7f, 0.25);
+        if (now % 4 == 0) line(level, t.position().add(0, 0.3, 0), at.add(0, 0.5, 0), c.aspect.colour, 0.04f, 4);
         if (now % 20 == 0) level.playSound(null, valve, SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.HOSTILE, 1.2f, 0.6f + t.worked / 60f);
         if (t.worked < CrucibleJobs.MEND_TICKS) return;
         Crucibles.relight(level, c, k);
@@ -532,8 +536,7 @@ public final class CrucibleWorks {
             int core = shielded(h, s.lens); // the standing core nearest the lens
             if (core < 0) continue;
             Vec3 to = h.partPoint(core, 0);
-            line(level, from, to, 0xFFFFFF, 2.2f, 0.4);
-            line(level, from, to, h.aspect().colour, 1.6f, 0.7);
+            line(level, from, to, h.aspect().colour, 0.22f, 12);
             level.sendParticles(ParticleTypes.FLASH, to.x, to.y, to.z, 1, 0, 0, 0, 0);
             level.sendParticles(ParticleTypes.END_ROD, to.x, to.y, to.z, 30, 0.6, 0.6, 0.6, 0.2);
             level.playSound(null, from.x, from.y, from.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 4f, 1.6f);

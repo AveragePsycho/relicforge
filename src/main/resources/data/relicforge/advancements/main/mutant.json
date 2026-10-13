@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:mutant_heart"
+    },
+    "title": {
+      "translate": "advancements.relicforge.mutant.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.mutant.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/facsimile",
+  "criteria": {
+    "mutant": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:mutant_facsimile"
+        }
+      }
+    }
+  }
+}

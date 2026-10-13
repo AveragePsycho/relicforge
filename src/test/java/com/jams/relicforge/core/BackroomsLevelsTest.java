@@ -277,16 +277,30 @@ class BackroomsLevelsTest {
                     if ((Tile.variant(t) & 4) != 0) exits++;
                 }
             }
-            int[] want = w.level instanceof ParkadeLevel ? new int[] {Tile.CAR, Tile.CONCRETE_SLAB, Tile.PILLAR, Tile.SODIUM_LAMP, Tile.DOOR_LOWER}
+            int[] want = w.level instanceof ParkadeLevel ? new int[] {Tile.CAR, Tile.CONCRETE_SLAB, Tile.PILLAR, Tile.SODIUM_LAMP, Tile.DOOR_LOWER, Tile.PARKADE_FIXTURE}
                     : w.level instanceof BoilerLevel ? new int[] {Tile.BOILER, Tile.GRATE, Tile.RAILING, Tile.PIPES, Tile.CAGED_LAMP, Tile.STEEL_STAIR, Tile.STEAM_VENT, Tile.VALVE, Tile.DOOR_LOWER}
                     : w.level instanceof PoolLevel ? new int[] {Tile.WATER, Tile.POOL_STAIR, Tile.POOL_LIGHT, Tile.POOL_FIXTURE, Tile.POOL_LADDER, Tile.GLASS_RAIL, Tile.CHAIN, Tile.DOOR_LOWER}
                     : w.level instanceof MallLevel ? new int[] {Tile.STOREFRONT, Tile.SHUTTER, Tile.MALL_LIGHT, Tile.PLANTER, Tile.DEAD_PLANT, Tile.GLASS_RAIL, Tile.WATER, Tile.STEEL_STAIR, Tile.DOOR_LOWER,
                             Tile.MALL_SIGN, Tile.MALL_DECOR}
                     : w.level instanceof HotelLevel ? new int[] {Tile.HOTEL_CARPET, Tile.SCONCE, Tile.CHANDELIER, Tile.HOTEL_STAIR, Tile.WOOD_RAIL, Tile.DOOR_LOWER}
-                    : w.level instanceof SchoolLevel ? new int[] {Tile.LOCKER, Tile.CHALKBOARD, Tile.DESK, Tile.CHAIR, Tile.GYM_FLOOR, Tile.SCHOOL_STAIR, Tile.LIGHT, Tile.DOOR_LOWER}
-                    : new int[] {Tile.BOOKSHELF, Tile.READING_LAMP, Tile.PENDANT, Tile.WOOD_RAIL, Tile.LIBRARY_STAIR, Tile.DESK, Tile.DOOR_LOWER};
+                    : w.level instanceof SchoolLevel ? new int[] {Tile.LOCKER, Tile.CHALKBOARD, Tile.SCHOOL_FIXTURE, Tile.GYM_FLOOR, Tile.SCHOOL_STAIR, Tile.LIGHT, Tile.DOOR_LOWER}
+                    : new int[] {Tile.BOOKSHELF, Tile.READING_LAMP, Tile.PENDANT, Tile.WOOD_RAIL, Tile.LIBRARY_STAIR, Tile.LIBRARY_FIXTURE, Tile.DOOR_LOWER};
             for (int k : want) assertTrue(kinds.getOrDefault(k, 0) > 0, w.level.id() + ": no tile kind " + k);
             System.out.println("  " + w.level.id() + ": doors to other levels " + passages + ", exits " + exits + ", kinds " + kinds.keySet());
+        }
+    }
+
+    /** The polish pass: every piece of the School's, the Library's and the Parkade's own furniture turns up somewhere. */
+    @Test
+    void ownFurnitureShowsUp() {
+        Map<Integer, LongFunction<GridLevel>> levels = Map.of(Tile.SCHOOL_FIXTURE, SchoolLevel::new, Tile.LIBRARY_FIXTURE, LibraryLevel::new,
+                Tile.PARKADE_FIXTURE, ParkadeLevel::new);
+        for (Map.Entry<Integer, LongFunction<GridLevel>> e : levels.entrySet()) {
+            World w = new World(e.getValue().apply(2), -3, 6, Epochs.NONE);
+            int[] parts = new int[16];
+            for (int t : w.tiles) if (Tile.kind(t) == e.getKey()) parts[Tile.piecePart(t)]++;
+            System.out.println("  " + w.level.id() + ": furniture parts " + java.util.Arrays.toString(java.util.Arrays.copyOf(parts, 10)));
+            for (int p = 0; p < 10; p++) assertTrue(parts[p] > 0, w.level.id() + ": no furniture part " + p);
         }
     }
 

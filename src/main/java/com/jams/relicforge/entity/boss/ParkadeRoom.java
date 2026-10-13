@@ -18,8 +18,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -46,9 +44,9 @@ import java.util.WeakHashMap;
  */
 public final class ParkadeRoom implements RoomMoves {
     private static final DustParticleOptions SODIUM = new DustParticleOptions(new Vector3f(1.0f, 0.62f, 0.15f), 1.6f);
-    private static final DustParticleOptions STRIPE_RED = new DustParticleOptions(new Vector3f(0.85f, 0.12f, 0.1f), 1.2f);
-    private static final DustParticleOptions STRIPE_WHITE = new DustParticleOptions(new Vector3f(0.95f, 0.95f, 0.95f), 1.2f);
     private static final DustParticleOptions TICKET = new DustParticleOptions(new Vector3f(1.0f, 0.9f, 0.3f), 1.0f);
+    /** Its tells' colours (polish 11): sodium light, the barrier's red, a ticket's yellow, exhaust. */
+    private static final int LAMP = 0xFFA028, RED = 0xE0261A, PAPER = 0xFFE64D, FUMES = 0x9A9A8A;
 
     /** High Beams: the tell, its beams locking this many ticks before they land; the cone; how long the lamps stay dark; the charge. */
     static final int BEAM_TELL = 34, BEAM_LOCK = 10, DARK_TICKS = 110, BLIND_TICKS = 50, CHARGE_TICKS = 14;
@@ -178,12 +176,32 @@ public final class ParkadeRoom implements RoomMoves {
             case ParkadeMoves.HIGH_BEAMS -> {
                 st.beam = null;
                 lampsOut(h, sl, st);
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 2.5f, 0.6f);
+                // The beams follow you until they lock (then they're sent again, fixed, with the charge's lane).
+                LivingEntity t = h.getTarget();
+                if (t != null) Tells.coneAt(h, Tells.MAIN, t, BEAM_RANGE, BEAM_HALF_ANGLE, LAMP, BEAM_TELL);
+                Tells.cue(h, "parkade.high_beams");
             }
-            case ParkadeMoves.BARRIER -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.HOSTILE, 2.0f, 0.5f);
-            case ParkadeMoves.PAY_AND_DISPLAY -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.HOSTILE, 2.0f, 1.4f);
-            case ParkadeMoves.CAR_ALARM -> pickCars(h, sl, st);
-            case ParkadeMoves.EXHAUST -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.6f, 0.5f);
+            case ParkadeMoves.BARRIER -> {
+                Tells.ringOn(h, Tells.MAIN, h, floorY(h), SWEEP_REACH * reach(h), RED, tellTicks(move));
+                Tells.cue(h, "parkade.barrier");
+            }
+            case ParkadeMoves.PAY_AND_DISPLAY -> {
+                LivingEntity t = h.getTarget();
+                if (t != null) {
+                    Tells.mark(h, t, Tells.TICKET, PAPER, tellTicks(move));
+                    Tells.ringOn(h, Tells.MAIN, t, Double.NaN, TICKET_RADIUS, PAPER, tellTicks(move));
+                }
+                Tells.cue(h, "parkade.pay_and_display");
+            }
+            case ParkadeMoves.CAR_ALARM -> {
+                pickCars(h, sl, st);
+                int slot = 10;
+                for (BlockPos c : st.alarm) Tells.ring(h, slot++, Vec3.atBottomCenterOf(c), 2.5, LAMP, tellTicks(move));
+            }
+            case ParkadeMoves.EXHAUST -> {
+                Tells.ringOn(h, Tells.MAIN, h, floorY(h), CLOUD_RADIUS + 0.5 * h.stage(), FUMES, tellTicks(move));
+                Tells.cue(h, "parkade.exhaust");
+            }
             default -> {}
         }
     }
@@ -200,28 +218,30 @@ public final class ParkadeRoom implements RoomMoves {
                     h.getLookControl().setLookAt(target, 30, 30);
                     st.beam = flat(target.position().subtract(h.position()));
                 }
-                if (st.beam != null && h.tickCount % 2 == 0) beams(h, sl, st.beam, st.tell > BEAM_TELL - BEAM_LOCK);
-            }
-            case ParkadeMoves.BARRIER -> {
-                // The arm lowers: a striped ring at shin height round it.
-                if (h.tickCount % 3 == 0) ring(h, sl, SWEEP_REACH * reach(h) * Math.min(1, st.tell / 15.0));
+                if (st.beam != null && st.tell == BEAM_TELL - BEAM_LOCK + 1) {
+                    // Locked: the beams stop following, and the lane it'll charge down shows.
+                    Vec3 front = h.position().add(st.beam.scale(h.getBbWidth() * 0.5));
+                    Tells.cone(h, Tells.MAIN, h.position(), st.beam, BEAM_RANGE, BEAM_HALF_ANGLE, LAMP, BEAM_LOCK);
+                    Tells.lane(h, Tells.SECOND, front, chargeEnd(h, st.beam), h.getBbWidth() * 0.5 + 0.3, RED, BEAM_LOCK + CHARGE_TICKS);
+                    Tells.cue(h, "parkade.high_beams_lock");
+                }
+                if (st.beam != null && h.tickCount % 4 == 0) beams(h, sl, st.beam, st.tell > BEAM_TELL - BEAM_LOCK);
             }
             case ParkadeMoves.PAY_AND_DISPLAY -> {
-                if (target != null && h.tickCount % 3 == 0) sl.sendParticles(TICKET, target.getX(), target.getY() + target.getBbHeight() + 0.6, target.getZ(), 3, 0.2, 0.1, 0.2, 0);
-                if (st.tell % 5 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.HOSTILE, 1.5f, 1.2f + st.tell * 0.02f);
+                if (st.tell % 5 == 0) Tells.cue(sl, h.position(), "parkade.ticket_beep", 0.75f, 1f + st.tell * 0.02f);
             }
             case ParkadeMoves.CAR_ALARM -> {
                 // The cars it's calling chirp and flash their lights.
                 if (st.tell % 5 == 0) {
-                    float pitch = (st.tell / 5) % 2 == 0 ? 1.6f : 1.1f;
+                    float pitch = (st.tell / 5) % 2 == 0 ? 1f : 0.7f;
                     for (BlockPos c : st.alarm) {
-                        sl.playSound(null, c, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.HOSTILE, 1.4f, pitch);
-                        sl.sendParticles(SODIUM, c.getX() + 0.5, c.getY() + 1.2, c.getZ() + 0.5, 12, 1.2, 0.3, 1.6, 0);
+                        Tells.cue(sl, Vec3.atCenterOf(c), "parkade.alarm_chirp", 0.7f, pitch);
+                        if (st.tell % 10 == 0) sl.sendParticles(SODIUM, c.getX() + 0.5, c.getY() + 1.2, c.getZ() + 0.5, 12, 1.2, 0.3, 1.6, 0);
                     }
                 }
             }
             case ParkadeMoves.EXHAUST -> {
-                if (h.tickCount % 2 == 0 && target != null) {
+                if (h.tickCount % 4 == 0 && target != null) {
                     Vec3 back = h.position().subtract(flat(target.position().subtract(h.position())).scale(h.getBbWidth() * 0.6));
                     sl.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, h.getY(0.3), back.z, 4, 0.3, 0.2, 0.3, 0.02);
                 }
@@ -243,7 +263,8 @@ public final class ParkadeRoom implements RoomMoves {
                 // It starts behind it and comes round, so the arm reaches you half a second in.
                 Vec3 to = target.position().subtract(h.position());
                 st.angle = Math.atan2(to.z, to.x) + Math.PI;
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.0f, 0.5f);
+                Tells.arm(h, Tells.MAIN, floorY(h), st.angle, SWEEP_REACH * reach(h), SWEEP_TICKS);
+                Tells.cue(h, "parkade.barrier_land");
             }
             case ParkadeMoves.PAY_AND_DISPLAY -> payAndDisplay(h, sl, st, target);
             case ParkadeMoves.CAR_ALARM -> carAlarm(h, sl, st);
@@ -252,7 +273,9 @@ public final class ParkadeRoom implements RoomMoves {
                 st.cloudTicks = CLOUD_TICKS;
                 st.reverse = REVERSE_TICKS;
                 st.reverseDir = flat(h.position().subtract(target.position()));
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 2.0f, 0.5f);
+                // The cloud's edge stays drawn while it hangs there.
+                Tells.ring(h, Tells.SECOND, new Vec3(st.cloud.x, floorY(h), st.cloud.z), CLOUD_RADIUS + 0.5 * h.stage(), FUMES, CLOUD_TICKS);
+                Tells.cue(h, "parkade.exhaust_land");
             }
             default -> {}
         }
@@ -271,7 +294,7 @@ public final class ParkadeRoom implements RoomMoves {
         }
         beams(h, sl, dir, true);
         sl.sendParticles(ParticleTypes.FLASH, h.getX() + dir.x * 1.5, h.getY(0.5), h.getZ() + dir.z * 1.5, 1, 0, 0, 0, 0);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2.5f, 0.7f);
+        Tells.cue(h, "parkade.high_beams_land");
         st.charge = CHARGE_TICKS;
         st.chargeDir = dir;
         st.run.clear();
@@ -290,7 +313,7 @@ public final class ParkadeRoom implements RoomMoves {
         h.setDeltaMovement(d.x * CHARGE_SPEED, h.getDeltaMovement().y, d.z * CHARGE_SPEED);
         h.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
         h.yBodyRot = h.getYRot();
-        sl.sendParticles(ParticleTypes.CLOUD, h.getX() - d.x * h.getBbWidth() * 0.5, h.getY() + 0.1, h.getZ() - d.z * h.getBbWidth() * 0.5, 2, 0.3, 0, 0.3, 0.01);
+        if (st.charge % 2 == 0) sl.sendParticles(ParticleTypes.CLOUD, h.getX() - d.x * h.getBbWidth() * 0.5, h.getY() + 0.1, h.getZ() - d.z * h.getBbWidth() * 0.5, 4, 0.3, 0, 0.3, 0.01);
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.3);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(0.5))) {
             if (h.spares(e) || !st.run.add(e.getUUID())) continue;   // rf282: its own lessers, not every Facsimile
@@ -299,7 +322,8 @@ public final class ParkadeRoom implements RoomMoves {
                 // Up and over: it keeps going underneath.
                 e.setDeltaMovement(d.x * 0.25, 0.9, d.z * 0.25);
                 e.hurtMarked = true;
-                sl.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.0f, 0.7f);
+                Tells.impact(h, e.position(), 2, LAMP, 0.45);
+                Tells.cue(sl, e.position(), "parkade.run_over");
             }
         }
     }
@@ -310,11 +334,7 @@ public final class ParkadeRoom implements RoomMoves {
         st.angle = to;
         st.sweep--;
         double reach = SWEEP_REACH * reach(h), floor = floorY(h), y = floor + 0.35;
-        Vec3 arm = new Vec3(Math.cos(to), 0, Math.sin(to));
-        for (double r = 0.8; r <= reach; r += 0.5) {
-            DustParticleOptions c = ((int) (r * 2)) % 4 < 2 ? STRIPE_RED : STRIPE_WHITE;
-            sl.sendParticles(c, h.getX() + arm.x * r, y, h.getZ() + arm.z * r, 1, 0, 0, 0, 0);
-        }
+        // The arm itself is drawn by the client (Tells.arm, sent as it landed).
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.9);
         for (Player p : sl.getEntitiesOfClass(Player.class, h.getBoundingBox().inflate(reach, 1, reach))) {
             if (p.isCreative() || p.isSpectator() || st.swept.contains(p.getUUID())) continue;
@@ -326,6 +346,7 @@ public final class ParkadeRoom implements RoomMoves {
             if (off > step + 0.15 && off < Math.PI * 2 - 0.15) continue;
             st.swept.add(p.getUUID());
             if (p.hurt(sl.damageSources().mobAttack(h), damage)) {
+                Tells.cue(sl, p.position(), "parkade.barrier_hit");
                 p.setDeltaMovement(-Math.sin(to) * 0.6, 0.25, Math.cos(to) * 0.6);
                 p.hurtMarked = true;
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), h);
@@ -350,7 +371,7 @@ public final class ParkadeRoom implements RoomMoves {
         st.cloudTicks--;
         double r = CLOUD_RADIUS + 0.5 * h.stage();
         Vec3 c = st.cloud;
-        if (h.tickCount % 3 == 0) sl.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y + 0.8, c.z, 10, r * 0.5, 0.5, r * 0.5, 0.01);
+        if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y + 0.8, c.z, 12, r * 0.5, 0.5, r * 0.5, 0.01);
         if (h.tickCount % 10 != 0) return;
         for (Player p : sl.getEntitiesOfClass(Player.class, new net.minecraft.world.phys.AABB(c, c).inflate(r, 3, r))) {
             if (p.isCreative() || p.isSpectator() || flat2(p.position().subtract(c)) > r) continue;
@@ -367,8 +388,11 @@ public final class ParkadeRoom implements RoomMoves {
             p.addEffect(new MobEffectInstance(ModEffects.MARKED.get(), FINE_TICKS + 20, 0), h);
             st.fines.add(new Fine(p.getUUID(), due, p.position()));
             sl.sendParticles(TICKET, p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ(), 12, 0.3, 0.2, 0.3, 0);
+            // The ticket hangs over them till the fine lands (and where they stood, so running shows).
+            Tells.mark(h, p, Tells.TICKET, PAPER, FINE_TICKS);
+            Tells.ring(h, 50 + st.fines.size() % 20, p.position(), MOVED_ON, PAPER, FINE_TICKS);
         }
-        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.HOSTILE, 2.0f, 0.8f);
+        Tells.cue(sl, target.position(), "parkade.ticketed");
     }
 
     /** Fines counting down over their heads, and landing. */
@@ -383,7 +407,7 @@ public final class ParkadeRoom implements RoomMoves {
             if (now < f.due()) {
                 if ((f.due() - now) % 20 == 0) {
                     sl.sendParticles(TICKET, p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ(), 4, 0.2, 0.1, 0.2, 0);
-                    sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.HOSTILE, 1.0f, 1.5f);
+                    Tells.cue(sl, p.position(), "parkade.fine_tick", 0.6f, 1f);
                 }
                 continue;
             }
@@ -392,7 +416,8 @@ public final class ParkadeRoom implements RoomMoves {
             double scale = p.position().distanceTo(f.at()) >= MOVED_ON ? RAN_SCALE : 1;
             p.hurt(sl.damageSources().indirectMagic(h, h), (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * FINE_SCALE * scale));
             sl.sendParticles(ParticleTypes.CRIT, p.getX(), p.getY(0.6), p.getZ(), 16, 0.3, 0.4, 0.3, 0.1);
-            sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 0.8f, 1.6f);
+            Tells.impact(h, p.position(), 1.5, PAPER, 0.2);
+            Tells.cue(sl, p.position(), "parkade.fine");
         }
     }
 
@@ -416,7 +441,7 @@ public final class ParkadeRoom implements RoomMoves {
             }
         cars.sort((u, v) -> Double.compare(u.distToCenterSqr(target.position()), v.distToCenterSqr(target.position())));
         for (int i = 0; i < Math.min(want, cars.size()); i++) st.alarm.add(cars.get(i));
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.HOSTILE, 2.0f, 1.6f);
+        Tells.cue(h, "parkade.car_alarm");
     }
 
     /** The cars it chirped unfold into lesser Facsimiles (the bays go empty; never more than its cap up at once). */
@@ -429,7 +454,8 @@ public final class ParkadeRoom implements RoomMoves {
             clear(sl, car);
             Facsimile f = h.lesser(sl, Vec3.atBottomCenterOf(c));
             if (f != null) state(h).lessers.add(f.getUUID());
-            sl.playSound(null, c, SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 1.5f, 0.6f);
+            Tells.impact(h, Vec3.atBottomCenterOf(c), 3, LAMP, 0.25);
+            Tells.cue(sl, Vec3.atCenterOf(c), "parkade.car_unfolds");
         }
         st.alarm.clear();
     }
@@ -466,7 +492,7 @@ public final class ParkadeRoom implements RoomMoves {
         for (BlockPos p : car) {
             BlockState s = sl.getBlockState(p);
             sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
+            if (((p.getX() + p.getZ()) & 1) == 0) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0);
         }
     }
 
@@ -506,22 +532,23 @@ public final class ParkadeRoom implements RoomMoves {
         double spread = Math.tan(Math.toRadians(BEAM_HALF_ANGLE)) * 0.35;
         for (int s = -1; s <= 1; s += 2) {
             Vec3 lamp = front.add(side.scale(s));
+            // The lamps glare; the beams themselves are the cone the client draws (Tells.cone), a few motes down them.
             sl.sendParticles(locked ? ParticleTypes.FLASH : ParticleTypes.END_ROD, lamp.x, lamp.y, lamp.z, 1, 0, 0, 0, 0);
-            for (double r = 1.5; r <= BEAM_RANGE; r += 1.5) {
-                Vec3 q = lamp.add(dir.scale(r));
-                sl.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 1, r * spread * 0.3, 0.1, r * spread * 0.3, 0);
-            }
+            Vec3 q = lamp.add(dir.scale(BEAM_RANGE * 0.4));
+            sl.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 4, BEAM_RANGE * spread * 0.15 + Math.abs(dir.x) * 3, 0.1,
+                    BEAM_RANGE * spread * 0.15 + Math.abs(dir.z) * 3, 0);
         }
     }
 
-    /** The barrier arm's ring: red and white at shin height. */
-    private static void ring(DepartmentHead h, ServerLevel sl, double r) {
-        double y = floorY(h) + 0.35;
-        int n = Math.max(12, (int) (r * 6));
-        for (int i = 0; i < n; i++) {
-            double a = i * Math.PI * 2 / n;
-            sl.sendParticles(i % 4 < 2 ? STRIPE_RED : STRIPE_WHITE, h.getX() + Math.cos(a) * r, y, h.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+    /** Where a charge along {@code dir} would stop: at its arena's edge, or as far as the charge carries. */
+    private static Vec3 chargeEnd(DepartmentHead h, Vec3 dir) {
+        Vec3 at = h.position();
+        for (int i = 0; i < CHARGE_TICKS; i++) {
+            Vec3 next = at.add(dir.scale(CHARGE_SPEED));
+            if (!inArena(h, next)) break;
+            at = next;
         }
+        return at.add(dir.scale(h.getBbWidth() * 0.5));
     }
 
     /** The deck it stands on (its arena's floor, else its feet). */

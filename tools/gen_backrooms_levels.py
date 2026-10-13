@@ -11,6 +11,8 @@ rf172 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (
 rf176 the Pool Rooms' halls: diving boards, lifeguard chairs, loungers, lane ropes, portholes, tank lamps, pendants (rf176).
 The Mall's polish pass: terrazzo, see-through shop windows, signs, benches, bins, directories, palms, skylights, banners,
 wet-floor signs, escalators (mall: the Mall's whole set).
+The polish pass: the School's, the Library's and the Parkade's own furniture, the canteen's check lino and the classroom
+board's writing (polish16).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -952,19 +954,6 @@ def locker_side(col):
     return fn
 
 
-def chalkboard(written):
-    def fn(x, y):
-        if x in (0, 15):
-            return shade((150, 112, 70), 0.9 + 0.08 * h(x, y, 485))
-        c = shade((44, 70, 56), 0.9 + 0.08 * h(x, y, 486))
-        if written and 2 <= x <= 13 and y % 4 == 1 and h(x // 2 + y, y, 487) > 0.35:
-            c = mix(c, (220, 226, 220), 0.6)
-        if h(x, y, 488) > 0.9:
-            c = mix(c, (150, 160, 150), 0.2)  # old dust
-        return c
-    return fn
-
-
 def gym_floor(line):
     def fn(x, y):
         strip = x // 2
@@ -1154,7 +1143,7 @@ def rf156_assets():
          rf + "hotel_brass", rf + "hotel_wall_1", rf + "hotel_wall_0")
 
     # ---- the School ----
-    variant_block("linoleum", [linoleum(k) for k in range(4)])
+    variant_block("linoleum", [linoleum(k) for k in range(4)] + [canteen_check])  # the canteen's check: the polish pass
     variant_block("school_wall", [school_wall(k) for k in range(3)])
     variants = {}
     for i, col in enumerate(LOCKER_COLOURS):
@@ -1167,15 +1156,16 @@ def rf156_assets():
         for v in range(10):
             variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "locker_%d" % (v % 4)}, **TURN[f])
     state("locker", {"variants": variants})
+    # The chalkboards (the polish pass): blank, written, and the six sections of the classroom board.
     variants = {}
     w0 = rf + "school_wall_0"
-    for i in range(2):
-        tex("chalkboard_%d" % i, chalkboard(i == 1))
+    for i in range(8):
+        tex("chalkboard_%d" % i, chalkboard_v2(i))
         model("chalkboard_%d" % i, {"parent": "minecraft:block/cube", "textures": {
             "particle": w0, "north": rf + "chalkboard_%d" % i, "south": w0, "east": w0, "west": w0, "up": w0, "down": w0}})
     for f in FACINGS:
         for v in range(10):
-            variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "chalkboard_%d" % (v % 2)}, **TURN[f])
+            variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "chalkboard_%d" % min(v, 7)}, **TURN[f])
     state("chalkboard", {"variants": variants})
     variant_block("gym_floor", [gym_floor(l) for l in (False, True)])
     tex("school_stair_tread", lino_tread)
@@ -3041,6 +3031,540 @@ def mall_polish_assets():
                                "mall_skylight", "mall_banner_top", "mall_banner", "mall_wet_floor"])
 
 
+# ---- the polish pass: the School's, the Library's and the Parkade's own furniture ------------------------------
+
+TINY = {  # 3x5 chalk letters for the classroom boards
+    "A": ["010", "101", "111", "101", "101"], "D": ["110", "101", "101", "101", "110"], "E": ["111", "100", "110", "100", "111"],
+    "I": ["111", "010", "010", "010", "111"], "N": ["101", "111", "111", "111", "101"], "O": ["010", "101", "101", "101", "010"],
+    "R": ["110", "101", "110", "101", "101"], "S": ["011", "100", "010", "001", "110"], "T": ["111", "010", "010", "010", "010"],
+    "U": ["101", "101", "101", "101", "111"], "Y": ["101", "101", "010", "010", "010"], "W": ["101", "101", "111", "111", "101"],
+    "H": ["101", "101", "111", "101", "101"], "L": ["100", "100", "100", "100", "111"],
+    "2": ["110", "001", "010", "100", "111"], "5": ["111", "100", "110", "001", "110"], "+": ["000", "010", "111", "010", "000"],
+    "=": ["000", "111", "000", "111", "000"], " ": ["000", "000", "000", "000", "000"]}
+BOARD_LINES = [(3, 3, "STAY IN"), (3, 10, "YOUR SEATS"), (5, 19, "2+2=5"), (24, 26, "")]
+
+
+def slate(x, y):
+    """A chalkboard's slate with the dust of old lessons wiped into it (no frame: the board runs on across blocks)."""
+    c = shade((44, 70, 56), 0.9 + 0.08 * h(x, y, 486))
+    if h(x // 3, y // 2, 488) > 0.82:
+        c = mix(c, (150, 160, 150), 0.12 + 0.08 * h(x, y, 489))  # a wiped smear
+    return c
+
+
+def board_writing():
+    """The classroom board's writing across 48 x 32 pixels (three blocks wide, two high), in chalk that skips."""
+    lit = set()
+    for x0, y0, text in BOARD_LINES:
+        for i, ch in enumerate(text):
+            for gy, row in enumerate(TINY[ch]):
+                for gx, bit in enumerate(row):
+                    if bit == "1":
+                        lit.add((x0 + 4 * i + gx, y0 + gy))
+    for x in range(5, 25):  # the second line underlined
+        lit.add((x, 16))
+    for x in range(30, 44):  # a sum rubbed out
+        if h(x, 0, 493) > 0.4:
+            lit.add((x, 22 + (x % 3 == 0)))
+    return lit
+
+
+def board_section(col, row):
+    lit = board_writing()
+
+    def fn(x, y):
+        X, Y = x + 16 * col, y + (0 if row == 1 else 16)
+        c = slate(x + 16 * col, Y)
+        if (X, Y) in lit and h(X, Y, 494) > 0.12:
+            return mix(c, (226, 230, 222), 0.65 + 0.2 * h(X, Y, 495))
+        return c
+    return fn
+
+
+def chalkboard_v2(kind):
+    """0 blank slate; 1 written all over (the scoreboard's tally); 2-7 the classroom board's six sections (polish pass)."""
+    if kind >= 2:
+        return board_section((kind - 2) % 3, (kind - 2) // 3)
+
+    def fn(x, y):
+        c = slate(x, y)
+        if kind == 1 and 2 <= x <= 13 and y % 4 == 1 and h(x // 2 + y, y, 487) > 0.35:
+            c = mix(c, (220, 226, 220), 0.6)
+        return c
+    return fn
+
+
+def canteen_check(x, y):
+    """The canteen's lino: red and cream squares, scuffed."""
+    red = ((x // 8) + (y // 8)) % 2 == 0
+    c = shade((168, 52, 44) if red else (222, 212, 186), 0.93 + 0.05 * h(x // 8, y // 8, 1601) + 0.03 * h(x, y, 1602))
+    if h(x, y, 1603) > 0.93:
+        c = shade(c, 0.8)
+    if x % 8 == 0 or y % 8 == 0:
+        c = shade(c, 0.9)
+    return c
+
+
+def laminate(base, salt):
+    def fn(x, y):
+        c = shade(base, 0.92 + 0.05 * h(x, y // 4, salt) + 0.03 * h(x, y, salt + 1))
+        if x in (0, 15) or y in (0, 15):
+            c = shade(c, 0.85)
+        return c
+    return fn
+
+
+def plastic(base, salt):
+    def fn(x, y):
+        return shade(base, 0.9 + 0.06 * h(x // 2, y // 2, salt) + 0.03 * h(x, y, salt + 1))
+    return fn
+
+
+def flat(base, salt, k=0.06):
+    def fn(x, y):
+        return shade(base, 1 - k + k * h(x, y, salt))
+    return fn
+
+
+def teacher_front(x, y):
+    """The teacher's desk: varnished oak, a modesty panel, a column of three drawers with chrome pulls on the right."""
+    c = shade((176, 132, 80), 0.86 + 0.08 * h(x, y // 4, 1610))
+    if y == 0:
+        return shade(c, 1.15)
+    if x >= 10:
+        if y in (5, 10) or x == 10:
+            return shade(c, 0.7)
+        if x in (12, 13) and y in (3, 8, 13):
+            return shade((200, 204, 208), 1.0)
+    elif 1 <= x <= 8 and 2 <= y <= 13 and (x in (1, 8) or y in (2, 13)):
+        return shade(c, 0.8)
+    return c
+
+
+def clock_face(x, y):
+    """A school clock: a white dial in a black rim, the twelve ticks, the hands at ten to something."""
+    import math
+    d = math.hypot(x - 7.5, y - 7.5)
+    if d > 7.6:
+        return (0, 0, 0, 0)
+    if d > 6.3:
+        return shade((30, 30, 32), 0.9 + 0.1 * h(x, y, 1611))
+    c = (238, 236, 226, 255)
+    a = math.atan2(y - 7.5, x - 7.5)
+    if d > 4.8 and abs(((a / (2 * math.pi) * 12) % 1) - 0.5) > 0.42:
+        return (40, 40, 40, 255)  # the hour ticks
+    # The hands: the hour pointing at ten, the minutes at ten to.
+    for ang, length in ((-150, 3.4), (-120, 5.4)):
+        r = math.radians(ang)
+        px, py = 7.5 + math.cos(r) * min(d, length), 7.5 + math.sin(r) * min(d, length)
+        if d <= length and math.hypot(x - px, y - py) < 0.75:
+            return (20, 20, 20, 255)
+    if d < 1:
+        return (170, 30, 30, 255)
+    return shade(c, 0.97 + 0.03 * h(x, y, 1612))
+
+
+def cork(x, y):
+    """A noticeboard: cork in a pine frame, notices pinned up, one fallen crooked."""
+    if x in (0, 15) or y in (0, 15):
+        return shade((178, 140, 92), 0.9 + 0.08 * h(x, y, 1613))
+    c = shade((176, 128, 80), 0.82 + 0.16 * h(x, y, 1614))
+    for (x0, y0, x1, y1, col) in ((2, 2, 6, 7, (236, 232, 220)), (8, 2, 13, 6, (232, 220, 120)), (3, 9, 8, 13, (226, 160, 160)),
+                                  (10, 8, 13, 13, (236, 232, 220))):
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            if y == y0 and x == (x0 + x1) // 2:
+                return (190, 40, 40, 255)  # the pin
+            if (y - y0) % 2 == 1 and x0 < x < x1 and h(x, y, 1615) > 0.3:
+                return shade(col, 0.6)  # writing
+            return shade(col, 0.95 + 0.05 * h(x, y, 1616))
+    return c
+
+
+def backboard(x, y):
+    """A backboard: white, an orange-red box over the rim, a black edge."""
+    if x in (0, 15) or y in (0, 15):
+        return (40, 40, 42, 255)
+    if 4 <= x <= 11 and 6 <= y <= 13 and (x in (4, 11) or y in (6, 13)):
+        return (210, 70, 40, 255)
+    return shade((240, 240, 236), 0.95 + 0.05 * h(x, y, 1617))
+
+
+def net(x, y):
+    if (x + y) % 4 == 0 or (x - y) % 4 == 0:
+        return shade((236, 236, 232), 0.9 + 0.1 * h(x, y, 1618))
+    return (0, 0, 0, 0)
+
+
+def trophy_glass(x, y):
+    """The trophy case's glass: nearly clear, a streak of reflection, dust at the bottom."""
+    if (x + 15 - y) % 16 in (3, 4):
+        return (255, 255, 255, 70)
+    if y >= 14:
+        return (200, 196, 180, 80)
+    return (210, 230, 236, 40)
+
+
+def school_bell(x, y):
+    c = shade((176, 34, 30), 0.8 + 0.25 * (1 - abs(x - 7.5) / 8) + 0.04 * h(x, y, 1619))
+    return c
+
+
+# -- the Library --
+
+def baize(x, y):
+    """Green leather let into a reading table's top, tooled gilt at the edge."""
+    if x in (1, 14) and 1 <= y <= 14 or y in (1, 14) and 1 <= x <= 14:
+        return shade((170, 130, 60), 0.9)
+    return shade((52, 86, 58), 0.86 + 0.1 * h(x, y, 1620))
+
+
+def catalogue_front(x, y):
+    """A card catalogue's face: four by four little oak drawers, each a brass pull under a label slot."""
+    cx, cy = x % 4, y % 4
+    c = shade((132, 92, 54), 0.84 + 0.1 * h(x // 4, y // 4, 1621))
+    if cx == 0 or cy == 0:
+        return shade(c, 0.7)
+    if cy == 1 and cx in (1, 2, 3) and x % 4 != 0:
+        return (230, 224, 204, 255) if cx != 3 else shade((176, 138, 64), 1.0)  # label in its brass frame
+    if cy == 3 and cx == 2:
+        return shade((196, 156, 70), 1.0)  # the pull
+    return c
+
+
+def globe(x, y):
+    """A globe's map, seas the blue of an old atlas, lands the colour of parchment, in shapes no one surveyed."""
+    import math
+    land = math.sin(x * 0.9 + 1.3 * math.sin(y * 0.6)) + math.cos(y * 0.8 + 0.7 * math.sin(x * 0.5)) > 0.6
+    if land:
+        return shade((206, 184, 132), 0.86 + 0.12 * h(x, y, 1622))
+    c = shade((70, 100, 120), 0.86 + 0.1 * h(x, y, 1623))
+    if y in (4, 11):
+        return shade(c, 1.15)  # the tropics
+    return c
+
+
+def circ_front(x, y):
+    """The circulation desk's front: dark oak panels, a brass returns slot."""
+    c = shade((96, 62, 36), 0.84 + 0.08 * h(x, y // 5, 1624))
+    if 4 <= x <= 11 and 4 <= y <= 5:
+        return (24, 18, 12, 255) if y == 5 else shade((196, 156, 70), 1.0)
+    if y in (1, 14) and 1 <= x <= 14 or x in (1, 14) and 1 <= y <= 14:
+        return shade(c, 0.72 if y == 14 or x == 14 else 1.2)
+    return c
+
+
+def pages(x, y):
+    return shade((230, 220, 196), 0.92 + 0.04 * h(x, y, 1625)) if y % 2 == 0 else shade((206, 196, 172), 1.0)
+
+
+def open_book(x, y):
+    """A dictionary lying open: two pages of close small print, the gutter down the middle."""
+    if x in (7, 8):
+        return (150, 140, 120, 255)
+    if y in (0, 15) or x in (0, 15):
+        return (110, 40, 32, 255)
+    c = shade((232, 224, 200), 0.95 + 0.04 * h(x, y, 1626))
+    if y % 2 == 1 and 2 <= (x % 8) <= 6 and h(x, y, 1627) > 0.2:
+        c = (110, 104, 96, 255)
+    return c
+
+
+# -- the Parkade --
+
+def wheelstop(x, y):
+    c = shade((178, 174, 164), 0.88 + 0.08 * h(x, y, 1630))
+    if ((x // 4) % 2 == 0) and 3 <= y <= 12:
+        c = mix(c, (222, 186, 44), 0.85)
+    return c
+
+
+def cone(x, y):
+    if 4 <= y <= 6 or 9 <= y <= 10:
+        return shade((236, 236, 230), 0.95 + 0.05 * h(x, y, 1631))
+    return shade((236, 104, 36), 0.88 + 0.08 * h(x, y, 1632))
+
+
+def pay_front(x, y):
+    """A pay station's face: PAY HERE across the top in yellow, a dead screen, the ticket slot, coin slot, keypad."""
+    c = shade((84, 92, 100), 0.9 + 0.06 * h(x, y, 1633))
+    if y <= 2:
+        c = (222, 186, 44, 255)
+        if y == 1 and x % 3 != 0 and 2 <= x <= 13:
+            c = (40, 40, 40, 255)
+        return c
+    if 3 <= x <= 12 and 4 <= y <= 7:
+        return shade((30, 46, 40), 0.9 + 0.2 * (y == 4))
+    if 3 <= x <= 7 and y == 9:
+        return (10, 10, 10, 255)  # ticket slot
+    if x == 11 and 9 <= y <= 10:
+        return (10, 10, 10, 255)  # coins
+    if 4 <= x <= 9 and 11 <= y <= 14 and (x + y) % 2 == 0:
+        return (200, 200, 196, 255)  # keys
+    return c
+
+
+def steel_grey(x, y):
+    return shade((120, 126, 130), 0.88 + 0.08 * h(x, y // 3, 1634))
+
+
+def extinguisher(x, y):
+    """A red cabinet, its window onto the extinguisher (red, a black hose), FIRE in white over it."""
+    c = shade((180, 34, 30), 0.88 + 0.08 * h(x, y, 1635))
+    if x in (0, 15) or y in (0, 15):
+        return shade(c, 0.75)
+    if y in (2, 3) and 3 <= x <= 12 and (x - 3) % 3 != 2:
+        return (236, 236, 230, 255)
+    if 3 <= x <= 12 and 5 <= y <= 13:
+        if 6 <= x <= 9 and 6 <= y <= 13:
+            return shade((200, 30, 26), 1.1 if x == 7 else 0.95)
+        if x == 10 and 7 <= y <= 12:
+            return (24, 24, 24, 255)
+        return (150, 170, 176, 255)
+    return c
+
+
+def exit_sign(x, y):
+    """EXIT, white on green, lit from inside."""
+    letters = {"E": ["111", "100", "110", "100", "111"], "X": ["101", "101", "010", "101", "101"],
+               "I": ["111", "010", "010", "010", "111"], "T": ["111", "010", "010", "010", "010"]}
+    if 5 <= y <= 9:
+        for i, ch in enumerate("EXIT"):
+            gx = x - (1 + 4 * i)
+            if 0 <= gx < 3 and letters[ch][y - 5][gx] == "1":
+                return (240, 255, 244, 255)
+    if y in (0, 15) or x in (0, 15):
+        return (180, 190, 186, 255)
+    return shade((40, 170, 90), 0.95 + 0.05 * h(x, y, 1636))
+
+
+def mesh(x, y):
+    if x % 3 == 0 or y % 3 == 0:
+        return shade((188, 192, 196), 0.9 + 0.1 * h(x, y, 1637))
+    return (0, 0, 0, 0)
+
+
+def convex_mirror(x, y):
+    import math
+    d = math.hypot(x - 7.5, y - 7.5)
+    if d > 7.6:
+        return (0, 0, 0, 0)
+    if d > 6.4:
+        return (232, 120, 30, 255)
+    return shade((176, 186, 194), 0.75 + 0.35 * (1 - d / 7) + 0.05 * h(x, y, 1638))
+
+
+def bollard(x, y):
+    if 9 <= y <= 11:
+        return (30, 30, 30, 255)
+    return shade((222, 186, 44), 0.86 + 0.1 * h(x, y, 1639))
+
+
+def sprinkler(x, y):
+    c = shade((176, 40, 34), 0.88 + 0.08 * h(x, y // 4, 1640))
+    if y in (0, 15):
+        c = shade(c, 0.8)
+    return c
+
+
+def fan_side(x, y):
+    c = shade((170, 174, 176), 0.86 + 0.08 * h(x, y, 1641))
+    if x % 5 == 0:
+        c = shade(c, 0.78)
+    return c
+
+
+def fan_grille(x, y):
+    import math
+    d = math.hypot(x - 7.5, y - 7.5)
+    if d > 7.4:
+        return shade((150, 154, 156), 0.9)
+    if d < 2.2:
+        return (60, 60, 62, 255)
+    if int(d) % 2 == 0 or (x + y) % 5 == 0:
+        return (90, 94, 96, 255)
+    return (18, 18, 20, 255)
+
+
+def polish16_assets():
+    for name, fn in (("school_desk_top", laminate((214, 186, 140), 1650)), ("school_plastic", plastic((206, 104, 52), 1652)),
+                     ("school_teacher_front", teacher_front), ("school_clock", clock_face), ("school_notices", cork),
+                     ("school_backboard", backboard), ("school_net", net), ("school_trophy_glass", trophy_glass),
+                     ("school_bell", school_bell), ("school_lunch_top", laminate((150, 174, 192), 1654)),
+                     ("school_apple", flat((190, 36, 36), 1656, 0.15)), ("school_rim", flat((222, 96, 36), 1657))):
+        tex(name, fn)
+    T = {"particle": rf + "school_desk_top", "top": rf + "school_desk_top", "steel": rf + "office_chrome", "dark": rf + "machine_dark",
+         "seat": rf + "school_plastic", "front": rf + "school_teacher_front", "oak": rf + "school_teacher_front", "paper": rf + "hotel_ledger",
+         "apple": rf + "school_apple", "clock": rf + "school_clock", "notices": rf + "school_notices", "chrome": rf + "mall_chrome",
+         "walnut": rf + "hotel_walnut", "glass": rf + "school_trophy_glass", "gold": rf + "hotel_brass", "lunch": rf + "school_lunch_top",
+         "board": rf + "school_backboard", "rim": rf + "school_rim", "net": rf + "school_net", "bell": rf + "school_bell"}
+    S, D = "steel", "dark"
+
+    def sm(name, boxes, render=None):
+        data = {"parent": "minecraft:block/block", "textures": T, "elements": els(*boxes)}
+        if render:
+            data["render_type"] = "minecraft:" + render
+        model(name, data)
+    # A pupil's desk facing north (the pupil looks north): a tubular frame, the seat at the back, the top over the knees in
+    # front, a wire book basket under the seat, the seat back behind.
+    sm("school_desk", [box((2, 0, 2), (3, 11, 3), S), box((13, 0, 2), (14, 11, 3), S), box((2, 0, 13), (3, 7, 14), S), box((13, 0, 13), (14, 7, 14), S),
+                       box((2, 0, 2), (3, 1, 14), S), box((13, 0, 2), (14, 1, 14), S),
+                       box((1, 11, 1), (15, 12.5, 9), "top"), box((3, 7, 8), (13, 8, 14), "seat"), box((3, 8, 14), (13, 14, 15), "seat"),
+                       box((13, 7, 14), (14, 13, 15), S), box((2, 7, 14), (3, 13, 15), S),
+                       box((3, 4, 9), (13, 4.5, 13), S), box((3, 4.5, 12.5), (13, 6.5, 13), S)])
+    # The teacher's desk: a solid oak pedestal desk facing south (its drawers to the class's left), papers and an apple on it.
+    sm("school_teacher", [box((0, 0, 1), (16, 12, 15), "oak", up="top", down="oak"), box((0, 12, 0), (16, 13, 16), "top"),
+                          box((2, 13, 3), (7, 13.75, 9), "paper"), box((2.5, 13.75, 3.5), (6.5, 14.25, 8), "paper"),
+                          box((11, 13, 9), (13, 15, 11), "apple"), box((11.75, 15, 9.75), (12.25, 16, 10.25), "walnut")])
+    sm("school_clock", [box((2, 2, 15), (14, 14, 16), D, north=("clock", [0, 0, 16, 16]), skip=("south",))], render="cutout")
+    sm("school_notices", [box((1, 2, 15.25), (15, 14, 16), "notices", skip=("south",))])
+    # A drinking fountain: a steel basin on a bracket, its spout, the push button on the front.
+    sm("school_fountain", [box((3, 9, 7), (13, 12, 16), "chrome", up="chrome"), box((4, 11.5, 8), (12, 12.01, 15), D),
+                           box((7, 12, 13), (9, 14, 14), "chrome"), box((6, 4, 13), (10, 9, 16), "chrome"),
+                           box((6.5, 10, 6.5), (9.5, 11.5, 7), "dark")])
+    # A trophy case: a walnut cabinet, glass above it with gold cups on two shelves.
+    sm("school_case", [box((0, 0, 4), (16, 15, 16), "walnut"), box((0, 15, 4), (16, 16, 16), "walnut"),
+                       box((1, 1, 3.5), (7.5, 14, 4), "walnut"), box((8.5, 1, 3.5), (15, 14, 4), "walnut")])
+    cups = []
+    for cx in (3, 8, 12):
+        cups += [box((cx - 1, 0, 8), (cx + 1, 1, 10), "gold"), box((cx - 0.5, 1, 8.5), (cx + 0.5, 3, 9.5), "gold"),
+                 box((cx - 1.5, 3, 7.5), (cx + 1.5, 6, 10.5), "gold")]
+    sm("school_case_top", cups + [box((1, 8, 5), (15, 8.5, 15), "walnut"), box((2, 8.5, 9), (5, 12, 10), "gold"),
+                                  box((9, 8.5, 8), (13, 9, 11), "gold"), box((10, 9, 9), (12, 13, 10), "gold"),
+                                  box((0, 15, 4), (16, 16, 16), "walnut"), box((0, 0, 15), (16, 15, 16), "walnut"),
+                                  box((0, 0, 4), (0.5, 15, 16), "walnut"), box((15.5, 0, 4), (16, 15, 16), "walnut"),
+                                  ((0.5, 0, 4), (15.5, 15, 4.5), {"north": "glass", "south": "glass"})], render="translucent")
+    # A canteen table and its benches (built facing north: the table runs along x, benches either side).
+    sm("school_lunch", [box((0, 11, 3.5), (16, 12, 12.5), "lunch"), box((0, 6, 0), (16, 7, 3), "lunch"), box((0, 6, 13), (16, 7, 16), "lunch"),
+                        box((7, 0, 7), (9, 11, 9), S), box((7, 1, 1), (9, 2, 15), S), box((7.25, 2, 1.25), (8.75, 6, 2.75), S),
+                        box((7.25, 2, 13.25), (8.75, 6, 14.75), S)])
+    # A hoop: the backboard flat to the wall's face out of the block's back, the rim and net out in front of it.
+    sm("school_hoop", [box((7, 6, 13), (9, 8, 16), S), box((1, 5, 12), (15, 16, 13), "board"),
+                       box((4, 6, 5), (12, 6.5, 6), "rim"), box((4, 6, 10), (12, 6.5, 11), "rim"),
+                       box((4, 6, 6), (5, 6.5, 10), "rim"), box((11, 6, 6), (12, 6.5, 10), "rim"), box((7.5, 6, 11), (8.5, 6.5, 12), "rim"),
+                       ((4.5, 0, 5.5), (11.5, 6, 5.5), {"north": "net", "south": "net"}), ((4.5, 0, 10.5), (11.5, 6, 10.5), {"north": "net", "south": "net"}),
+                       ((4.5, 0, 5.5), (4.5, 6, 10.5), {"east": "net", "west": "net"}), ((11.5, 0, 5.5), (11.5, 6, 10.5), {"east": "net", "west": "net"})],
+       render="cutout")
+    # The lesson bell: a red dome on the wall, its striker under it.
+    sm("school_bell", [box((5, 4, 15), (11, 12, 16), D), box((5, 5, 12), (11, 11, 15), "bell"), box((6, 6, 11), (10, 10, 12), "bell"),
+                       box((7.5, 3, 12.5), (8.5, 5, 13.5), D)])
+    piece_state("school_fixture", ["school_desk", "school_teacher", "school_clock", "school_notices", "school_fountain", "school_case",
+                                   "school_case_top", "school_lunch", "school_hoop", "school_bell"])
+
+    # ---- the Library ----
+    for name, fn in (("library_baize", baize), ("library_catalogue", catalogue_front), ("library_globe", globe),
+                     ("library_desk_front", circ_front), ("library_pages", pages), ("library_open_book", open_book),
+                     ("library_cover_0", flat((120, 36, 32), 1660)), ("library_cover_1", flat((40, 62, 96), 1661)),
+                     ("library_cover_2", flat((52, 84, 52), 1662))):
+        tex(name, fn)
+    L = {"particle": rf + "library_oak_end", "oak": rf + "library_oak_end", "dark": rf + "library_wall_1", "baize": rf + "library_baize",
+         "leather": rf + "hotel_leather", "drawers": rf + "library_catalogue", "globe": rf + "library_globe", "brass": rf + "hotel_brass",
+         "books": rf + "library_bookshelf_0", "front": rf + "library_desk_front", "pages": rf + "library_pages",
+         "open": rf + "library_open_book", "c0": rf + "library_cover_0", "c1": rf + "library_cover_1", "c2": rf + "library_cover_2",
+         "ink": rf + "machine_dark"}
+    O, B = "oak", "brass"
+
+    def lm(name, boxes, render=None):
+        data = {"parent": "minecraft:block/block", "textures": L, "elements": els(*boxes)}
+        if render:
+            data["render_type"] = "minecraft:" + render
+        model(name, data)
+    # A reading table's section: an oak top with leather let into it (a lamp stands on it), turned legs at its corners.
+    lm("library_table", [box((0, 14, 0), (16, 16, 16), O, up="baize"), box((0, 12, 1), (16, 14, 2), O), box((0, 12, 14), (16, 14, 15), O),
+                         box((1, 0, 1), (3, 12, 3), O), box((13, 0, 1), (15, 12, 3), O), box((1, 0, 13), (3, 12, 15), O),
+                         box((13, 0, 13), (15, 12, 15), O)])
+    # A reading chair facing north: oak, a leather seat, a slatted back behind.
+    lm("library_chair", [box((3, 0, 3), (4.5, 8, 4.5), O), box((11.5, 0, 3), (13, 8, 4.5), O), box((3, 0, 11.5), (4.5, 19, 13), O),
+                         box((11.5, 0, 11.5), (13, 19, 13), O), box((3, 8, 3), (13, 9.5, 13), "leather"),
+                         box((4.5, 12, 11.75), (11.5, 13, 12.75), O), box((4.5, 16, 11.75), (11.5, 18, 12.75), O),
+                         box((7.25, 9.5, 11.75), (8.75, 16, 12.75), O)])
+    # A card catalogue: a block of little drawers on a plinth, one drawer pulled out.
+    lm("library_catalogue", [box((0, 0, 1), (16, 2, 16), "dark"), box((0, 2, 1), (16, 15, 16), O, north="drawers"),
+                             box((-0.5, 15, 0.5), (16.5, 16, 16.5), "dark"), box((8.5, 6.5, -3), (11.5, 9, 1), O, north="drawers"),
+                             box((8.75, 8.5, -2.75), (11.25, 9.25, 0.5), "pages")])
+    # A globe on a tripod stand, its brass meridian round it.
+    lm("library_globe", [box((4, 0, 7), (12, 1, 9), O), box((7, 0, 4), (9, 1, 12), O), box((7, 1, 7), (9, 6, 9), O),
+                         box((5, 6, 5), (11, 7, 11), O), box((4.5, 7.5, 4.5), (11.5, 14.5, 11.5), "globe"),
+                         box((7.5, 6.5, 3.75), (8.5, 15.5, 4.25), B), box((7.5, 6.5, 11.75), (8.5, 15.5, 12.25), B),
+                         box((7.5, 15, 4.25), (8.5, 15.5, 11.75), B)])
+    # A book trolley: two shelves of books between oak ends, on castors.
+    bk = lambda y0, y1: box((2, y0, 4), (14, y1, 12), "books", north=("books", [1, 1, 15, 7]), south=("books", [1, 9, 15, 15]),
+                            up="pages", east="c0", west="c1")
+    lm("library_cart", [box((1, 1, 3), (2, 14, 13), O), box((14, 1, 3), (15, 14, 13), O), box((2, 2, 3.5), (14, 3, 12.5), O),
+                        box((2, 8, 3.5), (14, 9, 12.5), O), bk(3, 8), bk(9, 13.5), box((1.5, 14, 7.5), (14.5, 15, 8.5), O),
+                        box((1, 0, 3.5), (2, 1, 4.5), "ink"), box((14, 0, 3.5), (15, 1, 4.5), "ink"),
+                        box((1, 0, 11.5), (2, 1, 12.5), "ink"), box((14, 0, 11.5), (15, 1, 12.5), "ink")])
+    # The circulation desk (its public side north): panelled dark oak with the returns slot, an oak top, a leather blotter.
+    lm("library_desk", [box((0, 0, 1), (16, 14, 16), "dark", north="front"), box((0, 14, 0), (16, 16, 16), O),
+                        box((2, 16, 6), (14, 16.25, 14), "leather")])
+    # Books left in a pile on the floor.
+    pile = []
+    for i, (x0, z0, ww, dd, cov) in enumerate(((3, 4, 9, 7, "c0"), (4, 3.5, 8, 8, "c1"), (3.5, 5, 9, 6, "c2"), (5, 4.5, 7, 6, "c0"),
+                                                (4.5, 4, 8, 7, "c2"))):
+        y0 = i * 1.4
+        pile.append(box((x0, y0, z0), (x0 + ww, y0 + 1.4, z0 + dd), "pages", up=cov, down=cov, west=cov))
+    lm("library_pile", pile)
+    # A wing chair facing north: leather, the wings either side of the back, walnut feet.
+    lm("library_armchair", [box((2, 0, 2), (3.5, 2, 3.5), "dark"), box((12.5, 0, 2), (14, 2, 3.5), "dark"),
+                            box((2, 0, 12.5), (3.5, 2, 14), "dark"), box((12.5, 0, 12.5), (14, 2, 14), "dark"),
+                            box((1, 2, 1), (15, 8, 15), "leather"), box((1, 8, 12), (15, 20, 15), "leather"),
+                            box((1, 8, 3), (3, 13, 12), "leather"), box((13, 8, 3), (15, 13, 12), "leather"),
+                            box((1, 13, 8), (3, 19, 12), "leather"), box((13, 13, 8), (15, 19, 12), "leather")])
+    # A lectern: an oak column and slope, the dictionary open on it.
+    lm("library_lectern", [box((3, 0, 3), (13, 2, 13), O), box((6, 2, 6), (10, 13, 10), O), box((2, 13, 3), (14, 15, 13), O),
+                           box((2.5, 15, 3.5), (13.5, 16, 12.5), "pages", up="open"), box((2, 13, 2), (14, 14, 3), O)])
+    # A library ladder leaning on the shelves (its back to the south): two rails, rungs, brass hooks at the top.
+    lad = [box((2, 0, 9), (3.5, 16, 10.5), O), box((12.5, 0, 9), (14, 16, 10.5), O)]
+    for y in range(2, 16, 4):
+        lad.append(box((3.5, y, 9.25), (12.5, y + 1, 10.25), O))
+    lad += [box((2, 15, 10.5), (3.5, 16, 15.5), B), box((12.5, 15, 10.5), (14, 16, 15.5), B)]
+    lm("library_ladder", lad)
+    piece_state("library_fixture", ["library_table", "library_chair", "library_catalogue", "library_globe", "library_cart", "library_desk",
+                                    "library_pile", "library_armchair", "library_lectern", "library_ladder"])
+
+    # ---- the Parkade ----
+    for name, fn in (("parkade_wheelstop", wheelstop), ("parkade_cone", cone), ("parkade_pay_front", pay_front),
+                     ("parkade_steel", steel_grey), ("parkade_extinguisher", extinguisher), ("parkade_exit", exit_sign),
+                     ("parkade_mesh", mesh), ("parkade_mirror", convex_mirror), ("parkade_bollard", bollard),
+                     ("parkade_sprinkler", sprinkler), ("parkade_fan_side", fan_side), ("parkade_fan_grille", fan_grille),
+                     ("parkade_red", flat((180, 34, 30), 1645))):
+        tex(name, fn)
+    K = {"particle": rf + "parkade_steel", "steel": rf + "parkade_steel", "dark": rf + "machine_dark", "stop": rf + "parkade_wheelstop",
+         "concrete": rf + "backrooms_concrete_0", "cone": rf + "parkade_cone", "pay": rf + "parkade_pay_front", "ext": rf + "parkade_extinguisher",
+         "exit": rf + "parkade_exit", "mesh": rf + "parkade_mesh", "mirror": rf + "parkade_mirror", "bollard": rf + "parkade_bollard",
+         "pipe": rf + "parkade_sprinkler", "brass": rf + "hotel_brass", "fan": rf + "parkade_fan_side", "grille": rf + "parkade_fan_grille",
+         "red": rf + "parkade_red", "chrome": rf + "mall_chrome"}
+    G = "steel"
+
+    def km(name, boxes, render=None):
+        data = {"parent": "minecraft:block/block", "textures": K, "elements": els(*boxes)}
+        if render:
+            data["render_type"] = "minecraft:" + render
+        model(name, data)
+    km("parkade_wheelstop", [box((1, 0, 6), (15, 2.5, 10), "concrete", up="stop", north="stop", south="stop"),
+                             box((3, 2.5, 7.5), (4, 2.75, 8.5), "dark"), box((12, 2.5, 7.5), (13, 2.75, 8.5), "dark")])
+    km("parkade_cone", [box((3, 0, 3), (13, 1, 13), "dark"), box((5, 1, 5), (11, 5, 11), "cone"), box((6, 5, 6), (10, 9, 10), "cone"),
+                        box((7, 9, 7), (9, 12, 9), "cone")])
+    km("parkade_pay", [box((2, 0, 5), (14, 16, 16), G, north="pay"), box((1.5, 15, 4.5), (14.5, 16, 16), "dark"),
+                       box((3, 0, 4.5), (13, 1, 5), "dark")])
+    km("parkade_extinguisher", [box((4, 2, 12.5), (12, 14, 16), "red", north="ext", skip=("south",))])
+    km("parkade_exit", [box((7.5, 12, 7.5), (8.5, 16, 8.5), "dark"), box((1, 5, 7), (15, 12, 9), G, north="exit", south="exit")])
+    km("parkade_trolley", [box((2, 4, 1), (14, 13, 15), "mesh", up="mesh", down="mesh"), box((1.5, 12.5, 14.5), (14.5, 14, 15.5), "red"),
+                           box((2, 2, 2), (14, 3, 14), "chrome"), box((2.5, 0, 2), (3.5, 2, 3), "dark"), box((12.5, 0, 2), (13.5, 2, 3), "dark"),
+                           box((2.5, 0, 13), (3.5, 2, 14), "dark"), box((12.5, 0, 13), (13.5, 2, 14), "dark")], render="cutout")
+    km("parkade_mirror", [box((7, 6, 14), (9, 8, 16), G), box((7.25, 6.5, 12), (8.75, 7.5, 14), G),
+                          box((3, 2, 11), (13, 12, 12), "mirror", north="mirror", south="dark", skip=("up", "down", "east", "west")),
+                          box((3.5, 2.5, 10.5), (12.5, 11.5, 11), "mirror", north="mirror", skip=("up", "down", "east", "west", "south"))],
+       render="cutout")
+    km("parkade_bollard", [box((6, 0, 6), (10, 15, 10), "bollard", up="dark"), box((6.5, 15, 6.5), (9.5, 16, 9.5), "dark")])
+    km("parkade_pipe", [box((0, 11, 6.5), (16, 14, 9.5), "pipe", east="pipe", west="pipe"), box((7.5, 14, 7.5), (8.5, 16, 8.5), "dark"),
+                        box((7.5, 9.5, 7.5), (8.5, 11, 8.5), "brass"), box((6.5, 9, 6.5), (9.5, 9.5, 9.5), "brass")])
+    km("parkade_fan", [box((3, 14, 6), (4, 16, 10), "dark"), box((12, 14, 6), (13, 16, 10), "dark"),
+                       box((1, 7, 3), (15, 14, 13), "fan", north="grille", south="grille"),
+                       box((2, 6, 4), (14, 7, 12), "fan"), box((2, 14, 4), (14, 14.01, 12), "fan")])
+    piece_state("parkade_fixture", ["parkade_wheelstop", "parkade_cone", "parkade_pay", "parkade_extinguisher", "parkade_exit",
+                                    "parkade_trolley", "parkade_mirror", "parkade_bollard", "parkade_pipe", "parkade_fan"])
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
@@ -3050,6 +3574,7 @@ if __name__ == "__main__":
         rf172_assets()
         rf176_assets()
         mall_polish_assets()
+        polish16_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
         rf164_assets()
@@ -3067,6 +3592,9 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["mall"]:
         rf156_assets()
         mall_polish_assets()
+    elif sys.argv[1:] == ["polish16"]:
+        rf156_assets()
+        polish16_assets()
     else:
         main()
         rf156_assets()
@@ -3076,3 +3604,4 @@ if __name__ == "__main__":
         rf172_assets()
         rf176_assets()
         mall_polish_assets()
+        polish16_assets()

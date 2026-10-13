@@ -4,7 +4,6 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.signature.SignatureParts;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -50,8 +49,7 @@ public final class SignatureEvents {
         RelicSounds.play(victim.level(), victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE,
                 SoundSource.HOSTILE, 1f, 0.8f);
         if (victim.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SMOKE, attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.8, attacker.getZ(),
-                    5, 0.2, 0.1, 0.2, 0.01);
+            com.jams.relicforge.cast.Visuals.tinted(level, 0xB0B0B8, com.jams.relicforge.core.visual.PowerCue.FALTER, attacker.getEyePosition(), victim.getBoundingBox().getCenter(), 0, 0);
         }
     }
 
@@ -90,8 +88,7 @@ public final class SignatureEvents {
         if (keen) {
             mult *= 1 + SignatureParts.KEEN_BONUS;
             if (victim.level() instanceof ServerLevel level) {
-                level.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6, victim.getZ(),
-                        12, 0.3, 0.3, 0.3, 0.3);
+                com.jams.relicforge.cast.Visuals.tinted(level, 0xFFE7A0, com.jams.relicforge.core.visual.PowerCue.CRIT, victim.getBoundingBox().getCenter(), victim.getBoundingBox().getCenter(), victim.getBbWidth(), 0);
             }
             RelicSounds.play(victim.level(), victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_CRIT,
                     SoundSource.PLAYERS, 1f, 1.2f);

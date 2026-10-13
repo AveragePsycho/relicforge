@@ -20,6 +20,11 @@ import java.util.List;
  * every other door, though now and then one opens (to another level, or the way out). Each region has a
  * ramp from every deck to the next: half a block a step, ten steps, the deck above cut away over it and
  * kerbed round.
+ *
+ * <p>The polish pass fits the decks out ({@link Tile#PARKADE_FIXTURE}): wheel stops at the heads of empty stalls, sprinkler
+ * mains and jet fans under the ceiling, exit signs hung over the lanes, fire extinguisher cabinets and convex mirrors on the
+ * columns, a pay station between two bollards here and there, cones, and now and then a shopping trolley someone left. The
+ * roof and the Attendant's lair are left as they were.
  */
 public final class ParkadeLevel extends GridLevel {
     public static final int CELLS = 8, CELL = 10, FLOORS = 7, STOREY = 5, HEIGHT = 128;
@@ -255,6 +260,7 @@ public final class ParkadeLevel extends GridLevel {
         if (kerb) out.set(x, b + 1, z, Tile.of(Tile.CONCRETE, 0));
         if (f == ROOF && deck.lair() && inBooth(deck, ax, az)) booth(deck, ep, ax, az, b, x, z, out);
         if (f == ROOF) return;
+        if (!kerb && downStep < 0) fittings(cache, deck, f, rx, rz, x, z, ax, az, part, car != null, b, out);
         int ceiling = Tile.of(Tile.CONCRETE, stain(ep, x, z, f));
         if (part == Part.INSIDE && ax[1] == ax[2] / 2 && az[1] == az[2] / 2) {
             double roll = hash(ep, cx, cz, f, 13);
@@ -262,6 +268,73 @@ public final class ParkadeLevel extends GridLevel {
             ceiling = Tile.of(Tile.SODIUM_LAMP, state);
         }
         out.set(x, b + 4, z, ceiling);
+    }
+
+    /**
+     * A deck's fittings at an open floor column (polish pass; not the roof). Under the ceiling: a sprinkler main along every
+     * bay's second row, a jet fan in some lanes, an exit sign hung over others. On the floor: a wheel stop at the head of each
+     * empty stall, a cone or a trolley now and then in a lane. Beside a column (on its wall lines, where they're open): a fire
+     * extinguisher's cabinet or a convex mirror at head height, now and then a pay station between two bollards. Nothing goes
+     * where a ramp comes up or by a kerb (the ramp's own columns never reach here).
+     */
+    private void fittings(Cache<Deck> cache, Deck deck, int f, int rx, int rz, int x, int z, int[] ax, int[] az, Part part, boolean car,
+                          int b, Out out) {
+        int ep = deck.epoch(), cx = ax[0], cz = az[0];
+        if (rampBeside(deck, rx, rz, x, z)) return;
+        if (az[1] == 2 && part != Part.POST) out.set(x, b + 3, z, Tile.piece(Tile.PARKADE_FIXTURE, Tile.E, Tile.PK_PIPE));
+        if (part == Part.INSIDE) {
+            int side = stallSide(ep, cx, cz, f, deck, rx, rz);
+            if (side >= 0) {
+                int[] la = stallLocal(side, ax, az);
+                int across = la[1], inStall = (across - 2) % (Tile.CAR_WIDTH + 1);
+                if (!car && la[0] == 1 && across >= 2 && inStall == 1 && (across - 2) / (Tile.CAR_WIDTH + 1) <= 1) {
+                    out.set(x, b + 1, z, Tile.piece(Tile.PARKADE_FIXTURE, side, Tile.PK_WHEELSTOP));
+                }
+                return;
+            }
+            // A lane: the fan or the sign over it, off the lamp in the middle; a cone or a trolley on the floor.
+            int mx = ax[2] / 2, mz = az[2] / 2;
+            double r = hash(ep, cx, cz, f, 93);
+            if (ax[1] == mx && az[1] == mz + 3) {
+                if (r < 0.35) out.set(x, b + 3, z, Tile.piece(Tile.PARKADE_FIXTURE, Tile.N, Tile.PK_FAN));
+                else if (r < 0.6) out.set(x, b + 3, z, Tile.piece(Tile.PARKADE_FIXTURE, hash(ep, cx, cz, f, 94) < 0.5 ? Tile.N : Tile.S, Tile.PK_EXIT));
+            }
+            double q = hash(ep, x, z, f, 95);
+            if (ax[1] >= 2 && az[1] >= 3 && ax[1] <= ax[2] - 2 && az[1] <= az[2] - 2 && !(ax[1] == mx && az[1] == mz)) {
+                if (q < 0.004) out.set(x, b + 1, z, Tile.piece(Tile.PARKADE_FIXTURE, (int) (hash(ep, x, z, f, 96) * 4), Tile.PK_TROLLEY));
+                else if (q < 0.01) out.set(x, b + 1, z, Tile.piece(Tile.PARKADE_FIXTURE, (int) (hash(ep, x, z, f, 96) * 4), Tile.PK_CONE));
+            }
+            return;
+        }
+        // A wall line's column one or two from a post (open there: walls return before this). The pay station and its
+        // bollard only stand where the whole line is open, never in a gap between wall ends.
+        boolean alongX = part == Part.WALL_X;
+        int pos = alongX ? ax[1] : az[1], len = alongX ? ax[2] : az[2];
+        int off = Math.min(pos, len - pos);
+        if (off > 2) return;
+        boolean low = pos <= 2;
+        int away = alongX ? (low ? Tile.E : Tile.W) : (low ? Tile.S : Tile.N);
+        int postX = alongX && !low ? cx + 1 : cx, postZ = !alongX && !low ? cz + 1 : cz;
+        double r = hash(ep, postX, postZ, f, away, 97);
+        boolean open = (alongX ? north(cache, cx, cz, f) : west(cache, cx, cz, f)) == Edge.OPEN;
+        if (off == 1 && r < 0.18) {
+            out.set(x, b + 2, z, Tile.piece(Tile.PARKADE_FIXTURE, away, Tile.PK_EXTINGUISHER));
+        } else if (off == 1 && r < 0.26) {
+            out.set(x, b + 2, z, Tile.piece(Tile.PARKADE_FIXTURE, away, Tile.PK_MIRROR));
+        } else if (r >= 0.26 && r < 0.31 && open) {
+            out.set(x, b + 1, z, Tile.piece(Tile.PARKADE_FIXTURE, away, off == 1 ? Tile.PK_PAY : Tile.PK_BOLLARD));
+        }
+    }
+
+    /** Whether a ramp's run or its rim on this deck is at or beside (x, z): fittings keep clear of the ramps. */
+    private boolean rampBeside(Deck deck, int rx, int rz, int x, int z) {
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            for (Flight fl : new Flight[] {deck.up(), deck.down()}) {
+                if (fl == null) continue;
+                if (flightStep(fl, rx, rz, x + dx, z + dz) >= 0 || flightRim(fl, rx, rz, x + dx, z + dz, RAMP_OPEN)) return true;
+            }
+        }
+        return false;
     }
 
     /** A ramp column: half a block a step, concrete under it, the decks above cut away from step 2 on. */

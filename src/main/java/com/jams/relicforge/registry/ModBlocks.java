@@ -422,6 +422,15 @@ public final class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5f, 6f).sound(SoundType.STONE)
                     .friction(0.98f).noLootTable()));
 
+    // --- Polish pass: the School's, the Library's and the Parkade's own furniture. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.SchoolFixtureBlock> SCHOOL_FIXTURE = BLOCKS.register("school_fixture",
+            () -> new com.jams.relicforge.backrooms.SchoolFixtureBlock(backrooms(MapColor.WOOD, SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.LibraryFixtureBlock> LIBRARY_FIXTURE = BLOCKS.register("library_fixture",
+            () -> new com.jams.relicforge.backrooms.LibraryFixtureBlock(backrooms(MapColor.WOOD, SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.ParkadeFixtureBlock> PARKADE_FIXTURE = BLOCKS.register("parkade_fixture",
+            () -> new com.jams.relicforge.backrooms.ParkadeFixtureBlock(backrooms(MapColor.STONE, SoundType.METAL).noOcclusion()));
+
     // --- The Blight, step 4: Hives. ---
 
     /** A Hive's Heart: break it and the Hive collapses. */

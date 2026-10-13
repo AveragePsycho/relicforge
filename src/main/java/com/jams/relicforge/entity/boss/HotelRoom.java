@@ -18,8 +18,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -53,7 +51,8 @@ import java.util.WeakHashMap;
 public final class HotelRoom implements RoomMoves {
     private static final DustParticleOptions LAMPLIGHT = new DustParticleOptions(new Vector3f(1.0f, 0.8f, 0.45f), 1.4f);
     private static final DustParticleOptions CARD = new DustParticleOptions(new Vector3f(0.95f, 0.93f, 0.88f), 1.2f);
-    private static final DustParticleOptions WARNING = new DustParticleOptions(new Vector3f(0.95f, 0.75f, 0.2f), 1.0f);
+    /** Its tells' colours (polish 11): lamplight, the card's white, brass gone amber for a warning. */
+    private static final int LAMP = 0xFFCC73, PAPER = 0xF2EDE0, AMBER = 0xF2BF33;
 
     /** Room Service: the tell (the bell rings at the door it's coming out of three times); the hit where it arrives. */
     static final int SERVICE_TELL = 40;
@@ -156,14 +155,36 @@ public final class HotelRoom implements RoomMoves {
             case HotelMoves.ROOM_SERVICE -> {
                 // The door it'll come out of: the one nearest its quarry, not the one it stands by.
                 st.door = target == null ? null : nearest(doors(h, sl), target.position(), nearest(doors(h, sl), h.position(), null));
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.WOODEN_DOOR_OPEN, SoundSource.HOSTILE, 1.6f, 0.6f);
+                // The door it's coming out of glows, and the floor in front of it is where the blow lands.
+                Door d = st.door;
+                if (d != null) {
+                    Tells.door(h, Tells.MAIN, front(d), d.dx(), d.dz(), LAMP, SERVICE_TELL);
+                    Tells.ring(h, Tells.SECOND, front(d), SERVICE_RADIUS + h.getBbWidth() * 0.5, AMBER, SERVICE_TELL);
+                }
+                Tells.cue(h, "hotel.room_service");
             }
-            case HotelMoves.DO_NOT_DISTURB -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2.0f, 0.6f);
-            case HotelMoves.CHECK_OUT -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.WOODEN_DOOR_OPEN, SoundSource.HOSTILE, 2.0f, 0.5f);
-            case HotelMoves.WAKE_UP_CALL -> st.door = target == null ? null : nearest(doors(h, sl), target.position(), null);
+            case HotelMoves.DO_NOT_DISTURB -> {
+                // How far the hush carries, round it.
+                Tells.ringOn(h, Tells.MAIN, h, Double.NaN, DND_RANGE, PAPER, tellTicks(move));
+                Tells.cue(h, "hotel.do_not_disturb");
+            }
+            case HotelMoves.CHECK_OUT -> {
+                // The door in its chest opening toward its quarry, turning to follow it.
+                if (target != null) Tells.coneAt(h, Tells.MAIN, target, CHECKOUT_REACH + h.getBbWidth() * 0.5, 30, LAMP, tellTicks(move));
+                Tells.cue(h, "hotel.check_out");
+            }
+            case HotelMoves.WAKE_UP_CALL -> {
+                st.door = target == null ? null : nearest(doors(h, sl), target.position(), null);
+                Door d = st.door;
+                if (d != null) Tells.door(h, Tells.MAIN, front(d), d.dx(), d.dz(), LAMP, tellTicks(move));
+            }
             case HotelMoves.LIGHTS_DOWN -> {
                 pickChandelier(h, sl, st, target);
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0f, 0.5f);
+                // The chandelier it'll drop, and the floor it'll hit.
+                if (st.chandelier != null && st.drop != null) {
+                    Tells.drop(h, Tells.MAIN, Vec3.atCenterOf(st.chandelier), st.drop, DROP_RADIUS, AMBER, DROP_TELL);
+                }
+                Tells.cue(h, "hotel.lights_down");
             }
             default -> {}
         }
@@ -177,41 +198,33 @@ public final class HotelRoom implements RoomMoves {
         if (target != null) h.getLookControl().setLookAt(target, 30, 30);
         switch (move) {
             case HotelMoves.ROOM_SERVICE -> {
-                // The desk bell rings three times at the door it's coming out of, which glows; it fades where it stands.
+                // The desk bell rings three times at the door it's coming out of (the glow is the client's); it fades where it stands.
                 Door d = st.door;
-                if (d != null) {
-                    if (st.tell % 13 == 1) sl.playSound(null, d.x() + 0.5, d.y(), d.z() + 0.5, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 2.0f, 1.5f);
-                    if (h.tickCount % 2 == 0) doorway(sl, d, 4);
-                }
-                if (h.tickCount % 3 == 0) sl.sendParticles(ParticleTypes.SMOKE, h.getX(), h.getY(0.5), h.getZ(), 4, h.getBbWidth() * 0.4, h.getBbHeight() * 0.3, h.getBbWidth() * 0.4, 0.01);
+                if (d != null && st.tell % 13 == 1) Tells.cue(sl, front(d), "hotel.service_bell");
+                if (h.tickCount % 5 == 0) sl.sendParticles(ParticleTypes.SMOKE, h.getX(), h.getY(0.5), h.getZ(), 4, h.getBbWidth() * 0.4, h.getBbHeight() * 0.3, h.getBbWidth() * 0.4, 0.01);
             }
             case HotelMoves.DO_NOT_DISTURB -> {
-                // The card held up: white flecks over its head, and a ring showing how far the hush carries.
-                if (h.tickCount % 3 == 0) sl.sendParticles(CARD, h.getX(), h.getY() + h.getBbHeight() + 0.4, h.getZ(), 4, 0.3, 0.2, 0.3, 0);
-                if (st.tell % 6 == 0) ring(sl, h.position(), DND_RANGE, CARD);
+                // The card held up: white flecks over its head (the ring is the client's).
+                if (h.tickCount % 5 == 0) sl.sendParticles(CARD, h.getX(), h.getY() + h.getBbHeight() + 0.4, h.getZ(), 5, 0.3, 0.2, 0.3, 0);
             }
             case HotelMoves.CHECK_OUT -> {
                 // The door in its chest opening: lamplight spilling out toward its quarry.
-                if (target != null && h.tickCount % 2 == 0) {
+                if (target != null && h.tickCount % 4 == 0) {
                     Vec3 dir = flat(target.position().subtract(h.position()));
                     Vec3 at = h.position().add(dir.scale(h.getBbWidth() * 0.6)).add(0, h.getBbHeight() * 0.55, 0);
                     sl.sendParticles(LAMPLIGHT, at.x, at.y, at.z, 4, 0.25, 0.4, 0.25, 0);
                 }
             }
             case HotelMoves.WAKE_UP_CALL -> {
-                // A room's phone ringing behind the door.
+                // A room's phone ringing behind the door (the door's glow is the client's).
                 Door d = st.door;
-                if (d != null && st.tell % 4 == 0 && (st.tell / 12) % 2 == 0) {
-                    sl.playSound(null, d.x() + 0.5, d.y() + 1, d.z() + 0.5, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 1.6f, 2.0f);
-                }
-                if (d != null && h.tickCount % 3 == 0) doorway(sl, d, 2);
+                if (d != null && st.tell % 4 == 0 && (st.tell / 12) % 2 == 0) Tells.cue(sl, front(d).add(0, 1, 0), "hotel.phone");
             }
             case HotelMoves.LIGHTS_DOWN -> {
-                // The lights flare and gutter; under the chandelier it'll drop, a ring of warning on the floor.
+                // The lights flare and gutter; the chandelier it'll drop creaks on its chain (its fall is the client's).
                 if (st.tell % 8 == 0) flicker(h, sl, st);
-                if (st.drop != null && h.tickCount % 3 == 0) ring(sl, st.drop, DROP_RADIUS, WARNING);
                 if (st.chandelier != null && st.tell % 10 == 0) {
-                    sl.playSound(null, st.chandelier, SoundEvents.CHAIN_HIT, SoundSource.HOSTILE, 1.5f, 0.6f);
+                    Tells.cue(sl, Vec3.atCenterOf(st.chandelier), "hotel.chain_creak");
                     sl.sendParticles(ParticleTypes.ASH, st.chandelier.getX() + 0.5, st.chandelier.getY() + 0.2, st.chandelier.getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0);
                 }
             }
@@ -246,14 +259,13 @@ public final class HotelRoom implements RoomMoves {
             open(sl, out, 30);
             doorway(sl, out, 12);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.HOSTILE, 1.6f, 0.6f);
         h.getNavigation().stop();
         h.teleportTo(at.x, at.y, at.z);
         open(sl, d, 40);
         doorway(sl, d, 16);
-        sl.playSound(null, at.x, at.y, at.z, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.HOSTILE, 2.0f, 0.6f);
-        sl.playSound(null, at.x, at.y, at.z, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 2.0f, 1.0f);
         double r = SERVICE_RADIUS + h.getBbWidth() * 0.5;
+        Tells.impact(h, at, r, LAMP, 0.5);
+        Tells.cue(sl, at, "hotel.room_service_land");
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * SERVICE_SCALE);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, 3, r))) {
             if (h.spares(e) || e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
@@ -271,10 +283,9 @@ public final class HotelRoom implements RoomMoves {
         for (Player p : sl.getEntitiesOfClass(Player.class, h.getBoundingBox().inflate(DND_RANGE))) {
             if (p.isCreative() || p.isSpectator() || h.spares(p) || h.distanceTo(p) > DND_RANGE || !h.hasLineOfSight(p)) continue;
             p.addEffect(new MobEffectInstance(ModEffects.SILENCED.get(), SILENCE_TICKS, 0), h);
-            sl.sendParticles(CARD, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 8, 0.2, 0.1, 0.2, 0);
+            Tells.mark(h, p, Tells.HUSH, PAPER, SILENCE_TICKS);
         }
-        ring(sl, h.position(), DND_RANGE, CARD);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.HOSTILE, 2.5f, 0.5f);
+        Tells.cue(h, "hotel.hush");
     }
 
     /**
@@ -299,8 +310,8 @@ public final class HotelRoom implements RoomMoves {
             target.setDeltaMovement(d.dx() * 0.4, 0.2, d.dz() * 0.4);
             target.hurtMarked = true;
             sl.sendParticles(LAMPLIGHT, from.x, from.y + 1, from.z, 16, 0.3, 0.6, 0.3, 0);
-            sl.playSound(null, from.x, from.y, from.z, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.HOSTILE, 1.6f, 0.7f);
-            sl.playSound(null, at.x, at.y, at.z, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.HOSTILE, 1.6f, 0.7f);
+            Tells.cue(sl, from, "hotel.checked_out", 0.6f, 1f);
+            Tells.cue(sl, at, "hotel.checked_out");
             return;
         }
         Vec3 push = flat(target.position().subtract(h.position()));
@@ -315,7 +326,7 @@ public final class HotelRoom implements RoomMoves {
         if (d == null) return;
         open(sl, d, DOOR_OPEN);
         doorway(sl, d, 12);
-        sl.playSound(null, d.x() + 0.5, d.y(), d.z() + 0.5, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.HOSTILE, 2.0f, 0.7f);
+        Tells.cue(sl, front(d), "hotel.guests");
         int want = Math.min(1 + (h.stage() >= 1 ? 1 : 0), cap(h) - h.broodAlive(sl));
         for (int i = 0; i < want; i++) {
             Vec3 at = new Vec3(d.x() + 0.5 + d.dx() * i, d.y(), d.z() + 0.5 + d.dz() * i);
@@ -336,7 +347,7 @@ public final class HotelRoom implements RoomMoves {
             if (!(s.getBlock() instanceof FluorescentPanelBlock) || !s.getValue(FluorescentPanelBlock.LIT) || lent.lent(p)) continue;
             lent.lendQuietly(sl, p, s.setValue(FluorescentPanelBlock.LIT, false).setValue(FluorescentPanelBlock.FLICKERS, false), due);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 2.0f, 0.5f);
+        Tells.cue(h, "hotel.lights_down_land");
         Vec3 c = st.drop;
         BlockPos lamp = st.chandelier;
         st.drop = null;
@@ -347,13 +358,14 @@ public final class HotelRoom implements RoomMoves {
         if (lamp != null && sl.isLoaded(lamp) && sl.getBlockState(lamp).getBlock() == ModBlocks.HUNG_CHANDELIER.get()) {
             BlockState was = sl.getBlockState(lamp);
             lent.lendQuietly(sl, lamp, Blocks.AIR.defaultBlockState(), sl.getGameTime() + DROP_GONE);
-            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, was);
-            for (double y = lamp.getY(); y > c.y; y -= 1) sl.sendParticles(bits, lamp.getX() + 0.5, y, lamp.getZ() + 0.5, 3, 0.3, 0.2, 0.3, 0);
+            // Its pieces down the drop, in one go.
+            double mid = (lamp.getY() + c.y) * 0.5, half = Math.max(0.2, (lamp.getY() - c.y) * 0.5);
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, was), lamp.getX() + 0.5, mid, lamp.getZ() + 0.5,
+                    (int) Math.ceil(half * 6), 0.3, half * 0.5, 0.3, 0);
         }
-        sl.sendParticles(ParticleTypes.CRIT, c.x, c.y + 0.2, c.z, 30, DROP_RADIUS * 0.5, 0.1, DROP_RADIUS * 0.5, 0.2);
         sl.sendParticles(LAMPLIGHT, c.x, c.y + 0.3, c.z, 24, DROP_RADIUS * 0.5, 0.2, DROP_RADIUS * 0.5, 0);
-        sl.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 2.0f, 0.6f);
-        sl.playSound(null, c.x, c.y, c.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.2f, 0.8f);
+        Tells.impact(h, c, DROP_RADIUS, AMBER, 0.7);
+        Tells.cue(sl, c, "hotel.chandelier");
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * DROP_SCALE);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(DROP_RADIUS, 3, DROP_RADIUS))) {
             if (h.spares(e) || e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
@@ -420,7 +432,12 @@ public final class HotelRoom implements RoomMoves {
         lent.lendQuietly(sl, p, s.setValue(DoorBlock.OPEN, true), sl.getGameTime() + ticks);
     }
 
-    /** Lamplight in a doorway. */
+    /** The lobby floor in front of a door (feet height, the column's middle). */
+    private static Vec3 front(Door d) {
+        return new Vec3(d.x() + 0.5, d.y(), d.z() + 0.5);
+    }
+
+    /** Lamplight in a doorway (once, as a door opens). */
     private static void doorway(ServerLevel sl, Door d, int n) {
         sl.sendParticles(LAMPLIGHT, d.x() + 0.5 - d.dx() * 0.4, d.y() + 1, d.z() + 0.5 - d.dz() * 0.4, n,
                 d.dx() != 0 ? 0.1 : 0.4, 0.6, d.dz() != 0 ? 0.1 : 0.4, 0);
@@ -500,19 +517,11 @@ public final class HotelRoom implements RoomMoves {
             if (!(s.getBlock() instanceof FluorescentPanelBlock) || !s.getValue(FluorescentPanelBlock.LIT) || lent.lent(p)) continue;
             lent.lendQuietly(sl, p, s.setValue(FluorescentPanelBlock.LIT, false), sl.getGameTime() + 4);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.HOSTILE, 1.0f, 0.8f);
+        Tells.cue(h, "hotel.flicker");
     }
 
     private int cap(DepartmentHead h) {
         return GUEST_CAP + (h.stage() >= 2 ? 1 : 0);
-    }
-
-    private static void ring(ServerLevel sl, Vec3 c, double r, DustParticleOptions dust) {
-        int n = Math.max(12, (int) (r * 5));
-        for (int i = 0; i < n; i++) {
-            double a = i * Math.PI * 2 / n;
-            sl.sendParticles(dust, c.x + Math.cos(a) * r, c.y + 0.15, c.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
     }
 
     private static Vec3 flat(Vec3 v) {

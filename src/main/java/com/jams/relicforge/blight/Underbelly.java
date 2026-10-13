@@ -146,7 +146,19 @@ public final class Underbelly {
         }
         Holds.go(p, p.serverLevel(), seal, first, Vec3.atBottomCenterOf(first.origin.offset(2, 0, 0)), true);
         reached(p, h, first);
+        sting(p, h.stretch);
         return true;
+    }
+
+    /**
+     * Down into a stretch, heard by the one arriving only: the hush of the depths closing over, a heartbeat, and the
+     * Works groaning below, lower each stretch down.
+     */
+    static void sting(ServerPlayer p, int stretch) {
+        float deep = (float) Math.max(0.5, 0.75 - 0.05 * (stretch - 1));
+        p.playNotifySound(net.minecraft.sounds.SoundEvents.AMBIENT_CAVE.value(), net.minecraft.sounds.SoundSource.AMBIENT, 1.2f, deep);
+        p.playNotifySound(net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, net.minecraft.sounds.SoundSource.AMBIENT, 1.8f, deep);
+        p.playNotifySound(net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), net.minecraft.sounds.SoundSource.AMBIENT, 1.0f, 0.5f);
     }
 
     /** Down past a stretch's fallen hall: onto the next stretch's first floor. */
@@ -174,6 +186,7 @@ public final class Underbelly {
         }
         Vec3 at = Vec3.atBottomCenterOf(h.heart.offset(1, 1, 0));
         DimensionTravel.send(p, Breaches.ANNEX, at, p.getYRot());
+        Breaches.sting(p, Breaches.of(p.server).region(h.annex).strain());
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 20, 0, false, false));
         return true;
     }

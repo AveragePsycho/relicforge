@@ -1,6 +1,7 @@
 package com.jams.relicforge.backrooms;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.config.ServerConfig;
 import com.jams.relicforge.core.backrooms.BackroomsLayout;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.dimension.DimensionTravel;
@@ -47,8 +48,20 @@ public final class Backrooms {
     public static final RegistryObject<Codec<? extends ChunkGenerator>> GENERATOR =
             ModDimensions.CHUNK_GENERATORS.register("backrooms", () -> BackroomsChunkGenerator.CODEC);
 
-    /** Chance per suffocation hurt (every half second in a wall), per void hurt, per Facsimile kill, per grab squeeze. */
-    public static final double NOCLIP = 0.06, VOID = 0.1, DRAG_ON_KILL = 0.25, DRAG_ON_GRAB = 0.06;
+    /**
+     * Chance per suffocation hurt (every half second in a wall), per void hurt, per Facsimile kill, per grab squeeze,
+     * from the server config (rf318; the defaults are 0.06, 0.1, 0.25 and 0.06).
+     */
+    public static double noclip() { return ServerConfig.noclipChance(); }
+
+    public static double voidChance() { return ServerConfig.voidChance(); }
+
+    public static double dragOnKill() { return ServerConfig.dragOnKillChance(); }
+
+    public static double dragOnGrab() { return ServerConfig.dragOnGrabChance(); }
+
+    /** Whether the accidental ways in (noclip, void, a Facsimile's drag, seepage doors) are on (server config, rf318). */
+    public static boolean accidents() { return ServerConfig.backroomsEntry(); }
 
     public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND, SEEPAGE }
 
@@ -73,9 +86,15 @@ public final class Backrooms {
         return level.dimension().equals(LEVEL);
     }
 
-    /** Sends a player in. Returns false if they're already there, or the dimension is missing. */
+    /**
+     * Sends a player in. Returns false if they're already there, or the dimension is missing. Only an op's
+     * command takes anyone in from another of the mod's dimensions (rf318): falling in from the Annex or the
+     * pocket realm would skip their own rules on the way out (a haul, a death cache).
+     */
     public static boolean drop(ServerPlayer player, Cause cause) {
         if (inside(player.level()) || player.isSpectator()) return false;
+        if (cause != Cause.COMMAND && DimensionTravel.ours(player.level().dimension())) return false;
+        if (cause == Cause.SEEPAGE && !accidents()) return false;
         BackroomsLayout l = layout();
         if (l == null || player.server.getLevel(LEVEL) == null) return false;
         ServerLevel from = player.serverLevel();
@@ -93,7 +112,9 @@ public final class Backrooms {
         }
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, false, false));
-        player.level().playSound(null, player.blockPosition(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1.0f, 0.6f);
+        // Only the one who fell through hears it (rf318: its own sting, not a cave noise).
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(com.jams.relicforge.registry.ModSounds.BACKROOMS_ARRIVAL.getHolder().orElseThrow(),
+                SoundSource.AMBIENT, player.getX(), player.getY(), player.getZ(), 1.0f, 1.0f, player.getRandom().nextLong()));
         player.displayClientMessage(Component.translatable("message.relicforge.backrooms." + cause.name().toLowerCase()), true);
         return true;
     }
@@ -101,7 +122,7 @@ public final class Backrooms {
     /** A Facsimile's grab: now and then, it pulls its victim through the wall with it. */
     public static boolean tryDrag(ServerPlayer player, net.minecraft.world.entity.Mob by) {
         if (by instanceof com.jams.relicforge.entity.Facsimile f && f.isThrall()) return false;
-        if (player.getRandom().nextDouble() >= DRAG_ON_GRAB) return false;
+        if (!accidents() || player.getRandom().nextDouble() >= dragOnGrab()) return false;
         return drop(player, Cause.DRAGGED);
     }
 

@@ -13,15 +13,17 @@ import java.util.Map;
 /**
  * The mod's own sound events. rf252: each form written as data has its own sound (core.conjure.FormSpec "sound"),
  * synthesised by tools/gen_form_sounds.py. (The Backrooms' sounds play from their biomes and need no event here.)
+ * rf312: the forms' events, and the mob voices' subtitle-less layer wrappers and subtitle carriers
+ * (entity.MobVoice), are registered from sounds.json itself, so a new one is a sounds.json entry and nothing else.
  */
 public final class ModSounds {
     private ModSounds() {}
 
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, RelicForge.MODID);
 
-    /** The forms' sounds, by form id: {@code relicforge:form.<id>}. */
-    public static final List<String> FORMS = List.of("nodachi", "war_fan", "hatchet", "caltrops", "earthsplitter", "kusarigama", "sai",
-            "cestus", "throwing_knives", "shuriken", "bear_trap", "minefield");
+    /** The forms' sounds, by form id: {@code relicforge:form.<id>}, every one sounds.json declares. */
+    public static final List<String> FORMS = com.jams.relicforge.entity.MobVoice.declared("form.").stream()
+            .map(n -> n.substring("form.".length())).toList();
 
     public static final Map<String, RegistryObject<SoundEvent>> FORM = new LinkedHashMap<>();
 
@@ -29,5 +31,57 @@ public final class ModSounds {
         for (String f : FORMS) {
             FORM.put(f, SOUNDS.register("form." + f, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("form." + f))));
         }
+        com.jams.relicforge.entity.MobVoice.register(SOUNDS);
     }
+
+    /**
+     * Polish package 11: the Department Heads' cues (core.backrooms.boss.BossCues): each subtitled cue's own event and the
+     * quiet wrappers its other layers play through, by event name ({@code boss.<cue>}, {@code boss.layer.<sound>}).
+     */
+    public static final Map<String, RegistryObject<SoundEvent>> BOSS = new LinkedHashMap<>();
+
+    static {
+        for (String e : com.jams.relicforge.core.backrooms.boss.BossCues.events()) {
+            BOSS.put(e, SOUNDS.register(e, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(e))));
+        }
+    }
+
+    /** Polish 14: the sting when a player comes back out of one of our dimensions (tools/gen_dimension_music.py). */
+    public static final RegistryObject<SoundEvent> TRAVEL_HOME = SOUNDS.register("travel.home",
+            () -> SoundEvent.createVariableRangeEvent(RelicForge.id("travel.home")));
+
+    // --- polish package 10: the Department Heads' own voices, a Head's defeat, a Mutant heard from far off --------------
+
+    /** Each Department Head's role (core.backrooms.boss.BossSheet.role) and the kinds of its voice; each kind has a "_layer". */
+    public static final List<String> HEAD_ROLES = List.of("custodian", "attendant", "foreman", "lifeguard", "floorwalker",
+            "night_manager", "principal", "archivist");
+    public static final List<String> HEAD_KINDS = List.of("ambient", "ambient_layer", "hurt", "hurt_layer", "death", "death_layer");
+
+    /** {@code relicforge:department_head.<role>.<kind>}, by "role.kind". */
+    public static final Map<String, RegistryObject<SoundEvent>> HEAD = new LinkedHashMap<>();
+
+    static {
+        for (String r : HEAD_ROLES)
+            for (String k : HEAD_KINDS) HEAD.put(r + "." + k, variable("department_head." + r + "." + k));
+    }
+
+    public static final RegistryObject<SoundEvent> HEAD_DEFEAT = variable("department_head.defeat");
+    public static final RegistryObject<SoundEvent> HEAD_DEFEAT_LAYER = variable("department_head.defeat_layer");
+    public static final RegistryObject<SoundEvent> MUTANT_FAR = variable("mutant.far");
+    public static final RegistryObject<SoundEvent> MUTANT_FAR_LAYER = variable("mutant.far_layer");
+
+    private static RegistryObject<SoundEvent> variable(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(name)));
+    }
+
+    /** A Department Head's voice of one kind, or null for a role or kind it hasn't got. */
+    @javax.annotation.Nullable
+    public static SoundEvent headVoice(String role, String kind) {
+        RegistryObject<SoundEvent> o = HEAD.get(role + "." + kind);
+        return o == null ? null : o.get();
+    }
+
+    /** rf318: falling into the Backrooms (tools/gen_backrooms_arrival.py). */
+    public static final RegistryObject<SoundEvent> BACKROOMS_ARRIVAL =
+            SOUNDS.register("backrooms.arrival", () -> SoundEvent.createVariableRangeEvent(RelicForge.id("backrooms.arrival")));
 }

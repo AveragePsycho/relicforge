@@ -251,7 +251,11 @@ Every effect is built from three layers, all derived on the client from the reli
   (gain, spend, full, overheat, venting), held casts, kit steps, aim marks, rule procs, refunds and data boons.
   A rule's proc look (`ProcTheme`) is read from its conditions, then its actions, so datapack rules get one too.
   Lasting effects keep their relic's look (`RelicLook`) so their pulses and endings match the cast.
-  Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`. Sky, enchant, body and ward moments use the
+  Polish package 23 brought the older powers onto cues too: the fallen-soul marker, immune shrugs, fizzles,
+  broken controls, stun stars, falters, crits, sigil grow/sweep, resisted controls, deflections, "later" and
+  "cloud", thralls rising/marked/crumbling and Graft flakes. Those with no relic behind them ("colour" cues) are
+  sent with `Visuals.tinted` in a set colour.
+  Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`, `Visuals.tinted`. Sky, enchant, body and ward moments use the
   world-works cues instead (rf254, `Visuals.works`, `WorksFx`).
 
 ## Touch: charged strikes (built)
@@ -368,6 +372,11 @@ The `kinesis` delivery (Uncommon+, held like a beam) moves real material instead
   still returns everything. It only goes back into air or loose liquid, never over something built since. A player
   borrows only where they could break the block (spawn protection, claims via `BlockEvent.BreakEvent`); a monster
   only with mob griefing on.
+- **Every block a power changes asks first (polish package 7, `Casters.mayEdit`):** a player's power asks what their
+  hand would (build rights, spawn protection, a break event for what's there and a place event for what goes in, so
+  claim mods can refuse); a monster's asks mob griefing. Starfall's fire, Telekinesis, Quicksand, conjured walls and
+  structures, spikes and Rune Machines (as their carver) all go through it. Telekinesis, Quicksand and Duel leave alone
+  players the caster may not harm (server PvP off, a team without friendly fire); Duel never takes a boss.
 - **Look (`core.visual.KinesisShape`):** a solid mass is a clump of the very blocks it tore up, real block models
   packed round its middle, each turning on its own axis while the clump rolls, shedding grit; blocks tear out of the
   ground with their own break dust and fly in on an arc. A liquid mass is one wobbling glassy body (water, corrosive,
@@ -837,6 +846,10 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   Realms saved before rf64 load with regrow off, so their spaces still go back.
   Since rf67 only what nature put there regrows: blocks players placed (`realm/PlacedBlocks`) move into the pocket
   and leave their spot empty, so a fold can't copy a build. Natural blocks (ore, stone, logs) still copy.
+  Since rf317 the marks are saved in each chunk's own data (only the list of built chunks in the dimension's file);
+  a built chunk that isn't loaded counts as built throughout. Pistons carry marks; a mark over air drops at save.
+  A regrowth under way is saved with the world and carries on after a restart. Beds and anchors in a fold do
+  nothing but say there's no night there (the pocket's dimension type would make them explode).
 
 ## Fold doorways and the rooms page (built in rf142)
 
@@ -1325,6 +1338,8 @@ relic is rolled from axes, so no two match.
   tell and a hit for every move (blade, grab hold/squeeze/let go, lunge strike/bite, spit, brood
   heartbeat that swells through the wind-up, birth). The spit's splat hisses. Quiet footsteps (none
   for gliders); the mimic quirk still plays the player's own sounds, unlayered, on purpose.
+  rf312: the subtitles show one line per cue in its own words ("Facsimile groans", "Facsimile crouches"),
+  never the vanilla layers' ("Zombie Villager groans", "Warden roars"); the mimic's stay the player's own.
 - Spawns in the dark in the Overworld (`forge/biome_modifier/facsimile_spawns.json`, weight 6),
   a third as often above y 40. A Backrooms structure of its own is a later milestone.
 - **Getting about, and more parts (rf49).** Wings fold down its back like a cloak of skin and open
@@ -1419,6 +1434,9 @@ effects `entity.MutantMoves`.
 - **Numbers:** 300 health plus four times its parts' health bonuses (up to 420), attack 1.8 times its
   parts' (up to 24), +8 armour, 0.9 knockback resistance, follows from 64 blocks, no fall damage,
   never despawns, 150 XP. Its moves reach further with its size (`Mutant.rangeScale`, about 1.45x).
+  (Polish package 10: a natural one, never an effigy's, a Behemoth or a named one, that nobody is fighting sinks
+  away after 10 minutes with no player within 128 blocks, `Mutant.sinksAway`. Its far-off arrival roar and heartbeat
+  go to each player alone, from its bearing, subtitled "Something huge stirs far off".)
 - **Its own moves** (`FacsimileKit.BOSS`, on top of any its parts give it), each with a tell:
   slam (both arms raised overhead and leaning back, then brought down in front: a shockwave along the
   ground, 1.4x damage, throws and slows whatever's standing on it; jump it); leap (crouches low, growling,
@@ -1937,6 +1955,7 @@ plus armour classes.
   - exactly ten shards of one rank: a relic from shards (the old hold-to-fuse on shards still works);
   - 3+ of one artifact material (by the material's repair item): an artifact. Relic shards beside it
     raise its rank: three or more of a rank make it that rank (never below the material's minimum).
+    Beginning takes only three of the material; the rest stays in the Hearth (rf310).
   - Elements (the altar's rings, at most five): the relics' elements, or the shards' `element:`
     affinities and an elemental material's.
   - It scans 6 blocks around itself every two seconds; the screen lists the stations found, the tier,
@@ -2098,6 +2117,9 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Getting in:** a rare noclip (6% when suffocating in a wall, 10% when falling into the void), a Facsimile's grab
   (6% per squeeze) or its killing blow (25%: you wake inside at 30% health). Your way home is saved where you left.
 - **Getting out:** rare EXIT office doors (every other office door is locked). Dying respawns you normally.
+- **Safety (rf318):** the chances and an off switch are server config (`backrooms.*`). Nobody falls in from the Annex or
+  the pocket realm. Every level is sealed above its top, and anyone found up there is put back inside; ground round a
+  player who logged out holds still until they return, and a redraw never leaves a player inside a wall.
 - **Layout** (`core.backrooms.BackroomsLayout`, a pure function of the world seed): eight stacked floors, cells 4 to
   9 blocks cut per 72-block region so no grid repeats, every floor connected, holes that drop to the floor below.
   Each region and floor has a mood: halls, maze, open plan with pillars, dark (dead and flickering lights, more
@@ -2172,7 +2194,14 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   Unfinished Room) that holds still while it lives and closes when it dies; a Requisition calls a fresh one. Each level
   plugs in a BossSheet, a RoomMoves and a `LevelPlan.lairArena`. Built: the Lobby's Custodian; the Parkade's
   Attendant, the Boiler Rooms' Foreman and the Pool Rooms' Lifeguard; the Mall's Floorwalker and the Hotel's Night
-  Manager; the School's Principal and the Library's Archivist. Loot (rf292): a name badge (its title, the day, its
+  Manager; the School's Principal and the Library's Archivist. Polish package 10: a Head resets (top of its current stage,
+  adds and room tricks cleared, damage forgotten) after 8 s with nobody in its room; a target 6+ blocks out of the room
+  for 3 s is let go, and blows from that far out don't land; its bar shows only to players in its room (and its target);
+  each Head has its own subtitled voice over the Mutant's growl, and a defeat plays a "department closed" sting. Polish package 11: every
+  warning is drawn on the client as glowing shapes (rings, fans, lanes, hazard boxes, wall ghosts, lit doorways, tags
+  over heads, chalk shapes, cords, the barrier arm, falling chandeliers, flying cards and balls) from one packet per
+  tell, so it shows with Particles on Minimal and pulses faster in its last quarter; landings flash and shake the
+  screen; every move sounds as a layered cue whose subtitle says what the Head is doing ("Barrier arm swings"). Loot (rf292): a name badge (its title, the day, its
   level's colour; pins on in the Spatial Core's charm slot for show; the Ledger's Unmade page shows the world's last
   twelve), two of its level's material, and its relic. The eight materials are the **Fixtures**, artifact materials that
   drop off nothing else (tier 3, modest, each leaning its room's way; one set with no bonus yet, a rule per level later),
@@ -2234,7 +2263,7 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Wild traps** (rf148, Jams 2026-10-08: "randomly generated runic awl carved traps that spawn in the world"): ruins
   carve arrays into themselves. Datapack `relicforge/rune_trap/*.json` are trap blueprints (spot: floor, wall or
   ceiling; rune slots with alternatives `a|b` and chances `x?0.3`; linked arrays such as walls that hear a plate's
-  signal), `relicforge/rune_trap_site/*.json` say where (structure ids or #tags, monster-room spawners, the
+  signal), `relicforge/rune_trap_site/*.json` say where (#relicforge:rune_trap/* structure tags since rf301, monster-room spawners, the
   Backrooms), how many per chunk and how dangerous. The planner picks runes the rolled focus relic can serve, gives
   it an awl that cuts them (rank from danger and rune count) and lays the strokes out on the slate like a carver.
   A wild array is an ordinary array whose carver is the world: it hunts players whatever the PvP setting, ignores
@@ -2657,6 +2686,10 @@ The Blight never fights itself, whatever the Hive (Jams, 2026-10-09: it should g
 rf185 (step 5, rewards): blighted creatures carry relics ranked by strain (Fabled from 30, Mythic from 75, always a
 bearer from 51), kills pay Assimilation XP, Hive Ichor and ichor artifacts (Hivebound set), Hearts drop a relic and
 an artifact ranked 30 strain higher.
+rf304 (server polish): takeovers leave player builds, cared-for villagers (traded, named, leashed) and claimed land
+alone and have their own game rule; Hives take root only in tagged dimensions (`relicforge:blight_hives`), so
+another mod's dimension stays clean unless the pack opts in; Hold and Crucible builds bow to `BlightLoad` and a 3 ms
+slice of the tick.
 rf186: mutation attacks are real effects you can read and dodge: resin is a thrown glob, the reaching limb whips out
 and back, the core telegraphs and locks its aim before a beam, tethers hook in and reel.
 rf188 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
@@ -2736,6 +2769,22 @@ that never shrink, each a Mark). Data: `relicforge/artifact/sigil/<id>.json`, th
 loot function, `gameplay/sigils_annex` and `SigilDrops.annex(seed, tier)` for the Annex. Full design and open
 questions 72-78 in project files sigils/sigil-stones-design.md.
 
+## Creative tabs and advancements (polish package 18)
+
+- **Creative tabs:** "Relic Forge" (the player's items, grouped), "Relic Forge: The Blight" (Blight and Annex items,
+  building blocks, the Works' machines), "Artifacts" (sample artifacts and sigil stones). Sample relics and the Test
+  Powers tab are for operators only (the Operator Items Tab option). Every spawn egg is also in vanilla's Spawn Eggs tab.
+- **Advancements:** one tab that walks a new player through the mod: shards and the Hearth, relics and artifacts,
+  station tiers and the lab; Facsimiles and Mutants; the Backrooms and a Department Head; the Blight up to a Hegemon,
+  the Annex and a Lattice ingot. Crafting recipes unlock in the recipe book once you hold an ingredient.
+
+## Item models (polish package 17)
+
+Every item is a 3D model; none is a flat sprite. Rewards look like what they are made of: the Annex's in black chitin
+with its blue light (lit parts full-bright), Blight blocks as the blocks themselves in their Hive's colour, the Model
+trophy with its Hegemon on the plinth. The Backrooms bosses' loot uses its own small palette (paper, print, stamps,
+brass, clipboards) rather than vanilla block faces, so resource packs don't repaint it and small parts read cleanly.
+
 ## Debug commands (op)
 
 - `/relicforge generate <rarity> [seed]`
@@ -2782,6 +2831,9 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   three days for it and the Ledger posts a Recover. Use your Breach Gate empty-handed to go back for it, no key needed.
 - **You can't live there.** Beds and respawn anchors crumble, blocks you place are taken back after a couple of
   minutes (with what's in them), and nothing there can be force-loaded.
+- **No back doors (rf303).** Only the Annex's own ways lead out: a way out, a Recall Flare, a seal, death. A nether
+  portal won't light there, and other mods' teleports or a relic's fold, banishment or slipstream are turned back
+  ("The Annex holds you"). The same holds down in a region's Underbelly or Crucible. Ops' commands still work.
 - **Ward Lantern.** Set one down and the Annex ignores a 12-block bubble for two minutes: no creature comes in and
   nothing you build there is taken. One per region at a time; it burns out.
 - **Attention.** A ring at the top left fills as the Annex notices you: slowly with time, faster with fighting,
@@ -2809,3 +2861,29 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   climb out of a drained Tank Breach, guard the Siphon Head's knot, and lead every Hunter team.
 - Not yet: tiers and records, the Underbelly, rewards and Blight-touched relics.
 Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`, `annex sites`, `annex sites clear <n>`, `annex construct [strain] [seed]`.
+
+## Dimension music and ambience (polish package 14)
+
+Our dimensions never play overworld music: every biome names its own (`replace_current_music`), with long gaps so
+silence and the level's hum carry most of the time. The Backrooms get worn hold music and a sparse music box, the
+Pool Rooms glass notes that agree with their hum's chords, the Annex dark drones and metallic ostinatos, the pocket a
+quiet suspended pad. The Annex has its own wind-and-Hive loop, far-off Blight noises and a mood sound; the pocket a
+barely-there pressure loop. Leaving any of our dimensions ends with a soft "coming home" sting where you land.
+
+## School, Library and Parkade dressing (polish package 16)
+
+The School and the Library get furniture of their own, as the Hotel, the Mall and the Pool Rooms did. **The School**:
+classrooms in rows of desks facing a teacher's desk, a clock over the door and notices pinned up at the back; some
+chalkboards span three blocks with one line written across them ("STAY IN", "YOUR SEATS", "2+2=5"); corridors of
+lockers broken by trophy cases, drinking fountains, noticeboards and wall bells (which still ring now and then); a
+canteen on the ground floor (red-and-cream check, a serving counter, long lunch tables with benches); the gym lit by
+caged lamps under its balcony, with hoops on its end walls. **The Library**: stacks with rolling ladders, book carts
+and piles of books left on the floor; reading rooms of long tables with chairs either side under green-shaded lamps;
+catalogue rooms (card catalogues back to back, a lectern); studies with armchairs round a globe and a lamp; and every
+great hall gets a circulation desk with lamps at its ends, catalogues either side, the dictionary on its lectern and
+long tables down the hall. **The Parkade** gets a lighter pass: wheel stops in empty stalls, red sprinkler pipes
+under the decks, extract fans and lit exit signs over the lanes, pay stations, bollards, extinguishers and convex
+mirrors on the walls, and the odd trolley or cone. The wallpaper's peeling strips now actually peel. The School hum
+has a tube light failing in it, the Library a long-case clock and a page turning a few aisles over, and each of the
+three levels has two more far-off noises (a ball bouncing in the gym, a PA clicking on to say nothing; a "shh" and
+slow steps on a creaking board; tyres squealing on a ramp, a barrier arm lifting for no car).

@@ -16,8 +16,8 @@ import java.util.List;
  */
 public abstract class LabScene<C extends Enum<C>> {
     public static final int W = 260;
-    public static final int TEXT = 0xFFD8CFEA, MUTED = 0xFF8E84A3, GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A, BAD = 0xFFE0524D,
-            EMBER = 0xFFE89A3C, DEEP = 0xFF0F0D14, WHITE = 0xFFFFFFFF, GOLD = 0xFFFFD86B;
+    public static final int TEXT = 0xFFE9DFC8, MUTED = 0xFF8A8070, GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A, BAD = 0xFFE0524D,
+            EMBER = 0xFFE89A3C, DEEP = 0xFF120D09, WHITE = 0xFFFFFFFF, GOLD = 0xFFFFD86B;
 
     /** The reagents, as the screen names them (plain text) and as items. */
     protected final List<String> names;
