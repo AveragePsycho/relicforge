@@ -1,7 +1,9 @@
 package com.jams.relicforge.client.sky;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.dome.BandPaint;
 import com.jams.relicforge.dome.Dome;
+import com.jams.relicforge.dome.Leak;
 import com.jams.relicforge.dome.Pillar;
 import com.jams.relicforge.dome.WallFace;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -82,9 +84,7 @@ final class WallPaint {
         float apron = Dome.APRON_Y - FLOOR_Y, top = level.getMaxBuildHeight() - FLOOR_Y;
         Vec3 cam = camera.getPosition();
         // inside a stair pillar you stand behind the wall's line: its near stretch would hang between you and the doorway
-        behind = Dome.r(cam.x, cam.z) >= radius - 1;
-        camTh = (float) Math.atan2(cam.z, cam.x);
-        hideTh = 2000 / radius;
+        cull(cam, radius, true);
         // the face is lit like the blocks: by day nearly full, by night dim
         float lit = (0.18f + 0.72f * l.day) * (1 - 0.25f * l.rain);
         float[] base = rgb(WallFace.Part.CONCRETE.colour);
@@ -119,6 +119,7 @@ final class WallPaint {
             quad(b, pose, t0, t1, FOOT, top, fog, a0, a1);
         }
         pillars(b, pose, cam, radius, spread, top, lit, fog, hazeLen);
+        leaks(b, pose, cam, radius, apron, lit, fog, hazeLen);
         BufferUploader.drawWithShader(b.end());
     }
 
@@ -139,6 +140,176 @@ final class WallPaint {
             float[] side = scale(k, 0.85f);
             box(b, pose, front, WALL, t0, t1, top, k, side);
         }
+    }
+
+    /** rf335: the Backrooms leaks, as ragged patches of their level's colour on the painted wall. */
+    private static void leaks(BufferBuilder b, Matrix4f pose, Vec3 cam, float radius, float apron, float lit, float[] fog, float hazeLen) {
+        int half = (int) Math.floor(Math.PI * radius);
+        int sides = 14;
+        for (int slot = Math.floorDiv(-half, Leak.EVERY); slot <= Math.floorDiv(half, Leak.EVERY); slot++) {
+            Leak.Site s = Leak.site(slot, (int) radius);
+            if (s == null) continue;
+            float mid = s.u() / radius;
+            if (hidden(mid, mid)) continue;
+            float a = haze(cam, mid, radius, hazeLen);
+            float[] c = scale(rgb(Leak.colour(s.level())), lit);
+            float[] k = new float[] {c[0] + (fog[0] - c[0]) * a, c[1] + (fog[1] - c[1]) * a, c[2] + (fog[2] - c[2]) * a};
+            float cy = apron + s.v();
+            for (int i = 0; i < sides; i++) {
+                float[] p0 = rim(s, i, sides, radius, apron, cy), p1 = rim(s, i + 1, sides, radius, apron, cy);
+                float[] o = point(mid, cy);
+                vert(b, pose, o[0], o[1], o[2], k);
+                vert(b, pose, p0[0], p0[1], p0[2], k);
+                vert(b, pose, p1[0], p1[1], p1[2], k);
+                vert(b, pose, p1[0], p1[1], p1[2], k);
+            }
+        }
+    }
+
+    /** A point on a leak's ragged edge, kept above the apron. */
+    private static float[] rim(Leak.Site s, int i, int sides, float radius, float apron, float cy) {
+        double ang = Math.PI * 2 * i / sides;
+        float wob = 0.8f + 0.35f * IndoorSky.hash(s.seed(), i % sides, 91);
+        float du = (float) Math.cos(ang) * s.size() * wob, dv = (float) Math.sin(ang) * s.size() * 0.8f * wob;
+        return point((s.u() + du) / radius, Math.max(apron, cy + dv));
+    }
+
+    private static float[] point(float th, float y) {
+        float r = WALL - 0.5f;
+        return new float[] {r * (float) Math.cos(th), y, r * (float) Math.sin(th)};
+    }
+
+    // ---- rf335: the painted band above the build limit ----------------------------------------------------------
+
+    static final ResourceLocation BAND = RelicForge.id("dome_band");
+    private static DynamicTexture band;
+    private static java.util.concurrent.CompletableFuture<int[]> bandPixels;
+    /** Rows of the band, for haze that changes up it. */
+    static final int BAND_ROWS = 6;
+
+    /** Whether the band's picture is painted and uploaded; starts painting it off the render thread if not. */
+    private static boolean bandReady() {
+        if (band != null) return true;
+        if (bandPixels == null) {
+            bandPixels = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                int[] px = new int[BandPaint.W * BandPaint.H];
+                for (int y = 0; y < BandPaint.H; y++) {
+                    for (int x = 0; x < BandPaint.W; x++) px[y * BandPaint.W + x] = BandPaint.texel(x, y);
+                }
+                return px;
+            });
+        }
+        if (!bandPixels.isDone()) return false;
+        int[] px = bandPixels.join();
+        band = new DynamicTexture(BandPaint.W, BandPaint.H, false);
+        NativeImage img = band.getPixels();
+        for (int y = 0; y < BandPaint.H; y++) {
+            for (int x = 0; x < BandPaint.W; x++) img.setPixelRGBA(x, y, abgr(px[y * BandPaint.W + x], 1));
+        }
+        band.upload();
+        Minecraft.getInstance().getTextureManager().register(BAND, band);
+        band.setFilter(false, false);
+        band.bind();
+        GlStateManager._texParameter(3553, 10242, 10497); // repeat along the wall
+        GlStateManager._texParameter(3553, 10243, 33071); // clamp up it
+        return true;
+    }
+
+    /**
+     * rf335: the band of wall from {@code y0} (the build limit, or the floor on a dome that travels with you) up to the
+     * rim, painted concrete lit by the room and hazed like any other surface, with floodlights washing it after dark.
+     * Drawn whatever the screens are doing: paint doesn't glitch.
+     */
+    static void band(Matrix4f pose, Vec3 cam, boolean anchored, float y0, Light l, float[] fog) {
+        if (!bandReady()) return;
+        float radius = anchored ? Dome.clientRadius() : WALL, spread = anchored ? spread() : 1;
+        Vec3 eye = anchored ? cam : new Vec3(0, cam.y, 0);
+        float eyeY = (float) (eye.y - FLOOR_Y);
+        cull(eye, radius, anchored);
+        float lit = (0.18f + 0.72f * l.day) * (1 - 0.25f * l.rain), y1 = RIM;
+        float hazeLen = l.hazeLen * spread;
+
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, BAND);
+        BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int j = 0; j < AROUND; j++) {
+            float t0 = th(j), t1 = th(j + 1);
+            if (hidden(t0, t1)) continue;
+            float u0 = t0 * radius / BandPaint.PERIOD, u1 = t1 * radius / BandPaint.PERIOD;
+            float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
+            float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
+            b.vertex(pose, x0 * K, y0 * K, z0 * K).uv(u0, 1).color(lit, lit, lit, 1).endVertex();
+            b.vertex(pose, x0 * K, y1 * K, z0 * K).uv(u0, 0).color(lit, lit, lit, 1).endVertex();
+            b.vertex(pose, x1 * K, y1 * K, z1 * K).uv(u1, 0).color(lit, lit, lit, 1).endVertex();
+            b.vertex(pose, x1 * K, y0 * K, z1 * K).uv(u1, 1).color(lit, lit, lit, 1).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+
+        // the haze over it, thicker with distance (up it as well as out to it)
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
+        for (int j = 0; j < AROUND; j++) {
+            float t0 = th(j), t1 = th(j + 1);
+            if (hidden(t0, t1)) continue;
+            for (int k = 0; k < BAND_ROWS; k++) {
+                float ya = y0 + (y1 - y0) * k / BAND_ROWS, yb = y0 + (y1 - y0) * (k + 1) / BAND_ROWS;
+                float a00 = haze(eye, t0, radius, ya - eyeY, hazeLen), a01 = haze(eye, t0, radius, yb - eyeY, hazeLen);
+                float a10 = haze(eye, t1, radius, ya - eyeY, hazeLen), a11 = haze(eye, t1, radius, yb - eyeY, hazeLen);
+                float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
+                float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
+                b.vertex(pose, x0 * K, ya * K, z0 * K).color(fog[0], fog[1], fog[2], a00).endVertex();
+                b.vertex(pose, x0 * K, yb * K, z0 * K).color(fog[0], fog[1], fog[2], a01).endVertex();
+                b.vertex(pose, x1 * K, yb * K, z1 * K).color(fog[0], fog[1], fog[2], a11).endVertex();
+                b.vertex(pose, x1 * K, ya * K, z1 * K).color(fog[0], fog[1], fog[2], a10).endVertex();
+            }
+        }
+        BufferUploader.drawWithShader(b.end());
+
+        // floodlights on the gantry, throwing scallops of warm light up the paint after dark
+        float night = clamp(1 - l.day * 1.3f);
+        if (night > 0.03f) {
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
+            int floods = (int) Math.floor(Math.PI * 2 * radius / BandPaint.FLOOD_EVERY);
+            float[] warm = rgb(0xFFE2B0);
+            float[] rise = {0, 150, 350, 650, 1000};
+            for (int i = 0; i < floods; i++) {
+                float th = (float) (-Math.PI + (i + 0.5) * BandPaint.FLOOD_EVERY / radius);
+                if (hidden(th, th)) continue;
+                float dim = night * 0.35f * (1 - haze(eye, th, radius, y0 + 200 - eyeY, hazeLen));
+                for (int k = 0; k + 1 < rise.length; k++) {
+                    float ya = y0 + rise[k], yb = y0 + rise[k + 1];
+                    float wa = (14 + 0.42f * rise[k]) / radius, wb = (14 + 0.42f * rise[k + 1]) / radius;
+                    float ia = dim * 1.6f / (1 + rise[k] / 260), ib = dim * 1.6f / (1 + rise[k + 1] / 260);
+                    for (int side = -1; side <= 1; side += 2) {
+                        flood(b, pose, th, ya, 0, ia, warm);
+                        flood(b, pose, th, yb, 0, ib, warm);
+                        flood(b, pose, th + side * wb, yb, 0, 0, warm);
+                        flood(b, pose, th + side * wa, ya, 0, 0, warm);
+                    }
+                }
+            }
+            BufferUploader.drawWithShader(b.end());
+            RenderSystem.defaultBlendFunc();
+        }
+    }
+
+    private static void flood(BufferBuilder b, Matrix4f pose, float th, float y, float inset, float a, float[] c) {
+        float r = WALL - 0.3f - inset;
+        b.vertex(pose, r * (float) Math.cos(th) * K, y * K, r * (float) Math.sin(th) * K).color(c[0], c[1], c[2], clamp(a)).endVertex();
+    }
+
+    /** The haze between you and the wall at angle t, {@code dy} above your eye. */
+    private static float haze(Vec3 cam, float t, float radius, float dy, float hazeLen) {
+        double dx = radius * Math.cos(t) - cam.x, dz = radius * Math.sin(t) - cam.z;
+        return clamp(1 - (float) Math.exp(-Math.sqrt(dx * dx + dz * dz + dy * dy) / hazeLen));
+    }
+
+    /** Sets up {@link #hidden}: standing behind the wall's line (in a stair pillar), its near stretch is left out. */
+    static void cull(Vec3 cam, float radius, boolean anchored) {
+        behind = anchored && Dome.r(cam.x, cam.z) >= radius - 1;
+        camTh = (float) Math.atan2(cam.z, cam.x);
+        hideTh = 2000 / radius;
     }
 
     /** A box's front face at radius r0 and its two sides back to r1, between angles t0 and t1. */

@@ -5,20 +5,25 @@ import net.minecraft.util.StringRepresentable;
 /**
  * The pattern on the dome wall's face below the build limit, by place along the wall ({@code u}, blocks of arc) and
  * height above the apron ({@code v}). The worldgen builds it in blocks and the sky paints the same pattern where the
- * blocks are past render distance, so it hands over without a seam: 8-block storeys, a pilaster every 32, a slit
- * window every 8 on every third storey (some lit), a service door with a green sign over it every 128, and along
- * the top a lamp-lit band under a dark ledge.
+ * blocks are past render distance, so it hands over without a seam.
+ *
+ * <p>rf335 made it brutalist: board-formed concrete in 8-block lifts with recessed joints, a heavy fin every 32 (the
+ * bays between them are set back a block, see {@link #recessed}), a plinth course at the foot, two service pipes
+ * along the wall, louvred vent banks with rust bleeding under them, and along the top a lamp-lit band under a dark
+ * ledge. No doors and no windows.
  */
 public final class WallFace {
     private WallFace() {}
 
-    /** Doors and the window pattern repeat every this many blocks along the wall. */
+    /** Every period in the pattern divides this, so the painted copy tiles. */
     public static final int REPEAT = 128;
+    /** The plinth course at the foot, and where the pipes run. */
+    public static final int PLINTH = 4, PIPE_LOW = 18, PIPE_HIGH = 20;
 
     public enum Part implements StringRepresentable {
-        CONCRETE(0x4B4F57, 0, 0), BAND(0x3A3D43, 0, 0), PILASTER(0x3E4249, 0, 0), WINDOW(0x333740, 0, 0),
-        LIT_WINDOW(0x4A3E30, 0xFFD9A0, 10), DOOR(0x3F3E3B, 0, 0), SIGN(0x1E4A30, 0x40C070, 10), LAMP(0x3A3834, 0xFFE7C0, 15),
-        LEDGE(0x1F2125, 0, 0);
+        CONCRETE(0x636561, 0, 0), BAND(0x50514E, 0, 0), PILASTER(0x6B6E69, 0, 0), LOUVRE(0x303133, 0, 0),
+        PIPE(0x545049, 0, 0), STAIN(0x67625B, 0, 0), PLINTH(0x5B5D59, 0, 0), SLIT(0x6E675B, 0xC89A60, 7),
+        LAMP(0x666053, 0xFFE7C0, 15), LEDGE(0x1F2125, 0, 0);
 
         /** The colour it reads as from afar (its texture's average, tools/gen_premises_wall.py), what it glows, and the light it gives. */
         public final int colour, glow, light;
@@ -35,31 +40,45 @@ public final class WallFace {
         }
     }
 
+    /** Whether {@code u} is on a fin. */
+    public static boolean fin(int u) {
+        return Math.floorMod(u, 32) < 3;
+    }
+
+    /** Whether the face at {@code u}, {@code v} is a bay set back a block between the fins (above the plinth, under the lamps). */
+    public static boolean recessed(int u, int v, int top) {
+        return !fin(u) && v >= PLINTH && v < top - 6;
+    }
+
     /** The part at {@code u} along the wall and {@code v} above the apron, on a wall {@code top} rows tall. */
     public static Part at(int u, int v, int top) {
         if (v < 0) return Part.CONCRETE;
         if (v >= top - 4) return Part.LEDGE;
         if (v == top - 5) return Part.BAND;
         if (v == top - 6) {
-            int l = Math.floorMod(u, 16);   // (every pattern's period divides REPEAT, so the painted copy tiles)
+            int l = Math.floorMod(u, 16);
             return l == 7 || l == 8 ? Part.LAMP : Part.BAND;
         }
-        int du = Math.floorMod(u, REPEAT);
-        if (du >= 60 && du < 68 && v < 7) return Part.DOOR;
-        if (du >= 62 && du < 66 && v == 8) return Part.SIGN;
-        if (Math.floorMod(u, 32) < 3) return Part.PILASTER;
+        if (v < PLINTH) return Part.PLINTH;
+        if (fin(u)) return Part.PILASTER;
+        if (v == PIPE_LOW || v == PIPE_HIGH) return Part.PIPE;
         if (Math.floorMod(v, 8) == 0) return Part.BAND;
-        int wu = Math.floorMod(u, 8), wv = Math.floorMod(v, 24);
-        if (wu >= 3 && wu <= 5 && (wv == 14 || wv == 15) && v > 20 && v < top - 12) {
-            return lit(du / 8, v / 24) ? Part.LIT_WINDOW : Part.WINDOW;
+        int du = Math.floorMod(u, REPEAT), sv = Math.floorMod(v, 32), storey = Math.floorDiv(v, 32);
+        // two vent banks in every 128, each on some storeys and not others
+        int slot = du >= 40 && du < 52 ? 0 : du >= 104 && du < 116 ? 1 : -1;
+        if (slot >= 0 && v > 32 && v < top - 14) {
+            boolean vent = hash(slot, storey, 12) < 0.55f;
+            if (vent && sv >= 26 && sv <= 30) return Part.LOUVRE;
+            // rust bleeds down from the vent a storey up, in runs
+            boolean above = hash(slot, storey, 12) < 0.55f && v < top - 14;
+            if (above && sv >= 17 && sv <= 23 && hash(du, storey, 13) < 0.5f) return Part.STAIN;
         }
         return Part.CONCRETE;
     }
 
-    /** About one window in eight is lit, the same ones whether built or painted. */
-    static boolean lit(int col, int row) {
-        long h = (col * 374761393L + row * 668265263L + 12 * 2147483647L) & 0xFFFFFFFFL;
+    static float hash(int a, int b, int seed) {
+        long h = (a * 374761393L + b * 668265263L + seed * 2147483647L) & 0xFFFFFFFFL;
         h = ((h ^ (h >> 13)) * 1274126177L) & 0xFFFFFFFFL;
-        return ((h ^ (h >> 16)) & 0xFFFF) / 65535f < 0.12f;
+        return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
     }
 }

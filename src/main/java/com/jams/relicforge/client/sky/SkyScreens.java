@@ -38,7 +38,7 @@ import static com.jams.relicforge.client.sky.IndoorSky.*;
  * have slipped out of register on some screens; the sun and moon are drawn at the screens' coarse resolution, so
  * their edges step; the sunset comes in bands; the stars stand on a lattice at three brightnesses. Screens drift in
  * and out of sync on their own slow cycles ({@link #drift}): a few at a time go dark, show another hour, or slip their
- * clouds, flickering as they go and come back (rf171). Above the fog the wall is screens holding the horizon's colour.
+ * clouds, flickering as they go and come back (rf171). Above the fog the wall is painted concrete (rf335, {@code dome/BandPaint}), not screens.
  *
  * <p>Now and then it slips further. A CRT roll bar rolls across the dome; a screen in front of you dies
  * and repairs itself (black, static, colour bars, wiped back to sky); and, rarely, the whole dome stutters to a test
@@ -333,7 +333,7 @@ public final class SkyScreens {
 
     static final Matrix4f IDENTITY = new Matrix4f();
     /** The parts that never change shape, built once round the dome's floor and drawn from GPU buffers. */
-    private static VertexBuffer pictureVb, seamsVb, wallVb, bankVb;
+    private static VertexBuffer pictureVb, seamsVb, bankVb;
 
     private static VertexBuffer bake(VertexFormat format, java.util.function.Consumer<BufferBuilder> build) {
         BufferBuilder b = begin(format);
@@ -354,7 +354,6 @@ public final class SkyScreens {
         });
         seamsVb = bake(DefaultVertexFormat.POSITION_COLOR, b -> seams(b, IDENTITY, 0));
         // the wall and the fog are baked in white and tinted with the horizon as they are drawn
-        wallVb = bake(DefaultVertexFormat.POSITION_COLOR, b -> wallScreens(b, IDENTITY, 0, new float[] {1, 1, 1}, false));
         bankVb = bake(DefaultVertexFormat.POSITION_COLOR, b -> IndoorSky.bankInto(b, IDENTITY, 0, new float[] {1, 1, 1}));
     }
 
@@ -388,13 +387,10 @@ public final class SkyScreens {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
-        // the wall's screens above the fog, then the fog, both tinted the horizon's colour
+        // the wall above the build limit, painted (rf335), then the fog tinted the horizon's colour
         float[] hor = p.horizon();
+        WallPaint.band(pose, camera.getPosition(), anchored, anchored ? level.getMaxBuildHeight() - FLOOR_Y : 0, l, hor);
         RenderSystem.setShaderColor(hor[0], hor[1], hor[2], 1);
-        // (inside a stair pillar, behind the wall's line, its screens would hang across the doorway: left out)
-        if (!anchored || Dome.r(camera.getPosition().x, camera.getPosition().z) < Dome.clientRadius() - 1) {
-            drawVb(wallVb, pose, GameRenderer.getPositionColorShader());
-        }
         if (!anchored) drawVb(bankVb, pose, GameRenderer.getPositionColorShader());
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (anchored) {
@@ -404,12 +400,6 @@ public final class SkyScreens {
             BufferBuilder fb = begin(DefaultVertexFormat.POSITION_COLOR);
             IndoorSky.bankNear(fb, pose, hor, camera.getPosition());
             BufferUploader.drawWithShader(fb.end());
-        }
-        if (pattern) {
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferBuilder b = begin(DefaultVertexFormat.POSITION_COLOR);
-            wallScreens(b, pose, 0, hor, true);
-            BufferUploader.drawWithShader(b.end());
         }
 
         // the picture
@@ -587,30 +577,6 @@ public final class SkyScreens {
                 put(b, pose, point(r - 2 * S, t1, floor), dark, 0.2f);
             }
         }
-    }
-
-    /** Above the fog, the wall is screens holding the horizon's colour, with a ledge where it meets the vault. */
-    static void wallScreens(BufferBuilder b, Matrix4f pose, float floor, float[] hor, boolean pattern) {
-        float row = 400 * WS, ledge0 = RIM - 38 * WS, ledge1 = RIM - 22 * WS;
-        for (int seg = 0; seg < SEGS; seg++) {
-            float t0 = th(seg, 0), t1 = th(seg, 1);
-            int rows = (int) Math.ceil(RIM / row);
-            for (int r = 0; r < rows; r++) {
-                float y0 = r * row, y1 = Math.min(RIM, y0 + row);
-                float[] c = pattern ? rgb(BARS[(seg / 2) % BARS.length]) : scale(hor, 0.95f + 0.1f * hash(seg, r, 47));
-                wallQuad(b, pose, floor, t0, t1, y0, y1, c);
-            }
-            wallQuad(b, pose, floor, t0, t1, ledge0, ledge1, scale(hor, 0.7f));
-        }
-    }
-
-    static void wallQuad(BufferBuilder b, Matrix4f pose, float floor, float t0, float t1, float y0, float y1, float[] c) {
-        float r = WALL;
-        float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
-        put(b, pose, new float[] {r * c0, floor + y0, r * s0}, c, 1);
-        put(b, pose, new float[] {r * c0, floor + y1, r * s0}, c, 1);
-        put(b, pose, new float[] {r * c1, floor + y1, r * s1}, c, 1);
-        put(b, pose, new float[] {r * c1, floor + y0, r * s1}, c, 1);
     }
 
     /** Colour bars across every screen, a grey ring at every fourth joint. */

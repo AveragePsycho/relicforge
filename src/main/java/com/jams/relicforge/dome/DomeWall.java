@@ -2,7 +2,10 @@ package com.jams.relicforge.dome;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.backrooms.Backrooms;
+import com.jams.relicforge.backrooms.BackroomsPalette;
+import com.jams.relicforge.block.PremisesPassageBlock;
 import com.jams.relicforge.block.PremisesWallBlock;
+import com.jams.relicforge.core.backrooms.Tile;
 import com.jams.relicforge.network.DomePacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.registry.ModBlocks;
@@ -86,48 +89,62 @@ public final class DomeWall {
         }
         PremisesWallBlock wall = ModBlocks.PREMISES_WALL.get();
         int u = Dome.around(x, z, radius), top = maxY - Dome.APRON_Y;
-        // a stair pillar breaking the wall, half in it and half out on the apron (rf334)
+        // a stair pillar breaking the wall, half in it and half out on the apron (rf334), its stair going down too (rf335)
         if (r >= radius - Pillar.OUT && r < radius - Pillar.OUT + Pillar.WIDE) {
             int s = Pillar.covering(u, radius);
             if (s != Integer.MIN_VALUE) {
-                pillarColumn(w, x, z, u - s, (int) Math.floor(r - (radius - Pillar.OUT)), minY, maxY, top, p);
+                pillarColumn(w, x, z, u - s, (int) Math.floor(r - (radius - Pillar.OUT)), minY, maxY, top,
+                        Pillar.depth(Dome.APRON_Y - minY), Pillar.boiler(s), p);
                 return;
             }
         }
+        Leak.Site leak = Leak.near(u, radius);
         if (r >= radius) {
-            boolean face = r < radius + 2;
-            boolean open = face && doorOpen(u);
+            boolean front = r < radius + 1, face = r < radius + 2;
+            int facing = inward(x, z);
             for (int y = minY; y < maxY; y++) {
-                WallFace.Part part = face ? WallFace.at(u, y - Dome.APRON_Y, top) : WallFace.Part.CONCRETE;
-                // now and then a service door stands open onto the dark behind it (rf334)
-                BlockState state = open && part == WallFace.Part.DOOR ? ModBlocks.PREMISES_PASSAGE.get().defaultBlockState() : wall.part(part);
+                int v = y - Dome.APRON_Y;
+                BlockState state;
+                if (leak != null && face && v >= 0 && v < top - 6 && Leak.covers(leak, u, v)) {
+                    // a patch gone over to the Backrooms (rf335): the level's own wall on the face, a doorway at its foot
+                    if (front && Leak.doorway(leak, u, v)) state = ModBlocks.PREMISES_PASSAGE.get().to(PremisesPassageBlock.Leads.of(leak.level()));
+                    else if (front) state = BackroomsPalette.state(Leak.tile(leak, u, v, facing));
+                    else state = wall.part(WallFace.Part.CONCRETE);
+                } else if (front && WallFace.recessed(u, v, top)) {
+                    state = Blocks.AIR.defaultBlockState(); // the bays between the fins are set back a block
+                } else {
+                    state = wall.part(face ? WallFace.at(u, v, top) : WallFace.Part.CONCRETE);
+                }
                 w.set(p.set(x, y, z), state);
             }
             return;
         }
         if (!apron || r < radius - Dome.APRON - Dome.BLEND) return;
-        apronColumn(chunk, w, x, z, r, radius, seaLevel, p);
+        apronColumn(chunk, w, x, z, r, radius, seaLevel, leak != null && Leak.onApron(leak, u, (int) Math.floor(radius - r)) ? leak : null, p);
     }
 
-    /** One in six service doors stands open. */
-    static boolean doorOpen(int u) {
-        long h = (Math.floorDiv(u, WallFace.REPEAT) * 374761393L + 77 * 668265263L) & 0xFFFFFFFFL;
-        h = ((h ^ (h >> 13)) * 1274126177L) & 0xFFFFFFFFL;
-        return ((h ^ (h >> 16)) & 0xFFFF) / 65535f < 1 / 6f;
+    /** The way the wall's face looks at x, z (in towards the centre), as a Backrooms tile direction. */
+    static int inward(int x, int z) {
+        double th = Math.atan2(z + 0.5, x + 0.5);
+        double dx = -Math.cos(th), dz = -Math.sin(th);
+        if (Math.abs(dx) > Math.abs(dz)) return dx > 0 ? Tile.E : Tile.W;
+        return dz > 0 ? Tile.S : Tile.N;
     }
 
     /** One column of a stair pillar, {@code a} along the wall and {@code b} back from its face, every block of it. */
-    private static void pillarColumn(Writer w, int x, int z, int a, int b, int minY, int maxY, int top, BlockPos.MutableBlockPos p) {
+    private static void pillarColumn(Writer w, int x, int z, int a, int b, int minY, int maxY, int top, int depth, boolean boiler, BlockPos.MutableBlockPos p) {
         PremisesWallBlock wall = ModBlocks.PREMISES_WALL.get();
         boolean outside = a == 0 || a == Pillar.WIDE - 1 || b == 0;
         double th = Math.atan2(z + 0.5, x + 0.5);
         for (int y = minY; y < maxY; y++) {
             int v = y - Dome.APRON_Y;
-            Pillar.Piece piece = Pillar.at(a, b, v, top);
+            Pillar.Piece piece = Pillar.at(a, b, v, top, depth, boiler);
             BlockState state = switch (piece.kind()) {
                 case NONE, SHELL -> wall.part(outside && v >= 0 ? (Math.floorMod(v + 1, Pillar.FLIGHT) == 0 ? WallFace.Part.BAND : WallFace.Part.PILASTER) : WallFace.Part.CONCRETE);
                 case LAMP -> wall.part(WallFace.Part.LAMP);
-                case WINDOW -> wall.part(WallFace.Part.LIT_WINDOW);
+                case WINDOW -> wall.part(WallFace.Part.SLIT);
+                case SEALED -> wall.part(WallFace.Part.LOUVRE);
+                case BOILER_DOOR -> ModBlocks.PREMISES_PASSAGE.get().to(PremisesPassageBlock.Leads.BOILER_ROOMS);
                 case ROOF -> wall.part(WallFace.Part.LEDGE);
                 case PASSAGE -> ModBlocks.PREMISES_PASSAGE.get().defaultBlockState();
                 case FLOOR -> Blocks.SMOOTH_STONE.defaultBlockState();
@@ -150,7 +167,7 @@ public final class DomeWall {
     }
 
     /** The ground eases from where it was to the apron's level over the blend, then lies flat to the wall. */
-    private static void apronColumn(ChunkAccess chunk, Writer w, int x, int z, double r, int radius, int seaLevel, BlockPos.MutableBlockPos p) {
+    private static void apronColumn(ChunkAccess chunk, Writer w, int x, int z, double r, int radius, int seaLevel, Leak.Site leak, BlockPos.MutableBlockPos p) {
         int maxY = chunk.getMaxBuildHeight();
         float k = (float) Math.min(1, (r - (radius - Dome.APRON - Dome.BLEND)) / Dome.BLEND);
         k = k * k * (3 - 2 * k);
@@ -165,6 +182,8 @@ public final class DomeWall {
         boolean flat = k >= 0.999f;
         int t = Math.round(ground + (Dome.APRON_Y - 1 - ground) * k);   // standing on the apron, you are at the pattern's foot
         if (flat) top = Math.round(r) % 8 == 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.POLISHED_ANDESITE.defaultBlockState();
+        // in front of a leak, its floor creeps out over the apron (rf335)
+        if (flat && leak != null) top = BackroomsPalette.state(Leak.floor(leak));
         // above the new ground: air, or water where the sea was
         for (int y = t + 1; y < maxY; y++) {
             BlockState s = chunk.getBlockState(p.set(x, y, z));

@@ -320,6 +320,16 @@ public final class IndoorSky {
         bareVb.bind();
         bareVb.drawWithShader(pose, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
         VertexBuffer.unbind();
+        // the painted band doesn't glitch with the screens (rf335)
+        WallPaint.band(pose, cam, anchored, anchored ? level.getMaxBuildHeight() - FLOOR_Y : 0, light, light.haze);
+        if (!anchored) {
+            // and the fog bank back in front of it
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferBuilder fb = Tesselator.getInstance().getBuilder();
+            fb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            bankInto(fb, pose, 0, light.bank());
+            com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(fb.end());
+        }
         if (anchored) {
             // the built wall's base, then the fog bank, thinning round you
             WallPaint.draw(level, pose, camera, light, light.haze);

@@ -1,7 +1,28 @@
 {
   "variants": {
-    "": {
+    "leads=lobby": {
       "model": "relicforge:block/premises_passage"
+    },
+    "leads=parkade": {
+      "model": "relicforge:block/premises_passage_parkade"
+    },
+    "leads=boiler_rooms": {
+      "model": "relicforge:block/premises_passage_boiler_rooms"
+    },
+    "leads=pool_rooms": {
+      "model": "relicforge:block/premises_passage_pool_rooms"
+    },
+    "leads=mall": {
+      "model": "relicforge:block/premises_passage_mall"
+    },
+    "leads=hotel": {
+      "model": "relicforge:block/premises_passage_hotel"
+    },
+    "leads=school": {
+      "model": "relicforge:block/premises_passage_school"
+    },
+    "leads=library": {
+      "model": "relicforge:block/premises_passage_library"
     }
   }
 }

@@ -20,17 +20,20 @@
     "part=pilaster": {
       "model": "relicforge:block/premises_wall_pilaster"
     },
-    "part=window": {
-      "model": "relicforge:block/premises_wall_window"
+    "part=louvre": {
+      "model": "relicforge:block/premises_wall_louvre"
     },
-    "part=lit_window": {
-      "model": "relicforge:block/premises_wall_lit_window"
+    "part=pipe": {
+      "model": "relicforge:block/premises_wall_pipe"
     },
-    "part=door": {
-      "model": "relicforge:block/premises_wall_door"
+    "part=stain": {
+      "model": "relicforge:block/premises_wall_stain"
     },
-    "part=sign": {
-      "model": "relicforge:block/premises_wall_sign"
+    "part=plinth": {
+      "model": "relicforge:block/premises_wall_plinth"
+    },
+    "part=slit": {
+      "model": "relicforge:block/premises_wall_slit"
     },
     "part=lamp": {
       "model": "relicforge:block/premises_wall_lamp"

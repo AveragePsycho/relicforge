@@ -14,14 +14,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class DomePillarTest {
     static final int TOP = 256, W = Pillar.WIDE;
 
+    static boolean boiler = true;
+
     static Kind k(int a, int b, int v) {
-        return Pillar.at(a, b, v, TOP).kind();
+        return Pillar.at(a, b, v, TOP, Pillar.DEPTH, boiler).kind();
     }
 
     static boolean open(int a, int b, int v) {
         if (a < 0 || b < 0 || a >= W || b >= W) return true;
         Kind k = k(a, b, v);
-        return k == Kind.AIR || k == Kind.DOOR_GAP || k == Kind.PASSAGE;
+        return k == Kind.AIR || k == Kind.DOOR_GAP || k == Kind.PASSAGE || k == Kind.BOILER_DOOR;
     }
 
     static boolean standable(int a, int b, int v) {
@@ -72,6 +74,38 @@ class DomePillarTest {
         int top = -1 + (TOP - 6) / Pillar.FLIGHT * Pillar.FLIGHT;
         assertEquals(top, high, "the top landing");
         assertTrue(high < TOP - 4, "under the roof with room to stand");
+    }
+
+    @Test
+    void theStairsGoDownToTheBoilerRooms() {
+        boiler = true;
+        Set<Long> reached = walk();
+        int low = reached.stream().mapToInt(DomePillarTest::v).min().orElseThrow();
+        assertEquals(-1 - Pillar.DEPTH * Pillar.FLIGHT, low, "the bottom of the stair");
+        int doors = 0;
+        for (long p : reached) {
+            int a = (int) (p >> 40), b = (int) ((p >> 20) & 0xFFFFF), v = v(p);
+            if (v != low) continue;
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                if (k(a + d[0], b + d[1], v + 1) == Kind.BOILER_DOOR) doors++;
+            }
+        }
+        assertTrue(doors >= 2, "the Boiler Rooms' doorway at the bottom: " + doors);
+        boiler = false;
+        int sealed = 0;
+        for (int a = 0; a < W; a++) for (int b = 0; b < W; b++) for (int v = low; v < low + 5; v++) {
+            assertNotEquals(Kind.BOILER_DOOR, k(a, b, v));
+            if (k(a, b, v) == Kind.SEALED) sealed++;
+        }
+        assertTrue(sealed > 0, "the rest end at a sealed vent");
+        boiler = true;
+    }
+
+    @Test
+    void depthFitsAboveTheWorldsFloor() {
+        assertEquals(Pillar.DEPTH, Pillar.depth(128));
+        assertEquals(0, Pillar.depth(10));
+        assertTrue(-1 - Pillar.depth(70) * Pillar.FLIGHT > -70);
     }
 
     @Test

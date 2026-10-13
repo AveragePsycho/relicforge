@@ -21,25 +21,34 @@ class DomeWallFaceTest {
     }
 
     @Test
-    void doorsAtTheFootAndLampsUnderTheLedge() {
-        assertEquals(Part.DOOR, WallFace.at(64, 0, TOP));
-        assertEquals(Part.SIGN, WallFace.at(63, 8, TOP));
+    void plinthAtTheFootAndLampsUnderTheLedge() {
+        assertEquals(Part.PLINTH, WallFace.at(64, 0, TOP));
+        assertEquals(Part.PILASTER, WallFace.at(33, 50, TOP));
+        assertEquals(Part.PIPE, WallFace.at(10, WallFace.PIPE_LOW, TOP));
         assertEquals(Part.LEDGE, WallFace.at(5, TOP - 1, TOP));
         assertEquals(Part.LAMP, WallFace.at(7, TOP - 6, TOP));
         assertEquals(Part.CONCRETE, WallFace.at(10, -1, TOP));
     }
 
     @Test
-    void someWindowsLitButNotMost() {
-        int lit = 0, dark = 0;
+    void brutalistNoDoorsOrWindowsButVents() {
+        int vents = 0;
         for (int u = 0; u < WallFace.REPEAT; u++) {
             for (int v = 0; v < TOP; v++) {
                 Part p = WallFace.at(u, v, TOP);
-                if (p == Part.LIT_WINDOW) lit++;
-                if (p == Part.WINDOW) dark++;
+                assertNotEquals(Part.SLIT, p, "slits are the pillars' only");
+                if (p == Part.LOUVRE) vents++;
             }
         }
-        assertTrue(lit > 0 && dark > lit * 3, lit + " lit, " + dark + " dark");
+        assertTrue(vents > 50, vents + " vent blocks");
+    }
+
+    @Test
+    void baysSetBackBetweenTheFinsOnly() {
+        assertFalse(WallFace.recessed(1, 40, TOP), "a fin");
+        assertTrue(WallFace.recessed(10, 40, TOP), "a bay");
+        assertFalse(WallFace.recessed(10, 2, TOP), "the plinth");
+        assertFalse(WallFace.recessed(10, TOP - 6, TOP), "the lamp band");
     }
 
     @Test

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "relicforge:block/premises_wall_lit_window"
+    "all": "relicforge:block/premises_passage_hotel"
   }
 }
