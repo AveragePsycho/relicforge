@@ -94,6 +94,20 @@ public class QuicksandBlock extends BaseEntityBlock {
         }
     }
 
+    /**
+     * rf295: a creative player (or anything that can break the unbreakable) breaking loose ground sets it back into
+     * what it was rather than deleting it, so quicksand can never be used to erase someone's block.
+     */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                       boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        if (level instanceof ServerLevel sl && sand(level, pos) != null) {
+            sand(level, pos).set(sl);
+            return false;
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+    }
+
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,

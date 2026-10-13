@@ -47,7 +47,7 @@ public final class Visuals {
 
     /** Cues that repeat while something lasts: only seen up close. */
     private static final java.util.Set<PowerCue> IDLE = java.util.EnumSet.of(PowerCue.SUMMON_BOUND, PowerCue.VENTING, PowerCue.AIM_HELD,
-            PowerCue.BOON, PowerCue.RESOURCE_GAIN);
+            PowerCue.BOON, PowerCue.RESOURCE_GAIN, PowerCue.SOUL_WAIT, PowerCue.DAZED, PowerCue.CLOUD);
 
     private static void cue(ServerLevel level, long seed, int rarity, String delivery, java.util.List<String> elements, PowerCue cue,
                             Vec3 a, Vec3 b, float radius, int theme) {
@@ -73,6 +73,11 @@ public final class Visuals {
     /** A resource's moment ({@code PowerCue.RESOURCE_*}, OVERHEAT, VENTING), in the resource's own colour. */
     public static void resource(ServerLevel level, int rgb, PowerCue cue, Vec3 a, float radius) {
         cue(level, rgb & 0xFFFFFFL, 0, "", java.util.List.of(), cue, a, a, radius, 0);
+    }
+
+    /** A cue with no relic behind it (PowerCue's "colour" cues: the immune shrug, broken controls, crits...), in {@code rgb}. */
+    public static void tinted(ServerLevel level, int rgb, PowerCue cue, Vec3 a, Vec3 b, float radius, int theme) {
+        cue(level, rgb & 0xFFFFFFL, 0, "", java.util.List.of(), cue, a, b, radius, theme);
     }
 
     /** A rule going off in its look (core.visual.ProcTheme): on a creature struck from {@code from}. */

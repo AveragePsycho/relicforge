@@ -205,31 +205,49 @@ public class Facsimile extends Monster {
         return parts;
     }
 
+    /** Each piece's eight corners at rest (body pixels), worked out once a body. */
+    private double[][][] pieceCorners = new double[0][][];
+    /** Whether anyone is close enough (or it's fighting) for its pieces to be worth placing; checked every so often. */
+    private boolean partsWanted;
+    /** Pieces are placed within this many blocks of a player (or in a fight); further off only its own box is there. */
+    private static final double PARTS_NEAR = 40;
+
     /**
      * Puts each piece's box where that piece is: the body at rest, turned and placed as it's drawn
      * (on a wall or ceiling too, on the client), lower while it stoops. Squeezed through a gap, dying,
      * riding or keeping still (a mimic's disguise), only its own box is there to hit. The server
-     * can't see it turned onto a wall, so there its pieces wait until it's upright again.
+     * can't see it turned onto a wall, so there its pieces wait until it's upright again. With
+     * nobody near and nothing to fight, its pieces aren't placed at all (every entity query in the
+     * level looks at every piece, so a far-off crowd of them costs the server).
      */
     private void tickParts() {
         BodyAssembly.Assembled body = body();
         if (body != partsBody) {
             partsBody = body;
             pieces = body == null ? List.of() : HitParts.of(body);
+            pieceCorners = new double[pieces.size()][][];
+            for (int i = 0; i < pieces.size(); i++) pieceCorners[i] = pieces.get(i).corners();
         }
-        boolean whole = body == null || pieces.isEmpty() || squeezing() || stilled() || deathTime > 0 || isPassenger()
+        if ((tickCount + getId()) % 10 == 0 || tickCount < 2) {
+            LivingEntity t = getTarget();
+            partsWanted = (t != null && t.isAlive()) || hurtTime > 0
+                    || level().hasNearbyAlivePlayer(getX(), getY(), getZ(), PARTS_NEAR + getBbWidth());
+        }
+        boolean whole = body == null || pieces.isEmpty() || !partsWanted || squeezing() || stilled() || deathTime > 0 || isPassenger()
                 || (!level().isClientSide() && (climbing() || clinging()));
         BodyFrame frame = whole ? null : level().isClientSide() ? bodyFrame(1f) : new BodyFrame(getX(), getY(), getZ(), yBodyRot, body.scale());
         BodyStats s = whole ? null : stats();
         double squash = !whole && stooping() && s != null && s.height() > 0 ? Math.min(1, getBbHeight() / s.height()) : 1;
+        double[] lo = new double[3], hi = new double[3];
         for (int i = 0; i < parts.length; i++) {
             if (whole || i >= pieces.size()) {
                 parts[i].place(null, null);
                 continue;
             }
             HitParts.Part p = pieces.get(i);
-            double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
-            for (double[] c : p.corners()) {
+            java.util.Arrays.fill(lo, Double.MAX_VALUE);
+            java.util.Arrays.fill(hi, -Double.MAX_VALUE);
+            for (double[] c : pieceCorners[i]) {
                 double[] w = frame.toWorld(c[0], c[1] * squash, c[2]);
                 for (int k = 0; k < 3; k++) {
                     lo[k] = Math.min(lo[k], w[k]);
@@ -1122,6 +1140,7 @@ public class Facsimile extends Monster {
         if (!level().isClientSide() && !entityData.get(BODY).isEmpty() && body() != null) tickHold();
         super.aiStep();
         if (level().isClientSide()) return;
+        if (shoved > 0 && --shoved > 0 && onGround() && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4) shoved = 0;
         if (entityData.get(BODY).isEmpty() || body() == null) {
             // Summoned with data, made by a spawner with data, or its parts went missing: roll it now. Whatever
             // it was doing, it isn't now (no stuck freeze while it has no body).
@@ -1258,10 +1277,15 @@ public class Facsimile extends Monster {
             if (level > 0 && (q == null || fitsAs(Pose.STANDING, here))) setStoop(0);
             return;
         }
+        // Each look is up to a dozen collision checks: stooped or crawling it looks every other tick, walking
+        // somewhere every third, standing about every tenth.
+        net.minecraft.world.level.pathfinder.Path going = getNavigation().getPath();
+        int every = level > 0 ? 2 : going != null && !going.isDone() ? 3 : 10;
+        if ((tickCount + getId()) % every != 0) return;
         // A step on toward its next node, and the node itself when it's close: at the node's own height,
         // so a gap up a step (a window in a wall) is seen before it's in it, and it gets down to go in.
         List<Vec3> ahead = new java.util.ArrayList<>(2);
-        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        net.minecraft.world.level.pathfinder.Path path = going;
         if (path != null && !path.isDone()) {
             Vec3 next = Vec3.atBottomCenterOf(path.getNextNodePos());
             Vec3 d = new Vec3(next.x - getX(), 0, next.z - getZ());
@@ -1291,7 +1315,7 @@ public class Facsimile extends Monster {
         if (want > level) {
             setStoop(want);
         } else if (want < level) {
-            roomy++;
+            roomy += every;
             if (roomy >= 5) setStoop(level - 1);
         } else {
             roomy = 0;
@@ -1529,8 +1553,7 @@ public class Facsimile extends Monster {
             setXxa(0);
             setZza(0);
             setJumping(false);
-            Vec3 v = getDeltaMovement();
-            setDeltaMovement(0, Math.min(0, v.y), 0);
+            stopOwnWalking();
             input = Vec3.ZERO;
         }
         if (isEffectiveAi() && isInWater() && traits().fish()) {
@@ -1548,11 +1571,32 @@ public class Facsimile extends Monster {
             if (isEffectiveAi() && climbing()) {
                 Vec3 v = getDeltaMovement();
                 // Frozen on a wall it holds on where it is; climbing, it comes up in heaves (or scurries).
-                if (holding() || stilled()) setDeltaMovement(0, 0, 0);
+                if ((holding() || stilled()) && shoved <= 0) setDeltaMovement(0, 0, 0);
                 else if (v.y > 0) setDeltaMovement(v.x, v.y * climber().haul(), v.z);
             }
         }
     }
+
+    /** Ticks a blow from outside (knockback, a blast) still carries it while it holds still. */
+    private int shoved;
+
+    /**
+     * Holding still, it stops dead: none of its own stride or coasting. But not a push from outside: a
+     * blow's knockback or a blast still moves it (it only stopped walking), until that's spent.
+     */
+    private void stopOwnWalking() {
+        if (shoved > 0) return;
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(0, Math.min(0, v.y), 0);
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        super.knockback(strength, x, z);
+        if (strength > 0) shoved = SHOVE_TICKS;
+    }
+
+    private static final int SHOVE_TICKS = 8;
 
     /** How high a step it walks straight up, blocks: a full block, or half its height if it's taller than two. */
     float stepHeight() {
@@ -1864,6 +1908,23 @@ public class Facsimile extends Monster {
         return thrallOwner == null && super.removeWhenFarAway(distance);
     }
 
+    /** A thrall stays on in peaceful (it's its owner's, not a monster of the world's). */
+    @Override
+    public boolean shouldDespawnInPeaceful() {
+        return thrallOwner == null && super.shouldDespawnInPeaceful();
+    }
+
+    /**
+     * No boats or minecarts: its own box is only its trunk, so one would carry it off with the rest of its
+     * body through the walls, and trap it there. Its owner can still sit a thrall in one.
+     */
+    @Override
+    protected boolean canRide(Entity vehicle) {
+        if (thrallOwner == null && (vehicle instanceof net.minecraft.world.entity.vehicle.Boat
+                || vehicle instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)) return false;
+        return super.canRide(vehicle);
+    }
+
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
@@ -1927,11 +1988,19 @@ public class Facsimile extends Monster {
         public void tick() {
             LivingEntity o = owner();
             if (o == null) return;
-            if (distanceToSqr(o) > 24 * 24) {
+            if (distanceToSqr(o) > 24 * 24 && tickCount % 10 == 0) {
+                // Somewhere safe beside them, as a tamed wolf would: room for its body, on solid ground,
+                // not in lava or fire. Behind them first; else a spot round them; else it walks.
                 Vec3 behind = o.position().subtract(o.getLookAngle().multiply(2, 0, 2));
-                moveTo(behind.x, o.getY(), behind.z, getYRot(), getXRot());
-                getNavigation().stop();
-                return;
+                BlockPos at = BlockPos.containing(behind.x, o.getY(), behind.z);
+                for (int i = 0; i < 12 && !safeLanding(at); i++) {
+                    at = o.blockPosition().offset(getRandom().nextInt(7) - 3, getRandom().nextInt(3) - 1, getRandom().nextInt(7) - 3);
+                }
+                if (safeLanding(at)) {
+                    moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, getYRot(), getXRot());
+                    getNavigation().stop();
+                    return;
+                }
             }
             getLookControl().setLookAt(o, 30f, 30f);
             if (tickCount % 10 == 0) getNavigation().moveTo(o, 1.15);
@@ -1941,6 +2010,16 @@ public class Facsimile extends Monster {
         public void stop() {
             getNavigation().stop();
         }
+    }
+
+    /** Whether it can step out of the dark at {@code at}: ground to stand on (or wings), nothing that burns, room for its body. */
+    private boolean safeLanding(BlockPos at) {
+        net.minecraft.world.level.pathfinder.BlockPathTypes type = net.minecraft.world.level.pathfinder.WalkNodeEvaluator
+                .getBlockPathTypeStatic(level(), at.mutable());
+        if (type != net.minecraft.world.level.pathfinder.BlockPathTypes.WALKABLE
+                && !(flier() && type == net.minecraft.world.level.pathfinder.BlockPathTypes.OPEN)) return false;
+        AABB box = getBoundingBox().move(at.getX() + 0.5 - getX(), at.getY() - getY(), at.getZ() + 0.5 - getZ());
+        return level().noCollision(this, box) && !level().containsAnyLiquid(box);
     }
 
     /** Fights what its owner fights: whatever hurt them, or whatever they last hit. */
@@ -2104,6 +2183,8 @@ public class Facsimile extends Monster {
                 level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, getSoundSource(), 0.8f, 0.7f);
             }
         }
+        // (A blast pushes it after it hurts it: let that through a freeze too.)
+        if (!level().isClientSide() && source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) shoved = SHOVE_TICKS;
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide()) {
             hurtSinceTick = true;
@@ -2297,8 +2378,7 @@ public class Facsimile extends Monster {
             // Stopped by a quirk of its own (not by your eyes on it), it stares straight back at you.
             LivingEntity t = getTarget();
             if (staring && t != null) getLookControl().setLookAt(t, 360f, 360f);
-            Vec3 v = getDeltaMovement();
-            setDeltaMovement(0, Math.min(0, v.y), 0);
+            stopOwnWalking();
         }
     }
 
@@ -2374,7 +2454,9 @@ public class Facsimile extends Monster {
      * the land, 12 to 22 blocks above the ground.
      */
     private final class SkyGoal extends Goal {
-        private int retarget;
+        private int retarget, lineCheck, repath;
+        /** Hunting: whether there's rock between it and where it wants to be (checked every few ticks). */
+        private boolean blocked;
         private double orbit;
         @Nullable
         private Vec3 roam;
@@ -2402,7 +2484,8 @@ public class Facsimile extends Monster {
         public void start() {
             orbit = getRandom().nextDouble() * Math.PI * 2;
             roam = null;
-            retarget = 0;
+            retarget = lineCheck = repath = 0;
+            blocked = false;
         }
 
         @Override
@@ -2424,7 +2507,26 @@ public class Facsimile extends Monster {
                 }
                 orbit += 0.035 * (getId() % 2 == 0 ? 1 : -1);
                 Vec3 at = new Vec3(t.getX() + Math.cos(orbit) * out, t.getY() + up, t.getZ() + Math.sin(orbit) * out);
-                getMoveControl().setWantedPosition(at.x, clear(at), at.z, 1.0);
+                at = new Vec3(at.x, clear(at), at.z);
+                // Straight there through open air; with rock in the way (its prey gone underground, round a
+                // corner), it finds a way through on its flying path instead of bumping along the terrain.
+                if (--lineCheck <= 0) {
+                    lineCheck = 5;
+                    Vec3 from = position().add(0, getBbHeight() * 0.5, 0);
+                    blocked = level().clip(new net.minecraft.world.level.ClipContext(from, at.add(0, getBbHeight() * 0.5, 0),
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
+                            Facsimile.this)).getType() != net.minecraft.world.phys.HitResult.Type.MISS;
+                }
+                if (blocked) {
+                    if (--repath <= 0 || getNavigation().isDone()) {
+                        repath = 10;
+                        // Its orbit spot first; if that's out of reach (inside rock), the prey itself.
+                        if (!getNavigation().moveTo(at.x, at.y, at.z, 1.0)) getNavigation().moveTo(t, 1.0);
+                    }
+                    return;
+                }
+                getNavigation().stop();
+                getMoveControl().setWantedPosition(at.x, at.y, at.z, 1.0);
                 return;
             }
             if (roam == null || --retarget <= 0 || position().distanceToSqr(roam) < 4) {

@@ -5,7 +5,6 @@ import com.jams.relicforge.artifact.ArtifactItem;
 import com.jams.relicforge.artifact.ArtifactNbt;
 import com.jams.relicforge.core.artifact.ArtifactProfile;
 import com.jams.relicforge.core.artifact.SigilProfile;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -57,6 +56,8 @@ public final class SigilPowers {
 
     /** The least time between two grow toggles. */
     static final int TOGGLE_TICKS = 10;
+    /** The colour a sigil weapon's moments are drawn in (core.visual.PowerCue SIGIL_*). */
+    private static final int STEEL = 0xB8D0F0;
     private static final java.util.Map<UUID, Long> LAST_TOGGLE = new java.util.HashMap<>();
 
     /** Invoke with a grow weapon in hand: flip it. True if the held piece has the power. */
@@ -74,7 +75,7 @@ public final class SigilPowers {
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 now ? SoundEvents.ANVIL_LAND : SoundEvents.ARMOR_EQUIP_NETHERITE, SoundSource.PLAYERS, now ? 0.6f : 0.9f, now ? 0.55f : 0.8f);
         var at = player.getEyePosition().add(player.getLookAngle().scale(0.8));
-        level.sendParticles(now ? ParticleTypes.CRIT : ParticleTypes.SMOKE, at.x, at.y - 0.3, at.z, now ? 24 : 10, 0.35, 0.5, 0.35, 0.15);
+        com.jams.relicforge.cast.Visuals.tinted(level, STEEL, com.jams.relicforge.core.visual.PowerCue.SIGIL_GROW, at.add(0, -0.3, 0), at, 0, now ? 1 : 0);
         return true;
     }
 
@@ -121,7 +122,7 @@ public final class SigilPowers {
             sweeping = false;
         }
         var c = victim.position();
-        level.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y + victim.getBbHeight() * 0.5, c.z, 3, radius * 0.4, 0.1, radius * 0.4, 0);
+        com.jams.relicforge.cast.Visuals.tinted(level, STEEL, com.jams.relicforge.core.visual.PowerCue.SIGIL_SWEEP, c.add(0, victim.getBbHeight() * 0.5, 0), attacker.getBoundingBox().getCenter(), (float) radius, 0);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.6f);
     }
 }

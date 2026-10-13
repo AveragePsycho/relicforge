@@ -5,6 +5,7 @@ import com.jams.relicforge.core.facsimile.BodyStats;
 import com.jams.relicforge.core.facsimile.FacsimileKit;
 import com.jams.relicforge.core.facsimile.FacsimileKit.Move;
 import com.jams.relicforge.core.facsimile.FacsimileKit.Phase;
+import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -12,10 +13,14 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -86,6 +91,30 @@ final class FacsimileCombat {
             if (sl.getEntity(id) instanceof Facsimile m && m.isAlive()) m.kill();
         }
         brood.clear();
+    }
+
+    /**
+     * rf298: whether {@code f}'s area moves (a blade's arc, a slam or landing, a roar, its spit) leave {@code e} alone.
+     * A wild one spares the wild (thralls are fair game); a thrall spares its owner, their side (other thralls, pets,
+     * summons, whatever serves them), its rider, and every player but the one it has been set on, and that one only
+     * where its owner could hurt them themselves (so PvP-off and team rules hold for a thrall's mob damage too).
+     */
+    static boolean spares(Facsimile f, Entity e) {
+        if (e == f || f.hasPassenger(e) || e.hasPassenger(f)) return true;
+        UUID owner = f.thrallOwner();
+        if (owner == null) return e instanceof Facsimile o && !o.isThrall();
+        if (owner.equals(e.getUUID()) || f.isAlliedTo(e)) return true;
+        if (e instanceof OwnableEntity pet && owner.equals(pet.getOwnerUUID())) return true;
+        if (owner.equals(com.jams.relicforge.effect.Summons.ownerOf(e))) return true;
+        Player by = f.level().getPlayerByUUID(owner);
+        if (by != null && e instanceof LivingEntity l && com.jams.relicforge.support.Allies.of(by, l) && !(e instanceof Player)) return true;
+        if (e instanceof Player p) return p != f.getTarget() || by == null || !by.canHarmPlayer(p);
+        return false;
+    }
+
+    /** rf298: stunned or frightened, it lets go of whatever move it was in, and starts none. */
+    private boolean shaken() {
+        return f.hasEffect(ModEffects.STUNNED.get()) || f.hasEffect(ModEffects.FEARED.get());
     }
 
     boolean holding(LivingEntity e) {
@@ -166,6 +195,11 @@ final class FacsimileCombat {
         private boolean struck;
         /** Ticks until it next weighs its moves (counted, not taken from tickCount: goals aren't asked every tick). */
         private int think;
+        /**
+         * rf298: extra wind-up ticks against a player, for their ping (latency/50, at most 3): the tell is seen that much
+         * later on their screen, and its range checked against where the server last heard they were.
+         */
+        private int lag;
 
         MoveGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
@@ -173,7 +207,7 @@ final class FacsimileCombat {
 
         @Override
         public boolean canUse() {
-            if (--think > 0 || f.holding() || f.stilled()) return false;
+            if (--think > 0 || f.holding() || f.stilled() || shaken()) return false;
             think = 4;
             BodyStats s = f.stats();
             if (s == null || s.moves().isEmpty()) return false;
@@ -195,6 +229,7 @@ final class FacsimileCombat {
             used = move;
             pending = null;
             victim = f.getTarget();
+            lag = victim instanceof ServerPlayer sp ? Math.min(3, Math.max(0, sp.latency) / 50) : 0;
             enter(Phase.WINDUP);
             f.getNavigation().stop();
             switch (move) {
@@ -224,7 +259,7 @@ final class FacsimileCombat {
 
         @Override
         public boolean canContinueToUse() {
-            if (move == null || f.holding() || f.stilled()) return false;
+            if (move == null || f.holding() || f.stilled() || shaken()) return false;
             return move == Move.BROOD || (victim != null && victim.isAlive());
         }
 
@@ -248,7 +283,7 @@ final class FacsimileCombat {
             switch (phase) {
                 case WINDUP -> {
                     if (move == Move.BROOD && ticks % 10 == 0) f.sounds().play(FacsimileSounds.Cue.BROOD_BEAT, 0.8f + 0.4f * ticks / Math.max(1, move.windup));
-                    if (ticks >= move.windup) {
+                    if (ticks >= move.windup + lag) {
                         enter(Phase.ACTIVE);
                         if (!begin()) enter(Phase.RECOVER);
                     }
@@ -291,7 +326,7 @@ final class FacsimileCombat {
                     double reach = Move.BLADE.maxRange * rs + f.getBbWidth() / 2;
                     for (LivingEntity e : f.level().getEntitiesOfClass(LivingEntity.class,
                             f.getBoundingBox().inflate(reach, Math.max(0.5, f.getBbHeight() * 0.3), reach),
-                            e -> e != f && e.isAlive() && !(e instanceof Facsimile) && f.hasLineOfSight(e))) {
+                            e -> e.isAlive() && !spares(f, e) && f.hasLineOfSight(e))) {
                         Vec3 to = flat(e.position().subtract(f.position()));
                         double dist = e.position().subtract(f.position()).horizontalDistance() - e.getBbWidth() / 2;
                         if (dist > reach || (dist > 0.6 && to.dot(aim) < 0.34)) continue; // the arc in front
@@ -573,7 +608,7 @@ final class FacsimileCombat {
                     Vec3 pull = hold.subtract(v.position()).scale(0.35);
                     v.setDeltaMovement(pull.x, Math.min(v.getDeltaMovement().y, pull.y + 0.05), pull.z);
                     v.hurtMarked = true;
-                    v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 4, false, false), f);
+                    if (ticks % 5 == 1) v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 4, false, false), f);
                     if (move == Move.THROW && ticks >= move.active - 1) {
                         // Held long enough: hurled.
                         MutantMoves.hurl(f, v, (float) f.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.8f);

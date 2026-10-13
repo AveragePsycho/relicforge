@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:megalodon_jaw"
+    },
+    "title": {
+      "translate": "advancements.relicforge.megalodon.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.megalodon.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/facsimile",
+  "criteria": {
+    "jaw": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:megalodon_jaw"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -8,19 +8,29 @@
     "water_color": 3054591,
     "water_fog_color": 397348,
     "ambient_sound": {
-      "sound_id": "minecraft:ambient.basalt_deltas.loop"
+      "sound_id": "relicforge:annex.hum"
     },
     "mood_sound": {
-      "sound": "minecraft:ambient.soul_sand_valley.mood",
+      "sound": {
+        "sound_id": "relicforge:annex.mood"
+      },
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
     },
     "additions_sound": {
       "sound": {
-        "sound_id": "minecraft:block.beacon.ambient"
+        "sound_id": "relicforge:annex.distant"
       },
-      "tick_chance": 0.004
+      "tick_chance": 0.001
+    },
+    "music": {
+      "sound": {
+        "sound_id": "relicforge:music.annex"
+      },
+      "min_delay": 3600,
+      "max_delay": 12000,
+      "replace_current_music": true
     },
     "particle": {
       "options": {
