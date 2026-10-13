@@ -97,8 +97,8 @@ public final class RuneDemo extends Anim {
             c.text("guide.relicforge.ui.choices", lx, y + 8, Draw.GOOD, 3);
             for (int i = 0; i < 3; i++) {
                 int cx0 = lx + (int) (i * 30 * Math.min(1, k / 10f)), cy0 = y + 22;
-                c.fill(cx0, cy0, cx0 + 26, cy0 + 34, 0xFF3A3150);
-                c.fill(cx0 + 1, cy0 + 1, cx0 + 25, cy0 + 33, 0xFF241E2E);
+                c.fill(cx0, cy0, cx0 + 26, cy0 + 34, Draw.FRAME);
+                c.fill(cx0 + 1, cy0 + 1, cx0 + 25, cy0 + 33, Draw.CARD);
                 c.fill(cx0 + 1, cy0 + 1, cx0 + 5, cy0 + 33, colour(CARDS[i]));
                 c.fill(cx0 + 8, cy0 + 6, cx0 + 22, cy0 + 8, Draw.MUTED);
                 c.fill(cx0 + 8, cy0 + 12, cx0 + 19, cy0 + 13, Draw.MUTED);
@@ -111,11 +111,11 @@ public final class RuneDemo extends Anim {
         c.text("guide.relicforge.ui.inscribe.slot", lx, py, Draw.MUTED);
         for (int i = 0; i < 2; i++) {
             boolean done = t >= start(i) + drawTicks(i);
-            c.fill(lx + 34 + i * 9, py + 1, lx + 40 + i * 9, py + 7, !done ? 0xFF3A3150 : i == 1 ? 0xFFFFD86B : Draw.GOOD);
+            c.fill(lx + 34 + i * 9, py + 1, lx + 40 + i * 9, py + 7, !done ? Draw.FRAME : i == 1 ? 0xFFFFD86B : Draw.GOOD);
         }
         // The binding ring: three slots, the first two already set; the new one sings with its might neighbour.
         int rcx = lx + 90, rcy = y + 92, rr = 18;
-        Draw.ring(c, rcx, rcy, rr, 0xFF5B4A7A, 1);
+        Draw.ring(c, rcx, rcy, rr, Draw.EDGE, 1);
         Weave.Aspect[] ring = {Weave.Aspect.MIGHT, Weave.Aspect.MIGHT, rune == 2 && t - choosing() > 30 ? Weave.Aspect.RITE : null};
         double[][] at = new double[3][];
         for (int i = 0; i < 3; i++) {
@@ -130,7 +130,7 @@ public final class RuneDemo extends Anim {
         }
         for (int i = 0; i < 3; i++) {
             Draw.disc(c, at[i][0], at[i][1], 4.5, 0xFF1E1A26);
-            Draw.disc(c, at[i][0], at[i][1], 3.5, ring[i] == null ? 0xFF3A3150 : colour(ring[i]));
+            Draw.disc(c, at[i][0], at[i][1], 3.5, ring[i] == null ? Draw.FRAME : colour(ring[i]));
         }
         c.text("guide.relicforge.ui.inscribe.weave", lx, y + 86, Draw.MUTED);
     }

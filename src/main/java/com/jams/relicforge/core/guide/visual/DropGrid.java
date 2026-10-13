@@ -37,7 +37,7 @@ public final class DropGrid extends Anim {
             for (int i = 0; i < r.items().size(); i++, k++) {
                 int sx = x + 4 + i * 21, sy = ry + 11;
                 boolean on = k == pick;
-                Draw.socket(c, sx, sy, 18, on ? Draw.EMBER : 0xFF3A3150);
+                Draw.socket(c, sx, sy, 18, on ? Draw.EMBER : Draw.FRAME);
                 String id = r.items().get(i);
                 Icon icon = Icon.of(id);
                 c.icon(icon.note("guide.relicforge.drop." + icon.path()), sx + 1, sy + 1 - (on ? 1 : 0), 1);

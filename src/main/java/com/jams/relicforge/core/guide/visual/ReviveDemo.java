@@ -23,7 +23,7 @@ public final class ReviveDemo extends Anim {
             c.fill(px, y + 2, px + pw, y + 3, 0x40F2C14E);
             Draw.centred(c, "guide.relicforge.ui.death." + ids[i], px + pw / 2, y + 6, Draw.EMBER);
             int ground = y + h - 22;
-            c.fill(px + 4, ground, px + pw - 4, ground + 1, 0xFF3A3150);
+            c.fill(px + 4, ground, px + pw - 4, ground + 1, Draw.FRAME);
             if (i == 0) undying(c, px, pw, ground, k, t);
             else revive(c, px, pw, ground, k, t);
             c.tip(px, y + 2, pw, h - 4, "guide.relicforge.ui.death." + ids[i] + ".tip");

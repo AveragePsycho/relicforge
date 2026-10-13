@@ -52,7 +52,7 @@ public final class AthanorDemo extends Anim {
         // Begin, then the vessel.
         boolean begun = t >= BEGIN;
         int bx = sx + 30, by = sy + 54;
-        Draw.box(c, bx, by, 40, 13, begun && t < BEGIN + 6 ? 0xFF6B4A1E : 0xFF3A3150, Draw.EMBER);
+        Draw.box(c, bx, by, 40, 13, begun && t < BEGIN + 6 ? 0xFF6B4A1E : Draw.FRAME, Draw.EMBER);
         AlchemyArt.small(c, "guide.relicforge.ui.alchemy.begin", bx + 20, by + 3, 0.7f, Draw.TEXT);
         if (t > BEGIN - 14 && t < BEGIN + 4) Draw.cursor(c, bx + 24, by + 8, t >= BEGIN);
         Draw.slot(c, sx + 80, sy + 52);

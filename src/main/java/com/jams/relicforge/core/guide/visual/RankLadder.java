@@ -18,7 +18,7 @@ public final class RankLadder extends Anim {
         for (int i = 0; i < n; i++) {
             int sx = x0 + i * sw, top = base - 16 - i * 13, col = Draw.rank(i);
             boolean on = i == lit;
-            c.fill(sx + 2, top, sx + sw - 2, base, Draw.lerp(0xFF2A2433, col, on ? 0.35 : 0.12));
+            c.fill(sx + 2, top, sx + sw - 2, base, Draw.lerp(Draw.PAPER, col, on ? 0.35 : 0.12));
             c.fill(sx + 2, top, sx + sw - 2, top + 2, col);
             Draw.rankChip(c, i, sx + sw / 2, base + 5);
             int bob = on ? (int) Math.round(-2 - Math.sin(t * 0.4) * 1.5) : 0;

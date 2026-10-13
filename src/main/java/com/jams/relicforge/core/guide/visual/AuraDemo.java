@@ -28,7 +28,7 @@ public final class AuraDemo extends Anim {
         float r = t % ROUND;
         boolean on = r < 80;
         int ground = y + h - 22, cx = x + w / 2;
-        c.fill(x + 2, ground, x + w - 2, ground + 1, 0xFF3A3150);
+        c.fill(x + 2, ground, x + w - 2, ground + 1, Draw.FRAME);
         int radius = Math.min(w / 2 - 6, 30);
         if (on) {
             // A dome: rows narrowing toward the top.
@@ -56,7 +56,7 @@ public final class AuraDemo extends Anim {
         c.text("guide.relicforge.sig.aura.signature", x + 4, y + 3, Draw.EMBER);
         float r = t % ROUND;
         int ground = y + h - 22, cx = x + w / 2;
-        c.fill(x + 2, ground, x + w - 2, ground + 1, 0xFF3A3150);
+        c.fill(x + 2, ground, x + w - 2, ground + 1, Draw.FRAME);
         int radius = Math.min(w / 2 - 6, 22);
         // Only a faint edge on the ground, breathing a little.
         double glow = 0.35 + 0.15 * Math.sin(t * 0.15);

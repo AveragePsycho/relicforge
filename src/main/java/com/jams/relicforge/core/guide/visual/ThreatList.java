@@ -40,7 +40,7 @@ public final class ThreatList extends Anim {
             int ry = y + 3 + i * row;
             boolean on = i == lit;
             if (on) c.fill(x + 2, ry - 2, x + w - 2, ry + row - 3, 0x30F2C14E);
-            c.fill(x + 6, ry + 2, x + 10, ry + 6, on ? Draw.EMBER : 0xFF5B4A7A);
+            c.fill(x + 6, ry + 2, x + 10, ry + 6, on ? Draw.EMBER : Draw.EDGE);
             String id = threats.get(i);
             int pw = c.text("guide.relicforge.threat." + id, x + 14, ry, 0xFFF2C14E);
             c.text("guide.relicforge.threat." + id + ".does", Math.max(x + 92, x + 14 + pw + 6), ry, on ? Draw.TEXT : Draw.MUTED);

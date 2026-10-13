@@ -5545,7 +5545,7 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
 - Look: the plain villager under a coat and hood (`textures/entity/bargainer.png`, `tools/gen_bargainer.py`, drawn as
   an overlay layer in `client/blight/BargainerRenderer`). Stills: blight/ledger/rf232/.
 - Debug: `/relicforge blight ledger bargainer` (one in front of you).
-- Not built yet: a Ledger chapter in the Smith's Guide.
+- Smith's Guide: a Ledger chapter since rf320.
 
 ## rf233: Hold stair rebuilt, Works rooms get traps
 
@@ -6920,6 +6920,29 @@ subtitle named the vanilla sound ("Raid Horn blows"). Now:
   hums, `{school,library,parkade}_distant_3/4` appended in sounds.json; subtitles broadened).
 - Preview tool knows the new kinds. Test `BackroomsLevelsTest.ownFurnitureShowsUp` (every part of each level appears).
 - Before/after stills: project files backrooms/polish16/. Not playtested.
+
+## rf320: the Smith's Guide restyled, and endgame chapters (polish package 20)
+
+Jams: "it's time for a final polishing pass" (polish/polish-plan.md, package 20).
+- **Restyle:** the book is ForgeFrame walnut and brass now, like the J sheet and the radial menu (`GuideView.window`,
+  brass plates for tabs and arrows). `Draw`'s chrome colours (`TEXT`, `MUTED`, `FRAME`, `CARD`, `DEEP`, new `EDGE`,
+  `PAPER`, `STAGE`, `INSET`, `TRACK`, `BRASS*`) are warm, and every picture's hard-coded purple chrome now uses them.
+  New pictures must use the `Draw` constants, not hex. The panel is 250 tall (was 238) so 18 tabs keep 12 px rows.
+- **Chapters:** Quality folded into The Stages (same captions). New chapters at the end: **The Blight** (corruption and
+  tells, a Hive in cut-away with the Lord's ward, Works and defences, a Hold cross-section, where to hit a Sovereign,
+  Ascension vs Convergence, starving a Crucible's cores, spoils, the Kernel recipe), **The Ledger** (board recipe,
+  Blight contracts, errands, the rf294 risk cards with where each is offered, the Renown table read from `Renown`), and
+  **The Annex** (gate and key recipes, opening a Breach, key risks, haul, death and Death Caches, Attention stages,
+  Recall Flare and Ward Lantern, districts and sites, the Underbelly, prizes). Errands that point into the Backrooms
+  (Chart, Descend, Way Out, Cull) are left off the errand page on purpose.
+- **Other new pages:** the indoor sky (Welcome, says it's only looks and names the `indoorSky` option), sigil stones and
+  the Invoke Sigil key (Artifact Ranks, cost and sockets from `Sigils`), Waymark and Waygate relics (Relics).
+- **Fixed:** `guide.relicforge.page.death.split` no longer says everything drops as usual in the Annex.
+- Pictures: `core/guide/visual/{BlightArt, BlightTurn, HiveMap, HoldSection, SovereignParts, HegemonOrigins,
+  CrucibleDemo, RiskCards, RenownLadder, BreachDemo, HaulDemo, AnnexDeath, AttentionRing, UnderbellyShaft, SigilDemo,
+  WayDemo, IndoorSkyArt}`. `GuideContent.entries(...)` is a grid whose hints are `guide.relicforge.ui.hint.<header>.<id>`.
+- When a Blight, Ledger or Annex rule changes, update its page here in the same push.
+- Previews: smiths-guide/rf320/ in project files. GuideTest passes; not playtested.
 
 ## rf321: Fixtures per-level perks and the Ledger Warden's shop (polish package 24a, Jams: "fixtures do need a set bonus", "the ledger warden ... doesn't wear shoes ... should sell uninfluenced relic shards and other mod related materials")
 

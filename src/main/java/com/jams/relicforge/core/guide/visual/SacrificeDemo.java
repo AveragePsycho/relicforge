@@ -15,8 +15,8 @@ public final class SacrificeDemo extends Anim {
         int level = 3 + (int) (t / ROUND) % 4;
         int kx = x + 150, ky = y + 30;
         // The kept relic on the altar.
-        c.fill(kx - 22, ky + 30, kx + 22, ky + 36, 0xFF3A3150);
-        c.fill(kx - 18, ky + 36, kx + 18, ky + 44, 0xFF2A2433);
+        c.fill(kx - 22, ky + 30, kx + 22, ky + 36, Draw.FRAME);
+        c.fill(kx - 18, ky + 36, kx + 18, ky + 44, Draw.PAPER);
         Draw.disc(c, kx, ky + 14, 18, Draw.alpha(0xFF8A6ACA, 0.25 + (r > 40 && r < 60 ? 0.3 : 0)));
         c.icon(Icon.relic("rare"), kx - 16, ky - 2, 2);
         // The sacrificed one drifts in and dissolves.

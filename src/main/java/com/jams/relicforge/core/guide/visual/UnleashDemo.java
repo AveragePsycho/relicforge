@@ -53,7 +53,7 @@ public final class UnleashDemo extends Anim {
             int ax = sx + i * (size + gap);
             boolean self = i == 2;
             int col = self ? MYTHIC : 0xFF5FD4E0;
-            c.fill(ax - 1, sy - 1, ax + size + 1, sy + size + 1, self ? MYTHIC : 0xFF3A3150);
+            c.fill(ax - 1, sy - 1, ax + size + 1, sy + size + 1, self ? MYTHIC : Draw.FRAME);
             c.fill(ax, sy, ax + size, sy + size, burnt ? 0xFF2A2430 : Draw.alpha(col, 0.55));
             if (burnt) {
                 c.fill(ax + 3, sy + 4, ax + 7, sy + 5, Draw.EMBER);

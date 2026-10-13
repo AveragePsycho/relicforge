@@ -51,7 +51,7 @@ public final class SignatureParts extends Anim {
             boolean on = i == lit;
             c.fill(x + 4, ry, x + w - 4, ry + row - 3, on ? 0x30F2C14E : 0x14FFFFFF);
             c.text("guide.relicforge.sig.part." + p.name(), x + 10, ry + (row - 12) / 2, Draw.EMBER);
-            if (i > 0) Draw.arrowDown(c, x + 18, ry - 4, 5, 0xFF5B4A7A);
+            if (i > 0) Draw.arrowDown(c, x + 18, ry - 4, 5, Draw.EDGE);
             String ex = "guide.relicforge.sig." + p.name() + "." + p.examples().get((round + i * 3) % p.examples().size());
             float f = (t % EACH) / EACH;
             double a = f < 0.1 ? f / 0.1 : f > 0.9 ? (1 - f) / 0.1 : 1;

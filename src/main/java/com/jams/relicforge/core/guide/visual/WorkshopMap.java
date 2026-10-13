@@ -65,7 +65,7 @@ public final class WorkshopMap extends Anim {
         for (int i = 0; i <= 5; i++) {
             boolean now = i == stop;
             String key = i == 0 ? "guide.relicforge.ui.step.begin" : "guide.relicforge.ui.step." + STEPS[i - 1];
-            int col = now ? Draw.EMBER : i < stop ? Draw.MUTED : 0xFF5B4A7A;
+            int col = now ? Draw.EMBER : i < stop ? Draw.MUTED : Draw.EDGE;
             if (now) c.fill(lx - 4, ly + i * 15 - 3, lx - 2, ly + i * 15 + 10, Draw.EMBER);
             c.text(i == 0 ? "=•" : "=" + i, lx, ly + i * 15, col);
             c.text(key, lx + 10, ly + i * 15, now ? Draw.TEXT : col);

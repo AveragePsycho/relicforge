@@ -23,7 +23,7 @@ public final class RoleDemo extends Anim {
             c.fill(px, y + 2, px + pw, y + 3, 0x40F2C14E);
             Draw.centred(c, "relicforge.role." + ROLES[i], px + pw / 2, y + 6, Draw.EMBER);
             int ground = y + h - 26;
-            c.fill(px + 4, ground, px + pw - 4, ground + 1, 0xFF3A3150);
+            c.fill(px + 4, ground, px + pw - 4, ground + 1, Draw.FRAME);
             switch (i) {
                 case 0 -> cast(c, px, pw, ground, k, t);
                 case 1 -> reactive(c, px, pw, ground, k, t);
