@@ -35,6 +35,7 @@ import org.slf4j.Logger;
  *  menu/      container menus (forge station)
  *  network/   packets between client and server
  *  command/   /relicforge debug commands
+ *  config/    the server config (Backrooms entry, the Annex, spawn rates) for server admins
  *  dimension/ our dimensions and portal-less travel to and from them (shared)
  *  realm/     fold realms: pocket space taken from the world (rf58)
  *  summon/    necromancy: thralls, remains and the ossuary (rf58)
@@ -70,6 +71,7 @@ public class RelicForge {
         com.jams.relicforge.backrooms.Backrooms.init(); // the Backrooms generator and keeper
         com.jams.relicforge.blight.annex.Breaches.init(); // the Annex's generator and keeper (part 5)
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        context.registerConfig(ModConfig.Type.SERVER, com.jams.relicforge.config.ServerConfig.SPEC); // per world: Backrooms, Annex, spawning
     }
 
     public static ResourceLocation id(String path) {

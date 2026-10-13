@@ -70,7 +70,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * The Annex's Breaches (part 5, project file blight/blight-annex-design.md sections 2.1 and 3; step 1): which regions
  * are open, on which cells, from which keys; the Breach Gates open in the world; who went in where. A region opens when
  * a key is used on a gate, stays while anyone is in it, and closes once it has stood empty for {@link #CLOSE_AFTER}
- * ticks. A closed region's cell is never drawn again, and its files are deleted the next time the server starts.
+ * ticks. A closed region's cell is never drawn again, and its files are deleted once its chunks have gone
+ * ({@link #DELETE_AFTER}), or at the next start if they couldn't be then.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Breaches extends SavedData {
@@ -93,6 +94,11 @@ public final class Breaches extends SavedData {
     static final int TRAVEL_COOLDOWN = 60;
     /** When each player last went through a gate or a way out (server ticks; not saved). */
     private static final Map<UUID, Integer> LAST_TRAVEL = new ConcurrentHashMap<>();
+
+    /** A closed region's files are deleted this long after it closes (ticks), once none of its chunks is loaded. */
+    static final int DELETE_AFTER = 1200;
+    /** Closed regions' cells waiting for their files to go, and when each closed (overworld game time; not saved). */
+    private static final Map<Integer, Long> CLOSING = new ConcurrentHashMap<>();
 
     /** The open regions' plans by cell, for the chunk generator (any thread). */
     private static final Map<Integer, Plan> PLANS = new ConcurrentHashMap<>();
@@ -574,6 +580,7 @@ public final class Breaches extends SavedData {
      */
     public boolean openGate(ServerLevel level, BlockPos pos, long seed, int tier, int risks) {
         if (gate(level.dimension(), pos) != null) return false;
+        if (shut(level, pos)) return false;
         gateOnto(level, pos, open(level.getServer(), seed, tier, risks));
         return true;
     }
@@ -595,6 +602,7 @@ public final class Breaches extends SavedData {
      */
     public boolean reopenFor(ServerLevel level, BlockPos pos, ServerPlayer p) {
         if (gate(level.dimension(), pos) != null) return false;
+        if (shut(level, pos)) return true;
         long now = level.getGameTime();
         for (Region r : regions) {
             if (r.caches.stream().noneMatch(c -> c.owner().equals(p.getUUID()) && !AnnexRules.spent(c.until(), now))) continue;
@@ -612,6 +620,17 @@ public final class Breaches extends SavedData {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Whether the server has the Annex switched off (server config): Breaches stay shut, and whoever stands at the gate
+     * is told so. Anyone already inside can still leave.
+     */
+    private static boolean shut(ServerLevel level, BlockPos pos) {
+        if (com.jams.relicforge.config.ServerConfig.annex()) return false;
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new net.minecraft.world.phys.AABB(pos).inflate(6)))
+            p.displayClientMessage(Component.translatable("annex.relicforge.disabled"), true);
+        return true;
     }
 
     /** A cache was opened: the region no longer waits for it. */
@@ -664,6 +683,10 @@ public final class Breaches extends SavedData {
         Breaches b = of(p.server);
         Gate g = b.gate(p.level().dimension(), gatePos);
         if (g == null || p.level().getGameTime() >= g.until || travelledLately(p)) return;
+        if (!com.jams.relicforge.config.ServerConfig.annex()) {
+            p.displayClientMessage(Component.translatable("annex.relicforge.disabled"), true);
+            return;
+        }
         Region r = b.region(g.cell);
         if (r == null) return;
         ResourceKey<Level> from = p.level().dimension();
@@ -696,6 +719,7 @@ public final class Breaches extends SavedData {
         r.empty = 0;
         b.setDirty();
         flash(annex, at);
+        sting(p, r.strain());
         Pressure.arrived(p);
         p.displayClientMessage(Component.translatable("annex.relicforge.arrived", r.tier, r.strain()), true);
         for (KeyRisk k : r.riskSet())
@@ -743,6 +767,17 @@ public final class Breaches extends SavedData {
         if (r != null) return r;
         for (Region x : regions) if (x.party.contains(p.getUUID())) return x;
         return null;
+    }
+
+    /**
+     * Landing in the Annex, heard by the one landing only: a low heartbeat under the bloom of the Blight taking note,
+     * deeper the harder the region.
+     */
+    public static void sting(ServerPlayer p, int strain) {
+        float deep = (float) Math.max(0.5, 0.8 - (strain - 125) / 1000.0);
+        p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 1.6f, deep);
+        p.playNotifySound(SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.AMBIENT, 1.4f, deep);
+        p.playNotifySound(SoundEvents.BEACON_AMBIENT, SoundSource.AMBIENT, 1.2f, 0.5f);
     }
 
     private static void flash(ServerLevel level, Vec3 at) {
@@ -921,6 +956,7 @@ public final class Breaches extends SavedData {
             }
         }
         if (annex != null) Settling.unforce(annex);
+        if (sweepClosed(server, b, now)) dirty = true;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) Haul.sweep(p);
         if (dirty) b.setDirty();
         if (annex != null) AnnexLife.tick(annex, b);
@@ -1081,7 +1117,7 @@ public final class Breaches extends SavedData {
         return AnnexRegions.cell(pos.getX(), pos.getZ()) == r.cell && AnnexRegions.inside(r.cell, pos.getX(), pos.getZ());
     }
 
-    /** Closes a region: it is gone, and its cell's files go at the next start. */
+    /** Closes a region: it is gone, and its cell's files go once its chunks have ({@link #DELETE_AFTER}). */
     void close(Region r) {
         ServerLevel annex = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() == null ? null
                 : net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getLevel(ANNEX);
@@ -1095,7 +1131,58 @@ public final class Breaches extends SavedData {
         regions.remove(r);
         PLANS.remove(r.cell);
         closed.add(r.cell);
+        if (net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null)
+            CLOSING.put(r.cell, net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().overworld().getGameTime());
         setDirty();
+    }
+
+    /**
+     * Closed regions' files go once it's safe: {@link #DELETE_AFTER} after closing, with none of the cell's chunks loaded
+     * and the chunk writer flushed. One that can't be deleted now (a file still held open) waits for the next start.
+     */
+    private static boolean sweepClosed(MinecraftServer server, Breaches b, long now) {
+        if (CLOSING.isEmpty()) return false;
+        ServerLevel annex = server.getLevel(ANNEX);
+        boolean dirty = false;
+        for (Map.Entry<Integer, Long> e : List.copyOf(CLOSING.entrySet())) {
+            int cell = e.getKey();
+            if (now - e.getValue() < DELETE_AFTER) continue;
+            if (annex != null && loaded(annex, cell)) continue;
+            CLOSING.remove(cell);
+            if (annex != null) annex.getChunkSource().chunkMap.flushWorker();
+            if (deleteFiles(server, cell) && b.closed.remove((Integer) cell)) dirty = true;
+        }
+        return dirty;
+    }
+
+    /** Whether any chunk of a cell's region is loaded. */
+    private static boolean loaded(ServerLevel annex, int cell) {
+        int[] c = AnnexRegions.centre(cell);
+        int r = AnnexRegions.RADIUS + 1;
+        for (int cx = (c[0] - r) >> 4; cx <= (c[0] + r) >> 4; cx++)
+            for (int cz = (c[1] - r) >> 4; cz <= (c[1] + r) >> 4; cz++)
+                if (annex.getChunkSource().hasChunk(cx, cz)) return true;
+        return false;
+    }
+
+    /** Deletes a cell's region, entity and poi files; false if any couldn't be. */
+    private static boolean deleteFiles(MinecraftServer server, int cell) {
+        Path dim = folder(server);
+        boolean ok = true;
+        int[] f = AnnexRegions.files(cell);
+        for (String folder : List.of("region", "entities", "poi")) {
+            for (int x = f[0]; x <= f[2]; x++) {
+                for (int z = f[1]; z <= f[3]; z++) {
+                    try {
+                        Files.deleteIfExists(dim.resolve(folder).resolve("r." + x + "." + z + ".mca"));
+                    } catch (IOException e) {
+                        RelicForge.LOGGER.warn("Couldn't delete a closed Annex region's file r.{}.{}.mca: {}", x, z, e.toString());
+                        ok = false;
+                    }
+                }
+            }
+        }
+        return ok;
     }
 
     /** Debug: closes every region now (players inside are sent home first). */
@@ -1131,12 +1218,15 @@ public final class Breaches extends SavedData {
      */
     @SubscribeEvent
     public static void onLevelLoad(LevelEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) plans(level.getServer());
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            PLANS.clear();
+            plans(level.getServer());
+        }
     }
 
+    /** Hands the generator the plan of every open region that hasn't one yet (each is built once). */
     private static void plans(MinecraftServer server) {
-        PLANS.clear();
-        for (Region r : of(server).regions) PLANS.put(r.cell, new Plan(AnnexPlan.of(r.seed, r.tier, r.cell), r.kinds));
+        for (Region r : of(server).regions) PLANS.computeIfAbsent(r.cell, c -> new Plan(AnnexPlan.of(r.seed, r.tier, r.cell), r.kinds));
     }
 
     /** Logging out inside: the region waits for you ({@link #AWAY_GRACE}). */
@@ -1157,32 +1247,15 @@ public final class Breaches extends SavedData {
         for (Region r : b.regions) if (r.away.remove(p.getUUID()) != null) b.setDirty();
     }
 
-    /** The server is up: closed regions' files are deleted (and the plans checked once more). */
+    /** The server is up: closed regions' files left from before are deleted (and any plan still missing is built). */
     @SubscribeEvent
     public static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         Breaches b = of(server);
         plans(server);
         if (b.closed.isEmpty()) return;
-        Path dim = folder(server);
         List<Integer> failed = new ArrayList<>();
-        for (int cell : b.closed) {
-            boolean ok = true;
-            int[] f = AnnexRegions.files(cell);
-            for (String folder : List.of("region", "entities", "poi")) {
-                for (int x = f[0]; x <= f[2]; x++) {
-                    for (int z = f[1]; z <= f[3]; z++) {
-                        try {
-                            Files.deleteIfExists(dim.resolve(folder).resolve("r." + x + "." + z + ".mca"));
-                        } catch (IOException e) {
-                            RelicForge.LOGGER.warn("Couldn't delete a closed Annex region's file r.{}.{}.mca: {}", x, z, e.toString());
-                            ok = false;
-                        }
-                    }
-                }
-            }
-            if (!ok) failed.add(cell); // tried again at the next start
-        }
+        for (int cell : b.closed) if (!deleteFiles(server, cell)) failed.add(cell); // tried again at the next start
         b.closed.clear();
         b.closed.addAll(failed);
         b.setDirty();
@@ -1191,6 +1264,8 @@ public final class Breaches extends SavedData {
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         PLANS.clear();
+        CLOSING.clear();
+        AnnexBorders.clearAll();
         AnnexDefences.clearAll();
         Pressure.clearAll();
     }

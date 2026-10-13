@@ -14,8 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,8 +43,10 @@ import java.util.WeakHashMap;
  */
 public final class PoolRoom implements RoomMoves {
     private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(0.45f, 1.0f, 0.85f), 1.6f);
-    private static final DustParticleOptions ROPE_RED = new DustParticleOptions(new Vector3f(0.85f, 0.15f, 0.12f), 1.0f);
-    private static final DustParticleOptions ROPE_WHITE = new DustParticleOptions(new Vector3f(0.95f, 0.95f, 0.95f), 1.0f);
+    /** Its tells' colours (polish 11): pool light, the whistle's, the lane rope's red, the deep end. */
+    private static final int AQUA = 0x73FFD9, WHISTLE_C = 0xF2F2B0, RED = 0xE0402E, DEEP = 0x2E7FD9;
+    /** Slots: the flop's mark and its wave's reach, the drain. */
+    private static final int FLOP_MARK = 10, FLOP_REACH = 11, DRAIN = 12;
     /** How long its moves last, and how far they reach. */
     static final int UNDERTOW_TICKS = 100, ROPE_TICKS = 30, QUIET_TICKS = 120, FLOP_FALL_TICKS = 40;
     static final double WHISTLE_RADIUS = 8, ROPE_REACH = 18, FLOP_HIT = 2.5, FLOP_WAVE = 7;
@@ -189,11 +189,26 @@ public final class PoolRoom implements RoomMoves {
     @Override
     public void startTell(DepartmentHead h, ServerLevel sl, String move) {
         switch (move) {
-            case BossSheet.PoolMoves.UNDERTOW -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, SoundSource.HOSTILE, 3.0f, 0.5f);
-            case BossSheet.PoolMoves.WHISTLE -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.HOSTILE, 2.0f, 1.4f);
-            case BossSheet.PoolMoves.LANE_ROPE -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.HOSTILE, 2.0f, 0.5f);
+            case BossSheet.PoolMoves.UNDERTOW -> {
+                // Where it drains to: everyone in the hall is about to be pulled there.
+                Tells.ring(h, DRAIN, drain(h, sl, state(h)), 3, DEEP, tellTicks(move) + UNDERTOW_TICKS);
+                Tells.cue(h, "pool.undertow");
+            }
+            case BossSheet.PoolMoves.WHISTLE -> {
+                Tells.ringOn(h, Tells.MAIN, h, Double.NaN, WHISTLE_RADIUS * Math.max(1, h.rangeScale() * 0.75), WHISTLE_C, tellTicks(move));
+                Tells.cue(h, "pool.whistle");
+            }
+            case BossSheet.PoolMoves.LANE_ROPE -> {
+                LivingEntity t = h.getTarget();
+                if (t != null) Tells.mark(h, t, Tells.TAG, RED, tellTicks(move));
+                Tells.aura(h, Tells.MAIN, h.getBbWidth(), RED, tellTicks(move));
+                Tells.cue(h, "pool.lane_rope");
+            }
             case BossSheet.PoolMoves.BELLY_FLOP -> climb(h, sl);
-            case BossSheet.PoolMoves.QUIET -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CONDUIT_DEACTIVATE, SoundSource.HOSTILE, 2.0f, 0.6f);
+            case BossSheet.PoolMoves.QUIET -> {
+                Tells.aura(h, Tells.MAIN, h.getBbWidth() * 1.2, DEEP, tellTicks(move));
+                Tells.cue(h, "pool.quiet");
+            }
             default -> {}
         }
     }
@@ -203,38 +218,40 @@ public final class PoolRoom implements RoomMoves {
         switch (move) {
             case BossSheet.PoolMoves.UNDERTOW -> {
                 // The water drains: bubbles going down over the deep end, a gurgle.
-                if (h.tickCount % 2 == 0) {
+                if (h.tickCount % 4 == 0) {
                     Vec3 d = drain(h, sl, state(h));
-                    sl.sendParticles(ParticleTypes.CURRENT_DOWN, d.x, d.y + 0.9, d.z, 12, 2.0, 0.1, 2.0, 0.02);
-                    sl.sendParticles(ParticleTypes.BUBBLE_POP, d.x, d.y + 1.0, d.z, 6, 2.5, 0, 2.5, 0);
+                    sl.sendParticles(ParticleTypes.CURRENT_DOWN, d.x, d.y + 0.9, d.z, 16, 2.0, 0.1, 2.0, 0.02);
                 }
-                if (h.tickCount % 10 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.HOSTILE, 2.0f, 0.5f);
+                if (h.tickCount % 10 == 0) Tells.cue(h, "pool.gurgle");
             }
             case BossSheet.PoolMoves.WHISTLE -> {
-                if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.NOTE, h.getX(), h.getY(0.9), h.getZ(), 2, 0.4, 0.2, 0.4, 0.5);
+                if (h.tickCount % 6 == 0) sl.sendParticles(ParticleTypes.NOTE, h.getX(), h.getY(0.9), h.getZ(), 3, 0.4, 0.2, 0.4, 0.5);
             }
             case BossSheet.PoolMoves.LANE_ROPE -> {
-                if (h.tickCount % 2 == 0) sl.sendParticles(ParticleTypes.SPLASH, h.getX(), h.getY(0.5), h.getZ(), 6, h.getBbWidth() * 0.5, 0.3, h.getBbWidth() * 0.5, 0);
+                if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.SPLASH, h.getX(), h.getY(0.5), h.getZ(), 10, h.getBbWidth() * 0.5, 0.3, h.getBbWidth() * 0.5, 0);
             }
             case BossSheet.PoolMoves.BELLY_FLOP -> {
-                // Up on the board it sways, and where it'll land is marked: a ring of splashes round its target's place.
+                // Up on the board it sways, and where it'll land is marked (the client's rings, and a few splashes).
                 State st = state(h);
                 h.setDeltaMovement(Vec3.ZERO);
-                if (st.mark != null && h.tickCount % 3 == 0) {
-                    for (int i = 0; i < 12; i++) {
-                        double ang = i * Math.PI * 2 / 12 + h.tickCount * 0.05;
-                        sl.sendParticles(ParticleTypes.SPLASH, st.mark.x + Math.cos(ang) * FLOP_HIT, st.mark.y + 0.1, st.mark.z + Math.sin(ang) * FLOP_HIT, 2, 0.1, 0, 0.1, 0);
-                    }
+                if (st.mark != null && h.tickCount % 6 == 0) {
+                    sl.sendParticles(ParticleTypes.SPLASH, st.mark.x, st.mark.y + 0.1, st.mark.z, 12, FLOP_HIT * 0.6, 0, FLOP_HIT * 0.6, 0);
                 }
                 // The mark follows its target for the first half, then holds: time to get out from under it.
                 LivingEntity t = h.getTarget();
                 if (t != null && st.markFollows > 0) {
                     st.markFollows--;
                     st.mark = t.position();
+                    if (st.markFollows == 0) {
+                        // It holds here now: the rings stop following and stay put till it lands.
+                        int left = tellTicks(move) / 2;
+                        Tells.ring(h, FLOP_MARK, st.mark, FLOP_HIT, AQUA, left);
+                        Tells.ring(h, FLOP_REACH, st.mark, FLOP_WAVE, DEEP, left);
+                    }
                 }
             }
             case BossSheet.PoolMoves.QUIET -> {
-                if (h.tickCount % 2 == 0) sl.sendParticles(ParticleTypes.BUBBLE, h.getX(), h.getY(0.5), h.getZ(), 6, h.getBbWidth() * 0.5, 0.4, h.getBbWidth() * 0.5, 0);
+                if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.BUBBLE, h.getX(), h.getY(0.5), h.getZ(), 10, h.getBbWidth() * 0.5, 0.4, h.getBbWidth() * 0.5, 0);
             }
             default -> {}
         }
@@ -245,14 +262,15 @@ public final class PoolRoom implements RoomMoves {
         switch (move) {
             case BossSheet.PoolMoves.UNDERTOW -> {
                 state(h).undertow = UNDERTOW_TICKS;
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.HOSTILE, 3.0f, 0.4f);
+                Tells.cue(h, "pool.undertow_land");
             }
             case BossSheet.PoolMoves.WHISTLE -> whistle(h, sl);
             case BossSheet.PoolMoves.LANE_ROPE -> {
                 State st = state(h);
                 st.roped = target;
                 st.rope = ROPE_TICKS;
-                sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.HOSTILE, 2.0f, 0.6f);
+                Tells.tether(h, target, Tells.ROPE, RED, ROPE_TICKS);
+                Tells.cue(sl, target.position(), "pool.lane_rope_land");
             }
             case BossSheet.PoolMoves.BELLY_FLOP -> flop(h, sl);
             case BossSheet.PoolMoves.QUIET -> quiet(h, sl);
@@ -275,12 +293,13 @@ public final class PoolRoom implements RoomMoves {
             p.push(away.x, 0.4, away.z);
             p.hurtMarked = true;
         }
-        for (int i = 0; i < 32; i++) {
-            double ang = i * Math.PI * 2 / 32;
+        // A ring of breath thrown out (8 puffs, each a packet: the blast itself is the client's ring).
+        for (int i = 0; i < 8; i++) {
+            double ang = i * Math.PI * 2 / 8;
             sl.sendParticles(ParticleTypes.CLOUD, h.getX() + Math.cos(ang) * 2, h.getY(0.5), h.getZ() + Math.sin(ang) * 2, 0, Math.cos(ang), 0, Math.sin(ang), 0.6);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.HOSTILE, 4.0f, 1.9f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.HOSTILE, 4.0f, 2.0f);
+        Tells.impact(h, h.position(), r, WHISTLE_C, 0.3);
+        Tells.cue(sl, h.position(), "pool.whistle_land", 1.6f, 1f);
     }
 
     /**
@@ -294,7 +313,12 @@ public final class PoolRoom implements RoomMoves {
         st.markFollows = tellTicks(BossSheet.PoolMoves.BELLY_FLOP) / 2;
         st.onBoard = false;
         Vec3 from = h.position();
-        sl.playSound(null, from.x, from.y, from.z, SoundEvents.LADDER_STEP, SoundSource.HOSTILE, 2.0f, 0.5f);
+        // Where it'll come down: following its target for the first half (then sent again, held).
+        if (t != null) {
+            Tells.ringOn(h, FLOP_MARK, t, Double.NaN, FLOP_HIT, AQUA, st.markFollows + 1);
+            Tells.ringOn(h, FLOP_REACH, t, Double.NaN, FLOP_WAVE, DEEP, st.markFollows + 1);
+        }
+        Tells.cue(h, "pool.belly_flop");
         for (BlockPos tip : tips(h, sl, st)) {
             // rf282: the board may have been pulled off since (the high_board stage): only a tip still there will hold it.
             if (!tip(sl, tip)) continue;
@@ -304,7 +328,6 @@ public final class PoolRoom implements RoomMoves {
             h.getNavigation().stop();
             st.onBoard = true;
             sl.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 0.2, at.z, 20, 0.6, 0.1, 0.6, 0);
-            sl.playSound(null, at.x, at.y, at.z, SoundEvents.WOOD_STEP, SoundSource.HOSTILE, 2.0f, 0.4f);
             return;
         }
     }
@@ -359,7 +382,7 @@ public final class PoolRoom implements RoomMoves {
         h.hurtMarked = true;
         st.onBoard = false;
         st.flopFall = FLOP_FALL_TICKS;
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 2.0f, 0.4f);
+        Tells.cue(h, "pool.dive");
     }
 
     /** The flop lands: a slam where it hits, and a wave out from it that shoves and slows. */
@@ -381,15 +404,16 @@ public final class PoolRoom implements RoomMoves {
             e.hurtMarked = true;
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), h);
         }
-        for (int i = 0; i < 48; i++) {
-            double ang = i * Math.PI * 2 / 48;
-            for (double rr : new double[] {2, 4, 6}) {
-                sl.sendParticles(ParticleTypes.SPLASH, h.getX() + Math.cos(ang) * rr, h.getY() + 0.3, h.getZ() + Math.sin(ang) * rr, 2, 0.1, 0.2, 0.1, 0);
-            }
+        // Splashes thrown up round it (12 packets); the wave itself is the client's (the impact's rings, the shake).
+        for (int i = 0; i < 12; i++) {
+            double ang = i * Math.PI * 2 / 12, rr = 2 + (i % 3) * 2;
+            sl.sendParticles(ParticleTypes.SPLASH, h.getX() + Math.cos(ang) * rr, h.getY() + 0.3, h.getZ() + Math.sin(ang) * rr, 10, 0.8, 0.2, 0.8, 0);
         }
         sl.sendParticles(ParticleTypes.BUBBLE_POP, h.getX(), h.getY() + 0.5, h.getZ(), 40, h.getBbWidth() * 0.5, 0.4, h.getBbWidth() * 0.5, 0.1);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 3.0f, 0.4f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.2f, 0.6f);
+        Tells.clear(h, FLOP_MARK);
+        Tells.clear(h, FLOP_REACH);
+        Tells.impact(h, h.position(), FLOP_WAVE, AQUA, 0.75);
+        Tells.cue(sl, h.position(), "pool.belly_flop_land", 1.5f, 1f);
     }
 
     /** It slides into the water and goes quiet: nothing to see of it but its two lights. */
@@ -408,7 +432,7 @@ public final class PoolRoom implements RoomMoves {
             }
         }
         sl.sendParticles(ParticleTypes.SPLASH, h.getX(), h.getY() + 1, h.getZ(), 30, h.getBbWidth() * 0.5, 0.3, h.getBbWidth() * 0.5, 0);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.PLAYER_SPLASH, SoundSource.HOSTILE, 1.5f, 0.5f);
+        Tells.cue(h, "pool.quiet_land");
         h.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, QUIET_TICKS, 0, false, false, false));
         h.setSilent(true);
         st.quiet = QUIET_TICKS;
@@ -480,7 +504,7 @@ public final class PoolRoom implements RoomMoves {
             }
             p.hurtMarked = true;
         }
-        if (h.tickCount % 2 == 0) sl.sendParticles(ParticleTypes.CURRENT_DOWN, deep.x, deep.y + 0.9, deep.z, 10, 2.0, 0.1, 2.0, 0.02);
+        if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.CURRENT_DOWN, deep.x, deep.y + 0.9, deep.z, 14, 2.0, 0.1, 2.0, 0.02);
     }
 
     /** Where the Undertow drains to: the lido hall's deep end; elsewhere the water nearest it, or itself. */
@@ -512,14 +536,7 @@ public final class PoolRoom implements RoomMoves {
             t.push(to.x, t.onGround() ? 0.05 : 0, to.z);
             t.hurtMarked = true;
         }
-        // The rope: from its side to them, red and white floats along a white cord.
-        Vec3 from = h.position().add(0, h.getBbHeight() * 0.55, 0), at = t.position().add(0, t.getBbHeight() * 0.5, 0);
-        int n = (int) Math.max(4, from.distanceTo(at) * 2);
-        for (int i = 0; i <= n; i++) {
-            double f = i / (double) n;
-            Vec3 q = from.lerp(at, f).add(0, -Math.sin(f * Math.PI) * 0.6, 0);
-            sl.sendParticles(i % 4 == 0 ? ROPE_RED : ROPE_WHITE, q.x, q.y, q.z, 1, 0, 0, 0, 0);
-        }
+        // The rope itself is the client's (Tells.tether, sent as it landed).
         if (st.rope <= 0) st.roped = null;
     }
 
@@ -547,12 +564,11 @@ public final class PoolRoom implements RoomMoves {
             later[was.length] = y;
             h.roomData().putIntArray(LATER, later);
         }
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 8; i++) {
             double x = a[0] + 1 + h.getRandom().nextDouble() * (a[3] - a[0] - 1), z = a[2] + 1 + h.getRandom().nextDouble() * (a[5] - a[2] - 1);
-            sl.sendParticles(ParticleTypes.SPLASH, x, y + 1, z, 3, 0.3, 0, 0.3, 0);
+            sl.sendParticles(ParticleTypes.SPLASH, x, y + 1, z, 16, 2, 0, 2, 0);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.HOSTILE, 3.0f, 0.4f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.AMBIENT_UNDERWATER_ENTER, SoundSource.HOSTILE, 3.0f, 0.6f);
+        Tells.cue(sl, h.position(), "pool.flood", 1.5f, 1f);
     }
 
     /** The hall's wall ring (where arches and doorways get kerbed) from the deck up to the water's {@code stage}. */
@@ -634,6 +650,6 @@ public final class PoolRoom implements RoomMoves {
                     BlockPos p = new BlockPos(x, y, z);
                     if (lent.lent(p) && sl.isLoaded(p) && sl.getBlockState(p).getBlock() == ModBlocks.POOL_TILE.get()) lent.giveBackNow(sl, p);
                 }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, SoundSource.HOSTILE, 3.0f, 0.4f);
+        Tells.cue(sl, h.position(), "pool.drain", 1.5f, 1f);
     }
 }

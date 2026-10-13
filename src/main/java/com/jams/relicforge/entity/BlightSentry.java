@@ -8,7 +8,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.FlyingMob;
@@ -40,6 +40,7 @@ public class BlightSentry extends FlyingMob implements Enemy {
     public Vec3 want;
     /** Client: how far its inner ring has turned toward what it watches (0 to 1). */
     public float look, lookO;
+    private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE, () -> MobVoice.idVoice(this));
 
     public BlightSentry(EntityType<? extends BlightSentry> type, Level level) {
         super(type, level);
@@ -89,6 +90,7 @@ public class BlightSentry extends FlyingMob implements Enemy {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide) voice.tick();
         if (level().isClientSide) {
             lookO = look;
             look += ((watching() >= 0 ? 1 : 0) - look) * 0.15f;
@@ -124,19 +126,37 @@ public class BlightSentry extends FlyingMob implements Enemy {
         return true;
     }
 
+    // rf312: layered (BlightVoices), with lines of its own in the subtitles.
+    @Override
+    public void playAmbientSound() {
+        voice.play(BlightVoices.SENTRY_AMBIENT, getSoundVolume());
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        voice.play(BlightVoices.SENTRY_HURT, getSoundVolume());
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!wasDead && !level().isClientSide) voice.play(BlightVoices.SENTRY_DEATH, getSoundVolume());
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.AMETHYST_BLOCK_CHIME;
+        return null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.AMETHYST_BLOCK_HIT;
+        return null;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.AMETHYST_CLUSTER_BREAK;
+        return null;
     }
 
     @Override

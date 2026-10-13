@@ -82,6 +82,30 @@ public final class ModItems {
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> DEPARTMENT_HEAD_SPAWN_EGG = ITEMS.register("department_head_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.DEPARTMENT_HEAD, 0xC9B458, 0x5A4E2A, new Item.Properties()));
 
+    // Polish package 18: eggs for the mobs that need setting up (a strain, a genome, an owner); see item.SpawnEggSetups.
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> BLIGHT_TENDER_SPAWN_EGG = setupEgg("blight_tender",
+            ModEntities.BLIGHT_TENDER, 0x2A3430, 0x7FE0C0, com.jams.relicforge.item.SpawnEggSetups::tender);
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> BLIGHT_CONSTRUCT_SPAWN_EGG = setupEgg("blight_construct",
+            ModEntities.BLIGHT_CONSTRUCT, 0x1E2A26, 0x4FB89A, com.jams.relicforge.item.SpawnEggSetups::construct);
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> BLIGHT_SENTRY_SPAWN_EGG = setupEgg("blight_sentry",
+            ModEntities.BLIGHT_SENTRY, 0x3A4440, 0xD8F070, com.jams.relicforge.item.SpawnEggSetups::sentry);
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> BLIGHT_SOVEREIGN_SPAWN_EGG = setupEgg("blight_sovereign",
+            ModEntities.BLIGHT_SOVEREIGN, 0x14201C, 0xC03A4A, com.jams.relicforge.item.SpawnEggSetups::sovereign);
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> BLIGHT_HEGEMON_SPAWN_EGG = setupEgg("blight_hegemon",
+            ModEntities.BLIGHT_HEGEMON, 0x0E1416, 0x5FB0FF, com.jams.relicforge.item.SpawnEggSetups::hegemon);
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> ANNEX_CONSTRUCT_SPAWN_EGG = setupEgg("annex_construct",
+            ModEntities.ANNEX_CONSTRUCT, 0x8C8A84, 0x5FB0FF, com.jams.relicforge.item.SpawnEggSetups::annexConstruct);
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> BARGAINER_SPAWN_EGG = setupEgg("bargainer",
+            ModEntities.BARGAINER, 0x3B2E4A, 0x9FF2DD, com.jams.relicforge.item.SpawnEggSetups::bargainer);
+    public static final RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> DOPPELGANGER_SPAWN_EGG = setupEgg("doppelganger",
+            ModEntities.DOPPELGANGER, 0x6E6A78, 0xB07CFF, com.jams.relicforge.item.SpawnEggSetups::doppelganger);
+
+    private static RegistryObject<com.jams.relicforge.item.SetupSpawnEggItem> setupEgg(String mob,
+            java.util.function.Supplier<? extends net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>> type,
+            int background, int highlight, com.jams.relicforge.item.SetupSpawnEggItem.Spawner spawner) {
+        return ITEMS.register(mob + "_spawn_egg", () -> new com.jams.relicforge.item.SetupSpawnEggItem(type, background, highlight, new Item.Properties(), spawner));
+    }
+
     /**
      * rf279 (Backrooms bosses): a Department Head's name badge, a scrap of the Lobby's ceiling, and the Lobby's Requisition.
      * rf292: each level's material is a BossMaterialItem, and a Fixtures artifact material (core DefaultArtifactPool.fixtures).
@@ -130,7 +154,7 @@ public final class ModItems {
 
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",
-            () -> new Item(new Item.Properties()));
+            () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
 
     /** Summons a Mutant Facsimile, set down in the dark. */
     public static final RegistryObject<com.jams.relicforge.item.MutantEffigyItem> MUTANT_EFFIGY = ITEMS.register("mutant_effigy",
@@ -177,29 +201,29 @@ public final class ModItems {
     }
 
     /** What Facsimiles and the Mutant leave behind besides remains: the stuff of artifacts. */
-    public static final RegistryObject<Item> FACSIMILE_PLATE = ITEMS.register("facsimile_plate", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_SINEW = ITEMS.register("facsimile_sinew", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_TOOTH = ITEMS.register("facsimile_tooth", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_EYE = ITEMS.register("facsimile_eye", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_PLATE = ITEMS.register("facsimile_plate", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_SINEW = ITEMS.register("facsimile_sinew", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_TOOTH = ITEMS.register("facsimile_tooth", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_EYE = ITEMS.register("facsimile_eye", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
     /** rf49: what the newer growths leave behind (each growth has its own loot table, facsimile_parts/<part>). */
-    public static final RegistryObject<Item> FACSIMILE_MEMBRANE = ITEMS.register("facsimile_membrane", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_GILL = ITEMS.register("facsimile_gill", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_FIN = ITEMS.register("facsimile_fin", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_RIB = ITEMS.register("facsimile_rib", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_BILE = ITEMS.register("facsimile_bile", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_CORD = ITEMS.register("facsimile_cord", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_MEMBRANE = ITEMS.register("facsimile_membrane", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_GILL = ITEMS.register("facsimile_gill", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_FIN = ITEMS.register("facsimile_fin", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_RIB = ITEMS.register("facsimile_rib", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_BILE = ITEMS.register("facsimile_bile", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_CORD = ITEMS.register("facsimile_cord", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
     // rf54: the sea's (a Sunken Facsimile's fangs, scales, tail, lure and whiskers; a megalodon's jaw).
-    public static final RegistryObject<Item> FACSIMILE_FANG = ITEMS.register("facsimile_fang", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_SCALE = ITEMS.register("facsimile_scale", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_FLUKE = ITEMS.register("facsimile_fluke", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_LURE = ITEMS.register("facsimile_lure", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> FACSIMILE_BARBEL = ITEMS.register("facsimile_barbel", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_FANG = ITEMS.register("facsimile_fang", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_SCALE = ITEMS.register("facsimile_scale", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_FLUKE = ITEMS.register("facsimile_fluke", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_LURE = ITEMS.register("facsimile_lure", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_BARBEL = ITEMS.register("facsimile_barbel", () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));
     public static final RegistryObject<Item> MEGALODON_JAW = ITEMS.register("megalodon_jaw",
-            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+            () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<Item> MUTANT_CARAPACE = ITEMS.register("mutant_carapace",
-            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+            () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<Item> MUTANT_HEART = ITEMS.register("mutant_heart",
-            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+            () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
 
     /** Alchemy (rf108): a flask of a brew, drunk, thrown or wiped on a weapon by its form. */
     public static final RegistryObject<com.jams.relicforge.item.FlaskItem> FLASK = ITEMS.register("flask",
@@ -221,7 +245,7 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> ATHANOR = ITEMS.register("athanor", () -> new BlockItem(ModBlocks.ATHANOR.get(), new Item.Properties()));
     /** Hive ichor: what blighted creatures bleed; an alchemy reagent and an artifact material. */
     public static final RegistryObject<Item> BLIGHT_ICHOR = ITEMS.register("blight_ichor",
-            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+            () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<BlockItem> BLIGHT_HEART = ITEMS.register("blight_heart", () -> new BlockItem(ModBlocks.BLIGHT_HEART.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_CHITIN = ITEMS.register("blight_chitin", () -> new BlockItem(ModBlocks.BLIGHT_CHITIN.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_COMB = ITEMS.register("blight_comb", () -> new BlockItem(ModBlocks.BLIGHT_COMB.get(), new Item.Properties()));
@@ -264,7 +288,13 @@ public final class ModItems {
     /** A sigil stone (rf270, sigil.SigilStoneItem): set into an artifact at an anvil, single use. */
     public static final RegistryObject<com.jams.relicforge.sigil.SigilStoneItem> SIGIL_STONE = ITEMS.register("sigil_stone",
             () -> new com.jams.relicforge.sigil.SigilStoneItem(new Item.Properties().stacksTo(1).fireResistant()));
-    public static final RegistryObject<BlockItem> HEGEMON_MODEL = ITEMS.register("blight_model", () -> new BlockItem(ModBlocks.BLIGHT_MODEL.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<BlockItem> HEGEMON_MODEL = ITEMS.register("blight_model", () -> new BlockItem(ModBlocks.BLIGHT_MODEL.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)) {
+                // Polish package 17: drawn with its Hegemon on the plinth (client/BlightModelItemRenderer).
+                @Override
+                public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+                    consumer.accept(com.jams.relicforge.client.BlightModelItemRenderer.EXTENSIONS);
+                }
+            });
     // The Annex (part 5).
     public static final RegistryObject<BlockItem> BREACH_GATE = ITEMS.register("breach_gate", () -> new BlockItem(ModBlocks.BREACH_GATE.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<Item> BREACH_KEY = ITEMS.register("breach_key",

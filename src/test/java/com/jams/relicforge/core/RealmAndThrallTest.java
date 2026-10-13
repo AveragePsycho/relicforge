@@ -334,4 +334,43 @@ class RealmAndThrallTest {
         assertFalse(copy.contains(5, 64, -3));
         assertEquals(2, copy.size());
     }
+
+    @Test
+    void placedMarksGoWithTheirChunkAndAnAwayChunkCountsAsBuilt() {
+        var idx = new com.jams.relicforge.core.realm.PlacedIndex();
+        long here = com.jams.relicforge.core.realm.PlacedIndex.chunkOf(5, -3);
+        // Many marks in one chunk, then most taken away again: the set grows and shrinks without losing any.
+        for (int y = -64; y < 300; y++) for (int i = 0; i < 4; i++) idx.add(i, y, -3);
+        for (int y = -64; y < 300; y += 2) for (int i = 0; i < 4; i++) assertTrue(idx.remove(i, y, -3));
+        for (int y = -64; y < 300; y++) assertEquals(y % 2 != 0, idx.contains(2, y, -3), "y " + y);
+        assertEquals(4 * 182, idx.size());
+        assertEquals(-63, com.jams.relicforge.core.realm.PlacedIndex.unpackY(com.jams.relicforge.core.realm.PlacedIndex.pack(3, -63, -3)));
+
+        long[] saved = idx.chunk(here);
+        assertEquals(4 * 182, saved.length);
+        idx.unloadChunk(here);
+        assertEquals(0, idx.size(), "an unloaded chunk's marks aren't held");
+        assertTrue(idx.contains(9, 100, -10), "but anywhere in it reads as built");
+        assertTrue(idx.anyIn(0, -16, 15, -1));
+        assertFalse(idx.anyIn(16, -16, 31, -1), "its neighbour is still clear");
+        assertArrayEquals(new long[]{here}, idx.built());
+
+        idx.loadChunk(here, saved);
+        assertFalse(idx.contains(9, 100, -10));
+        assertTrue(idx.contains(1, 1, -3));
+        assertEquals(1, idx.builtChunks());
+
+        // Marks whose block has gone are let go at save.
+        int gone = idx.prune(here, p -> com.jams.relicforge.core.realm.PlacedIndex.unpackX(p) != 0);
+        assertEquals(182, gone);
+        assertFalse(idx.contains(0, 1, -3));
+        assertEquals(3 * 182, idx.size());
+
+        // A restart: only the list of built chunks comes back until each chunk loads.
+        var after = new com.jams.relicforge.core.realm.PlacedIndex();
+        after.away(idx.built());
+        assertTrue(after.contains(15, 0, -16));
+        after.arrived(here);
+        assertFalse(after.contains(15, 0, -16), "a chunk that loads with no marks is clear");
+    }
 }

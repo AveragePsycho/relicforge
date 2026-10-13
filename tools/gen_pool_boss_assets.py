@@ -7,6 +7,9 @@ puddle tile (block, model, texture: pool tile with a film of water on it). Run f
 """
 import json
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_backrooms_boss_items import PALETTE as P, REQUISITION_GUI  # noqa: E402  (polish package 17: the loot palette)
 
 from PIL import Image
 
@@ -50,11 +53,11 @@ def items():
                               'particle': 'relicforge:block/pool_float_red'}, cubes, gui=[30, 45, 0])
     # The Pool Rooms' Requisition: a form on a clipboard, a float off a lane rope tied to its clip, a square of blue
     # tile pinned to it.
-    write('requisition_pool_rooms', {'board': 'minecraft:block/stripped_spruce_log', 'paper': 'minecraft:block/white_concrete',
-                                      'line': 'minecraft:block/light_gray_concrete', 'clip': 'minecraft:block/iron_block',
-                                      'tile': 'relicforge:block/pool_tile_2', 'stamp': 'minecraft:block/light_blue_concrete',
+    write('requisition_pool_rooms', {'board': P['board'], 'paper': P['paper'],
+                                      'line': P['print'], 'clip': P['steel'],
+                                      'tile': 'relicforge:block/pool_tile_2', 'stamp': P['blue'],
                                       'float': 'relicforge:block/pool_float_red', 'cord': 'relicforge:block/pool_strap_white',
-                                      'particle': 'minecraft:block/white_concrete'}, [
+                                      'particle': P['paper']}, [
         box([3, 1, 7.5], [13, 15, 8.5], 'board'),
         box([3.5, 1.5, 7.2], [12.5, 13, 7.5], 'paper'),
         box([4.5, 10.5, 7.1], [11.5, 11, 7.2], 'line'),
@@ -65,7 +68,7 @@ def items():
         box([3.6, 3.0, 6.9], [7.4, 6.8, 7.2], 'tile'),
         box([10.2, 9.5, 7.6], [10.8, 14, 8.2], 'cord'),
         box([9.2, 7.0, 6.6], [11.8, 10.0, 9.2], 'float'),
-    ], gui=[0, 180, 0])
+    ], gui=REQUISITION_GUI)
 
 
 def wet_tile():

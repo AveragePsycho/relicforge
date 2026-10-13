@@ -85,6 +85,21 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
             ocean.update(lx, y, lz, s);
             surface.update(lx, y, lz, s);
         });
+        // rf318: a level shorter than its dimension is sealed above its top, so a chorus fruit or a blink can't leave
+        // anyone on open air over the ceiling with no way down.
+        if (layout.height() < max) {
+            BlockState seal = BackroomsPalette.state(Tile.FILLER);
+            for (int y = Math.max(min, layout.height()); y < max; y++) {
+                LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        section.setBlockState(lx, y & 15, lz, seal, false);
+                        ocean.update(lx, y, lz, seal);
+                        surface.update(lx, y, lz, seal);
+                    }
+                }
+            }
+        }
         return CompletableFuture.completedFuture(chunk);
     }
 
@@ -104,6 +119,7 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
         layout.fill(x, z, 1, 1, BackroomsLevels.epochs(level), (bx, by, bz, tile) -> {
             if (by >= min && by - min < states.length) states[by - min] = BackroomsPalette.state(tile);
         });
+        if (layout.height() - min < states.length) java.util.Arrays.fill(states, Math.max(0, layout.height() - min), states.length, BackroomsPalette.state(Tile.FILLER));
         return states;
     }
 
@@ -130,6 +146,16 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {}
+
+    /** rf318: no structures, whatever a modpack's tags add to these biomes (forge:any and the like). */
+    @Override
+    public void createStructures(net.minecraft.core.RegistryAccess registries,
+                                 net.minecraft.world.level.chunk.ChunkGeneratorStructureState structures, StructureManager manager,
+                                 ChunkAccess chunk, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {}
+
+    /** rf318: no features either: ores, trees or a modpack's biome modifiers have no business in here. */
+    @Override
+    public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {}
 
     @Override
     public int getGenDepth() {

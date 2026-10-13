@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:blight_ichor"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ichor.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ichor.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/root",
+  "criteria": {
+    "ichor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:blight_ichor"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

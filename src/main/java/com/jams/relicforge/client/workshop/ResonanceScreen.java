@@ -173,7 +173,7 @@ public class ResonanceScreen extends WorkshopScreen {
         for (int i = 0; i < game.rings(); i++) {
             int colour = 0xFF000000 | ElementStyle.of(game.elements.get(i)).color();
             double r = radius(i);
-            int base = lerpColour(0xFF2A2230, colour, 0.35 + 0.35 * game.alignment(i));
+            int base = lerpColour(WELL, colour, 0.35 + 0.35 * game.alignment(i));
             ring(g, cx, cy, r, base, i == selected ? 3 : 2);
             double a = Math.toRadians(game.angle(i)) - Math.PI / 2;
             int nx = cx + (int) Math.round(Math.cos(a) * r), ny = cy + (int) Math.round(Math.sin(a) * r);
@@ -182,7 +182,7 @@ public class ResonanceScreen extends WorkshopScreen {
             if (i == selected) g.fill(nx - 1, ny - 1, nx + 2, ny + 2, 0xFF000000);
         }
         // Centre crystal, brighter as the rings line up.
-        int glow = lerpColour(0xFF4A3A6A, 0xFFE8D2FF, game.meanAlignment());
+        int glow = lerpColour(0xFF4A3A28, 0xFFFFE6A0, game.meanAlignment());
         g.fill(cx - 5, cy - 8, cx + 6, cy + 9, glow);
 
         // The legend: each ring's element, and who clashes or sings with whom.

@@ -29,8 +29,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -79,9 +77,13 @@ import java.util.WeakHashMap;
 public final class MallRoom implements RoomMoves {
     private static final DustParticleOptions STRING = new DustParticleOptions(new Vector3f(0.92f, 0.9f, 0.84f), 0.6f);
     private static final DustParticleOptions CUT = new DustParticleOptions(new Vector3f(0.75f, 0.2f, 0.2f), 1.0f);
-    private static final DustParticleOptions SHUTTER_LINE = new DustParticleOptions(new Vector3f(0.95f, 0.6f, 0.15f), 1.2f);
     private static final DustParticleOptions TAG = new DustParticleOptions(new Vector3f(0.95f, 0.85f, 0.25f), 1.0f);
-    private static final DustParticleOptions TREAD = new DustParticleOptions(new Vector3f(0.55f, 0.58f, 0.62f), 1.2f);
+    /** Its tells' colours (polish 11): the strings' pale, the grab's red, the shutters' amber, the price tag's yellow, the treads' grey. */
+    private static final int PALE = 0xEBE6D6, GRAB_C = 0xD9382E, AMBER = 0xF29926, PRICE = 0xF2D940, TREAD_C = 0x8C949E;
+    /** Slots: the grab's ring under the knot, the shutters' spots (one each), the treads (one per player), the puppets on display. */
+    private static final int KNOT = 10, SHUTTERS = 20, TREADS = 40, ON_DISPLAY = 60;
+    /** How long a string's cord is sent for, and how often it's sent again. */
+    private static final int STRING_TICKS = 60, STRING_RENEW = 40;
 
     /** The knot: how fast it goes along its track and up and down; how near over you it has to be to come down for you. */
     static final double TRACK_SPEED = 0.2, LOW_SPEED = 0.14, DROP_SPEED = 0.35, RISE_SPEED = 0.18, GRAB_OVER = 3.0;
@@ -119,6 +121,8 @@ public final class MallRoom implements RoomMoves {
         int display;
         int escalator;
         BlockPos closeAt;
+        /** Closing Time's ring of shutters, worked out as the PA calls it (so what's shown is what closes). */
+        List<BlockPos> closeRing;
         final List<BlockPos> lent = new ArrayList<>();
         /** The mannequins on the atrium's ground floor (their feet), found once; checked again as they're used. */
         List<BlockPos> mannequins;
@@ -200,6 +204,7 @@ public final class MallRoom implements RoomMoves {
         // Its strings go slack: the puppets drop where they stand.
         for (UUID id : st.puppets) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) {
             cutParticles(sl, f);
+            Tells.clear(h, -1 - f.getId());
             f.kill();
         }
         if (h.isDeadOrDying()) h.hang(false);
@@ -212,7 +217,7 @@ public final class MallRoom implements RoomMoves {
         int n = standing(sl, st);
         if (n >= Puppets.SHIELD_AT && amount > 0 && h.tickCount % 4 == 0) {
             // The strings take it: a shiver along them.
-            for (UUID id : st.puppets) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) strings(sl, h, f, true);
+            for (UUID id : st.puppets) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) shiver(sl, h, f);
         }
         return Puppets.knotHurt(amount, n);
     }
@@ -258,7 +263,8 @@ public final class MallRoom implements RoomMoves {
                 if (f == null && h.tickCount < 100) continue;
                 if (f != null) {
                     cutParticles(sl, f);
-                    sl.playSound(null, f.getX(), f.getY(), f.getZ(), SoundEvents.TRIPWIRE_DETACH, SoundSource.HOSTILE, 1.5f, 0.6f);
+                    Tells.clear(h, -1 - f.getId());
+                    Tells.cue(sl, f.position(), "mall.string_cut");
                 }
                 st.puppets.remove(i);
                 st.health.remove(id);
@@ -268,7 +274,8 @@ public final class MallRoom implements RoomMoves {
             float now = f.getHealth(), was = st.health.getOrDefault(id, now);
             st.health.put(id, now);
             if (was > now) pass(h, sl, st, f, (float) ((was - now) * Puppets.STRINGS));
-            if ((h.tickCount + i) % 3 == 0) strings(sl, h, f, false);
+            // Its string is the client's cord (Tells.tether), sent again before it runs out.
+            if ((h.tickCount + i) % STRING_RENEW == 0) Tells.tether(h, f, Tells.STRING, PALE, STRING_TICKS);
             if (h.getTarget() != null && f.getTarget() == null) f.setTarget(h.getTarget());
         }
         if (changed) save(h, st);
@@ -329,8 +336,10 @@ public final class MallRoom implements RoomMoves {
                 // The warning: its arms reach down and the track rattles; then it drops.
                 st.drop--;
                 wantY = up;
-                if (st.drop % 4 == 0) sl.playSound(null, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 2.0f, 0.6f);
-                sl.sendParticles(STRING, h.getX(), h.getY() - 0.2, h.getZ(), 4, 0.6, 0.3, 0.6, 0);
+                if (st.drop % 4 == 0) {
+                    Tells.cue(sl, new Vec3(h.getX(), h.getY() + h.getBbHeight(), h.getZ()), "mall.track_rattle");
+                    sl.sendParticles(STRING, h.getX(), h.getY() - 0.2, h.getZ(), 12, 0.6, 0.3, 0.6, 0);
+                }
                 if (st.drop == 0) down(st);
             } else if (st.down > 0) {
                 // Down it comes; it grabs once it's there, and hangs there a while (the time to hit it).
@@ -350,6 +359,9 @@ public final class MallRoom implements RoomMoves {
                 }
             } else if (--st.gap <= 0 && over && st.display <= 0) {
                 st.drop = DROP_TELL;
+                // Where it'll come down: a ring on the floor under it, following it till it grabs.
+                Tells.ringOn(h, KNOT, h, floor, GRAB_REACH + h.getBbWidth() / 2, GRAB_C, DROP_TELL + DROP_MOST);
+                Tells.cue(h, "mall.knot_drop");
             }
         }
         // Along the track, then up or down.
@@ -419,7 +431,9 @@ public final class MallRoom implements RoomMoves {
             }
         }
         h.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), any ? SoundEvents.ZOMBIE_ATTACK_IRON_DOOR : SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.HOSTILE, 1.4f, 0.7f);
+        Tells.clear(h, KNOT);
+        if (any) Tells.impact(h, h.position(), GRAB_REACH + h.getBbWidth() / 2, GRAB_C, 0.4);
+        Tells.cue(h, any ? "mall.grab" : "mall.grab_miss");
     }
 
     // --- tells ------------------------------------------------------------------------------------
@@ -454,17 +468,40 @@ public final class MallRoom implements RoomMoves {
         State st = state(h);
         LivingEntity target = h.getTarget();
         switch (move) {
-            case MallMoves.DISPLAY -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.HOSTILE, 2.0f, 0.5f);
+            case MallMoves.DISPLAY -> {
+                // The music stops: light drawn in round the knot.
+                Tells.aura(h, Tells.MAIN, h.getBbWidth() * 1.5, PALE, tellTicks(move));
+                Tells.cue(h, "mall.display");
+            }
             case MallMoves.CLOSING_TIME -> {
                 st.closeAt = target == null ? null : target.blockPosition();
-                announce(h, sl, Component.translatable("message.relicforge.backrooms.boss.floorwalker.closing").withStyle(ChatFormatting.GOLD));
+                // Where the shutters will come down, worked out now and kept for the landing: a square per spot.
+                st.closeRing = st.closeAt == null ? null : ring(sl, st.closeAt, h);
+                if (st.closeRing != null) {
+                    int slot = SHUTTERS;
+                    for (BlockPos p : st.closeRing) Tells.box(h, slot++, p.getX(), p.getY(), p.getZ(), p.getX(), p.getZ(), AMBER, tellTicks(move));
+                }
+                announce(h, sl, Component.translatable("message.relicforge.backrooms.boss.floorwalker.closing").withStyle(ChatFormatting.GOLD), "mall.closing_time");
             }
             case MallMoves.CLEARANCE -> {
-                if (target != null) turnAll(h, sl, st, target);
-                announce(h, sl, Component.translatable("message.relicforge.backrooms.boss.floorwalker.clearance").withStyle(ChatFormatting.RED));
+                if (target != null) {
+                    turnAll(h, sl, st, target);
+                    Tells.ringOn(h, Tells.MAIN, target, Double.NaN, CLEARANCE_REACH, GRAB_C, tellTicks(move));
+                }
+                announce(h, sl, Component.translatable("message.relicforge.backrooms.boss.floorwalker.clearance").withStyle(ChatFormatting.RED), "mall.pa");
             }
-            case MallMoves.ESCALATOR -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.MINECART_RIDING, SoundSource.HOSTILE, 2.0f, 0.6f);
-            case MallMoves.MARK_DOWN -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.HOSTILE, 2.0f, 0.6f);
+            case MallMoves.ESCALATOR -> {
+                // Where the floor carries you: under the knot, where it comes down when the floor stops.
+                Tells.ringOn(h, Tells.MAIN, h, track(h)[5], GRAB_REACH + h.getBbWidth() / 2, TREAD_C, tellTicks(move) + ESCALATOR_TICKS + 20);
+                Tells.cue(h, "mall.escalator");
+            }
+            case MallMoves.MARK_DOWN -> {
+                if (target != null) {
+                    Tells.mark(h, target, Tells.TAG, PRICE, tellTicks(move));
+                    Tells.ringOn(h, Tells.MAIN, target, Double.NaN, MARK_RADIUS, PRICE, tellTicks(move));
+                }
+                Tells.cue(h, "mall.mark_down");
+            }
             default -> {}
         }
     }
@@ -478,24 +515,21 @@ public final class MallRoom implements RoomMoves {
                 // The strings go slack: the puppets sag where they stand.
                 if (h.tickCount % 3 == 0) for (UUID id : st.puppets) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) {
                     f.getNavigation().stop();
-                    sl.sendParticles(STRING, f.getX(), f.getY() + f.getBbHeight() + 0.3, f.getZ(), 2, 0.2, 0.6, 0.2, 0);
+                    if (h.tickCount % 6 == 0) sl.sendParticles(STRING, f.getX(), f.getY() + f.getBbHeight() + 0.3, f.getZ(), 4, 0.2, 0.6, 0.2, 0);
                 }
             }
             case MallMoves.CLOSING_TIME -> {
-                // Chimes, going down; the shutters' line on the floor round you.
-                if (h.tickCount % 10 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 3.0f, 1.2f - (h.tickCount % 40) / 80f);
-                if (st.closeAt != null && h.tickCount % 3 == 0) {
-                    for (BlockPos p : ring(sl, st.closeAt, h)) sl.sendParticles(SHUTTER_LINE, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5, 1, 0.2, 0, 0.2, 0);
-                }
+                // Chimes, going down (the shutters' squares on the floor are the client's, sent as it started).
+                if (h.tickCount % 10 == 0) Tells.cue(sl, h.position(), "mall.chime", 1f, 1.2f - (h.tickCount % 40) / 80f);
             }
             case MallMoves.ESCALATOR -> {
                 int[] a = h.arena();
-                if (a != null && h.tickCount % 2 == 0) treads(h, sl, a, target);
+                if (a != null && h.tickCount % 10 == 0) treads(h, sl, a);
             }
             case MallMoves.MARK_DOWN -> {
                 if (target != null && h.tickCount % 4 == 0) {
                     sl.sendParticles(TAG, target.getX(), target.getY() + target.getBbHeight() + 0.5, target.getZ(), 3, 0.2, 0.1, 0.2, 0);
-                    sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.HOSTILE, 1.2f, 1.4f);
+                    Tells.cue(sl, target.position(), "mall.price_click");
                 }
             }
             default -> {}
@@ -512,13 +546,14 @@ public final class MallRoom implements RoomMoves {
                 onDisplay(h, sl, st);
                 st.display = DISPLAY_TICKS;
                 st.drop = 0;
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.HOSTILE, 2.5f, 0.5f);
+                Tells.clear(h, KNOT);
+                Tells.cue(h, "mall.display_land");
             }
             case MallMoves.CLOSING_TIME -> closingTime(h, sl, st, target);
             case MallMoves.CLEARANCE -> clearance(h, sl, st, target);
             case MallMoves.ESCALATOR -> {
                 st.escalator = ESCALATOR_TICKS;
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.0f, 0.5f);
+                Tells.cue(h, "mall.escalator_land");
             }
             case MallMoves.MARK_DOWN -> markDown(h, sl, target);
             default -> {}
@@ -553,6 +588,8 @@ public final class MallRoom implements RoomMoves {
             f.setYRot(face.toYRot());
             f.yBodyRot = f.yHeadRot = face.toYRot();
             f.getNavigation().stop();
+            // On display: a pale ring under it while Display holds.
+            Tells.ringOn(h, ON_DISPLAY + used.size() % 20, f, Double.NaN, 0.8, PALE, DISPLAY_TICKS);
         }
     }
 
@@ -583,12 +620,14 @@ public final class MallRoom implements RoomMoves {
     /** Closing Time: shutters come down round where you stood when the PA called it (a gap towards the knot), in the dark. */
     private void closingTime(DepartmentHead h, ServerLevel sl, State st, LivingEntity target) {
         BlockPos at = st.closeAt != null ? st.closeAt : target.blockPosition();
+        List<BlockPos> spots = st.closeAt != null && st.closeRing != null ? st.closeRing : ring(sl, at, h);
         st.closeAt = null;
+        st.closeRing = null;
         LentBlocks lent = LentBlocks.get(sl);
         long due = sl.getGameTime() + CLOSED_TICKS + 20L * h.stage();
         BlockState shutter = ModBlocks.SHUTTER.get().defaultBlockState();
         st.lent.removeIf(p -> !lent.lent(p));
-        for (BlockPos foot : ring(sl, at, h)) {
+        for (BlockPos foot : spots) {
             for (int dy = 0; dy < RING_HEIGHT; dy++) {
                 BlockPos p = foot.above(dy);
                 if (!sl.isLoaded(p) || !sl.getBlockState(p).isAir() || lent.lent(p)) continue;
@@ -597,8 +636,8 @@ public final class MallRoom implements RoomMoves {
                 st.lent.add(p);
             }
         }
-        sl.playSound(null, at, SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 2.5f, 0.5f);
-        sl.playSound(null, at, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0f, 0.6f);
+        if (!spots.isEmpty()) Tells.impact(h, Vec3.atBottomCenterOf(at), RING + 0.5, AMBER, 0.3);
+        Tells.cue(sl, Vec3.atCenterOf(at), "mall.shutters");
         for (Player p : inRoom(h, sl)) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, DARK_TICKS, 0), h);
         for (UUID id : st.puppets) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) f.setTarget(target);
     }
@@ -703,7 +742,8 @@ public final class MallRoom implements RoomMoves {
             f.setTarget(target);
             f.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 2, false, false));
         }
-        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ARMOR_STAND_HIT, SoundSource.HOSTILE, 2.0f, 0.6f);
+        Tells.impact(h, target.position(), 2, GRAB_C, 0.2);
+        Tells.cue(sl, target.position(), "mall.clearance_land");
     }
 
     /** Escalator: the floor runs, carrying everyone on it to the spot under the knot; it comes down there. */
@@ -714,7 +754,7 @@ public final class MallRoom implements RoomMoves {
             st.escalator = 0;
             return;
         }
-        if (h.tickCount % 2 == 0) treads(h, sl, a, h.getTarget());
+        if (h.tickCount % 10 == 0) treads(h, sl, a);
         for (Player p : inRoom(h, sl)) {
             if (p.getY() > a[1] + 2.5 || !p.onGround()) continue;
             Vec3 to = new Vec3(h.getX() - p.getX(), 0, h.getZ() - p.getZ());
@@ -729,18 +769,13 @@ public final class MallRoom implements RoomMoves {
         }
     }
 
-    /** The treads: grey lines on the floor running in towards the knot. */
-    private static void treads(DepartmentHead h, ServerLevel sl, int[] a, LivingEntity target) {
-        double y = a[1] + 1.05;
+    /** The treads: a grey strip on the floor from each player on it in to the knot (sent every 10 ticks, as it moves). */
+    private static void treads(DepartmentHead h, ServerLevel sl, int[] a) {
+        double y = a[1] + 1;
+        int slot = TREADS;
         for (Player p : inRoom(h, sl)) {
-            if (p.getY() > a[1] + 2.5) continue;
-            Vec3 from = new Vec3(p.getX(), y, p.getZ()), to = new Vec3(h.getX(), y, h.getZ());
-            double len = from.distanceTo(to);
-            double shift = (h.tickCount % 8) / 8.0;
-            for (double r = shift; r < len; r += 1.0) {
-                Vec3 q = from.lerp(to, r / Math.max(1e-3, len));
-                sl.sendParticles(TREAD, q.x, y, q.z, 1, 0.15, 0, 0.15, 0);
-            }
+            if (p.getY() > a[1] + 2.5 || slot >= TREADS + 20) continue;
+            Tells.lane(h, slot++, new Vec3(p.getX(), y, p.getZ()), new Vec3(h.getX(), y, h.getZ()), 0.6, TREAD_C, 12);
         }
     }
 
@@ -754,9 +789,11 @@ public final class MallRoom implements RoomMoves {
             e.removeEffect(ModEffects.VULNERABLE.get());
             e.addEffect(new MobEffectInstance(ModEffects.VULNERABLE.get(), ticks, level), h);
             sl.sendParticles(TAG, e.getX(), e.getY() + e.getBbHeight() + 0.5, e.getZ(), 10, 0.25, 0.15, 0.25, 0);
+            // The price tag hangs over them as long as the mark lasts.
+            Tells.mark(h, e, Tells.TAG, PRICE, ticks);
             if (e instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.backrooms.boss.floorwalker.marked", (level + 1) * 25).withStyle(ChatFormatting.YELLOW), true);
         }
-        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 1.5f, 1.6f);
+        Tells.cue(sl, target.position(), "mall.marked");
     }
 
     // --- puppets: strung from the mannequins ------------------------------------------------------
@@ -819,8 +856,8 @@ public final class MallRoom implements RoomMoves {
             }
             st.puppets.add(f.getUUID());
             st.health.put(f.getUUID(), f.getHealth());
-            strings(sl, h, f, true);
-            sl.playSound(null, at.x, at.y, at.z, SoundEvents.TRIPWIRE_ATTACH, SoundSource.HOSTILE, 1.5f, 0.6f);
+            Tells.tether(h, f, Tells.STRING, PALE, STRING_TICKS);
+            Tells.cue(sl, at, "mall.string_attach");
         }
         save(h, st);
     }
@@ -875,7 +912,7 @@ public final class MallRoom implements RoomMoves {
             sl.setBlock(m, feet.setValue(BackroomsFurnitureBlock.FACING, d), Block.UPDATE_CLIENTS);
             sl.setBlock(m.above(), body.setValue(BackroomsFurnitureBlock.FACING, d), Block.UPDATE_CLIENTS);
         }
-        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ARMOR_STAND_PLACE, SoundSource.HOSTILE, 2.0f, 0.5f);
+        Tells.cue(sl, target.position(), "mall.clearance");
     }
 
     /** Whether any player is looking a mannequin's way (as a mannequin itself judges it). */
@@ -902,27 +939,12 @@ public final class MallRoom implements RoomMoves {
         return !PlacedBlocks.get(sl).placed(p) && !LentBlocks.get(sl).lent(p);
     }
 
-    /** A puppet's strings: pale lines from the knot's hands to its head. */
-    private static void strings(ServerLevel sl, DepartmentHead h, Facsimile f, boolean taut) {
+    /** A shiver along a puppet's string as it takes a blow for the knot (the cord itself is the client's): a puff about its middle. */
+    private static void shiver(ServerLevel sl, DepartmentHead h, Facsimile f) {
         Vec3 from = new Vec3(h.getX(), h.getY() + 0.3, h.getZ());
         Vec3 to = new Vec3(f.getX(), f.getY() + f.getBbHeight(), f.getZ());
-        double len = from.distanceTo(to);
-        // rf290: a packet per point per nearby player adds up (several puppets, every few ticks): nobody near, nothing
-        // sent; otherwise a few points along it, each a small puff spread along its stretch of string, a third the packets.
-        Vec3 mid = from.lerp(to, 0.5);
-        double near = 32 + len / 2;
-        boolean seen = false;
-        for (ServerPlayer p : sl.players()) if (!p.isSpectator() && p.distanceToSqr(mid) < near * near) seen = true;
-        if (!seen) return;
-        int n = (int) Math.max(1, Math.min(16, Math.ceil(len / 1.8)));
-        Vec3 step = to.subtract(from).scale(1.0 / n);
-        double sx = Math.abs(step.x) * 0.3, sy = Math.abs(step.y) * 0.3, sz = Math.abs(step.z) * 0.3;
-        for (int k = 1; k <= n; k++) {
-            double t = (k - 0.5) / n;
-            Vec3 q = from.lerp(to, t);
-            double sag = taut ? 0 : Math.sin(Math.PI * t) * Math.min(1.2, len * 0.05);
-            sl.sendParticles(STRING, q.x, q.y - sag, q.z, 3, sx, sy, sz, 0);
-        }
+        Vec3 mid = from.lerp(to, 0.5), d = to.subtract(from);
+        sl.sendParticles(STRING, mid.x, mid.y, mid.z, 8, Math.abs(d.x) * 0.25, Math.abs(d.y) * 0.25, Math.abs(d.z) * 0.25, 0);
     }
 
     private static void cutParticles(ServerLevel sl, Facsimile f) {
@@ -938,10 +960,10 @@ public final class MallRoom implements RoomMoves {
         return out;
     }
 
-    /** Says something over the PA to everyone in the atrium. */
-    private static void announce(DepartmentHead h, ServerLevel sl, Component line) {
+    /** Says something over the PA to everyone in the atrium, with its cue. */
+    private static void announce(DepartmentHead h, ServerLevel sl, Component line, String cue) {
         for (Player p : inRoom(h, sl)) p.displayClientMessage(line, true);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 3.0f, 1.0f);
+        Tells.cue(h, cue);
     }
 
     private static double clamp(double v, double lo, double hi) {

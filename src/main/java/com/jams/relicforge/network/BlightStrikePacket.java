@@ -10,9 +10,14 @@ import java.util.function.Supplier;
 /**
  * Server to client: a blighted creature's mutation attack, to draw. {@code kind} is one of the constants below;
  * {@code source} and {@code target} are entity ids (-1 for none), {@code x/y/z} a point (where a beam ends), {@code colour}
- * the Hive's, {@code ticks} how long it lasts.
+ * the Hive's, {@code ticks} how long it lasts. {@code ex/ey/ez} a second point (a LINE's far end) or a RING's numbers.
  */
-public record BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks, float size) {
+public record BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks, float size,
+                                 double ex, double ey, double ez) {
+    public BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks, float size) {
+        this(kind, source, target, x, y, z, colour, ticks, size, 0, 0, 0);
+    }
+
     public BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks) {
         this(kind, source, target, x, y, z, colour, ticks, 0);
     }
@@ -52,6 +57,30 @@ public record BlightStrikePacket(int kind, int source, int target, double x, dou
      * mode (bits 10-11: 0 a double helix tightening on the beat; 1 to 3 an Orrery ring, inner to outer).
      */
     public static final int HELIX = 13;
+    /**
+     * A ring of hive light on the ground round x/y/z, with no creature behind it (a Hive's Pulse, its countdown, a mortar's
+     * burst): it starts at radius {@code ex} and runs out {@code size} blocks a tick (0: it stays put) for {@code ticks}.
+     * Within {@code ey} of the middle it lies flat at y; past that it follows the ground (0: always flat). {@code ez} its
+     * width. Players it runs under feel it.
+     */
+    public static final int RING = 14;
+    /** A thread of hive light from x/y/z to ex/ey/ez, {@code size} wide, for {@code ticks}; no creature behind it. */
+    public static final int LINE = 15;
+
+    /** The kinds drawn with no creature behind them (they live out their ticks wherever they are). */
+    public static boolean free(int kind) {
+        return kind == RING || kind == LINE;
+    }
+
+    /** A ring (see {@link #RING}). */
+    public static BlightStrikePacket ring(double x, double y, double z, int colour, double from, double speed, int ticks, double flat, double width) {
+        return new BlightStrikePacket(RING, -1, -1, x, y, z, colour, ticks, (float) speed, from, flat, width);
+    }
+
+    /** A line (see {@link #LINE}). */
+    public static BlightStrikePacket line(net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, int colour, float width, int ticks) {
+        return new BlightStrikePacket(LINE, -1, -1, a.x, a.y, a.z, colour, ticks, width, b.x, b.y, b.z);
+    }
 
     public static void encode(BlightStrikePacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.kind);
@@ -63,12 +92,15 @@ public record BlightStrikePacket(int kind, int source, int target, double x, dou
         buf.writeInt(msg.colour);
         buf.writeVarInt(msg.ticks);
         buf.writeFloat(msg.size);
+        buf.writeDouble(msg.ex);
+        buf.writeDouble(msg.ey);
+        buf.writeDouble(msg.ez);
     }
 
     public static BlightStrikePacket decode(FriendlyByteBuf buf) {
         return new BlightStrikePacket(buf.readByte(), buf.readVarInt() - 1, buf.readVarInt() - 1,
                 buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt(), Math.min(buf.readVarInt(), 400),
-                Math.max(0, Math.min(buf.readFloat(), 64)));
+                Math.max(0, Math.min(buf.readFloat(), 64)), buf.readDouble(), buf.readDouble(), buf.readDouble());
     }
 
     public static void handle(BlightStrikePacket msg, Supplier<NetworkEvent.Context> ctx) {

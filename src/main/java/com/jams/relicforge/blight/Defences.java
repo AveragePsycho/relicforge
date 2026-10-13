@@ -11,6 +11,8 @@ import com.jams.relicforge.core.blight.works.Part;
 import com.jams.relicforge.entity.BlightFilament;
 import com.jams.relicforge.entity.BlightSentry;
 import com.jams.relicforge.entity.BlightShard;
+import com.jams.relicforge.network.BlightStrikePacket;
+import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEffects;
 import com.jams.relicforge.registry.ModEntities;
@@ -30,10 +32,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -93,12 +95,12 @@ public final class Defences {
         State st = state(h);
         if (HiveMind.hushed(level, h)) return; // they hold their fire through the hush (rf217)
         if (now == h.hushAt + com.jams.relicforge.core.blight.works.Notice.HUSH) {
-            // The hush ends: the chord comes back a semitone down, everything turned to you.
+            // The hush ends: the chord comes back a semitone down, everything turned to you (each player hears their own).
             for (ServerPlayer p : level.players()) {
                 if (!p.blockPosition().closerThan(h.heart, h.radius() + 32)) continue;
-                level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), net.minecraft.sounds.SoundSource.HOSTILE, 3f, 0.5f);
-                level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), net.minecraft.sounds.SoundSource.HOSTILE, 3f, (float) (0.5 * Math.pow(2, 6 / 12.0)));
-                level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, net.minecraft.sounds.SoundSource.HOSTILE, 3f, 0.5f);
+                p.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.HOSTILE, 1f, 0.5f);
+                p.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.HOSTILE, 1f, (float) (0.5 * Math.pow(2, 6 / 12.0)));
+                p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1f, 0.5f);
             }
         }
         if ((now + Math.floorMod(h.id, 20)) % 20 == 0) ward(level, h, st);
@@ -370,12 +372,7 @@ public final class Defences {
         be.held = null;
         be.sync();
         level.playSound(null, be.getBlockPos(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 0.7f, 1.9f);
-        double len = end.distanceTo(start);
-        for (double s = 0; s < len; s += 1.5) {
-            Vec3 q = start.add(dir.scale(s));
-            level.sendParticles(dust(colour, 1f), q.x, q.y, q.z, 1, 0.05, 0.05, 0.05, 0);
-        }
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, 10, 0.2, 0.2, 0.2, 0.3);
+        // The beam itself is drawn by the client from be.beam (client.blight.TurretRenderer).
     }
 
     /** Whether something is the Blight's own (never a defence's target). */
@@ -575,13 +572,9 @@ public final class Defences {
     public static void shardBurst(ServerLevel level, BlightShard shard) {
         Vec3 at = shard.to();
         int c = shard.colour();
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1.6f);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 2f, 0.6f);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.8f, 1.6f);
-        for (int i = 0; i < 24; i++) {
-            double a = i * Math.PI / 12;
-            level.sendParticles(dust, at.x + Math.cos(a) * Defence.MORTAR_RING, at.y + 0.2, at.z + Math.sin(a) * Defence.MORTAR_RING, 1, 0, 0.1, 0, 0);
-        }
+        show(level, at, 48, BlightStrikePacket.ring(at.x, at.y + 0.15, at.z, c, Defence.MORTAR_RING, 0, 14, 0, 0.12));
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.5, at.z, 30, 0.8, 0.4, 0.8, 0.4);
         level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 1, 0, 0, 0, 0);
         double r = Defence.MORTAR_RING;
@@ -715,12 +708,17 @@ public final class Defences {
                 int top = HivePlan.apexHeight(apex.shapeStrain);
                 for (int y = HivePlan.PLINTH_TOP; y <= top; y += 3)
                     level.sendParticles(dust(h, 1.8f), h.heart.getX() + 0.5, h.heart.getY() + apex.y + y, h.heart.getZ() + 0.5, 3, 1.2, 0.8, 1.2, 0);
-                ring(level, h, r0 + 0.6, apex.y + 0.2, 1.6f, field);
+                show(level, Vec3.atBottomCenterOf(h.heart), field + 64, BlightStrikePacket.ring(h.heart.getX() + 0.5, h.heart.getY() + apex.y + 0.2,
+                        h.heart.getZ() + 0.5, h.aspect.colour, r0 + 0.6, 0, 30, 0, 0.12));
             }
             if (count == 0) {
                 st.pulseNext = false;
                 st.pulse = r0 + 0.5;
                 st.pulseHit.clear();
+                // One ring for the client to run out at the Pulse's speed (it used to be particles every tick).
+                double end = field + Defence.PULSE_BEYOND;
+                show(level, Vec3.atBottomCenterOf(h.heart), end + 48, BlightStrikePacket.ring(h.heart.getX() + 0.5, h.heart.getY() + apex.y + 0.15,
+                        h.heart.getZ() + 0.5, h.aspect.colour, st.pulse, Defence.PULSE_SPEED, (int) Math.ceil((end - st.pulse) / Defence.PULSE_SPEED) + 1, field, 0.16));
                 level.playSound(null, h.heart, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 4f, 0.5f);
                 level.playSound(null, h.heart, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.5f);
             }
@@ -728,7 +726,6 @@ public final class Defences {
         if (st.pulse < 0) return;
         double a = st.pulse, b = a + Defence.PULSE_SPEED;
         st.pulse = b;
-        ring(level, h, b, apex.y + 0.15, 2f, field);
         for (ServerPlayer pl : foes) {
             if (st.pulseHit.contains(pl.getUUID())) continue;
             double dx = pl.getX() - h.heart.getX() - 0.5, dz = pl.getZ() - h.heart.getZ() - 0.5, d = Math.sqrt(dx * dx + dz * dz);
@@ -753,17 +750,9 @@ public final class Defences {
         return false;
     }
 
-    /** A ring of the Hive's light round the Heart at radius r, on the apron and field, then on the land beyond. */
-    private static void ring(ServerLevel level, Hives.Hive h, double r, double apronY, float size, int field) {
-        int k = Math.max(12, (int) (r * 2 * Math.PI / 1.4));
-        DustParticleOptions dust = dust(h, size);
-        for (int i = 0; i < k; i++) {
-            double ang = i * 2 * Math.PI / k;
-            double x = h.heart.getX() + 0.5 + Math.cos(ang) * r, z = h.heart.getZ() + 0.5 + Math.sin(ang) * r;
-            double y = r <= field ? h.heart.getY() + apronY
-                    : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)) + 0.15;
-            level.sendParticles(dust, x, y, z, 1, 0, 0.05, 0, 0);
-        }
+    /** Sends a strike shape to every player within {@code range} of {@code at} (drawn on their side, not as particles). */
+    private static void show(ServerLevel level, Vec3 at, double range, BlightStrikePacket p) {
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(at.x, at.y, at.z, range, level.dimension())), p);
     }
 
     // --- debug and the end ------------------------------------------------------------------------------------------

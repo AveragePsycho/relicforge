@@ -362,7 +362,7 @@ public class InscriptionScreen extends WorkshopScreen {
         Hex under = choosing || finished() ? null : dotUnder(mouseX, mouseY);
         for (Hex h : Slate.dots()) {
             double[] at = dotAt(h);
-            int c = h.equals(under) ? 0xFF7A5AC0 : 0x90806850;
+            int c = h.equals(under) ? 0xFFB08A48 : 0x90806850;
             int r = h.equals(under) ? 2 : 1;
             g.fill((int) at[0] - r, (int) at[1] - r, (int) at[0] + r + (r == 1 ? 1 : 0), (int) at[1] + r + (r == 1 ? 1 : 0), c);
         }
@@ -381,10 +381,10 @@ public class InscriptionScreen extends WorkshopScreen {
             path(g, lastStroke, lastMark.broken() ? 0xFFB5302A : lastMark.over() ? 0xFFC8901A : 0xFF2A6A3A, 3);
         }
         if (!stroke.isEmpty()) {
-            path(g, stroke, 0xFF1A1020, 3);
+            path(g, stroke, 0xFF1A120C, 3);
             if (drawing) {
                 double[] last = dotAt(stroke.get(stroke.size() - 1));
-                line(g, last[0], last[1], mouseX, mouseY, 0x601A1020, 1);
+                line(g, last[0], last[1], mouseX, mouseY, 0x601A120C, 1);
             }
         }
         // Feedback over the parchment, fading.
@@ -416,7 +416,7 @@ public class InscriptionScreen extends WorkshopScreen {
             for (int i = 0; i < Math.min(offered, c.size()); i++) {
                 Weave.Aspect a = aspect(c.get(i));
                 int by = cy0() + 46 + i * 30;
-                g.fill(rx, by, rx + 10, by + 26, a == null || !artifact() ? 0xFF3A3150 : aspectColour(a));
+                g.fill(rx, by, rx + 10, by + 26, a == null || !artifact() ? TRACK : aspectColour(a));
                 if (a != null && artifact()) {
                     int l = linkIf(c.get(i));
                     g.drawString(font, l > 0 ? "+" : l < 0 ? "-" : "·", rx + 3, by + 9, l > 0 ? 0xFF0F2A14 : l < 0 ? 0xFF3A0A0A : 0xFF202020, false);
@@ -468,11 +468,11 @@ public class InscriptionScreen extends WorkshopScreen {
             x += 8;
             for (int i = 0; i < script.size(); i++) {
                 if (script.get(i).slot() != s) continue;
-                int c = i >= marks.size() ? (i == current && !choosing ? 0xFF8E84A3 : 0xFF3A3150)
+                int c = i >= marks.size() ? (i == current && !choosing ? MUTED : TRACK)
                         : marks.get(i).broken() ? BAD : marks.get(i).over() ? 0xFFFFD86B : GOOD;
                 boolean mem = script.get(i).mode() == RuneScript.Mode.MEMORY;
                 g.fill(x, yy + 1, x + 6, yy + 7, c);
-                if (mem) g.fill(x + 2, yy + 3, x + 4, yy + 5, 0xFF1E1A26);
+                if (mem) g.fill(x + 2, yy + 3, x + 4, yy + 5, PANEL);
                 x += 8;
             }
             if (s < picks.size()) {
@@ -484,7 +484,7 @@ public class InscriptionScreen extends WorkshopScreen {
         if (!weave) return;
         // The binding ring: one node per slot, links sung (green) or clashing (red).
         int cx = rx + rw - ringW / 2, cy = y + 24, r = 16;
-        ring(g, cx, cy, r, 0xFF5B4A7A, 1);
+        ring(g, cx, cy, r, FRAME, 1);
         double[][] at = new double[n][];
         for (int s = 0; s < n; s++) {
             double a = -Math.PI / 2 + s * Math.PI * 2 / n;
@@ -501,8 +501,8 @@ public class InscriptionScreen extends WorkshopScreen {
         }
         for (int s = 0; s < n; s++) {
             Weave.Aspect a = s < ring.size() ? ring.get(s) : null;
-            int c = a == null ? 0xFF3A3150 : aspectColour(a);
-            g.fill((int) at[s][0] - 4, (int) at[s][1] - 4, (int) at[s][0] + 5, (int) at[s][1] + 5, 0xFF1E1A26);
+            int c = a == null ? TRACK : aspectColour(a);
+            g.fill((int) at[s][0] - 4, (int) at[s][1] - 4, (int) at[s][0] + 5, (int) at[s][1] + 5, PANEL);
             g.fill((int) at[s][0] - 3, (int) at[s][1] - 3, (int) at[s][0] + 4, (int) at[s][1] + 4, c);
         }
         text(g, Component.translatable("screen.relicforge.workshop.weave"), cx - ringW / 2, cy + r + 6, ringW, MUTED);

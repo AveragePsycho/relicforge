@@ -96,19 +96,23 @@ public abstract class GridLevel implements LevelPlan {
      * every gap between {@link #minCell} and {@link #maxCell}. Never depends on the epoch.
      */
     public int[] cuts(boolean xAxis, int r) {
-        return cutsCache.computeIfAbsent(Seeds.combine(r, xAxis ? 3 : 4), k -> {
-            if (cutsCache.size() > 4096) cutsCache.clear();
-            SeededRandom rand = new SeededRandom(Seeds.combine(seed, Seeds.combine(r, xAxis ? 3 : 4))).fork("cuts");
-            int[] w = new int[cells];
-            Arrays.fill(w, cell);
-            for (int i = 0; i < cells * 6 && minCell < maxCell; i++) {
-                int a = rand.nextInt(cells), b = rand.nextInt(cells);
-                if (a != b && w[a] > minCell && w[b] < maxCell) { w[a]--; w[b]++; }
-            }
-            int[] at = new int[cells + 1];
-            for (int i = 0; i < cells; i++) at[i + 1] = at[i] + w[i];
-            return at;
-        });
+        // Worked out outside the map (rf318): clearing a ConcurrentHashMap from inside its own computeIfAbsent can throw
+        // or deadlock. Two threads may both work one out; they get the same answer.
+        long k = Seeds.combine(r, xAxis ? 3 : 4);
+        int[] cached = cutsCache.get(k);
+        if (cached != null) return cached;
+        SeededRandom rand = new SeededRandom(Seeds.combine(seed, k)).fork("cuts");
+        int[] w = new int[cells];
+        Arrays.fill(w, cell);
+        for (int i = 0; i < cells * 6 && minCell < maxCell; i++) {
+            int a = rand.nextInt(cells), b = rand.nextInt(cells);
+            if (a != b && w[a] > minCell && w[b] < maxCell) { w[a]--; w[b]++; }
+        }
+        int[] at = new int[cells + 1];
+        for (int i = 0; i < cells; i++) at[i + 1] = at[i] + w[i];
+        if (cutsCache.size() > 4096) cutsCache.clear();
+        cutsCache.put(k, at);
+        return at;
     }
 
     /** Block coordinate to {world cell, offset in it (0 = its wall line), cell width} along one axis. */

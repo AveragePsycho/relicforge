@@ -75,6 +75,9 @@ public class AnnexConstruct extends Monster {
     private int diving;
     private final Set<UUID> dove = new HashSet<>();
     private SeededRandom rng;
+    /** rf312: its voice, a body of its own; the wider the body, the deeper. */
+    private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE,
+            () -> MobVoice.idVoice(this) * Mth.clamp(1.2 - plan().span() * 0.04, 0.75, 1.15));
     /** How far it has rolled and its pace (eased), for its pose; client and server alike. */
     private double rolled, rolledO, pace, paceO, wave, waveO;
 
@@ -221,6 +224,7 @@ public class AnnexConstruct extends Monster {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide()) voice.tick();
         double moved = Math.min(Math.hypot(getX() - xo, getZ() - zo), 1);
         paceO = pace;
         waveO = wave;
@@ -301,7 +305,7 @@ public class AnnexConstruct extends Monster {
         aim = t.position();
         entityData.set(FOCUS, part);
         entityData.set(FOCUS_TICK, (int) now);
-        playSound(SoundEvents.BEACON_POWER_SELECT, 1.2f, 1.6f);
+        voice.play(BlightVoices.ANNEX_TELL, 1.2f);
     }
 
     private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(0x2E / 255f, 0x9B / 255f, 1f), 1.2f);
@@ -339,7 +343,7 @@ public class AnnexConstruct extends Monster {
                 Vec3 end = h.getType() == HitResult.Type.MISS ? to : h.getLocation();
                 line(level, from, end, ParticleTypes.END_ROD);
                 if (h.getType() == HitResult.Type.MISS && from.distanceTo(to) <= reach) strike(t, damage, Vec3.ZERO);
-                playSound(SoundEvents.GUARDIAN_ATTACK, 1.5f, 1.4f);
+                voice.play(BlightVoices.ANNEX_BEAM, 1.5f);
             }
             case PULSE -> {
                 double r = reach;
@@ -349,7 +353,7 @@ public class AnnexConstruct extends Monster {
                     Vec3 away = e.position().subtract(position()).normalize();
                     strike(e, damage, new Vec3(away.x * 0.8, 0.5, away.z * 0.8));
                 }
-                playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.2f, 1.6f);
+                voice.play(BlightVoices.ANNEX_PULSE, 1.4f);
             }
             case LANCE -> {
                 Vec3 dir = aim.add(0, 1, 0).subtract(from);
@@ -361,27 +365,27 @@ public class AnnexConstruct extends Monster {
                 for (LivingEntity e : foes(level, from.add(end).scale(0.5), from.distanceTo(end) / 2 + 2)) {
                     if (distToSegment(e.getBoundingBox().getCenter(), from, end) <= 1.2 + e.getBbWidth() / 2) strike(e, damage, dir.normalize().scale(0.6));
                 }
-                playSound(SoundEvents.TRIDENT_THROW, 1.4f, 0.6f);
+                voice.play(BlightVoices.ANNEX_LANCE, 1.4f);
             }
             case SLAM -> {
                 double r = slamRadius();
                 level.sendParticles(ParticleTypes.EXPLOSION, aim.x, aim.y + 0.3, aim.z, 3, r / 2, 0.1, r / 2, 0);
                 for (LivingEntity e : foes(level, aim, r)) strike(e, damage, new Vec3(0, 0.4, 0));
-                level.playSound(null, BlockPos.containing(aim), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.4f, 0.5f);
+                MobVoice.playAt(level, aim.x, aim.y, aim.z, BlightVoices.ANNEX_SLAM, SoundSource.HOSTILE, 1.6f, 1f);
             }
             case LASH -> {
                 if (t == null || from.distanceTo(t.position()) > reach) return;
                 line(level, from, t.getBoundingBox().getCenter(), ParticleTypes.SWEEP_ATTACK);
                 Vec3 away = t.position().subtract(position()).normalize();
                 strike(t, damage, new Vec3(away.x * 1.1, 0.35, away.z * 1.1));
-                playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.4f, 0.6f);
+                voice.play(BlightVoices.ANNEX_LASH, 1.4f);
             }
             case TETHER -> {
                 if (t == null || from.distanceTo(t.position()) > reach) return;
                 line(level, from, t.getBoundingBox().getCenter(), ParticleTypes.ENCHANTED_HIT);
                 Vec3 in = position().subtract(t.position());
                 strike(t, damage * 0.5f, new Vec3(in.x * 0.18, 0.35, in.z * 0.18));
-                playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 1.5f, 0.5f);
+                voice.play(BlightVoices.ANNEX_TETHER, 1.5f);
             }
             case VOLLEY -> {
                 int n = Math.max(3, genome().symmetry());
@@ -398,7 +402,7 @@ public class AnnexConstruct extends Monster {
                         if (along > 0 && across <= 1.0 + e.getBbWidth() / 2) strike(e, damage, dir.scale(0.4));
                     }
                 }
-                playSound(SoundEvents.ARROW_SHOOT, 1.5f, 0.5f);
+                voice.play(BlightVoices.ANNEX_VOLLEY, 1.5f);
             }
             case DIVE -> {
                 Vec3 to = aim.subtract(position());
@@ -408,7 +412,7 @@ public class AnnexConstruct extends Monster {
                 hasImpulse = true;
                 diving = DIVE_TICKS;
                 dove.clear();
-                playSound(SoundEvents.RAVAGER_ROAR, 1.2f, 1.4f);
+                voice.play(BlightVoices.ANNEX_DIVE, 1.3f);
             }
         }
     }
@@ -502,19 +506,37 @@ public class AnnexConstruct extends Monster {
         return false;
     }
 
+    // rf312: a layered voice in its body's grain (BlightVoices), not one beacon hum for every body.
+    @Override
+    public void playAmbientSound() {
+        voice.play(BlightVoices.annex(genome().locomotion(), BlightVoices.IDLE), getSoundVolume());
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        voice.play(BlightVoices.annex(genome().locomotion(), BlightVoices.HURT), getSoundVolume());
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!wasDead && !level().isClientSide()) voice.play(BlightVoices.annex(genome().locomotion(), BlightVoices.DEATH), 1.2f);
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BEACON_AMBIENT;
+        return null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.IRON_GOLEM_HURT;
+        return null;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.BEACON_DEACTIVATE;
+        return null;
     }
 
     @Override

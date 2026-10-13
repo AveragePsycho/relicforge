@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:relic_shard"
+    },
+    "title": {
+      "translate": "advancements.relicforge.shard.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.shard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/root",
+  "criteria": {
+    "shard": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:relic_shard"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

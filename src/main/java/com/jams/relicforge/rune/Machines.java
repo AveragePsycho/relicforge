@@ -93,7 +93,7 @@ final class Machines {
                 level.playSound(null, sense.pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.4f, 1.3f);
                 yield true;
             }
-            case "shove" -> shove(level, sense.pos.relative(sense.face), sense.face, (int) Math.max(1, Math.min(8, Math.round(a.num("distance", 1)))));
+            case "shove" -> shove(level, sense.ins.owner, sense.pos.relative(sense.face), sense.face, (int) Math.max(1, Math.min(8, Math.round(a.num("distance", 1)))));
             case "ferry" -> ferry(level, sense, (int) Math.max(1, Math.round(a.num("count", 16))), flights);
             case "harvest" -> harvest(level, sense, radius(a), flights);
             case "sow" -> sow(level, sense, radius(a), flights);
@@ -161,17 +161,19 @@ final class Machines {
 
     // --- shove ---------------------------------------------------------------------------------------
 
-    private record Slide(BlockPos at, Direction dir, int left, long when) {}
+    private record Slide(java.util.UUID owner, BlockPos at, Direction dir, int left, long when) {}
 
     private static final Map<ResourceKey<Level>, List<Slide>> SLIDES = new HashMap<>();
 
     /** Slides the block at {@code at} one block along {@code dir} like a piston would; more hops follow. */
-    static boolean shove(ServerLevel level, BlockPos at, Direction dir, int distance) {
+    static boolean shove(ServerLevel level, java.util.UUID owner, BlockPos at, Direction dir, int distance) {
         BlockState state = level.getBlockState(at);
         BlockPos to = at.relative(dir);
         if (!movable(level, at, state) || !level.isInWorldBounds(to)) return false;
         BlockState there = level.getBlockState(to);
         if (!there.isAir() && !there.canBeReplaced()) return false;
+        // rf295: the carver's own hand moves the block, so claims and spawn protection are asked for both ends.
+        if (!allowed(level, owner, at, null) || !allowed(level, owner, to, state)) return false;
         if (!there.isAir()) level.destroyBlock(to, true);
         BlockState moving = Blocks.MOVING_PISTON.defaultBlockState().setValue(MovingPistonBlock.FACING, dir);
         level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_MOVE_BY_PISTON);
@@ -181,7 +183,7 @@ final class Machines {
         level.updateNeighborsAt(to, Blocks.MOVING_PISTON);
         level.playSound(null, at, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.35f, 0.6f);
         level.playSound(null, at, state.getSoundType().getStepSound(), SoundSource.BLOCKS, 1f, 0.6f);
-        if (distance > 1) SLIDES.computeIfAbsent(level.dimension(), k -> new ArrayList<>()).add(new Slide(to, dir, distance - 1, level.getGameTime() + SLIDE_GAP));
+        if (distance > 1) SLIDES.computeIfAbsent(level.dimension(), k -> new ArrayList<>()).add(new Slide(owner, to, dir, distance - 1, level.getGameTime() + SLIDE_GAP));
         return true;
     }
 
@@ -205,11 +207,24 @@ final class Machines {
             due.add(s);
             return true;
         });
-        for (Slide s : due) if (level.isLoaded(s.at)) shove(level, s.at, s.dir, s.left);
+        for (Slide s : due) if (level.isLoaded(s.at)) shove(level, s.owner, s.at, s.dir, s.left);
     }
 
     static void clear() {
         SLIDES.clear();
+    }
+
+    /**
+     * rf295: may the carver of an array change the block at {@code pos} (into {@code into}, or just take it away)? Asked
+     * as the carver would be by hand, through a stand-in carrying their id, so a claim that trusts them lets their
+     * machines work there and one that doesn't refuses them. Wild arrays (worldgen traps) are part of their ruin.
+     */
+    static boolean allowed(ServerLevel level, java.util.UUID owner, BlockPos pos, @javax.annotation.Nullable BlockState into) {
+        if (Inscription.WILD.equals(owner)) return true;
+        net.minecraft.world.entity.player.Player hand = level.getPlayerByUUID(owner);
+        if (hand == null) hand = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(owner, "[Rune Machine]"));
+        return com.jams.relicforge.cast.Casters.mayEdit(level, hand, pos, into);
     }
 
     // --- items ---------------------------------------------------------------------------------------
@@ -310,7 +325,7 @@ final class Machines {
             if (n >= MAX_PLOTS) break;
             if (!level.isLoaded(p)) continue;
             BlockState s = level.getBlockState(p);
-            if (!ripe(s)) continue;
+            if (!ripe(s) || !allowed(level, sense.ins.owner, p, s)) continue; // rf295: a claimed field isn't the carver's to reap
             List<ItemStack> drops = new ArrayList<>(Block.getDrops(s, level, p, null));
             BlockState replant;
             if (s.getBlock() instanceof CropBlock c) {
@@ -359,6 +374,7 @@ final class Machines {
             BlockState soil = level.getBlockState(p);
             BlockPos above = p.above();
             if (!(soil.getBlock() instanceof FarmBlock) || !level.isEmptyBlock(above)) continue;
+            if (!allowed(level, sense.ins.owner, above, Blocks.WHEAT.defaultBlockState())) continue; // rf295: nor to plant
             int slot = seedSlot(level, from, soil, p);
             if (slot < 0) continue;
             ItemStack seed = from.extractItem(slot, 1, false);

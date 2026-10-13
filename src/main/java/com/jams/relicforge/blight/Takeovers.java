@@ -142,7 +142,7 @@ public final class Takeovers {
     // --- every builder step -------------------------------------------------------------------------------------
 
     static void step(ServerLevel level, Hives.Hive h, long now) {
-        if (h.works.isEmpty()) return;
+        if (h.works.isEmpty() || !level.getGameRules().getBoolean(Hives.TAKEOVERS)) return;
         if (Math.floorMod(now + h.id, Takeover.LOOK_EVERY) < 10 && h.places.size() < Takeover.MOST) look(level, h, now);
         for (Place p : h.places) {
             if (p.phase == Takeover.Phase.DONE || p.spared) continue;
@@ -270,13 +270,42 @@ public final class Takeovers {
         return true;
     }
 
+    // --- what it leaves alone (rf304) ----------------------------------------------------------------------------
+
+    /** Whether players have built anything in a box's columns ({@link com.jams.relicforge.realm.PlacedBlocks}). */
+    static boolean built(ServerLevel level, int[] b) {
+        return com.jams.relicforge.realm.PlacedBlocks.get(level).anyIn(b[0], b[2], b[3], b[5]);
+    }
+
+    /** A villager someone cares for: traded with, named, or on a lead. The Hive leaves them be. */
+    static boolean kept(Villager v) {
+        return v.getVillagerXp() > 0 || v.hasCustomName() || v.isLeashed();
+    }
+
+    /** The stand-in the Hive asks the world's protections as (claims, spawn protection): one per level. */
+    private static net.minecraftforge.common.util.FakePlayer hand(ServerLevel level) {
+        return net.minecraftforge.common.util.FakePlayerFactory.get(level, HAND);
+    }
+
+    private static final com.mojang.authlib.GameProfile HAND = new com.mojang.authlib.GameProfile(
+            java.util.UUID.nameUUIDFromBytes("relicforge:blight_takeover".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "[Blight]");
+
+    /** Whether the world's protections let the Hive change the block here: a claim mod refusing the break refuses it. */
+    private static boolean allowed(ServerLevel level, BlockPos pos, BlockState s) {
+        // A block lent to a power gives itself back when asked, so it's never asked.
+        if (com.jams.relicforge.effect.LentBlocks.get(level).lent(pos)) return false;
+        var fake = hand(level);
+        fake.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        return !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, s, fake));
+    }
+
     // --- transmutation ------------------------------------------------------------------------------------------
 
     /** The villagers of a village it takes: carried off and taken apart, all but their routines (the echoes). */
     private static void takeVillagers(ServerLevel level, Hives.Hive h, Place p) {
         for (int[] b : p.boxes) {
             AABB box = new AABB(b[0], b[1] - 2, b[2], b[3] + 1, b[4] + 3, b[5] + 1);
-            for (Villager v : level.getEntitiesOfClass(Villager.class, box)) {
+            for (Villager v : level.getEntitiesOfClass(Villager.class, box, v -> !kept(v))) {
                 if (p.villagers == 0) HiveWorks.render(level, h, "minecraft:villager", new CompoundTag());
                 p.villagers++;
                 h.food += 2;
@@ -297,6 +326,11 @@ public final class Takeovers {
                 p.cursor = 0;
                 continue;
             }
+            // rf304: a box someone has built in (a house they moved into, a mineshaft they mined out) is left as it is.
+            if (p.cursor == 0 && built(level, b)) {
+                p.box++;
+                continue;
+            }
             int i = p.cursor++;
             looked++;
             // Layer by layer from the bottom.
@@ -312,6 +346,7 @@ public final class Takeovers {
     private static boolean transmuteAt(ServerLevel level, Hives.Hive h, Place p, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (s.isAir() || HiveWorks.works(s)) return false;
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).placed(pos)) return false;
         Takeover.Source src = classify(level, pos, s);
         // What the echoes will need.
         if (s.getBlock() instanceof DoorBlock && s.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) p.doors.add(pos.asLong());
@@ -322,7 +357,7 @@ public final class Takeovers {
         if (src == Takeover.Source.WORKSTATION && level.getBlockEntity(pos) instanceof LecternBlockEntity lec && lec.hasBook())
             Echoes.readBook(level, h, lec.getBook());
         BlockState to = into(Takeover.into(src), s, h.aspect.ordinal());
-        if (to == null) return false;
+        if (to == null || !allowed(level, pos, s)) return false;
         level.setBlock(pos, to, 2 | 16);
         if (level.getRandom().nextInt(3) == 0)
             level.sendParticles(HiveWorks.dust(h), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
@@ -390,6 +425,11 @@ public final class Takeovers {
             return;
         }
         int[] b = p.boxes.get(p.box);
+        if (p.cursor == 0 && built(level, b)) {
+            p.box++;
+            Hives.of(level).setDirty();
+            return;
+        }
         List<Takeover.Cell> cells = cells(level, h, p, b);
         int changed = 0;
         while (p.cursor < cells.size() && changed < Takeover.CHANGES * 2) {
@@ -546,6 +586,7 @@ public final class Takeovers {
         }
         BlockState to = c.part() == Part.AIR ? Blocks.AIR.defaultBlockState() : HiveWorks.block(c.part(), h.aspect.ordinal());
         if (s == to) return false;
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).placed(pos) || !allowed(level, pos, s)) return false;
         level.setBlock(pos, to, 3);
         if (level.getRandom().nextInt(2) == 0) level.sendParticles(HiveWorks.dust(h), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
         return true;

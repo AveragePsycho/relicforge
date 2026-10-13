@@ -48,6 +48,8 @@ public class BlightCopy extends PathfinderMob {
     private long[] route = new long[0];
     private byte[] flags = new byte[0];
     private int next, dwell;
+    /** rf312: its voice, the player's own a little wrong (BlightVoices). */
+    private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE, () -> 0.95 + random.nextFloat() * 0.1);
 
     public BlightCopy(EntityType<? extends BlightCopy> type, Level level) {
         super(type, level);
@@ -174,12 +176,41 @@ public class BlightCopy extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel sl) || tickCount % 100 != 0) return;
+        if (!(level() instanceof ServerLevel sl)) return;
+        voice.tick();
+        if (tickCount % 100 != 0) return;
         if (Hives.of(sl).byId(hive) == null) {
             sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1, getZ(), 12, 0.3, 0.6, 0.3, 0.01);
-            sl.playSound(null, blockPosition(), SoundEvents.SCULK_CATALYST_BREAK, SoundSource.HOSTILE, 0.8f, 0.7f);
+            MobVoice.playAt(sl, getX(), getY(), getZ(), BlightVoices.COPY_UNMADE, SoundSource.HOSTILE, 1f, 1f);
             discard();
         }
+    }
+
+    @Override
+    protected void playHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        voice.play(BlightVoices.COPY_HURT, getSoundVolume());
+    }
+
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!wasDead && !level().isClientSide()) voice.play(BlightVoices.COPY_DEATH, getSoundVolume());
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return null;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return null;
+    }
+
+    @Override
+    public net.minecraft.world.entity.LivingEntity.Fallsounds getFallSounds() {
+        return new net.minecraft.world.entity.LivingEntity.Fallsounds(SoundEvents.PLAYER_SMALL_FALL, SoundEvents.PLAYER_BIG_FALL);
     }
 
     @Override

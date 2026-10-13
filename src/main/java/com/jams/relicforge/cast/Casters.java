@@ -4,12 +4,20 @@ import com.jams.relicforge.bearer.RelicBearer;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.cast.ResourcePool;
 import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.level.BlockEvent;
 
 import javax.annotation.Nullable;
 
@@ -57,6 +65,33 @@ public final class Casters {
     /** Players' powers always shape terrain; a mob's only when the mobGriefing rule (and other mods) allow it. */
     public static boolean mayAlterTerrain(CastContext ctx) {
         return ctx.player() != null || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(ctx.level(), ctx.caster());
+    }
+
+    /**
+     * rf295: whether a power may change the block at {@code pos} into {@code into} (null: just remove or move it).
+     * A player's power asks what a hand would: {@code mayBuild}, the world's {@code mayInteract} (spawn protection),
+     * then a Break event for anything solid there and a Place event for what goes in, so claim mods can refuse.
+     * A mob's power asks the mobGriefing rule (and the mods that hook it), as {@link #mayAlterTerrain} does.
+     */
+    public static boolean mayEdit(CastContext ctx, BlockPos pos, @Nullable BlockState into) {
+        return mayEdit(ctx.level(), ctx.caster(), pos, into);
+    }
+
+    /** {@link #mayEdit(CastContext, BlockPos, BlockState)} for code without a cast (a block, a machine); null actor is the world itself. */
+    public static boolean mayEdit(ServerLevel level, @Nullable LivingEntity actor, BlockPos pos, @Nullable BlockState into) {
+        if (!level.isLoaded(pos) || !level.isInWorldBounds(pos)) return false;
+        if (!(actor instanceof Player p)) {
+            return actor == null ? level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                    : ForgeEventFactory.getMobGriefingEvent(level, actor);
+        }
+        if (!p.mayBuild() || !level.mayInteract(p, pos)) return false;
+        BlockState here = level.getBlockState(pos);
+        if (!here.canBeReplaced() && MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, here, p))) return false;
+        if (into != null && !into.isAir()) {
+            return !MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(
+                    BlockSnapshot.create(level.dimension(), level, pos), level.getBlockState(pos.below()), p));
+        }
+        return true;
     }
 
     /** Still around to keep a lingering effect going. */

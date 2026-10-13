@@ -3,7 +3,6 @@ package com.jams.relicforge.effect;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraftforge.event.TickEvent;
 import net.minecraft.server.level.ServerPlayer;
 import com.jams.relicforge.cast.Casters;
@@ -108,13 +107,16 @@ public final class ControlEffects {
         if (event.getEntity().hasEffect(ModEffects.STUNNED.get()) && !event.getEntity().isCreative()) event.setCanceled(true);
     }
 
+    /** The colour stun stars are drawn in. */
+    private static final int STAR = 0xFFD860;
+
     /** Fresh stun: a clang and a jolt of sparks off the head. */
     @SubscribeEvent
     public static void onStunned(MobEffectEvent.Added event) {
         if (event.getEffectInstance().getEffect() != ModEffects.STUNNED.get() || event.getOldEffectInstance() != null) return;
         LivingEntity e = event.getEntity();
         if (!(e.level() instanceof ServerLevel level)) return;
-        level.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.9, e.getZ(), 10, 0.25, 0.1, 0.25, 0.3);
+        com.jams.relicforge.cast.Visuals.tinted(level, STAR, com.jams.relicforge.core.visual.PowerCue.STUNNED, e.getEyePosition(), e.getEyePosition(), e.getBbWidth(), 0);
         RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.8f);
         e.setDeltaMovement(e.getDeltaMovement().multiply(0.2, 1, 0.2));
         e.hurtMarked = true;
@@ -174,10 +176,9 @@ public final class ControlEffects {
             // Reeling: it stops where it stands and forgets what it was fighting.
             mob.getNavigation().stop();
             if (mob.getTarget() != null) mob.setTarget(null);
-            if (e.tickCount % 6 == 0 && e.level() instanceof ServerLevel level) {
-                double a = e.tickCount * 0.6;
-                level.sendParticles(ParticleTypes.CRIT, e.getX() + Math.cos(a) * 0.4, e.getY() + e.getBbHeight() + 0.15,
-                        e.getZ() + Math.sin(a) * 0.4, 1, 0, 0, 0, 0);
+            if (e.tickCount % 10 == 0 && e.level() instanceof ServerLevel level) {
+                Vec3 head = e.position().add(0, e.getBbHeight(), 0);
+                com.jams.relicforge.cast.Visuals.tinted(level, STAR, com.jams.relicforge.core.visual.PowerCue.DAZED, head, head, e.getBbWidth(), 0);
             }
             return;
         }

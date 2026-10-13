@@ -23,6 +23,15 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -120,16 +129,19 @@ public final class RealmService {
     /** One block to grow back: what was there, and its block entity's data (contents left out). */
     private record Sprout(BlockPos pos, BlockState state, @Nullable CompoundTag tag) {}
 
-    /** A space growing back into the world (in memory: a restart mid-growth leaves the rest unregrown). */
+    /** A space growing back into the world (saved with the world since polish package 4: a restart mid-growth carries on). */
     private static final class Regrowth {
         final ServerLevel level;
         List<Sprout> sprouts;
         /** New ground being grown far off (rf153): what goes where, once it's ready; null when there's none coming. */
         @Nullable CompletableFuture<Map<BlockPos, BlockState>> fresh;
+        /** What the new ground was asked for, so a restart can ask again. */
+        @Nullable List<BlockPos> freshAt;
+        long freshSeed;
         /** A seep fading (rf153): its own blocks may be grown over. */
         boolean fading;
         final BlockPos skip;
-        final long start;
+        long start;
         final List<BlockPos> placed = new ArrayList<>();
         int next;
 
@@ -138,6 +150,13 @@ public final class RealmService {
             this.sprouts = sprouts;
             this.skip = skip;
             this.start = start;
+        }
+
+        /** Asks for new ground over these positions (rf153). */
+        void growFresh(List<BlockPos> volume, long seed) {
+            freshAt = volume;
+            freshSeed = seed;
+            fresh = DonorGround.grow(level, volume, seed, PlacedBlocks.get(level)::placed);
         }
     }
 
@@ -823,7 +842,7 @@ public final class RealmService {
         // Where the caster stood stays open: it's where they (and their guests) come back out.
         volume.removeIf(p -> p.equals(anchor) || p.equals(anchor.above()));
         Regrowth g = new Regrowth(world, sprouts, null, start);
-        g.fresh = DonorGround.grow(world, volume, seed, placed::placed);
+        g.growFresh(volume, seed);
         REGROWING.add(g);
     }
 
@@ -890,7 +909,7 @@ public final class RealmService {
         for (BlockPos p : sorted) gone.add(new Sprout(p, Blocks.AIR.defaultBlockState(), null));
         Regrowth g = new Regrowth(level, gone, null, level.getGameTime());
         g.fading = true;
-        g.fresh = DonorGround.grow(level, sorted, Seeds.combine(seed, 1), PlacedBlocks.get(level)::placed);
+        g.growFresh(sorted, Seeds.combine(seed, 1));
         REGROWING.add(g);
         level.playSound(null, sorted.get(sorted.size() / 2), SoundEvents.AMBIENT_CAVE.value(), SoundSource.BLOCKS, 0.8f, 0.6f);
     }
@@ -908,7 +927,15 @@ public final class RealmService {
     /** Grows taken spaces back, bottom up, over {@link #REGROW_TICKS}; never over what's been put there since. */
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || REGROWING.isEmpty()) return;
+        if (event.phase != TickEvent.Phase.END) return;
+        if (REGROWING.isEmpty()) {
+            // Once more after the last one finishes, so the save doesn't keep it.
+            if (regrowSaved) Pending.get(event.getServer()).setDirty();
+            regrowSaved = false;
+            return;
+        }
+        Pending.get(event.getServer()).setDirty();
+        regrowSaved = true;
         for (Regrowth g : REGROWING) {
             long now = g.level.getGameTime();
             if (now < g.start) continue;
@@ -916,6 +943,7 @@ public final class RealmService {
                 if (!g.fresh.isDone() && now < g.start + FRESH_WAIT) continue;
                 Map<BlockPos, BlockState> ground = g.fresh.getNow(null);
                 g.fresh = null;
+                g.freshAt = null;
                 if (ground != null) g.sprouts = freshSprouts(ground, g.fading);
                 if (g.sprouts.isEmpty()) {
                     REGROWING.remove(g);
@@ -982,6 +1010,130 @@ public final class RealmService {
             }
         }
         openSeams(pocket, rooms);
+    }
+
+    // --- regrowth across a restart (polish package 4) --------------------------------------------------
+
+    /** Whether the save holds regrowth (so it's written once more, empty, after the last finishes). */
+    private static boolean regrowSaved;
+
+    /**
+     * The spaces still growing back, saved with the overworld: before, a restart in the few seconds a regrowth
+     * takes left the rest of the hole in the world for good. New ground still being grown far off is asked for
+     * again after the restart (or, failing that in time, what was there grows back, as before).
+     */
+    private static final class Pending extends SavedData {
+        static final String NAME = "relicforge_regrowth";
+        CompoundTag loaded;
+
+        static Pending get(net.minecraft.server.MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(Pending::load, Pending::new, NAME);
+        }
+
+        static Pending load(CompoundTag tag) {
+            Pending p = new Pending();
+            p.loaded = tag;
+            return p;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            ListTag list = new ListTag();
+            for (Regrowth g : REGROWING) list.add(write(g));
+            tag.put("Regrowing", list);
+            return tag;
+        }
+    }
+
+    private static CompoundTag write(Regrowth g) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Level", g.level.dimension().location().toString());
+        t.putLong("Start", g.start);
+        t.putInt("Next", g.next);
+        t.putBoolean("Fading", g.fading);
+        if (g.skip != null) t.putLong("Skip", g.skip.asLong());
+        // The states once each (a palette), then one index per sprout.
+        Map<BlockState, Integer> palette = new HashMap<>();
+        ListTag states = new ListTag(), tags = new ListTag();
+        long[] at = new long[g.sprouts.size()];
+        int[] which = new int[at.length];
+        for (int i = 0; i < at.length; i++) {
+            Sprout s = g.sprouts.get(i);
+            at[i] = s.pos().asLong();
+            which[i] = palette.computeIfAbsent(s.state(), st -> {
+                states.add(NbtUtils.writeBlockState(st));
+                return states.size() - 1;
+            });
+            if (s.tag() != null) {
+                CompoundTag e = new CompoundTag();
+                e.putInt("I", i);
+                e.put("Tag", s.tag());
+                tags.add(e);
+            }
+        }
+        t.put("States", states);
+        t.putLongArray("At", at);
+        t.putIntArray("Which", which);
+        if (!tags.isEmpty()) t.put("Tags", tags);
+        t.putLongArray("Placed", g.placed.stream().mapToLong(BlockPos::asLong).toArray());
+        if (g.fresh != null && g.freshAt != null) {
+            t.putLongArray("FreshAt", g.freshAt.stream().mapToLong(BlockPos::asLong).toArray());
+            t.putLong("FreshSeed", g.freshSeed);
+        }
+        return t;
+    }
+
+    @Nullable
+    private static Regrowth read(net.minecraft.server.MinecraftServer server, CompoundTag t) {
+        ResourceLocation id = ResourceLocation.tryParse(t.getString("Level"));
+        ServerLevel level = id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
+        if (level == null) return null;
+        ListTag states = t.getList("States", Tag.TAG_COMPOUND);
+        List<BlockState> palette = new ArrayList<>();
+        for (int i = 0; i < states.size(); i++) palette.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), states.getCompound(i)));
+        Map<Integer, CompoundTag> tags = new HashMap<>();
+        ListTag tl = t.getList("Tags", Tag.TAG_COMPOUND);
+        for (int i = 0; i < tl.size(); i++) tags.put(tl.getCompound(i).getInt("I"), tl.getCompound(i).getCompound("Tag"));
+        long[] at = t.getLongArray("At");
+        int[] which = t.getIntArray("Which");
+        if (which.length != at.length) return null;
+        List<Sprout> sprouts = new ArrayList<>(at.length);
+        for (int i = 0; i < at.length; i++) {
+            if (which[i] < 0 || which[i] >= palette.size()) return null;
+            sprouts.add(new Sprout(BlockPos.of(at[i]), palette.get(which[i]), tags.get(i)));
+        }
+        Regrowth g = new Regrowth(level, sprouts, t.contains("Skip") ? BlockPos.of(t.getLong("Skip")) : null, t.getLong("Start"));
+        g.next = Math.min(t.getInt("Next"), sprouts.size());
+        g.fading = t.getBoolean("Fading");
+        for (long p : t.getLongArray("Placed")) g.placed.add(BlockPos.of(p));
+        if (t.contains("FreshAt")) {
+            List<BlockPos> volume = new ArrayList<>();
+            for (long p : t.getLongArray("FreshAt")) volume.add(BlockPos.of(p));
+            // Its wait for the new ground starts again from now.
+            g.start = Math.max(g.start, level.getGameTime());
+            g.growFresh(volume, t.getLong("FreshSeed"));
+        }
+        return g;
+    }
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        REGROWING.clear();
+        Pending p = Pending.get(event.getServer());
+        if (p.loaded == null) return;
+        ListTag list = p.loaded.getList("Regrowing", Tag.TAG_COMPOUND);
+        p.loaded = null;
+        for (int i = 0; i < list.size(); i++) {
+            Regrowth g = read(event.getServer(), list.getCompound(i));
+            if (g != null) REGROWING.add(g);
+        }
+        regrowSaved = !REGROWING.isEmpty();
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        REGROWING.clear();
+        regrowSaved = false;
     }
 
     // --- helpers -------------------------------------------------------------------------------------

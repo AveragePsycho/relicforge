@@ -131,7 +131,7 @@ public final class Armoury {
                 net.minecraft.world.level.ClipContext.Fluid.NONE, p));
         Vec3 end = block.getType() == HitResult.Type.MISS ? far : block.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, end, new AABB(eye, end).inflate(1.5),
-                e -> e instanceof LivingEntity && e != p && !e.isSpectator() && e.isPickable(), 1.0f);
+                e -> com.jams.relicforge.cast.Targeting.body(e) instanceof LivingEntity le && le != p && !e.isSpectator() && e.isPickable(), 1.0f);
         if (hit != null) {
             Entity e = hit.getEntity();
             return e.getBoundingBox().getCenter();
