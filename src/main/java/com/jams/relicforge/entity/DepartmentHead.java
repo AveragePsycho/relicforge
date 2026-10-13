@@ -452,6 +452,42 @@ public class DepartmentHead extends MutantFacsimile {
         return sheet().moves(parts);
     }
 
+    // --- rf293: for /relicforge backrooms boss info|move|kill --------------------------------------
+
+    /** Its lair's region and epoch (BossLairs), or null when it was called up some other way. */
+    @Nullable
+    public int[] lair() {
+        return lair;
+    }
+
+    /** Its room move now, for a test line: the one it's telling, else how long till it may pick the next. */
+    public String roomState() {
+        return roomMove != null ? roomMove + " (lands in " + roomTicks + " ticks)"
+                : "none (next in " + Math.max(0, roomGap) + " ticks" + (lastMove != null ? ", last " + lastMove : "") + ")";
+    }
+
+    /**
+     * rf293: starts {@code move} now against {@code target}, its tell first, as {@link #aiStep} starts one it picks (it
+     * skips the move's {@code ready} check). False if it's busy rising, changing or already telling one.
+     */
+    public boolean startRoomMove(String move, LivingEntity target) {
+        if (!(level() instanceof ServerLevel sl) || emerging() || mutating() || isMount() || roomMove != null) return false;
+        setTarget(target);
+        roomMove = move;
+        roomTicks = room().tellTicks(move);
+        room().startTell(this, sl, move);
+        return true;
+    }
+
+    /** rf293: killed as if {@code by} dealt it all its remaining health (their relic, badge, materials: the real loot). */
+    public void killFor(ServerPlayer by) {
+        if (isDeadOrDying()) return;
+        damage.merge(by.getUUID(), Math.max(1f, getHealth()), Float::sum);
+        setLastHurtByPlayer(by);
+        setHealth(0);
+        die(damageSources().playerAttack(by));
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();

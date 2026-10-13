@@ -53,6 +53,7 @@ import java.util.Set;
  *   /relicforge backrooms leave            go back the way you came
  *   /relicforge backrooms piece <id>       jump to the nearest set piece of that kind (inside the Backrooms)
  *   /relicforge backrooms shuffle          a big shift now in the level you're in
+ *   /relicforge backrooms bosshelp         rf293: the Department Head test commands (go, lair, boss info|move|stage|kill|clear, kit, noise)
  *   /relicforge artifact [rarity] [kind|any] [material|any] [quality]   roll an artifact into your inventory
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -300,7 +301,40 @@ public final class RelicCommand {
                         .then(Commands.literal("haunt").executes(RelicCommand::backroomsHaunt))
                         .then(Commands.literal("mimic").executes(RelicCommand::backroomsMimic))
                         .then(Commands.literal("seepage").executes(RelicCommand::backroomsSeepage))
+                        // rf293: test commands for the Department Heads, their lairs and loot (bosshelp lists them)
+                        .then(Commands.literal("bosshelp").executes(RelicCommand::backroomsBossHelp))
+                        .then(Commands.literal("go")
+                                .then(Commands.argument("level", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                com.jams.relicforge.backrooms.BackroomsLevels.all().stream().map(lv -> lv.id()), b))
+                                        .executes(c -> backroomsGo(c, StringArgumentType.getString(c, "level")))))
+                        .then(Commands.literal("lair").executes(c -> backroomsLair(c, null))
+                                .then(Commands.literal("wake").executes(RelicCommand::backroomsLairWake))
+                                .then(Commands.literal("reopen").executes(RelicCommand::backroomsLairReopen))
+                                .then(Commands.argument("level", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                com.jams.relicforge.core.backrooms.boss.BossSheet.ALL.keySet(), b))
+                                        .executes(c -> backroomsLair(c, StringArgumentType.getString(c, "level")))))
+                        .then(Commands.literal("kit")
+                                .then(Commands.argument("level", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                com.jams.relicforge.core.backrooms.boss.BossSheet.ALL.keySet(), b))
+                                        .executes(c -> backroomsKit(c, StringArgumentType.getString(c, "level"), 1))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 36))
+                                                .executes(c -> backroomsKit(c, StringArgumentType.getString(c, "level"),
+                                                        IntegerArgumentType.getInteger(c, "count"))))))
+                        .then(Commands.literal("noise").executes(c -> backroomsNoise(c, -1))
+                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                        .executes(c -> backroomsNoise(c, IntegerArgumentType.getInteger(c, "value")))))
                         .then(Commands.literal("boss").executes(c -> backroomsBoss(c, null))
+                                .then(Commands.literal("info").executes(RelicCommand::bossInfo))
+                                .then(Commands.literal("move")
+                                        .then(Commands.argument("move", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(movesNear(c.getSource()), b))
+                                                .executes(c -> bossMove(c, StringArgumentType.getString(c, "move")))))
+                                .then(Commands.literal("stage").executes(RelicCommand::bossStage))
+                                .then(Commands.literal("kill").executes(RelicCommand::bossKill))
+                                .then(Commands.literal("clear").executes(RelicCommand::bossClear))
                                 .then(Commands.argument("level", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 com.jams.relicforge.core.backrooms.boss.BossSheet.ALL.keySet(), b))
@@ -1290,6 +1324,265 @@ public final class RelicCommand {
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal(h.title().getString() + ": parts " + h.parts() + ", moves " + h.roomMoves()), false);
+        return 1;
+    }
+
+    // --- rf293: Backrooms test commands (Department Heads, lairs, loot, the Library's noise) ------------
+
+    private static final List<String> BOSS_HELP = List.of(
+            "go <level>: into that Backrooms level where its arrivals land (/relicforge backrooms leave goes home)",
+            "lair [level]: to the nearest open lair in this level (or that one), just over its threshold",
+            "lair wake: wake the lair you stand in, whatever your game mode",
+            "lair reopen: reopen every closed lair in this level",
+            "boss [level]: call up a free Department Head in front of you",
+            "boss info: the nearest Department Head's title, health, stage, parts, moves, room move, lair",
+            "boss move <move>: the nearest one starts that room move on you now (its tell first)",
+            "boss stage: the nearest one changes to its next stage now",
+            "boss kill: kill the nearest one, credited to you (the real loot)",
+            "boss clear: remove every Department Head within 128 blocks (and its lessers and puppets)",
+            "kit <level> [count]: that level's material x4, Requisition x2, a name badge and its boss relic(s)",
+            "noise [0-100]: in the Library, set (or show) your noise meter");
+
+    private static int backroomsBossHelp(CommandContext<CommandSourceStack> c) {
+        for (String line : BOSS_HELP) c.getSource().sendSuccess(() -> Component.literal("/relicforge backrooms " + line), false);
+        return BOSS_HELP.size();
+    }
+
+    /** Into a Backrooms level where its arrivals land, as noclipping in does; the way home (leave) is kept or saved. */
+    private static boolean goTo(ServerPlayer player, com.jams.relicforge.backrooms.BackroomsLevels.Def def) {
+        com.jams.relicforge.core.backrooms.LevelPlan plan = com.jams.relicforge.backrooms.BackroomsLevels.plan(def.id());
+        if (plan == null || player.server.getLevel(def.key()) == null) return false;
+        long salt = com.jams.relicforge.core.random.Seeds.combine(player.getUUID().getMostSignificantBits(), player.level().getGameTime());
+        int[] a = plan.arrival(salt, com.jams.relicforge.backrooms.BackroomsLevels.epochs(def.id()));
+        return com.jams.relicforge.dimension.DimensionTravel.send(player, def.key(),
+                new net.minecraft.world.phys.Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360));
+    }
+
+    private static int backroomsGo(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var def = com.jams.relicforge.backrooms.BackroomsLevels.byId(id);
+        if (def == null || !goTo(player, def)) {
+            c.getSource().sendFailure(Component.literal(def == null ? "No Backrooms level called " + id : "The " + id + " dimension is missing"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Into the " + id + " (/relicforge backrooms leave goes home)"), false);
+        return 1;
+    }
+
+    private static int backroomsLair(CommandContext<CommandSourceStack> c, String level) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (level != null) {
+            var def = com.jams.relicforge.backrooms.BackroomsLevels.byId(level);
+            if (def == null || com.jams.relicforge.core.backrooms.boss.BossSheet.of(level) == null) {
+                c.getSource().sendFailure(Component.literal("No Department Head's level called " + level));
+                return 0;
+            }
+            if (!player.level().dimension().equals(def.key()) && !goTo(player, def)) {
+                c.getSource().sendFailure(Component.literal("The " + level + " dimension is missing"));
+                return 0;
+            }
+        }
+        net.minecraft.server.level.ServerLevel sl = player.serverLevel();
+        int rings = 12;
+        var f = com.jams.relicforge.backrooms.BossLairs.nearest(sl, player.getBlockX(), player.getBlockZ(), rings);
+        if (f == null) {
+            c.getSource().sendFailure(Component.literal(com.jams.relicforge.backrooms.BackroomsLevels.of(sl) == null
+                    ? "Not in the Backrooms: /relicforge backrooms lair <level>"
+                    : "No lair open within " + rings + " regions here (/relicforge backrooms shuffle moves the epochs on)"));
+            return 0;
+        }
+        int[] a = f.arena();
+        net.minecraft.world.phys.Vec3 at = com.jams.relicforge.backrooms.BossLairs.threshold(sl, a, player.getX(), player.getZ());
+        player.stopRiding();
+        player.fallDistance = 0;
+        player.teleportTo(at.x, at.y, at.z);
+        boolean waking = !player.isCreative() && !player.isSpectator();
+        c.getSource().sendSuccess(() -> Component.literal("Lair at region " + f.rx() + " " + f.rz() + " (epoch " + f.epoch() + "), arena "
+                + a[0] + " " + a[1] + " " + a[2] + " to " + a[3] + " " + a[4] + " " + a[5] + ", " + (a[3] - a[0] + 1) + "x"
+                + (a[5] - a[2] + 1) + " and " + (a[4] - a[1] + 1) + " high" + (f.closed() ? "; CLOSED (/relicforge backrooms lair reopen)" : "")
+                + (waking ? "" : ". Lairs wake only for survival/adventure players: /relicforge backrooms lair wake")), false);
+        return 1;
+    }
+
+    private static int backroomsLairWake(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        String said = com.jams.relicforge.backrooms.BossLairs.wake(player.serverLevel(), player);
+        c.getSource().sendSuccess(() -> Component.literal(said), false);
+        return said.startsWith("Awake") ? 1 : 0;
+    }
+
+    private static int backroomsLairReopen(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (com.jams.relicforge.core.backrooms.boss.BossSheet.of(levelIdOf(player)) == null) {
+            c.getSource().sendFailure(Component.literal("Not in a Backrooms level with a Department Head"));
+            return 0;
+        }
+        int n = com.jams.relicforge.backrooms.BossLairs.reopen(player.serverLevel());
+        c.getSource().sendSuccess(() -> Component.literal("Reopened " + n + " closed lair(s) here"), false);
+        return n;
+    }
+
+    private static String levelIdOf(ServerPlayer player) {
+        var def = com.jams.relicforge.backrooms.BackroomsLevels.of(player.level());
+        return def == null ? "" : def.id();
+    }
+
+    /** The nearest living Department Head within {@code range} of the player, or null (and a failure said). */
+    private static com.jams.relicforge.entity.DepartmentHead nearestHead(CommandContext<CommandSourceStack> c, ServerPlayer player, double range) {
+        com.jams.relicforge.entity.DepartmentHead best = null;
+        for (var h : player.serverLevel().getEntitiesOfClass(com.jams.relicforge.entity.DepartmentHead.class,
+                player.getBoundingBox().inflate(range), h -> h.isAlive() && h.distanceTo(player) <= range)) {
+            if (best == null || h.distanceToSqr(player) < best.distanceToSqr(player)) best = h;
+        }
+        if (best == null) c.getSource().sendFailure(Component.literal("No Department Head within " + (int) range + " blocks"));
+        return best;
+    }
+
+    /** Every room move a sheet has: its signature and what its parts give. */
+    private static Set<String> sheetMoves(com.jams.relicforge.core.backrooms.boss.BossSheet sheet) {
+        Set<String> out = new java.util.LinkedHashSet<>();
+        out.add(sheet.signature());
+        out.addAll(sheet.partMoves().values());
+        out.remove(com.jams.relicforge.core.backrooms.boss.BossSheet.BoilerMoves.PRESSURE);   // it builds; never started
+        return out;
+    }
+
+    /** Tab completion for boss move: the nearest Department Head's sheet's moves, else every sheet's. */
+    private static java.util.stream.Stream<String> movesNear(CommandSourceStack src) {
+        if (src.getEntity() instanceof ServerPlayer p) {
+            var hs = new ArrayList<>(p.serverLevel().getEntitiesOfClass(com.jams.relicforge.entity.DepartmentHead.class, p.getBoundingBox().inflate(64)));
+            hs.sort(java.util.Comparator.comparingDouble(h -> h.distanceToSqr(p)));
+            if (!hs.isEmpty()) return sheetMoves(hs.get(0).sheet()).stream();
+        }
+        return com.jams.relicforge.core.backrooms.boss.BossSheet.ALL.values().stream().flatMap(s -> sheetMoves(s).stream()).distinct();
+    }
+
+    private static int bossInfo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var h = nearestHead(c, player, 64);
+        if (h == null) return 0;
+        int[] l = h.lair();
+        String where = l == null ? "free (called up)" : "lair at region " + l[0] + " " + l[1] + " (epoch " + l[2] + ")";
+        String target = h.getTarget() == null ? "none" : h.getTarget().getName().getString();
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "%s (%s) at %s: health %.0f/%.0f, stage %d%s; parts %s; moves %s; room move %s; %s; target %s",
+                h.title().getString(), h.levelId(), h.blockPosition().toShortString(), h.getHealth(), h.getMaxHealth(), h.stage(),
+                h.mutating() ? " (changing)" : "", h.parts(), h.roomMoves(), h.roomState(), where, target)), false);
+        return 1;
+    }
+
+    private static int bossMove(CommandContext<CommandSourceStack> c, String move) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var h = nearestHead(c, player, 64);
+        if (h == null) return 0;
+        Set<String> moves = sheetMoves(h.sheet());
+        if (!moves.contains(move)) {
+            c.getSource().sendFailure(Component.literal(h.title().getString() + " has no move called " + move + " (its sheet: " + moves + ")"));
+            return 0;
+        }
+        boolean ready = h.room().ready(h, move, player);
+        if (!h.startRoomMove(move, player)) {
+            c.getSource().sendFailure(Component.literal("It's busy (rising, changing or telling a move): try again in a moment"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(move + ": its tell has started" + (h.roomMoves().contains(move) ? "" : " (no part of it gives it: forced)")
+                + (ready ? "" : " (not ready by its own rules: out of reach, or the room lacks what it needs; it may fizzle)")
+                + (player.isCreative() ? " (it may drop you as a target in creative)" : "")), false);
+        return 1;
+    }
+
+    private static int bossStage(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var h = nearestHead(c, player, 64);
+        if (h == null) return 0;
+        int was = h.stage();
+        if (!h.forceStage()) {
+            c.getSource().sendFailure(Component.literal(was >= 2 ? "It's at its last stage (2)" : "It's busy rising or changing: try again in a moment"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(h.title().getString() + " changes to stage " + (was + 1)
+                + " (its pull and stage move land in " + com.jams.relicforge.core.facsimile.Mutant.MUTATE_TICKS + " ticks)"), false);
+        return 1;
+    }
+
+    private static int bossKill(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var h = nearestHead(c, player, 64);
+        if (h == null) return 0;
+        String title = h.title().getString();
+        h.killFor(player);
+        c.getSource().sendSuccess(() -> Component.literal("Killed " + title + " for you (relic, badge and materials to you or at its feet)"), false);
+        return 1;
+    }
+
+    private static int bossClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        net.minecraft.server.level.ServerLevel sl = player.serverLevel();
+        net.minecraft.world.phys.AABB box = player.getBoundingBox().inflate(128);
+        List<com.jams.relicforge.entity.DepartmentHead> heads = sl.getEntitiesOfClass(com.jams.relicforge.entity.DepartmentHead.class, box);
+        Set<java.util.UUID> ids = new java.util.HashSet<>();
+        for (var h : heads) ids.add(h.getUUID());
+        // Its lessers and puppets, found before it goes (they know it by id); then it goes (RoomMoves.gone gives the room back).
+        List<com.jams.relicforge.entity.Facsimile> brood = sl.getEntitiesOfClass(com.jams.relicforge.entity.Facsimile.class, box.inflate(32),
+                f -> !(f instanceof com.jams.relicforge.entity.DepartmentHead) && f.parentId() != null && ids.contains(f.parentId()));
+        for (var h : heads) h.discard();
+        for (var f : brood) if (!f.isRemoved()) f.discard();
+        c.getSource().sendSuccess(() -> Component.literal("Removed " + heads.size() + " Department Head(s) and " + brood.size() + " of their lessers/puppets"), false);
+        return heads.size();
+    }
+
+    private static int backroomsKit(CommandContext<CommandSourceStack> c, String level, int count) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var sheet = com.jams.relicforge.core.backrooms.boss.BossSheet.of(level);
+        if (sheet == null) {
+            c.getSource().sendFailure(Component.literal("No Department Head's level called " + level));
+            return 0;
+        }
+        List<String> gave = new ArrayList<>();
+        giveById(player, net.minecraft.resources.ResourceLocation.tryParse(sheet.material()), 4, gave);
+        giveById(player, RelicForge.id("requisition_" + level), 2, gave);
+        // As if its boss fell today: the badge and relics under one title.
+        long seed = player.getRandom().nextLong();
+        int number = sheet.titleNumber(seed);
+        give(player, com.jams.relicforge.item.BossKeepsakeItem.badge(
+                Component.translatable("entity.relicforge.department_head." + sheet.role(), number), sheet.level(), player.server));
+        String title = String.format(Locale.ROOT, sheet.title(), number);
+        int relics = 0;
+        for (int i = 0; i < count; i++) {
+            RelicGenome g = RelicContent.generator().generate(sheet.relic(), com.jams.relicforge.core.random.Seeds.combine(seed, i), Set.of(), sheet.origin());
+            if (g == null) continue;
+            ItemStack stack = RelicNbt.toStack(g.withLevel(1));
+            com.jams.relicforge.item.RelicItem.setProvenance(stack, title);
+            give(player, stack);
+            relics++;
+        }
+        int r = relics;
+        c.getSource().sendSuccess(() -> Component.literal("Kit for " + title + ": " + String.join(", ", gave) + ", a name badge, " + r + " "
+                + sheet.relic().id() + " relic(s) of " + sheet.origin()), false);
+        return 1;
+    }
+
+    /** Gives {@code n} of a registered item (noted in {@code gave}); nothing if there's no such item. */
+    private static void giveById(ServerPlayer player, net.minecraft.resources.ResourceLocation id, int n, List<String> gave) {
+        var it = id == null ? null : net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+        if (it == null || it == net.minecraft.world.item.Items.AIR) return;
+        give(player, new ItemStack(it, n));
+        gave.add(n + " " + id);
+    }
+
+    private static int backroomsNoise(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.backrooms.LibraryNoise.library(player.level())) {
+            c.getSource().sendFailure(Component.literal("Only in the Library: /relicforge backrooms go library"));
+            return 0;
+        }
+        if (value >= 0) com.jams.relicforge.backrooms.LibraryNoise.set(player, value);
+        double m = com.jams.relicforge.backrooms.LibraryNoise.meter(player);
+        double reach = Math.max(com.jams.relicforge.core.backrooms.boss.Hearing.TOUCH,
+                (m - com.jams.relicforge.core.backrooms.boss.Hearing.NEAR) / com.jams.relicforge.core.backrooms.boss.Hearing.PER_BLOCK);
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Noise %.1f/100: the Archivist hears you from %.1f blocks%s",
+                m, reach, player.isCreative() || player.isSpectator() ? " (but not in creative or spectator: the meter stays 0)"
+                        : value >= 0 ? " (it drains 1 a tick)" : "")), false);
         return 1;
     }
 

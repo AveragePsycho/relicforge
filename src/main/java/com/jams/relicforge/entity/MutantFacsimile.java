@@ -354,13 +354,25 @@ public class MutantFacsimile extends Facsimile {
         }
         // Wounded past a threshold: it mutates, as soon as whatever it's doing is done.
         boolean busy = move() != null || RelicBearer.get(this).map(RelicBearer::busy).orElse(false);
-        if (stage < 2 && Mutant.stageFor(getHealth(), getMaxHealth()) > stage && !busy) {
-            mutateTicks = Mutant.MUTATE_TICKS;
-            flag(3, true);
-            getNavigation().stop();
-            sounds().play(FacsimileSounds.Cue.MUTATE);
-            darkness(sl, 120);
-        }
+        if (stage < 2 && Mutant.stageFor(getHealth(), getMaxHealth()) > stage && !busy) startMutating(sl);
+    }
+
+    private void startMutating(ServerLevel sl) {
+        mutateTicks = Mutant.MUTATE_TICKS;
+        flag(3, true);
+        getNavigation().stop();
+        sounds().play(FacsimileSounds.Cue.MUTATE);
+        darkness(sl, 120);
+    }
+
+    /**
+     * rf293: starts its next change now, as its health crossing the line would (/relicforge backrooms boss stage); the
+     * change itself (new part, relics, sheds, {@link #afterMutate}) runs as ever when it's done. False if it can't.
+     */
+    public boolean forceStage() {
+        if (stage >= 2 || mutateTicks > 0 || emergeTicks > 0 || mountOf != null || !(level() instanceof ServerLevel sl)) return false;
+        startMutating(sl);
+        return true;
     }
 
     /**

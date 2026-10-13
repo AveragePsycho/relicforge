@@ -6356,3 +6356,27 @@ Not playtested.
   each kind it fits; Fixtures cover every category; every Requisition's recipe, lang, models, registration and tab
   order match the Lobby's; the badge row stays on the page).
 - Not built: a Fixtures set rule per level (later thread), a badge model per level (one model, tinted).
+
+## rf293: Backrooms test commands (Jams: "Let's get commands for more easily testing the new dimension content")
+
+All under `/relicforge backrooms` (op 2); `/relicforge backrooms bosshelp` prints one line per command. Level ids and
+move names tab-complete. Not playtested (commands aren't unit-testable).
+- `go <level>`: into that level where its arrivals land (`LevelPlan.arrival` + `DimensionTravel.send`, as noclipping
+  in does); `leave` still goes home (the return point is saved from outside, kept from inside).
+- `lair [level]` (going there first if named): the nearest lair open at its region's current epoch within 12 regions
+  (`BossLairs.nearest`: `lairArena` only, nothing drawn), stands you two blocks over its threshold on the near side
+  (`BossLairs.threshold`) and says the region, epoch, arena box and size, and if it's closed. Lairs still wake only for
+  survival/adventure players: `lair wake` wakes the one you stand in whatever your mode (`BossLairs.wake`, the
+  threshold's own `enter`); a boss won't fight a creative player, so `/gamemode survival` to fight it. `lair reopen`
+  drops every closed lair in the level (`BossLairs.reopen`).
+- `boss info`: the nearest Department Head within 64: title, level, health, stage, parts, moves, current or next room
+  move (`DepartmentHead.roomState`), lair or free, target. `boss move <move>` (any move on its sheet but Pressure):
+  `DepartmentHead.startRoomMove`, its tell then the move, on you, skipping `ready` (it says if `ready` would have said no).
+  `boss stage`: `MutantFacsimile.forceStage` starts the change as crossing the health line does (pull, `onStage`).
+  `boss kill`: `DepartmentHead.killFor` credits you its remaining health and kills it (the real loot path).
+  `boss clear`: discards every Department Head within 128 (`remove` runs `BossLairs.gone` and `RoomMoves.gone`) and
+  their lessers and puppets.
+- `kit <level> [count]`: the level's material x4, its Requisition x2, a name badge (today, a fresh title number) and
+  `count` (default 1) relics of the boss's rank and origin with the matching "Requisitioned from" provenance.
+- `noise [0-100]`: in the Library, sets or shows your noise meter (`LibraryNoise.set`) and how far off the Archivist
+  hears it; it drains a point a tick, and creative/spectator players have none.

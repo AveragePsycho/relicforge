@@ -79,6 +79,13 @@ public final class LibraryNoise {
         return e == null ? 0 : e.meter;
     }
 
+    /** rf293: sets a player's meter (/relicforge backrooms noise); it drains as ever from there. False outside the Library. */
+    public static boolean set(ServerPlayer p, double meter) {
+        if (p.isSpectator() || !library(p.level())) return false;
+        EARS.computeIfAbsent(p.getUUID(), k -> new Ear()).meter = Math.max(0, Math.min(Hearing.MAX, meter));
+        return true;
+    }
+
     /** Noise made in the Library (it lands on the meter at the end of the player's tick). */
     public static void make(Player p, double amount) {
         if (p.level().isClientSide || p.isSpectator() || !library(p.level())) return;

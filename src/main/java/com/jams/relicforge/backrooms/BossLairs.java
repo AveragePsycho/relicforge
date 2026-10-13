@@ -107,11 +107,15 @@ public final class BossLairs extends SavedData {
             int rx = plan.regionOf(player.getBlockX()), rz = plan.regionOf(player.getBlockZ());
             int epoch = epochs.epoch(rx, rz);
             int[] a = d.arena(plan, rx, rz, epoch);
-            // Over the threshold: a step into the arena, not in its doorway.
-            if (a == null || player.getBlockX() <= a[0] || player.getBlockX() >= a[3] || player.getBlockZ() <= a[2]
-                    || player.getBlockZ() >= a[5] || player.getBlockY() < a[1] || player.getBlockY() > a[4]) continue;
+            if (!over(a, player)) continue;
             d.enter(level, sheet, a, rx, rz, epoch, player);
         }
+    }
+
+    /** Over the threshold: a step into the arena, not in its doorway. */
+    private static boolean over(@Nullable int[] a, ServerPlayer player) {
+        return a != null && player.getBlockX() > a[0] && player.getBlockX() < a[3] && player.getBlockZ() > a[2]
+                && player.getBlockZ() < a[5] && player.getBlockY() >= a[1] && player.getBlockY() <= a[4];
     }
 
     private void enter(ServerLevel level, BossSheet sheet, int[] arena, int rx, int rz, int epoch, ServerPlayer player) {
@@ -181,6 +185,105 @@ public final class BossLairs extends SavedData {
             }
         }
         return new Vec3(cx, a[1] + 1, cz);
+    }
+
+    // --- rf293: test commands (/relicforge backrooms lair) ------------------------------------------
+
+    /** A lair found by {@link #nearest}: its region and epoch, its arena box, and whether it's closed. */
+    public record Found(int rx, int rz, int epoch, int[] arena, boolean closed) {}
+
+    /**
+     * The nearest lair open at its region's current epoch, searching out ring by ring up to {@code rings} regions from
+     * (x, z): arenas only ({@code LevelPlan.lairArena}), nothing drawn. Null if none, or the level has no boss.
+     */
+    @Nullable
+    public static Found nearest(ServerLevel level, int x, int z, int rings) {
+        BossLairs d = get(level);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (d == null || plan == null) return null;
+        Epochs epochs = BackroomsLevels.epochs(plan.id());
+        int rx0 = plan.regionOf(x), rz0 = plan.regionOf(z);
+        for (int r = 0; r <= rings; r++) {
+            Found best = null;
+            double bestD = Double.MAX_VALUE;
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int rx = rx0 + dx, rz = rz0 + dz, ep = epochs.epoch(rx, rz);
+                    int[] a = d.arena(plan, rx, rz, ep);
+                    if (a == null) continue;
+                    double ox = (a[0] + a[3]) / 2.0 - x, oz = (a[2] + a[5]) / 2.0 - z;
+                    if (ox * ox + oz * oz >= bestD) continue;
+                    bestD = ox * ox + oz * oz;
+                    Lair l = d.lairs.get(key(rx, rz, ep));
+                    best = new Found(rx, rz, ep, a.clone(), l != null && l.closed);
+                }
+            if (best != null) return best;
+        }
+        return null;
+    }
+
+    /**
+     * Somewhere to stand just over an arena's threshold on the side nearest (x, z): two dry blocks of air over something
+     * solid, two blocks in from the wall; the arena's middle if none is found close by.
+     */
+    public static Vec3 threshold(ServerLevel level, int[] a, double x, double z) {
+        int px = (int) Math.floor(Math.max(a[0] + 2, Math.min(a[3] - 2, x)));
+        int pz = (int) Math.floor(Math.max(a[2] + 2, Math.min(a[5] - 2, z)));
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int r = 0; r <= 6; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int bx = px + dx, bz = pz + dz;
+                    if (bx <= a[0] || bx >= a[3] || bz <= a[2] || bz >= a[5]) continue;
+                    for (int y = a[1] + 1; y < a[4]; y++) {
+                        if (open(level, p.set(bx, y, bz)) && open(level, p.set(bx, y + 1, bz))
+                                && level.getBlockState(p.set(bx, y - 1, bz)).isFaceSturdy(level, p, net.minecraft.core.Direction.UP)) {
+                            return new Vec3(bx + 0.5, y, bz + 0.5);
+                        }
+                    }
+                }
+        return new Vec3((a[0] + a[3] + 1) / 2.0, a[1] + 1, (a[2] + a[5] + 1) / 2.0);
+    }
+
+    private static boolean open(ServerLevel level, BlockPos p) {
+        net.minecraft.world.level.block.state.BlockState s = level.getBlockState(p);
+        return s.getCollisionShape(level, p).isEmpty() && s.getFluidState().isEmpty();
+    }
+
+    /**
+     * Wakes the lair {@code player} stands in for them whatever their game mode (the threshold only wakes it for
+     * survival and adventure players), by the threshold's own path. A line saying what happened.
+     */
+    public static String wake(ServerLevel level, ServerPlayer player) {
+        BossLairs d = get(level);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        BossSheet sheet = plan == null ? null : BossSheet.of(plan.id());
+        if (d == null || sheet == null) return "This level has no Department Head";
+        int rx = plan.regionOf(player.getBlockX()), rz = plan.regionOf(player.getBlockZ());
+        int epoch = BackroomsLevels.epochs(plan.id()).epoch(rx, rz);
+        int[] a = d.arena(plan, rx, rz, epoch);
+        if (!over(a, player)) return "You're not over a lair's threshold (/relicforge backrooms lair takes you to one)";
+        Lair l = d.lairs.get(key(rx, rz, epoch));
+        if (l != null && l.closed) return "This lair is closed (its boss died): /relicforge backrooms lair reopen";
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return "Not on Peaceful (a Department Head can't rise)";
+        d.enter(level, sheet, a, rx, rz, epoch, player);
+        l = d.lairs.get(key(rx, rz, epoch));
+        if (l != null && l.boss != null && level.getEntity(l.boss) instanceof DepartmentHead h) {
+            return "Awake: " + h.title().getString() + " at " + h.blockPosition().toShortString()
+                    + (player.isCreative() ? " (it won't fight you in creative: /gamemode survival)" : "");
+        }
+        return "Its boss is about but not loaded, or missing (it comes again after 10 s missing): try again";
+    }
+
+    /** Opens every closed lair in the level again (their bosses can be fought again without a shuffle); how many. */
+    public static int reopen(ServerLevel level) {
+        BossLairs d = get(level);
+        if (d == null) return 0;
+        int n = (int) d.lairs.values().stream().filter(l -> l.closed).count();
+        if (d.lairs.values().removeIf(l -> l.closed)) d.setDirty();
+        return n;
     }
 
     // --- its boss ---------------------------------------------------------------------------------
