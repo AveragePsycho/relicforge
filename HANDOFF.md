@@ -5508,7 +5508,7 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
 - Look: the plain villager under a coat and hood (`textures/entity/bargainer.png`, `tools/gen_bargainer.py`, drawn as
   an overlay layer in `client/blight/BargainerRenderer`). Stills: blight/ledger/rf232/.
 - Debug: `/relicforge blight ledger bargainer` (one in front of you).
-- Smith's Guide: a Ledger chapter since rf295.
+- Smith's Guide: a Ledger chapter since rf314.
 
 ## rf233: Hold stair rebuilt, Works rooms get traps
 
@@ -6396,7 +6396,7 @@ fell through to "anywhere in the pocket dimension": free pay for nothing. Now `M
   drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
 - Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.
 
-## rf295: the Smith's Guide restyled, and endgame chapters (polish package 20)
+## rf314: the Smith's Guide restyled, and endgame chapters (polish package 20)
 
 Jams: "it's time for a final polishing pass" (polish/polish-plan.md, package 20).
 - **Restyle:** the book is ForgeFrame walnut and brass now, like the J sheet and the radial menu (`GuideView.window`,
@@ -6417,4 +6417,4 @@ Jams: "it's time for a final polishing pass" (polish/polish-plan.md, package 20)
   CrucibleDemo, RiskCards, RenownLadder, BreachDemo, HaulDemo, AnnexDeath, AttentionRing, UnderbellyShaft, SigilDemo,
   WayDemo, IndoorSkyArt}`. `GuideContent.entries(...)` is a grid whose hints are `guide.relicforge.ui.hint.<header>.<id>`.
 - When a Blight, Ledger or Annex rule changes, update its page here in the same push.
-- Previews: smiths-guide/rf295/ in project files. GuideTest passes; not playtested.
+- Previews: smiths-guide/rf314/ in project files. GuideTest passes; not playtested.

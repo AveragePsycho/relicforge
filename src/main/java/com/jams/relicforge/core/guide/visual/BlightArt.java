@@ -4,7 +4,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * The Blight's look for the endgame pages (rf295): dark chitin with a purple sheen and a teal lattice glow, the
+ * The Blight's look for the endgame pages (rf314): dark chitin with a purple sheen and a teal lattice glow, the
  * colours of the Works blocks and their renderers. Shared shapes: a Heart, veins, a cocoon, a blighted creature.
  */
 final class BlightArt {

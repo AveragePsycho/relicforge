@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * A Hold in cross-section (rf295): the Heart on the surface, the spiral stair down to the first floor, then floors
+ * A Hold in cross-section (rf314): the Heart on the surface, the spiral stair down to the first floor, then floors
  * further down past the world's floor, each with its rooms and the Knot in the middle, and the Throne at the bottom.
  * A climber goes down floor by floor: cutting each Knot darkens the floor and lights its seal, which takes them lower.
  */

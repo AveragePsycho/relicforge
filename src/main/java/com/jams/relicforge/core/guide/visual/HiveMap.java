@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Canvas;
 
 /**
- * A Hive in cut-away (rf295): the Heart in the middle with its Works standing over it (the Apex spire, a Siphon, a
+ * A Hive in cut-away (rf314): the Heart in the middle with its Works standing over it (the Apex spire, a Siphon, a
  * Foundry), veins creeping out as it feeds, cocoons swelling where its victims fell, and the Hive Lord pacing by the
  * Heart inside a dashed ward ring, which breaks when the Lord falls. Every part names itself under the mouse.
  */

@@ -20,7 +20,7 @@ public final class GuideView {
     static final int CAP_Y = VIS_Y + GuideBook.VISUAL_H + 6;
     static final int FOOT_Y = H - 17;
 
-    /** The book's colours: ForgeFrame's walnut and brass (rf295), as the J sheet and the radial menu. */
+    /** The book's colours: ForgeFrame's walnut and brass (rf314), as the J sheet and the radial menu. */
     public static final int EDGE = ForgeFrame.EDGE, PAPER = Draw.PAPER, STAGE = Draw.STAGE;
 
     private static int lastChapter, lastPage;

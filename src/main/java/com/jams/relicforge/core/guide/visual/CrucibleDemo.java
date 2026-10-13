@@ -6,7 +6,7 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
 /**
- * Starving a Hegemon's core in its Crucible (rf295): three conduits pump ichor into a core. A climber cuts one
+ * Starving a Hegemon's core in its Crucible (rf314): three conduits pump ichor into a core. A climber cuts one
  * conduit's valve and it goes dark; a Mender comes along it to relight the valve, and is cut down. The steps are
  * spelled out along the bottom, with a Kernel Shard as the other way to keep a conduit dark.
  */
