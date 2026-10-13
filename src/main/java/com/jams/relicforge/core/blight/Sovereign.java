@@ -26,7 +26,12 @@ public final class Sovereign {
 
     /** Its health: 500, grown with strain, and half again for every player past the first in its arena (16A). */
     public static double health(int strain, int players) {
-        return 500 * (1 + Math.max(0, strain) / 40.0) * (1 + 0.5 * Math.max(0, players - 1));
+        return 500 * (1 + Math.max(0, strain) / 40.0) * (1 + party(players));
+    }
+
+    /** What a party adds to a boss's health over one player's, as a share: half again for every player past the first. */
+    public static double party(int players) {
+        return 0.5 * Math.max(0, players - 1);
     }
 
     public static double armour(int strain) {
@@ -40,6 +45,14 @@ public final class Sovereign {
     public static int phase(double share) {
         return HiveLord.phase(share);
     }
+
+    /** The health share a phase starts at (where a reset puts it back). */
+    public static double phaseTop(int phase) {
+        return HiveLord.phaseTop(phase);
+    }
+
+    /** Ticks its hall stands empty after a fight before it resets (as a Crucible's Hegemon does). */
+    public static final int RESET_AFTER = 100;
 
     // --- where it is hit -------------------------------------------------------------------------------------
 
