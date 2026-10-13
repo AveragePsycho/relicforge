@@ -6443,8 +6443,8 @@ possession and relic shots passed straight through limbs. Now:
   guards use the body's id).
 - Homing shots (`RelicProjectile.steer`) and `Allies.nearestFoe` (NEAREST triggers, the `foe_near` rule) skip a mimic
   sitting still as its disguise (`Targeting.disguised`); once it unfolds it's fair game.
-- Open with Jams: Metamorph biomass and worn shapes are still wiped on death (plain persistent data,
-  `ShapeService` BIOMASS_TAG/WORN_TAG). Unchanged until he decides. Not playtested.
+- Metamorph biomass and worn shapes are wiped on death (plain persistent data, `ShapeService` BIOMASS_TAG/WORN_TAG):
+  intended (Jams, 2026-10-13), don't move them under the persisted tag. Not playtested.
 
 ## rf297: HUD layout, screen scaling and accessibility (polish package 21)
 
