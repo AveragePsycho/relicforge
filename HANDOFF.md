@@ -6380,3 +6380,18 @@ move names tab-complete. Not playtested (commands aren't unit-testable).
   `count` (default 1) relics of the boss's rank and origin with the matching "Requisitioned from" provenance.
 - `noise [0-100]`: in the Library, sets or shows your noise meter (`LibraryNoise.set`) and how far off the Archivist
   hears it; it drains a point a tick, and creative/spectator players have none.
+
+## rf294: Ledger risks only where they bite (Jams: "what point is there in having a 'no healing' or 'it knows where you are' modifier on a forge task?")
+
+Before, every contract offered all three risks, and on errands with no place (Forge, Brew...) No healing and Hunted
+fell through to "anywhere in the pocket dimension": free pay for nothing. Now `Modifier.fits(Offer)` decides:
+- Blight contracts: No healing, One life, Hunted on all; Rushed on all but Hold the Line and Witness (not your pace).
+- Backrooms errands (Chart, Descend, Way Out, Cull of the Backrooms, `Errands.backrooms`): all four; No healing and
+  Hunted bite anywhere in the Backrooms, and Hunted there sends the nearest idle Facsimile within 40 at you.
+- Disarm, Delve: No healing (near the trap/structure), One life, Rushed. Bounty, Mutant Cull: One life, Rushed.
+- Bench errands (Commission, Temper, Forge, Armourer, Requisition, Brew): Rushed only.
+- New risk **Rushed** (+30%): done within a day (`Modifier.RUSH`) of taking it or it's torn up ("out of time"). Added
+  after BARGAIN so saved contract bits keep their meaning.
+- The book lists only fitting risks (`Modifier.risks(o)`), the server masks accepts by them, and `Contract.modifiers()`
+  drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
+- Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.

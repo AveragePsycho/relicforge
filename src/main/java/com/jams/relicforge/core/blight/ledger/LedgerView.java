@@ -391,7 +391,7 @@ public final class LedgerView {
         heading(c, "ledger.relicforge.risks", sx, y, sw, BRASS);
         y += 11;
         lastRiskTop = y - oy;
-        for (Modifier m : Modifier.RISKS) {
+        for (Modifier m : Modifier.risks(o)) {
             boolean on = mods.contains(m), hover = in(mx, my, sx - ox, y - oy, sw, 9);
             c.fill(sx, y, sx + 8, y + 8, ForgeFrame.EDGE);
             c.fill(sx + 1, y + 1, sx + 7, y + 7, hover ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
@@ -401,7 +401,7 @@ public final class LedgerView {
         }
         // Pay.
         Set<Modifier> paid = EnumSet.noneOf(Modifier.class);
-        paid.addAll(mods);
+        for (Modifier m : mods) if (m.fits(o)) paid.add(m);
         if (bargainer()) paid.add(Modifier.BARGAIN);
         Pay pay = Pay.of(o.kind(), o.strain(), o.goal(), paid);
         y += 2;
@@ -643,7 +643,7 @@ public final class LedgerView {
             Board.Offer o = offers().get(Math.min(selected, offers().size() - 1));
             // The risks' rows sit under the description: find them the way draw lays them out.
             int ry = lastRiskTop;
-            for (Modifier m : Modifier.RISKS) {
+            for (Modifier m : Modifier.risks(o)) {
                 if (in(x, y, sx, ry, sw, 9)) {
                     if (!mods.remove(m)) mods.add(m);
                     return null;
@@ -651,7 +651,7 @@ public final class LedgerView {
                 ry += 9;
             }
             if (in(x, y, sx, by, sw, 14) && !locked(o) && !taken(o) && !full()) {
-                Action a = new Action(Action.Kind.ACCEPT, o.key(), Modifier.bits(mods));
+                Action a = new Action(Action.Kind.ACCEPT, o.key(), Modifier.bits(mods.stream().filter(m -> m.fits(o)).toList()));
                 mods.clear();
                 return a;
             }

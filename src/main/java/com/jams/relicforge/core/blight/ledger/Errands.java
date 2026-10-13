@@ -71,6 +71,23 @@ public final class Errands {
         return i < 0 ? 10 : DEPTH[i];
     }
 
+    /** Errands done in the Backrooms (a Cull of the Backrooms' Facsimiles, not of a Mutant wherever it walks). */
+    public static boolean backrooms(Board.Offer o) {
+        return switch (o.kind()) {
+            case CHART, DESCEND, WAY_OUT -> true;
+            case CULL -> !Spec.parse(o.spec()).get("where").equals("mutant");
+            default -> false;
+        };
+    }
+
+    /** Errands whose work can kill you (not the ones done at a workbench or a still). */
+    public static boolean dangerous(QuestKind k) {
+        return switch (k) {
+            case DISARM, DELVE, CHART, DESCEND, WAY_OUT, CULL, BOUNTY -> true;
+            default -> false;
+        };
+    }
+
     // --- what an errand asks -----------------------------------------------------------------------------------------
 
     /** What an errand asks, as {@code key=value} pairs ("rarity=rare;element=fire"). */

@@ -112,6 +112,49 @@ class LedgerTest {
     }
 
     @Test
+    void risksAreOfferedOnlyWhereTheyBite() {
+        long day = 40, seed = 1234;
+        Map<QuestKind, Board.Offer> errands = new java.util.EnumMap<>(QuestKind.class);
+        for (Board.Offer o : Errands.daily(day, seed)) errands.putIfAbsent(o.kind(), o);
+        // Bench work: nothing near it to fight, nothing to die of; only the rush.
+        for (QuestKind k : List.of(QuestKind.FORGE, QuestKind.TEMPER, QuestKind.ARMOURER, QuestKind.COMMISSION, QuestKind.REQUISITION, QuestKind.BREW))
+            assertEquals(List.of(Modifier.RUSHED), Modifier.risks(errands.get(k)), k.name());
+        // The Backrooms: everything bites there.
+        assertEquals(Modifier.RISKS, Modifier.risks(errands.get(QuestKind.CHART)));
+        // A bounty is a fight with no one place to it: one life and the rush.
+        assertEquals(List.of(Modifier.ONE_LIFE, Modifier.RUSHED), Modifier.risks(errands.get(QuestKind.BOUNTY)));
+        // A trap or a structure: a place to fight, but no Hive to hunt you.
+        assertEquals(List.of(Modifier.NO_HEALING, Modifier.ONE_LIFE, Modifier.RUSHED), Modifier.risks(Errands.trap(OW, 0, 40, 0, 20)));
+        assertEquals(List.of(Modifier.NO_HEALING, Modifier.ONE_LIFE, Modifier.RUSHED), Modifier.risks(Errands.delve("minecraft:stronghold", OW, 0, 30, 0)));
+        // The Blight's own work takes them all, but the night (and the Crucible) sets the pace, not you.
+        Board.HoldFact h = new Board.HoldFact(1, OW, 0, 60, 0, 30, 3, 0, 7, false, false, false, -1);
+        for (Board.Offer o : offers(new Board.Facts(List.of(), List.of(h), List.of(), List.of()))) assertEquals(Modifier.RISKS, Modifier.risks(o), o.kind().name());
+        Board.Offer line = new Board.Offer(Board.key(QuestKind.HOLD_LINE, Board.TargetType.VILLAGE, 3), QuestKind.HOLD_LINE, Board.TargetType.VILLAGE, 3, OW, 0, 60, 0, 40, 3, 1, 1);
+        assertEquals(List.of(Modifier.NO_HEALING, Modifier.ONE_LIFE, Modifier.HUNTED), Modifier.risks(line));
+        // A contract saved with a risk that doesn't fit drops it (and its pay).
+        Contract old = new Contract(errands.get(QuestKind.FORGE), Modifier.bits(EnumSet.of(Modifier.NO_HEALING, Modifier.HUNTED, Modifier.RUSHED)), 0, 0);
+        assertEquals(EnumSet.of(Modifier.RUSHED), old.modifiers());
+        assertEquals(Pay.of(QuestKind.FORGE, old.offer().strain(), 1, EnumSet.of(Modifier.RUSHED)), old.pay());
+        // Bargains still come along whatever the kind.
+        assertTrue(new Contract(line, Modifier.bits(EnumSet.of(Modifier.BARGAIN, Modifier.RUSHED)), 0, 0).modifiers().equals(EnumSet.of(Modifier.BARGAIN)));
+    }
+
+    @Test
+    void theBookOffersAForgeErrandOnlyTheRush() {
+        Board.Offer forge = null;
+        for (Board.Offer o : Errands.daily(40, 1234)) if (o.kind() == QuestKind.FORGE) forge = o;
+        LedgerView v = new LedgerView(new LedgerView.Data(0, List.of(forge), List.of(), null, Map.of(), List.of(), OW, 0, 0, ""));
+        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        // Click down the side panel: only one risk row turns anything on, and it's the rush.
+        for (int y = 46; y < LedgerView.H - 30; y++) {
+            v.click(200, y);
+            v.draw(new Blank(), 0, 0, -1, -1, 0);
+        }
+        assertTrue(v.risks().stream().allMatch(m -> m == Modifier.RUSHED), "only the rush: " + v.risks());
+        assertFalse(v.risks().isEmpty(), "the rush row is there");
+    }
+
+    @Test
     void payGrowsWithStrainAndRisk() {
         Pay low = Pay.of(QuestKind.CUT, 20, 3, Set.of()), high = Pay.of(QuestKind.CUT, 200, 3, Set.of());
         assertTrue(high.renown() > low.renown() && high.xp() > low.xp());

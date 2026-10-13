@@ -341,7 +341,7 @@ public final class Ledger extends SavedData {
                 boolean bargain = LedgerView.BARGAINER.equals(source);
                 if (bargain && (!Board.BIG.contains(o.kind())
                         || p.level().getEntitiesOfClass(com.jams.relicforge.entity.Bargainer.class, p.getBoundingBox().inflate(12)).isEmpty())) break;
-                int risks = Modifier.bits(Modifier.of(mods)) & Modifier.bits(java.util.EnumSet.copyOf(Modifier.RISKS));
+                int risks = Modifier.bits(Modifier.of(mods)) & Modifier.bits(Modifier.risks(o));
                 b.contracts.add(new Contract(o, risks | (bargain ? Modifier.bits(java.util.EnumSet.of(Modifier.BARGAIN)) : 0), 0, p.level().getGameTime()));
                 if (b.tracked == null) b.tracked = key;
                 p.displayClientMessage(Component.translatable("ledger.relicforge.taken_msg", Component.translatable(LedgerView.kindKey(o.kind()))), true);
@@ -529,8 +529,19 @@ public final class Ledger extends SavedData {
         for (Contract c : b.contracts) {
             if (!c.modifiers().contains(m)) continue;
             Board.Offer o = c.offer();
+            // A Backrooms errand: anywhere in the Backrooms.
+            if (com.jams.relicforge.core.blight.ledger.Errands.backrooms(o)) {
+                if (com.jams.relicforge.backrooms.Backrooms.inside(p.level())) return true;
+                continue;
+            }
+            boolean near = o.dim().equals(d) && Math.hypot(p.getX() - o.x(), p.getZ() - o.z()) <= NEAR;
+            // An errand with a place (a trap, a structure): near it. One without (a forge, a brew) has nowhere to bite.
+            if (o.kind().errand) {
+                if (near && !o.dim().isEmpty()) return true;
+                continue;
+            }
             // Near its target in the world, or anywhere in the pocket below (its floors and Crucibles).
-            if (o.dim().equals(d) ? Math.hypot(p.getX() - o.x(), p.getZ() - o.z()) <= NEAR : p.level().dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET))
+            if (o.dim().equals(d) ? near : p.level().dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET))
                 return true;
         }
         return false;
@@ -567,10 +578,23 @@ public final class Ledger extends SavedData {
                     l.setDirty();
                 }
             }
+            rushed(p, l, b, now);
             survey(p, l, b);
             LedgerErrands.tick(p, l, b);
             if (now % 100 == 3 && risk(p, b, Modifier.HUNTED)) hunt(p);
             hud(p, l);
+        }
+    }
+
+    /** Rushed contracts not done within their day are torn up. */
+    private static void rushed(ServerPlayer p, Ledger l, Book b, long now) {
+        for (Contract c : List.copyOf(b.contracts)) {
+            if (c.done() || !c.modifiers().contains(Modifier.RUSHED) || now - c.taken() < Modifier.RUSH) continue;
+            b.contracts.remove(c);
+            b.masks.remove(c.offer().key());
+            if (c.offer().key().equals(b.tracked)) b.tracked = null;
+            p.sendSystemMessage(Component.translatable("ledger.relicforge.rushed_out", Component.translatable(LedgerView.kindKey(c.offer().kind()))));
+            l.setDirty();
         }
     }
 
@@ -600,9 +624,18 @@ public final class Ledger extends SavedData {
         }
     }
 
-    /** Hunted: the nearest of the Hive's creatures is told where you are. */
+    /** Hunted: the nearest of the Hive's creatures is told where you are (in the Backrooms, the nearest Facsimile). */
     private static void hunt(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
+        if (com.jams.relicforge.backrooms.Backrooms.inside(level)) {
+            if (p.isCreative() || p.isSpectator()) return;
+            com.jams.relicforge.entity.Facsimile near = null;
+            for (com.jams.relicforge.entity.Facsimile f : level.getEntitiesOfClass(com.jams.relicforge.entity.Facsimile.class, new AABB(p.blockPosition()).inflate(40, 16, 40),
+                    f -> f.isAlive() && !f.isThrall() && f.getTarget() == null))
+                if (near == null || f.distanceToSqr(p) < near.distanceToSqr(p)) near = f;
+            if (near != null) near.setTarget(p);
+            return;
+        }
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(40, 16, 40), m -> Blight.get(m) != null)) {
             Blight.State s = Blight.get(m);
             if (s != null && s.stage() >= Strain.BLIGHTED) {

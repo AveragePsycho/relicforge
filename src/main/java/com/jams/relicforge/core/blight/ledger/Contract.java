@@ -4,8 +4,11 @@ import java.util.Set;
 
 /** A contract a player has taken: the offer as it stood, the risks they picked, how far along it is. */
 public record Contract(Board.Offer offer, int mods, int progress, long taken) {
+    /** The risks taken on it, less any that don't fit its kind (a contract saved before risks were matched to kinds). */
     public Set<Modifier> modifiers() {
-        return Modifier.of(mods);
+        Set<Modifier> s = Modifier.of(mods);
+        s.removeIf(m -> !m.fits(offer));
+        return s;
     }
 
     public boolean done() {
