@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.sky;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.dome.Dome;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -67,6 +68,9 @@ public final class SkyScreens {
     private static boolean drawn;
     private static float[] COS, SIN;
     private static float drawnDay = -1;
+    /** Where the picture was last painted from, and how far you go before it is painted again. */
+    private static float drawnX, drawnY, drawnZ;
+    static final float REPAINT_MOVE = 160;
 
     // zenith and horizon for day, dusk and night
     static final int DAY_Z = 0x2F6FD6, DAY_H = 0xA8CDEE, DUSK_Z = 0x262A66, DUSK_H = 0xFF9A3C, NIGHT_Z = 0x02040C, NIGHT_H = 0x0B1124;
@@ -131,6 +135,20 @@ public final class SkyScreens {
         return (float) Math.atan2(vaultY(r), Math.max(r, 1));
     }
 
+    /**
+     * rf334: where the picture is painted from. On a dome fixed to the world the screens paint the sky as seen from
+     * where you stand (horizon low round you, zenith overhead, the sun where it should be from here), repainted as you
+     * travel; on one that travels with you, that is always the centre. World units from the dome's centre and floor.
+     */
+    static float viewX, viewY, viewZ;
+
+    /** The elevation of the dome at radius r and angle th, seen from {@link #viewX}... */
+    static float elevationSeen(float r, float th) {
+        float sp = spread();
+        double dx = r * sp * Math.cos(th) - viewX, dz = r * sp * Math.sin(th) - viewZ;
+        return (float) Math.atan2(vaultY(r) - viewY, Math.max(Math.sqrt(dx * dx + dz * dz), 1));
+    }
+
     // ---- textures ----------------------------------------------------------------------------------------------
 
     private static void ensureTextures() {
@@ -188,10 +206,15 @@ public final class SkyScreens {
         final Palette p;
         final float sx, sy, sz, sunR, moonR, glowW, glowK, sunUp, moonUp, stars, moonGlowW;
         final float[] sunC, glowC;
+        final float vx, vy, vz, sp;
         int row;
 
         PaintJob(ClientLevel level, Palette p) {
             this.p = p;
+            vx = viewX;
+            vy = viewY;
+            vz = viewZ;
+            sp = spread();
             double sa = Math.PI * 2 * level.getTimeOfDay(0);
             // vanilla's sun crosses from east (+x) over the top to west; the moon opposite
             float x = (float) -Math.sin(sa), y = (float) Math.cos(sa), z = 0.12f;
@@ -223,13 +246,24 @@ public final class SkyScreens {
 
         void paintRow(NativeImage img, int y) {
             float r = WALL * (y + 0.5f) / TEX_H;
+            boolean centred = vx == 0 && vz == 0 && vy == 0;
             float e = elevation(r);
             float[] base = p.at(e);
             float ce = (float) Math.cos(e), se = (float) Math.sin(e);
+            float h = vaultY(r) - vy;
             // glow is negligible past ~7 widths: skip its maths there
             float sunFar = (float) Math.cos(Math.min(Math.PI, glowW * 7)), moonFar = (float) Math.cos(Math.min(Math.PI, moonGlowW * 7));
             for (int x = 0; x < TEX_W; x++) {
                 float dx = COS[x] * ce, dz = SIN[x] * ce;
+                if (!centred) {
+                    // the direction to this texel from where you stand, and the gradient at its elevation from here
+                    float px = r * sp * COS[x] - vx, pz = r * sp * SIN[x] - vz;
+                    float n = (float) Math.sqrt(px * px + h * h + pz * pz);
+                    dx = px / n;
+                    dz = pz / n;
+                    se = h / n;
+                    base = p.at((float) Math.asin(se));
+                }
                 float cr = base[0], cg = base[1], cb = base[2];
                 float dot = dx * sx + se * sy + dz * sz;
                 boolean onMoon = false;
@@ -278,9 +312,15 @@ public final class SkyScreens {
             return;
         }
         long now = level.getGameTime();
-        // (a repaint is due on the first frame, after travelling back in time, and as the hour moves)
+        // (a repaint is due on the first frame, after travelling back in time, as the hour moves, and as you travel
+        // far enough under a dome fixed to the world for the picture to look wrong from here)
+        float moved = Math.max(Math.abs(viewX - drawnX), Math.max(Math.abs(viewZ - drawnZ), Math.abs(viewY - drawnY)));
+        boolean travelled = moved > REPAINT_MOVE * spread();
         if (drawn && now >= drawnAt && now - drawnAt < 20) return;
-        if (drawn && now >= drawnAt && Math.abs(l.day - drawnDay) < 0.01f && now - drawnAt < 60) return;
+        if (drawn && now >= drawnAt && Math.abs(l.day - drawnDay) < 0.01f && now - drawnAt < 60 && !travelled) return;
+        drawnX = viewX;
+        drawnY = viewY;
+        drawnZ = viewZ;
         drawnAt = now;
         drawnDay = l.day;
         PaintJob next = new PaintJob(level, p);
@@ -328,6 +368,11 @@ public final class SkyScreens {
         ensureTextures();
         ensureBuffers();
         Palette p = new Palette(l);
+        boolean fixed = anchored();
+        net.minecraft.world.phys.Vec3 eye = camera.getPosition();
+        viewX = fixed ? (float) eye.x : 0;
+        viewY = fixed ? (float) (eye.y - FLOOR_Y) : 0;
+        viewZ = fixed ? (float) eye.z : 0;
         paint(level, l, p);
         // everything is built round the dome's floor: travelling with the camera, its height is a translation;
         // fixed to the world (rf333), it stands at 0,0
@@ -346,7 +391,10 @@ public final class SkyScreens {
         // the wall's screens above the fog, then the fog, both tinted the horizon's colour
         float[] hor = p.horizon();
         RenderSystem.setShaderColor(hor[0], hor[1], hor[2], 1);
-        drawVb(wallVb, pose, GameRenderer.getPositionColorShader());
+        // (inside a stair pillar, behind the wall's line, its screens would hang across the doorway: left out)
+        if (!anchored || Dome.r(camera.getPosition().x, camera.getPosition().z) < Dome.clientRadius() - 1) {
+            drawVb(wallVb, pose, GameRenderer.getPositionColorShader());
+        }
         if (!anchored) drawVb(bankVb, pose, GameRenderer.getPositionColorShader());
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (anchored) {
@@ -406,8 +454,8 @@ public final class SkyScreens {
                 if (k == DARK) flat(b, pose, 0, ring, seg, 0, 1, 0, 1, dark, st[0]);
                 else if (k == OTHER_HOUR) {
                     Palette other = Palette.at(l, level.dimensionType().timeOfDay(dayTime + (long) (st[1] * 24000)));
-                    float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
-                    gradient(b, pose, 0, ring, seg, other.at(elevation(r0)), other.at(elevation(r1)), st[0]);
+                    float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP), mid = th(seg, 0.5f);
+                    gradient(b, pose, 0, ring, seg, other.at(elevationSeen(r0, mid)), other.at(elevationSeen(r1, mid)), st[0]);
                 }
             }
         }

@@ -49,8 +49,7 @@ import org.joml.Matrix4f;
  * 0,0 and stretched to the wall's radius, so the wall it paints stands on the real one: walk out and the wall comes
  * to meet you, the fog bank at its foot thins away in the last few kilometres, and below the build limit the wall
  * is painted in the built wall's own pattern ({@link WallPaint}) wherever the blocks are past render distance.
- * Each frame the whole dome is shrunk round the eye to fit the far plane (with no depth test, the picture is the
- * same), and drawn with its own near plane so the wall can be painted right in front of you.
+ * It is drawn at its true size with its own far plane, so the view's bobbing moves it as it moves the land.
  *
  * <p>Built in real units round the camera and scaled down by {@link #K} to fit inside the far plane at any render
  * distance. The structure is convex seen from inside, so it is drawn painter's-order with no depth test.
@@ -236,27 +235,27 @@ public final class IndoorSky {
 
     /**
      * The view for the dome's geometry, which is built round its floor in sky units. Travelling with the camera, only
-     * the camera's height is a translation. Fixed to the world, it is moved to 0,0, stretched to the wall's radius
-     * and shrunk round the eye until its far side fits in the far plane.
+     * the camera's height is a translation. Fixed to the world, it is moved to 0,0, stretched to the wall's radius and
+     * drawn at its true size, in blocks (rf334): the view's bobbing is a translation in blocks, and on a dome shrunk to
+     * sky units each step shook the whole sky by hundreds of blocks' worth. Its own far plane ({@link #pushProjection})
+     * makes room.
      */
     static Matrix4f pose(Matrix4f view, Camera camera) {
         net.minecraft.world.phys.Vec3 c = camera.getPosition();
         float floor = (float) (FLOOR_Y - c.y);
         if (!anchored()) return new Matrix4f(view).translate(0, floor * K, 0);
         float spread = spread();
-        double far = Math.sqrt(c.x * c.x + c.z * c.z) + WALL * spread;
-        float shrink = (float) Math.min(1, WALL / far);
-        return new Matrix4f(view).scale(shrink).translate((float) (-c.x * K), floor * K, (float) (-c.z * K)).scale(spread, 1, spread);
+        return new Matrix4f(view).scale(1 / K).translate((float) (-c.x * K), floor * K, (float) (-c.z * K)).scale(spread, 1, spread);
     }
 
     /**
-     * Swaps in the same projection with a near plane a hair from the eye, so the painted wall isn't clipped when you
-     * stand at its foot. Nothing in the sky is depth tested, so the depth range doesn't matter.
+     * Swaps in the same projection (bobbing and all) with a far plane past the far side of the dome at its true size.
+     * Nothing in the sky is depth tested, so the depth range doesn't matter.
      */
     static void pushProjection() {
         RenderSystem.backupProjectionMatrix();
         float far = Minecraft.getInstance().gameRenderer.getDepthFar();
-        Matrix4f swap = new Matrix4f().perspective(1, 1, 0.0002f, 1000).mul(new Matrix4f().perspective(1, 1, 0.05f, far).invert());
+        Matrix4f swap = new Matrix4f().perspective(1, 1, 0.05f, 1_000_000f).mul(new Matrix4f().perspective(1, 1, 0.05f, far).invert());
         RenderSystem.setProjectionMatrix(swap.mul(RenderSystem.getProjectionMatrix()), RenderSystem.getVertexSorting());
     }
 

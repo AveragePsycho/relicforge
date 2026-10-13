@@ -108,6 +108,18 @@ public final class ModBlocks {
                     .isValidSpawn((state, level, pos, type) -> false)
                     .pushReaction(PushReaction.BLOCK)));
 
+    /** An open doorway in the dome's wall (rf334): step in and you are in the Backrooms. Unbreakable; no item. */
+    public static final RegistryObject<com.jams.relicforge.block.PremisesPassageBlock> PREMISES_PASSAGE = BLOCKS.register("premises_passage",
+            () -> new com.jams.relicforge.block.PremisesPassageBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.STONE)
+                    .noCollission()
+                    .noLootTable()
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+
     /** The wall of folded space around a pocket realm (rf58): use it to step out. Unbreakable; no item. */
     public static final RegistryObject<com.jams.relicforge.block.FoldMembraneBlock> FOLD_MEMBRANE = BLOCKS.register("fold_membrane",
             () -> new com.jams.relicforge.block.FoldMembraneBlock(BlockBehaviour.Properties.of()

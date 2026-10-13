@@ -16,11 +16,11 @@ public final class WallFace {
     public static final int REPEAT = 128;
 
     public enum Part implements StringRepresentable {
-        CONCRETE(0x4A4E55, 0, 0), BAND(0x34373C, 0, 0), PILASTER(0x3C3F45, 0, 0), WINDOW(0x1A1C20, 0, 0),
-        LIT_WINDOW(0x2A2620, 0xFFD9A0, 10), DOOR(0x23262A, 0, 0), SIGN(0x163A22, 0x4CFF88, 10), LAMP(0x2A2A28, 0xFFE7C0, 15),
-        LEDGE(0x202226, 0, 0);
+        CONCRETE(0x4B4F57, 0, 0), BAND(0x3A3D43, 0, 0), PILASTER(0x3E4249, 0, 0), WINDOW(0x333740, 0, 0),
+        LIT_WINDOW(0x4A3E30, 0xFFD9A0, 10), DOOR(0x3F3E3B, 0, 0), SIGN(0x1E4A30, 0x40C070, 10), LAMP(0x3A3834, 0xFFE7C0, 15),
+        LEDGE(0x1F2125, 0, 0);
 
-        /** The colour it reads as from afar, what it glows, and the light it gives. */
+        /** The colour it reads as from afar (its texture's average, tools/gen_premises_wall.py), what it glows, and the light it gives. */
         public final int colour, glow, light;
 
         Part(int colour, int glow, int light) {

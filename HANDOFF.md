@@ -103,7 +103,7 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
-- `dome.wall` (true) and `dome.wallRadius` (15000): the overworld's real wall (rf333, `dome/`). Off keeps the older sky that travels with you and builds no wall; walls already built stay. Change the radius before anyone travels that far.
+- `dome.wall` (true) and `dome.wallRadius` (15000): the overworld's real wall (rf333, `dome/`). Off keeps the older sky that travels with you and builds no wall; walls already built stay. Change the radius before anyone travels that far. Stair pillars (rf334, `dome/Pillar`) and 1 in 6 open service doors drop players into the Backrooms when Backrooms accidents are on.
 The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
 doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.

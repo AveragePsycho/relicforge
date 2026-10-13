@@ -85,17 +85,68 @@ public final class DomeWall {
             return;
         }
         PremisesWallBlock wall = ModBlocks.PREMISES_WALL.get();
+        int u = Dome.around(x, z, radius), top = maxY - Dome.APRON_Y;
+        // a stair pillar breaking the wall, half in it and half out on the apron (rf334)
+        if (r >= radius - Pillar.OUT && r < radius - Pillar.OUT + Pillar.WIDE) {
+            int s = Pillar.covering(u, radius);
+            if (s != Integer.MIN_VALUE) {
+                pillarColumn(w, x, z, u - s, (int) Math.floor(r - (radius - Pillar.OUT)), minY, maxY, top, p);
+                return;
+            }
+        }
         if (r >= radius) {
             boolean face = r < radius + 2;
-            int u = Dome.around(x, z, radius), top = maxY - Dome.APRON_Y;
+            boolean open = face && doorOpen(u);
             for (int y = minY; y < maxY; y++) {
                 WallFace.Part part = face ? WallFace.at(u, y - Dome.APRON_Y, top) : WallFace.Part.CONCRETE;
-                w.set(p.set(x, y, z), wall.part(part));
+                // now and then a service door stands open onto the dark behind it (rf334)
+                BlockState state = open && part == WallFace.Part.DOOR ? ModBlocks.PREMISES_PASSAGE.get().defaultBlockState() : wall.part(part);
+                w.set(p.set(x, y, z), state);
             }
             return;
         }
         if (!apron || r < radius - Dome.APRON - Dome.BLEND) return;
         apronColumn(chunk, w, x, z, r, radius, seaLevel, p);
+    }
+
+    /** One in six service doors stands open. */
+    static boolean doorOpen(int u) {
+        long h = (Math.floorDiv(u, WallFace.REPEAT) * 374761393L + 77 * 668265263L) & 0xFFFFFFFFL;
+        h = ((h ^ (h >> 13)) * 1274126177L) & 0xFFFFFFFFL;
+        return ((h ^ (h >> 16)) & 0xFFFF) / 65535f < 1 / 6f;
+    }
+
+    /** One column of a stair pillar, {@code a} along the wall and {@code b} back from its face, every block of it. */
+    private static void pillarColumn(Writer w, int x, int z, int a, int b, int minY, int maxY, int top, BlockPos.MutableBlockPos p) {
+        PremisesWallBlock wall = ModBlocks.PREMISES_WALL.get();
+        boolean outside = a == 0 || a == Pillar.WIDE - 1 || b == 0;
+        double th = Math.atan2(z + 0.5, x + 0.5);
+        for (int y = minY; y < maxY; y++) {
+            int v = y - Dome.APRON_Y;
+            Pillar.Piece piece = Pillar.at(a, b, v, top);
+            BlockState state = switch (piece.kind()) {
+                case NONE, SHELL -> wall.part(outside && v >= 0 ? (Math.floorMod(v + 1, Pillar.FLIGHT) == 0 ? WallFace.Part.BAND : WallFace.Part.PILASTER) : WallFace.Part.CONCRETE);
+                case LAMP -> wall.part(WallFace.Part.LAMP);
+                case WINDOW -> wall.part(WallFace.Part.LIT_WINDOW);
+                case ROOF -> wall.part(WallFace.Part.LEDGE);
+                case PASSAGE -> ModBlocks.PREMISES_PASSAGE.get().defaultBlockState();
+                case FLOOR -> Blocks.SMOOTH_STONE.defaultBlockState();
+                case LANDING -> Blocks.POLISHED_ANDESITE.defaultBlockState();
+                case STEP -> Blocks.POLISHED_ANDESITE_STAIRS.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.StairBlock.FACING, climb(th, piece.dir()));
+                case RAIL -> Blocks.IRON_BARS.defaultBlockState();
+                case DOOR_GAP, AIR -> Blocks.AIR.defaultBlockState();
+            };
+            w.set(p.set(x, y, z), state);
+        }
+    }
+
+    /** The world direction a pillar's step climbs: 0 along the wall (+a), 1 into it (+b), 2 and 3 back. */
+    static net.minecraft.core.Direction climb(double th, int dir) {
+        double ax = -Math.sin(th), az = Math.cos(th), bx = Math.cos(th), bz = Math.sin(th);
+        double dx = switch (dir) { case 0 -> ax; case 1 -> bx; case 2 -> -ax; default -> -bx; };
+        double dz = switch (dir) { case 0 -> az; case 1 -> bz; case 2 -> -az; default -> -bz; };
+        return net.minecraft.core.Direction.getNearest(dx, 0, dz);
     }
 
     /** The ground eases from where it was to the apron's level over the blend, then lies flat to the wall. */
@@ -236,7 +287,9 @@ public final class DomeWall {
             return;
         }
         // beyond it (a pearl, a chorus fruit, a command): back in front of it
-        if (r >= radius + 2) {
+        boolean inPillar = r < radius - Pillar.OUT + Pillar.WIDE
+                && Pillar.covering(Dome.around((int) Math.floor(player.getX()), (int) Math.floor(player.getZ()), radius), radius) != Integer.MIN_VALUE;
+        if (r >= radius + 2 && !inPillar) {
             inFront(level, player, radius);
             return;
         }

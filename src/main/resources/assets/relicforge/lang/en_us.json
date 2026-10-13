@@ -2442,6 +2442,7 @@
   "block.relicforge.rune_field": "Rune Field",
   "block.relicforge.fold_membrane": "Fold Membrane",
   "block.relicforge.premises_wall": "Premises Wall",
+  "block.relicforge.premises_passage": "Open Doorway",
   "entity.relicforge.thrall": "Risen %s",
   "entity.relicforge.grave": "Buried Dead",
   "message.relicforge.fold.full": "Your pockets are full: unfold one first (one stands at %s %s %s)",
