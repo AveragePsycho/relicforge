@@ -249,7 +249,11 @@ Every effect is built from three layers, all derived on the client from the reli
   (gain, spend, full, overheat, venting), held casts, kit steps, aim marks, rule procs, refunds and data boons.
   A rule's proc look (`ProcTheme`) is read from its conditions, then its actions, so datapack rules get one too.
   Lasting effects keep their relic's look (`RelicLook`) so their pulses and endings match the cast.
-  Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`. Sky, enchant, body and ward moments use the
+  Polish package 23 brought the older powers onto cues too: the fallen-soul marker, immune shrugs, fizzles,
+  broken controls, stun stars, falters, crits, sigil grow/sweep, resisted controls, deflections, "later" and
+  "cloud", thralls rising/marked/crumbling and Graft flakes. Those with no relic behind them ("colour" cues) are
+  sent with `Visuals.tinted` in a set colour.
+  Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`, `Visuals.tinted`. Sky, enchant, body and ward moments use the
   world-works cues instead (rf254, `Visuals.works`, `WorksFx`).
 
 ## Touch: charged strikes (built)

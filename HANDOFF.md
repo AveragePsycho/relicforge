@@ -6395,3 +6395,20 @@ fell through to "anywhere in the pocket dimension": free pay for nothing. Now `M
 - The book lists only fitting risks (`Modifier.risks(o)`), the server masks accepts by them, and `Contract.modifiers()`
   drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
 - Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.
+
+## rf299: older power visuals onto PowerCues (polish package 23)
+
+Package 23 of polish/polish-plan.md. Not playtested.
+- 18 new `PowerCue`s (appended, so older ordinals hold) drawn by `client.vfx.PowerCueVfx`, replacing the last
+  vanilla particles in powers: SOUL_WAIT (Revival's fallen marker, rf256 leftover), SHRUG (DamageLinks immune blow,
+  rf256 leftover), FIZZLE (NullZones), BREAK_FREE (ControlResistance, per control), STUNNED and DAZED (stun stars,
+  now every 10 ticks), FALTER (AuraService and SignatureEvents), CRIT (StatEffects.critFlourish and keen),
+  SIGIL_GROW and SIGIL_SWEEP (SigilPowers), RESIST (PayloadApplier), DEFLECT (stillness aura), LATER and CLOUD
+  (EffectPrimitives), THRALL_RISE, GRAVE_MARK, THRALL_CRUMBLE (theme 1 sacrificed) (ThrallService), GRAFT (rf286 flakes).
+- "Colour" cues have no relic: `Visuals.tinted(level, rgb, cue, a, b, radius, theme)` sends the colour as the seed,
+  like the resource cues; their recipes draw from rgb, not f's palette. All recipes scale with `vfxDensity`.
+  Server sounds were left where they were. SOUL_WAIT, DAZED and CLOUD are idle cues (32 blocks).
+- `EffectPrimitives.boss()` now also covers `MutantFacsimile` and Hive Lords (`BlightForms.lord`), so banish, swap,
+  telekinesis, tame, chain-yank, dominion etc. pass them by, and the "boss" rule condition counts them.
+- Core state (`ModNetwork.sendState`) goes out on the 4-tick beat only when its contents changed (CastingService
+  `stateSignature`), plus every 40 ticks regardless and at once when marked dirty.
