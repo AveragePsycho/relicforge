@@ -213,7 +213,7 @@ public class QuenchScreen extends WorkshopScreen {
     /** The gap between skin and core, with the medium's line (strain past it) and where to dip again. */
     private void drawGap(GuiGraphics g, float time) {
         int bx = px + 20, by = py + 46, bw = panelW - 40, bh = 10;
-        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, 0xFF3A3150);
+        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, FRAME);
         g.fill(bx, by, bx + bw, by + bh, DEEP);
         int line = bx + (int) Math.min(bw, game.line() / GAP_SCALE * bw);
         int ease = bx + (int) Math.min(bw, game.line() * QuenchGame.EASE / GAP_SCALE * bw);
@@ -237,7 +237,7 @@ public class QuenchScreen extends WorkshopScreen {
     /** The core falling through the hardening band, hot on the left; the skin rides ahead of it. */
     private void drawBand(GuiGraphics g) {
         int bx = px + 20, by = py + 72, bw = panelW - 40, bh = 8;
-        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, 0xFF3A3150);
+        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, FRAME);
         for (int i = 0; i < bw; i++) {
             double t = 1 - i / (double) bw;
             g.fill(bx + i, by, bx + i + 1, by + bh, lerpColour(0xFF2A1410, 0xFFFFE8B0, t));

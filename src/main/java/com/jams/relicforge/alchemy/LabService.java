@@ -280,6 +280,12 @@ public final class LabService {
         if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return true;
         BrewState s = BrewVesselItem.read(stack);
         if (s.next() != AlchemyStage.RESONANCE) return true;
+        // As at the forge's altar: too soon to be real is turned down, merely quick is capped (rf295).
+        long took = player.level().getGameTime() - p.openedAt;
+        if (!msg.skip() && !msg.disaster() && took < WorkshopService.ALTAR_LEAST / 4) {
+            tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
+            return true;
+        }
         PENDING.remove(player.getUUID());
         if (msg.skip()) {
             skip(player, hand, stack, s, msg.pos());
@@ -289,7 +295,7 @@ public final class LabService {
             spill(player, hand, msg.pos());
             return true;
         }
-        s.scores.put(AlchemyStage.RESONANCE, clamp(msg.score()));
+        s.scores.put(AlchemyStage.RESONANCE, WorkshopService.plausible(clamp(msg.score()), took, WorkshopService.ALTAR_LEAST));
         BrewVesselItem.write(stack, s);
         stageDone(player, s, AlchemyStage.RESONANCE);
         return true;
@@ -326,7 +332,7 @@ public final class LabService {
             skip(player, hand, stack, s, msg.pos());
             return;
         }
-        double score = clamp(msg.score());
+        double score = WorkshopService.plausible(clamp(msg.score()), now - p.openedAt, least);
         s.scores.put(msg.stage(), score);
         switch (msg.stage()) {
             case GRIND -> s.scorched = msg.aux() != 0;

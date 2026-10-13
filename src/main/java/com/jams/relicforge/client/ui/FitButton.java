@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.ui;
 
+import com.jams.relicforge.core.ui.ForgeFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,6 +19,8 @@ import java.util.List;
  * inside a scissor box, which breaks on our scaled screens (the box is in real pixels, the button
  * in the scaled space) and lets the text run off the button or vanish. When the label is cut,
  * {@link #truncated} says so, and the screens show the whole label as a tooltip.
+ *
+ * It is drawn as a brass-trimmed walnut plate (rf295), the Spatial Core's look, not vanilla's grey stone.
  */
 public class FitButton extends Button {
     private List<FormattedCharSequence> lines = List.of();
@@ -58,6 +61,18 @@ public class FitButton extends Button {
     }
 
     @Override
+    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        boolean hot = active && isHoveredOrFocused();
+        int x = getX(), y = getY(), r = x + width, b = y + height;
+        g.fill(x, y, r, b, ForgeFrame.EDGE);
+        g.fill(x + 1, y + 1, r - 1, b - 1, !active ? 0xFF241A12 : hot ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+        ForgeFrame.outline(g::fill, x + 1, y + 1, width - 2, height - 2, !active ? 0xFF3A2E22 : hot ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
+        if (active) g.fill(x + 2, y + 2, r - 2, y + 3, hot ? 0x40FFE6A0 : 0x20FFFFFF);
+        int a = (int) (Math.max(0, Math.min(1, alpha)) * 255) << 24;
+        renderString(g, Minecraft.getInstance().font, (!active ? 0x6A6050 : hot ? 0xFFE6A0 : ForgeFrame.INK & 0xFFFFFF) | a);
+    }
+
+    @Override
     public void renderString(GuiGraphics g, Font font, int colour) {
         layout();
         int top = getY() + (height - lines.size() * 10) / 2 + 1;
@@ -82,13 +97,12 @@ public class FitButton extends Button {
         if (y + bh > screenH - 4) y = Math.max(4, ay - bh - 3);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
-        g.fill(x - 1, y - 1, x + bw + 1, y + bh + 1, 0xF0100010);
-        g.fill(x, y, x + bw, y + bh, 0xF0100010);
-        g.fill(x, y, x + bw, y + 1, 0x805000FF);
-        g.fill(x, y + bh - 1, x + bw, y + bh, 0x5028007F);
-        g.fill(x, y, x + 1, y + bh, 0x805000FF);
-        g.fill(x + bw - 1, y, x + bw, y + bh, 0x5028007F);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 4, y + 4 + i * 10, 0xFFFFFFFF);
+        // A walnut plaque with a brass edge, like the character sheet's tooltips.
+        g.fill(x - 1, y - 1, x + bw + 1, y + bh + 1, ForgeFrame.EDGE);
+        g.fill(x, y, x + bw, y + bh, 0xF21E1610);
+        ForgeFrame.outline(g::fill, x, y, bw, bh, ForgeFrame.BRASS_DARK);
+        g.fill(x + 1, y + 1, x + bw - 1, y + 2, 0x30FFE6A0);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 4, y + 4 + i * 10, ForgeFrame.INK);
         g.pose().popPose();
     }
 }

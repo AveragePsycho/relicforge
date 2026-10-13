@@ -15,6 +15,9 @@ import com.jams.relicforge.item.RelicItem;
 import com.jams.relicforge.menu.AthanorMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import com.jams.relicforge.client.ui.FitButton;
+import com.jams.relicforge.client.ui.WorkshopSkin;
+import com.jams.relicforge.core.ui.ForgeFrame;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -32,8 +35,9 @@ import java.util.List;
  * are in reach and the lab's tier; "Begin" hands out the brew vessel on the right.
  */
 public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
-    private static final int PANEL = 0xFF1E1A26, PANEL_EDGE = 0xFF4A6A5A, SLOT_BG = 0xFF0F0D14, SLOT_EDGE = 0xFF3A3150;
-    private static final int TEXT = 0xFFD8CFEA, MUTED = 0xFF8E84A3, GOOD = 0xFF6BE08A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C;
+    // The Spatial Core's walnut and brass (rf295; was a purple slate).
+    private static final int SLOT_EDGE = ForgeFrame.BRASS_DARK;
+    private static final int TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED, GOOD = 0xFF6BE08A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C;
     private static final int TEXT_W = 160;
 
     private Button start;
@@ -42,18 +46,19 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
     public AthanorScreen(AthanorMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 176;
-        imageHeight = AthanorMenu.INVENTORY_Y + 58 + 24;
+        // 240 tall at most, the height every GUI scale guarantees (rf295: was 252 and cut off the hotbar).
+        imageHeight = AthanorMenu.INVENTORY_Y + 58 + 22;
         inventoryLabelY = AthanorMenu.INVENTORY_Y - 11;
     }
 
     @Override
     protected void init() {
         super.init();
-        start = addRenderableWidget(Button.builder(Component.translatable("screen.relicforge.athanor.start"), b -> {
+        start = addRenderableWidget(new FitButton(leftPos + 116, topPos + 48, 54, 14, Component.translatable("screen.relicforge.athanor.start"), b -> {
             if (minecraft != null && minecraft.gameMode != null) {
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, AthanorBlockEntity.BUTTON_START);
             }
-        }).bounds(leftPos + 116, topPos + 48, 54, 14).build());
+        }));
     }
 
     private int status() {
@@ -91,20 +96,18 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
-        g.fill(x, y, x + imageWidth, y + imageHeight, PANEL_EDGE);
-        g.fill(x + 1, y + 1, x + imageWidth - 1, y + imageHeight - 1, PANEL);
+        WorkshopSkin.window(g, x, y, imageWidth, imageHeight, 2);
         for (Slot slot : menu.slots) {
             int sx = x + slot.x, sy = y + slot.y;
             boolean output = slot.index == AthanorBlockEntity.OUTPUT;
             boolean bottles = slot.index == AthanorBlockEntity.BOTTLES;
             int edge = output ? 0xFF5AB08A : bottles ? 0xFF6A8AA0 : SLOT_EDGE;
             int pad = output ? 3 : 1;
-            g.fill(sx - pad, sy - pad, sx + 16 + pad, sy + 16 + pad, edge);
-            g.fill(sx - pad + 1, sy - pad + 1, sx + 16 + pad - 1, sy + 16 + pad - 1, SLOT_BG);
+            WorkshopSkin.slot(g, sx, sy, pad, edge);
         }
         // A thread of vapour rising off the inputs, in the brew's colour when it can start.
         BrewPlan plan = plan();
-        int colour = plan.ok() ? 0xFF000000 | com.jams.relicforge.alchemy.BrewColours.of(Brewing.preview(plan, 0)) : 0xFF3A3A44;
+        int colour = plan.ok() ? 0xFF000000 | com.jams.relicforge.alchemy.BrewColours.of(Brewing.preview(plan, 0)) : ForgeFrame.PLATE;
         for (int i = 0; i < 18; i++) {
             int vx = x + 10 + (int) ((i * 29 + ticks / 2) % 96);
             int vy = y + 56 - (int) ((i * 7 + ticks / 3) % 4);
@@ -118,13 +121,12 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, 8, 6, TEXT, false);
+        g.drawString(font, title, 8, 6, ForgeFrame.BRASS_LIGHT, true);
         g.drawString(font, Component.literal(" · ").append(Component.translatable("workshop.relicforge.tier." + tier().id())), 8 + font.width(title), 6,
                 MUTED, false);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MUTED, false);
+        WorkshopSkin.heading(g, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, imageWidth - 8);
         int hx = imageWidth - 16;
-        g.fill(hx, 4, hx + 12, 15, 0xFF3A3150);
-        g.drawString(font, "?", hx + 4, 6, EMBER, false);
+        WorkshopSkin.help(g, font, hx, 4, mouseX - leftPos >= hx && mouseX - leftPos < hx + 12 && mouseY - topPos >= 4 && mouseY - topPos < 15);
 
         BrewPlan plan = plan();
         WorkshopTier tier = tier();

@@ -83,10 +83,10 @@ public class HeatScreen extends WorkshopScreen {
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // The gauge: a tall column, cold at the bottom.
         int gx = px + 30, gy = py + 26, gw = 22, gh = 130;
-        g.fill(gx - 2, gy - 2, gx + gw + 2, gy + gh + 2, 0xFF3A3150);
+        g.fill(gx - 2, gy - 2, gx + gw + 2, gy + gh + 2, FRAME);
         for (int i = 0; i < gh; i++) {
             double t = (gh - i) / (double) gh * TOP;
-            g.fill(gx, gy + i, gx + gw, gy + i + 1, lerpColour(0x1A1420, 0x3A1A10, t));
+            g.fill(gx, gy + i, gx + gw, gy + i + 1, lerpColour(0x1A130D, 0x3A1A10, t));
         }
         int bandTop = gy + (int) ((1 - game.high() / TOP) * gh), bandBottom = gy + (int) ((1 - game.low() / TOP) * gh);
         g.fill(gx, bandTop, gx + gw, bandBottom, game.inBand() ? 0xC0F2C14E : 0x80B07A2E);

@@ -1922,6 +1922,7 @@ plus armour classes.
   - exactly ten shards of one rank: a relic from shards (the old hold-to-fuse on shards still works);
   - 3+ of one artifact material (by the material's repair item): an artifact. Relic shards beside it
     raise its rank: three or more of a rank make it that rank (never below the material's minimum).
+    Beginning takes only three of the material; the rest stays in the Hearth (rf295).
   - Elements (the altar's rings, at most five): the relics' elements, or the shards' `element:`
     affinities and an elemental material's.
   - It scans 6 blocks around itself every two seconds; the screen lists the stations found, the tier,

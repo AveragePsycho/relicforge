@@ -2,7 +2,9 @@ package com.jams.relicforge.client.workshop;
 
 import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.client.ui.FitButton;
+import com.jams.relicforge.client.ui.WorkshopSkin;
 import com.jams.relicforge.client.vfx.ScreenFx;
+import com.jams.relicforge.core.ui.ForgeFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -31,8 +33,11 @@ import java.util.List;
  * and {@link #scrolled}, never the raw mouse methods).
  */
 public abstract class MinigameScreen extends Screen {
-    protected static final int PANEL = 0xF01E1A26, PANEL_EDGE = 0xFF5B4A7A, TEXT = 0xFFD8CFEA, MUTED = 0xFF8E84A3;
-    protected static final int GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C, DEEP = 0xFF0F0D14;
+    // The Spatial Core's walnut and brass (rf295; was a purple slate).
+    protected static final int PANEL = WorkshopSkin.WALNUT, PANEL_EDGE = ForgeFrame.BRASS_DARK, TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED;
+    protected static final int GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C, DEEP = ForgeFrame.FIELD;
+    /** A bar's or gauge's frame, an empty pip or track, and a dark well inside a frame. */
+    protected static final int FRAME = ForgeFrame.BRASS_DARK, TRACK = ForgeFrame.PLATE, WELL = WorkshopSkin.WELL;
 
     /** The station tier's window times the accessibility setting. */
     protected final double window;
@@ -256,16 +261,17 @@ public abstract class MinigameScreen extends Screen {
         int oy = shake > 0.3f ? (int) ((Math.random() - 0.5) * shake) : 0;
         g.pose().pushPose();
         g.pose().translate(ox, oy, 0);
-        g.fill(px - 1, py - 1, px + panelW + 1, py + panelH + 1, PANEL_EDGE);
-        g.fill(px, py, px + panelW, py + panelH, PANEL);
-        g.drawString(font, title, px + 8, py + 7, TEXT, false);
+        WorkshopSkin.window(g, px, py, panelW, panelH, getClass().getSimpleName().hashCode());
+        // The title, in brass with its rule, stopping short of the Skip button when there is one.
+        int ruleTo = px + panelW - (ClientConfig.forgeSkip() && !practice() ? 80 : 10);
+        WorkshopSkin.heading(g, font, Component.literal(font.plainSubstrByWidth(title.getString(), Math.max(20, ruleTo - px - 12))), px + 8, py + 7, ruleTo);
         drawGame(g, mouseX, mouseY, partialTick);
         if (report != null && ticks >= reportAt) {
             drawCard(g, partialTick);
         } else if (outcome != null) {
             int w = font.width(outcome);
-            g.fill(px + panelW / 2 - w / 2 - 6, py + panelH - 30, px + panelW / 2 + w / 2 + 6, py + panelH - 14, 0xE0000000);
-            g.drawString(font, outcome, px + panelW / 2 - w / 2, py + panelH - 26, 0xFFFFFFFF, false);
+            ForgeFrame.plaque(g::fill, px + panelW / 2 - w / 2 - 6, py + panelH - 30, w + 12, 16, ForgeFrame.BRASS);
+            g.drawString(font, outcome, px + panelW / 2 - w / 2, py + panelH - 26, ForgeFrame.INK, false);
         }
         g.pose().popPose();
         drawStrip(g);
@@ -285,11 +291,10 @@ public abstract class MinigameScreen extends Screen {
     /** The results card over the panel: the grade, the lines, the personal best. */
     private void drawCard(GuiGraphics g, float partialTick) {
         float in = Math.min(1, (ticks - reportAt + partialTick) / 6f);
-        g.fill(px, py, px + panelW, py + panelH, (int) (in * 0xB0) << 24 | 0x0A080E);
+        g.fill(px, py, px + panelW, py + panelH, (int) (in * 0xB0) << 24 | 0x0A0705);
         int w = Math.min(panelW - 24, 220), lines = report.lines().size();
         int h = 66 + lines * 11, x = px + (panelW - w) / 2, y = py + Math.max(6, (panelH - h) / 2) + (int) ((1 - in) * 10);
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, PANEL_EDGE);
-        g.fill(x, y, x + w, y + h, 0xF8191520);
+        ForgeFrame.window(g::fill, x, y, w, h, report.grade().hashCode());
         String grade = report.grade();
         int gc = switch (grade) {
             case "S" -> 0xFFFFD86B;
@@ -307,7 +312,7 @@ public abstract class MinigameScreen extends Screen {
         int tx = x + 40;
         text(g, Component.translatable("report.relicforge.title", title), tx, y + 9, w - 46, TEXT);
         text(g, Component.translatable("report.relicforge.score", Math.round(report.score() * 100) + "%"), tx, y + 21, w - 46, gc);
-        g.fill(x + 8, y + 36, x + w - 8, y + 37, 0x40FFFFFF);
+        ForgeFrame.rule(g::fill, x + 8, x + w - 8, y + 36);
         for (int i = 0; i < lines; i++) {
             var l = report.lines().get(i);
             int c = switch (l.tone()) {
@@ -331,7 +336,7 @@ public abstract class MinigameScreen extends Screen {
         if (ticks >= reportAt + 6) {
             Component more = Component.translatable("report.relicforge.dismiss");
             int mw = Math.min(w - 16, font.width(more));
-            text(g, more, x + w - 8 - mw, by + 11, mw, 0xFF6E6680);
+            text(g, more, x + w - 8 - mw, by + 11, mw, 0xFF6A6050);
         }
     }
 
@@ -350,7 +355,7 @@ public abstract class MinigameScreen extends Screen {
         }
         int na = Math.min(2, al.size());
         int top = py + panelH + 3, h = (n + na) * 10 + 6;
-        g.fill(px - 1, top, px + panelW + 1, top + h, 0xC0000000);
+        ForgeFrame.plaque(g::fill, px, top, panelW, h, ForgeFrame.BRASS_DARK);
         for (int i = 0; i < n; i++) g.drawString(font, lines.get(i), px + 6, top + 4 + i * 10, MUTED, false);
         for (int i = 0; i < na; i++) g.drawString(font, al.get(i), px + 6, top + 4 + (n + i) * 10, GOOD, false);
     }
@@ -359,8 +364,7 @@ public abstract class MinigameScreen extends Screen {
 
     /** A horizontal meter with a label and a value in percent. */
     protected void meter(GuiGraphics g, int x, int y, int w, double value, int colour, Component label) {
-        g.fill(x, y, x + w, y + 6, DEEP);
-        g.fill(x, y, x + (int) Math.round(w * Math.max(0, Math.min(1, value))), y + 6, colour);
+        ForgeFrame.bar(g::fill, x, y, w, 6, value, colour, ForgeFrame.mix(colour, 0xFF000000, 0.3));
         text(g, label, x, y - 10, px + panelW - 4 - x, MUTED);
     }
 

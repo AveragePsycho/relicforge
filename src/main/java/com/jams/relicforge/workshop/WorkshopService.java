@@ -551,13 +551,21 @@ public final class WorkshopService {
         if (w.next() != msg.stage()) return;
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
-        // A full furnace run is fifteen seconds; one reported in under a quarter of that can't be one
-        // (a quarter, so a server running slow doesn't throw away an honest result). A quench is held
-        // to a quarter of however long its replayed dips took.
+        // Each stage has an honest least time: a full furnace run is fifteen seconds, a quench however long
+        // its replayed dips took, and the anvil, altar and table their own floors (rf295). A result back in
+        // under a quarter of that can't be one (a quarter, so a server running slow doesn't throw away an
+        // honest result); one back sooner than the whole least has its score capped by plausible().
         QuenchGame quench = msg.stage() == Stage.QUENCH && !msg.skip()
                 ? QuenchGame.replay(Medium.byIndex(msg.medium()), p.heat, p.window, msg.dips()) : null;
-        int least = msg.stage() == Stage.HEAT ? HeatGame.DURATION / 4 : quench != null ? quench.ticks() / 4 : 0;
-        if (!msg.skip() && !msg.disaster() && now - p.openedAt < least) {
+        int honest = switch (msg.stage()) {
+            case HEAT -> HeatGame.DURATION;
+            case SHAPE -> ANVIL_LEAST;
+            case RESONANCE -> ALTAR_LEAST;
+            case INSCRIBE -> RUNE_LEAST * msg.runes().size();
+            case QUENCH -> quench != null ? quench.ticks() : 0;
+        };
+        long took = now - p.openedAt;
+        if (!msg.skip() && !msg.disaster() && took < honest / 4) {
             tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
             return;
         }
@@ -573,7 +581,7 @@ public final class WorkshopService {
             shatter(player, hand, stack, w, msg.pos());
             return;
         }
-        double score = clamp(msg.score());
+        double score = plausible(clamp(msg.score()), took, honest);
         switch (msg.stage()) {
             case HEAT -> {
                 w.scores.put(Stage.HEAT, score);
@@ -615,6 +623,23 @@ public final class WorkshopService {
         tell(player, Component.translatable("message.relicforge.workshop.stage_done",
                 Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
                 Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.GOLD);
+    }
+
+    /** Least honest time for the anvil's eight strikes, in ticks (a fast smith manages about ten a strike). */
+    static final int ANVIL_LEAST = 64;
+    /** Least honest time to line up the altar's rings and seal them, in ticks. */
+    public static final int ALTAR_LEAST = 60;
+    /** Least honest time per rune drawn at the Inscription Table, in ticks. */
+    static final int RUNE_LEAST = 16;
+
+    /**
+     * A client's score, capped by how long the stage took: from {@code least} ticks on it stands as
+     * reported; a result back sooner is held to half plus half the share of the least it took, so a
+     * modified client can't post perfect work at once and an honest fast hand loses little.
+     */
+    public static double plausible(double score, long took, int least) {
+        if (least <= 0 || took >= least) return score;
+        return Math.min(score, 0.5 + 0.5 * Math.max(0, took) / least);
     }
 
     private static void inscribe(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg) {

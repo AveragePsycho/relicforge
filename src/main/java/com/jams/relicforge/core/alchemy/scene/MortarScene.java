@@ -290,7 +290,7 @@ public final class MortarScene extends LabScene<MortarScene.Cue> {
             int zone = game.zone();
             for (int k = 0; k <= 120; k++) {
                 double v = k / 120.0, a = Math.PI + v * Math.PI;
-                int colour = Math.abs(v - cc) <= heart ? HEART : v >= lo && v <= hi ? GOOD : v > sc ? BAD : v > hi ? EMBER : 0xFF3A3150;
+                int colour = Math.abs(v - cc) <= heart ? HEART : v >= lo && v <= hi ? GOOD : v > sc ? BAD : v > hi ? EMBER : 0xFF3A2C1F;
                 for (int d = 0; d < 6; d++) {
                     double rr = DR - d;
                     int px = ox + (int) (Math.cos(a) * rr), py = oy + (int) (Math.sin(a) * rr);
