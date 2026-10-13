@@ -597,7 +597,7 @@ public final class Crucibles extends SavedData {
                 case GLYPH -> HiveWorks.block(com.jams.relicforge.core.blight.works.Part.GLYPH, aspect);
                 case STEP -> stairs.setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.fromDelta(s.fx(), 0, s.fz()));
             };
-            level.setBlock(q, b, 2);
+            level.setBlock(q, b, 2 | 16); // known shape: the steps stay straight (rf330)
         }
     }
 

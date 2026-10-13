@@ -8,6 +8,10 @@ import java.util.List;
  * stairs, a block lower than the last and edge-on to it, so it walks: eight steps a turn (seven blocks of headroom),
  * the pillar lit with a glyph every few blocks. The old stair turned 45 degrees a block with two cells a step, so its
  * diagonal steps were one block wide and only touched corner to corner.
+ *
+ * <p>rf330: each step block faces the way up round the shaft where it stands (its own tangent), not one way for the
+ * whole wedge: the outer cells of the diagonal wedges faced sideways into their own step, so from the stair they read
+ * as turned the wrong way round.
  */
 public final class HoldStair {
     private HoldStair() {}
@@ -22,7 +26,7 @@ public final class HoldStair {
 
     /**
      * A block of the stair, relative to the shaft's middle; a step's {@code fx, fz} is the way up from it (the facing of
-     * its stair block: the next step up is that way).
+     * its stair block: round the shaft towards the step above, never towards one below).
      */
     public record Cell(int dx, int y, int dz, Kind kind, int fx, int fz) {}
 
@@ -32,11 +36,25 @@ public final class HoldStair {
         for (int y = bottom; y <= top; y++) {
             out.add(new Cell(0, y, 0, (top - y) % GLYPH_EVERY == GLYPH_EVERY - 1 ? Kind.GLYPH : Kind.PILLAR, 0, 0));
             int k = Math.floorMod(top - y, RING.length);
-            int[] in = RING[k], up = RING[Math.floorMod(k - 1, RING.length)];
-            int fx = Integer.signum(up[0] - in[0]), fz = Integer.signum(up[1] - in[1]);
-            for (int[] c : wedge(k)) out.add(new Cell(c[0], y, c[1], Kind.STEP, fx, fz));
+            List<int[]> above = wedge(Math.floorMod(k - 1, RING.length));
+            for (int[] c : wedge(k)) {
+                int[] f = facing(c[0], c[1], above);
+                out.add(new Cell(c[0], y, c[1], Kind.STEP, f[0], f[1]));
+            }
         }
         return out;
+    }
+
+    /**
+     * The way up from a step cell: round the shaft against the way down (the tangent (dz, -dx)), along its stronger
+     * axis; where both are as strong (a diagonal), towards whichever neighbour is part of the step above.
+     */
+    static int[] facing(int dx, int dz, List<int[]> above) {
+        int tx = dz, tz = -dx;
+        int[] alongX = {Integer.signum(tx), 0}, alongZ = {0, Integer.signum(tz)};
+        if (Math.abs(tx) != Math.abs(tz)) return Math.abs(tx) > Math.abs(tz) ? alongX : alongZ;
+        for (int[] a : above) if (a[0] == dx + alongX[0] && a[1] == dz) return alongX;
+        return alongZ;
     }
 
     /** A step's cells: its ring cell and the cells of the shaft beyond it nearest its angle. */

@@ -7038,3 +7038,17 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   overlay now covers them with dark trousers and leather travel boots (turned cuff, laces, sole). The coat gets a twill weave that
   darkens towards a frayed brass hem, a belt with a buckle and pouches, chest buttons and leather sleeve cuffs.
 - Before/after render: `/mnt/project-files/blight/bargainer/bargainer_before_after.png`. Not playtested.
+
+## rf330: the Hold stair's steps face the way up, and its mouth opens (Jams: "some of the stairs are backwards ... the entrance to the staircase isn't actually accessible")
+- `core/blight/works/HoldStair`: each step block faces its own way up round the shaft (the tangent, along its stronger
+  axis; a diagonal picks the neighbour in the step above). rf233 gave a whole wedge one facing, so the outer cells of
+  the diagonal wedges rose sideways into their own step. `HoldStairTest.noStepFacesTheWrongWay` fails on rf233's code.
+- The way in was shut: an Apex stands before its Hold is dug, and the dig never touches built blocks, so the Apex's
+  floor plating stayed over the shaft's mouth (only its comb was carved, leaving gaps the stair showed through).
+  `Holds.stair` now sets the whole shaft as the stair wants it (natural blocks, Works blocks, old stairs and resin give
+  way; block entities and player blocks stay), clears headroom over the mouth, and places with known shape (flag 16)
+  so neighbours never turn a step into a corner. The Crucible's stair (same cells) places the same way.
+- Old Holds: `Floor.stair` is now a version (NBT `StairV`, 2); any first floor below it gets its stair redone in place
+  when someone comes within 48 of the Heart.
+- Previews: `tools/blight_hold_preview/stair.sh <out>` (StairDump + stair_render.py, before/after under an Apex);
+  sheet in project files blight/hold-stair/rf330/. Not playtested.

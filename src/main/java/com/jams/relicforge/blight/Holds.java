@@ -100,8 +100,11 @@ public final class Holds extends SavedData {
         boolean works;
         /** Its seals stand in their gates (rf227); a floor grown before then gets them when next visited. */
         boolean framed;
-        /** Its stair is the walkable one (rf233); an older first floor's is rebuilt when someone comes near. */
-        boolean stair;
+        /**
+         * Which stair it has (rf233: 1, the walkable spiral; rf330: 2, steps facing the way up and the way in cut through
+         * the Apex's floor); an older first floor's is rebuilt when someone comes near.
+         */
+        int stair;
         int woken; // a bit per room
         BlockPos knot, down, up;
         final List<BlockPos> doors = new ArrayList<>();
@@ -124,7 +127,7 @@ public final class Holds extends SavedData {
             t.putBoolean("KnotCut", knotCut);
             t.putBoolean("Works", works);
             t.putBoolean("Framed", framed);
-            t.putBoolean("Stair", stair);
+            t.putInt("StairV", stair);
             t.putInt("Woken", woken);
             if (knot != null) t.putLong("Knot", knot.asLong());
             if (down != null) t.putLong("Down", down.asLong());
@@ -146,7 +149,7 @@ public final class Holds extends SavedData {
             f.knotCut = t.getBoolean("KnotCut");
             f.works = t.getBoolean("Works");
             f.framed = t.getBoolean("Framed");
-            f.stair = t.getBoolean("Stair");
+            f.stair = t.contains("StairV") ? t.getInt("StairV") : t.getBoolean("Stair") ? 1 : 0;
             f.woken = t.getInt("Woken");
             if (t.contains("Knot")) f.knot = BlockPos.of(t.getLong("Knot"));
             if (t.contains("Down")) f.down = BlockPos.of(t.getLong("Down"));
@@ -774,7 +777,7 @@ public final class Holds extends SavedData {
             level.setBlock(f.up, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
             if (f.index == 0 && hold.outpost()) gate(level.getServer(), hold);
         } else {
-            stair(level, hold, f, false);
+            stair(level, hold, f);
         }
         for (HoldPlan.Chamber c : plan.chambers()) {
             BlockPos cc = o.offset(c.x(), c.y(), c.z());
@@ -1312,40 +1315,60 @@ public final class Holds extends SavedData {
         }
     }
 
+    /** The stair every first floor should have ({@link Floor#stair}). */
+    private static final int STAIR = 2;
+
     /**
      * The stair down the first floor's shaft (rf233, {@link com.jams.relicforge.core.blight.works.HoldStair}): walkable
-     * wedges of chitin stairs round a lit pillar. {@code redo}: an older Hold's comb steps and pillar come out first.
+     * wedges of chitin stairs round a lit pillar. The whole shaft is set as the stair wants it (rf330), so an older
+     * stair's steps and pillar give way, and so does any Works floor laid over its mouth (the Apex's plating stood
+     * before the Hold was dug, and the dig never touches built blocks, so the way in stayed shut). An older Hold's is
+     * redone the same way, its blocks swapped in place so nobody on it falls.
      */
-    private static void stair(ServerLevel level, Hold hold, Floor f, boolean redo) {
+    private static void stair(ServerLevel level, Hold hold, Floor f) {
         int aspect = hold.aspect.ordinal();
         int cx = hold.heart.getX() + 3, cz = hold.heart.getZ();
         int top = hold.heart.getY() - 1, bottom = f.origin.getY();
-        if (redo) {
-            for (int y = bottom; y <= top; y++) {
-                for (int dx = -2; dx <= 2; dx++) {
-                    for (int dz = -2; dz <= 2; dz++) {
-                        BlockPos q = new BlockPos(cx + dx, y, cz + dz);
-                        BlockState s = level.getBlockState(q);
-                        if (Math.hypot(dx, dz) <= com.jams.relicforge.core.blight.works.HoldStair.RADIUS
-                                && (s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_CHITIN.get())))
-                            level.setBlock(q, Blocks.CAVE_AIR.defaultBlockState(), 2);
-                    }
-                }
-            }
-        }
+        Map<Long, BlockState> want = new HashMap<>();
         BlockState stairs = ModBlocks.BLIGHT_CHITIN_STAIRS.get().defaultBlockState();
         for (com.jams.relicforge.core.blight.works.HoldStair.Cell c : com.jams.relicforge.core.blight.works.HoldStair.cells(top, bottom)) {
-            BlockPos q = new BlockPos(cx + c.dx(), c.y(), cz + c.dz());
-            if (!level.getBlockState(q).isAir()) continue;
-            BlockState s = switch (c.kind()) {
+            want.put(BlockPos.asLong(cx + c.dx(), c.y(), cz + c.dz()), switch (c.kind()) {
                 case PILLAR -> HiveWorks.block(Part.PILLAR, aspect);
                 case GLYPH -> HiveWorks.block(Part.GLYPH, aspect);
                 case STEP -> stairs.setValue(net.minecraft.world.level.block.StairBlock.FACING,
                         net.minecraft.core.Direction.fromDelta(c.fx(), 0, c.fz()));
-            };
-            level.setBlock(q, s, 2);
+            });
         }
-        f.stair = true;
+        int r = (int) Math.ceil(com.jams.relicforge.core.blight.works.HoldStair.RADIUS);
+        // Its floor stays (the entry's own floor), and so does anything someone built in the shaft.
+        for (int y = top; y > bottom; y--) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.hypot(dx, dz) > com.jams.relicforge.core.blight.works.HoldStair.RADIUS) continue;
+                    BlockPos q = new BlockPos(cx + dx, y, cz + dz);
+                    BlockState s = level.getBlockState(q), w = want.getOrDefault(q.asLong(), Blocks.CAVE_AIR.defaultBlockState());
+                    if (s == w || (s.isAir() && w.isAir())) continue;
+                    boolean ours = s.isAir() || natural(level, q, s) || HiveWorks.works(s) || s.is(ModBlocks.BLIGHT_CHITIN_STAIRS.get())
+                            || s.is(ModBlocks.BLIGHT_RESIN.get());
+                    if (!ours || level.getBlockEntity(q) != null || (w.isAir() && Hives.nearVoid(level, q))) continue;
+                    // Known shape: the steps stay straight (a neighbour's corner would turn half of one the wrong way).
+                    level.setBlock(q, w, 2 | 16);
+                }
+            }
+        }
+        // Headroom over its mouth: the first steps down are walked onto from the Heart's floor.
+        for (int y = top + 1; y <= top + 3; y++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.hypot(dx, dz) > com.jams.relicforge.core.blight.works.HoldStair.RADIUS) continue;
+                    BlockPos q = new BlockPos(cx + dx, y, cz + dz);
+                    BlockState s = level.getBlockState(q);
+                    if (!s.isAir() && (natural(level, q, s) || BlightBlocks.fabric(s)) && !level.canSeeSky(q) && !Hives.nearVoid(level, q))
+                        level.setBlock(q, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+        f.stair = STAIR;
         of(level.getServer()).setDirty();
     }
 
@@ -1589,9 +1612,9 @@ public final class Holds extends SavedData {
         for (Hold hold : of(level.getServer()).holds) {
             for (Floor f : hold.floors) {
                 if (!f.built || !level.dimension().equals(f.dim)) continue;
-                if (f.index == 0 && !f.stair && !f.throne && !hold.pocketOnly() && t % 20 == 0 && level.isLoaded(hold.heart)
+                if (f.index == 0 && f.stair < STAIR && !f.throne && !hold.pocketOnly() && t % 20 == 0 && level.isLoaded(hold.heart)
                         && level.getNearestPlayer(hold.heart.getX() + 0.5, hold.heart.getY(), hold.heart.getZ() + 0.5, 48, false) != null)
-                    stair(level, hold, f, true);
+                    stair(level, hold, f);
                 for (BlockPos seal : new BlockPos[]{f.down, f.up}) {
                     if (seal == null || level.getNearestPlayer(seal.getX() + 0.5, seal.getY(), seal.getZ() + 0.5, 40, false) == null) continue;
                     if (!f.framed) frames(level, hold, f);
