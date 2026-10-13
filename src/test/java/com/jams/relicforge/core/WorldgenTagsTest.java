@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Modpack compatibility (rf295): worldgen names our own tags, and every tag it names ships. */
+/** Modpack compatibility (rf301): worldgen names our own tags, and every tag it names ships. */
 class WorldgenTagsTest {
     private static final Path DATA = Path.of("src/main/resources/data/relicforge");
     private static final Pattern OWN_TAG = Pattern.compile("\"#relicforge:([a-z0-9_/]+)\"");

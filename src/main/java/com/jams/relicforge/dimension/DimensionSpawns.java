@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Keeps other mods' wandering mobs out of the mod's own dimensions (rf295). Modpack mobs added to
+ * Keeps other mods' wandering mobs out of the mod's own dimensions (rf301). Modpack mobs added to
  * {@code forge:any} or {@code #minecraft:is_overworld}-style biome sets otherwise turn up in the
  * Backrooms' levels, the Annex and the pocket realm, where they break the mood and the spawn caps.
  *

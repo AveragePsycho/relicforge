@@ -6528,3 +6528,18 @@ A mob asks `ForgeEventFactory.getMobGriefingEvent`; a null actor asks the mobGri
   on death, logout and server stop; `MotifRuntime.rolledFor` is a weak reference. Banishment and Duel let go of
   forced chunks in their pocket strips on `ServerStartedEvent` (a crash used to leave them loaded forever).
 - Not playtested. Worth a check with a claim mod (FTB Chunks / Open Parties and Claims) on the server.
+## rf301: worldgen and spawn compatibility for modpacks (polish package 15)
+
+- **Rune trap sites name structure tags**, not vanilla ids: `rune_trap_site/<site>.json` points at
+  `#relicforge:rune_trap/<site>` (`data/relicforge/tags/worldgen/structure/rune_trap/*.json`). Each tag lists the vanilla
+  ids plus optional YUNG's ids (`betterstrongholds:stronghold`, `betterfortresses:fortress`, `bettermineshafts:mineshaft`,
+  `betterdeserttemples:desert_temple`, `betterjungletemples:jungle_temple`), so those mods no longer erase the traps. A
+  pack adds its own structures to the tag. Guarded by `WorldgenTagsTest`.
+- **Facsimile and Mimic spawns** use `forge:and` of `#relicforge:facsimile_spawns` (default `#minecraft:is_overworld`) and
+  `forge:not #relicforge:no_facsimile_spawns` (mushroom_fields, deep_dark, optional `#forge:is_mushroom`). Deep dark left
+  out on Jams's call (2026-10-13). The sunken/winged modifiers are unchanged.
+- **`dimension/DimensionSpawns`**: in every `relicforge:` dimension (Backrooms levels, Annex, pocket) other mods' mobs
+  don't spawn naturally: `LevelEvent.PotentialSpawns` drops their entries, and `FinalizeSpawn` cancels NATURAL and
+  CHUNK_GENERATION spawns as a backstop. Spawners, eggs, summons and our own mobs are untouched. A pack lets a mob back in
+  with `#relicforge:dimension_spawn_allowed` (ships empty).
+- Not playtested. Worth a check with YUNG's and a mob mod (e.g. Alex's Mobs) in the pack.
