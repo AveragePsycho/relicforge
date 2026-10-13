@@ -1,5 +1,5 @@
 {
-  "structures": ["minecraft:fortress"],
+  "structures": ["#relicforge:rune_trap/fortress"],
   "per_chunk": 0.4,
   "max_per_chunk": 2,
   "danger": 2

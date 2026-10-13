@@ -2243,7 +2243,7 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Wild traps** (rf148, Jams 2026-10-08: "randomly generated runic awl carved traps that spawn in the world"): ruins
   carve arrays into themselves. Datapack `relicforge/rune_trap/*.json` are trap blueprints (spot: floor, wall or
   ceiling; rune slots with alternatives `a|b` and chances `x?0.3`; linked arrays such as walls that hear a plate's
-  signal), `relicforge/rune_trap_site/*.json` say where (structure ids or #tags, monster-room spawners, the
+  signal), `relicforge/rune_trap_site/*.json` say where (#relicforge:rune_trap/* structure tags since rf301, monster-room spawners, the
   Backrooms), how many per chunk and how dangerous. The planner picks runes the rolled focus relic can serve, gives
   it an awl that cuts them (rank from danger and rune count) and lays the strokes out on the slate like a carver.
   A wild array is an ordinary array whose carver is the world: it hunts players whatever the PvP setting, ignores

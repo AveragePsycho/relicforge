@@ -1,5 +1,5 @@
 {
-  "structures": ["minecraft:mineshaft", "minecraft:mineshaft_mesa"],
+  "structures": ["#relicforge:rune_trap/mineshaft"],
   "per_chunk": 0.2,
   "max_per_chunk": 1,
   "danger": 0
