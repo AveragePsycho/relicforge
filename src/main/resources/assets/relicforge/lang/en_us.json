@@ -5971,5 +5971,9 @@
   "guide.relicforge.ui.underbelly.crucible.tip": "Every tenth floor the Throne stands empty over a Crucible",
   "guide.relicforge.ui.underbelly.strain": "strain +%s",
   "guide.relicforge.ui.underbelly.seals": "Down, and EXIT",
-  "guide.relicforge.ui.underbelly.deeper": "...and deeper"
+  "guide.relicforge.ui.underbelly.deeper": "...and deeper",
+  "advancements.relicforge.utility.title": "Tools of the Trade",
+  "advancements.relicforge.utility.description": "Get a utility artifact: a Sodium Lantern, a Dowsing Compass or a Staff Key. Found in chests, or forged at the anvil.",
+  "advancements.relicforge.staff_key.title": "Staff Only",
+  "advancements.relicforge.staff_key.description": "Get a Staff Key. Turned in a wooden door, it opens onto the Lobby; turned in a locked office door inside, it leads home."
 }

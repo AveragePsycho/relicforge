@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:artifact_key"
+    },
+    "title": {
+      "translate": "advancements.relicforge.staff_key.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.staff_key.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "key": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_key"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

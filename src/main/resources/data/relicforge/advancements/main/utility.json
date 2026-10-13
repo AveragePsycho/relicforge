@@ -1,0 +1,63 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:artifact_lantern"
+    },
+    "title": {
+      "translate": "advancements.relicforge.utility.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.utility.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/artifact",
+  "criteria": {
+    "utility_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_lantern"
+            ]
+          }
+        ]
+      }
+    },
+    "utility_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_compass"
+            ]
+          }
+        ]
+      }
+    },
+    "utility_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_key"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "utility_0",
+      "utility_1",
+      "utility_2"
+    ]
+  ]
+}

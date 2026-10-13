@@ -3,8 +3,8 @@
 
 Writes, deterministically:
   - data/relicforge/advancements/main/*.json: the guidance tree. From the root it branches four ways: the workshop
-    (a shard, the Hearth, a relic, an artifact, the station tiers, the Athanor), Facsimiles (a kill, a Mutant, a
-    megalodon jaw), the Backrooms (falling in, a Department Head, a Requisition) and the Blight (ichor, the Ledger, a
+    (a shard, the Hearth, a relic, an artifact, a utility artifact, the station tiers, the Athanor), Facsimiles (a kill,
+    a Mutant, a megalodon jaw), the Backrooms (falling in, a Staff Key, a Department Head, a Requisition) and the Blight (ichor, the Ledger, a
     Sovereign, a Hegemon, the Annex, a Lattice ingot).
   - data/relicforge/advancements/recipes/<category>/<id>.json: one per crafting recipe, so the recipe book unlocks it
     once you hold any of its ingredients (vanilla's pattern).
@@ -78,6 +78,9 @@ TREE = {
     'resonant': ('tempered', 'minecraft:netherite_ingot', 'goal', 'Resonant',
                  'Make a Tempered station Resonant with a netherite ingot and Rare shards.',
                  {'resonant': upgrade('resonant', 'minecraft:netherite_ingot')}, None, False),
+    'utility': ('artifact', 'relicforge:artifact_lantern', 'task', 'Tools of the Trade',
+                'Get a utility artifact: a Sodium Lantern, a Dowsing Compass or a Staff Key. Found in chests, or forged at the anvil.',
+                *any_of('utility', [has(f'relicforge:artifact_{k}') for k in ('lantern', 'compass', 'key')]), False),
     'athanor': ('hearth', 'relicforge:athanor', 'task', 'Bitter Science',
                 'Build the Athanor, the heart of an alchemy lab.', {'athanor': has('relicforge:athanor')}, None, False),
     # Facsimiles.
@@ -92,6 +95,9 @@ TREE = {
     # The Backrooms.
     'backrooms': ('root', 'relicforge:name_badge', 'task', 'No Clip',
                   'Fall through the world into the Backrooms.', *any_of('level', [enter(d) for d in BACKROOMS]), False),
+    'staff_key': ('backrooms', 'relicforge:artifact_key', 'goal', 'Staff Only',
+                  'Get a Staff Key. Turned in a wooden door, it opens onto the Lobby; turned in a locked office door inside, it leads home.',
+                  {'key': has('relicforge:artifact_key')}, None, False),
     'department_head': ('backrooms', 'relicforge:ceiling_tile_scrap', 'goal', 'Management',
                         'Defeat a Department Head in its lair.', {'head': kill('relicforge:department_head')}, None, False),
     'requisition': ('department_head', 'relicforge:requisition_lobby', 'task', 'Requisitioned',

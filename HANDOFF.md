@@ -6998,4 +6998,11 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   offers key/lantern/compass patterns for any material that fits.
 - Models: `tools/gen_artifact_models.py` (key, lantern with glowing sodium, compass with 16 needle frames).
 - Tests: `UtilityArtifactTest`. Not playtested.
-- For the guide (package 20) and advancements (package 18): utility artifacts have no guide page or advancement yet.
+- For the guide (package 20): utility artifacts have no guide page yet. Advancements: added in the rf306 follow-up below.
+
+## rf323: advancements for the utility artifacts (polish package 18 follow-up to rf322)
+
+- `tools/gen_advancements.py`: **Tools of the Trade** (under Smithing: hold a Sodium Lantern, Dowsing Compass or Staff Key)
+  and **Staff Only** (under No Clip: hold a Staff Key). Smithing's "any artifact" now counts the three utility kinds too.
+- Creative: the Artifacts tab already lists each utility kind at every rank it rolls at (the Staff Key from Uncommon), as
+  it walks `ArtifactKind.values()`. No recipe-book unlocks: they're made at the Hearth anvil, not by a crafting recipe.
