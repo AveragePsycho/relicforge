@@ -41,6 +41,18 @@ public class BlightConstruct extends Monster {
     public long hive;
     private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE, () -> MobVoice.idVoice(this) * 0.95);
 
+    /** How far it has walked (blocks, along its facing) and how fully it's striding (0-1, eased): its legs' cycle. */
+    private double strode, strodeO, pace, paceO;
+
+    /** Its legs' cycle at {@code partial}, in radians: a whole turn per construct cycle walked. */
+    public double walkPhase(float partial) {
+        return (strodeO + (strode - strodeO) * partial) * 2 * Math.PI / com.jams.relicforge.core.blight.works.Tender.CONSTRUCT_CYCLE;
+    }
+
+    public double stride(float partial) {
+        return paceO + (pace - paceO) * partial;
+    }
+
     public BlightConstruct(EntityType<? extends BlightConstruct> type, Level level) {
         super(type, level);
         xpReward = 10;
@@ -102,6 +114,18 @@ public class BlightConstruct extends Monster {
     @Override
     public void tick() {
         super.tick();
+        // rf328: its stride runs on the ground it covers (backing up runs it back), so its feet keep pace.
+        double a = Math.toRadians(yBodyRot), dx = getX() - xo, dz = getZ() - zo;
+        double moved = Math.hypot(dx, dz) > 2 ? 0 : dx * -Math.sin(a) + dz * Math.cos(a);
+        strodeO = strode;
+        paceO = pace;
+        strode += moved;
+        pace += (Math.min(1, Math.abs(moved) / 0.04) - pace) * 0.3;
+        if (Math.abs(strode) > 1e4) {
+            double k = Math.rint(strode / com.jams.relicforge.core.blight.works.Tender.CONSTRUCT_CYCLE) * com.jams.relicforge.core.blight.works.Tender.CONSTRUCT_CYCLE;
+            strode -= k;
+            strodeO -= k;
+        }
         if (!(level() instanceof ServerLevel sl)) return;
         voice.tick();
         // rf312: a Hive that died while this stood unloaded never came for it; it comes apart on its own.

@@ -28,11 +28,10 @@ public class ConstructRenderer extends EntityRenderer<BlightConstruct> {
     public void render(BlightConstruct e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         float time = e.level().getGameTime() + partial;
         double beat = BlightClock.phase(partial) - 0.18; // its seams flash on the swell, with the blocks (rf212)
-        double walk = e.walkAnimation.position(partial) * 0.9;
         double attack = Math.sin(Math.PI * e.getAttackAnim(partial));
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)));
-        TenderRenderer.boxes(pose, buffers, Tender.construct(e.arms(), walk, beat, attack), e.colour(), light,
+        TenderRenderer.boxes(pose, buffers, Tender.construct(e.arms(), e.walkPhase(partial), e.stride(partial), beat, attack), e.colour(), light,
                 LivingEntityRenderer.getOverlayCoords(e, 0));
         pose.popPose();
         super.render(e, yaw, partial, pose, buffers, light);

@@ -200,16 +200,43 @@ public final class Tender {
      * ending in lances, a head that is the sleeper's star opened out. {@code attack} 0 to 1 swings the arms down.
      */
     public static List<Box> construct(int arms, double walk, double beat, double attack) {
+        return construct(arms, walk, 1, beat, attack);
+    }
+
+    /** Half a construct's stride (blocks): a planted foot sweeps from this far ahead of its hip to this far behind. */
+    public static final double CONSTRUCT_STRIDE = 0.3;
+    /** How far a construct walks in one whole cycle of its legs (each foot planted for half of it). */
+    public static final double CONSTRUCT_CYCLE = 4 * CONSTRUCT_STRIDE;
+
+    /**
+     * As {@link #construct(int, double, double, double)}, its legs at {@code walk} radians into their cycle and
+     * {@code moving} (0 to 1) of their full stride (rf328, Jams: the walk didn't keep pace). A planted foot slides back
+     * under it at an even rate, two strides a half cycle, so with {@code walk} at 2 pi a {@link #CONSTRUCT_CYCLE} walked
+     * the foot keeps still on the ground; the other swings forward lifted, and the knee is found by two-bone IK.
+     */
+    public static List<Box> construct(int arms, double walk, double moving, double beat, double attack) {
         List<Box> out = new ArrayList<>();
         int n = Math.max(3, Math.min(7, arms));
+        double m = Math.max(0, Math.min(1, moving));
         double pulse = 1 + 0.2 * Math.max(0, Math.cos(beat * 2 * Math.PI));
-        double sway = Math.sin(walk) * 0.35;
+        // Arms swing against the legs: a leg is furthest forward at the top of its cosine.
+        double sway = Math.cos(walk) * 0.35 * m;
         // Legs: thigh and shin plates stacked as Tender petals, lit seams, splayed star feet.
         for (int side = -1; side <= 1; side += 2) {
-            double swing = sway * side;
+            double u = (walk / (2 * Math.PI) + (side > 0 ? 0 : 0.5)) % 1;
+            if (u < 0) u += 1;
+            double z, lift;
+            if (u < 0.5) {
+                z = CONSTRUCT_STRIDE * (1 - 4 * u); // planted: back under it at an even rate
+                lift = 0;
+            } else {
+                double t = (u - 0.5) * 2, e = t * t * (3 - 2 * t);
+                z = CONSTRUCT_STRIDE * (2 * e - 1); // swinging forward, lifted
+                lift = 0.16 * Math.sin(Math.PI * t);
+            }
             double[] hip = v(0.22 * side, 1.25, 0);
-            double[] knee = v(0.25 * side, 0.68, 0.18 * Math.sin(swing) + 0.06);
-            double[] foot = v(0.24 * side, 0.08, 0.32 * Math.sin(swing));
+            double[] foot = v(0.24 * side, 0.08 + lift * m, z * m);
+            double[] knee = knee(hip, foot, 0.62, 0.64);
             plate(out, hip, knee, 0.24, 0.16, Mat.DARK);
             plate(out, knee, foot, 0.18, 0.14, Mat.MID);
             plate(out, add(hip, v(0, 0, 0.085)), add(knee, v(0, 0, 0.075)), 0.04, 0.03, Mat.LIT);
@@ -314,6 +341,19 @@ public final class Tender {
     static double smooth(double t) {
         t = Math.max(0, Math.min(1, t));
         return t * t * (3 - 2 * t);
+    }
+
+    /** A knee between {@code hip} and {@code foot} for a thigh {@code a} and shin {@code b} long, bent forward (+z). */
+    static double[] knee(double[] hip, double[] foot, double a, double b) {
+        double dx = foot[0] - hip[0], dy = foot[1] - hip[1], dz = foot[2] - hip[2];
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double d = Math.max(Math.abs(a - b) + 1e-3, Math.min(a + b - 1e-3, len));
+        double ux = dx / len, uy = dy / len, uz = dz / len;
+        // Forward, square to the leg.
+        double px = -ux * uz, py = -uy * uz, pz = 1 - uz * uz;
+        double pl = Math.sqrt(px * px + py * py + pz * pz);
+        double along = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - along * along));
+        return v(hip[0] + ux * along + px / pl * h, hip[1] + uy * along + py / pl * h, hip[2] + uz * along + pz / pl * h);
     }
 
     static double[] v(double x, double y, double z) {

@@ -21,10 +21,10 @@ public class TenderDump {
             frame(out, "seven arms", Tender.Kind.MENDER, new Tender.Pose(7, 1, 1.4, 0, 0));
             frame(out, "three arms", Tender.Kind.MENDER, new Tender.Pose(3, 1, 1.4, 0, 0));
             // The construct six or more Lancets fold into.
-            boxes(out, "C:construct, six arms", Tender.construct(6, 0, 0, 0));
-            boxes(out, "C:walking", Tender.construct(6, 1.2, 0.5, 0));
-            boxes(out, "C:striking", Tender.construct(6, 0, 0, 1));
-            boxes(out, "C:five arms", Tender.construct(5, 2.4, 0, 0.3));
+            boxes(out, "C:construct, six arms", Tender.construct(6, 0, 0, 0, 0));
+            boxes(out, "C:walking", Tender.construct(6, 1.2, 1, 0.5, 0));
+            boxes(out, "C:striking", Tender.construct(6, 0, 0, 0, 1));
+            boxes(out, "C:five arms", Tender.construct(5, 2.4, 1, 0, 0.3));
             // rf214: the defences' moving bodies.
             boxes(out, "D:sentry, circling", com.jams.relicforge.core.blight.works.Defence.sentry(0.4, 0, 0.5));
             boxes(out, "D:sentry, locked on", com.jams.relicforge.core.blight.works.Defence.sentry(1.1, 1, 0));
