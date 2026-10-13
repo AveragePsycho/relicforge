@@ -327,6 +327,42 @@
           }
         ]
       }
+    },
+    "artifact_26": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_key"
+            ]
+          }
+        ]
+      }
+    },
+    "artifact_27": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_lantern"
+            ]
+          }
+        ]
+      }
+    },
+    "artifact_28": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_compass"
+            ]
+          }
+        ]
+      }
     }
   },
   "requirements": [
@@ -356,7 +392,10 @@
       "artifact_22",
       "artifact_23",
       "artifact_24",
-      "artifact_25"
+      "artifact_25",
+      "artifact_26",
+      "artifact_27",
+      "artifact_28"
     ]
   ]
 }
