@@ -39,9 +39,20 @@ public class CharacterScreen extends Screen {
 
     private int scroll;
     private final long seed = System.identityHashCode(this);
+    /** Below 1 when the window is too small for the sheet: it's drawn shrunk in a larger virtual space. */
+    private float uiScale = 1;
 
     public CharacterScreen() {
         super(Component.translatable("screen.relicforge.character"));
+    }
+
+    @Override
+    protected void init() {
+        uiScale = Math.min(1f, Math.min((width - 8) / (float) W, (height - 8) / (float) H));
+        if (uiScale < 1) {
+            width = (int) Math.ceil(width / uiScale);
+            height = (int) Math.ceil(height / uiScale);
+        }
     }
 
     private int left() { return (width - W) / 2; }
@@ -77,7 +88,8 @@ public class CharacterScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
+    public boolean mouseClicked(double rawX, double rawY, int button) {
+        double mx = rawX / uiScale, my = rawY / uiScale;
         if (button == 0) {
             for (Attribute a : Attribute.values()) {
                 int[] p = plusAt(a);
@@ -94,7 +106,7 @@ public class CharacterScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mx, my, button);
+        return super.mouseClicked(rawX, rawY, button);
     }
 
     private void click() {
@@ -108,7 +120,14 @@ public class CharacterScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics g, int rawX, int rawY, float partialTick) {
+        g.pose().pushPose();
+        g.pose().scale(uiScale, uiScale, 1);
+        draw(g, (int) (rawX / uiScale), (int) (rawY / uiScale), partialTick);
+        g.pose().popPose();
+    }
+
+    private void draw(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         int x = left(), y = top();
         ForgeFrame.window(g::fill, x, y, W, H, seed);

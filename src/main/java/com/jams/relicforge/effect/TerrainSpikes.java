@@ -186,6 +186,8 @@ public final class TerrainSpikes {
             BlockState here = level.getBlockState(pos);
             if (!here.canBeReplaced() || !here.getFluidState().isEmpty()) return;
             if (!level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(pos), LivingEntity::isAlive).isEmpty()) return;
+            // rf295: a wall or rampart is a placed block like any other, so claims and spawn protection may refuse it.
+            if (!com.jams.relicforge.cast.Casters.mayEdit(ctx, pos, state)) return;
             conjure(ctx, pos, state, permanent, ticks);
         });
     }
@@ -213,6 +215,7 @@ public final class TerrainSpikes {
 
     private static void place(ServerLevel level, Map<Long, SpikeOwner> owners, CastContext ctx, BlockPos pos, BlockState state,
                               boolean permanent, int meltTicks) {
+        if (!com.jams.relicforge.cast.Casters.mayEdit(ctx, pos, state)) return; // rf295: claims and spawn protection
         level.setBlock(pos, state, Block.UPDATE_ALL);
         owners.put(pos.asLong(), new SpikeOwner(ctx.caster().getUUID(), ctx.genome()));
         if (!permanent) {

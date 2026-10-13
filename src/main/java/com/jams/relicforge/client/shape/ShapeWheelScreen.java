@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.shape;
 
 import com.jams.relicforge.client.ModKeys;
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.shape.Shape;
 import com.jams.relicforge.core.shape.ShapeRules;
 import com.jams.relicforge.core.shape.Worn;
@@ -94,8 +95,13 @@ public class ShapeWheelScreen extends Screen {
     private void pickAndClose(int i) {
         if (closing) return;
         closing = true;
-        if (i >= 0 && i < shapes.size()) ModNetwork.CHANNEL.sendToServer(new ShapeSelectPacket(slot, shapes.get(i).id));
-        else if (i == shapes.size() && apexOffered()) ModNetwork.CHANNEL.sendToServer(new ShapeSelectPacket(slot, APEX));
+        if (i >= 0 && i < shapes.size()) {
+            ModNetwork.CHANNEL.sendToServer(new ShapeSelectPacket(slot, shapes.get(i).id));
+            UiSounds.click(1.0f);
+        } else if (i == shapes.size() && apexOffered()) {
+            ModNetwork.CHANNEL.sendToServer(new ShapeSelectPacket(slot, APEX));
+            UiSounds.click(0.7f);
+        }
         onClose();
     }
 
@@ -125,7 +131,9 @@ public class ShapeWheelScreen extends Screen {
         int n = shapes.size();
         if (n == 0) return;
         RadialArt.Layout l = RadialArt.layout(width, height);
+        int was = hovered;
         hovered = at(mouseX, mouseY);
+        if (hovered != was && hovered >= 0) UiSounds.tick(hovered, n + 1);
         int cx = l.cx(), cy = l.cy();
         long now = Util.getMillis();
         float dt = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1000f);

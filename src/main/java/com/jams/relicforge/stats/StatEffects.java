@@ -4,7 +4,6 @@ import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.ElementStyle;
 import com.jams.relicforge.core.stats.StatBook;
 import com.jams.relicforge.core.stats.Stats;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -46,7 +45,8 @@ public final class StatEffects {
     }
 
     public static void critFlourish(ServerLevel level, LivingEntity target) {
-        level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.3);
+        net.minecraft.world.phys.Vec3 mid = target.getBoundingBox().getCenter();
+        com.jams.relicforge.cast.Visuals.tinted(level, 0xFFE7A0, com.jams.relicforge.core.visual.PowerCue.CRIT, mid, mid, target.getBbWidth(), 0);
         com.jams.relicforge.effect.RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.1f);
     }
 

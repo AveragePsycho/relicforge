@@ -524,7 +524,8 @@ public final class AnnexFx {
             double ox = me.x - cx, oz = me.z - cz, along = ox * ax + oz * az, side = -ox * az + oz * ax;
             double away = Math.abs(along - at);
             if (away < 90) {
-                for (int i = 0; i < 6; i++) {
+                int sparks = com.jams.relicforge.client.ClientConfig.particles(6, RANDOM);
+                for (int i = 0; i < sparks; i++) {
                     double s = side + (RANDOM.nextDouble() - 0.5) * 60;
                     double[] q = w(at + (RANDOM.nextDouble() - 0.5) * 2 * Attention.PURGE_HALF, s, ax, az);
                     int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(q[0]), (int) Math.floor(q[1]));
@@ -544,7 +545,8 @@ public final class AnnexFx {
             double ox = me.x - cx, oz = me.z - cz, dist = Math.hypot(ox, oz), away = Math.abs(dist - edge);
             if (away < 80) {
                 double a0 = Math.atan2(oz, ox);
-                for (int i = 0; i < 8; i++) {
+                int smoke = com.jams.relicforge.client.ClientConfig.particles(8, RANDOM);
+                for (int i = 0; i < smoke; i++) {
                     double a = a0 + (RANDOM.nextDouble() - 0.5) * 70 / Math.max(edge, 8), r = edge - RANDOM.nextDouble() * 5;
                     double x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
                     int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));

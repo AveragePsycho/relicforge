@@ -88,6 +88,22 @@ public final class HourglassService {
         if (!(event.getEntity() instanceof Player)) TRAILS.remove(event.getEntity().getUUID());
     }
 
+    /** rf295: the dead and the departed keep no trail (a fatal rewind runs before death, so it has already used it). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (!event.isCanceled() && !event.getEntity().level().isClientSide()) TRAILS.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        TRAILS.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        TRAILS.clear();
+    }
+
     private static boolean carries(LivingEntity e) {
         for (RelicGenome g : SignatureService.equipped(e)) if (g.signature().rite().kind().equals(HourglassRite.ID)) return true;
         return false;

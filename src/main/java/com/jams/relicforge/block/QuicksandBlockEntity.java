@@ -31,12 +31,15 @@ public class QuicksandBlockEntity extends BlockEntity {
     @Nullable
     private UUID owner;
     private boolean deep;
+    /** rf295: cast by a player on a server with PvP off, so other players walk on it as its caster does. */
+    private boolean sparesPlayers;
 
     public QuicksandBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.QUICKSAND.get(), pos, state);
     }
 
-    public void setup(BlockState original, long born, long until, @Nullable UUID owner, boolean deep) {
+    public void setup(BlockState original, long born, long until, @Nullable UUID owner, boolean deep, boolean sparesPlayers) {
+        this.sparesPlayers = sparesPlayers;
         this.original = original;
         this.born = born;
         this.until = until;
@@ -75,9 +78,17 @@ public class QuicksandBlockEntity extends BlockEntity {
         return deep;
     }
 
-    /** The caster walks on their own quicksand. */
+    /**
+     * The caster walks on their own quicksand, and (rf295) so does any player the caster may not harm: PvP off on
+     * the server, or a team without friendly fire. Asked on both sides, since a player's own client moves them.
+     */
     public boolean spares(LivingEntity e) {
-        return owner != null && owner.equals(e.getUUID());
+        if (owner == null) return false;
+        if (owner.equals(e.getUUID())) return true;
+        if (!(e instanceof Player victim)) return false;
+        if (sparesPlayers) return true;
+        Player by = level == null ? null : level.getPlayerByUUID(owner);
+        return by != null && !by.canHarmPlayer(victim);
     }
 
     /** Is the block above loose too (so this one is under the surface)? */
@@ -121,6 +132,7 @@ public class QuicksandBlockEntity extends BlockEntity {
         tag.putLong("Until", until);
         tag.putLong("Born", born);
         tag.putBoolean("Deep", deep);
+        tag.putBoolean("SparesPlayers", sparesPlayers);
         if (owner != null) tag.putUUID("Owner", owner);
     }
 
@@ -134,6 +146,7 @@ public class QuicksandBlockEntity extends BlockEntity {
         until = tag.getLong("Until");
         born = tag.getLong("Born");
         deep = tag.getBoolean("Deep");
+        sparesPlayers = tag.getBoolean("SparesPlayers");
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }
 
