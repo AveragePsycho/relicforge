@@ -6395,3 +6395,20 @@ fell through to "anywhere in the pocket dimension": free pay for nothing. Now `M
 - The book lists only fitting risks (`Modifier.risks(o)`), the server masks accepts by them, and `Contract.modifiers()`
   drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
 - Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.
+
+## rf296: relic powers hit every part of a Facsimile (polish package 9)
+
+Melee and arrows already hit a Facsimile's arms, head and legs (its `FacsimilePart` part entities), but relic aim
+filtered on `instanceof LivingEntity`, so beams, kinesis, orbit loosing, lash/seize, sigil aim, Armoury aim,
+possession and relic shots passed straight through limbs. Now:
+- `Targeting.body(e)` maps a part to its Facsimile; `Targeting.living(e)` is that as a creature or null. Every look
+  ray in Kinesis, Orbits, ShapeService (lash, seize, the sneak-attack devour), SigilService, Armoury and Possession
+  goes through it, and the hit is the body.
+- `Targeting.alongRay` (hitscan, beam, chain) queries part entities too, one hit per body at its nearest crossing;
+  empty part slots are skipped.
+- `RelicProjectile.canHitEntity`/`creaturesAlong` accept parts and strike the body once (the `struck` and rehit
+  guards use the body's id).
+- Homing shots (`RelicProjectile.steer`) and `Allies.nearestFoe` (NEAREST triggers, the `foe_near` rule) skip a mimic
+  sitting still as its disguise (`Targeting.disguised`); once it unfolds it's fair game.
+- Open with Jams: Metamorph biomass and worn shapes are still wiped on death (plain persistent data,
+  `ShapeService` BIOMASS_TAG/WORN_TAG). Unchanged until he decides. Not playtested.

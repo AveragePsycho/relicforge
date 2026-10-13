@@ -4,12 +4,14 @@ import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.entity.RelicProjectile;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -387,15 +389,41 @@ public final class Targeting {
         return hit.getLocation();
     }
 
-    /** Valid targets whose hitbox the segment passes through, nearest first. */
+    /**
+     * Valid targets whose hitbox the segment passes through, nearest first. rf296: a Facsimile's arms, head and legs
+     * (its part entities) count as its body, so a beam meets it where melee and arrows do.
+     */
     public static List<LivingEntity> alongRay(CastContext ctx, Vec3 from, Vec3 to) {
         AABB box = new AABB(from, to).inflate(1.0);
-        List<LivingEntity> hits = new ArrayList<>();
-        for (LivingEntity e : ctx.level().getEntitiesOfClass(LivingEntity.class, box, e -> isValidTarget(ctx, e))) {
-            if (e.getBoundingBox().inflate(0.3).clip(from, to).isPresent()) hits.add(e);
+        java.util.Map<LivingEntity, Double> nearest = new java.util.LinkedHashMap<>();
+        for (Entity e : ctx.level().getEntities((Entity) null, box, e -> {
+            if (e instanceof PartEntity<?> && !e.isPickable()) return false; // an empty part slot has no box
+            LivingEntity body = living(e);
+            return body != null && isValidTarget(ctx, body);
+        })) {
+            var at = e.getBoundingBox().inflate(0.3).clip(from, to);
+            if (at.isEmpty()) continue;
+            nearest.merge(living(e), at.get().distanceToSqr(from), Math::min);
         }
-        hits.sort(Comparator.comparingDouble(e -> e.distanceToSqr(from)));
+        List<LivingEntity> hits = new ArrayList<>(nearest.keySet());
+        hits.sort(Comparator.comparingDouble(nearest::get));
         return hits;
+    }
+
+    /** rf296: the creature an entity belongs to: a Facsimile for one of its hit parts, else the entity itself. */
+    public static Entity body(Entity e) {
+        return e instanceof PartEntity<?> part ? part.getParent() : e;
+    }
+
+    /** rf296: the living creature a look or shot met, through its parts (see {@link #body}), or null. */
+    @Nullable
+    public static LivingEntity living(@Nullable Entity e) {
+        return e != null && body(e) instanceof LivingEntity le ? le : null;
+    }
+
+    /** rf296: a mimic sitting still as its disguise: homing and "nearest foe" picks don't see through it. */
+    public static boolean disguised(Entity e) {
+        return e instanceof com.jams.relicforge.entity.MimicFacsimile m && m.disguised();
     }
 
     /** split_cast: the valid target closest to the aim line, inside a narrow cone, that isn't already hit. */
