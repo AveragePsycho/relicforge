@@ -48,7 +48,6 @@ public class TenderRenderer extends EntityRenderer<BlightTender> {
         float tilt = (float) Tender.tilt(unfold);
         float time = e.level().getGameTime() + partial;
         double beat = BlightClock.phase(partial) - 0.18; // its seams flash on the swell, with the blocks (rf212)
-        double walk = e.walkAnimation.position(partial) * 1.6;
         Direction face = e.face();
         boolean ceiling = e.clinging() && face == Direction.DOWN;
         pose.pushPose();
@@ -65,7 +64,7 @@ public class TenderRenderer extends EntityRenderer<BlightTender> {
             pose.mulPose(lie.slerp(new Quaternionf(), tilt));
         }
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)));
-        Tender.Pose p = new Tender.Pose(e.arms(), unfold, walk, beat, e.act());
+        Tender.Pose p = new Tender.Pose(e.arms(), unfold, e.walkPhase(partial), beat, e.act(), e.stride(partial));
         boxes(pose, buffers, Tender.body(e.kind(), p), e.colour(), light, LivingEntityRenderer.getOverlayCoords(e, 0));
         ItemStack carried = e.carried();
         if (!carried.isEmpty()) {

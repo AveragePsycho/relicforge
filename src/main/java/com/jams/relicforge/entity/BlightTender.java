@@ -189,6 +189,31 @@ public class BlightTender extends PathfinderMob {
     public void tick() {
         super.tick();
         if (!level().isClientSide) flag(CLIMB, horizontalCollision && !clinging());
+        // rf329: its legs step on the ground it covers (backing up steps back); on a wall or ceiling, any way it goes.
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, a = Math.toRadians(yBodyRot);
+        double moved = Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 2 ? 0
+                : clinging() ? Math.sqrt(dx * dx + dy * dy + dz * dz) : dx * -Math.sin(a) + dz * Math.cos(a);
+        strodeO = strode;
+        paceO = pace;
+        strode += moved;
+        pace += (Math.min(1, Math.abs(moved) / 0.03) - pace) * 0.3;
+        if (Math.abs(strode) > 1e4) {
+            double k = Math.rint(strode / Tender.TENDER_CYCLE) * Tender.TENDER_CYCLE;
+            strode -= k;
+            strodeO -= k;
+        }
+    }
+
+    /** How far it has walked and how fully it strides (0-1, eased): its legs' cycle. */
+    private double strode, strodeO, pace, paceO;
+
+    /** Its legs' cycle at {@code partial}, in radians: a whole turn per {@link Tender#TENDER_CYCLE} walked. */
+    public double walkPhase(float partial) {
+        return (strodeO + (strode - strodeO) * partial) * 2 * Math.PI / Tender.TENDER_CYCLE;
+    }
+
+    public double stride(float partial) {
+        return paceO + (pace - paceO) * partial;
     }
 
     @Override

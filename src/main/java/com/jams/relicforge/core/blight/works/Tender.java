@@ -99,7 +99,12 @@ public final class Tender {
     public record Box(double[] c, double[] ax, double[] ay, double[] az, double hx, double hy, double hz, Mat mat) {}
 
     /** How a body is posed. */
-    public record Pose(int arms, double unfold, double walk, double beat, double act) {
+    public record Pose(int arms, double unfold, double walk, double beat, double act, double moving) {
+        /** Striding fully ({@code moving} 1). */
+        public Pose(int arms, double unfold, double walk, double beat, double act) {
+            this(arms, unfold, walk, beat, act, 1);
+        }
+
         public static Pose standing(int arms) {
             return new Pose(arms, 1, 0, 0, 0);
         }
@@ -129,15 +134,33 @@ public final class Tender {
             plate(out, add(in, mul(dir, 0.01)), at, 0.085, 0.02, i % 2 == 0 ? Mat.DARK : Mat.MID);
         }
         // The legs: the panel's petals, hinged at hip and knee, in the Hive's symmetry; a lit seam down each, as in the
-        // wall (folded, the seams make the panel's star).
+        // wall (folded, the seams make the panel's star). rf329 (Jams: they slid about): each leg steps on its own
+        // through a cycle of TENDER_CYCLE walked ({@code walk} radians into it), alternate legs half a cycle apart and
+        // each a little off its neighbours; a planted foot slides back under the body as fast as it walks, so it keeps
+        // still on the ground, and the knee follows the foot by two-bone IK.
+        double m = Math.max(0, Math.min(1, p.moving())) * stand;
         for (int i = 0; i < n; i++) {
             double a = i * 2 * Math.PI / n;
             double[] dir = v(Math.sin(a), 0, Math.cos(a));
-            double lift = stand * 0.06 * Math.max(0, Math.sin(p.walk() + (i % 2) * Math.PI));
             double click = stand * 0.025 * Math.max(0, Math.cos(p.beat() * 2 * Math.PI) - 0.6) * 2.5;
+            double u = p.walk() / (2 * Math.PI) + (i % 2) * 0.5 + 0.08 * ((i * 3) % n) / n;
+            u -= Math.floor(u);
+            double sweep, lift;
+            if (u < 0.5) {
+                sweep = TENDER_STRIDE * (1 - 4 * u);
+                lift = 0;
+            } else {
+                double t = (u - 0.5) * 2, e = t * t * (3 - 2 * t);
+                sweep = TENDER_STRIDE * (2 * e - 1);
+                lift = 0.07 * Math.sin(Math.PI * t);
+            }
             double[] hip = add(mul(dir, lerp1(0.06, 0.07, stand)), v(0, coreY, 0));
-            double[] knee = lerp(add(mul(dir, 0.25), v(0, 0.01, 0)), add(mul(dir, 0.23), v(0, coreY + 0.07 + lift + click, 0)), stand);
-            double[] foot = lerp(add(mul(dir, 0.44), v(0, 0.01, 0)), add(mul(dir, 0.33), v(0, lift * 0.6, 0)), stand);
+            double[] rest = mul(dir, 0.33), stood = add(rest, v(0, lift * m, sweep * m));
+            double[] foot = lerp(add(mul(dir, 0.44), v(0, 0.01, 0)), stood, stand);
+            double[] restKnee = add(mul(dir, 0.23), v(0, coreY + 0.07, 0));
+            double[] kneeStood = add(knee(hip, stood, dist(hip, restKnee), dist(restKnee, rest), add(dir, v(0, 1.2, 0))),
+                    v(0, click, 0));
+            double[] knee = lerp(add(mul(dir, 0.25), v(0, 0.01, 0)), kneeStood, stand);
             double w = lerp1(Math.min(0.17, 0.9 / n), 0.12, stand);
             plate(out, hip, knee, w, 0.022, i % 3 == 0 ? Mat.MID : Mat.DARK);
             plate(out, knee, foot, w * 0.7, 0.02, i % 3 == 1 ? Mat.MID : Mat.DARK);
@@ -202,6 +225,9 @@ public final class Tender {
     public static List<Box> construct(int arms, double walk, double beat, double attack) {
         return construct(arms, walk, 1, beat, attack);
     }
+
+    /** Half a Tender's stride (blocks), and how far it walks in one whole cycle of a leg. */
+    public static final double TENDER_STRIDE = 0.09, TENDER_CYCLE = 4 * TENDER_STRIDE;
 
     /** Half a construct's stride (blocks): a planted foot sweeps from this far ahead of its hip to this far behind. */
     public static final double CONSTRUCT_STRIDE = 0.3;
@@ -345,15 +371,26 @@ public final class Tender {
 
     /** A knee between {@code hip} and {@code foot} for a thigh {@code a} and shin {@code b} long, bent forward (+z). */
     static double[] knee(double[] hip, double[] foot, double a, double b) {
+        return knee(hip, foot, a, b, v(0, 0, 1));
+    }
+
+    /** As {@link #knee(double[], double[], double, double)}, bent toward {@code pole}. */
+    static double[] knee(double[] hip, double[] foot, double a, double b, double[] pole) {
         double dx = foot[0] - hip[0], dy = foot[1] - hip[1], dz = foot[2] - hip[2];
-        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double len = Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
         double d = Math.max(Math.abs(a - b) + 1e-3, Math.min(a + b - 1e-3, len));
         double ux = dx / len, uy = dy / len, uz = dz / len;
-        // Forward, square to the leg.
-        double px = -ux * uz, py = -uy * uz, pz = 1 - uz * uz;
-        double pl = Math.sqrt(px * px + py * py + pz * pz);
+        // The pole, square to the leg.
+        double k = pole[0] * ux + pole[1] * uy + pole[2] * uz;
+        double px = pole[0] - ux * k, py = pole[1] - uy * k, pz = pole[2] - uz * k;
+        double pl = Math.max(1e-6, Math.sqrt(px * px + py * py + pz * pz));
         double along = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - along * along));
         return v(hip[0] + ux * along + px / pl * h, hip[1] + uy * along + py / pl * h, hip[2] + uz * along + pz / pl * h);
+    }
+
+    static double dist(double[] a, double[] b) {
+        double x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+        return Math.sqrt(x * x + y * y + z * z);
     }
 
     static double[] v(double x, double y, double z) {

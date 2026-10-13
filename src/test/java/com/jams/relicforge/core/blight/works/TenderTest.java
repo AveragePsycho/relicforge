@@ -56,4 +56,28 @@ class TenderTest {
         for (Tender.Box b : Tender.construct(6, 0, 0, 0)) top = Math.max(top, b.c()[1] + b.hy());
         assertTrue(top > 2.5 && top < 3.1, "top " + top);
     }
+
+    @Test
+    void rf329_plantedFeetKeepStillAsItWalks() {
+        for (int arms = 3; arms <= 7; arms++) {
+            double walked = 0;
+            double[][] planted = new double[arms][];
+            int plants = 0;
+            for (int t = 0; t < 60; t++) {
+                walked += 0.08;
+                List<Tender.Box> boxes = Tender.body(Tender.Kind.MENDER, new Tender.Pose(arms, 1, walked * 2 * Math.PI / Tender.TENDER_CYCLE, 0, 0, 1));
+                for (int i = 0; i < arms; i++) {
+                    Tender.Box b = boxes.get(1 + arms + 4 * i + 1); // its shin
+                    double[] f = {b.c()[0] + b.az()[0] * b.hz(), b.c()[1] + b.az()[1] * b.hz(), b.c()[2] + b.az()[2] * b.hz() + walked};
+                    if (f[1] < 0.003) {
+                        if (planted[i] == null) {
+                            planted[i] = f;
+                            plants++;
+                        } else assertEquals(0, Math.hypot(f[0] - planted[i][0], f[2] - planted[i][2]), 1e-3, "a planted foot keeps still");
+                    } else planted[i] = null;
+                }
+            }
+            assertTrue(plants > arms * 3, "every leg steps: " + plants);
+        }
+    }
 }
