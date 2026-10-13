@@ -1404,6 +1404,9 @@ effects `entity.MutantMoves`.
 - **Numbers:** 300 health plus four times its parts' health bonuses (up to 420), attack 1.8 times its
   parts' (up to 24), +8 armour, 0.9 knockback resistance, follows from 64 blocks, no fall damage,
   never despawns, 150 XP. Its moves reach further with its size (`Mutant.rangeScale`, about 1.45x).
+  (Polish package 10: a natural one, never an effigy's, a Behemoth or a named one, that nobody is fighting sinks
+  away after 10 minutes with no player within 128 blocks, `Mutant.sinksAway`. Its far-off arrival roar and heartbeat
+  go to each player alone, from its bearing, subtitled "Something huge stirs far off".)
 - **Its own moves** (`FacsimileKit.BOSS`, on top of any its parts give it), each with a tell:
   slam (both arms raised overhead and leaning back, then brought down in front: a shockwave along the
   ground, 1.4x damage, throws and slows whatever's standing on it; jump it); leap (crouches low, growling,
@@ -2157,7 +2160,10 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   Unfinished Room) that holds still while it lives and closes when it dies; a Requisition calls a fresh one. Each level
   plugs in a BossSheet, a RoomMoves and a `LevelPlan.lairArena`. Built: the Lobby's Custodian; the Parkade's
   Attendant, the Boiler Rooms' Foreman and the Pool Rooms' Lifeguard; the Mall's Floorwalker and the Hotel's Night
-  Manager; the School's Principal and the Library's Archivist. Loot (rf292): a name badge (its title, the day, its
+  Manager; the School's Principal and the Library's Archivist. Polish package 10: a Head resets (top of its current stage,
+  adds and room tricks cleared, damage forgotten) after 8 s with nobody in its room; a target 6+ blocks out of the room
+  for 3 s is let go, and blows from that far out don't land; its bar shows only to players in its room (and its target);
+  each Head has its own subtitled voice over the Mutant's growl, and a defeat plays a "department closed" sting. Loot (rf292): a name badge (its title, the day, its
   level's colour; pins on in the Spatial Core's charm slot for show; the Ledger's Unmade page shows the world's last
   twelve), two of its level's material, and its relic. The eight materials are the **Fixtures**, artifact materials that
   drop off nothing else (tier 3, modest, each leaning its room's way; one set with no bonus yet, a rule per level later),

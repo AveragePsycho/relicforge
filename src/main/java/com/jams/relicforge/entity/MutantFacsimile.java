@@ -90,6 +90,9 @@ public class MutantFacsimile extends Facsimile {
     private static final UUID PARTY_HEALTH = UUID.fromString("5b1c6a0e-3f0b-4d55-9a57-2f7c1e0d4a31");
     private final List<UUID> sheds = new ArrayList<>();
     private boolean hadTarget;
+    /** Polish package 10: whether it rose in place of a deep spawn (it may sink away unfought), and when a player last came near. */
+    private boolean natural;
+    private long lastNear = -1;
     /** Client: ticks it has been seen rising, and how far it has walked since its last footfall. */
     private int emergeSeen;
     private double strideLeft;
@@ -307,21 +310,31 @@ public class MutantFacsimile extends Facsimile {
         m.moveTo(old.getX(), old.getY(), old.getZ(), old.getYRot(), 0);
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(old.blockPosition()), MobSpawnType.NATURAL, null, null);
         if (!level.noCollision(m)) return false;
+        m.natural = true;
         level.addFreshEntity(m);
         old.discard();
         m.warnFarAndWide(level);
         return true;
     }
 
-    /** A sound heard from far off by everyone within 96 blocks, from its direction. */
+    /**
+     * A sound heard from far off by everyone within 96 blocks, from its direction. Polish package 10: each player hears
+     * only their own (it's placed a little way off towards it, so a shared sound would come from a false bearing for
+     * everyone else), and it's subtitled as what it is rather than as a Warden.
+     */
     void warnFarAndWide(ServerLevel level) {
         for (ServerPlayer p : level.players()) {
             double d = p.distanceTo(this);
             if (d > 96) continue;
             Vec3 toward = position().subtract(p.position()).normalize().scale(Math.min(d, 12));
             Vec3 at = p.position().add(toward);
-            level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 1.4f, 0.5f);
-            level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.2f, 0.5f);
+            long seed = level.getRandom().nextLong();
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                    net.minecraft.core.Holder.direct(com.jams.relicforge.registry.ModSounds.MUTANT_FAR.get()), SoundSource.HOSTILE,
+                    at.x, at.y, at.z, 1.4f, 1.0f, seed));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                    net.minecraft.core.Holder.direct(com.jams.relicforge.registry.ModSounds.MUTANT_FAR_LAYER.get()), SoundSource.HOSTILE,
+                    at.x, at.y, at.z, 1.2f, 1.0f, seed + 1));
         }
     }
 
@@ -335,6 +348,7 @@ public class MutantFacsimile extends Facsimile {
             partyCheck = Mutant.PARTY_CHECK_TICKS;
             countParty(sl);
         }
+        if (natural && tickCount % Mutant.LONELY_CHECK == 0 && lonely(sl)) return;
         bossEvent.setProgress(getHealth() / Math.max(1f, getMaxHealth()));
         if (emergeTicks > 0) {
             tickEmerging(sl);
@@ -355,6 +369,39 @@ public class MutantFacsimile extends Facsimile {
         // Wounded past a threshold: it mutates, as soon as whatever it's doing is done.
         boolean busy = move() != null || RelicBearer.get(this).map(RelicBearer::busy).orElse(false);
         if (stage < 2 && Mutant.stageFor(getHealth(), getMaxHealth()) > stage && !busy) startMutating(sl);
+    }
+
+    /**
+     * Polish package 10: a natural one nobody has come near for a long while (and nobody is fighting) sinks back into
+     * the ground and is gone; named ones stay. True if it went.
+     */
+    private boolean lonely(ServerLevel sl) {
+        long now = sl.getGameTime();
+        double r2 = Mutant.LONELY_RANGE * Mutant.LONELY_RANGE;
+        boolean near = false;
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isSpectator() && p.distanceToSqr(this) <= r2) {
+                near = true;
+                break;
+            }
+        }
+        if (near || lastNear < 0 || lastNear > now) lastNear = now;   // (a fresh one, or a world whose clock went back)
+        LivingEntity target = getTarget();
+        if (hasCustomName() || mountOf != null || !Mutant.sinksAway(lastNear, now, target != null && target.isAlive())) return false;
+        BlockState ground = sl.getBlockState(blockPosition().below());
+        if (!ground.isAir()) {
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), getX(), getY() + 0.1, getZ(), 30,
+                    getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.2);
+        }
+        clearSheds(sl);
+        discard();
+        return true;
+    }
+
+    /** Polish package 10: the Facsimiles it shed or stood up go with it (a reset, or sinking away), dropping nothing. */
+    protected void clearSheds(ServerLevel sl) {
+        for (UUID id : sheds) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) f.discard();
+        sheds.clear();
     }
 
     private void startMutating(ServerLevel sl) {
@@ -835,7 +882,12 @@ public class MutantFacsimile extends Facsimile {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (mountOf == null) bossEvent.addPlayer(player);
+        if (mountOf == null && barByTracking()) bossEvent.addPlayer(player);
+    }
+
+    /** Polish package 10: whether everyone tracking it sees its bar (a Department Head shows its own to who's in its room). */
+    protected boolean barByTracking() {
+        return true;
     }
 
     @Override
@@ -858,6 +910,8 @@ public class MutantFacsimile extends Facsimile {
         tag.putInt("Stage", stage);
         tag.putInt("Emerge", emergeTicks);
         tag.putInt("Party", party);
+        if (natural) tag.putBoolean("Natural", true);
+        if (lastNear >= 0) tag.putLong("LastNear", lastNear);
         if (mountOf != null) tag.putUUID("MountOf", mountOf);
         ListTag list = new ListTag();
         for (UUID id : sheds) list.add(NbtUtils.createUUID(id));
@@ -870,6 +924,8 @@ public class MutantFacsimile extends Facsimile {
         stage = tag.getInt("Stage");
         emergeTicks = tag.getInt("Emerge");
         party = Math.max(1, tag.getInt("Party"));
+        natural = tag.getBoolean("Natural");
+        lastNear = tag.contains("LastNear") ? tag.getLong("LastNear") : -1;
         if (tag.hasUUID("MountOf")) {
             mountOf = tag.getUUID("MountOf");
             entityData.set(MOUNT, true);

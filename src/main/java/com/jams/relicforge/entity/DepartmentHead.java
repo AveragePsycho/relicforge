@@ -91,6 +91,15 @@ public class DepartmentHead extends MutantFacsimile {
     static final double SHARE = 0.15;
     /** It goes home if it strays this far from its lair with no one to fight, and is put back past the second. */
     static final double LEASH = 28, LEASH_HARD = 64;
+    /**
+     * Polish package 10. With nobody fighting in its room for {@link #RESET_AFTER} ticks it resets: back to the top of
+     * the stage it's on, its adds gone, the damage it remembers forgotten. A target more than {@link #OUTSIDE} blocks
+     * out of its room for {@link #KITE_TICKS} is let go and it goes home; blows from that far out don't land.
+     */
+    static final int RESET_AFTER = 160, KITE_TICKS = 60;
+    static final double OUTSIDE = 6;
+    /** Who sees its bar: players within this of its room. */
+    static final double BAR_MARGIN = 2;
 
     private String level = "lobby";
     /** rf282: whether its level was given (a lair's call, or a saved one); if not, finalizeSpawn takes the level it stands in. */
@@ -112,6 +121,10 @@ public class DepartmentHead extends MutantFacsimile {
     private int roomTicks, roomGap = 100;
     private int rolls;
     private CompoundTag roomData = new CompoundTag();
+    /** Polish package 10: ticks its room has stood empty, and its target has been out of it. */
+    private int emptyFor, kiteFor;
+    /** Polish package 10: its voice's later layers, {ticks left, sound, volume, pitch}. */
+    private final List<Object[]> voiceLater = new ArrayList<>();
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -445,7 +458,16 @@ public class DepartmentHead extends MutantFacsimile {
     /** rf291: only what its room lets it sense is a target (the Archivist hears; the rest see as any Facsimile does). */
     @Override
     public boolean canAttack(LivingEntity target) {
-        return super.canAttack(target) && (level().isClientSide || room().senses(this, target));
+        return super.canAttack(target) && (level().isClientSide || room().senses(this, target)
+                && (target == getTarget() || inRoom(target, OUTSIDE)));   // (package 10: nobody new from outside its room)
+    }
+
+    /** Polish package 10: whether {@code e} is in its room, or within {@code margin} blocks of it (always, with no room). */
+    public boolean inRoom(net.minecraft.world.entity.Entity e, double margin) {
+        int[] a = arena;
+        if (a == null) return true;
+        return e.getX() >= a[0] - margin && e.getX() <= a[3] + 1 + margin && e.getZ() >= a[2] - margin
+                && e.getZ() <= a[5] + 1 + margin && e.getY() >= a[1] - margin && e.getY() <= a[4] + 1 + margin;
     }
 
     public Set<String> roomMoves() {
@@ -491,12 +513,25 @@ public class DepartmentHead extends MutantFacsimile {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!(level() instanceof ServerLevel sl) || emerging() || mutating() || isMount()) return;
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (tickCount % 10 == 0) bar(sl);
+        if (emerging() || mutating() || isMount()) return;
         if (room().walksOnWater(this)) walkOnWater();
         if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
+        if (tickCount % 20 == 0 && watchEmpty(sl)) return;
         room().tick(this, sl);
         LivingEntity target = getTarget();
         boolean fighting = target != null && target.isAlive();
+        // Kited out of its room: it lets them go after a moment and goes home, rather than chasing them out of it.
+        if (fighting && !inRoom(target, OUTSIDE)) {
+            if (++kiteFor >= KITE_TICKS) {
+                setTarget(null);
+                fighting = false;
+                goHome();
+            }
+        } else {
+            kiteFor = 0;
+        }
         if (!fighting) {
             leash(sl);
             roomMove = null;
@@ -525,12 +560,151 @@ public class DepartmentHead extends MutantFacsimile {
         room().startTell(this, sl, roomMove);
     }
 
-    /** Back towards its lair if it has wandered off with nobody to fight; put back if it's far gone. */
+    /** Back towards its lair if it has wandered off (or out of its room) with nobody to fight; put back if it's far gone. */
     private void leash(ServerLevel sl) {
         if (home == null || tickCount % 20 != 0) return;
         double d = Math.sqrt(home.distToCenterSqr(position()));
         if (d > LEASH_HARD) teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
-        else if (d > LEASH) getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.0);
+        else if (d > LEASH || !inRoom(this, 0)) goHome();
+    }
+
+    private void goHome() {
+        if (home != null) getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.0);
+    }
+
+    // --- polish package 10: resets, its bar, its voice --------------------------------------------
+
+    /** Whether anyone is in its room (or at its door): a living player, creative too (a tester watching it). */
+    private boolean anyoneIn(ServerLevel sl) {
+        for (ServerPlayer p : sl.players()) {
+            if (p.isAlive() && !p.isSpectator() && inRoom(p, BAR_MARGIN)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Every second: whether its room has stood empty long enough after a fight to reset it (as a Crucible resets its
+     * Hegemon). True if it reset this tick.
+     */
+    private boolean watchEmpty(ServerLevel sl) {
+        if (anyoneIn(sl)) {
+            emptyFor = 0;
+            return false;
+        }
+        emptyFor += 20;
+        if (emptyFor < RESET_AFTER || !wounded()) return false;
+        reset(sl);
+        return true;
+    }
+
+    /** The health at the top of the stage it's on: full before it first changes, then each threshold's share. */
+    private float stageTop() {
+        int st = stage();
+        return (float) (getMaxHealth() * (st <= 0 ? 1 : Mutant.THRESHOLDS[Math.min(st, Mutant.THRESHOLDS.length) - 1]));
+    }
+
+    private boolean wounded() {
+        return !damage.isEmpty() || getHealth() < stageTop() - 0.5f;
+    }
+
+    /**
+     * Everyone who fought it fell or left: it settles back to the top of the stage it's on (the fittings it took stay
+     * taken), forgets who hurt it, its adds and its room's tricks are cleared away, and it goes home.
+     */
+    private void reset(ServerLevel sl) {
+        setTarget(null);
+        roomMove = null;
+        roomGap = 100;
+        kiteFor = 0;
+        damage.clear();
+        clearSheds(sl);
+        // The lesser ones its room stood up (cars, mannequins) aren't in its sheds: everything that hunts for it goes.
+        AABB box = arena != null ? new AABB(arena[0], arena[1], arena[2], arena[3] + 1, arena[4] + 1, arena[5] + 1).inflate(8)
+                : getBoundingBox().inflate(24);
+        for (Facsimile f : sl.getEntitiesOfClass(Facsimile.class, box)) {
+            if (f != this && getUUID().equals(f.parentId())) f.discard();
+        }
+        room().gone(this, sl);
+        removeAllEffects();
+        clearFire();
+        setHealth(Math.max(getHealth(), stageTop()));
+        bossEvent().setProgress(getHealth() / Math.max(1f, getMaxHealth()));
+        goHome();
+    }
+
+    @Override
+    protected boolean barByTracking() {
+        return false;
+    }
+
+    /** Its bar shows to who's in its room (and whoever it's fighting), not to everyone tracking it. */
+    private void bar(ServerLevel sl) {
+        if (!isAlive()) {
+            bossEvent().removeAllPlayers();
+            return;
+        }
+        LivingEntity target = getTarget();
+        List<ServerPlayer> in = new ArrayList<>();
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isAlive() || p.isSpectator()) continue;
+            if (inRoom(p, BAR_MARGIN) && p.distanceToSqr(this) < 96 * 96 || p == target) in.add(p);
+        }
+        for (ServerPlayer p : in) if (!bossEvent().getPlayers().contains(p)) bossEvent().addPlayer(p);
+        for (ServerPlayer p : List.copyOf(bossEvent().getPlayers())) if (!in.contains(p)) bossEvent().removePlayer(p);
+    }
+
+    /** Its own voice over the Mutant's growl: a level's character (the Custodian's bucket, the Foreman's blaze...). */
+    private void voice(String kind, float volume) {
+        if (level().isClientSide() || isSilent()) return;
+        String role = sheet().role();
+        float pitch = 0.92f + (float) ((seed >>> 11) & 255) / 255f * 0.16f;
+        say(com.jams.relicforge.registry.ModSounds.headVoice(role, kind), volume, pitch * (0.95f + getRandom().nextFloat() * 0.1f));
+        voiceLater.add(new Object[] {3 + getRandom().nextInt(3), com.jams.relicforge.registry.ModSounds.headVoice(role, kind + "_layer"), volume * 0.8f, pitch});
+    }
+
+    private void say(@Nullable net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        if (sound != null) level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide() || voiceLater.isEmpty()) return;
+        for (java.util.Iterator<Object[]> it = voiceLater.iterator(); it.hasNext(); ) {
+            Object[] v = it.next();
+            int left = (Integer) v[0] - 1;
+            if (left > 0) {
+                v[0] = left;
+                continue;
+            }
+            it.remove();
+            say((net.minecraft.sounds.SoundEvent) v[1], (Float) v[2], (Float) v[3]);
+        }
+    }
+
+    @Override
+    public void playAmbientSound() {
+        super.playAmbientSound();
+        if (!stilled()) voice("ambient", 2.0f);
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        super.playHurtSound(source);
+        voice("hurt", 1.8f);
+    }
+
+    /** Blows from well outside its room don't land: it can't be whittled down from somewhere it can't follow. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide() && source.getEntity() instanceof Player p && !p.isCreative() && !inRoom(p, OUTSIDE)
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (p instanceof ServerPlayer sp && tickCount % 10 == 0) {
+                sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.boss.out_of_room", getDisplayName()), true);
+            }
+            return false;
+        }
+        return super.hurt(source, amount);
     }
 
     // --- who fought it ---------------------------------------------------------------------------
@@ -554,14 +728,21 @@ public class DepartmentHead extends MutantFacsimile {
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
         if (reason.shouldDestroy() && level() instanceof ServerLevel sl) room().gone(this, sl);
+        bossEvent().removeAllPlayers();
         super.remove(reason);
     }
 
     @Override
     public void die(DamageSource source) {
+        boolean was = dead;
         super.die(source);
         if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
         if (level() instanceof ServerLevel sl) room().gone(this, sl);
+        if (level() instanceof ServerLevel sl && !was) {
+            voice("death", 2.4f);
+            BossLairs.defeated(sl, this);
+        }
+        bossEvent().removeAllPlayers();
     }
 
     /**

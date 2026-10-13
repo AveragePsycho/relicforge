@@ -6395,3 +6395,32 @@ fell through to "anywhere in the pocket dimension": free pay for nothing. Now `M
 - The book lists only fitting risks (`Modifier.risks(o)`), the server masks accepts by them, and `Contract.modifiers()`
   drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
 - Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.
+
+## rfNNN: Mutants and Department Heads: arenas, resets, bars, voice (polish package 10)
+
+- **Natural Mutants sink away** (`MutantFacsimile.lonely`, `Mutant.LONELY_*`, `Mutant.sinksAway`): one that rose in
+  place of a deep spawn (`natural`, saved) with no target sinks away (dust, its sheds gone) once no non-spectator
+  player has been within 128 blocks for 10 minutes of game time (`LastNear`, saved, so time unloaded counts). Effigy
+  ones, Behemoths, Department Heads and named ones stay.
+- **`warnFarAndWide`** sends each player their own sound packet (it is placed at a false bearing per player), using
+  new events `relicforge:mutant.far` (subtitled) and `mutant.far_layer` (warden roar and heartbeat as `type: event`).
+- **Department Head resets** (`DepartmentHead.watchEmpty`/`reset`): with no living non-spectator player in its room
+  (`inRoom`, 2 blocks margin) for 8 s (`RESET_AFTER`) after it was hurt, it goes back to the top of its current
+  stage (`stageTop`: full, 2/3 or 1/3), forgets its damage map, discards its sheds and every Facsimile whose parent it
+  is in the arena (cars, mannequins), runs `RoomMoves.gone` (pool drains, puppets cut, Detention released, cards
+  cleared), clears effects and walks home. Parts it took stay taken. Creative players count as "in the room".
+- **Kiting**: a target more than 6 blocks (`OUTSIDE`) out of its room for 3 s (`KITE_TICKS`) is dropped and it walks
+  home; `canAttack` won't pick a new target that far out; player blows from that far out don't land (action bar:
+  "... can't be reached from out here."). With no target it now also walks home whenever it is outside its room.
+- **Boss bar**: `MutantFacsimile.barByTracking()` (false for a Head); a Head's bar is synced every 10 ticks to living,
+  non-spectator players in its room (within 96 blocks) plus its target, and cleared on death/removal.
+- **Voice**: `ModSounds.HEAD` registers `department_head.<role>.<ambient|hurt|death>` (subtitled) and `..._layer`
+  (not) for all eight roles; each is vanilla events re-pitched in `sounds.json` (`type: event`): the Custodian's
+  bucket and villager mutter, the Attendant's pillager and pistons, the Foreman's blaze and steam, the Lifeguard's
+  drowned and splashes, the Floorwalker's illusioner and armour stands, the Night Manager's vindicator and bell, the
+  Principal's evoker and chime, the Archivist's enderman whisper and pages. They play over the Mutant's own cue, the
+  layer 3-5 ticks later, pitched per boss from its seed.
+- **Defeat sting** (`BossLairs.defeated`): every player in or near the room hears `department_head.defeat` (challenge
+  chime) and `_layer` (beacon powering down, bell) at their own ear and reads "<title> is closed for refurbishment."
+- Tests: `MutantTest.aNaturalOneNobodyComesNearSinksAwayButNeverMidFight`, `DepartmentHeadVoiceTest`. Not playtested.
+

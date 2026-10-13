@@ -30,4 +30,35 @@ public final class ModSounds {
             FORM.put(f, SOUNDS.register("form." + f, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("form." + f))));
         }
     }
+
+    // --- polish package 10: the Department Heads' own voices, a Head's defeat, a Mutant heard from far off --------------
+
+    /** Each Department Head's role (core.backrooms.boss.BossSheet.role) and the kinds of its voice; each kind has a "_layer". */
+    public static final List<String> HEAD_ROLES = List.of("custodian", "attendant", "foreman", "lifeguard", "floorwalker",
+            "night_manager", "principal", "archivist");
+    public static final List<String> HEAD_KINDS = List.of("ambient", "ambient_layer", "hurt", "hurt_layer", "death", "death_layer");
+
+    /** {@code relicforge:department_head.<role>.<kind>}, by "role.kind". */
+    public static final Map<String, RegistryObject<SoundEvent>> HEAD = new LinkedHashMap<>();
+
+    static {
+        for (String r : HEAD_ROLES)
+            for (String k : HEAD_KINDS) HEAD.put(r + "." + k, variable("department_head." + r + "." + k));
+    }
+
+    public static final RegistryObject<SoundEvent> HEAD_DEFEAT = variable("department_head.defeat");
+    public static final RegistryObject<SoundEvent> HEAD_DEFEAT_LAYER = variable("department_head.defeat_layer");
+    public static final RegistryObject<SoundEvent> MUTANT_FAR = variable("mutant.far");
+    public static final RegistryObject<SoundEvent> MUTANT_FAR_LAYER = variable("mutant.far_layer");
+
+    private static RegistryObject<SoundEvent> variable(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(name)));
+    }
+
+    /** A Department Head's voice of one kind, or null for a role or kind it hasn't got. */
+    @javax.annotation.Nullable
+    public static SoundEvent headVoice(String role, String kind) {
+        RegistryObject<SoundEvent> o = HEAD.get(role + "." + kind);
+        return o == null ? null : o.get();
+    }
 }
