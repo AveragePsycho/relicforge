@@ -372,6 +372,11 @@ The `kinesis` delivery (Uncommon+, held like a beam) moves real material instead
   still returns everything. It only goes back into air or loose liquid, never over something built since. A player
   borrows only where they could break the block (spawn protection, claims via `BlockEvent.BreakEvent`); a monster
   only with mob griefing on.
+- **Every block a power changes asks first (polish package 7, `Casters.mayEdit`):** a player's power asks what their
+  hand would (build rights, spawn protection, a break event for what's there and a place event for what goes in, so
+  claim mods can refuse); a monster's asks mob griefing. Starfall's fire, Telekinesis, Quicksand, conjured walls and
+  structures, spikes and Rune Machines (as their carver) all go through it. Telekinesis, Quicksand and Duel leave alone
+  players the caster may not harm (server PvP off, a team without friendly fire); Duel never takes a boss.
 - **Look (`core.visual.KinesisShape`):** a solid mass is a clump of the very blocks it tore up, real block models
   packed round its middle, each turning on its own axis while the clump rolls, shedding grit; blocks tear out of the
   ground with their own break dust and fly in on an arc. A liquid mass is one wobbling glassy body (water, corrosive,
@@ -1941,7 +1946,7 @@ plus armour classes.
   - exactly ten shards of one rank: a relic from shards (the old hold-to-fuse on shards still works);
   - 3+ of one artifact material (by the material's repair item): an artifact. Relic shards beside it
     raise its rank: three or more of a rank make it that rank (never below the material's minimum).
-    Beginning takes only three of the material; the rest stays in the Hearth (rf300).
+    Beginning takes only three of the material; the rest stays in the Hearth (rf310).
   - Elements (the altar's rings, at most five): the relics' elements, or the shards' `element:`
     affinities and an elemental material's.
   - It scans 6 blocks around itself every two seconds; the screen lists the stations found, the tier,
@@ -2239,7 +2244,7 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Wild traps** (rf148, Jams 2026-10-08: "randomly generated runic awl carved traps that spawn in the world"): ruins
   carve arrays into themselves. Datapack `relicforge/rune_trap/*.json` are trap blueprints (spot: floor, wall or
   ceiling; rune slots with alternatives `a|b` and chances `x?0.3`; linked arrays such as walls that hear a plate's
-  signal), `relicforge/rune_trap_site/*.json` say where (structure ids or #tags, monster-room spawners, the
+  signal), `relicforge/rune_trap_site/*.json` say where (#relicforge:rune_trap/* structure tags since rf301, monster-room spawners, the
   Backrooms), how many per chunk and how dangerous. The planner picks runes the rolled focus relic can serve, gives
   it an awl that cuts them (rank from danger and rune count) and lays the strokes out on the slate like a carver.
   A wild array is an ordinary array whose carver is the world: it hunts players whatever the PvP setting, ignores
@@ -2787,6 +2792,9 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   three days for it and the Ledger posts a Recover. Use your Breach Gate empty-handed to go back for it, no key needed.
 - **You can't live there.** Beds and respawn anchors crumble, blocks you place are taken back after a couple of
   minutes (with what's in them), and nothing there can be force-loaded.
+- **No back doors (rf303).** Only the Annex's own ways lead out: a way out, a Recall Flare, a seal, death. A nether
+  portal won't light there, and other mods' teleports or a relic's fold, banishment or slipstream are turned back
+  ("The Annex holds you"). The same holds down in a region's Underbelly or Crucible. Ops' commands still work.
 - **Ward Lantern.** Set one down and the Annex ignores a 12-block bubble for two minutes: no creature comes in and
   nothing you build there is taken. One per region at a time; it burns out.
 - **Attention.** A ring at the top left fills as the Annex notices you: slowly with time, faster with fighting,
@@ -2814,3 +2822,11 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   climb out of a drained Tank Breach, guard the Siphon Head's knot, and lead every Hunter team.
 - Not yet: tiers and records, the Underbelly, rewards and Blight-touched relics.
 Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`, `annex sites`, `annex sites clear <n>`, `annex construct [strain] [seed]`.
+
+## Dimension music and ambience (polish package 14)
+
+Our dimensions never play overworld music: every biome names its own (`replace_current_music`), with long gaps so
+silence and the level's hum carry most of the time. The Backrooms get worn hold music and a sparse music box, the
+Pool Rooms glass notes that agree with their hum's chords, the Annex dark drones and metallic ostinatos, the pocket a
+quiet suspended pad. The Annex has its own wind-and-Hive loop, far-off Blight noises and a mood sound; the pocket a
+barely-there pressure loop. Leaving any of our dimensions ends with a soft "coming home" sting where you land.

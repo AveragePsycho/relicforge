@@ -1646,7 +1646,7 @@ public final class RelicCommand {
             c.getSource().sendFailure(Component.translatable("message.relicforge.guide.have"));
             return 0;
         }
-        // And a wait between copies, so dropping the book and asking again can't either (rf300).
+        // And a wait between copies, so dropping the book and asking again can't either (rf310).
         int now = p.server.getTickCount();
         Integer last = GUIDE_GIVEN.get(p.getUUID());
         if (last != null && now - last < GUIDE_COOLDOWN && now >= last && !p.isCreative()) {

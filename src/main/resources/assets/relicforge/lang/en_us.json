@@ -1,4 +1,7 @@
 {
+  "subtitles.relicforge.annex.distant": "The Blight stirs, far off",
+  "subtitles.relicforge.annex.mood": "Something skitters nearby",
+  "subtitles.relicforge.travel.home": "Pressure eases",
   "item.relicforge.relic": "Relic",
   "itemGroup.relicforge": "Relic Forge",
   "attribute.name.relicforge.variant_density": "Variant Density",
@@ -4886,6 +4889,8 @@
   "item.relicforge.breach_key.desc": "Use it on a Breach Gate to open a fresh region of the Annex. It's used up.",
   "annex.relicforge.gate_hint": "The Annex is through here: crouch to go in",
   "annex.relicforge.gate_shut": "A Breach Gate. A Breach Key opens it.",
+  "annex.relicforge.disabled": "The Breaches are sealed on this server",
+  "annex.relicforge.no_way_out": "The Annex holds you. Only a way out leads home",
   "annex.relicforge.gate_opened": "The gate opens onto the Annex (tier %s, strain %s). It stays open for a minute.",
   "annex.relicforge.arrived": "The Annex, tier %s (strain %s). The way out is the seal on the Beachhead.",
   "annex.relicforge.extracted": "You're out of the Annex.",

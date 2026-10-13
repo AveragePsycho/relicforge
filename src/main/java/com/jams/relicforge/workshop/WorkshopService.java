@@ -552,7 +552,7 @@ public final class WorkshopService {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         // Each stage has an honest least time: a full furnace run is fifteen seconds, a quench however long
-        // its replayed dips took, and the anvil, altar and table their own floors (rf300). A result back in
+        // its replayed dips took, and the anvil, altar and table their own floors (rf310). A result back in
         // under a quarter of that can't be one (a quarter, so a server running slow doesn't throw away an
         // honest result); one back sooner than the whole least has its score capped by plausible().
         QuenchGame quench = msg.stage() == Stage.QUENCH && !msg.skip()

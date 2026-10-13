@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * The walnut and brass pieces the Hearth, the Athanor and the crafting minigames are drawn with (rf300), so they
+ * The walnut and brass pieces the Hearth, the Athanor and the crafting minigames are drawn with (rf310), so they
  * match the Spatial Core and character sheet ({@link ForgeFrame}): the window, inset item slots, the "?" plate,
  * a brass heading with its rule.
  */

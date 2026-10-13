@@ -35,7 +35,7 @@ import java.util.List;
  * are in reach and the lab's tier; "Begin" hands out the brew vessel on the right.
  */
 public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
-    // The Spatial Core's walnut and brass (rf300; was a purple slate).
+    // The Spatial Core's walnut and brass (rf310; was a purple slate).
     private static final int SLOT_EDGE = ForgeFrame.BRASS_DARK;
     private static final int TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED, GOOD = 0xFF6BE08A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C;
     private static final int TEXT_W = 160;
@@ -46,7 +46,7 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
     public AthanorScreen(AthanorMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 176;
-        // 240 tall at most, the height every GUI scale guarantees (rf300: was 252 and cut off the hotbar).
+        // 240 tall at most, the height every GUI scale guarantees (rf310: was 252 and cut off the hotbar).
         imageHeight = AthanorMenu.INVENTORY_Y + 58 + 22;
         inventoryLabelY = AthanorMenu.INVENTORY_Y - 11;
     }

@@ -31,7 +31,7 @@ import java.util.List;
  * Every line of text has the panel's full width and room for two lines, so nothing is cut off.
  */
 public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
-    // The Spatial Core's walnut and brass (rf300; was a purple slate).
+    // The Spatial Core's walnut and brass (rf310; was a purple slate).
     private static final int SLOT_EDGE = ForgeFrame.BRASS_DARK;
     private static final int TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED, GOOD = 0xFF6BE08A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C;
 

@@ -1,4 +1,48 @@
 {
+  "music.backrooms": {
+    "sounds": [
+      {"name": "relicforge:music/backrooms_hold", "stream": true, "volume": 0.7},
+      {"name": "relicforge:music/backrooms_fluorescent", "stream": true, "volume": 0.75}
+    ]
+  },
+  "music.pool_rooms": {
+    "sounds": [{"name": "relicforge:music/pool_drift", "stream": true, "volume": 0.75}]
+  },
+  "music.annex": {
+    "sounds": [
+      {"name": "relicforge:music/annex_breach", "stream": true, "volume": 0.75},
+      {"name": "relicforge:music/annex_lattice", "stream": true, "volume": 0.7}
+    ]
+  },
+  "music.pocket": {
+    "sounds": [{"name": "relicforge:music/pocket_between", "stream": true, "volume": 0.7}]
+  },
+  "annex.hum": {
+    "sounds": [{"name": "relicforge:annex/hum", "volume": 0.55}]
+  },
+  "annex.distant": {
+    "subtitle": "subtitles.relicforge.annex.distant",
+    "sounds": [
+      {"name": "relicforge:annex/distant_1", "volume": 0.6},
+      {"name": "relicforge:annex/distant_2", "volume": 0.5},
+      {"name": "relicforge:annex/distant_3", "volume": 0.4},
+      {"name": "relicforge:annex/distant_4", "volume": 0.5}
+    ]
+  },
+  "annex.mood": {
+    "subtitle": "subtitles.relicforge.annex.mood",
+    "sounds": [
+      {"name": "relicforge:annex/mood_1", "volume": 0.7},
+      {"name": "relicforge:annex/mood_2", "volume": 0.7}
+    ]
+  },
+  "pocket.hum": {
+    "sounds": [{"name": "relicforge:pocket/hum", "volume": 0.3}]
+  },
+  "travel.home": {
+    "subtitle": "subtitles.relicforge.travel.home",
+    "sounds": [{"name": "relicforge:travel/home", "volume": 0.8}]
+  },
   "backrooms.hum": {
     "sounds": [{"name": "relicforge:backrooms/hum", "volume": 0.55}]
   },

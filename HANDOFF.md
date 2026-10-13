@@ -103,8 +103,8 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
-The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (polish package 2) and
-`blight/annex` (package 3); until those land the keys exist but the code still uses its constants.
+The Backrooms switch is read by `Backrooms`/`BackroomsEvents` (polish package 2). The Annex switch is read by
+`blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
 
 **Game rules** (`/gamerule`, saved with the world):
 - `relicforgeBlightSpread` (true): wounds from blighted creatures spread the Blight.
@@ -6504,8 +6504,93 @@ Package 23 of polish/polish-plan.md. Not playtested.
   telekinesis, tame, chain-yank, dominion etc. pass them by, and the "boss" rule condition counts them.
 - Core state (`ModNetwork.sendState`) goes out on the 4-tick beat only when its contents changed (CastingService
   `stateSignature`), plus every 40 ticks regardless and at once when marked dirty.
+## rf300: relic power protection checks (polish package 7)
 
-## rf300: Workshop and alchemy polish (polish plan package 19)
+One helper for every power that changes blocks: `Casters.mayEdit(ctx, pos, into)` (or `(level, actor, pos, into)` for
+code without a cast). A player asks what a hand would: `mayBuild`, `level.mayInteract` (spawn protection), a
+`BreakEvent` if something solid is there and an `EntityPlaceEvent` if `into` isn't air, so claim mods can refuse.
+A mob asks `ForgeEventFactory.getMobGriefingEvent`; a null actor asks the mobGriefing rule. New terrain powers use it.
+- Starfall's scorched rim asks before each fire block.
+- Telekinesis tears blocks out only where `mayEdit` allows (no longer the mobGriefing rule, so a server with it off
+  keeps the power); a thrown block hitting a spot it may not settle in drops as an item. It no longer grips players
+  that `Allies.pvp` spares.
+- Quicksand asks per block (no longer mobGriefing for players). `QuicksandBlockEntity` saves `SparesPlayers` (cast by a
+  player with server PvP off) and `spares` also lets through players the caster's `canHarmPlayer` refuses (teams),
+  asked on both sides since the client moves the player. Breaking quicksand (creative) sets it back to what it was.
+- Conjured walls, ramparts, pillars, bridges, domes and Siege Engine blocks: `wallAt` and `raise` ask up front (a
+  refused wall costs nothing), and `TerrainSpikes.conjureRising`/`place` ask again when the block goes in. Domain
+  shells (`TerrainSpikes.conjure` direct) are unchanged.
+- Rune Machines (shove, harvest, sow) ask as the carver (`Machines.allowed`): the online player, else a
+  `FakePlayer` with the carver's UUID, so a claim that trusts them works. Wild arrays are exempt.
+- Duel refuses `EffectPrimitives.boss` targets and players PvP spares. New `data/forge/tags/entity_types/bosses.json`
+  lists department_head, blight_sovereign, blight_hegemon, mutant_facsimile (other mods read it too).
+- Leaks: Conjuring trap/device/sentinel queues prune empty per-caster entries past 32 casters; Hourglass trails drop
+  on death, logout and server stop; `MotifRuntime.rolledFor` is a weak reference. Banishment and Duel let go of
+  forced chunks in their pocket strips on `ServerStartedEvent` (a crash used to leave them loaded forever).
+- Not playtested. Worth a check with a claim mod (FTB Chunks / Open Parties and Claims) on the server.
+## rf301: worldgen and spawn compatibility for modpacks (polish package 15)
+
+- **Rune trap sites name structure tags**, not vanilla ids: `rune_trap_site/<site>.json` points at
+  `#relicforge:rune_trap/<site>` (`data/relicforge/tags/worldgen/structure/rune_trap/*.json`). Each tag lists the vanilla
+  ids plus optional YUNG's ids (`betterstrongholds:stronghold`, `betterfortresses:fortress`, `bettermineshafts:mineshaft`,
+  `betterdeserttemples:desert_temple`, `betterjungletemples:jungle_temple`), so those mods no longer erase the traps. A
+  pack adds its own structures to the tag. Guarded by `WorldgenTagsTest`.
+- **Facsimile and Mimic spawns** use `forge:and` of `#relicforge:facsimile_spawns` (default `#minecraft:is_overworld`) and
+  `forge:not #relicforge:no_facsimile_spawns` (mushroom_fields, deep_dark, optional `#forge:is_mushroom`). Deep dark left
+  out on Jams's call (2026-10-13). The sunken/winged modifiers are unchanged.
+- **`dimension/DimensionSpawns`**: in every `relicforge:` dimension (Backrooms levels, Annex, pocket) other mods' mobs
+  don't spawn naturally: `LevelEvent.PotentialSpawns` drops their entries, and `FinalizeSpawn` cancels NATURAL and
+  CHUNK_GENERATION spawns as a backstop. Spawners, eggs, summons and our own mobs are untouched. A pack lets a mob back in
+  with `#relicforge:dimension_spawn_allowed` (ships empty).
+- Not playtested. Worth a check with YUNG's and a mob mod (e.g. Alex's Mobs) in the pack.
+
+## rf302: dimension music and ambience (polish package 14)
+
+Every one of our dimensions used to play the overworld's C418 tracks, the Annex borrowed vanilla loops, and the pocket
+(folds, Holds, Crucibles, the Underbelly, banishment) sat on `minecraft:the_void` with no ambience at all.
+- **Music:** each biome now has a `music` entry with `replace_current_music`, so the overworld track stops on the
+  way in and one of ours plays after a long gap. `music.backrooms` (Level 0, Parkade, Boiler Rooms, Hotel, Mall,
+  School, Library; 5-15 min gaps): "hold music" on a worn tape that runs down on its third time round, and a sparse
+  B minor pad with a tired music box. `music.pool_rooms` (4-12 min): glass notes on D F A C E only, so they sit on
+  either chord of the Pool Rooms' hum. `music.annex` (3-10 min): a C drone with clusters, heartbeat and bending metal,
+  and a C/D flat ostinato under irregular pings. `music.pocket` (5-15 min): a quiet Lydian pad, uneasy not hostile.
+  All synthesised by `tools/gen_dimension_music.py` (streamed stereo, levelled to one loudness).
+- **Annex ambience** (`tools/gen_annex_sounds.py`): `annex.hum` (12 s seamless loop: wind, the Hives breathing at
+  38 Hz, the Lattice singing faintly, chitin clicks), `annex.distant` (Hive pulse, girder shearing, Hunter screech,
+  Works hammering; subtitled), `annex.mood` (skittering, then a breath).
+- **The pocket** gets its own biome `relicforge:pocket` (the void's colours, `pocket.hum` very quietly, cave mood,
+  pocket music). `dimension/pocket.json` points at it.
+- **Coming home:** `DimensionTravel.returnHome` plays `relicforge:travel.home` (an airy swell, a pressure whump, a
+  soft G major bloom) where the player lands, for every way out (EXIT doors, extraction, folds, Underbelly, commands).
+- Biome sounds are inline `sound_id`s (no registration); only `travel.home` is a registered event (`ModSounds.TRAVEL_HOME`).
+- Not playtested. Worth a listen for loudness against the Backrooms hums and vanilla music.
+
+## rf303: Annex exits, memory and arrival (polish package 3)
+
+- **No back doors:** `blight/annex/AnnexBorders` cancels `PortalSpawnEvent` in the Annex and any
+  `EntityTravelToDimensionEvent` out of it (or, for players, out of a region's Underbelly/Crucible in the pocket) unless
+  the trip is the Annex's own. It decides by the call stack: a `com.jams.relicforge.blight.` frame (Breaches, Underbelly,
+  Holds, Crucibles, Recall Flare), a command (`net.minecraft.server.commands.`, `command.RelicCommand`), or
+  `DimensionTravel`'s own keeping with no other mod frame behind it. So a pocket fold, Banishment, Duel, SlipStream,
+  Movement or another mod's teleport is turned back with "The Annex holds you". Creative and spectator pass.
+- **Memory:** `AnnexPlan` stores the Works' cells per chunk as packed arrays (`AnnexPlan.Chunk`: sorted int keys of
+  y/local x/local z, a byte each for part and fill) instead of boxed `Map<Long, Map<Long, Cell>>`. A region's plan went
+  from ~40 MB to ~4 MB of heap; every block drawn is identical (fingerprinted fill/at/turrets on three plans before and
+  after; `AnnexPlanTest.packedCellsReadBackAsDrawn`). Plans are built once per start (`plans` only fills missing ones).
+- **Closed regions' files** are deleted a minute after closing (`Breaches.DELETE_AFTER`), once no chunk of the cell is
+  loaded and the chunk writer is flushed; one that can't be (a file held open, e.g. on Windows) waits for the next
+  start as before.
+- **Generator:** `AnnexChunkGenerator` no-ops `createStructures`, `createReferences` and `applyBiomeDecoration`.
+- **Sound:** the Attention stage shriek / Warden emerge plays to each party member alone (`playNotifySound`), not once
+  per player to everyone. Arrival stings, heard by the arriving player only: `Breaches.sting` on landing in a region
+  and on coming back up from the Underbelly (heartbeat, sculk bloom, low beacon hum; deeper with strain);
+  `Underbelly.sting` on each stretch's first floor (cave ambience, heartbeat, anchor deplete; deeper each stretch).
+- **Server switch:** `ServerConfig.annex()` off: `openGate`/`reopenFor`/gate entry refuse with "The Breaches are
+  sealed on this server". `/relicforge annex open` (op) still works.
+- Not playtested. Worth checking: a nether portal frame lit in the Annex, a fold relic used there, and a region's
+  `r.*.mca` files disappearing about a minute after it closes.
+
+## rf310: Workshop and alchemy polish (polish plan package 19)
 
 - **Hearth stacks (Tier 1):** beginning an artifact took every input stack (64 diamonds in, one artifact out). Now
   `HearthPlan.taken(slots)` says what a job uses: relics and shards whole, only `MATERIAL_COUNT` (3) of the material.

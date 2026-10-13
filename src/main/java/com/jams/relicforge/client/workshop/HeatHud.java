@@ -47,7 +47,7 @@ public final class HeatHud {
         int left = WorkpieceNbt.workableTicks(stack, now);
         // Above the action-bar message (the burn warning) and the armour row.
         int x = width / 2 - W / 2, y = height - (gui.shouldDrawSurvivalElements() ? 86 : 74);
-        // A brass-framed bar, the Spatial Core's HUD look (rf300).
+        // A brass-framed bar, the Spatial Core's HUD look (rf310).
         g.fill(x - 2, y - 2, x + W + 2, y + 6, 0xFF0A0705);
         g.fill(x - 1, y - 1, x + W + 1, y + 5, com.jams.relicforge.core.ui.ForgeFrame.BRASS_DARK);
         g.fill(x, y, x + W, y + 4, com.jams.relicforge.core.ui.ForgeFrame.FIELD);
