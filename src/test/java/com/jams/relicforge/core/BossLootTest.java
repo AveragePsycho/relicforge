@@ -65,7 +65,7 @@ class BossLootTest {
         assertEquals(new HashSet<>(DefaultArtifactPool.FIXTURES), seen);
     }
 
-    /** rf297: the Fixtures count levels, every level's material has its own perk, and all eight can be worn at once. */
+    /** rf321: the Fixtures count levels, every level's material has its own perk, and all eight can be worn at once. */
     @Test
     void fixturesGiveAPerkPerLevel() {
         com.jams.relicforge.core.artifact.ArtifactSet set = POOL.set("fixtures").orElseThrow();

@@ -13,7 +13,7 @@ import java.util.TreeMap;
  * relics and rules. An elemental material's set is one per element: "{element}" in the bonuses
  * and "{Element}" in the name stand for it. File: {@code relicforge/artifact/set/<id>.json}.
  *
- * <p>rf297: a set can instead count its <b>different materials</b> ({@code "count": "materials"}): the Fixtures count
+ * <p>rf321: a set can instead count its <b>different materials</b> ({@code "count": "materials"}): the Fixtures count
  * Backrooms levels, not pieces, so two locker keys are one level. Such a set may also give each material its own perk
  * ({@code "materials"}), on while any piece of that material is worn, besides its count bonuses.
  */

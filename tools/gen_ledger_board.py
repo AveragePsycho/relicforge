@@ -162,6 +162,6 @@ wood(2, (104, 74, 46)).save(os.path.join(ROOT, "block", "ledger_board_back.png")
 tall = front_tall()
 tall.crop((0, 0, 16, 16)).save(os.path.join(ROOT, "block", "ledger_board_front_upper.png"))
 tall.crop((0, 16, 16, 32)).save(os.path.join(ROOT, "block", "ledger_board_front_lower.png"))
-# rf297: the Warden's overlay is tools/gen_ledger_warden.py now (warden() above is the old flat one, kept for reference).
+# rf321: the Warden's overlay is tools/gen_ledger_warden.py now (warden() above is the old flat one, kept for reference).
 item_model()
 print("ok")

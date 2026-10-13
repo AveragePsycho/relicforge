@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.function.Supplier;
 
 /**
- * The village Warden's shop (rf297, Jams: "it should sell uninfluenced relic shards and other mod related materials").
+ * The village Warden's shop (rf321, Jams: "it should sell uninfluenced relic shards and other mod related materials").
  * A plain right-click still opens the Ledger (blight.Ledger); a sneaking right-click opens these trades instead. Shards
  * here carry no affinity (no creature dropped them), so they stack with each other and fuse to any element. Trading
  * levels the Warden up as any villager, which also keeps it at its job for good.

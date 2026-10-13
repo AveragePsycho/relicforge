@@ -158,7 +158,7 @@ public final class ArtifactTooltip {
 
     private static void set(ItemStack stack, ArtifactProfile p, RelicGenome relic, List<Component> tooltip) {
         int worn = ArtifactLoadout.clientSetCount(p.setKey());
-        // rf297: a set that counts materials (the Fixtures) counts them, says so, and shows this piece's own perk first.
+        // rf321: a set that counts materials (the Fixtures) counts them, says so, and shows this piece's own perk first.
         boolean byMaterial = ArtifactProfile.countsMaterials(RelicContent.artifacts(), p.setKey());
         tooltip.add(Component.translatable(byMaterial ? "tooltip.relicforge.artifact.set_materials" : "tooltip.relicforge.artifact.set",
                 ArtifactProfile.setName(RelicContent.artifacts(), p.setKey()), worn).withStyle(ChatFormatting.DARK_AQUA));

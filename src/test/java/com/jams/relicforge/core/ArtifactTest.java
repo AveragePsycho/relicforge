@@ -308,7 +308,7 @@ class ArtifactTest {
                     assertEquals(b.pieces() <= 4, b.active());
                     for (ArtifactProfile.Line l : b.stats()) assertTrue(knownStat(l.stat()), l.stat());
                 }
-                // rf297: a material's own perk (the Fixtures').
+                // rf321: a material's own perk (the Fixtures').
                 for (String m : set.materials().keySet()) {
                     ArtifactProfile.SetBonus b = ArtifactProfile.materialBonus(POOL, key, m, true);
                     for (ArtifactProfile.Line l : b.stats()) assertTrue(knownStat(l.stat()), l.stat());

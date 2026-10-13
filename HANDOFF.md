@@ -6920,3 +6920,25 @@ subtitle named the vanilla sound ("Raid Horn blows"). Now:
   hums, `{school,library,parkade}_distant_3/4` appended in sounds.json; subtitles broadened).
 - Preview tool knows the new kinds. Test `BackroomsLevelsTest.ownFurnitureShowsUp` (every part of each level appears).
 - Before/after stills: project files backrooms/polish16/. Not playtested.
+
+## rf321: Fixtures per-level perks and the Ledger Warden's shop (polish package 24a, Jams: "fixtures do need a set bonus", "the ledger warden ... doesn't wear shoes ... should sell uninfluenced relic shards and other mod related materials")
+
+- **Sets that count materials** (`core/artifact/ArtifactSet`: `byMaterial`, `materials`; JSON `"count": "materials"` and
+  `"materials": {id: bonus}`): count different materials, not pieces, and may give each material its own perk while any
+  piece of it is worn. `ArtifactLoadout` keeps `setMaterials` (`wears`, `clientWears`); `ArtifactProfile.materialBonus`,
+  `countsMaterials`. Tooltip: "Set: Fixtures (N levels worn)", this piece's own perk first as "(this level)".
+- **The Fixtures** (Jams picked per-level perks): Lobby tile +8% status resist, sometimes shrugs off effects when struck;
+  Parkade lens +3% crit, hits in the dark (light < 8) cut deeper; Boiler gauge blows off pressure near death (knockback
+  and fire, 45 s); Pool float a ward near death (60 s); Mall hand leaves a decoy when you dodge (20 s); Hotel key
+  health regen and a heal per kill; School key move speed and stamina regen; Library card 6% faster relic cooldowns.
+  4 levels: +4 vitality and resolve. All 8 (3 armour, 1 hand, 4 trinkets: reachable without Curios): +0.15 toughness,
+  hits in the Backrooms cut deeper, and a killing blow every 90 s leaves you standing. BossLootTest guards it.
+- **The Ledger Warden's look** (`tools/gen_ledger_warden.py`, was `warden()` in gen_ledger_board.py): leather boots
+  with buckles, a woven tabard, a belt, a hem that actually shows (rf228 drew it on a row the robe never uses), a cap
+  with a hex pin; `ledger_warden.png.mcmeta` hides the biome hat under it.
+- **The Warden's shop** (`village/WardenTrades`): sneak-use opens trades (plain use still opens the Ledger). By level:
+  common uninfluenced shards (no affinity), buys Facsimile remains, a Ledger board; uncommon shards, forge flux, buys
+  Ichor; rare shards, Facsimile plate; Mutant carapace, rare shards for emeralds and Ichor; a Mutant heart. Trading
+  locks its job like any villager.
+- **Check in game:** the Fixtures tooltip and perks (wear 4 and 8 levels), a Warden in plains and desert villages
+  (boots, cap), sneak-use trades and level-ups. Not playtested.

@@ -138,7 +138,7 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
     }
 
     /**
-     * rf297: a set's perk for one of its materials (the Fixtures' per-level perks), on while that material is worn; null
+     * rf321: a set's perk for one of its materials (the Fixtures' per-level perks), on while that material is worn; null
      * if the set gives that material none. Its {@code pieces} is 0.
      */
     public static SetBonus materialBonus(ArtifactPool pool, String setKey, String material, boolean worn) {
@@ -147,7 +147,7 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
         return bonus == null ? null : resolve(bonus, 0, worn, ArtifactSet.elementOf(setKey));
     }
 
-    /** rf297: whether a set counts its different materials rather than its pieces. */
+    /** rf321: whether a set counts its different materials rather than its pieces. */
     public static boolean countsMaterials(ArtifactPool pool, String setKey) {
         return pool.set(ArtifactSet.idOf(setKey)).map(ArtifactSet::byMaterial).orElse(false);
     }

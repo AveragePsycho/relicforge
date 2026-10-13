@@ -120,7 +120,7 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
                         (a, b) -> a.genome().rarity().ordinal() >= b.genome().rarity().ordinal() ? a : b);
             }
         }
-        // rf297: a set that counts materials (the Fixtures: Backrooms levels) counts each material once, and gives each its perk.
+        // rf321: a set that counts materials (the Fixtures: Backrooms levels) counts each material once, and gives each its perk.
         for (Map.Entry<String, java.util.Set<String>> s : materials.entrySet()) {
             if (!ArtifactProfile.countsMaterials(RelicContent.artifacts(), s.getKey())) continue;
             sets.put(s.getKey(), s.getValue().size());
@@ -149,12 +149,12 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
         return new ArtifactLoadout(List.copyOf(pieces), Map.copyOf(sets), book, List.copyOf(rules), Map.copyOf(extra), Map.copyOf(worn));
     }
 
-    /** How many of a set count: pieces, or (rf297) different materials for a set that counts those. */
+    /** How many of a set count: pieces, or (rf321) different materials for a set that counts those. */
     public int setCount(String key) {
         return setCounts.getOrDefault(key, 0);
     }
 
-    /** rf297: whether a piece of this material of this set is on. */
+    /** rf321: whether a piece of this material of this set is on. */
     public boolean wears(String setKey, String material) {
         return setMaterials.getOrDefault(setKey, java.util.Set.of()).contains(material);
     }
