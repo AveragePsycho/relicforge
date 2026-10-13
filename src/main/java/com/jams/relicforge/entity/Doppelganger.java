@@ -58,6 +58,27 @@ public class Doppelganger extends PathfinderMob {
         for (net.minecraft.world.entity.EquipmentSlot s : net.minecraft.world.entity.EquipmentSlot.values()) setDropChance(s, 0);
     }
 
+    // rf312: a double sounds like the player it doubles (their hurt, death and falls, subtitles and all).
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
+        return net.minecraft.sounds.SoundEvents.PLAYER_HURT;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return net.minecraft.sounds.SoundEvents.PLAYER_DEATH;
+    }
+
+    @Override
+    public LivingEntity.Fallsounds getFallSounds() {
+        return new LivingEntity.Fallsounds(net.minecraft.sounds.SoundEvents.PLAYER_SMALL_FALL, net.minecraft.sounds.SoundEvents.PLAYER_BIG_FALL);
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.95f + random.nextFloat() * 0.1f;
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.32)
                 .add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 24).add(Attributes.ARMOR, 0);

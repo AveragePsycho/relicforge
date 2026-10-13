@@ -91,6 +91,9 @@ public class BlightSovereign extends Monster {
     private ServerBossEvent bar;
     /** Its real health over the vanilla health it's given (which can't pass the attribute's cap of 1024). */
     private double pool = 1;
+    /** The creatures it called out of the walls (sent back when it resets), and since when its arena has stood empty. */
+    private final List<java.util.UUID> called = new ArrayList<>();
+    private long emptySince = -1;
 
     public BlightSovereign(EntityType<? extends BlightSovereign> type, Level level) {
         super(type, level);
@@ -280,6 +283,11 @@ public class BlightSovereign extends Monster {
     boolean hurtPart(Sovereign.Part part, DamageSource source, float amount) {
         if (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.FALL)) return false;
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || level().isClientSide) return super.hurt(source, amount);
+        if (source.getEntity() != null && !inArena(source.getEntity())) {
+            // From outside its hall (a bow over the wall, a power from the stair): it doesn't reach.
+            playSound(SoundEvents.AMETHYST_BLOCK_HIT, 1.5f, 0.4f);
+            return false;
+        }
         boolean listening = BlightSetPieces.listening(this);
         double scale = Sovereign.hitScale(part, listening) * (shielded() ? Sovereign.SHIELDED : 1) / pool;
         if (part == Sovereign.Part.HEART && listening) {
@@ -333,13 +341,20 @@ public class BlightSovereign extends Monster {
 
     private List<ServerPlayer> arena(ServerLevel level) {
         List<ServerPlayer> out = new ArrayList<>();
-        Vec3 c = Vec3.atBottomCenterOf(centre());
-        double r = radius + 6;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || p.isCreative() || !p.isAlive()) continue;
-            if (p.position().distanceToSqr(c) <= r * r && Math.abs(p.getY() - c.y) < 64) out.add(p);
+            if (inArena(p)) out.add(p);
         }
         return out;
+    }
+
+    /** Whether {@code e} stands in its hall (its radius and a little more, and not far above or below). */
+    private boolean inArena(Entity e) {
+        if (e.level() != level()) return false;
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        double r = radius + 6;
+        double dx = e.getX() - c.x, dz = e.getZ() - c.z;
+        return dx * dx + dz * dz <= r * r && Math.abs(e.getY() - c.y) < 64;
     }
 
     /** Its health for the players in its arena now, keeping its share. */
@@ -364,6 +379,8 @@ public class BlightSovereign extends Monster {
         setSpeed(0);
         bar(level);
         if (now % 10 == 0) nodes(level);
+        if (now % 20 == 0 && watchEmpty(level, now)) return;
+        if (now % 100 == 0) rescale();
         LivingEntity target = getTarget();
         if (now % 20 == 0 || target == null || !target.isAlive()) {
             target = null;
@@ -498,6 +515,51 @@ public class BlightSovereign extends Monster {
         send(BlightStrikePacket.SPIKE, null, position(), 16, getBbWidth() * 0.7f);
     }
 
+    /**
+     * Whether its hall has stood empty long enough after a fight that it resets (as a Crucible does): it goes back to
+     * the top of the phase it reached, its legs whole, this phase's heart nodes grown again, the creatures it called sent
+     * back into the walls, and it walks home. Checked every second; true when it reset just now.
+     */
+    private boolean watchEmpty(ServerLevel level, long now) {
+        if (!arena(level).isEmpty()) {
+            emptySince = -1;
+            return false;
+        }
+        called.removeIf(u -> {
+            Entity e = level.getEntity(u);
+            return e == null || !e.isAlive();
+        });
+        double top = Sovereign.phaseTop(phase);
+        boolean fought = getHealth() < getMaxHealth() * top * 0.99 || legDamage > 0 || act() != WALK || !called.isEmpty();
+        if (!fought) {
+            emptySince = -1;
+            return false;
+        }
+        if (emptySince < 0) emptySince = now;
+        if (now - emptySince < Sovereign.RESET_AFTER) return false;
+        emptySince = -1;
+        reset(level, top);
+        return true;
+    }
+
+    private void reset(ServerLevel level, double top) {
+        BlightSetPieces.stopListening(this);
+        entityData.set(ACT, WALK);
+        legDamage = 0;
+        aim = null;
+        setTarget(null);
+        rescale();
+        setHealth((float) (getMaxHealth() * top * 0.999)); // just under its phase's top, so it stays in that phase
+        for (java.util.UUID u : called) {
+            Entity e = level.getEntity(u);
+            if (e != null && e.isAlive()) e.discard();
+        }
+        called.clear();
+        growNodes(level, Sovereign.nodes(phase) - nodes.size());
+        nodes(level);
+        playSound(SoundEvents.SCULK_CATALYST_BLOOM, 3f, 0.4f);
+    }
+
     /** It wakes as you come into its hall: it roars, and the first heart nodes grow in the walls. */
     public void awaken() {
         if (level() instanceof ServerLevel level) roar(level);
@@ -512,16 +574,7 @@ public class BlightSovereign extends Monster {
         playSound(SoundEvents.RAVAGER_ROAR, 4f, 0.4f);
         send(BlightStrikePacket.SPIKE, null, position(), 20, getBbWidth());
         // Heart nodes in the walls.
-        List<BlockPos> free = new ArrayList<>();
-        for (BlockPos s : slots) if (!nodes.contains(s)) free.add(s);
-        java.util.Collections.shuffle(free, new java.util.Random(getUUID().getLeastSignificantBits() + phase));
-        BlockState knot = ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal());
-        for (int i = 0; i < Sovereign.nodes(phase) && i < free.size(); i++) {
-            BlockPos p = free.get(i);
-            level.setBlock(p, knot, 3);
-            nodes.add(p);
-            level.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2f, 0.6f);
-        }
+        growNodes(level, Sovereign.nodes(phase));
         nodes(level);
         // Its Hold's creatures, called out of the walls.
         if (adds.isEmpty()) return;
@@ -536,8 +589,24 @@ public class BlightSovereign extends Monster {
             mob.setPersistenceRequired();
             mob.getPersistentData().putBoolean(Holds.HELD, true);
             if (!level.addFreshEntity(mob)) continue;
+            called.add(mob.getUUID());
             Blight.blight(mob, Math.max(0, strain - Sovereign.BONUS), aspect, hive);
             if (getTarget() != null) mob.setTarget(getTarget());
+        }
+    }
+
+    /** Grows {@code count} more heart nodes in the walls (in the slots that have none). */
+    private void growNodes(ServerLevel level, int count) {
+        nodes.removeIf(p -> !level.getBlockState(p).is(ModBlocks.BLIGHT_KNOT.get()));
+        List<BlockPos> free = new ArrayList<>();
+        for (BlockPos s : slots) if (!nodes.contains(s)) free.add(s);
+        java.util.Collections.shuffle(free, new java.util.Random(getUUID().getLeastSignificantBits() + phase));
+        BlockState knot = ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal());
+        for (int i = 0; i < count && i < free.size(); i++) {
+            BlockPos p = free.get(i);
+            level.setBlock(p, knot, 3);
+            nodes.add(p);
+            level.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2f, 0.6f);
         }
     }
 
@@ -642,6 +711,8 @@ public class BlightSovereign extends Monster {
         if (home != null) tag.putLong("Home", home.asLong());
         tag.putInt("Radius", radius);
         tag.putInt("Phase", phase);
+        tag.putDouble("Pool", pool);
+        tag.putLongArray("Called", called.stream().flatMapToLong(u -> java.util.stream.LongStream.of(u.getMostSignificantBits(), u.getLeastSignificantBits())).toArray());
         tag.putLongArray("Slots", slots.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("Nodes", nodes.stream().mapToLong(BlockPos::asLong).toArray());
         ListTag l = new ListTag();
@@ -660,8 +731,15 @@ public class BlightSovereign extends Monster {
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         radius = tag.contains("Radius") ? tag.getInt("Radius") : 24;
         phase = tag.getInt("Phase");
-        double real = Sovereign.health(strain, 1);
-        pool = real / Math.min(real, BlightHegemon.healthCap());
+        if (tag.contains("Pool")) {
+            pool = Math.max(1, tag.getDouble("Pool")); // as it was saved; rescaled for who is here within five seconds
+        } else {
+            double real = Sovereign.health(strain, 1);
+            pool = real / Math.min(real, BlightHegemon.healthCap());
+        }
+        called.clear();
+        long[] c = tag.getLongArray("Called");
+        for (int i = 0; i + 1 < c.length; i += 2) called.add(new java.util.UUID(c[i], c[i + 1]));
         slots.clear();
         for (long p : tag.getLongArray("Slots")) slots.add(BlockPos.of(p));
         nodes.clear();

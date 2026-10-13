@@ -1,13 +1,16 @@
 package com.jams.relicforge.entity;
 
+import com.jams.relicforge.blight.Hives;
 import com.jams.relicforge.blight.Tenders;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,6 +25,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A construct (rf211; part 4 step 3; project file blight/blight-works-design.md section 8, Jams's answer 47A): six or
@@ -35,6 +39,7 @@ public class BlightConstruct extends Monster {
 
     /** Its Hive. */
     public long hive;
+    private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE, () -> MobVoice.idVoice(this) * 0.95);
 
     public BlightConstruct(EntityType<? extends BlightConstruct> type, Level level) {
         super(type, level);
@@ -95,11 +100,33 @@ public class BlightConstruct extends Monster {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (!(level() instanceof ServerLevel sl)) return;
+        voice.tick();
+        // rf312: a Hive that died while this stood unloaded never came for it; it comes apart on its own.
+        if (hive != 0 && tickCount % 100 == 37 && isAlive() && orphaned(sl)) {
+            sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + getBbHeight() / 2, getZ(), 24, 0.5, 0.8, 0.5, 0.01);
+            MobVoice.playAt(sl, getX(), getY(), getZ(), BlightVoices.CONSTRUCT_DEATH, SoundSource.HOSTILE, 0.8f, 1f);
+            discard();
+        }
+    }
+
+    /** Whether its Hive is gone (looked for here and, for one in a Hold, on the overworld). */
+    private boolean orphaned(ServerLevel sl) {
+        if (Hives.of(sl).byId(hive) != null) return false;
+        ServerLevel home = sl.getServer().overworld();
+        return home == sl || Hives.of(home).byId(hive) == null;
+    }
+
+    @Override
     public void die(DamageSource source) {
         if (level() instanceof ServerLevel sl && !isRemoved()) {
             Tenders.shatter(sl, this, source.getEntity() instanceof LivingEntity l ? l : getTarget());
         }
+        boolean wasDead = dead;
         super.die(source);
+        if (!wasDead && !level().isClientSide()) voice.play(BlightVoices.CONSTRUCT_DEATH, getSoundVolume());
     }
 
     @Override
@@ -112,19 +139,35 @@ public class BlightConstruct extends Monster {
         return false;
     }
 
+    // rf312: its voice is layered (BlightVoices), so vanilla's single-sound hooks stay quiet.
+    @Override
+    public void playAmbientSound() {
+        voice.play(BlightVoices.CONSTRUCT_AMBIENT, getSoundVolume());
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        voice.play(BlightVoices.CONSTRUCT_HURT, getSoundVolume());
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        voice.play(BlightVoices.CONSTRUCT_STEP, 1f);
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.CHAIN_STEP;
+        return null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.NETHERITE_BLOCK_HIT;
+        return null;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.CHAIN_BREAK;
+        return null;
     }
 
     @Override

@@ -38,6 +38,17 @@ public final class HiveLord {
         return healthShare > 2 / 3.0 ? 0 : healthShare > 1 / 3.0 ? 1 : 2;
     }
 
+    /** The health share a phase starts at: whole, two thirds, one third. */
+    public static double phaseTop(int phase) {
+        return phase <= 0 ? 1 : phase == 1 ? 2 / 3.0 : 1 / 3.0;
+    }
+
+    /**
+     * When nobody is left within {@link #BAR_RANGE} of a hurt Lord (or a Warden's reach of its Knot) for this many
+     * ticks, it resets: back to the top of its phase and home. How often its health is reckoned for the party near it.
+     */
+    public static final int RESET_AFTER = 160, RESCALE_EVERY = 100;
+
     /** Assimilation XP for killing a Lord. */
     public static long xp(int strain) {
         return 200 + 25L * Math.max(0, strain);

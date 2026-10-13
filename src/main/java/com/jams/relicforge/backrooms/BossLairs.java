@@ -320,6 +320,20 @@ public final class BossLairs extends SavedData {
         d.setDirty();
     }
 
+    /**
+     * Polish package 10: a Department Head has fallen. Everyone in its room (or near it) hears the department close, a
+     * chime and the lights powering down, each at their own ear, and reads it: "... is closed for refurbishment."
+     */
+    public static void defeated(ServerLevel level, DepartmentHead h) {
+        Component line = Component.translatable("message.relicforge.backrooms.boss.defeated", h.title()).withStyle(ChatFormatting.GOLD);
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !h.inRoom(p, 8) && p.distanceToSqr(h) > 48 * 48) continue;
+            p.playNotifySound(com.jams.relicforge.registry.ModSounds.HEAD_DEFEAT.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 1.0f);
+            p.playNotifySound(com.jams.relicforge.registry.ModSounds.HEAD_DEFEAT_LAYER.get(), net.minecraft.sounds.SoundSource.HOSTILE, 0.9f, 1.0f);
+            p.displayClientMessage(line, true);
+        }
+    }
+
     /** Whether a living boss's lair is in the box (a region of the level): if so, it holds still. */
     public static boolean pins(ServerLevel level, int x0, int z0, int x1, int z1) {
         BossLairs d = get(level);

@@ -1,7 +1,9 @@
 package com.jams.relicforge.client.blight;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
+import com.jams.relicforge.client.vfx.ScreenFx;
 import com.jams.relicforge.client.vfx.WorldFx;
 import com.jams.relicforge.core.blight.Behaviour;
 import com.jams.relicforge.entity.BlightResin;
@@ -59,8 +61,10 @@ public final class BlightStrikes {
     private static final class Strike {
         final int kind, source, target, colour, ticks;
         final float size;
-        final Vec3 point;
+        final Vec3 point, far;
         final long born;
+        /** Whether it has shaken the screen yet (a ring running under you). */
+        boolean shook;
         /** The far end once it stopped following the target (a limb that has landed, a target that is gone). */
         Vec3 end;
         boolean landed;
@@ -73,6 +77,7 @@ public final class BlightStrikes {
             this.ticks = p.ticks();
             this.size = p.size();
             this.point = new Vec3(p.x(), p.y(), p.z());
+            this.far = new Vec3(p.ex(), p.ey(), p.ez());
             this.born = born;
         }
     }
@@ -86,6 +91,7 @@ public final class BlightStrikes {
         }
         if (p.kind() == BlightStrikePacket.BLAST) {
             blast(level, new Vec3(p.x(), p.y(), p.z()), p.colour());
+            shakeNear(new Vec3(p.x(), p.y(), p.z()), 0.45f, com.jams.relicforge.core.blight.HiveLord.PULSE_RADIUS + 8);
             return;
         }
         if (p.kind() == BlightStrikePacket.TEAR) {
@@ -99,6 +105,7 @@ public final class BlightStrikes {
             WorldFx.shockwave(at.add(0, 0.05, 0), p.size() + 1, brighter(p.colour(), 0.3f), 12);
             WorldFx.flash(at.add(0, 0.5, 0), Math.max(1.5f, p.size()), brighter(p.colour(), 0.5f), 6);
             burst(level, at.add(0, 0.3, 0), p.colour(), 10 + (int) (p.size() * 4), 0.3);
+            shakeNear(at, 0.2f + Math.min(0.4f, p.size() * 0.06f), p.size() + 10);
         }
         if (ACTIVE.size() >= MAX) ACTIVE.remove(0);
         Strike s = new Strike(p, level.getGameTime());
@@ -131,6 +138,24 @@ public final class BlightStrikes {
     private static Vec3 middle(Entity e, float pt) {
         if (e instanceof com.jams.relicforge.entity.BlightHegemon h) return h.focusPoint(pt);
         return e.getPosition(pt).add(0, e.getBbHeight() * 0.5, 0);
+    }
+
+    /** A shake that falls off to nothing at {@code range} from {@code at} (through ScreenFx, so its slider holds). */
+    private static void shakeNear(Vec3 at, float power, double range) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        double d = player.position().distanceTo(at);
+        if (d < range) ScreenFx.shake(power * (float) (1 - d / range), 6 + (int) (power * 10));
+    }
+
+    /** How many of {@code n} particles to throw: the VFX density setting and the vanilla Particles setting, at least one. */
+    private static int count(int n) {
+        double scale = switch (Minecraft.getInstance().options.particles().get()) {
+            case ALL -> 1.0;
+            case DECREASED -> 0.5;
+            case MINIMAL -> 0.25;
+        };
+        return Math.max(1, (int) Math.round(n * scale * ClientConfig.vfxDensity()));
     }
 
     private static float[] rgb(int c) {
@@ -177,8 +202,9 @@ public final class BlightStrikes {
         WorldFx.shockwave(at.add(0, 0.1, 0), r * 0.6f, colour, 10);
         WorldFx.flash(at.add(0, 0.5, 0), 3f, brighter(colour, 0.5f), 8);
         WorldFx.groundGlow(at.add(0, 0.05, 0), r, colour, 30);
-        for (int i = 0; i < 12; i++) {
-            double a = i * Math.PI / 6;
+        int n = count(12);
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / n;
             burst(level, at.add(Math.cos(a) * r * 0.8, 0.2, Math.sin(a) * r * 0.8), colour, 4, 0.2);
         }
     }
@@ -188,6 +214,7 @@ public final class BlightStrikes {
         float[] c = rgb(colour);
         DustParticleOptions light = new DustParticleOptions(new Vector3f(c[0], c[1], c[2]), 1.1f);
         BlockParticleOption chitin = new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState());
+        n = count(n);
         for (int i = 0; i < n; i++) {
             double vx = (RANDOM.nextDouble() - 0.5) * speed * 2, vy = RANDOM.nextDouble() * speed * 1.5, vz = (RANDOM.nextDouble() - 0.5) * speed * 2;
             level.addParticle(i % 3 == 0 ? chitin : light, at.x, at.y, at.z, vx, vy, vz);
@@ -204,7 +231,7 @@ public final class BlightStrikes {
         WorldFx.shockwave(at.add(0, 0.05, 0), (float) Behaviour.RESIN_SPLASH + 0.4f, c, 12);
         WorldFx.groundGlow(at.add(0, 0.05, 0), (float) Behaviour.RESIN_SPLASH, c, 50);
         burst(level, at, c, 18, 0.3);
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0, n = count(8); i < n; i++) {
             level.addParticle(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, at.x + (RANDOM.nextDouble() - 0.5),
                     at.y + 0.1, at.z + (RANDOM.nextDouble() - 0.5), 0, 0.04 + RANDOM.nextDouble() * 0.04, 0);
         }
@@ -287,7 +314,8 @@ public final class BlightStrikes {
             Strike s = it.next();
             float age = now - s.born;
             Entity src = level.getEntity(s.source);
-            if (age > s.ticks + 1 || age < -5 || src == null || !src.isAlive() || (s.kind == BlightStrikePacket.TETHER && s.landed)) {
+            boolean free = BlightStrikePacket.free(s.kind);
+            if (age > s.ticks + 1 || age < -5 || (!free && (src == null || !src.isAlive())) || (s.kind == BlightStrikePacket.TETHER && s.landed)) {
                 it.remove();
                 continue;
             }
@@ -305,6 +333,8 @@ public final class BlightStrikes {
                 case BlightStrikePacket.SWEEP -> sweep(pen, s, src, age, pt);
                 case BlightStrikePacket.BLUEPRINT -> blueprint(pen, s, age);
                 case BlightStrikePacket.HELIX -> helix(pen, s, age);
+                case BlightStrikePacket.RING -> ring(pen, s, age);
+                case BlightStrikePacket.LINE -> line(pen, s, age);
                 default -> {}
             }
         }
@@ -474,6 +504,7 @@ public final class BlightStrikes {
     /** The Earthshaker's ring: a hex of light running out across the ground, spines thrown up along its front. */
     private static void wave(Pen pen, Strike s, float age) {
         double r = age * s.size;
+        passes(s, s.point, r, Math.max(1.5, s.size * 2), 0.3f);
         float[] c = rgb(s.colour);
         Vec3 at = s.point.add(0, 0.1, 0);
         Vec3 up = new Vec3(0, 1, 0);
@@ -512,6 +543,55 @@ public final class BlightStrikes {
                 prev = p;
             }
         }
+    }
+
+    /** Shakes the screen once as a ring's front at radius {@code r} runs under the local player (within {@code band}). */
+    private static void passes(Strike s, Vec3 centre, double r, double band, float power) {
+        if (s.shook) return;
+        var player = Minecraft.getInstance().player;
+        if (player == null || Math.abs(player.getY() - centre.y) > 6) return;
+        double d = Math.hypot(player.getX() - centre.x, player.getZ() - centre.z);
+        if (Math.abs(d - r) > band) return;
+        s.shook = true;
+        ScreenFx.shake(power, 8);
+    }
+
+    /**
+     * A ring with nothing behind it (a Hive's Pulse, its countdown, a mortar's burst): a circle of hive light from its
+     * starting radius outward, flat on the apron and then riding the ground, chitin spines along a running front.
+     */
+    private static void ring(Pen pen, Strike s, float age) {
+        double r = s.far.x + age * s.size, flat = s.far.y;
+        float width = (float) Math.max(0.04, s.far.z);
+        if (r < 0.2) return;
+        boolean moving = s.size > 0;
+        float t = Mth.clamp(age / Math.max(1, s.ticks), 0, 1);
+        // A still ring (a countdown beat) thins away; a running one holds until it's gone.
+        float w = moving ? width : width * (1 - t * 0.8f);
+        float[] c = rgb(moving ? s.colour : brighter(s.colour, 0.3f * (1 - t)));
+        int n = Mth.clamp((int) (r * Math.PI * 2 / 1.1), 24, 300);
+        Vec3 prev = null, first = null;
+        for (int i = 0; i <= n; i++) {
+            double a = i * Math.PI * 2 / n;
+            double x = s.point.x + Math.cos(a) * r, z = s.point.z + Math.sin(a) * r;
+            double y = flat <= 0 || r <= flat ? s.point.y
+                    : pen.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)) + 0.15;
+            Vec3 p = i == n ? first : new Vec3(x, y, z);
+            if (i == 0) first = p;
+            if (prev != null) pen.glow(prev, p, w, c);
+            if (moving && i % 2 == 0 && i < n) pen.chitin(p.add(0, -0.2, 0), p.add(Math.cos(a) * 0.2, 0.45 + (i % 4) * 0.1, Math.sin(a) * 0.2), 0.13f);
+            prev = p;
+        }
+        if (moving) passes(s, s.point, r, Math.max(1.2, s.size * 1.5), 0.35f);
+    }
+
+    /** A thread of light with nothing behind it (a Crucible's beam, a Mast's membrane, a Mender at its valve). */
+    private static void line(Pen pen, Strike s, float age) {
+        float t = Mth.clamp(age / Math.max(1, s.ticks), 0, 1);
+        float w = s.size * (t < 0.6f ? 1 : 1 - (t - 0.6f) / 0.4f * 0.8f);
+        if (w <= 0.005f) return;
+        pen.glow(s.point, s.far, w, rgb(s.colour));
+        if (s.size >= 0.1f) pen.glow(s.point, s.far, w * 0.35f, new float[]{1, 1, 1}); // a hot core on the thick ones
     }
 
     /**

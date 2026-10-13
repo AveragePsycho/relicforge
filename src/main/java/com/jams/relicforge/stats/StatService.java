@@ -89,7 +89,7 @@ public final class StatService {
     }
 
     private static void levelUp(ServerPlayer player, PlayerStats st) {
-        player.sendSystemMessage(Component.translatable("message.relicforge.assimilation_level", st.level(), st.unspent())
+        player.sendSystemMessage(Component.translatable("message.relicforge.assimilation_level", st.level(), st.unspent(), Component.keybind("key.relicforge.character"))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 0.7f);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
