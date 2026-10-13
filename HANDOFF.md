@@ -6746,3 +6746,31 @@ generic or silent. Now:
   apart within 5 seconds; before, one whose Hive died while it was unloaded stood forever.
 - Not playtested. Check in game: subtitles on, stand near a Facsimile, a Hive and an Annex Construct.
 
+
+## rf314: Blight boss fights (polish package 12, polish/polish-plan.md)
+
+Before, a Sovereign, Hive Lord or Warden kept its damage after a wipe, scaled its health for one player after a reload
+(and Lords and Wardens never scaled at all), took full damage from bows and powers fired from outside its hall, and
+the Hive's Pulse, mortar bursts and Crucible threads were drawn as particle trails sent every tick. Now:
+- **Resets** (the Crucible's rule): a Sovereign whose hall has been empty for 5 s after a fight (`Sovereign.RESET_AFTER`)
+  goes back to just under the top of the phase it reached (`Sovereign.phaseTop`), legs whole, Listening dropped, this
+  phase's heart nodes regrown, the creatures it called (now tracked and saved, "Called") sent away, and walks home.
+  A hurt Hive Lord or Warden with no player near for 8 s (`HiveLord.RESET_AFTER`) does the same (a Warden to full)
+  and walks back to its Heart or Knot.
+- **Party scaling**: a Sovereign rescales every 100 ticks like the Hegemon and saves its pool ("Pool"), so a reload
+  keeps a party's health. Lords and Wardens get a `PARTY` health modifier, half again per extra player near
+  (`Sovereign.party`, the same 16A rule), reckoned every 100 ticks keeping their share.
+- **Outside the hall**: a Sovereign ignores blows whose attacker (or shooter) stands outside its arena, with a dull
+  chitin clink.
+- **Warnings as client shapes**: `BlightStrikePacket` carries a second point and two new free-standing kinds,
+  `RING` (start radius, speed, flat reach then riding the ground, width) and `LINE`. The Pulse is one RING packet that
+  runs out at `PULSE_SPEED` (was ~4.5 × radius particles a tick, each with a heightmap lookup), its countdown beat a
+  still ring, the mortar burst a still ring, Crucible threads (Pylon beams, Mast membranes, Foundry prints, Menders,
+  lens shots) LINEs. The turret beam's particle trail is gone (`TurretRenderer` already draws it). Packets go to
+  players near the spot (`PacketDistributor.NEAR`). PROTOCOL 66.
+- **Feel**: `BlightStrikes` shakes the screen (through `ScreenFx`, so the slider holds) when a stomp or strike lands
+  near you (SPIKE), a Lord's pulse lands (BLAST), and when an Earthshaker ring or the Pulse runs under you. Its
+  particle bursts scale by the VFX density and vanilla Particles settings; the shapes themselves never drop out.
+- **Hush end**: the chord plays to each player alone (`playNotifySound`), not three sounds per player to everyone.
+- Not playtested. Check in game: wipe on a Sovereign and walk out (it should reset in ~5 s), fight a Lord with two
+  players (bar drops to the right share), stand under a Hive's Pulse on Particles: Minimal.
