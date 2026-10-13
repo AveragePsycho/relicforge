@@ -6612,6 +6612,27 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
 - Not playtested. Test: `/gamerule relicforgeBlightTakeovers false`, `/relicforge blight takeover` near a village with a
   placed block or a named villager.
 
+## rf310: Workshop and alchemy polish (polish plan package 19)
+
+- **Hearth stacks (Tier 1):** beginning an artifact took every input stack (64 diamonds in, one artifact out). Now
+  `HearthPlan.taken(slots)` says what a job uses: relics and shards whole, only `MATERIAL_COUNT` (3) of the material.
+  `RelicForgeBlockEntity.handleButton` passes those copies to `WorkshopService.start` (so the workpiece's saved
+  inputs are what was used) and leaves the rest in the slots.
+- **Client-trusted scores:** every forge stage now has an honest least time (`HEAT` 300, anvil `ANVIL_LEAST` 64,
+  altar `ALTAR_LEAST` 60, table `RUNE_LEAST` 16 per rune, quench its replay). Back in under a quarter of it is
+  rejected as before; back sooner than the whole of it caps the client's score with `WorkshopService.plausible`
+  (half, plus half the share of the least it took). The lab's stages use their existing `leastTicks` the same way,
+  and the brew's altar stage (`LabService.altarResult`) gets the altar's floor and cap; it had none.
+- **`/relicguide`:** five minutes between copies per player (creative exempt), `message.relicforge.guide.wait`.
+- **Reskin:** the Hearth, the Athanor, all nine minigames, their results card, hint strip and `FitButton` (buttons
+  and tooltips) drop the purple slate for the Spatial Core's walnut and brass. New `client/ui/WorkshopSkin` (window,
+  sunk slots, "?" plate, brass heading) over `core/ui/ForgeFrame`. `MinigameScreen` gained `FRAME`/`TRACK`/`WELL`
+  and its subclasses lost their hard-coded purples (the quench's temper colours and essence violet stay: they are
+  the steel's and the essence's). `LabScene` text/muted/deep match. `HeatHud`'s bar is brass-framed.
+- **Athanor height:** `AthanorMenu.INVENTORY_Y` 170 -> 160, screen 252 -> 240, so the hotbar isn't cut off at small
+  GUI heights.
+- Not playtested; no lab or forge GIFs were re-rendered (the window frame isn't in the offline previews).
+
 ## rf305: Facsimile body and server cost (polish package 8, Jams: "time for a final polishing pass")
 
 - **Hitboxes cost less.** Forge's `Level.getEntities` tests every part entity in the level on every query, so each

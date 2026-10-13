@@ -2133,6 +2133,7 @@
   "guide.relicforge.ui.armour_set": "%s armour",
   "guide.relicforge.ui.sweeps": "Sweeps",
   "message.relicforge.guide.have": "You already have a Smith's Guide",
+  "message.relicforge.guide.wait": "Another Smith's Guide can be had in %s seconds",
   "relicforge.element.spatial": "Spatial",
   "relicforge.element.necrotic": "Necrotic",
   "death.attack.relicforge.spatial": "%1$s was folded out of the world",
