@@ -30,4 +30,16 @@ public final class ModSounds {
             FORM.put(f, SOUNDS.register("form." + f, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("form." + f))));
         }
     }
+
+    /**
+     * Polish package 11: the Department Heads' cues (core.backrooms.boss.BossCues): each subtitled cue's own event and the
+     * quiet wrappers its other layers play through, by event name ({@code boss.<cue>}, {@code boss.layer.<sound>}).
+     */
+    public static final Map<String, RegistryObject<SoundEvent>> BOSS = new LinkedHashMap<>();
+
+    static {
+        for (String e : com.jams.relicforge.core.backrooms.boss.BossCues.events()) {
+            BOSS.put(e, SOUNDS.register(e, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(e))));
+        }
+    }
 }

@@ -31,8 +31,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -75,7 +73,10 @@ public final class LibraryRoom implements RoomMoves {
     private static final DustParticleOptions HUSH = new DustParticleOptions(new Vector3f(0.75f, 0.85f, 0.95f), 1.2f);
     private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.55f, 0.08f, 0.1f), 1.1f);
     private static final DustParticleOptions LAMP = new DustParticleOptions(new Vector3f(0.35f, 0.85f, 0.45f), 1.0f);
-    private static final DustParticleOptions WARNING = new DustParticleOptions(new Vector3f(0.55f, 0.38f, 0.2f), 1.2f);
+    /** Its tells' colours (polish 11): the hush's pale blue, an index card, the stamp's ink, shelf dust, the glyphs it reads. */
+    private static final int HUSH_C = 0xBFD9F2, PAPER_C = 0xF2EDDB, INK_C = 0x8C141A, SHELF_C = 0x8C6133, GLYPH_C = 0x9D7CFF;
+    /** Slots: each card in flight has its own, from this one up. */
+    private static final int CARD_SLOT = 10;
 
     /** How far it listens for players beyond its arena's walls. */
     static final double LISTEN = 40;
@@ -105,11 +106,14 @@ public final class LibraryRoom implements RoomMoves {
     private static final class Card {
         Vec3 pos, vel;
         int age, pierced;
+        /** The slot the client flies it in (taken away if it stops early). */
+        final int slot;
         final Set<Integer> hit = new HashSet<>();
 
-        Card(Vec3 pos, Vec3 vel) {
+        Card(Vec3 pos, Vec3 vel, int slot) {
             this.pos = pos;
             this.vel = vel;
+            this.slot = slot;
         }
     }
 
@@ -214,7 +218,7 @@ public final class LibraryRoom implements RoomMoves {
         if (h.tickCount % 6 == 0 && h.getDeltaMovement().horizontalDistanceSqr() > 0.002) {
             ItemParticleOption book = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BOOK));
             sl.sendParticles(book, h.getX(), h.getY(0.45), h.getZ(), 1, h.getBbWidth() * 0.3, 0.2, h.getBbWidth() * 0.3, 0.05);
-            if (h.getRandom().nextInt(4) == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 0.6f, 0.7f);
+            if (h.getRandom().nextInt(4) == 0) Tells.cue(h, "library.book_drop");
         }
     }
 
@@ -229,7 +233,7 @@ public final class LibraryRoom implements RoomMoves {
             st.heard = tp.position();
             h.setTarget(null);
             target = null;
-            sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.0f, 0.6f);
+            Tells.cue(h, "library.lost");
         }
         if (h.tickCount % 10 != 0) return;
         int[] a = h.arena();
@@ -255,7 +259,7 @@ public final class LibraryRoom implements RoomMoves {
                 st.heard = null;
                 // Its lamp flares and it turns its head to the sound.
                 sl.sendParticles(LAMP, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 10, 0.3, 0.2, 0.3, 0);
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.4f, 0.5f);
+                Tells.cue(h, "library.heard");
             }
         }
         if (h.getTarget() == null && st.heard != null) {
@@ -321,9 +325,14 @@ public final class LibraryRoom implements RoomMoves {
             case LibraryMoves.SHUSH -> {
                 // The cone is set now, toward where its quarry was: step out of it while it hisses.
                 st.aim = target == null ? h.getLookAngle() : flat(target.position().subtract(h.position()));
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CAT_HISS, SoundSource.HOSTILE, 2.0f, 0.5f);
+                Tells.cone(h, Tells.MAIN, h.position(), st.aim, SHUSH_RANGE, SHUSH_ANGLE, HUSH_C, tellTicks(move));
+                Tells.cue(h, "library.shush");
             }
-            case LibraryMoves.CARD_FAN -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.HOSTILE, 2.0f, 0.6f);
+            case LibraryMoves.CARD_FAN -> {
+                // The fan turns with its quarry until the cards are thrown (then each card is its own shape).
+                if (target != null) Tells.coneAt(h, Tells.MAIN, target, 20, (CARDS - 1) / 2.0 * CARD_SPREAD + 3, PAPER_C, tellTicks(move));
+                Tells.cue(h, "library.card_fan");
+            }
             case LibraryMoves.AVALANCHE -> {
                 st.shelf = target == null ? null : shelfNear(h, sl, target);
                 st.lineFrom = st.lineTo = null;
@@ -332,12 +341,20 @@ public final class LibraryRoom implements RoomMoves {
                     Vec3 dir = flat(target.position().subtract(from));
                     st.lineFrom = from.add(dir.scale(0.8));
                     st.lineTo = from.add(dir.scale(AVALANCHE_LENGTH));
+                    Tells.lane(h, Tells.MAIN, st.lineFrom, st.lineTo, AVALANCHE_HALF, SHELF_C, tellTicks(move));
                 }
+                Tells.cue(sl, st.shelf != null ? Vec3.atCenterOf(st.shelf) : h.position(), "library.avalanche");
             }
-            case LibraryMoves.OVERDUE -> {}
+            case LibraryMoves.OVERDUE -> {
+                // The ink's over whoever it's stamping (sent again, longer, if the fine lands).
+                if (target != null) Tells.mark(h, target, Tells.INK, INK_C, tellTicks(move));
+                Tells.cue(h, "library.overdue");
+            }
             case LibraryMoves.REWRITE -> {
                 st.rewrite = target instanceof Player p ? LibraryNoise.lastCast(p) : null;
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2.0f, 0.8f);
+                // Glyphs stream off you into its pages.
+                if (target != null) Tells.tether(h, target, Tells.GLYPHS, GLYPH_C, tellTicks(move));
+                Tells.cue(h, "library.rewrite");
             }
             default -> {}
         }
@@ -352,39 +369,35 @@ public final class LibraryRoom implements RoomMoves {
         Vec3 mouth = h.position().add(0, h.getBbHeight() * 0.85, 0);
         switch (move) {
             case LibraryMoves.SHUSH -> {
-                // A long hiss; breath curling out along the cone, its edges drawn on the floor.
-                if (st.tell % 10 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CAT_HISS, SoundSource.HOSTILE, 1.6f, 0.45f);
-                if (st.aim != null && h.tickCount % 3 == 0) cone(sl, h.position(), st.aim, SHUSH_RANGE, SHUSH_ANGLE, HUSH);
-                if (st.aim != null) sl.sendParticles(ParticleTypes.CLOUD, mouth.x + st.aim.x, mouth.y, mouth.z + st.aim.z, 0,
+                // A long hiss; breath curling out along the cone (the cone itself is the client's, Tells.cone).
+                if (st.tell % 10 == 0) Tells.cue(h, "library.hiss");
+                if (st.aim != null && h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.CLOUD, mouth.x + st.aim.x, mouth.y, mouth.z + st.aim.z, 0,
                         st.aim.x, -0.05, st.aim.z, 0.25);
             }
             case LibraryMoves.CARD_FAN -> {
                 // Drawers sliding open: pale cards riffling at its chest.
-                if (st.tell % 5 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.HOSTILE, 1.4f, 1.4f);
-                if (h.tickCount % 2 == 0) sl.sendParticles(PAPER, h.getX(), h.getY(0.55), h.getZ(), 4, h.getBbWidth() * 0.35, 0.3, h.getBbWidth() * 0.35, 0);
+                if (st.tell % 5 == 0) Tells.cue(h, "library.riffle");
+                if (h.tickCount % 4 == 0) sl.sendParticles(PAPER, h.getX(), h.getY(0.55), h.getZ(), 6, h.getBbWidth() * 0.35, 0.3, h.getBbWidth() * 0.35, 0);
             }
             case LibraryMoves.AVALANCHE -> {
-                // The shelf creaks and sheds dust; the strip it'll fall across is marked on the floor.
+                // The shelf creaks and sheds dust; the strip it'll fall across is the client's lane (Tells.lane).
                 if (st.shelf != null && st.tell % 8 == 1) {
-                    sl.playSound(null, st.shelf, SoundEvents.WOOD_BREAK, SoundSource.HOSTILE, 1.4f, 0.5f);
+                    Tells.cue(sl, Vec3.atCenterOf(st.shelf), "library.creak");
                     BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, ModBlocks.LIBRARY_BOOKSHELF.get().defaultBlockState());
                     sl.sendParticles(dust, st.shelf.getX() + 0.5, st.shelf.getY() + 3, st.shelf.getZ() + 0.5, 8, 0.4, 0.8, 0.4, 0);
                 }
-                if (st.lineFrom != null && st.lineTo != null && h.tickCount % 3 == 0) strip(sl, st.lineFrom, st.lineTo, WARNING);
             }
             case LibraryMoves.OVERDUE -> {
-                // A stamp thuds, twice; ink on whoever it's stamping.
-                if (st.tell % 10 == 4) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.5f, 1.8f);
-                if (target != null && h.tickCount % 3 == 0) sl.sendParticles(INK, target.getX(), target.getY() + target.getBbHeight() + 0.3, target.getZ(), 3, 0.2, 0.1, 0.2, 0);
+                // A stamp thuds, twice (the ink over whoever it's stamping is the client's mark).
+                if (st.tell % 10 == 4) Tells.cue(h, "library.stamp");
             }
             case LibraryMoves.REWRITE -> {
                 // It opens its book and reads you: glyphs stream off you into its pages.
-                if (st.tell % 8 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.9f);
-                if (target != null) {
+                // (The stream itself is the client's tether, Tells.tether; a few glyphs lift off you.)
+                if (st.tell % 8 == 0) Tells.cue(h, "library.page");
+                if (target != null && h.tickCount % 4 == 0) {
                     Vec3 from = target.position().add(0, target.getBbHeight() * 0.6, 0);
-                    Vec3 v = mouth.subtract(from);
-                    sl.sendParticles(ParticleTypes.ENCHANT, from.x, from.y, from.z, 0, v.x, v.y, v.z, 1.0);
-                    sl.sendParticles(ParticleTypes.ENCHANT, from.x, from.y, from.z, 3, 0.3, 0.4, 0.3, 0.5);
+                    sl.sendParticles(ParticleTypes.ENCHANT, from.x, from.y, from.z, 6, 0.3, 0.4, 0.3, 0.5);
                 }
             }
             default -> {}
@@ -409,8 +422,9 @@ public final class LibraryRoom implements RoomMoves {
         Vec3 aim = st.aim;
         st.aim = null;
         if (aim == null) return;
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CAT_HISS, SoundSource.HOSTILE, 2.5f, 0.35f);
-        cone(sl, h.position(), aim, SHUSH_RANGE, SHUSH_ANGLE, HUSH);
+        // The cone flashes as the hush goes out.
+        Tells.cone(h, Tells.MAIN, h.position(), aim, SHUSH_RANGE, SHUSH_ANGLE, HUSH_C, 8);
+        Tells.cue(h, "library.shushed");
         ListTag shushed = h.roomData().getList("Shushed", Tag.TAG_STRING);
         for (Player p : sl.getEntitiesOfClass(Player.class, h.getBoundingBox().inflate(SHUSH_RANGE))) {
             if (p.isCreative() || p.isSpectator() || h.spares(p)) continue;
@@ -420,6 +434,8 @@ public final class LibraryRoom implements RoomMoves {
             if (d > 1 && Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, flat(to).dot(aim))))) > SHUSH_ANGLE) continue;
             p.addEffect(new MobEffectInstance(ModEffects.SILENCED.get(), SILENCE_TICKS, 0), h);
             sl.sendParticles(HUSH, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 10, 0.25, 0.1, 0.25, 0);
+            // A hush over them while they're Silenced (and its next blow on them lands harder).
+            Tells.mark(h, p, Tells.HUSH, HUSH_C, SILENCE_TICKS);
             StringTag id = StringTag.valueOf(p.getStringUUID());
             if (!shushed.contains(id)) shushed.add(id);
         }
@@ -446,7 +462,9 @@ public final class LibraryRoom implements RoomMoves {
         h.roomData().put("Shushed", shushed);
         if (!victim.hasEffect(ModEffects.SILENCED.get())) return amount;
         sl.sendParticles(HUSH, victim.getX(), victim.getY(0.6), victim.getZ(), 16, 0.3, 0.4, 0.3, 0.05);
-        sl.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.6f, 0.4f);
+        Tells.unmark(h, victim);
+        Tells.impact(h, victim.position(), 1.5, HUSH_C, 0.35);
+        Tells.cue(sl, victim.position(), "library.hush_blow");
         return (float) (amount * SHUSHED_BLOW);
     }
 
@@ -459,10 +477,13 @@ public final class LibraryRoom implements RoomMoves {
         for (int i = 0; i < CARDS; i++) {
             double y = yaw + Math.toRadians((i - (CARDS - 1) / 2.0) * CARD_SPREAD);
             Vec3 v = new Vec3(Math.cos(y) * Math.cos(pitch), Math.sin(pitch), Math.sin(y) * Math.cos(pitch)).scale(CARD_SPEED);
-            st.cards.add(new Card(from.add(v.normalize().scale(h.getBbWidth() * 0.5)), v));
+            Card c = new Card(from.add(v.normalize().scale(h.getBbWidth() * 0.5)), v, CARD_SLOT + i);
+            st.cards.add(c);
+            // The client flies each card itself from here (taken away if it stops early).
+            Tells.card(h, c.slot, c.pos, v, PAPER_C, CARD_LIFE);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2.0f, 1.8f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.4f, 1.6f);
+        Tells.clear(h, Tells.MAIN);
+        Tells.cue(h, "library.cards");
     }
 
     private static void tickCards(DepartmentHead h, ServerLevel sl, State st) {
@@ -490,8 +511,10 @@ public final class LibraryRoom implements RoomMoves {
                     }
                 }
             }
-            if (done) it.remove();
-            else sl.sendParticles(PAPER, c.pos.x, c.pos.y, c.pos.z, 2, 0.02, 0.02, 0.02, 0);
+            if (done) {
+                it.remove();
+                if (c.age <= CARD_LIFE) Tells.clear(h, c.slot);
+            }
         }
     }
 
@@ -514,8 +537,9 @@ public final class LibraryRoom implements RoomMoves {
         for (int i = 0; i < 5 && sl.getBlockState(p).getBlock() == ModBlocks.LIBRARY_BOOKSHELF.get(); i++, p.move(0, 1, 0)) {
             if (!lent.lent(p)) lent.lendQuietly(sl, p.immutable(), bare, due);
         }
-        sl.playSound(null, shelf, SoundEvents.WOOD_BREAK, SoundSource.HOSTILE, 2.0f, 0.4f);
-        sl.playSound(null, shelf, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.4f, 0.6f);
+        Tells.cue(sl, Vec3.atCenterOf(shelf), "library.avalanche_land");
+        Vec3 mid = from.add(to).scale(0.5);
+        Tells.impact(h, mid, from.distanceTo(to) * 0.5, SHELF_C, 0.6);
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * AVALANCHE_SCALE);
         double y = from.y;
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(AVALANCHE_HALF + 1, 3, AVALANCHE_HALF + 1))) {
@@ -536,6 +560,7 @@ public final class LibraryRoom implements RoomMoves {
         BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, fallen);
         Vec3 dir = to.subtract(from).normalize();
         BlockPos last = null;
+        int laid = 0;
         for (double t = 0; t <= from.distanceTo(to); t += 0.5) {
             Vec3 q = from.add(dir.scale(t));
             BlockPos at = BlockPos.containing(q);
@@ -549,12 +574,12 @@ public final class LibraryRoom implements RoomMoves {
             if (!sl.getBlockState(at.below()).isFaceSturdy(sl, at.below(), net.minecraft.core.Direction.UP) || lent.lent(at)) continue;
             if (!sl.getEntitiesOfClass(LivingEntity.class, new AABB(at)).isEmpty()) continue;
             lent.lendQuietly(sl, at, fallen, due);
-            sl.sendParticles(bits, q.x, q.y + 0.5, q.z, 6, 0.3, 0.3, 0.3, 0.05);
+            if (laid++ % 3 == 0) sl.sendParticles(bits, q.x, q.y + 0.5, q.z, 6, 0.4, 0.3, 0.4, 0.05);
         }
-        for (double t = 0; t <= from.distanceTo(to); t += 1.5) {
-            Vec3 q = from.add(dir.scale(t));
-            sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BOOK)), q.x, q.y + 1, q.z, 3, 0.4, 0.4, 0.4, 0.1);
-        }
+        // Books burst out along it: one spray over the whole strip.
+        double half = from.distanceTo(to) * 0.5;
+        sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BOOK)), mid.x, mid.y + 1, mid.z, 16,
+                0.4 + Math.abs(dir.x) * half * 0.5, 0.4, 0.4 + Math.abs(dir.z) * half * 0.5, 0.1);
     }
 
     /** The bookcase nearest its quarry (within reach of them, on their floor): a bookcase with open floor in front of it. */
@@ -620,8 +645,11 @@ public final class LibraryRoom implements RoomMoves {
         fines.putLong(p.getStringUUID(), sl.getGameTime());
         h.roomData().put("Fines", fines);
         p.addEffect(new MobEffectInstance(ModEffects.MARKED.get(), FINE_SECONDS * 20, 0), h);
-        sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 1.6f);
         sl.sendParticles(INK, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 14, 0.3, 0.1, 0.3, 0);
+        // The ink stays over them till they pay (hit it) or the fine runs out.
+        Tells.mark(h, p, Tells.INK, INK_C, FINE_SECONDS * 20 + 20);
+        Tells.impact(h, p.position(), 1.2, INK_C, 0.2);
+        Tells.cue(sl, p.position(), "library.fined");
         p.displayClientMessage(Component.translatable("message.relicforge.library.overdue").withStyle(ChatFormatting.DARK_RED), true);
         said(sl, st, p);
     }
@@ -645,6 +673,7 @@ public final class LibraryRoom implements RoomMoves {
             }
             if (p == null || !p.isAlive() || !h.isAlive() || secs > FINE_SECONDS || secs < 0) {
                 fines.remove(id);
+                if (p != null) Tells.unmark(h, p);
                 continue;
             }
             if (secs < 1) continue;
@@ -689,7 +718,9 @@ public final class LibraryRoom implements RoomMoves {
                 fines.remove(p.getStringUUID());
                 h.roomData().put("Fines", fines);
                 p.removeEffect(ModEffects.MARKED.get());
-                p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.6f);
+                Tells.unmark(h, p);
+                // Paid: the stamp again, lighter (there's no cue of its own for paying).
+                if (h.level() instanceof ServerLevel sl) Tells.cue(sl, p.position(), "library.paid");
                 p.displayClientMessage(Component.translatable("message.relicforge.library.paid"), true);
                 if (h.level() instanceof ServerLevel sl) said(sl, state(h), p);
             }
@@ -718,7 +749,7 @@ public final class LibraryRoom implements RoomMoves {
         CastProfile profile = CastProfile.of(g, RelicContent.pool());
         CastContext ctx = CastContext.of(h, g, profile, h.castPower() * REWRITE_POWER, false, 0)
                 .aimed(BearerService.aim(h, target, g, profile));
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.HOSTILE, 1.6f, 0.8f);
+        Tells.cue(h, "library.rewritten");
         sl.sendParticles(ParticleTypes.ENCHANT, h.getX(), h.getY(0.7), h.getZ(), 30, 0.5, 0.6, 0.5, 0.8);
         EffectRunner.fire(ctx);
     }
@@ -729,30 +760,6 @@ public final class LibraryRoom implements RoomMoves {
     }
 
     // --- helpers ----------------------------------------------------------------------------------
-
-    /** A cone's two edges and its far arc drawn just above the floor. */
-    private static void cone(ServerLevel sl, Vec3 at, Vec3 aim, double range, double angle, DustParticleOptions dust) {
-        double yaw = Math.atan2(aim.z, aim.x);
-        for (int side = -1; side <= 1; side += 2) {
-            double a = yaw + Math.toRadians(angle) * side;
-            for (double r = 1; r <= range; r += 1) sl.sendParticles(dust, at.x + Math.cos(a) * r, at.y + 0.15, at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
-        int n = (int) (range * angle / 15);
-        for (int i = 0; i <= n; i++) {
-            double a = yaw + Math.toRadians(-angle + 2 * angle * i / n);
-            sl.sendParticles(dust, at.x + Math.cos(a) * range, at.y + 0.15, at.z + Math.sin(a) * range, 1, 0, 0, 0, 0);
-        }
-    }
-
-    /** A strip's two long edges drawn on the floor. */
-    private static void strip(ServerLevel sl, Vec3 from, Vec3 to, DustParticleOptions dust) {
-        Vec3 dir = to.subtract(from).normalize(), side = new Vec3(-dir.z, 0, dir.x).scale(AVALANCHE_HALF);
-        for (double t = 0; t <= from.distanceTo(to); t += 0.8) {
-            Vec3 q = from.add(dir.scale(t));
-            sl.sendParticles(dust, q.x + side.x, q.y + 0.1, q.z + side.z, 1, 0, 0, 0, 0);
-            sl.sendParticles(dust, q.x - side.x, q.y + 0.1, q.z - side.z, 1, 0, 0, 0, 0);
-        }
-    }
 
     /** Flat distance from a point to a segment. */
     private static double toSegment(Vec3 p, Vec3 a, Vec3 b) {
