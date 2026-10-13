@@ -846,6 +846,10 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   Realms saved before rf64 load with regrow off, so their spaces still go back.
   Since rf67 only what nature put there regrows: blocks players placed (`realm/PlacedBlocks`) move into the pocket
   and leave their spot empty, so a fold can't copy a build. Natural blocks (ore, stone, logs) still copy.
+  Since rf317 the marks are saved in each chunk's own data (only the list of built chunks in the dimension's file);
+  a built chunk that isn't loaded counts as built throughout. Pistons carry marks; a mark over air drops at save.
+  A regrowth under way is saved with the world and carries on after a restart. Beds and anchors in a fold do
+  nothing but say there's no night there (the pocket's dimension type would make them explode).
 
 ## Fold doorways and the rooms page (built in rf142)
 

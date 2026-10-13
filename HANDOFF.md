@@ -6845,3 +6845,24 @@ subtitle named the vanilla sound ("Raid Horn blows"). Now:
 - **Note:** `tools/gen_blight_works_blocks.py` would drop the struts' `reach` parts from `blockstates/blight_strut.json`
   (rf276 added them by hand); revert that file after running it.
 - Stills: project files `item-models/polish17/` (before, after). Not checked in game.
+
+## rf317: placed-block tracking per chunk, regrowth across restarts, no bed blasts in a fold (polish package 4)
+
+- `realm/PlacedBlocks` no longer keeps every placed block of a dimension in one SavedData rewritten each autosave.
+  Marks go in each chunk's data (`relicforge_placed`: `Level` + `Marks` long array, `ChunkDataEvent.Save/Load` as
+  `BackroomsShuffle` does), are held only while the chunk is loaded (dropped a tick after `ChunkEvent.Unload` unless
+  it came back), and the dimension's file (`relicforge_placed`, `Version` 2) keeps just `Built`, the chunks with marks.
+  `core/realm/PlacedIndex` holds them in open-addressed primitive long sets; a built chunk that isn't loaded is
+  "away" and answers built everywhere (`placed`, `anyIn`), which is the safe answer for every caller (they take or
+  overwrite blocks). Same API for readers (fold, shuffles, Kinesis, boss rooms).
+- Old worlds: the old `Chunks` list loads as `legacy`, still answers queries, and each chunk takes its marks the first
+  time it loads (`onChunkLoad`), so the old file drains away.
+- Stale marks: a piston carries the marks it moves (`PistonEvent.Pre`, LOWEST, after `resolve()`), and breaks clear
+  them; a mark over air is dropped when its chunk saves. FakePlayers still mark (unlike the plan's suggestion): per
+  chunk storage costs only what's built, and skipping them would let a fold copy a deployer's build.
+- `realm/RealmService`: the regrowth list is saved with the overworld (`relicforge_regrowth`, `Pending`; sprouts as a
+  state palette + positions + block entity tags), restored on `ServerStartedEvent` and cleared on stop. New ground
+  that was still being grown far off is asked for again (`Regrowth.growFresh` keeps its volume and seed).
+- `realm/PocketBeds`: using a bed or respawn anchor in the pocket is cancelled on both sides with
+  `message.relicforge.fold.no_sleep` instead of exploding (the pocket's `bed_works`/`respawn_anchor_works` are false).
+- Test: `RealmAndThrallTest.placedMarksGoWithTheirChunkAndAnAwayChunkCountsAsBuilt`. Not playtested.

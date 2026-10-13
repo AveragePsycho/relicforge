@@ -2787,6 +2787,7 @@
   "message.relicforge.fold.anchored": "This door now opens into the fold",
   "message.relicforge.fold.anchored_inner": "This door now leads back out through its doorway",
   "message.relicforge.fold.door_gone": "The door on the other side is gone",
+  "message.relicforge.fold.no_sleep": "There's no night in a fold to sleep through",
   "panel.relicforge.rooms.enter": "Step in",
   "panel.relicforge.rooms.pitch": "Move threshold here",
   "panel.relicforge.rooms.evict": "Send guests out (%s)",
