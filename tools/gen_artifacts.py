@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Artifact art (depth pass, step 3): greyscale item icons tinted in game (layer 0 by material,
-layer 1 by rank), bow pull frames, the Facsimile and Mutant part items, empty trinket-slot
-outlines, the shared armour layers (greyscale, tinted per piece) and every item model.
+"""Artifact art (depth pass, step 3). Now writes only the empty trinket-slot outlines
+(textures/item/empty_{ring,amulet,charm}.png, the Spatial Core's slot backgrounds, menu/CoreMenu).
+Everything else it once wrote was replaced: the flat artifact icons and their models by
+tools/gen_artifact_models.py, the Facsimile and Mutant part items by tools/gen_item_models.py, the
+shared armour layers by the per-class worn models (tools/gen_armor_model.py). Polish package 18
+deleted those textures; main() no longer writes them, so rerunning this can't put flat models back
+over the 3D ones. The sprites and part tables are kept for reference.
 Deterministic. Run from the repo root: python3 tools/gen_artifacts.py"""
 import json, os, random
 from PIL import Image
@@ -502,36 +506,6 @@ def lines(text):
 HANDHELD = {'blade', 'battleaxe', 'hammer', 'spear', 'pickaxe', 'shovel', 'hatchet', 'hoe'}
 
 def main():
-    for kind, rows in S.items():
-        body, acc = sprite(rows if kind != 'bow' else bow_frame(0))
-        save(body, f'{TEX}/{kind}.png')
-        save(acc, f'{TEX}/{kind}_accent.png')
-        parent = 'minecraft:item/handheld' if kind in HANDHELD else 'minecraft:item/generated'
-        if kind == 'bow':
-            for i, pull in enumerate((2, 4, 6)):
-                b, a = sprite(bow_frame(pull))
-                save(b, f'{TEX}/bow_pulling_{i}.png')
-                save(a, f'{TEX}/bow_pulling_{i}_accent.png')
-                flat_model(f'artifact_bow_pulling_{i}', 'minecraft:item/bow',
-                      [f'relicforge:item/artifact/bow_pulling_{i}', f'relicforge:item/artifact/bow_pulling_{i}_accent'])
-            overrides = [{'predicate': {'pulling': 1}, 'model': 'relicforge:item/artifact_bow_pulling_0'},
-                         {'predicate': {'pulling': 1, 'pull': 0.65}, 'model': 'relicforge:item/artifact_bow_pulling_1'},
-                         {'predicate': {'pulling': 1, 'pull': 0.9}, 'model': 'relicforge:item/artifact_bow_pulling_2'}]
-            flat_model('artifact_bow', 'minecraft:item/bow', ['relicforge:item/artifact/bow', 'relicforge:item/artifact/bow_accent'],
-                  {'overrides': overrides})
-        else:
-            flat_model(f'artifact_{kind}', parent, [f'relicforge:item/artifact/{kind}', f'relicforge:item/artifact/{kind}_accent'])
-    for name, (text, rgb) in PARTS.items():
-        rows = lines(text)
-        img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-        for y, r in enumerate(rows):
-            assert len(r) == 16, (name, r)
-            for x, c in enumerate(r):
-                if c in BODY:
-                    k = BODY[c] / 175.0
-                    img.putpixel((x, y), tuple(min(255, int(v * k)) for v in rgb) + (255,))
-        save(img, f'{ROOT}/textures/item/{name}.png')
-        flat_model(name, 'minecraft:item/generated', [f'relicforge:item/{name}'])
     for name, text in EMPTY.items():
         rows = lines(text)
         img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
@@ -540,7 +514,6 @@ def main():
             for x, c in enumerate(r):
                 if c == 'o': img.putpixel((x, y), (255, 255, 255, 110))
         save(img, f'{ROOT}/textures/item/empty_{name}.png')
-    armour()
 
 # --- armour layers (64x32, the humanoid armour UV layout) -------------------------------------
 

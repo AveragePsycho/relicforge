@@ -2756,6 +2756,15 @@ that never shrink, each a Mark). Data: `relicforge/artifact/sigil/<id>.json`, th
 loot function, `gameplay/sigils_annex` and `SigilDrops.annex(seed, tier)` for the Annex. Full design and open
 questions 72-78 in project files sigils/sigil-stones-design.md.
 
+## Creative tabs and advancements (polish package 18)
+
+- **Creative tabs:** "Relic Forge" (the player's items, grouped), "Relic Forge: The Blight" (Blight and Annex items,
+  building blocks, the Works' machines), "Artifacts" (sample artifacts and sigil stones). Sample relics and the Test
+  Powers tab are for operators only (the Operator Items Tab option). Every spawn egg is also in vanilla's Spawn Eggs tab.
+- **Advancements:** one tab that walks a new player through the mod: shards and the Hearth, relics and artifacts,
+  station tiers and the lab; Facsimiles and Mutants; the Backrooms and a Department Head; the Blight up to a Hegemon,
+  the Annex and a Lattice ingot. Crafting recipes unlock in the recipe book once you hold an ingredient.
+
 ## Debug commands (op)
 
 - `/relicforge generate <rarity> [seed]`
