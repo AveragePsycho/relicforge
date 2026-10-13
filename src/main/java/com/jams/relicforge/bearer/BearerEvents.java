@@ -93,7 +93,8 @@ public final class BearerEvents {
         ServerLevel level = event.getLevel().getLevel();
         Predicate<String> match = BearerData.matcher(mob.getType());
         double multiplier = cfg.entityMultiplier(match)
-                * cfg.dimensions().getOrDefault(level.dimension().location().toString(), 1.0);
+                * cfg.dimensions().getOrDefault(level.dimension().location().toString(), 1.0)
+                * com.jams.relicforge.config.ServerConfig.bearerSpawnMultiplier(); // the server admin's dial
         if (multiplier <= 0) return;
         BlockPos spawn = level.getSharedSpawnPos();
         double dx = mob.getX() - spawn.getX(), dz = mob.getZ() - spawn.getZ();

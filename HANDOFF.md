@@ -90,6 +90,39 @@ Since rf39 the GitHub repo `Reaper4032/magicmod2026` (branch `master`) is the so
 
 Keep `DESIGN.md` updated with every feature: it's the user's reference.
 
+## For server admins (rf295)
+
+Three dials, from coarse to fine. Nothing here needs a client change.
+
+**Server config**, per world in `serverconfig/relicforge-server.toml` (ship defaults for a modpack in
+`defaultconfigs/relicforge-server.toml`). Code: `config/ServerConfig.java`.
+- `backrooms.entry` (true): accidental falls into the Backrooms. Off stops all of them; `/relicforge backrooms` still works.
+- `backrooms.noclipChance` (0.06 per suffocation hurt), `voidChance` (0.10 per void hurt),
+  `dragOnKillChance` (0.25 per Facsimile kill), `dragOnGrabChance` (0.06 per grab squeeze).
+- `annex.enabled` (true): Breaches open into the Annex.
+- `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
+  Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
+- `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
+The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (polish package 2) and
+`blight/annex` (package 3); until those land the keys exist but the code still uses its constants.
+
+**Game rules** (`/gamerule`, saved with the world):
+- `relicforgeBlightSpread` (true): wounds from blighted creatures spread the Blight.
+- `relicforgeBlightHives` (true): Hives grow and spread on their own. `relicforgeBlightMaxHives`: most Hives within 512 blocks.
+- `relicforgeBlightHegemons` (true): Hegemons appear on their own.
+- `relicforgeSkyPowers` (true): relic powers that change weather and time.
+- `relicforgeSingularMythics` (false): each Mythic relic exists once per world.
+
+**Datapacks** (override the same paths under `data/relicforge/`):
+- `forge/biome_modifier/*_facsimile*_spawns.json`: where and how often each Facsimile kind spawns.
+- `relicforge_bearers/default.json`: which mobs carry relics, base and max chance, per-dimension and per-mob odds.
+- `loot_modifiers/{relic,artifact}_drops.json`: relic and artifact drop rates.
+- `relicforge/rune_trap_site/*.json`: where worldgen rune traps appear (`/relicforge trap` to test).
+- `tags/entity_types/blight_immune.json` and `keeps_relics.json`; `relicforge/*` holds every relic part as data.
+
+Optional mods: Curios (worn artifacts in its slots) and Better Combat (conjured weapon movesets);
+both are declared optional in `mods.toml`. Forge 47.4 or newer is required.
+
 ## What's built (by area)
 
 1. **Relic core:** genome made of axes (delivery, payload, motif, modifier, element, form, all
@@ -6395,3 +6428,43 @@ fell through to "anywhere in the pocket dimension": free pay for nothing. Now `M
 - The book lists only fitting risks (`Modifier.risks(o)`), the server masks accepts by them, and `Contract.modifiers()`
   drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
 - Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.
+
+## rf296: relic powers hit every part of a Facsimile (polish package 9)
+
+Melee and arrows already hit a Facsimile's arms, head and legs (its `FacsimilePart` part entities), but relic aim
+filtered on `instanceof LivingEntity`, so beams, kinesis, orbit loosing, lash/seize, sigil aim, Armoury aim,
+possession and relic shots passed straight through limbs. Now:
+- `Targeting.body(e)` maps a part to its Facsimile; `Targeting.living(e)` is that as a creature or null. Every look
+  ray in Kinesis, Orbits, ShapeService (lash, seize, the sneak-attack devour), SigilService, Armoury and Possession
+  goes through it, and the hit is the body.
+- `Targeting.alongRay` (hitscan, beam, chain) queries part entities too, one hit per body at its nearest crossing;
+  empty part slots are skipped.
+- `RelicProjectile.canHitEntity`/`creaturesAlong` accept parts and strike the body once (the `struck` and rehit
+  guards use the body's id).
+- Homing shots (`RelicProjectile.steer`) and `Allies.nearestFoe` (NEAREST triggers, the `foe_near` rule) skip a mimic
+  sitting still as its disguise (`Targeting.disguised`); once it unfolds it's fair game.
+- Open with Jams: Metamorph biomass and worn shapes are still wiped on death (plain persistent data,
+  `ShapeService` BIOMASS_TAG/WORN_TAG). Unchanged until he decides. Not playtested.
+
+## rf297: HUD layout, screen scaling and accessibility (polish package 21)
+
+- **HUD corners** (`client/HudCorners`): the Ledger tracker steps below the vanilla effect icons, is capped short of
+  the boss bars (ellipsis past that, its target name too). The Annex haul plaque moves top right under the tracker
+  when a narrow window puts the relic panel top left. New client `cornerHudOffset` (0-256) pushes both down for a
+  minimap.
+- **Health number** (`VariantHealthOverlay`) sits on a small walnut plaque; your stack row stops short of it (3-6
+  cells a line, `VariantHealthOverlay.left`) and hides while chat is open. The looked-at creature's stack list is on
+  a `ForgeFrame.plaque` (crimson top line if anything harmful).
+- **Screens scale down** like GuideScreen: CharacterScreen (360x216) and PanelScreen (372 wide) draw at
+  `uiScale = min(1, fit)` with mouse input mapped; PanelScreen's scissor is scaled by hand (1.20.1 scissor ignores
+  the pose). PanelScreen uses ForgeFrame's palette, window and rules instead of its own copy (only DANGER is its own).
+- **Wheel sounds** (`client/UiSounds`): RadialMenuScreen and ShapeWheelScreen click on a pick (and on mute/unequip),
+  and tick softly, rising round the wheel, as the pointer crosses onto a wedge.
+- **Accessibility**: Static grain off with new client `staticGrain` or `screenEffects` 0, faded by `screenEffects`,
+  drawn as one batch. AnnexFx sparks and fog smoke scale by `vfxDensity` and the Particles setting
+  (`ClientConfig.particles`, leftover fraction spent by chance).
+- **Indoor sky**: the bare vault (shown during glitches, ~10k quads) is baked into a VertexBuffer round the floor
+  and rebuilt only when day/rain/moon move a step; the camera height is a translation. The normal screens path was
+  already baked (SkyScreens).
+- Compile check passes; no core changes. Not playtested: check the Ledger tracker with effects up, a narrow window
+  in the Annex, and the panel/sheet at GUI scale 4 on a small window.

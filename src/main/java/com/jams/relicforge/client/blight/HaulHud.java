@@ -2,6 +2,7 @@ package com.jams.relicforge.client.blight;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.annex.Haul;
+import com.jams.relicforge.client.HudCorners;
 import com.jams.relicforge.core.ui.ForgeFrame;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -17,8 +18,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The haul in the Annex (part 5, step 2): a plaque at the top left while you're there, counting what you carry that
- * isn't yours until you get out, and a line on each haul item's tooltip.
+ * The haul in the Annex (part 5, step 2): a plaque at the top left while you're there (top right when a narrow window
+ * has put the relic panel there), counting what you carry that isn't yours until you get out, and a line on each haul
+ * item's tooltip.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class HaulHud {
@@ -44,8 +46,17 @@ public final class HaulHud {
         if (!mc.level.dimension().location().equals(ANNEX)) return;
         Component line = Component.translatable("annex.relicforge.haul_hud", Haul.count(mc.player.getInventory()));
         Component hint = Component.translatable("annex.relicforge.haul_hud_hint");
-        int x = 6, y = 6;
         int w = Math.max(mc.font.width(line), Math.round(mc.font.width(hint) * 0.75f));
+        // Top left; but when a narrow window has put the relic panel there, top right under the Ledger tracker.
+        int x, y;
+        if (HudCorners.panelInCorner(mc, width, height)) {
+            int ledger = LedgerHud.height();
+            x = width - w - 40;
+            y = HudCorners.rightTop(mc) + (ledger > 0 ? ledger + 4 : 0);
+        } else {
+            x = 6;
+            y = HudCorners.leftTop();
+        }
         ForgeFrame.plaque(g::fill, x - 5, y - 4, w + 10, 23, BLUE);
         g.drawString(mc.font, line, x, y, ForgeFrame.INK, true);
         g.pose().pushPose();
