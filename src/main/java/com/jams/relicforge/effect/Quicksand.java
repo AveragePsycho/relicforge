@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -24,7 +23,6 @@ public final class Quicksand {
 
     public static void open(CastContext ctx, Vec3 point, double radius, int ticks) {
         ServerLevel level = ctx.level();
-        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
         boolean deep = ctx.genome().activeMotifs().contains("deep");
         int depth = QuicksandRules.depth(deep);
         long now = level.getGameTime();
@@ -65,13 +63,15 @@ public final class Quicksand {
             if (level.getBlockEntity(pos) instanceof QuicksandBlockEntity q) q.extend(until);
             return true;
         }
-        if (!turnable(level, pos, state)) return false;
+        // rf295: each block asks the claims and spawn protection a shovel would (mobGriefing for a mob's power).
+        if (!turnable(level, pos, state) || !com.jams.relicforge.cast.Casters.mayEdit(ctx, pos, null)) return false;
         RelicScheduler.later(Math.max(1, delay), () -> {
             // Someone may have built or broken here meanwhile.
             if (level.getBlockState(pos) != state) return;
             level.setBlock(pos, ModBlocks.QUICKSAND.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             if (level.getBlockEntity(pos) instanceof QuicksandBlockEntity q) {
-                q.setup(state, level.getGameTime(), until, ctx.caster().getUUID(), deep);
+                q.setup(state, level.getGameTime(), until, ctx.caster().getUUID(), deep,
+                        ctx.player() != null && !level.getServer().isPvpAllowed());
             }
         });
         return true;

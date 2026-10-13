@@ -366,6 +366,11 @@ The `kinesis` delivery (Uncommon+, held like a beam) moves real material instead
   still returns everything. It only goes back into air or loose liquid, never over something built since. A player
   borrows only where they could break the block (spawn protection, claims via `BlockEvent.BreakEvent`); a monster
   only with mob griefing on.
+- **Every block a power changes asks first (polish package 7, `Casters.mayEdit`):** a player's power asks what their
+  hand would (build rights, spawn protection, a break event for what's there and a place event for what goes in, so
+  claim mods can refuse); a monster's asks mob griefing. Starfall's fire, Telekinesis, Quicksand, conjured walls and
+  structures, spikes and Rune Machines (as their carver) all go through it. Telekinesis, Quicksand and Duel leave alone
+  players the caster may not harm (server PvP off, a team without friendly fire); Duel never takes a boss.
 - **Look (`core.visual.KinesisShape`):** a solid mass is a clump of the very blocks it tore up, real block models
   packed round its middle, each turning on its own axis while the clump rolls, shedding grit; blocks tear out of the
   ground with their own break dust and fly in on an arc. A liquid mass is one wobbling glassy body (water, corrosive,

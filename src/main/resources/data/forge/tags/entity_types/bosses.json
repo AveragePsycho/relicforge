@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "relicforge:department_head",
+    "relicforge:blight_sovereign",
+    "relicforge:blight_hegemon",
+    "relicforge:mutant_facsimile"
+  ]
+}

@@ -18,7 +18,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -98,11 +97,12 @@ public final class Telekinesis {
         for (LivingEntity t : along) {
             if (EffectPrimitives.boss(t) || t.isPassenger() || held(t)) continue;
             if (t instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+            if (!com.jams.relicforge.support.Allies.pvp(caster, t)) continue; // rf295: PvP off means no gripping players
             grip(ctx, t, eye.distanceTo(t.getBoundingBox().getCenter()), now);
             return new Targeting.Hit(List.of(t), null, 1.0, false);
         }
         BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
-        if (hit.getType() == HitResult.Type.BLOCK && caster instanceof Player && tearable(level, hit.getBlockPos())) {
+        if (hit.getType() == HitResult.Type.BLOCK && caster instanceof Player && tearable(ctx, hit.getBlockPos())) {
             BlockPos pos = hit.getBlockPos();
             BlockState state = level.getBlockState(pos);
             level.playSound(null, pos, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 1f, 0.7f);
@@ -115,12 +115,16 @@ public final class Telekinesis {
         return Targeting.Hit.none();
     }
 
-    /** A block the grip can tear out: not too hard, nothing stored in it, and the world allows it. */
-    private static boolean tearable(ServerLevel level, BlockPos pos) {
+    /**
+     * A block the grip can tear out: not too hard, nothing stored in it, and the world allows it (rf295: the
+     * claims and spawn protection a pickaxe would ask, not the mobGriefing rule, which is about mobs).
+     */
+    private static boolean tearable(CastContext ctx, BlockPos pos) {
+        ServerLevel level = ctx.level();
         BlockState state = level.getBlockState(pos);
         if (state.isAir() || level.getBlockEntity(pos) != null || !state.getFluidState().isEmpty()) return false;
         float hardness = state.getDestroySpeed(level, pos);
-        return hardness >= 0 && hardness < TelekinesisRules.MAX_HARDNESS && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        return hardness >= 0 && hardness < TelekinesisRules.MAX_HARDNESS && com.jams.relicforge.cast.Casters.mayEdit(ctx, pos, null);
     }
 
     private static boolean held(Entity e) {
@@ -243,6 +247,11 @@ public final class Telekinesis {
                 continue;
             }
             tit.remove();
+            // rf295: a thrown block settles where it lands, so a protected spot gets the item instead.
+            if (e instanceof FallingBlockEntity block && !com.jams.relicforge.cast.Casters.mayEdit(t.ctx, block.blockPosition(), block.getBlockState())) {
+                block.spawnAtLocation(block.getBlockState().getBlock());
+                block.discard();
+            }
             double share = TelekinesisRules.slam(Math.max(speed, t.age < 3 ? t.speed : 0), t.speed);
             if (share <= 0) continue;
             double dmg = t.ctx.profile().damage() * share * t.ctx.intensity();

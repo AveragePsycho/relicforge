@@ -6395,3 +6395,28 @@ fell through to "anywhere in the pocket dimension": free pay for nothing. Now `M
 - The book lists only fitting risks (`Modifier.risks(o)`), the server masks accepts by them, and `Contract.modifiers()`
   drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
 - Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.
+
+## rfNNN: relic power protection checks (polish package 7)
+
+One helper for every power that changes blocks: `Casters.mayEdit(ctx, pos, into)` (or `(level, actor, pos, into)` for
+code without a cast). A player asks what a hand would: `mayBuild`, `level.mayInteract` (spawn protection), a
+`BreakEvent` if something solid is there and an `EntityPlaceEvent` if `into` isn't air, so claim mods can refuse.
+A mob asks `ForgeEventFactory.getMobGriefingEvent`; a null actor asks the mobGriefing rule. New terrain powers use it.
+- Starfall's scorched rim asks before each fire block.
+- Telekinesis tears blocks out only where `mayEdit` allows (no longer the mobGriefing rule, so a server with it off
+  keeps the power); a thrown block hitting a spot it may not settle in drops as an item. It no longer grips players
+  that `Allies.pvp` spares.
+- Quicksand asks per block (no longer mobGriefing for players). `QuicksandBlockEntity` saves `SparesPlayers` (cast by a
+  player with server PvP off) and `spares` also lets through players the caster's `canHarmPlayer` refuses (teams),
+  asked on both sides since the client moves the player. Breaking quicksand (creative) sets it back to what it was.
+- Conjured walls, ramparts, pillars, bridges, domes and Siege Engine blocks: `wallAt` and `raise` ask up front (a
+  refused wall costs nothing), and `TerrainSpikes.conjureRising`/`place` ask again when the block goes in. Domain
+  shells (`TerrainSpikes.conjure` direct) are unchanged.
+- Rune Machines (shove, harvest, sow) ask as the carver (`Machines.allowed`): the online player, else a
+  `FakePlayer` with the carver's UUID, so a claim that trusts them works. Wild arrays are exempt.
+- Duel refuses `EffectPrimitives.boss` targets and players PvP spares. New `data/forge/tags/entity_types/bosses.json`
+  lists department_head, blight_sovereign, blight_hegemon, mutant_facsimile (other mods read it too).
+- Leaks: Conjuring trap/device/sentinel queues prune empty per-caster entries past 32 casters; Hourglass trails drop
+  on death, logout and server stop; `MotifRuntime.rolledFor` is a weak reference. Banishment and Duel let go of
+  forced chunks in their pocket strips on `ServerStartedEvent` (a crash used to leave them loaded forever).
+- Not playtested. Worth a check with a claim mod (FTB Chunks / Open Parties and Claims) on the server.
