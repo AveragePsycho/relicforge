@@ -1,0 +1,127 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/parkade_steel",
+    "steel": "relicforge:block/parkade_steel",
+    "dark": "relicforge:block/machine_dark",
+    "stop": "relicforge:block/parkade_wheelstop",
+    "concrete": "relicforge:block/backrooms_concrete_0",
+    "cone": "relicforge:block/parkade_cone",
+    "pay": "relicforge:block/parkade_pay_front",
+    "ext": "relicforge:block/parkade_extinguisher",
+    "exit": "relicforge:block/parkade_exit",
+    "mesh": "relicforge:block/parkade_mesh",
+    "mirror": "relicforge:block/parkade_mirror",
+    "bollard": "relicforge:block/parkade_bollard",
+    "pipe": "relicforge:block/parkade_sprinkler",
+    "brass": "relicforge:block/hotel_brass",
+    "fan": "relicforge:block/parkade_fan_side",
+    "grille": "relicforge:block/parkade_fan_grille",
+    "red": "relicforge:block/parkade_red",
+    "chrome": "relicforge:block/mall_chrome"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        6,
+        14
+      ],
+      "to": [
+        9,
+        8,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        7.25,
+        6.5,
+        12
+      ],
+      "to": [
+        8.75,
+        7.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        2,
+        11
+      ],
+      "to": [
+        13,
+        12,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mirror"
+        },
+        "south": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        2.5,
+        10.5
+      ],
+      "to": [
+        12.5,
+        11.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mirror"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

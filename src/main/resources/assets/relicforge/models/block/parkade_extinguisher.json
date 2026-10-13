@@ -1,0 +1,54 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/parkade_steel",
+    "steel": "relicforge:block/parkade_steel",
+    "dark": "relicforge:block/machine_dark",
+    "stop": "relicforge:block/parkade_wheelstop",
+    "concrete": "relicforge:block/backrooms_concrete_0",
+    "cone": "relicforge:block/parkade_cone",
+    "pay": "relicforge:block/parkade_pay_front",
+    "ext": "relicforge:block/parkade_extinguisher",
+    "exit": "relicforge:block/parkade_exit",
+    "mesh": "relicforge:block/parkade_mesh",
+    "mirror": "relicforge:block/parkade_mirror",
+    "bollard": "relicforge:block/parkade_bollard",
+    "pipe": "relicforge:block/parkade_sprinkler",
+    "brass": "relicforge:block/hotel_brass",
+    "fan": "relicforge:block/parkade_fan_side",
+    "grille": "relicforge:block/parkade_fan_grille",
+    "red": "relicforge:block/parkade_red",
+    "chrome": "relicforge:block/mall_chrome"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        2,
+        12.5
+      ],
+      "to": [
+        12,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ext"
+        },
+        "east": {
+          "texture": "#red"
+        },
+        "west": {
+          "texture": "#red"
+        },
+        "up": {
+          "texture": "#red"
+        },
+        "down": {
+          "texture": "#red"
+        }
+      }
+    }
+  ]
+}

@@ -172,7 +172,7 @@ public final class BackroomsPalette {
             case Tile.LOCKER -> ModBlocks.LOCKER.get().defaultBlockState().setValue(BackroomsFacingBlock.FACING, direction(v & 3))
                     .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 3);
             case Tile.CHALKBOARD -> ModBlocks.CHALKBOARD.get().defaultBlockState().setValue(BackroomsFacingBlock.FACING, direction(v & 3))
-                    .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 1);
+                    .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 7);
             case Tile.GYM_FLOOR -> variant(ModBlocks.GYM_FLOOR.get().defaultBlockState(), v);
             case Tile.SCHOOL_STAIR -> ModBlocks.SCHOOL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
             case Tile.BOOKSHELF -> variant(ModBlocks.LIBRARY_BOOKSHELF.get().defaultBlockState(), v);
@@ -196,6 +196,10 @@ public final class BackroomsPalette {
             case Tile.POOL_FIXTURE -> piece(ModBlocks.POOL_FIXTURE.get().defaultBlockState(), v); // rf176
             case Tile.LOUNGER -> piece(ModBlocks.POOL_LOUNGER.get().defaultBlockState(), v); // rf180
             case Tile.MALL_DECOR -> piece(ModBlocks.MALL_DECOR.get().defaultBlockState(), v);
+            // the polish pass: the School's, the Library's and the Parkade's own furniture
+            case Tile.SCHOOL_FIXTURE -> piece(ModBlocks.SCHOOL_FIXTURE.get().defaultBlockState(), v);
+            case Tile.LIBRARY_FIXTURE -> piece(ModBlocks.LIBRARY_FIXTURE.get().defaultBlockState(), v);
+            case Tile.PARKADE_FIXTURE -> piece(ModBlocks.PARKADE_FIXTURE.get().defaultBlockState(), v);
             case Tile.MALL_SIGN -> piece((Tile.signLit(code) ? ModBlocks.MALL_SIGN_LIT : ModBlocks.MALL_SIGN).get().defaultBlockState(), v & 63);
             // rf165
             case Tile.ROOM_DOOR -> ModBlocks.HOTEL_ROOM_DOOR.get().defaultBlockState()

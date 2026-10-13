@@ -5,7 +5,9 @@ of carpet and drywall. Deterministic. Needs numpy and ffmpeg (libvorbis): python
 rf150 adds the deeper levels' hums and far-off noises (the parkade, the boiler rooms, the pool rooms); pass
 "levels" to make only those: python3 tools/gen_backrooms_sounds.py levels
 rf156 adds the Mall, the Hotel, the School and the Library: python3 tools/gen_backrooms_sounds.py rf156
-rf178 makes the Pool Rooms' hum calm and sad instead of a wash of water: python3 tools/gen_backrooms_sounds.py pool"""
+rf178 makes the Pool Rooms' hum calm and sad instead of a wash of water: python3 tools/gen_backrooms_sounds.py pool
+Polish 16 reworks the School's and the Library's hums and gives the School, the Library and the Parkade two more
+far-off noises each: python3 tools/gen_backrooms_sounds.py polish16"""
 import os, subprocess, tempfile, wave
 import numpy as np
 
@@ -288,14 +290,26 @@ def hotel_hum():
 
 
 def school_hum():
-    """The school: tube lights buzzing in an empty corridor, a radiator ticking, a hard, echoing room tone."""
-    rng = np.random.default_rng(1543)
+    """The school (polish 16): tube lights buzzing in an empty corridor, one of them starting to fail (it stutters
+    twice a loop), the heating's low rumble through the floor, a radiator ticking, a hard, echoing room tone."""
+    rng = np.random.default_rng(1643)
     n = 8 * RATE
     t = np.arange(n) / RATE
-    buzz = sum(tone(t, f, a) for f, a in ((100, 0.5), (200, 1.0), (300, 0.4), (400, 0.2)))
+    buzz = sum(tone(t, f, a) for f, a in ((100, 0.5), (200, 1.0), (300, 0.4), (400, 0.2), (600, 0.08)))
+    rasp = np.clip(np.sin(2 * np.pi * 100 * t) * 5, -1, 1)
+    rasp = rasp - lowpass(rasp, 3000)
+    # The failing tube: drops out and catches again, twice, with a crackle as it strikes.
+    gate = np.ones(n)
+    for at, length in ((2.1, 0.22), (2.45, 0.08), (6.3, 0.35)):
+        j, k = int(at * RATE), int(length * RATE)
+        gate[j:j + k] = 0.15
+        c = int(0.04 * RATE)
+        gate[j + k:j + k + c] += rng.standard_normal(c) * 0.6 * np.exp(-np.arange(c) / RATE * 80)
+    buzz = buzz / np.abs(buzz).max() * (0.6 + 0.4 * gate) + 0.06 * rasp * gate
+    boiler = sum(tone(t, f, a) for f, a in ((37.5, 1.0), (75, 0.5))) * (1 + 0.2 * np.sin(2 * np.pi * t / 8))
     air = noise_loop(rng, n, 1200)
-    x = 0.25 * buzz / np.abs(buzz).max() + 0.3 * air
-    for at in (0.7, 2.9, 3.4, 6.6):  # the radiator
+    x = 0.25 * buzz + 0.12 * boiler / np.abs(boiler).max() + 0.28 * air
+    for at in (0.7, 2.9, 3.4, 5.15, 6.6):  # the radiator
         j = int(at * RATE)
         k = int(0.03 * RATE)
         tick = rng.standard_normal(k) * np.exp(-np.arange(k) / RATE * 200)
@@ -305,16 +319,29 @@ def school_hum():
 
 
 def library_hum():
-    """The library: almost nothing. Room tone soaked up by books, and a clock ticking somewhere."""
-    rng = np.random.default_rng(1544)
-    n = 8 * RATE
-    air = noise_loop(rng, n, 400)
+    """The library (polish 16): almost nothing. Room tone soaked up by books, a long-case clock's slow tick-tock
+    somewhere in the stacks, the old pipes ticking as they cool, and once a loop a page turning a few aisles over."""
+    rng = np.random.default_rng(1644)
+    n = 16 * RATE
+    air = noise_loop(rng, n, 350)
     x = 0.4 * air
-    for i in range(8):  # one tick a second
+    for i in range(16):  # a pendulum: one swing a second, tick and tock a little apart in pitch
         j = int((i + 0.25) * RATE)
-        k = int(0.02 * RATE)
+        k = int(0.05 * RATE)
         tt = np.arange(k) / RATE
-        x[j:j + k] += 0.5 * np.sin(2 * np.pi * (2400 if i % 2 else 2000) * tt) * np.exp(-tt * 300)
+        f = 1100 if i % 2 else 900
+        knock = (np.sin(2 * np.pi * f * tt) + 0.5 * np.sin(2 * np.pi * 2.7 * f * tt)) * np.exp(-tt * 120)
+        x[j:j + k] += 0.35 * knock
+    for at in (3.3, 9.8, 13.1):  # the pipes
+        j, k = int(at * RATE), int(0.02 * RATE)
+        tick = rng.standard_normal(k) * np.exp(-np.arange(k) / RATE * 250)
+        x[j:j + k] += 0.15 * (tick - lowpass(tick, 2000))
+    # The page: a soft swish of paper, rising then falling, with a crisp edge at the turn.
+    j, k = int(6.4 * RATE), int(0.55 * RATE)
+    tt = np.arange(k) / RATE
+    swish = rng.standard_normal(k) * np.sin(np.pi * tt / 0.55) ** 2
+    swish = swish - lowpass(swish, 1800)
+    x[j:j + k] += 0.12 * lowpass(swish, 6000)
     x = looped(fft_reverb(x, 1.6, rng, 0.45, 2200), n)
     save("library_hum", x, 0.3)
 
@@ -366,6 +393,77 @@ def rf156_distant():
     save("library_distant_2", fft_reverb(lowpass(squeak, 2600), 1.8, rng, 0.65, 1800), 0.3)
 
 
+# ---- polish 16: more far-off noises for the School, the Library and the Parkade -------------------------------
+
+def polish16_distant():
+    rng = np.random.default_rng(1646)
+    # The school: (3) a basketball bouncing on the gym floor, slowing, and rolling away; (4) the PA clicking on,
+    # a breath of hiss and feedback, and clicking off again with nothing said.
+    ball = np.zeros(int(3.0 * RATE))
+    at, gap, amp = 0.0, 0.55, 1.0
+    while gap > 0.06:
+        j = int(at * RATE)
+        k = int(0.12 * RATE)
+        tt = np.arange(k) / RATE
+        hit = (np.sin(2 * np.pi * 140 * tt) + 0.6 * np.sin(2 * np.pi * 310 * tt)) * np.exp(-tt * 45)
+        hit += 0.3 * rng.standard_normal(k) * np.exp(-tt * 200)
+        ball[j:j + k] += amp * hit
+        at, gap, amp = at + gap, gap * 0.8, amp * 0.82
+    save("school_distant_3", fft_reverb(lowpass(ball, 2400), 2.6, rng, 0.75, 2500, 4.0), 0.45)
+    k = int(2.4 * RATE)
+    tt = np.arange(k) / RATE
+    pa = 0.25 * (rng.standard_normal(k) - lowpass(rng.standard_normal(k), 900)) * (tt > 0.1) * (tt < 2.1)
+    pa += 0.35 * np.sin(2 * np.pi * np.cumsum(1250 + 40 * np.sin(2 * np.pi * 0.7 * tt)) / RATE) \
+        * np.clip((tt - 0.6) / 0.9, 0, 1) * (tt < 2.1)  # the feedback creeping up
+    pa += sum(tone(tt, f, 0.3) for f in (50, 100, 150)) * (tt > 0.1) * (tt < 2.1)
+    for c in (0.1, 2.1):
+        j, m = int(c * RATE), int(0.02 * RATE)
+        pa[j:j + m] += rng.standard_normal(m) * np.exp(-np.arange(m) / RATE * 300)
+    save("school_distant_4", fft_reverb(lowpass(pa, 3500), 2.4, rng, 0.7, 2500), 0.32)
+    # The library: (3) a "shh" from somewhere in the stacks; (4) footsteps on the parquet, slow, a board creaking.
+    k = int(0.9 * RATE)
+    tt = np.arange(k) / RATE
+    shh = rng.standard_normal(k)
+    shh = lowpass(shh - lowpass(shh, 2200), 7000) * np.minimum(1, tt / 0.15) * np.exp(-np.maximum(0, tt - 0.45) * 8)
+    save("library_distant_3", fft_reverb(shh, 1.4, rng, 0.55, 2500), 0.3)
+    steps = np.zeros(int(4.0 * RATE))
+    for i, a in enumerate((0.2, 1.05, 1.9, 2.75)):
+        s = thud(rng, 0.25, 420) * (0.8 + 0.2 * rng.random())
+        j = int(a * RATE)
+        steps[j:j + len(s)] += s
+        if i == 2:  # the board giving under the third step
+            m = int(0.35 * RATE)
+            tm = np.arange(m) / RATE
+            f = 330 - 60 * tm / 0.35
+            creak = np.sign(np.sin(2 * np.pi * np.cumsum(f) / RATE)) * np.sin(np.pi * tm / 0.35)
+            steps[j + int(0.05 * RATE):j + int(0.05 * RATE) + m] += 0.2 * lowpass(creak, 1400)
+    save("library_distant_4", fft_reverb(steps, 1.6, rng, 0.55, 1800), 0.45)
+    # The parkade: (3) tyres squealing round a ramp a few decks up; (4) a barrier arm lifting, its motor whining,
+    # and dropping again for a car that never comes.
+    k = int(1.6 * RATE)
+    tt = np.arange(k) / RATE
+    f = 900 + 250 * np.sin(np.pi * tt / 1.6) + 30 * np.sin(2 * np.pi * 13 * tt)
+    squeal = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.pi * tt / 1.6) ** 0.6
+    squeal += 0.4 * lowpass(rng.standard_normal(k), 2500) * np.sin(np.pi * tt / 1.6)
+    save("parkade_distant_3", fft_reverb(lowpass(squeal, 1800), 2.8, rng, 0.8, 1500, 4.0), 0.3)
+    k = int(3.2 * RATE)
+    tt = np.arange(k) / RATE
+    run = ((tt > 0.1) & (tt < 1.0)) | ((tt > 2.0) & (tt < 2.8))
+    motor = (tone(tt, 180) + 0.5 * tone(tt, 360) + 0.2 * tone(tt, 540)) * run
+    barrier = np.concatenate([lowpass(motor, 1200), np.zeros(int(0.1 * RATE))])
+    clunk = thud(rng, 0.35, 380)
+    for at in (1.0, 2.8):
+        j = int(at * RATE)
+        barrier[j:j + len(clunk)] += 0.8 * clunk
+    save("parkade_distant_4", fft_reverb(barrier, 2.6, rng, 0.75, 1500), 0.4)
+
+
+def polish16():
+    school_hum()
+    library_hum()
+    polish16_distant()
+
+
 def rf156():
     mall_hum()
     hotel_hum()
@@ -382,8 +480,11 @@ if __name__ == "__main__":
         rf156()
     elif sys.argv[1:] == ["pool"]:
         pool_hum()
+    elif sys.argv[1:] == ["polish16"]:
+        polish16()
     else:
         hum()
         distant()
         levels()
         rf156()
+        polish16()

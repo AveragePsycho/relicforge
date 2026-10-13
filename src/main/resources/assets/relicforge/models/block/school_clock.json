@@ -1,0 +1,63 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/school_desk_top",
+    "top": "relicforge:block/school_desk_top",
+    "steel": "relicforge:block/office_chrome",
+    "dark": "relicforge:block/machine_dark",
+    "seat": "relicforge:block/school_plastic",
+    "front": "relicforge:block/school_teacher_front",
+    "oak": "relicforge:block/school_teacher_front",
+    "paper": "relicforge:block/hotel_ledger",
+    "apple": "relicforge:block/school_apple",
+    "clock": "relicforge:block/school_clock",
+    "notices": "relicforge:block/school_notices",
+    "chrome": "relicforge:block/mall_chrome",
+    "walnut": "relicforge:block/hotel_walnut",
+    "glass": "relicforge:block/school_trophy_glass",
+    "gold": "relicforge:block/hotel_brass",
+    "lunch": "relicforge:block/school_lunch_top",
+    "board": "relicforge:block/school_backboard",
+    "rim": "relicforge:block/school_rim",
+    "net": "relicforge:block/school_net",
+    "bell": "relicforge:block/school_bell"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        2,
+        15
+      ],
+      "to": [
+        14,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#clock",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

@@ -7,28 +7,28 @@
       "model": "relicforge:block/chalkboard_1"
     },
     "facing=north,variant=2": {
-      "model": "relicforge:block/chalkboard_0"
+      "model": "relicforge:block/chalkboard_2"
     },
     "facing=north,variant=3": {
-      "model": "relicforge:block/chalkboard_1"
+      "model": "relicforge:block/chalkboard_3"
     },
     "facing=north,variant=4": {
-      "model": "relicforge:block/chalkboard_0"
+      "model": "relicforge:block/chalkboard_4"
     },
     "facing=north,variant=5": {
-      "model": "relicforge:block/chalkboard_1"
+      "model": "relicforge:block/chalkboard_5"
     },
     "facing=north,variant=6": {
-      "model": "relicforge:block/chalkboard_0"
+      "model": "relicforge:block/chalkboard_6"
     },
     "facing=north,variant=7": {
-      "model": "relicforge:block/chalkboard_1"
+      "model": "relicforge:block/chalkboard_7"
     },
     "facing=north,variant=8": {
-      "model": "relicforge:block/chalkboard_0"
+      "model": "relicforge:block/chalkboard_7"
     },
     "facing=north,variant=9": {
-      "model": "relicforge:block/chalkboard_1"
+      "model": "relicforge:block/chalkboard_7"
     },
     "facing=east,variant=0": {
       "model": "relicforge:block/chalkboard_0",
@@ -39,35 +39,35 @@
       "y": 90
     },
     "facing=east,variant=2": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_2",
       "y": 90
     },
     "facing=east,variant=3": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_3",
       "y": 90
     },
     "facing=east,variant=4": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_4",
       "y": 90
     },
     "facing=east,variant=5": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_5",
       "y": 90
     },
     "facing=east,variant=6": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_6",
       "y": 90
     },
     "facing=east,variant=7": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_7",
       "y": 90
     },
     "facing=east,variant=8": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_7",
       "y": 90
     },
     "facing=east,variant=9": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_7",
       "y": 90
     },
     "facing=south,variant=0": {
@@ -79,35 +79,35 @@
       "y": 180
     },
     "facing=south,variant=2": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_2",
       "y": 180
     },
     "facing=south,variant=3": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_3",
       "y": 180
     },
     "facing=south,variant=4": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_4",
       "y": 180
     },
     "facing=south,variant=5": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_5",
       "y": 180
     },
     "facing=south,variant=6": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_6",
       "y": 180
     },
     "facing=south,variant=7": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_7",
       "y": 180
     },
     "facing=south,variant=8": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_7",
       "y": 180
     },
     "facing=south,variant=9": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_7",
       "y": 180
     },
     "facing=west,variant=0": {
@@ -119,35 +119,35 @@
       "y": 270
     },
     "facing=west,variant=2": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_2",
       "y": 270
     },
     "facing=west,variant=3": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_3",
       "y": 270
     },
     "facing=west,variant=4": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_4",
       "y": 270
     },
     "facing=west,variant=5": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_5",
       "y": 270
     },
     "facing=west,variant=6": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_6",
       "y": 270
     },
     "facing=west,variant=7": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_7",
       "y": 270
     },
     "facing=west,variant=8": {
-      "model": "relicforge:block/chalkboard_0",
+      "model": "relicforge:block/chalkboard_7",
       "y": 270
     },
     "facing=west,variant=9": {
-      "model": "relicforge:block/chalkboard_1",
+      "model": "relicforge:block/chalkboard_7",
       "y": 270
     }
   }

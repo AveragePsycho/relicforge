@@ -141,7 +141,8 @@ public class BackroomsPreview {
                     Tile.POOL_LADDER, Tile.RAILING, Tile.STEEL_STAIR, Tile.SHUTTER, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.SCONCE,
                     Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR,
                     Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN,
-                    Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.STOREFRONT -> false;
+                    Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.STOREFRONT,
+                    Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE -> false;
             case Tile.MALL_DECOR -> Tile.piecePart(t) == Tile.DECOR_SKYLIGHT;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
@@ -171,6 +172,8 @@ public class BackroomsPreview {
         if (k == Tile.MALL_DECOR && Tile.piecePart(t) == Tile.DECOR_SKYLIGHT) return 15; // the Mall's polish
         if (k == Tile.MALL_DECOR && Tile.piecePart(t) == Tile.DECOR_DIRECTORY_TOP) return 6;
         if (k == Tile.MALL_SIGN && Tile.signLit(t)) return 9;
+        if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(t) == Tile.PK_EXIT) return 8; // the polish pass
+        if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(t) == Tile.PK_PAY) return 3;
         return 0;
     }
 
@@ -185,6 +188,7 @@ public class BackroomsPreview {
         if (k == Tile.POOL_FIXTURE && Tile.piecePart(code) == Tile.POOL_PENDANT) return normal[1] < -0.5; // rf176
         if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_SKYLIGHT) return normal[1] < -0.5;
         if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_DIRECTORY_TOP) return Math.abs(normal[1]) < 0.5;
+        if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(code) == Tile.PK_EXIT) return Math.abs(normal[1]) < 0.5;
         return false;
     }
 
@@ -334,14 +338,17 @@ public class BackroomsPreview {
             case Tile.SCHOOL_WALL -> { b = "school_wall"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.GYM_FLOOR -> { b = "gym_floor"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LOCKER -> { b = "locker"; p.put("facing", DIR[v & 3]); p.put("variant", "" + ((v >> 2) & 3)); }
-            case Tile.CHALKBOARD -> { b = "chalkboard"; p.put("facing", DIR[v & 3]); p.put("variant", "" + ((v >> 2) & 1)); }
+            case Tile.CHALKBOARD -> { b = "chalkboard"; p.put("facing", DIR[v & 3]); p.put("variant", "" + ((v >> 2) & 7)); }
             case Tile.BOOKSHELF -> { b = "library_bookshelf"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_FLOOR -> { b = "library_floor"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_WALL -> { b = "library_wall"; p.put("variant", "" + Math.min(9, v)); }
             // ---- rf161 ----
             case Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE,
-                    Tile.LOUNGER, Tile.MALL_DECOR, Tile.MALL_SIGN -> {
+                    Tile.LOUNGER, Tile.MALL_DECOR, Tile.MALL_SIGN, Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE -> {
                 b = switch (Tile.kind(code)) {
+                    case Tile.SCHOOL_FIXTURE -> "school_fixture";
+                    case Tile.LIBRARY_FIXTURE -> "library_fixture";
+                    case Tile.PARKADE_FIXTURE -> "parkade_fixture";
                     case Tile.MALL_DECOR -> "mall_decor";
                     case Tile.MALL_SIGN -> Tile.signLit(code) ? "mall_sign_lit" : "mall_sign";
                     case Tile.HOTEL_FURNITURE -> "hotel_furniture";
@@ -682,7 +689,8 @@ public class BackroomsPreview {
         return switch (Tile.kind(code)) {
             case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD,
                     Tile.SODIUM_LAMP, Tile.CAR, Tile.RAILING, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.CHANDELIER, Tile.PENDANT,
-                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_LAMP, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.MALL_DECOR -> true;
+                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_LAMP, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.MALL_DECOR,
+                    Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE -> true;
             case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
             case Tile.STEEL_STAIR -> (Tile.variant(code) & Tile.ESCALATOR) != 0; // its balustrade stands up into the step above
             case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
