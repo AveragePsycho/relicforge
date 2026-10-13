@@ -7032,3 +7032,9 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - Hearth screen tips and the `?` help, and the Smith's Guide Artifact Ranks pages (rank by material: iron, diamond,
   netherite, Lattice Ingot; Perfect adds a rank up to Rare in `RankFloors`) say the same.
 - Not playtested.
+
+## rf326: the Bargainer wears boots (Jams: "it's currently as though he's not wearing shoes")
+- `tools/gen_bargainer.py` redraws `textures/entity/bargainer.png`: the plain villager under the coat has bare-skin legs, so the
+  overlay now covers them with dark trousers and leather travel boots (turned cuff, laces, sole). The coat gets a twill weave that
+  darkens towards a frayed brass hem, a belt with a buckle and pouches, chest buttons and leather sleeve cuffs.
+- Before/after render: `/mnt/project-files/blight/bargainer/bargainer_before_after.png`. Not playtested.
