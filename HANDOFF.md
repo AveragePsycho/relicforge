@@ -6688,7 +6688,7 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   rerunning it can't put flat models back over the 3D ones. Kept despite the audit: the two fully transparent
   `artifact_legs_leather_{glow,lit}_uncommon` (the glow layer loads them by name; tools/armor_kit.py writes them) and
   `block/parkade_deck_side` (written by tools/gen_backrooms_levels.py, package 16's).
-## rf311: key names follow the player's bindings; last English strings in code (polish package 22)
+## rf312: key names follow the player's bindings; last English strings in code (polish package 22)
 
 - **Key hints in text** no longer hard-code letters. Client-only text (guide pages, tooltips, demo lines) writes a key
   as `{key.relicforge.unleash}` (any key mapping id, vanilla too) and is drawn through `client/KeyText`

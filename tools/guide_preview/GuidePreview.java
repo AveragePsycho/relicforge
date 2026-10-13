@@ -49,7 +49,7 @@ public class GuidePreview {
         String resolve(String key, Object... args) {
             if (key.startsWith("=")) return key.substring(1);
             String v = LANG.getOrDefault(key, key);
-            v = v.replaceAll("\\{key\\.[a-z0-9_.]+\\}", "B");   // a key name, as the player has it bound (rf311)
+            v = v.replaceAll("\\{key\\.[a-z0-9_.]+\\}", "B");   // a key name, as the player has it bound (rf312)
             for (Object a : args) v = v.replaceFirst("%s", Matcher.quoteReplacement(String.valueOf(a)));
             return v.replace("%%", "%");
         }
