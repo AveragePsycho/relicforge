@@ -36,7 +36,13 @@ public enum ArtifactKind {
     AWL(ArtifactCategory.TOOL, "mainhand"),
     RING(ArtifactCategory.TRINKET, "ring"),
     AMULET(ArtifactCategory.TRINKET, "amulet"),
-    CHARM(ArtifactCategory.TRINKET, "charm");
+    CHARM(ArtifactCategory.TRINKET, "charm"),
+    /** rf322, utility: used on a wooden door, it opens onto the Backrooms for a moment (inside, onto the way home). */
+    KEY(ArtifactCategory.UTILITY, "mainhand"),
+    /** rf322, utility: raised, it shows disguised mimics, creatures through walls and wild rune traps nearby. */
+    LANTERN(ArtifactCategory.UTILITY, "mainhand"),
+    /** rf322, utility: points at the nearest Blight Hive, Hold or Backrooms seep. */
+    COMPASS(ArtifactCategory.UTILITY, "mainhand");
 
     public final ArtifactCategory category;
     public final String slot;
@@ -65,6 +71,11 @@ public enum ArtifactKind {
 
     public boolean armor() {
         return category == ArtifactCategory.ARMOR;
+    }
+
+    /** rf322: used for what it does; its durability is its charges, which come back by themselves. */
+    public boolean utility() {
+        return category == ArtifactCategory.UTILITY;
     }
 
     /** Takes durability (everything but trinkets). */

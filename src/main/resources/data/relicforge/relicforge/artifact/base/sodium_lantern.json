@@ -1,0 +1,6 @@
+{
+  "kind": "lantern",
+  "weight": 5,
+  "numbers": {"charges": 4, "duration": 10, "range": 20, "recharge": 120},
+  "words": ["Sodium Lantern", "Night Lamp"]
+}

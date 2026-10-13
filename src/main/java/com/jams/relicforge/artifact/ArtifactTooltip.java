@@ -53,7 +53,8 @@ public final class ArtifactTooltip {
         if (!g.element().isEmpty()) made.append(Component.literal(" (")).append(RelicItem.entry(AxisType.ELEMENT, g.element())).append(")");
         tooltip.add(made.withStyle(ChatFormatting.GRAY));
 
-        numbers(g.kind(), p, tooltip);
+        if (g.kind().utility()) utility(stack, g.kind(), p, tooltip);
+        else numbers(g.kind(), p, tooltip);
         for (ArtifactProfile.Line l : p.implicits()) tooltip.add(stat(l).withStyle(ChatFormatting.BLUE));
 
         RelicGenome relic = p.relic();
@@ -79,6 +80,19 @@ public final class ArtifactTooltip {
         String fallback = p.material().words().isEmpty() ? RelicItem.pretty(p.material().id())
                 : ArtifactNames.fill(p.material().words().get(0), p.genome().element());
         return Component.translatableWithFallback("artifact.relicforge.material." + p.material().id().replace(':', '.'), fallback);
+    }
+
+    /** rf322: a utility piece's charges, how fast they come back, its reach and how long it lasts; then how to use it. */
+    private static void utility(ItemStack stack, ArtifactKind kind, ArtifactProfile p, List<Component> tooltip) {
+        int max = (int) p.number("charges");
+        int left = Math.max(0, max - stack.getDamageValue());
+        tooltip.add(Component.translatable("tooltip.relicforge.artifact.charges", left, max, StatFormat.num(p.number("recharge")))
+                .withStyle(left > 0 ? ChatFormatting.DARK_GREEN : ChatFormatting.RED));
+        if (p.number("range") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.utility_range",
+                StatFormat.num(p.number("range"))).withStyle(ChatFormatting.DARK_GREEN));
+        if (p.number("duration") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.utility_duration",
+                StatFormat.num(p.number("duration"))).withStyle(ChatFormatting.DARK_GREEN));
+        RelicItem.wrap(tooltip, Component.translatable("tooltip.relicforge.artifact.use." + kind.id()).getString(), "", ChatFormatting.GRAY);
     }
 
     private static void numbers(ArtifactKind kind, ArtifactProfile p, List<Component> tooltip) {

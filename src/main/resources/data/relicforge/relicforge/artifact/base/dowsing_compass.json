@@ -1,0 +1,6 @@
+{
+  "kind": "compass",
+  "weight": 5,
+  "numbers": {"charges": 6, "range": 768, "recharge": 60},
+  "words": ["Dowsing Compass", "Lodestar"]
+}

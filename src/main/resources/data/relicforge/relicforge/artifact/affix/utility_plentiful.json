@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 10,
+  "categories": ["utility"],
+  "prefix": "Plentiful",
+  "stats": [
+    {"stat": "utility_charges", "min": 0.25, "max": 0.5}
+  ]
+}

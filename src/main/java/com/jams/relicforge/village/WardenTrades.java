@@ -1,6 +1,10 @@
 package com.jams.relicforge.village;
 
+import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.artifact.ArtifactNbt;
+import com.jams.relicforge.core.artifact.ArtifactGenerator;
+import com.jams.relicforge.core.artifact.ArtifactKind;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.item.RelicShardItem;
 import com.jams.relicforge.registry.ModItems;
@@ -52,6 +56,12 @@ public final class WardenTrades {
         t.get(4).add(sellFor(() -> shards(Rarity.RARE, 2), 24, () -> new ItemStack(ModItems.BLIGHT_ICHOR.get(), 8), 6, 15));
         // Master: the heart, rarely.
         t.get(5).add(sell(() -> new ItemStack(ModItems.MUTANT_HEART.get()), 32, 2, 30));
+        // rf322 (Jams's U6): a Staff Key, one at a time, rolled fresh each time the Warden restocks its shelf.
+        t.get(5).add((trader, random) -> RelicContent.artifactGenerator().generate(random.nextLong(),
+                        ArtifactGenerator.Request.of(Rarity.RARE, ArtifactGenerator.Source.FORGE).kind(ArtifactKind.KEY))
+                .map(g -> new MerchantOffer(new ItemStack(Items.EMERALD, 40), new ItemStack(ModItems.BLIGHT_ICHOR.get(), 12),
+                        ArtifactNbt.toStack(g), 1, 30, 0.05f))
+                .orElse(null));
     }
 
     /** Uninfluenced shards: a rarity and no affinity. */

@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 10,
+  "categories": ["utility"],
+  "prefix": "Ready",
+  "stats": [
+    {"stat": "utility_recharge", "min": 0.15, "max": 0.3}
+  ]
+}

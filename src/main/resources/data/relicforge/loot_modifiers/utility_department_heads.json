@@ -1,0 +1,11 @@
+{
+  "type": "relicforge:utility_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:killed_by_player"
+    }
+  ],
+  "chance": 0.35,
+  "kind": "key",
+  "department_heads": true
+}

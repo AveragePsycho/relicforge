@@ -67,6 +67,24 @@ public final class Seeps extends SavedData {
         setDirty();
     }
 
+    /** rf322 (the Dowsing Compass): the nearest block of a standing seep in this dimension within {@code range}, or null. */
+    public static BlockPos nearest(net.minecraft.server.level.ServerLevel level, BlockPos at, double range) {
+        BlockPos best = null;
+        double bestD = range * range;
+        for (Seep s : get(level.getServer()).seeps) {
+            if (!s.dimension().equals(level.dimension())) continue;
+            for (long l : s.positions()) {
+                BlockPos p = BlockPos.of(l);
+                double d = p.distSqr(at);
+                if (d <= bestD) {
+                    bestD = d;
+                    best = p;
+                }
+            }
+        }
+        return best;
+    }
+
     /** Drops any seep in this ground (rf237: a room folded back over it), so it never fades over the room. */
     void forget(ResourceKey<Level> dimension, java.util.Set<BlockPos> ground) {
         if (seeps.removeIf(s -> s.dimension().equals(dimension)

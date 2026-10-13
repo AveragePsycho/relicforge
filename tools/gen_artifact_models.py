@@ -118,8 +118,28 @@ for name, fn in [('metal', metal), ('dark', dark), ('trim', trim), ('gem', gem),
                  ('leather', leather), ('string', string), ('fletch', fletch), ('cloth', cloth), ('hide', hide), ('mail', mail), ('stone', stone)]:
     tex(name, fn)
 
+# rf322, the utility pieces' own (untinted, drawn last so the older textures keep their noise): the lantern's sodium
+# glass (full-bright orange), the compass's needle and its dial.
+def sodium(x, y):
+    dx, dy = x - 7.5, y - 7.5
+    glow = -2.2 * (dx * dx + dy * dy) ** 0.5
+    bar = -30 if x in (5, 10) else 0                                 # the lamp's element showing through
+    return 255 + noise(3), 168 + glow + bar + noise(5), 52 + glow * 0.5 + noise(4)
+
+def needle(x, y):
+    v = noise(8) + (24 if y < 8 else 0)
+    return 214 + v, 46 + v * 0.4, 38 + v * 0.3
+
+def dial(x, y):
+    tick = -60 if (x in (7, 8) and y in (0, 1, 14, 15)) or (y in (7, 8) and x in (0, 1, 14, 15)) else 0
+    v = 226 + tick + noise(5)
+    return v, v - 8, v - 26
+
+for name, fn in [('sodium', sodium), ('needle', needle), ('dial', dial)]:
+    tex(name, fn)
+
 TINT = {'metal': 0, 'dark': 0, 'trim': 1, 'gem': 1, 'cloth': 0, 'hide': 0, 'mail': 0, 'stone': 0}
-GLOWING = {'gem'}
+GLOWING = {'gem', 'sodium'}
 
 # --- model building ---------------------------------------------------------------------------
 
@@ -666,6 +686,107 @@ def charm():
     d['gui'] = {'rotation': [15, -20, 0], 'translation': [0, 0, 0], 'scale': [1.0, 1.0, 1.0]}
     return m.json(d)
 
+# --- utility pieces (rf322) ---------------------------------------------------------------------------
+
+def key():
+    """The Staff Key: a heavy ring bow with a stone in it, a collar, a long shank and a cut bit, and a paper tag on a
+    string looped through the bow."""
+    m = Model()
+    c, r = (8, 11.4), 2.6
+    for i in range(10):                                              # the bow
+        a = 2 * math.pi * i / 10
+        x, y = c[0] + math.cos(a) * r, c[1] + math.sin(a) * r
+        rot = ('z', 45, [x, y, 8]) if i % 2 else None
+        m.cube([x, y, 8], [1.9, 1.3, 1.6], 'metal', rot)
+    m.box([7.2, 10.6, 7.5], [8.8, 12.2, 8.5], 'gem')                # a stone in the bow
+    m.box([6.9, 7.8, 7.0], [9.1, 8.8, 9.0], 'trim')                 # collar
+    m.box([7.4, 1.0, 7.4], [8.6, 7.8, 8.6], 'metal')                # shank
+    m.box([7.2, 0.4, 7.2], [8.8, 1.2, 8.8], 'trim')                 # the tip
+    m.box([8.6, 1.2, 7.6], [11.0, 2.4, 8.4], 'dark')                # the bit, two wards cut in it
+    m.box([8.6, 3.0, 7.6], [10.2, 4.0, 8.4], 'dark')
+    m.box([10.2, 2.4, 7.6], [11.0, 3.2, 8.4], 'dark')
+    m.box([4.6, 9.6, 7.8], [5.2, 12.2, 8.2], 'string')              # the tag's string
+    m.box([3.0, 6.4, 7.7], [6.2, 9.6, 8.3], 'string')               # the tag
+    m.box([3.4, 8.4, 8.3], [5.8, 8.8, 8.4], 'dark')                 # its writing
+    m.box([3.4, 7.4, 8.3], [5.2, 7.8, 8.4], 'dark')
+    d = object_display(1.0)
+    d['gui'] = {'rotation': [10, -20, -30], 'translation': [0, 0, 0], 'scale': [1.0, 1.0, 1.0]}
+    return m.json(d)
+
+def lantern():
+    """The Sodium Lantern: a squat cage lamp, its glass the orange of a sodium streetlight (full-bright), a stone on its
+    cap in the rank's colour, a carrying loop."""
+    m = Model()
+    m.box([4.6, 0.6, 4.6], [11.4, 1.8, 11.4], 'metal')              # base
+    m.box([5.2, 1.8, 5.2], [10.8, 2.4, 10.8], 'dark')
+    m.box([5.6, 2.4, 5.6], [10.4, 9.6, 10.4], 'sodium')             # the glass
+    for x, z in ((4.8, 4.8), (10.4, 4.8), (4.8, 10.4), (10.4, 10.4)):
+        m.box([x, 1.8, z], [x + 0.8, 10.2, z + 0.8], 'metal')        # corner posts
+    for y in (4.6, 7.2):
+        m.box([5.2, y, 5.4], [10.8, y + 0.5, 5.6], 'dark')           # the cage's bars, front and back
+        m.box([5.2, y, 10.4], [10.8, y + 0.5, 10.6], 'dark')
+    m.box([4.6, 9.6, 4.6], [11.4, 10.6, 11.4], 'metal')             # cap
+    m.box([5.6, 10.6, 5.6], [10.4, 11.4, 10.4], 'trim')
+    m.box([7.2, 11.4, 7.2], [8.8, 12.2, 8.8], 'gem')
+    m.box([6.6, 11.4, 7.6], [7.2, 14.0, 8.4], 'dark')               # the loop
+    m.box([8.8, 11.4, 7.6], [9.4, 14.0, 8.4], 'dark')
+    m.box([6.6, 14.0, 7.6], [9.4, 14.6, 8.4], 'dark')
+    return m.json(object_display(1.0))
+
+def needle_frame(m, i, z=8.9):
+    """The needle pointing i x 22.5 degrees clockwise from up (as seen from the front), about the dial's centre: an axis
+    box turned by at most 45 degrees (all a model allows), red tip one way, dark tail the other."""
+    theta = i * 22.5
+    base = int(round(theta / 90.0)) % 4 * 90
+    r = theta - base
+    if r > 45: r -= 360
+    if r < -45: r += 360
+    rot = ('z', -r, [8, 8, z]) if r else None                        # a model's z turn is anticlockwise from the front
+    w, tip, tail = 0.7, 4.2, 2.6
+    up, right = {0: ((0, 1)), 90: ((1, 0)), 180: ((0, -1)), 270: ((-1, 0))}[base], None
+    dx, dy = up
+    def arm(length, mat):
+        x0, x1 = (8 - w / 2, 8 + w / 2) if dx == 0 else sorted((8, 8 + dx * length))
+        y0, y1 = (8 - w / 2, 8 + w / 2) if dy == 0 else sorted((8, 8 + dy * length))
+        m.box([x0, y0, z], [x1, y1, z + 0.4], mat, rot)
+    arm(tip, 'needle')
+    dx, dy = -dx, -dy
+    arm(tail, 'dark')
+
+def compass(frame=0):
+    """The Dowsing Compass: a round brass case on edge, a pale dial with its four ticks, a ring in the rank's colour, a
+    bail on top and the needle (one of 16 frames, picked by the needle's angle)."""
+    m = Model()
+    m.box([3.4, 5.2, 7.0], [12.6, 10.8, 8.4], 'metal')              # case, rounded by three plates
+    m.box([5.2, 3.4, 7.0], [10.8, 12.6, 8.4], 'metal')
+    m.box([4.4, 4.4, 7.1], [11.6, 11.6, 8.3], 'metal', ('z', 45, [8, 8, 8]))
+    m.box([4.4, 5.6, 8.4], [11.6, 10.4, 8.6], 'trim')               # the ring
+    m.box([5.6, 4.4, 8.4], [10.4, 11.6, 8.6], 'trim')
+    m.box([4.9, 5.9, 8.6], [11.1, 10.1, 8.8], 'dial')               # the dial
+    m.box([5.9, 4.9, 8.6], [10.1, 11.1, 8.8], 'dial')
+    needle_frame(m, frame)
+    m.box([7.5, 7.5, 9.3], [8.5, 8.5, 9.7], 'gem')                  # the pin
+    m.box([7.2, 12.6, 7.3], [8.8, 13.4, 8.1], 'trim')               # bail
+    m.box([7.6, 13.4, 7.5], [8.4, 14.2, 7.9], 'dark')
+    d = object_display(1.0)
+    d['gui'] = {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [1.0, 1.0, 1.0]}
+    # Held up with its dial to you, so the needle reads in first person.
+    d['firstperson_righthand'] = {'rotation': [-15, -10, 0], 'translation': [1.5, 3.2, 0], 'scale': [0.55, 0.55, 0.55]}
+    d['firstperson_lefthand'] = {'rotation': [-15, 10, 0], 'translation': [1.5, 3.2, 0], 'scale': [0.55, 0.55, 0.55]}
+    return m.json(d)
+
+COMPASS_FRAMES = 16
+
+def compass_with_frames():
+    model = compass(0)
+    step = 1.0 / COMPASS_FRAMES
+    overrides = []
+    for i in range(COMPASS_FRAMES + 1):                               # frame i from (i - 0.5) / 16; back to 0 past 15.5
+        lo = 0.0 if i == 0 else round((i - 0.5) * step, 5)
+        overrides.append({'predicate': {'relicforge:angle': lo}, 'model': f'relicforge:item/artifact_compass_{i % COMPASS_FRAMES:02d}'})
+    model['overrides'] = overrides
+    return model
+
 # --- sigil stones (rf270) ---------------------------------------------------------------------------
 
 def sigil_stone():
@@ -745,6 +866,7 @@ MODELS = {
     'mace': mace, 'polearm': polearm, 'staff': staff, 'claws': claws,
     'pickaxe': pickaxe, 'shovel': shovel, 'hatchet': hatchet, 'hoe': hoe, 'awl': awl,
     'ring': ring, 'amulet': amulet, 'charm': charm,
+    'key': key, 'lantern': lantern,
 }
 
 def write(name, model):
@@ -771,4 +893,7 @@ if __name__ == '__main__':
     write('artifact_bow', bow)
     for i in range(3):
         write(f'artifact_bow_pulling_{i}', bow_model(i + 1))
+    write('artifact_compass', compass_with_frames())
+    for i in range(COMPASS_FRAMES):
+        write(f'artifact_compass_{i:02d}', compass(i))
     print('ok')

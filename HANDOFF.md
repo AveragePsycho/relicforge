@@ -6965,3 +6965,37 @@ Jams: "it's time for a final polishing pass" (polish/polish-plan.md, package 20)
   locks its job like any villager.
 - **Check in game:** the Fixtures tooltip and perks (wear 4 and 8 levels), a Warden in plains and desert villages
   (boots, cap), sneak-use trades and level-ups. Not playtested.
+
+## rf322: Utility artifacts: Staff Key, Sodium Lantern, Dowsing Compass (polish package 24b, Jams: "backrooms entry via a rare item/door ... an expansion of the artifact system however that adds utility artifacts")
+
+Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-artifacts-design.md`.
+
+- **A fifth artifact category, UTILITY** (`ArtifactCategory.UTILITY`, weight 0): kinds `KEY`, `LANTERN`, `COMPASS`, held in
+  the main hand. Zero weight means a utility piece never rolls unless a request names the category or kind
+  (`ArtifactGenerator`), so bearers, Facsimiles, the Mutant and the Blight never drop one by chance. Materials and affixes
+  with no categories still mean the four gear categories (`ArtifactCategory.gear()`, `DefaultArtifactPool.ALL`).
+- **Numbers, not stats**: utility bases carry `charges`, `recharge` (seconds a charge takes to come back), `range` and
+  `duration`; `ArtifactProfile` scales them by the piece's power (rank, quality, material) and folds the four utility affix
+  shares (`utility_charges/recharge/range/duration`, affixes `utility_plentiful`, `utility_ready`, `utility_far_seeing`,
+  `utility_long_burning`) into them. Durability = charges. Materials: copper, iron, gold, diamond, netherite, Blight Ichor
+  and the four Fixtures that fit (headlight lens, pressure gauge, hotel room key, locker key).
+- **The item** (`artifact/ArtifactUtilityItem`): right-click spends a charge (the durability bar); charges come back one at
+  a time while carried; never breaks, just waits; anvil repairs with its material; not enchantable; creative is free.
+- **Staff Key** (`artifact/utility/StaffKey`, uncommon+): turned in a wooden door, the door becomes a Lobby office door for
+  `duration` seconds; whoever opens it noclips into the Lobby, and anyone after the holder lands beside them. Inside the
+  Backrooms, turned in a locked office door, that door becomes a way home for the same time. Doors are always put back
+  (expiry or server stop), can't be broken or blown up while open, and opening one counts as breaking it (claims and spawn
+  protection refuse).
+- **Sodium Lantern** (`SodiumLantern`): monsters glow through walls for the holder (the reveal packet), disguised mimics
+  glow too, and wild rune traps in range spark for `duration` seconds.
+- **Dowsing Compass** (`DowsingCompass`): finds the nearest Blight Hive, Hold (a Hive with one dug under it) or Backrooms
+  seep within `range`; the needle points there (`relicforge:angle`, 16 frames), the action bar says how far and which way.
+  Sneak-use changes what it looks for; a search that finds nothing costs no charge. `Seeps.nearest` added.
+- **Where they come from** (`loot/UtilityLootModifier`, `data/relicforge/loot_modifiers/utility_*.json`): keys in dungeon,
+  stronghold, mansion and ancient city chests (6%), lanterns and compasses in mineshaft, temple, shipwreck and similar
+  chests (7%), a Department Head now and then (35%) leaves a rare key made of its own fixture when that fixture makes keys;
+  the Warden sells one rare key at master level (40 emeralds + 12 Ichor, restocks with a fresh roll); and the Hearth anvil
+  offers key/lantern/compass patterns for any material that fits.
+- Models: `tools/gen_artifact_models.py` (key, lantern with glowing sodium, compass with 16 needle frames).
+- Tests: `UtilityArtifactTest`. Not playtested.
+- For the guide (package 20) and advancements (package 18): utility artifacts have no guide page or advancement yet.

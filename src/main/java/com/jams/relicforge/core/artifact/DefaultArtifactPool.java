@@ -21,7 +21,9 @@ import java.util.TreeMap;
 public final class DefaultArtifactPool {
     private DefaultArtifactPool() {}
 
-    private static final Set<ArtifactCategory> ALL = EnumSet.allOf(ArtifactCategory.class);
+    /** Every gear category (rf322: not utility, which a material or affix names when it means it). */
+    private static final Set<ArtifactCategory> ALL = ArtifactCategory.gear();
+    private static final Set<ArtifactCategory> UTILITY = EnumSet.of(ArtifactCategory.UTILITY);
     private static final Set<ArtifactCategory> ARMOR = EnumSet.of(ArtifactCategory.ARMOR);
     private static final Set<ArtifactCategory> WEAPON = EnumSet.of(ArtifactCategory.WEAPON);
     private static final Set<ArtifactCategory> TRINKET = EnumSet.of(ArtifactCategory.TRINKET);
@@ -145,11 +147,37 @@ public final class DefaultArtifactPool {
         base(b, "torc", ArtifactKind.AMULET, nums(), lines(StatLine.of("vitality", 2, 4)), "Torc", "Gorget");
         base(b, "talisman", ArtifactKind.CHARM, nums(), lines(StatLine.of("resolve", 2, 4)), "Talisman", "Ward");
         base(b, "idol", ArtifactKind.CHARM, nums(), lines(StatLine.of("might", 2, 4)), "Idol", "Fetish");
+        // rf322, utility (numbers at iron, Fine): charges, seconds for one to come back, reach in blocks, seconds it lasts.
+        // The key opens a door onto the Backrooms (or the way home) for a moment; it is never common.
+        b.put("staff_key", new ArtifactBase("staff_key", ArtifactKind.KEY, 5, Rarity.UNCOMMON,
+                nums("charges", 2, "recharge", 900, "duration", 8), List.of(), List.of("Staff Key", "Pass Key"), Set.of()));
+        base(b, "sodium_lantern", ArtifactKind.LANTERN, nums("charges", 4, "recharge", 120, "range", 20, "duration", 10), List.of(),
+                "Sodium Lantern", "Night Lamp");
+        base(b, "dowsing_compass", ArtifactKind.COMPASS, nums("charges", 6, "recharge", 60, "range", 768), List.of(),
+                "Dowsing Compass", "Lodestar");
     }
 
     // --- materials --------------------------------------------------------------------------
 
+    /**
+     * rf322: what utility pieces are made of: the metals, Ichor (a Blight-sensing compass), and the Fixtures that fit
+     * (the keys, the lens's light, the gauge's needle). Department Head keys come out better than iron ones.
+     */
+    public static final List<String> UTILITY_MATERIALS = List.of("copper", "iron", "gold", "diamond", "netherite", "blight_ichor",
+            "headlight_lens", "pressure_gauge", "hotel_room_key", "locker_key");
+
     private static void materials(Map<String, ArtifactMaterial> m) {
+        materials0(m);
+        for (String id : UTILITY_MATERIALS) {
+            ArtifactMaterial a = m.get(id);
+            Set<ArtifactCategory> cats = EnumSet.copyOf(a.categories());
+            cats.add(ArtifactCategory.UTILITY);
+            m.put(id, new ArtifactMaterial(a.id(), a.weight(), a.minRarity(), a.numbers(), a.leanings(), cats, a.sources(), a.elements(), a.set(),
+                    a.repair(), a.tint(), a.words()));
+        }
+    }
+
+    private static void materials0(Map<String, ArtifactMaterial> m) {
         Set<String> common = Set.of("bearer", "facsimile", "mutant");
         material(m, "copper", 10, Rarity.COMMON, GEAR, Set.of("bearer"), "", "verdigris", "minecraft:copper_ingot", 0xC8734A,
                 nums("power", 0.85, "durability", 0.8, "tool_durability", 0.7, "mining_speed", 5, "tier", 1),
@@ -288,6 +316,21 @@ public final class DefaultArtifactPool {
     // --- affixes ----------------------------------------------------------------------------
 
     private static void affixes(Map<String, ArtifactAffix> a) {
+        utilityAffixes(a);
+        affixes0(a);
+    }
+
+    /** rf322: utility affixes, which work on the piece's own numbers (ArtifactProfile.UTILITY_STATS). */
+    private static void utilityAffixes(Map<String, ArtifactAffix> a) {
+        stat(a, "utility_plentiful", 10, UTILITY, "Plentiful", "", StatLine.of("utility_charges", 0.25, 0.5));
+        stat(a, "utility_ready", 10, UTILITY, "Ready", "", StatLine.of("utility_recharge", 0.15, 0.3));
+        affix(a, "utility_far_seeing", ArtifactAffix.Kind.STAT, 8, Rarity.COMMON, UTILITY, EnumSet.of(ArtifactKind.LANTERN, ArtifactKind.COMPASS),
+                "Far-Seeing", "", List.of(StatLine.of("utility_range", 0.2, 0.4)), List.of(), List.of());
+        affix(a, "utility_long_burning", ArtifactAffix.Kind.STAT, 8, Rarity.COMMON, UTILITY, EnumSet.of(ArtifactKind.KEY, ArtifactKind.LANTERN),
+                "Long-Burning", "", List.of(StatLine.of("utility_duration", 0.2, 0.4)), List.of(), List.of());
+    }
+
+    private static void affixes0(Map<String, ArtifactAffix> a) {
         // Stat affixes: the attributes.
         stat(a, "mighty", 10, ALL, "Mighty", "", StatLine.of("might", 2, 5));
         stat(a, "deft", 10, ALL, "Deft", "", StatLine.of("finesse", 2, 5));

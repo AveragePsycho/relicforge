@@ -202,6 +202,12 @@ public final class ClientRegistration {
                     (stack, level, entity, seed) -> com.jams.relicforge.item.ConjuredBowItem.pull(stack, entity));
             net.minecraft.client.renderer.item.ItemProperties.register(bow, new net.minecraft.resources.ResourceLocation("pulling"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+            // rf322: the Dowsing Compass's needle points at its last find (16 frames, tools/gen_artifact_models.py); it spins with none.
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.jams.relicforge.registry.ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.COMPASS),
+                    new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "angle"),
+                    new net.minecraft.client.renderer.item.CompassItemPropertyFunction(
+                            (level, stack, entity) -> com.jams.relicforge.artifact.utility.DowsingCompass.target(stack)));
             // Artifact bows draw back like vanilla's.
             var artifactBow = com.jams.relicforge.registry.ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.BOW);
             net.minecraft.client.renderer.item.ItemProperties.register(artifactBow, new net.minecraft.resources.ResourceLocation("pull"),

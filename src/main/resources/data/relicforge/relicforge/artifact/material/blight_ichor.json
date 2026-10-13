@@ -1,7 +1,7 @@
 {
   "weight": 6,
   "min_rarity": "uncommon",
-  "categories": ["armor", "tool", "trinket", "weapon"],
+  "categories": ["armor", "tool", "trinket", "utility", "weapon"],
   "sources": ["blight"],
   "numbers": {
     "durability": 2.2,

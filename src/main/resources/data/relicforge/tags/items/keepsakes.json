@@ -31,6 +31,9 @@
     "relicforge:artifact_claws",
     "relicforge:artifact_ring",
     "relicforge:artifact_amulet",
-    "relicforge:artifact_charm"
+    "relicforge:artifact_charm",
+    "relicforge:artifact_key",
+    "relicforge:artifact_lantern",
+    "relicforge:artifact_compass"
   ]
 }

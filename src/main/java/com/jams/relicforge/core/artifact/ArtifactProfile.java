@@ -77,7 +77,14 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
             n.put("mining_speed", round(mat.number("mining_speed", 6) * q));
             n.put("tier", (double) mat.tier());
         }
-        if (k.wears()) {
+        if (k.utility()) {
+            // rf322: a utility piece's numbers are what it does: better material and work give more charges, faster back,
+            // further and longer. Its durability is its charges.
+            n.put("charges", (double) Math.max(1, Math.round(base.number("charges") * power)));
+            n.put("recharge", round(base.number("recharge") / power));
+            if (base.number("range") != 0) n.put("range", round(base.number("range") * power));
+            if (base.number("duration") != 0) n.put("duration", round(base.number("duration") * power));
+        } else if (k.wears()) {
             double dur = k.armor() ? mat.number("durability", 1) : mat.number("tool_durability", 1);
             n.put("durability", (double) Math.max(1, Math.round(base.number("durability") * dur * q)));
         }
@@ -88,7 +95,8 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
             StatLine s = base.implicits().get(i);
             implicits.add(add(stats, s.resolve(g.element()), s.value(ArtifactGenome.roll(g.baseRolls(), i), statScale)));
         }
-        for (int i = 0; i < mat.leanings().size(); i++) {
+        // A utility piece doesn't fight: its material's leanings (stats while held) don't come with it.
+        for (int i = 0; i < (k.utility() ? 0 : mat.leanings().size()); i++) {
             StatLine s = mat.leanings().get(i);
             implicits.add(add(stats, s.resolve(g.element()), s.value(ArtifactGenome.roll(g.materialRolls(), i), statScale)));
         }
@@ -122,9 +130,29 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
             relicRules.addAll(sp.relicRules());
             sigils.add(sp);
         }
+        if (k.utility()) applyUtility(n, stats);
         String setKey = mat.set().isEmpty() ? "" : ArtifactSet.key(mat.set(), mat.elemental() ? g.element() : "");
         RuleBook book = relicRules.isEmpty() && mods.isEmpty() ? RuleBook.EMPTY : new RuleBook(relicRules, mods);
         return new ArtifactProfile(g, base, mat, n, stats, implicits, rolled, book, gearRules, setKey, List.copyOf(sigils));
+    }
+
+    /**
+     * rf322: the utility affixes' lines (shares: more charges, a faster recharge, further, longer) work on the piece's
+     * numbers, not the wearer: they come out of the stats and into the numbers.
+     */
+    public static final List<String> UTILITY_STATS = List.of("utility_charges", "utility_recharge", "utility_range", "utility_duration");
+
+    private static void applyUtility(Map<String, Double> n, Map<String, Double> stats) {
+        double charges = stats.getOrDefault("utility_charges", 0.0);
+        if (charges != 0) n.put("charges", (double) Math.max(1, Math.round(n.getOrDefault("charges", 1.0) * (1 + charges))));
+        double recharge = stats.getOrDefault("utility_recharge", 0.0);
+        if (recharge != 0) n.put("recharge", round(n.getOrDefault("recharge", 0.0) * Math.max(0.2, 1 - recharge)));
+        for (String key : List.of("range", "duration")) {
+            double share = stats.getOrDefault("utility_" + key, 0.0);
+            if (share != 0 && n.containsKey(key)) n.put(key, round(n.get(key) * (1 + share)));
+        }
+        n.put("durability", n.getOrDefault("charges", 1.0));
+        stats.keySet().removeAll(UTILITY_STATS);
     }
 
     /** The set's bonuses active at this many pieces, element filled in. */

@@ -1,0 +1,10 @@
+{
+  "kind": "stat",
+  "weight": 8,
+  "categories": ["utility"],
+  "kinds": ["compass", "lantern"],
+  "prefix": "Far-Seeing",
+  "stats": [
+    {"stat": "utility_range", "min": 0.2, "max": 0.4}
+  ]
+}

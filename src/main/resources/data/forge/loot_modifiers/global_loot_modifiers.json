@@ -3,6 +3,10 @@
   "entries": [
     "relicforge:relic_drops",
     "relicforge:smelting_touch",
-    "relicforge:artifact_drops"
+    "relicforge:artifact_drops",
+    "relicforge:utility_keys",
+    "relicforge:utility_lanterns",
+    "relicforge:utility_compasses",
+    "relicforge:utility_department_heads"
   ]
 }

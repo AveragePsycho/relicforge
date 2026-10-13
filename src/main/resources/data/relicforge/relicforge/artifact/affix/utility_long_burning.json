@@ -1,0 +1,10 @@
+{
+  "kind": "stat",
+  "weight": 8,
+  "categories": ["utility"],
+  "kinds": ["key", "lantern"],
+  "prefix": "Long-Burning",
+  "stats": [
+    {"stat": "utility_duration", "min": 0.2, "max": 0.4}
+  ]
+}

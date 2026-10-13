@@ -258,7 +258,7 @@ public final class ArtifactJson {
     private static Set<ArtifactCategory> categories(Object v) {
         Set<ArtifactCategory> out = EnumSet.noneOf(ArtifactCategory.class);
         List<String> ids = strings(v);
-        if (ids.isEmpty()) return EnumSet.allOf(ArtifactCategory.class);
+        if (ids.isEmpty()) return EnumSet.copyOf(ArtifactCategory.gear()); // rf322: utility only when named
         for (String id : ids) {
             ArtifactCategory c = ArtifactCategory.byId(id);
             if (c == null) throw new IllegalArgumentException("unknown category: " + id);

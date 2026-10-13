@@ -84,8 +84,11 @@ public final class ArtifactGenerator {
         }
         if (feasible.isEmpty()) return Optional.empty();
         SeededRandom kr = root.fork("kind");
+        // rf322: a category with no drop weight (utility) comes only when asked for, by category or kind.
+        boolean asked = req.category() != null || req.kind() != null;
         ArtifactCategory cat = kr.pickWeighted(List.of(ArtifactCategory.values()),
-                c -> feasible.stream().anyMatch(k -> k.category == c) ? c.weight : 0);
+                c -> feasible.stream().anyMatch(k -> k.category == c) ? (asked ? Math.max(1, c.weight) : c.weight) : 0);
+        if (cat == null) return Optional.empty();
         ArtifactKind kind = kr.pick(feasible.stream().filter(k -> k.category == cat).toList());
 
         ArtifactBase base = root.fork("base").pickWeighted(bases(kind, rarity, req), ArtifactBase::weight);

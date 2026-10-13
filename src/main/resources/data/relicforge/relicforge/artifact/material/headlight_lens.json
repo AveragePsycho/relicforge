@@ -1,7 +1,7 @@
 {
   "weight": 1,
   "min_rarity": "rare",
-  "categories": ["trinket", "weapon"],
+  "categories": ["trinket", "utility", "weapon"],
   "sources": ["department_head"],
   "numbers": {"power": 1.15, "tool_durability": 4.5},
   "leanings": [

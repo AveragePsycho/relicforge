@@ -1,0 +1,7 @@
+{
+  "kind": "key",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "numbers": {"charges": 2, "duration": 8, "recharge": 900},
+  "words": ["Staff Key", "Pass Key"]
+}

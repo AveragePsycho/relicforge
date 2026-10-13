@@ -40,7 +40,7 @@ class ArtifactTest {
     }
 
     private static boolean knownStat(String id) {
-        if (StatLine.isAttribute(id)) return true;
+        if (StatLine.isAttribute(id) || ArtifactProfile.UTILITY_STATS.contains(id)) return true;
         return Stats.all().stream().anyMatch(d -> d.id().equals(id));
     }
 
@@ -94,6 +94,7 @@ class ArtifactTest {
     void everyKindAndRarityCanBeForged() {
         for (ArtifactKind k : ArtifactKind.values()) {
             for (Rarity r : Rarity.values()) {
+                if (k == ArtifactKind.KEY && r == Rarity.COMMON) continue; // rf322: the Staff Key starts at uncommon
                 Optional<ArtifactGenome> g = GEN.generate(k.ordinal() * 31L + r.ordinal(),
                         ArtifactGenerator.Request.of(r, ArtifactGenerator.Source.FORGE).kind(k));
                 assertTrue(g.isPresent(), k + " " + r);

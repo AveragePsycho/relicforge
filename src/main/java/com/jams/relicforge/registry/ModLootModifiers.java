@@ -33,6 +33,10 @@ public final class ModLootModifiers {
             LOOT_FUNCTIONS.register("roll_sigil", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
                     new com.jams.relicforge.loot.RollSigilFunction.Serializer()));
 
+    /** rf322: utility artifacts in chests and from Department Heads (loot.UtilityLootModifier). */
+    public static final RegistryObject<Codec<com.jams.relicforge.loot.UtilityLootModifier>> UTILITY_LOOT =
+            LOOT_MODIFIERS.register("utility_loot", com.jams.relicforge.loot.UtilityLootModifier.CODEC);
+
     public static final RegistryObject<Codec<com.jams.relicforge.loot.SmeltingTouchModifier>> SMELTING_TOUCH =
             LOOT_MODIFIERS.register("smelting_touch", com.jams.relicforge.loot.SmeltingTouchModifier.CODEC);
 }
