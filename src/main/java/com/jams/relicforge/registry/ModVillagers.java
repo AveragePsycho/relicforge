@@ -9,7 +9,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** The village's Warden (rf228): a villager whose job site is a Ledger board, and who posts its contracts. */
+/** The village's Warden (rf228): a villager whose job site is a Ledger board, and who posts its contracts; sneak-use to trade (rf297, village.WardenTrades). */
 public final class ModVillagers {
     private ModVillagers() {}
 

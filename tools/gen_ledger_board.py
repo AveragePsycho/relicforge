@@ -142,5 +142,5 @@ tall = front_tall()
 tall.crop((0, 0, 16, 16)).save(os.path.join(ROOT, "block", "ledger_board_front_upper.png"))
 tall.crop((0, 16, 16, 32)).save(os.path.join(ROOT, "block", "ledger_board_front_lower.png"))
 item().save(os.path.join(ROOT, "item", "ledger_board.png"))
-warden().save(os.path.join(ROOT, "entity", "villager", "profession", "ledger_warden.png"))
+# rf297: the Warden's overlay is tools/gen_ledger_warden.py now (warden() below is the old flat one, kept for reference).
 print("ok")

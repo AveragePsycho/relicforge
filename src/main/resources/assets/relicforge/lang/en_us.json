@@ -5264,6 +5264,7 @@
   "tooltip.relicforge.artifact.set_unwritten": "No set bonus yet.",
   "tooltip.relicforge.artifact.set_materials": "Set: %s (%s levels worn)",
   "tooltip.relicforge.artifact.set_own": "(this level)",
+  "message.relicforge.warden.no_trades": "The Warden has nothing to sell you yet.",
   "artifact.relicforge.material.ceiling_tile_scrap": "Ceiling tile",
   "artifact.relicforge.material.headlight_lens": "Headlight lens",
   "artifact.relicforge.material.pressure_gauge": "Pressure gauge",
