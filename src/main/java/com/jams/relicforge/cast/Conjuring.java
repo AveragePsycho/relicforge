@@ -63,6 +63,15 @@ public final class Conjuring {
         return DeliveryRules.durationScale(ctx.genome());
     }
 
+    /**
+     * A caster's queue in {@code registry}. rf295: every mob that ever cast one kept an empty queue here for the
+     * life of the server; queues left empty (all sprung, fizzled or expired) are swept out as the map grows.
+     */
+    private static <T extends Timed> Deque<T> mine(Map<UUID, Deque<T>> registry, UUID caster) {
+        if (registry.size() > 32) registry.entrySet().removeIf(e -> e.getValue().isEmpty() && !e.getKey().equals(caster));
+        return registry.computeIfAbsent(caster, k -> new ArrayDeque<>());
+    }
+
     // --- wall -------------------------------------------------------------------------------
 
     /** A wall across the aim at {@code point}: 2 to 3 high, about 2 x radius wide. Whoever it rises under is hit. */
@@ -117,7 +126,8 @@ public final class Conjuring {
             BlockPos column = TerrainSpikes.groundAt(level, BlockPos.containing(at));
             if (column == null) continue;
             int rows = 0;
-            while (rows < height && placeable(level, column.above(rows))) rows++;
+            // rf295: the world's protections (claims, spawn) are asked up front, so a refused wall costs nothing.
+            while (rows < height && placeable(level, column.above(rows)) && Casters.mayEdit(ctx, column.above(rows), state)) rows++;
             // The column shoves up out of the ground as one piece, the middle first, rippling outward.
             Vec3 from = new Vec3(0, -rows, 0);
             int delay = ConjureMotion.riseDelay(k, 0);
@@ -193,7 +203,7 @@ public final class Conjuring {
         int device = drawn ? com.jams.relicforge.network.FormDevicePacket.nextId() : 0;
         if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, ticks + 20,
                 com.jams.relicforge.network.FormDevicePacket.SET);
-        Deque<Armed> mine = registry.computeIfAbsent(ctx.caster().getUUID(), k -> new ArrayDeque<>());
+        Deque<Armed> mine = mine(registry, ctx.caster().getUUID());
         mine.addLast(trap);
         while (mine.size() > max) mine.removeFirst().done = true; // the oldest fizzles
 
@@ -377,7 +387,7 @@ public final class Conjuring {
     private static void totem(CastContext ctx, Vec3 point, ConjuredSpec spec) {
         ServerLevel level = ctx.level();
         Armed totem = new Armed(ctx.genome().seed(), point);
-        Deque<Armed> mine = DEVICES.computeIfAbsent(ctx.caster().getUUID(), k -> new ArrayDeque<>());
+        Deque<Armed> mine = mine(DEVICES, ctx.caster().getUUID());
         mine.addLast(totem);
         while (mine.size() > spec.maxDevices()) mine.removeFirst().done = true;
         Vec3 head = point.add(0, 1.3, 0);
@@ -436,7 +446,7 @@ public final class Conjuring {
                 BlockState state = state(ctx, true);
                 int rows = 0;
                 while (rows < ConjuredSpec.PILLAR_HEIGHT + (wider ? 1 : 0) && placeable(level, base.above(rows))
-                        && level.mayInteract(p, base.above(rows))) rows++;
+                        && Casters.mayEdit(ctx, base.above(rows), state)) rows++;
                 for (int h = 0; h < rows; h++) {
                     BlockPos pos = base.above(h);
                     if (occupied(level, pos)) continue;
@@ -470,7 +480,7 @@ public final class Conjuring {
                 Vec3 back = new Vec3(-dir.getStepX(), -dir.getStepY(), -dir.getStepZ());
                 for (int i = 0; i < length; i++) {
                     BlockPos pos = start.relative(dir, i);
-                    if (!placeable(level, pos) || !level.mayInteract(p, pos)) break;
+                    if (!placeable(level, pos) || !Casters.mayEdit(ctx, pos, state)) break;
                     if (occupied(level, pos)) continue;
                     int delay = ConjureMotion.extrudeDelay(i);
                     TerrainSpikes.conjureRising(ctx, pos, state, permanent, ticks + i * 3, back, delay);
@@ -485,7 +495,7 @@ public final class Conjuring {
                     double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
                     if (d < r - 0.5 || d >= r + 0.5) continue;
                     BlockPos pos = base.offset(dx, dy, dz);
-                    if (!placeable(level, pos) || occupied(level, pos) || !level.mayInteract(p, pos)) continue;
+                    if (!placeable(level, pos) || occupied(level, pos) || !Casters.mayEdit(ctx, pos, state)) continue;
                     // The shell grows ring by ring from the ground up.
                     TerrainSpikes.conjureRising(ctx, pos, state, permanent, ticks + dy * 4, Vec3.ZERO, ConjureMotion.growDelay(dy));
                     placed.add(pos);
@@ -527,7 +537,7 @@ public final class Conjuring {
         BlockPos stand = Targeting.settings(ctx.genome().delivery()).look().equals("mannequin") ? mannequin(ctx, point, due) : null;
         Vec3 at = stand != null ? Vec3.atBottomCenterOf(stand).add(0, 2.05, 0) : point.add(0, 1.4, 0);
         Timed sentinel = new Timed();
-        Deque<Timed> mine = SENTINELS.computeIfAbsent(ctx.caster().getUUID(), k -> new ArrayDeque<>());
+        Deque<Timed> mine = mine(SENTINELS, ctx.caster().getUUID());
         mine.addLast(sentinel);
         while (mine.size() > MAX_SENTINELS) mine.removeFirst().done = true;
 

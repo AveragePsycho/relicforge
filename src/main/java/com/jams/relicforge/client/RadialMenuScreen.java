@@ -157,6 +157,7 @@ public class RadialMenuScreen extends Screen {
             boolean mutable = g != null && (g.isReactive() || g.isPassive());
             if (mutable && !hasShiftDown()) ModNetwork.CHANNEL.sendToServer(new MutePacket(slot));
             else ModNetwork.CHANNEL.sendToServer(new UnequipPacket(slot));
+            UiSounds.click(0.8f);
             return true;
         }
         selectAndClose(slot);
@@ -169,6 +170,7 @@ public class RadialMenuScreen extends Screen {
         if (slot >= 0 && slot < SpatialCore.SLOTS) {
             ClientCoreState.selected = slot; // optimistic; the server confirms in its next state packet
             ModNetwork.CHANNEL.sendToServer(new SelectSlotPacket(slot));
+            UiSounds.click(1.0f);
         }
         onClose();
     }
@@ -186,7 +188,9 @@ public class RadialMenuScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int n = SpatialCore.SLOTS;
         RadialArt.Layout l = RadialArt.layout(width, height);
+        int was = hovered;
         hovered = RadialArt.slotAt(l, n, mouseX, mouseY);
+        if (hovered != was && hovered >= 0) UiSounds.tick(hovered, n);
         int cx = l.cx(), cy = l.cy();
 
         long now = Util.getMillis();
