@@ -142,6 +142,21 @@ public final class Mutant {
     /** It rises out of the ground for this long, ticks, untouchable and still. */
     public static final int EMERGE_TICKS = 70;
 
+    /**
+     * Polish package 10: a natural one (a deep spawn's stand-in, not an effigy's, a Behemoth or a named one) that nobody
+     * is fighting sinks away once no player has come within {@link #LONELY_RANGE} blocks for {@link #LONELY_TICKS}, so
+     * they don't pile up in the deep where the spacing check can't see the ones in unloaded chunks. Checked every
+     * {@link #LONELY_CHECK} ticks.
+     */
+    public static final double LONELY_RANGE = 128;
+    public static final long LONELY_TICKS = 12000;
+    public static final int LONELY_CHECK = 100;
+
+    /** Whether a natural one that last had company at {@code lastNear} should sink away at {@code now}. */
+    public static boolean sinksAway(long lastNear, long now, boolean fighting) {
+        return !fighting && now - lastNear >= LONELY_TICKS;
+    }
+
     // --- the body --------------------------------------------------------------------------------
 
     /**

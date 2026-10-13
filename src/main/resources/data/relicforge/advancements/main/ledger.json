@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:ledger_board"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/ichor",
+  "criteria": {
+    "board": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:ledger_board"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

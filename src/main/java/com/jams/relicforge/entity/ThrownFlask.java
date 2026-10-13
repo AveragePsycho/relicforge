@@ -36,6 +36,9 @@ public class ThrownFlask extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (!(level() instanceof ServerLevel level)) return;
+        // rf312: it bursts audibly (splash() itself is silent).
+        net.minecraft.world.phys.Vec3 at = result.getLocation();
+        MobVoice.playAt(level, at.x, at.y, at.z, BlightVoices.FLASK_BURST, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
         BrewNbt.fromStack(getItem()).ifPresent(b -> AlchemyService.splash(level, result.getLocation(), b,
                 getOwner() instanceof LivingEntity l ? l : null, b.freshness(BrewNbt.daysOld(getItem(), level.getGameTime()))));
         discard();

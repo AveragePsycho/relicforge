@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:lattice_ingot"
+    },
+    "title": {
+      "translate": "advancements.relicforge.lattice.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.lattice.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/annex",
+  "criteria": {
+    "lattice": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:lattice_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

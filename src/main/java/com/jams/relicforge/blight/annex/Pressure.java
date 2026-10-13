@@ -107,7 +107,8 @@ public final class Pressure {
             p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(key + ".sub")));
             // Titles don't wrap: the short line on screen, the whole of it in chat.
             p.sendSystemMessage(Component.translatable(key + ".info").withStyle(net.minecraft.ChatFormatting.AQUA));
-            annex.playSound(null, p.blockPosition(), s == Attention.Stage.COLLAPSE ? SoundEvents.WARDEN_EMERGE : SoundEvents.SCULK_SHRIEKER_SHRIEK,
+            // Heard by each of the party once, not once per player by everyone near.
+            p.playNotifySound(s == Attention.Stage.COLLAPSE ? SoundEvents.WARDEN_EMERGE : SoundEvents.SCULK_SHRIEKER_SHRIEK,
                     SoundSource.HOSTILE, 2f, 0.5f);
         }
         switch (s) {

@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:blight_chitin"
+    },
+    "title": {
+      "translate": "advancements.relicforge.sovereign.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.sovereign.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/ichor",
+  "criteria": {
+    "sovereign": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:blight_sovereign"
+        }
+      }
+    }
+  }
+}

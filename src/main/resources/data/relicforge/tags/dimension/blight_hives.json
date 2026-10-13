@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:overworld",
+    "minecraft:the_nether",
+    "minecraft:the_end",
+    "relicforge:backrooms",
+    "relicforge:boiler_rooms",
+    "relicforge:hotel",
+    "relicforge:library",
+    "relicforge:mall",
+    "relicforge:parkade",
+    "relicforge:pool_rooms",
+    "relicforge:school"
+  ]
+}

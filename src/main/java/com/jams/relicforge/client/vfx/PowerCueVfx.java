@@ -81,6 +81,24 @@ final class PowerCueVfx {
             case SWING -> swing(f, a, b, r, theme);
             case CATACLYSM -> cataclysm(f, a, r);
             case ARC_HOP -> arcHop(f, a, b);
+            case SOUL_WAIT -> soulWait(f, a, rgb);
+            case SHRUG -> shrug(f, a, b, r, rgb);
+            case FIZZLE -> fizzle(f, a, rgb);
+            case BREAK_FREE -> breakFree(f, a, b, r, theme, rgb);
+            case STUNNED -> stunned(f, a, r, rgb);
+            case DAZED -> dazed(f, a, r, rgb);
+            case FALTER -> falter(f, a, b, rgb);
+            case CRIT -> crit(f, a, r, rgb);
+            case SIGIL_GROW -> sigilGrow(f, a, theme > 0, rgb);
+            case SIGIL_SWEEP -> sigilSweep(f, a, b, r, rgb);
+            case RESIST -> resist(f, a, r);
+            case DEFLECT -> deflect(f, a, b);
+            case LATER -> later(f, a);
+            case CLOUD -> cloud(f, a, r);
+            case THRALL_RISE -> thrallRise(f, a, r);
+            case GRAVE_MARK -> graveMark(f, a, r);
+            case THRALL_CRUMBLE -> thrallCrumble(f, a, r, theme > 0);
+            case GRAFT -> graft(f, a);
         }
     }
 
@@ -831,5 +849,259 @@ final class PowerCueVfx {
         RelicVfx.line(f, from, to, false, true);
         WorldFx.flash(to, 0.6f, f.highlight(), 5);
         sound(f, () -> SoundEvents.AMETHYST_BLOCK_HIT, to, 0.6f, 1.8f);
+    }
+
+    // --- older powers (polish package 23) ----------------------------------------------------------
+    // The "colour" cues draw in rgb (their seed) and the theme colours alone: f's own palette is noise for them.
+
+    /** Someone waiting to be brought back: a faint ring where they lie and a few souls rising off it. */
+    private static void soulWait(Fx f, Vec3 spot, int rgb) {
+        Vec3 ground = f.onGround(spot).add(0, 0.05, 0);
+        int pale = ColorMath.mix(rgb, 0xFFFFFF, 0.35f);
+        WorldFx.edge(ground, 0.7f, rgb, 22);
+        for (int i = 0; i < f.count(3); i++) {
+            Vec3 p = ground.add(jitter(0.35), 0.1, jitter(0.35));
+            mote(f, pale, rgb, 0.35f, 30).setMotion(jitter(0.006), 0.03 + RANDOM.nextDouble() * 0.02, jitter(0.006)).spawn(f.level, p.x, p.y, p.z);
+        }
+    }
+
+    /** A blow that can't hurt: a pane of light flashes up between the creature and the blow, and chips off it. */
+    private static void shrug(Fx f, Vec3 middle, Vec3 from, float width, int rgb) {
+        Vec3 d = from.subtract(middle);
+        d = d.lengthSqr() < 1e-4 ? randomDir() : d.normalize();
+        Vec3 face = middle.add(d.scale(width * 0.5 + 0.25));
+        int pale = ColorMath.mix(rgb, 0xFFFFFF, 0.5f);
+        WorldFx.flash(face, 0.5f + width * 0.3f, pale, 5);
+        WorldFx.edge(middle.add(0, -0.1, 0), width * 0.6f + 0.3f, rgb, 8);
+        for (int i = 0; i < 5; i++) {
+            Rubble.throwShard(face.add(jitter(0.2), jitter(0.2), jitter(0.2)), d.scale(0.06).add(jitter(0.05), 0.05, jitter(0.05)), 0.04f, pale);
+        }
+    }
+
+    /** A cast come to nothing: the glyphs gathered at the hand go grey and drift apart as dust. */
+    private static void fizzle(Fx f, Vec3 hand, int rgb) {
+        int grey = ColorMath.mix(rgb, 0x808080, 0.5f);
+        for (int i = 0; i < f.count(6); i++) {
+            Vec3 p = hand.add(randomDir().scale(0.25));
+            sprite(ModParticles.GLYPH, grey, ColorMath.mix(grey, INK, 0.6f), 0.1f, 14).setMotion(jitter(0.02), -0.02, jitter(0.02)).spawn(f.level, p.x, p.y, p.z);
+        }
+        for (int i = 0; i < f.count(5); i++) {
+            f.smoke(grey, 0.35f, 0.5f, 18).setMotion(jitter(0.02), 0.015, jitter(0.02)).spawn(f.level, hand.x + jitter(0.15), hand.y, hand.z + jitter(0.15));
+        }
+    }
+
+    /** A control broken, each its own way: roots torn up, dread blown off, glyphs scattered, sparks off the skull. */
+    private static void breakFree(Fx f, Vec3 feet, Vec3 head, float width, int control, int rgb) {
+        switch (control) {
+            case 0 -> {
+                net.minecraft.core.BlockPos below = Rubble.groundBlock(f.level, feet);
+                net.minecraft.world.level.block.state.BlockState ground = f.level.getBlockState(below);
+                if (ground.isAir()) ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+                for (int i = 0; i < f.count(8); i++) {
+                    double ang = RANDOM.nextDouble() * Math.PI * 2;
+                    Vec3 p = around(feet, width * 0.5, ang).add(0, 0.15, 0);
+                    Rubble.throwChunk(f.level, ground, below, p, new Vec3(Math.cos(ang) * 0.12, 0.25 + RANDOM.nextDouble() * 0.15, Math.sin(ang) * 0.12), 0.12f, 20);
+                }
+                WorldFx.shockwave(f.onGround(feet).add(0, 0.05, 0), width + 0.8f, rgb, 10);
+            }
+            case 1 -> {
+                int ash = ColorMath.mix(rgb, 0xE8E4F0, 0.6f);
+                for (int i = 0; i < f.count(14); i++) {
+                    Vec3 p = feet.add(jitter(width * 0.6), RANDOM.nextDouble() * (head.y - feet.y), jitter(width * 0.6));
+                    f.smoke(ash, 0.4f, 0.55f, 22).setMotion(jitter(0.05), 0.04, jitter(0.05)).spawn(f.level, p.x, p.y, p.z);
+                }
+                WorldFx.flash(head, 0.6f, ash, 6);
+            }
+            case 2 -> {
+                for (int i = 0; i < f.count(12); i++) {
+                    Vec3 d = randomDir();
+                    sprite(ModParticles.GLYPH, ColorMath.mix(rgb, 0xFFFFFF, 0.4f), rgb, 0.12f, 14).setMotion(d.scale(0.12)).spawn(f.level, head.x, head.y + 0.2, head.z);
+                }
+                WorldFx.edge(head.add(0, 0.25, 0), 0.5f + width * 0.2f, rgb, 8);
+            }
+            default -> {
+                for (int i = 0; i < f.count(10); i++) {
+                    f.streak(0.3f, 0.3f, 7).setColorData(Fx.color(0xFFFFFF, ColorMath.mix(rgb, GOLD, 0.5f))).setMotion(randomDir().add(0, 0.5, 0).scale(0.2))
+                            .spawn(f.level, head.x, head.y + 0.1, head.z);
+                }
+                WorldFx.flash(head.add(0, 0.1, 0), 0.6f, ColorMath.mix(rgb, GOLD, 0.5f), 4);
+            }
+        }
+    }
+
+    /** Freshly stunned: a burst of stars off the head and a ring rocking out from it. */
+    private static void stunned(Fx f, Vec3 head, float width, int rgb) {
+        int star = ColorMath.mix(rgb, GOLD, 0.5f);
+        Vec3 top = head.add(0, 0.3, 0);
+        WorldFx.flash(top, 0.7f, star, 5);
+        WorldFx.edge(top, 0.4f + width * 0.3f, star, 10);
+        for (int i = 0; i < f.count(10); i++) {
+            Vec3 d = randomDir();
+            f.streak(0.35f, 0.35f, 7).setColorData(Fx.color(0xFFFFFF, star)).setMotion(new Vec3(d.x, Math.abs(d.y) * 0.6, d.z).scale(0.2)).spawn(f.level, top.x, top.y, top.z);
+        }
+    }
+
+    /** Still reeling: three little stars wheel round its head. */
+    private static void dazed(Fx f, Vec3 head, float width, int rgb) {
+        int star = ColorMath.mix(rgb, GOLD, 0.5f);
+        Vec3 top = head.add(0, 0.35, 0);
+        double phase = RANDOM.nextDouble() * Math.PI * 2, rr = 0.3 + width * 0.25;
+        for (int i = 0; i < 3; i++) {
+            double ang = phase + i * Math.PI * 2 / 3;
+            Vec3 p = around(top, rr, ang);
+            mote(f, 0xFFFFFF, star, 0.3f, 10).setMotion(-Math.sin(ang) * rr * 0.3, 0, Math.cos(ang) * rr * 0.3).spawn(f.level, p.x, p.y, p.z);
+        }
+    }
+
+    /** A blow gone astray: the swing smears off sideways into a puff. */
+    private static void falter(Fx f, Vec3 head, Vec3 at, int rgb) {
+        Vec3 d = at.subtract(head);
+        d = d.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : d.normalize();
+        Vec3 side = new Vec3(-d.z, 0, d.x);
+        Vec3 mid = head.add(d.scale(0.6));
+        int grey = ColorMath.mix(rgb, 0x9A9AA0, 0.5f);
+        for (int i = 0; i < f.count(4); i++) {
+            f.streak(0.4f, 0.25f, 6).setColorData(Fx.color(0xFFFFFF, grey)).setMotion(side.scale(0.15 + i * 0.03).add(0, -0.03, 0)).spawn(f.level, mid.x, mid.y, mid.z);
+        }
+        for (int i = 0; i < f.count(4); i++) {
+            f.smoke(grey, 0.4f, 0.5f, 16).setMotion(side.scale(0.04).add(jitter(0.02), 0.02, jitter(0.02))).spawn(f.level, mid.x, mid.y, mid.z);
+        }
+    }
+
+    /** A critical blow: a hard white star where it lands, sparks thrown wide. */
+    private static void crit(Fx f, Vec3 middle, float width, int rgb) {
+        int hot = ColorMath.mix(rgb, 0xFFFFFF, 0.4f);
+        WorldFx.flash(middle, 0.6f + width * 0.3f, hot, 4);
+        for (int i = 0; i < f.count(10); i++) {
+            f.streak(0.45f, 0.3f, 6).setColorData(Fx.color(0xFFFFFF, rgb)).setMotion(randomDir().scale(0.3)).spawn(f.level, middle.x, middle.y, middle.z);
+        }
+    }
+
+    /** A sigil weapon grown (steel blooming out of the hand) or shrunk back (it folds in with a puff). */
+    private static void sigilGrow(Fx f, Vec3 hand, boolean grown, int rgb) {
+        int steel = ColorMath.mix(rgb, 0xF4F8FF, 0.55f);
+        if (grown) {
+            WorldFx.flash(hand, 0.8f, steel, 6);
+            WorldFx.edge(hand, 0.5f, rgb, 10);
+            for (int i = 0; i < f.count(10); i++) {
+                f.streak(0.4f, 0.3f, 8).setColorData(Fx.color(0xFFFFFF, steel)).setMotion(randomDir().scale(0.2)).spawn(f.level, hand.x, hand.y, hand.z);
+            }
+        } else {
+            for (int i = 0; i < f.count(8); i++) {
+                Vec3 start = hand.add(randomDir().scale(0.6));
+                mote(f, steel, rgb, 0.3f, 8).setMotion(hand.subtract(start).scale(0.12)).spawn(f.level, start.x, start.y, start.z);
+            }
+            f.smoke(ColorMath.mix(rgb, 0x707070, 0.6f), 0.4f, 0.5f, 14).spawn(f.level, hand.x, hand.y, hand.z);
+        }
+    }
+
+    /** A grown weapon's sweep: a wide pale crescent round what it hit, turning the way the swing went. */
+    private static void sigilSweep(Fx f, Vec3 middle, Vec3 attacker, float radius, int rgb) {
+        Vec3 d = middle.subtract(attacker);
+        d = new Vec3(d.x, 0, d.z);
+        d = d.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : d.normalize();
+        int steel = ColorMath.mix(rgb, 0xF4F8FF, 0.55f);
+        WorldFx.crescent(middle, d, radius, (float) Math.toRadians(200), 0.5f, steel, 9);
+        WorldFx.crescent(middle.add(0, 0.1, 0), d, radius * 1.05f, (float) Math.toRadians(180), 0.12f, 0xFFFFFF, 7);
+    }
+
+    /** A control shrugged off: the relic's light shatters off its head like a ward taking the hit. */
+    private static void resist(Fx f, Vec3 head, float width) {
+        Vec3 top = head.add(0, 0.2, 0);
+        WorldFx.flash(top, 0.6f, f.highlight(), 5);
+        for (int i = 0; i < 6; i++) {
+            double ang = i * Math.PI / 3;
+            Vec3 p = around(top, 0.3 + width * 0.2, ang);
+            Rubble.throwShard(p, new Vec3(Math.cos(ang) * 0.07, 0.06, Math.sin(ang) * 0.07), 0.05f, f.highlight());
+        }
+        sound(f, () -> SoundEvents.AMETHYST_BLOCK_HIT, head, 0.6f, 1.7f);
+    }
+
+    /** A projectile turned aside: a ripple where it met the still air, and a trail as it goes back. */
+    private static void deflect(Fx f, Vec3 at, Vec3 motion) {
+        WorldFx.flash(at, 0.6f, f.highlight(), 5);
+        Vec3 d = motion.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : motion.normalize();
+        WorldFx.crescent(at, d, 0.6f, (float) Math.PI, 0.15f, f.primary(), 7);
+        for (int i = 0; i < f.count(5); i++) {
+            f.streak(0.35f, 0.3f, 7).setMotion(d.scale(0.2).add(randomDir().scale(0.06))).spawn(f.level, at.x, at.y, at.z);
+        }
+    }
+
+    /** A delayed effect landing: the relic's mark snaps shut on the spot. */
+    private static void later(Fx f, Vec3 at) {
+        Vec3 ground = f.onGround(at).add(0, 0.05, 0);
+        WorldFx.shockwave(ground, 1.6f, f.highlight(), 8);
+        WorldFx.flash(at.add(0, 1, 0), 0.8f, f.highlight(), 5);
+        for (int i = 0; i < f.count(6); i++) {
+            Vec3 start = at.add(0, 1, 0).add(randomDir().scale(1.2));
+            f.body(f.look(i), 0.5f, 6).setMotion(at.add(0, 1, 0).subtract(start).scale(1 / 6.0)).spawn(f.level, start.x, start.y, start.z);
+        }
+    }
+
+    /** A haze breathing: low smoke in the relic's colours rolling over the ground, motes of its element in it. */
+    private static void cloud(Fx f, Vec3 centre, float radius) {
+        Vec3 ground = f.onGround(centre);
+        int haze = ColorMath.mix(f.secondary(), 0x5A5A5A, 0.45f);
+        for (int i = 0; i < f.count(6 + radius * 2); i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+            Vec3 p = around(ground, rr, ang).add(0, 0.2 + RANDOM.nextDouble() * 0.8, 0);
+            f.smoke(haze, 1.0f, 0.45f, 26).setMotion(jitter(0.015), 0.006, jitter(0.015)).spawn(f.level, p.x, p.y, p.z);
+            if (i % 4 == 0) f.accent(f.anyLook()).setMotion(jitter(0.01), 0.01, jitter(0.01)).spawn(f.level, p.x, p.y, p.z);
+        }
+    }
+
+    /** A thrall rising: the ground cracks, soul-light wells up through it and a ring of the relic closes at its feet. */
+    private static void thrallRise(Fx f, Vec3 feet, float height) {
+        Vec3 ground = f.onGround(feet).add(0, 0.05, 0);
+        int soul = ColorMath.mix(f.highlight(), SOUL, 0.4f), ink = ColorMath.mix(f.secondary(), INK, 0.6f);
+        f.decal(f.look(0), ground, 1.4f, 60);
+        WorldFx.edge(ground, 1.1f, f.primary(), 24);
+        WorldFx.pillar(ground, Math.max(1.5f, height), 0.5f, soul, 12);
+        for (int i = 0; i < f.count(14); i++) {
+            Vec3 p = ground.add(jitter(0.5), 0.1, jitter(0.5));
+            mote(f, soul, f.primary(), 0.4f, 22).setMotion(jitter(0.02), 0.05 + RANDOM.nextDouble() * 0.05, jitter(0.02)).spawn(f.level, p.x, p.y, p.z);
+            if (i % 2 == 0) f.smoke(ink, 0.6f, 0.5f, 20).setMotion(jitter(0.03), 0.03, jitter(0.03)).spawn(f.level, p.x, p.y, p.z);
+        }
+    }
+
+    /** A grave-mark: a small sigil of the relic hangs over its head and a soul curls round it. */
+    private static void graveMark(Fx f, Vec3 head, float width) {
+        Vec3 top = head.add(0, 0.4, 0);
+        int soul = ColorMath.mix(f.highlight(), SOUL, 0.4f);
+        WorldFx.edge(top, 0.3f + width * 0.15f, soul, 30);
+        for (int i = 0; i < f.count(4); i++) {
+            double ang = i * Math.PI / 2;
+            Vec3 p = around(top, 0.3, ang);
+            sprite(ModParticles.GLYPH, soul, f.primary(), 0.12f, 24).setMotion(-Math.sin(ang) * 0.02, -0.005, Math.cos(ang) * 0.02).spawn(f.level, p.x, p.y, p.z);
+        }
+    }
+
+    /** A thrall falling to dust; sacrificed, it burns up in the relic's soul-fire first. */
+    private static void thrallCrumble(Fx f, Vec3 feet, float height, boolean sacrificed) {
+        int ash = ColorMath.mix(f.secondary(), 0x6A6460, 0.6f), soul = ColorMath.mix(f.highlight(), SOUL, 0.4f);
+        for (int i = 0; i < f.count(18); i++) {
+            Vec3 p = feet.add(jitter(0.35), RANDOM.nextDouble() * height, jitter(0.35));
+            f.smoke(ash, 0.5f, 0.6f, 24).setMotion(jitter(0.02), -0.02, jitter(0.02)).spawn(f.level, p.x, p.y, p.z);
+            if (i % 3 == 0) mote(f, soul, f.primary(), 0.35f, 20).setMotion(jitter(0.01), 0.05, jitter(0.01)).spawn(f.level, p.x, p.y, p.z);
+        }
+        WorldFx.edge(f.onGround(feet).add(0, 0.05, 0), 0.8f, f.primary(), 18);
+        if (sacrificed) {
+            WorldFx.pillar(f.onGround(feet), height + 1, 0.7f, soul, 12);
+            WorldFx.flash(feet.add(0, height * 0.5, 0), 1.0f, soul, 7);
+            for (int i = 0; i < f.count(12); i++) {
+                Vec3 p = feet.add(jitter(0.3), RANDOM.nextDouble() * height, jitter(0.3));
+                f.body(f.look(i), 0.6f, 14).setMotion(jitter(0.03), 0.08, jitter(0.03)).spawn(f.level, p.x, p.y, p.z);
+            }
+        }
+    }
+
+    /** A Blight-touched relic going off: cold cyan flakes peel off the hand, edged in the relic's own light. */
+    private static void graft(Fx f, Vec3 hand) {
+        int cyan = 0x40D0FF, edge = ColorMath.mix(f.highlight(), cyan, 0.5f);
+        for (int i = 0; i < f.count(7); i++) {
+            Vec3 p = hand.add(jitter(0.2), jitter(0.15), jitter(0.2));
+            sprite(ModParticles.SHARD, edge, cyan, 0.09f, 18).setMotion(jitter(0.03), 0.03 + RANDOM.nextDouble() * 0.02, jitter(0.03)).spawn(f.level, p.x, p.y, p.z);
+        }
+        WorldFx.flash(hand, 0.35f, edge, 4);
     }
 }

@@ -93,7 +93,10 @@ public class MimicFacsimile extends Facsimile {
     /** Server: the block it sits in, disguised. */
     @Nullable
     private BlockPos home;
-    private int revealLeft, calm, nextLook, turnCheck;
+    private int revealLeft, calm, nextLook, turnCheck, floorCheck;
+    /** Server, disguised: whether there was something solid under it when it settled (null until it has looked). */
+    @Nullable
+    private Boolean floorHeld;
     @Nullable
     private BlockPos settleAt;
     @Nullable
@@ -233,8 +236,12 @@ public class MimicFacsimile extends Facsimile {
         return InteractionResult.sidedSuccess(level().isClientSide());
     }
 
+    /** Share of a blow that gets through while it unfolds: the blocks it's cracking out of still cover most of it. */
+    public static final float UNFOLDING_SHARE = 0.35f;
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (revealing() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) amount *= UNFOLDING_SHARE;
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide() && disguised()) {
             if (source.getEntity() instanceof LivingEntity by && !(by instanceof Player p && (p.isCreative() || p.isSpectator()))) setTarget(by);
@@ -281,6 +288,18 @@ public class MimicFacsimile extends Facsimile {
             entityData.set(DISGUISE, "");
             setNoGravity(false);
             return;
+        }
+        // Whatever it sits on mined out from under it: it can't hang there like a block, so it comes out (and drops).
+        if (--floorCheck <= 0) {
+            floorCheck = 10;
+            BlockPos below = home.below();
+            boolean solid = !level().getBlockState(below).getCollisionShape(level(), below).isEmpty();
+            if (floorHeld == null) {
+                floorHeld = solid;
+            } else if (floorHeld && !solid) {
+                reveal();
+                return;
+            }
         }
         LivingEntity t = getTarget();
         if (t != null && t.isAlive() && !(t instanceof Player p && (p.isCreative() || p.isSpectator()))) {
@@ -337,6 +356,8 @@ public class MimicFacsimile extends Facsimile {
     private void settle(BlockPos at, Disguise d) {
         getNavigation().stop();
         home = at.immutable();
+        floorHeld = null;
+        floorCheck = 0;
         setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         setDeltaMovement(Vec3.ZERO);
         setNoGravity(true);

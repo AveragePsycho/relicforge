@@ -25,11 +25,14 @@ import java.util.List;
 public final class StatEvents {
     private StatEvents() {}
 
-    /** Relic bearers, Facsimiles and the Mutant pay Assimilation XP to whoever kills them. */
+    /** Relic bearers, Facsimiles and the Mutant (none spawned by another, nor anyone's thrall or summon) pay Assimilation XP to whoever kills them. */
     @SubscribeEvent
     public static void death(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide() || !(event.getSource().getEntity() instanceof ServerPlayer player) || player == victim) return;
+        // rf298: nothing for a brood spawn, a boss's shed, a thrall or a power's summon: those come by the dozen (a farm).
+        if (victim instanceof com.jams.relicforge.entity.Facsimile f && (f.isMinion() || f.isThrall())) return;
+        if (com.jams.relicforge.effect.Summons.summoned(victim)) return;
         long xp = 0;
         if (victim instanceof com.jams.relicforge.entity.MutantFacsimile) xp += Assimilation.MUTANT;
         else if (victim instanceof com.jams.relicforge.entity.Facsimile) xp += Assimilation.FACSIMILE;

@@ -70,7 +70,7 @@ public final class Allies {
         LivingEntity best = null;
         double bestD = radius * radius;
         for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(radius),
-                e -> e != caster && e.isAlive() && !e.isSpectator())) {
+                e -> e != caster && e.isAlive() && !e.isSpectator() && !com.jams.relicforge.cast.Targeting.disguised(e))) {
             double d = e.distanceToSqr(caster);
             if (d > bestD || !hostile(caster, e) || !foe(caster, e)) continue;
             best = e;

@@ -75,6 +75,35 @@ public final class Hives extends SavedData {
     /** Most Hives within 512 blocks of one another (game rule {@code relicforgeBlightMaxHives}). */
     public static final GameRules.Key<GameRules.IntegerValue> MAX = GameRules.register("relicforgeBlightMaxHives",
             GameRules.Category.MOBS, GameRules.IntegerValue.create(HiveGrowth.MAX_PER_REGION));
+    /**
+     * Whether Hives take over villages, mineshafts and lone trees (game rule {@code relicforgeBlightTakeovers}, on; rf304).
+     * Off, places already being taken stop where they are.
+     */
+    public static final GameRules.Key<GameRules.BooleanValue> TAKEOVERS = GameRules.register("relicforgeBlightTakeovers",
+            GameRules.Category.MOBS, GameRules.BooleanValue.create(true));
+
+    /**
+     * rf304: the dimensions Hives may take root in (dimension tag {@code relicforge:blight_hives}: the vanilla three and
+     * the Backrooms levels), less any in {@code relicforge:blight_free}. Another mod's dimension gets none unless a
+     * datapack adds it, so a modpack's dimensions aren't overgrown by surprise.
+     */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.dimension.LevelStem> ROOTS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.LEVEL_STEM, new ResourceLocation(RelicForge.MODID, "blight_hives"));
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.dimension.LevelStem> FREE = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.LEVEL_STEM, new ResourceLocation(RelicForge.MODID, "blight_free"));
+
+    /** Whether a Hive may take root in this level's dimension (see {@link #ROOTS}). */
+    public static boolean mayRoot(ServerLevel level) {
+        ResourceLocation id = level.dimension().location();
+        var stems = level.registryAccess().registry(net.minecraft.core.registries.Registries.LEVEL_STEM).orElse(null);
+        var stem = stems == null ? null
+                : stems.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LEVEL_STEM, id)).orElse(null);
+        if (stem != null && stem.is(FREE)) return false;
+        boolean tagged = stems != null && stems.getTag(ROOTS).map(t -> t.size() > 0).orElse(false);
+        if (tagged) return stem != null && stem.is(ROOTS);
+        // The tag didn't load (an emptied datapack): the vanilla three and our own levels, as before.
+        return id.getNamespace().equals("minecraft") || id.getNamespace().equals(RelicForge.MODID);
+    }
 
     /** In persistent data: ticks a creature has lingered in a territory; a victim the Hive took (it drops nothing). */
     static final String EXPOSURE = "relicforge_blight_exposure", TAKEN = "relicforge_blight_taken";
@@ -368,7 +397,31 @@ public final class Hives extends SavedData {
 
     // --- the Heart -------------------------------------------------------------------------------------------
 
-    private static final Map<Long, ServerPlayer> BREAKERS = new HashMap<>();
+    /**
+     * Who is breaking which Heart (rf304: keyed by dimension and position, holding the player's id and when they
+     * started, so nobody's player object outlives their logout and an abandoned swing is forgotten).
+     */
+    private static final Map<String, Breaker> BREAKERS = new HashMap<>();
+
+    private record Breaker(java.util.UUID player, long since) {}
+
+    /** A swing at a Heart older than this (ticks) no longer counts for its reward. */
+    private static final long BREAKER_FOR = 1200;
+
+    private static String breakerKey(ServerLevel level, BlockPos pos) {
+        return level.dimension().location() + "@" + pos.asLong();
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        java.util.UUID id = event.getEntity().getUUID();
+        BREAKERS.values().removeIf(b -> b.player().equals(id));
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        BREAKERS.clear();
+    }
 
     /** A player hits the Heart: the territory turns on them. */
     public static void heartStruck(ServerLevel level, BlockPos pos, Player player) {
@@ -514,13 +567,18 @@ public final class Hives extends SavedData {
 
     /** Who is breaking the Heart at {@code pos}, for the reward when it goes. */
     public static void breaking(ServerLevel level, BlockPos pos, Player player) {
-        if (player instanceof ServerPlayer sp) BREAKERS.put(pos.asLong(), sp);
+        if (!(player instanceof ServerPlayer sp)) return;
+        long now = level.getGameTime();
+        BREAKERS.values().removeIf(b -> now - b.since() > BREAKER_FOR || now < b.since());
+        BREAKERS.put(breakerKey(level, pos), new Breaker(sp.getUUID(), now));
     }
 
     /** The Heart at {@code pos} is gone (broken, blown up, replaced): the Hive collapses. */
     public static void heartGone(ServerLevel level, BlockPos pos) {
         Hive h = heartAt(level, pos);
-        ServerPlayer by = BREAKERS.remove(pos.asLong());
+        Breaker b = BREAKERS.remove(breakerKey(level, pos));
+        ServerPlayer by = b == null || level.getGameTime() - b.since() > BREAKER_FOR ? null
+                : level.getServer().getPlayerList().getPlayer(b.player());
         if (h != null) collapse(level, h, by);
     }
 
@@ -954,6 +1012,8 @@ public final class Hives extends SavedData {
         if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return null;
         // Nor in the Annex: its regions are the Blight's already, and they close.
         if (level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return null;
+        // rf304: nor in a dimension the pack hasn't opened to it.
+        if (!mayRoot(level)) return null;
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
         if (level.dimension() == Level.OVERWORLD
                 && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;

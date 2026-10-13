@@ -172,6 +172,9 @@ public final class DamageLinks {
         Long last = SHRUGGED.put(victim.getUUID(), now);
         if ((last == null || now - last > 10) && victim.level() instanceof ServerLevel level) {
             RelicSounds.play(level, victim.getX(), victim.getY() + 1, victim.getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.6f, 1.6f);
+            net.minecraft.world.entity.Entity by = event.getSource().getEntity();
+            net.minecraft.world.phys.Vec3 mid = victim.getBoundingBox().getCenter();
+            com.jams.relicforge.cast.Visuals.tinted(level, 0xC8E8FF, com.jams.relicforge.core.visual.PowerCue.SHRUG, mid, by != null ? by.getEyePosition() : mid, victim.getBbWidth(), 0);
         }
     }
 

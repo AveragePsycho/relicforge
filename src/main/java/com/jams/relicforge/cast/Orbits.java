@@ -164,8 +164,8 @@ public final class Orbits {
         BlockHitResult block = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 to = block.getType() == HitResult.Type.MISS ? far : block.getLocation();
         EntityHitResult ent = ProjectileUtil.getEntityHitResult(level, player, eye, to, new AABB(eye, to).inflate(1),
-                e -> e instanceof LivingEntity le && Targeting.isValidTarget(ctx, le), 0.4f);
-        LivingEntity target = ent == null ? null : (LivingEntity) ent.getEntity();
+                e -> Targeting.body(e) instanceof LivingEntity le && Targeting.isValidTarget(ctx, le), 0.4f);
+        LivingEntity target = ent == null ? null : Targeting.living(ent.getEntity());
         boolean onBlock = target == null && block.getType() != HitResult.Type.MISS;
         if (target != null) to = target.getBoundingBox().getCenter();
         int ticks = OrbitSpec.flightTicks(from.distanceTo(to));

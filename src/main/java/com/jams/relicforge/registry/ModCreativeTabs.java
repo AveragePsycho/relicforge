@@ -20,44 +20,58 @@ public final class ModCreativeTabs {
 
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, RelicForge.MODID);
 
-    /** A few sample relics of each rarity from fixed seeds, handy while developing. */
+    /** Facsimile and Mutant parts, in the order they were added (also the Artifacts tab's materials). */
+    static final java.util.List<RegistryObject<? extends net.minecraft.world.item.Item>> FACSIMILE_PARTS = java.util.List.of(
+            ModItems.FACSIMILE_PLATE, ModItems.FACSIMILE_SINEW, ModItems.FACSIMILE_TOOTH, ModItems.FACSIMILE_EYE, ModItems.FACSIMILE_MEMBRANE,
+            ModItems.FACSIMILE_GILL, ModItems.FACSIMILE_FIN, ModItems.FACSIMILE_RIB, ModItems.FACSIMILE_BILE, ModItems.FACSIMILE_CORD,
+            ModItems.FACSIMILE_FANG, ModItems.FACSIMILE_SCALE, ModItems.FACSIMILE_FLUKE, ModItems.FACSIMILE_LURE, ModItems.FACSIMILE_BARBEL,
+            ModItems.MEGALODON_JAW, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART);
+
+    /** The mod's spawn eggs: in its own tab and in vanilla's Spawn Eggs tab (ModTabContents). */
+    static final java.util.List<RegistryObject<? extends net.minecraft.world.item.Item>> SPAWN_EGGS = java.util.List.of(
+            ModItems.FACSIMILE_SPAWN_EGG, ModItems.SUNKEN_FACSIMILE_SPAWN_EGG, ModItems.WINGED_FACSIMILE_SPAWN_EGG,
+            ModItems.MIMIC_FACSIMILE_SPAWN_EGG, ModItems.MUTANT_FACSIMILE_SPAWN_EGG, ModItems.DEPARTMENT_HEAD_SPAWN_EGG,
+            ModItems.BLIGHT_TENDER_SPAWN_EGG, ModItems.BLIGHT_CONSTRUCT_SPAWN_EGG, ModItems.BLIGHT_SENTRY_SPAWN_EGG,
+            ModItems.BLIGHT_SOVEREIGN_SPAWN_EGG, ModItems.BLIGHT_HEGEMON_SPAWN_EGG, ModItems.ANNEX_CONSTRUCT_SPAWN_EGG,
+            ModItems.BARGAINER_SPAWN_EGG, ModItems.DOPPELGANGER_SPAWN_EGG);
+
+    /**
+     * The mod's items for players (polish package 18), grouped: the guide and the workshop, the alchemy lab, shards,
+     * what Facsimiles and Mutants leave, the Backrooms' badges and Requisitions, then the mod's spawn eggs. The Blight
+     * and the Annex have their own tab ({@link #BLIGHT}). Sample relics from fixed seeds come last, for operators only
+     * (the Operator Items Tab option), so a server's creative players and JEI/EMI don't list made-up relics.
+     */
     public static final RegistryObject<CreativeModeTab> RELICS = TABS.register("relics", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.relicforge"))
             .withTabsBefore(CreativeModeTabs.COMBAT)
             .icon(() -> RelicNbt.toStack(RelicContent.generator().generate(Rarity.FABLED, 1L, Set.of())))
             .displayItems((parameters, output) -> {
+                // The workshop: the guide, the Hearth and its five stations, then the smith's tools.
+                output.accept(ModItems.SMITHS_GUIDE.get());
                 output.accept(ModItems.RELIC_FORGE.get());
                 output.accept(ModItems.BELLOWS_FURNACE.get());
                 output.accept(ModItems.FORGE_ANVIL.get());
                 output.accept(ModItems.RESONANCE_ALTAR.get());
                 output.accept(ModItems.INSCRIPTION_TABLE.get());
                 output.accept(ModItems.QUENCH_TROUGH.get());
+                output.accept(ModItems.FORGE_TONGS.get());
+                output.accept(ModItems.FORGE_FLUX.get());
+                // The alchemy lab: the Athanor and its four stations, then sample brews and the tonic.
                 output.accept(ModItems.ATHANOR.get());
                 output.accept(ModItems.MORTAR.get());
                 output.accept(ModItems.CRUCIBLE.get());
-                output.accept(ModItems.LEDGER_BOARD.get());
-                output.accept(ModItems.BREACH_GATE.get());
-                output.accept(ModItems.BREACH_KEY.get());
-                output.accept(ModItems.LATTICE_INGOT.get());
-                output.accept(ModItems.WARD_LANTERN.get());
-                output.accept(ModItems.RECALL_FLARE.get());
-                output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.ADD));
-                output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.REROLL));
                 output.accept(ModItems.ALEMBIC.get());
                 output.accept(ModItems.SEALING_BENCH.get());
-                output.accept(ModItems.FORGE_TONGS.get());
-                output.accept(ModItems.FORGE_FLUX.get());
-                output.accept(ModItems.SMITHS_GUIDE.get());
-                output.accept(ModItems.FACSIMILE_SPAWN_EGG.get());
-                output.accept(ModItems.SUNKEN_FACSIMILE_SPAWN_EGG.get());
-                output.accept(ModItems.WINGED_FACSIMILE_SPAWN_EGG.get());
-                output.accept(ModItems.MIMIC_FACSIMILE_SPAWN_EGG.get());
-                output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
-                output.accept(ModItems.DEPARTMENT_HEAD_SPAWN_EGG.get());
-                output.accept(ModItems.BLIGHT_CHITIN.get());
-                output.accept(ModItems.BLIGHT_COMB.get());
-                output.accept(ModItems.BLIGHT_RESIN.get());
+                for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
+                    output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));
+                }
+                output.accept(ModItems.ASSIMILATION_TONIC.get());
+                for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
+                    output.accept(RelicShardItem.create(rarity, Set.of(), 1));
+                }
+                // What Facsimiles and Mutants leave, and the effigy that calls a Mutant.
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
+                for (var part : FACSIMILE_PARTS) output.accept(part.get());
                 output.accept(ModItems.MUTANT_EFFIGY.get());
                 // Backrooms bosses (rf279-rf291; rf292 step 5): the name badge, then each level's Requisition and material, in the levels' order.
                 output.accept(ModItems.NAME_BADGE.get());
@@ -77,13 +91,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LOCKER_KEY.get());
                 output.accept(ModItems.REQUISITION_LIBRARY.get());
                 output.accept(ModItems.LIBRARY_CARD.get());
-                output.accept(ModItems.ASSIMILATION_TONIC.get());
-                for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
-                    output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));
-                }
-                for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
-                    output.accept(RelicShardItem.create(rarity, Set.of(), 1));
-                }
+                for (var egg : SPAWN_EGGS) output.accept(egg.get());
+                if (!parameters.hasPermissions()) return;
                 for (Rarity rarity : Rarity.values()) {
                     for (int i = 0; i < 4; i++) {
                         long seed = Seeds.combine(rarity.ordinal(), i);
@@ -94,14 +103,50 @@ public final class ModCreativeTabs {
             .build());
 
     /**
+     * The Blight and the Annex (polish package 18): the Ledger and the Annex's gear, the Hegemons' prizes, Hive ichor,
+     * then the Blight's building blocks and the Works' machines and defences, for builders and server staff.
+     */
+    public static final RegistryObject<CreativeModeTab> BLIGHT = TABS.register("blight", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.relicforge.blight"))
+            .withTabsBefore(RELICS.getId())
+            .icon(() -> new net.minecraft.world.item.ItemStack(ModItems.HEGEMON_KERNEL.get()))
+            .displayItems((parameters, output) -> {
+                output.accept(ModItems.LEDGER_BOARD.get());
+                output.accept(ModItems.BREACH_GATE.get());
+                output.accept(ModItems.BREACH_KEY.get());
+                output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.ADD));
+                output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.REROLL));
+                output.accept(ModItems.WARD_LANTERN.get());
+                output.accept(ModItems.RECALL_FLARE.get());
+                output.accept(ModItems.LATTICE_INGOT.get());
+                output.accept(ModItems.HEGEMON_KERNEL_SHARD.get());
+                output.accept(ModItems.HEGEMON_KERNEL.get());
+                output.accept(ModItems.HEGEMON_MODEL.get());
+                output.accept(ModItems.BLIGHT_ICHOR.get());
+                for (var block : java.util.List.of(ModItems.BLIGHT_CHITIN, ModItems.BLIGHT_COMB, ModItems.BLIGHT_RESIN, ModItems.BLIGHT_PLATING,
+                        ModItems.BLIGHT_CHITIN_STAIRS, ModItems.BLIGHT_CHITIN_SLAB, ModItems.BLIGHT_CHITIN_WALL, ModItems.BLIGHT_PILLAR,
+                        ModItems.BLIGHT_TRUSS, ModItems.BLIGHT_STRUT, ModItems.BLIGHT_GANTRY, ModItems.BLIGHT_PIPE, ModItems.BLIGHT_MEMBRANE,
+                        ModItems.BLIGHT_GLYPH, ModItems.BLIGHT_GRILLE,
+                        // The Works' machines and defences, the Heart last.
+                        ModItems.BLIGHT_VENT, ModItems.BLIGHT_LENS, ModItems.BLIGHT_ROTOR, ModItems.BLIGHT_BODY, ModItems.BLIGHT_SPECIMEN,
+                        ModItems.BLIGHT_SLEEPER, ModItems.BLIGHT_PORT, ModItems.BLIGHT_WARD, ModItems.BLIGHT_SHIELD, ModItems.BLIGHT_TURRET,
+                        ModItems.BLIGHT_MORTAR, ModItems.BLIGHT_THORN, ModItems.BLIGHT_TETHER, ModItems.BLIGHT_HEART)) {
+                    output.accept(block.get());
+                }
+            })
+            .build());
+
+    /**
      * The test suite: one hand-built relic per delivery, payoff, motif and key modifier, each with
-     * a "Test:" note saying what to do and what should happen. Shift on any relic explains it.
+     * a "Test:" note saying what to do and what should happen. Shift on any relic explains it. Operators only (the
+     * Operator Items Tab option): an empty tab isn't shown, so a server's creative players never see it.
      */
     public static final RegistryObject<CreativeModeTab> DEMO = TABS.register("demo", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.relicforge.demo"))
-            .withTabsBefore(RELICS.getId())
+            .withTabsBefore(ModCreativeTabs.ARTIFACTS.getId())
             .icon(() -> RelicNbt.toStack(com.jams.relicforge.core.explain.DemoRelics.all(RelicContent.pool()).get(0).genome()))
             .displayItems((parameters, output) -> {
+                if (!parameters.hasPermissions()) return;
                 for (var demo : com.jams.relicforge.core.explain.DemoRelics.all(RelicContent.pool())) {
                     var stack = RelicNbt.demoStack(demo.genome(), demo.id());
                     if (demo.id().equals(com.jams.relicforge.core.explain.DemoRelics.TWINS)) { // rf128: and its twin, tied to it
@@ -122,16 +167,12 @@ public final class ModCreativeTabs {
      */
     public static final RegistryObject<CreativeModeTab> ARTIFACTS = TABS.register("artifacts", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.relicforge.artifacts"))
-            .withTabsBefore(DEMO.getId())
+            .withTabsBefore(BLIGHT.getId())
             .icon(() -> new net.minecraft.world.item.ItemStack(ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.BLADE)))
             .displayItems((parameters, output) -> {
                 var gen = RelicContent.artifactGenerator();
-                for (var part : java.util.List.of(ModItems.FACSIMILE_PLATE, ModItems.FACSIMILE_SINEW, ModItems.FACSIMILE_TOOTH,
-                        ModItems.FACSIMILE_EYE, ModItems.FACSIMILE_MEMBRANE, ModItems.FACSIMILE_GILL, ModItems.FACSIMILE_FIN,
-                        ModItems.FACSIMILE_RIB, ModItems.FACSIMILE_BILE, ModItems.FACSIMILE_CORD, ModItems.FACSIMILE_FANG, ModItems.FACSIMILE_SCALE,
-                        ModItems.FACSIMILE_FLUKE, ModItems.FACSIMILE_LURE, ModItems.FACSIMILE_BARBEL, ModItems.MEGALODON_JAW, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART, ModItems.BLIGHT_ICHOR)) {
-                    output.accept(part.get());
-                }
+                for (var part : FACSIMILE_PARTS) output.accept(part.get());
+                output.accept(ModItems.BLIGHT_ICHOR.get());
                 // rf270: one stone of every sigil, at Rare (a twist) and Mythic (two), plain ones then Blighted.
                 for (var sigil : RelicContent.artifacts().sigils()) {
                     for (Rarity r : java.util.List.of(Rarity.RARE, Rarity.MYTHIC)) {
