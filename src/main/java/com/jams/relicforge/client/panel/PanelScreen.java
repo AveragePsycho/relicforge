@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
+import com.jams.relicforge.core.ui.ForgeFrame;
 import com.jams.relicforge.core.ui.panel.Page;
 import com.jams.relicforge.core.ui.panel.Panel;
 import com.jams.relicforge.core.ui.panel.PanelLayout;
@@ -41,6 +42,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.jams.relicforge.core.ui.ForgeFrame.EDGE;
+import static com.jams.relicforge.core.ui.ForgeFrame.BRASS;
+import static com.jams.relicforge.core.ui.ForgeFrame.BRASS_LIGHT;
+import static com.jams.relicforge.core.ui.ForgeFrame.BRASS_DARK;
+import static com.jams.relicforge.core.ui.ForgeFrame.INK;
+import static com.jams.relicforge.core.ui.ForgeFrame.MUTED;
+import static com.jams.relicforge.core.ui.ForgeFrame.FIELD;
+import static com.jams.relicforge.core.ui.ForgeFrame.PLATE;
+import static com.jams.relicforge.core.ui.ForgeFrame.PLATE_HOVER;
+
 /**
  * Draws any relic panel (rf83): one renderer for every page a rite or other part describes, so they
  * all share the forge's look (dark walnut, brass trim, the relic's colour as the accent) and behave the
@@ -49,10 +60,8 @@ import java.util.Map;
  */
 public class PanelScreen extends Screen {
     private static final int W = 372, PAD = 10, HEADER = 24, TAB_H = 16;
-    // The palette: walnut, brass, parchment.
-    static final int WOOD_TOP = 0xF2241A12, WOOD_BOTTOM = 0xF2130E0A, EDGE = 0xFF0A0705, BRASS = 0xFFB08A48, BRASS_LIGHT = 0xFFE8C77A,
-            BRASS_DARK = 0xFF5A4630, INK = 0xFFE9DFC8, MUTED = 0xFF8A8070, FIELD = 0xFF120D09, PLATE = 0xFF3A2C1F, PLATE_HOVER = 0xFF4A3828,
-            DANGER = 0xFFB0493A;
+    // The palette is the forge's (ForgeFrame: walnut, brass, parchment), shared with every walnut-and-brass screen; DANGER is the panel's own.
+    static final int DANGER = 0xFFB0493A;
     /** How long a confirm button waits for its second click. */
     private static final long CONFIRM_MS = 3000;
 
@@ -64,6 +73,8 @@ public class PanelScreen extends Screen {
     private List<PanelLayout.Placed> placed = List.of();
     // panelH, not height: a field named height hid the screen's own and squashed every panel to its smallest.
     private int bodyTop, bodyBottom, left, top, panelH;
+    /** Below 1 when the window is narrower than the panel: it's drawn shrunk in a wider virtual space. */
+    private float uiScale = 1;
 
     /** The input being typed in, and what's typed so far. */
     private String focus;
@@ -120,6 +131,11 @@ public class PanelScreen extends Screen {
 
     @Override
     protected void init() {
+        uiScale = Math.min(1f, (width - 8) / (float) W);
+        if (uiScale < 1) {
+            width = (int) Math.ceil(width / uiScale);
+            height = (int) Math.ceil(height / uiScale);
+        }
         relayout();
     }
 
@@ -151,7 +167,14 @@ public class PanelScreen extends Screen {
     // --- drawing -------------------------------------------------------------------------------------
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics g, int rawX, int rawY, float partialTick) {
+        g.pose().pushPose();
+        g.pose().scale(uiScale, uiScale, 1);
+        paint(g, (int) (rawX / uiScale), (int) (rawY / uiScale), partialTick);
+        g.pose().popPose();
+    }
+
+    private void paint(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         long now = Util.getMillis();
         float open = Mth.clamp((now - openedAt) / 160f, 0, 1);
@@ -163,7 +186,9 @@ public class PanelScreen extends Screen {
         g.pose().translate(-cx, -cy, 0);
         frame(g);
         tabs(g, mouseX, mouseY);
-        g.enableScissor(left + 2, bodyTop - 2, left + W - 2, bodyBottom + 2);
+        // The scissor box is in real screen pixels, so it takes the screen's scale by hand.
+        g.enableScissor((int) ((left + 2) * uiScale), (int) ((bodyTop - 2) * uiScale), (int) Math.ceil((left + W - 2) * uiScale),
+                (int) Math.ceil((bodyBottom + 2) * uiScale));
         float pageIn = Mth.clamp((now - tabSince) / 140f, 0, 1);
         g.pose().pushPose();
         g.pose().translate((1 - pageIn) * 8, 0, 0);
@@ -176,32 +201,14 @@ public class PanelScreen extends Screen {
     }
 
     private void frame(GuiGraphics g) {
-        int x = left, y = top, r = left + W, b = top + panelH;
-        g.fill(x + 3, y + 4, r + 3, b + 4, 0x70000000);
-        g.fill(x - 1, y - 1, r + 1, b + 1, EDGE);
-        g.fillGradient(x, y, r, b, WOOD_TOP, WOOD_BOTTOM);
-        // Grain: faint horizontal streaks, fixed per panel.
-        long seed = panel.subject().hashCode();
-        for (int i = 0; i < 14; i++) {
-            seed = seed * 6364136223846793005L + 1442695040888963407L;
-            int gy = y + 4 + (int) ((seed >>> 33) % Math.max(1, panelH - 8));
-            int gx = x + 3 + (int) ((seed >>> 13) % (W / 2));
-            g.fill(gx, gy, gx + 40 + (int) ((seed >>> 50) % 120), gy + 1, 0x0CFFFFFF);
-        }
-        g.renderOutline(x + 2, y + 2, W - 4, panelH - 4, BRASS);
-        g.fill(x + 3, y + 3, r - 3, y + 4, 0x40FFFFFF);
-        for (int[] c : new int[][] {{x + 4, y + 4}, {r - 6, y + 4}, {x + 4, b - 6}, {r - 6, b - 6}}) {
-            g.fill(c[0], c[1], c[0] + 2, c[1] + 2, BRASS_LIGHT);
-            g.fill(c[0] + 1, c[1] + 1, c[0] + 2, c[1] + 2, BRASS_DARK);
-        }
+        int x = left, y = top, r = left + W;
+        ForgeFrame.window(g::fill, x, y, W, panelH, panel.subject().hashCode());
         int accent = 0xFF000000 | panel.accent();
         Component t = title.copy().withStyle(Style.EMPTY.withColor(panel.accent()));
         g.drawCenteredString(font, t, x + W / 2, y + 9, accent);
         int tw = font.width(t) / 2 + 8;
-        g.fill(x + PAD, y + 13, x + W / 2 - tw, y + 14, BRASS_DARK);
-        g.fill(x + W / 2 + tw, y + 13, r - PAD, y + 14, BRASS_DARK);
-        g.fill(x + PAD, y + 14, x + W / 2 - tw, y + 15, 0x18FFFFFF);
-        g.fill(x + W / 2 + tw, y + 14, r - PAD, y + 15, 0x18FFFFFF);
+        ForgeFrame.rule(g::fill, x + PAD, x + W / 2 - tw, y + 13);
+        ForgeFrame.rule(g::fill, x + W / 2 + tw, r - PAD, y + 13);
     }
 
     private void tabs(GuiGraphics g, int mx, int my) {
@@ -554,6 +561,8 @@ public class PanelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        mx /= uiScale;
+        my /= uiScale;
         if (button != 0) return super.mouseClicked(mx, my, button);
         // Tabs.
         if (panel.pages().size() > 1) {
@@ -671,6 +680,8 @@ public class PanelScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        mx /= uiScale;
+        my /= uiScale;
         if (drawingOn != null) {
             slateDrag(mx, my);
             return true;
@@ -684,6 +695,8 @@ public class PanelScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        mx /= uiScale;
+        my /= uiScale;
         if (drawingOn != null) {
             Widget w = find(drawingOn);
             if (w != null && drawing.size() >= 2) {

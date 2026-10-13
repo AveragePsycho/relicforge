@@ -21,6 +21,14 @@
         "sound_id": "relicforge:backrooms.pool_distant"
       },
       "tick_chance": 0.0008
+    },
+    "music": {
+      "sound": {
+        "sound_id": "relicforge:music.pool_rooms"
+      },
+      "min_delay": 4800,
+      "max_delay": 14400,
+      "replace_current_music": true
     }
   },
   "spawners": {},

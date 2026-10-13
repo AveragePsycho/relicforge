@@ -209,7 +209,7 @@ public class SealScreen extends LabScreen {
             for (int k = 0; k < 40; k++) {
                 double at = k / 40.0, a = -Math.PI / 2 + at * Math.PI * 2;
                 boolean green = Math.abs(at - 0.5) * 2 * SealGame.SET <= game.setHalf;
-                int col = at <= f ? (green ? GOOD : at > 0.5 ? BAD : EMBER) : green ? 0xFF2E5A3A : 0xFF3A3150;
+                int col = at <= f ? (green ? GOOD : at > 0.5 ? BAD : EMBER) : green ? 0xFF2E5A3A : TRACK;
                 int rx0 = rcx + (int) Math.round(Math.cos(a) * 11), ry0 = rcy + (int) Math.round(Math.sin(a) * 11);
                 g.fill(rx0 - 1, ry0 - 1, rx0 + 1, ry0 + 1, col);
             }

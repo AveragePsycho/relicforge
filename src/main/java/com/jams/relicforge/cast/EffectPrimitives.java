@@ -125,11 +125,13 @@ public final class EffectPrimitives {
     /**
      * Bosses shrug off the effects that would take them over or move them about. rf290: the mod's own bosses count
      * whether or not a datapack tags them (a Department Head, a Blight Hegemon or Sovereign): no silencing, banishing
-     * or picking the pockets of one.
+     * or picking the pockets of one. Polish package 23: a Mutant Facsimile and a Hive Lord count too, so banish, swap,
+     * telekinesis, tame, chain-yank and dominion don't take them out of their own fights.
      */
     public static boolean boss(LivingEntity e) {
         return e.getType().is(Tags.EntityTypes.BOSSES) || e instanceof com.jams.relicforge.entity.DepartmentHead
-                || e instanceof com.jams.relicforge.entity.BlightHegemon || e instanceof com.jams.relicforge.entity.BlightSovereign;
+                || e instanceof com.jams.relicforge.entity.BlightHegemon || e instanceof com.jams.relicforge.entity.BlightSovereign
+                || e instanceof com.jams.relicforge.entity.MutantFacsimile || com.jams.relicforge.blight.BlightForms.lord(e);
     }
 
     public static void apply(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, Vec3 point) {
@@ -489,7 +491,7 @@ public final class EffectPrimitives {
             if (caster.isRemoved() || caster.level() != level) return;
             if (target != null && (!target.isAlive() || target.level() != level)) return;
             Vec3 at = target != null ? target.position() : point;
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.x, at.y + 1, at.z, 12, 0.3, 0.4, 0.3, 0.1);
+            Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.LATER, at, at, 0, 0);
             for (EffectSpec c : kids) {
                 if (target != null) target.invulnerableTime = 0;
                 apply(ctx, c, target, at);
@@ -515,8 +517,7 @@ public final class EffectPrimitives {
         com.jams.relicforge.effect.RelicSounds.play(level, c.x, c.y, c.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 0.6f);
         com.jams.relicforge.effect.RelicScheduler.repeat(1, pulses, 10, i -> {
             if (ctx.caster().isRemoved() || ctx.caster().level() != level) return;
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, c.x, c.y + 0.6, c.z, 10, radius * 0.45, 0.4, radius * 0.45, 0.01);
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y + 0.3, c.z, 2, radius * 0.4, 0.1, radius * 0.4, 0.005);
+            Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.CLOUD, c, c, (float) radius, 0);
             double r2 = radius * radius;
             for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c, c).inflate(radius, 2.5, radius),
                     v -> Targeting.isValidTarget(ctx, v) && (v.getX() - c.x) * (v.getX() - c.x) + (v.getZ() - c.z) * (v.getZ() - c.z) <= r2)) {

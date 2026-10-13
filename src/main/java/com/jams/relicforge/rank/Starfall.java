@@ -107,7 +107,9 @@ final class Starfall {
         // A scorched rim for a fire relic.
         if (fire) {
             for (BlockPos pos : BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, 1, r))) {
-                if (level.random.nextFloat() < 0.15f && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)) {
+                if (level.random.nextFloat() < 0.15f && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
+                        && com.jams.relicforge.cast.Casters.mayEdit(ctx, pos.immutable(), Blocks.FIRE.defaultBlockState())) {
+                    // rf295: fire spreads, so it asks the claims first, like any other placed block.
                     level.setBlock(pos, Blocks.FIRE.defaultBlockState(), 3);
                 }
             }

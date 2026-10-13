@@ -753,8 +753,9 @@ public final class ShapeService {
         CastContext ctx = context(p, s, 1);
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(p.level(), p, eye, limit,
                 p.getBoundingBox().expandTowards(look.scale(range)).inflate(1.0),
-                e -> e instanceof LivingEntity l && (ctx == null || Targeting.isValidTarget(ctx, l)));
-        return entity != null ? entity : block;
+                e -> Targeting.body(e) instanceof LivingEntity l && (ctx == null || Targeting.isValidTarget(ctx, l)));
+        // rf296: a lash or grab that meets a Facsimile's arm or head takes hold of the Facsimile.
+        return entity != null ? new EntityHitResult(Targeting.body(entity.getEntity()), entity.getLocation()) : block;
     }
 
     private static boolean lash(ServerPlayer p, State s) {
@@ -903,7 +904,7 @@ public final class ShapeService {
     public static void onAttack(AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !p.isShiftKeyDown()) return;
         State s = ACTIVE.get(p.getUUID());
-        if (s == null || !(event.getTarget() instanceof LivingEntity t) || t instanceof Player || t.getType().is(Tags.EntityTypes.BOSSES)) return;
+        if (s == null || !(Targeting.body(event.getTarget()) instanceof LivingEntity t) || t instanceof Player || t.getType().is(Tags.EntityTypes.BOSSES)) return;
         if (!ShapeRules.consumable(t.getHealth(), t.getMaxHealth())) return;
         long now = p.level().getGameTime();
         if (now < s.consumeReady) return;

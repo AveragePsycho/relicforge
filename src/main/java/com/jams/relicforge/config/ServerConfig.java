@@ -1,0 +1,93 @@
+package com.jams.relicforge.config;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/**
+ * Server settings, per world in {@code serverconfig/relicforge-server.toml} (a modpack ships its
+ * defaults in {@code defaultconfigs/}). Only the server reads them. Every getter is safe before the
+ * config has loaded (unit tests, world load) and falls back to the default.
+ *
+ * Game rules and datapacks cover the rest; HANDOFF.md's "For server admins" lists all three.
+ */
+public final class ServerConfig {
+    private ServerConfig() {}
+
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
+
+    // ---- The Backrooms ----
+    static { BUILDER.comment("The Backrooms: how players fall out of the world into it.").push("backrooms"); }
+
+    public static final ForgeConfigSpec.BooleanValue BACKROOMS_ENTRY = BUILDER
+            .comment("Players can fall into the Backrooms by accident (noclipping through walls, falling into the void,",
+                    "being dragged off by a Facsimile). Off stops every accidental way in; /relicforge backrooms still works,",
+                    "and anyone already inside can still find the way out.")
+            .define("entry", true);
+
+    public static final ForgeConfigSpec.DoubleValue NOCLIP_CHANCE = BUILDER
+            .comment("Chance to noclip into the Backrooms each time a player takes suffocation damage in a wall (every half second).")
+            .defineInRange("noclipChance", 0.06, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.DoubleValue VOID_CHANCE = BUILDER
+            .comment("Chance to land in the Backrooms instead of dying each time a player takes void damage.")
+            .defineInRange("voidChance", 0.10, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.DoubleValue DRAG_ON_KILL_CHANCE = BUILDER
+            .comment("Chance a player killed by a Facsimile is dragged into the Backrooms instead of dying.")
+            .defineInRange("dragOnKillChance", 0.25, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.DoubleValue DRAG_ON_GRAB_CHANCE = BUILDER
+            .comment("Chance per squeeze that a Facsimile holding a player drags them into the Backrooms.")
+            .defineInRange("dragOnGrabChance", 0.06, 0.0, 1.0);
+
+    static { BUILDER.pop(); }
+
+    // ---- The Annex ----
+    static { BUILDER.comment("The Annex: the Blight's endgame raid dimension, reached through Breaches.").push("annex"); }
+
+    public static final ForgeConfigSpec.BooleanValue ANNEX = BUILDER
+            .comment("Breaches open into the Annex. Off keeps every Breach shut; anyone already inside can still leave.")
+            .define("enabled", true);
+
+    static { BUILDER.pop(); }
+
+    // ---- Spawning ----
+    static { BUILDER.comment("Spawning. For where and how often per biome, edit the datapack's biome modifiers and bearers files.").push("spawning"); }
+
+    public static final ForgeConfigSpec.DoubleValue FACSIMILE_SPAWNS = BUILDER
+            .comment("Share of natural Facsimile spawns that go ahead (1 = all, 0.5 = half, 0 = none).",
+                    "Facsimiles placed by structures, Backrooms levels, bosses or spawn eggs are not affected.")
+            .defineInRange("facsimileSpawnRate", 1.0, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.DoubleValue BEARER_SPAWNS = BUILDER
+            .comment("Multiplier on the chance a spawning mob carries relics (a relic bearer). 0 turns bearers off.",
+                    "The bearers datapack's own per-mob and per-dimension odds and its cap still apply.")
+            .defineInRange("bearerSpawnMultiplier", 1.0, 0.0, 10.0);
+
+    static { BUILDER.pop(); }
+
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
+
+    public static double noclipChance() { return get(NOCLIP_CHANCE, 0.06); }
+
+    public static double voidChance() { return get(VOID_CHANCE, 0.10); }
+
+    public static double dragOnKillChance() { return get(DRAG_ON_KILL_CHANCE, 0.25); }
+
+    public static double dragOnGrabChance() { return get(DRAG_ON_GRAB_CHANCE, 0.06); }
+
+    public static boolean annex() { return get(ANNEX, true); }
+
+    public static double facsimileSpawnRate() { return get(FACSIMILE_SPAWNS, 1.0); }
+
+    public static double bearerSpawnMultiplier() { return get(BEARER_SPAWNS, 1.0); }
+
+    private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
+        try {
+            return value.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return fallback;
+        }
+    }
+}

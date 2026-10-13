@@ -53,7 +53,48 @@ public final class ClientConfig {
                     "/skyscreen glitch|repair|refresh shows the screens' slips on demand.")
             .define("indoorSky", true);
 
+    public static final ForgeConfigSpec.BooleanValue STATIC_GRAIN = BUILDER
+            .comment("Accessibility: the Blight's Static draws a flickering grain over the whole screen while a Hive's Crown sees you.",
+                    "Turn off to drop the grain (the effect's icon still shows). It also follows screenEffects: 0 turns it off.")
+            .define("staticGrain", true);
+
+    public static final ForgeConfigSpec.IntValue CORNER_HUD_OFFSET = BUILDER
+            .comment("Pushes the top-corner plaques (the tracked Ledger contract, the Annex haul) this many pixels down,",
+                    "to clear a minimap or another mod's corner display. They already step below your status effect icons on their own.")
+            .defineInRange("cornerHudOffset", 0, 0, 256);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean staticGrain() {
+        try {
+            return STATIC_GRAIN.get() && SCREEN_EFFECTS.get() > 0;
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    public static int cornerHudOffset() {
+        try {
+            return CORNER_HUD_OFFSET.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return 0;
+        }
+    }
+
+    /**
+     * How many of {@code base} ambient particles to spawn this time, scaled by {@link #vfxDensity()} and the vanilla
+     * Particles setting; the fraction left over is spent by chance, so low settings thin a stream rather than stop it.
+     */
+    public static int particles(int base, net.minecraft.util.RandomSource random) {
+        double vanilla = switch (net.minecraft.client.Minecraft.getInstance().options.particles().get()) {
+            case ALL -> 1.0;
+            case DECREASED -> 0.5;
+            case MINIMAL -> 0.25;
+        };
+        double n = base * vfxDensity() * vanilla;
+        int whole = (int) n;
+        return whole + (random.nextDouble() < n - whole ? 1 : 0);
+    }
 
     public static boolean indoorSky() {
         try {

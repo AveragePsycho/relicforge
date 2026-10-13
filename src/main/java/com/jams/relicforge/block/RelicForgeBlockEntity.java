@@ -139,9 +139,17 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
             player.displayClientMessage(Component.translatable("message.relicforge.forge.take_output"), true);
             return;
         }
-        ItemStack piece = WorkshopService.start(player, server, worldPosition, inputs());
+        // Only what the job uses goes in: an artifact takes three of its material, not the whole stack.
+        List<ItemStack> slots = new ArrayList<>();
+        for (int i = 0; i < INPUTS; i++) slots.add(items.getStackInSlot(i));
+        List<ItemStack> taken = HearthPlan.taken(slots);
+        ItemStack piece = WorkshopService.start(player, server, worldPosition, taken);
         if (piece == null) return;
-        for (int i = 0; i < INPUTS; i++) items.setStackInSlot(i, ItemStack.EMPTY);
+        for (int i = 0; i < INPUTS; i++) {
+            ItemStack left = slots.get(i).copy();
+            left.shrink(taken.get(i).getCount());
+            items.setStackInSlot(i, left.isEmpty() ? ItemStack.EMPTY : left);
+        }
         items.setStackInSlot(OUTPUT, piece);
         refresh(true);
     }

@@ -77,6 +77,8 @@ public final class Holds extends SavedData {
     static final int POCKET_Z = -65_536, POCKET_Y = 100, CELL = 512;
     /** Blocks placed per tick while a floor grows. */
     private static final int BUDGET = 2500;
+    /** The most of a tick a floor's build may take (rf304), whatever its budget. */
+    private static final long TICK_NANOS = 3_000_000L;
     /** Kinds the Hold fills its rooms with when its Hive hasn't eaten enough (Hollow: what lives underground). */
     private static final List<String> DEPTHS = List.of("minecraft:zombie", "minecraft:skeleton", "minecraft:spider",
             "minecraft:cave_spider", "minecraft:creeper", "minecraft:witch", "minecraft:husk");
@@ -674,8 +676,11 @@ public final class Holds extends SavedData {
         BlockState door = ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
                 .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOOR);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int end = Math.min(j.pos.length, j.at + (j.world ? BUDGET : BUDGET * 3));
+        // rf304: as hard as the server can bear (BlightLoad), and never more than a few milliseconds of a tick.
+        int end = Math.min(j.pos.length, j.at + BlightLoad.scaled(j.world ? BUDGET : BUDGET * 3));
+        long deadline = System.nanoTime() + TICK_NANOS;
         for (; j.at < end; j.at++) {
+            if ((j.at & 255) == 255 && System.nanoTime() > deadline) break; // the rest next tick
             p.set(j.pos[j.at]);
             BlockState was = j.level.getBlockState(p);
             if (j.world && !natural(j.level, p, was)) continue; // nothing built is touched

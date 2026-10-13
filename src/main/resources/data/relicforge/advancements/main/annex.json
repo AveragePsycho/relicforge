@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:breach_key"
+    },
+    "title": {
+      "translate": "advancements.relicforge.annex.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.annex.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/hegemon",
+  "criteria": {
+    "annex": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "relicforge:annex"
+      }
+    }
+  }
+}

@@ -30,4 +30,8 @@ public final class ModSounds {
             FORM.put(f, SOUNDS.register("form." + f, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("form." + f))));
         }
     }
+
+    /** Polish 14: the sting when a player comes back out of one of our dimensions (tools/gen_dimension_music.py). */
+    public static final RegistryObject<SoundEvent> TRAVEL_HOME = SOUNDS.register("travel.home",
+            () -> SoundEvent.createVariableRangeEvent(RelicForge.id("travel.home")));
 }

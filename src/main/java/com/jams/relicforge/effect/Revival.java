@@ -6,7 +6,6 @@ import com.jams.relicforge.core.compose.MendRules;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.RevivePacket;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -136,7 +135,7 @@ public final class Revival {
         for (Fallen f : FALLEN.values()) {
             ServerLevel level = server.getLevel(f.dim());
             if (level == null || !level.isLoaded(BlockPos.containing(f.at()))) continue;
-            level.sendParticles(ParticleTypes.SOUL, f.at().x, f.at().y + 0.6, f.at().z, 2, 0.25, 0.4, 0.25, 0.01);
+            com.jams.relicforge.cast.Visuals.tinted(level, 0x5FE3E8, com.jams.relicforge.core.visual.PowerCue.SOUL_WAIT, f.at(), f.at(), 0, 0);
         }
     }
 

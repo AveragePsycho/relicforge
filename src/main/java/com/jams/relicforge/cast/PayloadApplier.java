@@ -8,7 +8,6 @@ import com.jams.relicforge.effect.MotifEffects;
 import com.jams.relicforge.core.support.SupportRules;
 import com.jams.relicforge.support.SupportService;
 import com.jams.relicforge.variant.VariantHealth;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -135,8 +134,7 @@ public final class PayloadApplier {
 
         // --- control and drains (a successful stat check shrugs these off) ----------------
         if (resisted) {
-            ctx.level().sendParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getY() + target.getBbHeight(), target.getZ(),
-                    8, 0.3, 0.2, 0.3, 0.1);
+            Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.RESIST, target.getEyePosition(), target.getEyePosition(), target.getBbWidth(), 0);
         } else {
             int duration = ctx.sustained() ? 30 : 80;
             for (String p : payloads) {

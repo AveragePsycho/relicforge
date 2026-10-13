@@ -112,6 +112,21 @@ public final class Banishment {
         EXILES.clear();
     }
 
+    /**
+     * rf295: a crash skips {@link #onServerStopping}, and limbo's forced chunks were saved with the world, so they stayed
+     * loaded forever. No exile survives a restart, so on start every forced chunk along limbo's row of cells is let go.
+     */
+    @SubscribeEvent
+    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+        ServerLevel limbo = event.getServer().getLevel(ModDimensions.POCKET);
+        if (limbo == null) return;
+        int minX = cell(LIMBO_SLOTS - 1).getX() >> 4, maxX = cell(0).getX() >> 4, cz = LIMBO_Z >> 4;
+        for (long packed : limbo.getForcedChunks().toLongArray()) {
+            int cx = net.minecraft.world.level.ChunkPos.getX(packed);
+            if (cx >= minX && cx <= maxX && net.minecraft.world.level.ChunkPos.getZ(packed) == cz) limbo.setChunkForced(cx, cz, false);
+        }
+    }
+
     private static Entity move(Entity entity, ServerLevel to, Vec3 at) {
         return entity.changeDimension(to, new ITeleporter() {
             @Override
