@@ -16,6 +16,7 @@ import com.jams.relicforge.core.guide.visual.SigilDemo;
 import com.jams.relicforge.core.guide.visual.SovereignParts;
 import com.jams.relicforge.core.guide.visual.UnderbellyShaft;
 import com.jams.relicforge.core.guide.visual.WayDemo;
+import com.jams.relicforge.core.guide.visual.UtilityDemo;
 import com.jams.relicforge.core.guide.visual.BlightTurn;
 import com.jams.relicforge.core.guide.visual.AttributeSheet;
 import com.jams.relicforge.core.guide.visual.AuraDemo;
@@ -182,7 +183,9 @@ final class GuideContent {
                 .page(SigilDemo::new, cap("artifacts", "sigils"))
                 .page(() -> entries("guide.relicforge.ui.sigils", 3, 0xFF4FE0C8, "guide.relicforge.ui.sigil.",
                         List.of("colossus", "rift", "faultline", "well", "hourglass", "stormcaller", "rampart", "displacement", "tessellation")),
-                        cap("artifacts", "sigil_list"));
+                        cap("artifacts", "sigil_list"))
+                // rf324: utility artifacts (rf322). Where the Staff Key's door goes is not written down.
+                .page(UtilityDemo::new, cap("artifacts", "utility"));
 
         book.addChapter("stages", Icon.workpiece(0.9))
                 .page(HeatDemo::new, cap("stages", "furnace"))
@@ -336,6 +339,10 @@ final class GuideContent {
                         new DropGrid.Row("guide.relicforge.ui.drops.heads", List.of("name_badge", "relic_shard")),
                         new DropGrid.Row("guide.relicforge.ui.drops.fixtures", List.of("ceiling_tile_scrap", "headlight_lens", "pressure_gauge",
                                 "lane_rope_float", "mannequin_hand", "hotel_room_key", "locker_key", "library_card")))), cap("facsimiles", "heads_loot"))
+                // rf324: the Fixtures set (rf321), a perk for each level's fixture worn.
+                .page(() -> entries("guide.relicforge.ui.fixtures", 2, 0xFFE8D44D, "item.relicforge.",
+                        List.of("ceiling_tile_scrap", "headlight_lens", "pressure_gauge", "lane_rope_float", "mannequin_hand",
+                                "hotel_room_key", "locker_key", "library_card")), cap("facsimiles", "fixtures"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("requisition_lobby"), "item.relicforge.requisition_lobby",
                         "facsimile_remains", "ceiling_tile_scrap", "facsimile_remains",
                         "facsimile_remains", "relic_shard", "facsimile_remains",
@@ -379,7 +386,10 @@ final class GuideContent {
                         List.of("commission", "temper", "forge", "armourer", "requisition", "brew", "disarm", "delve", "bounty")),
                         cap("ledger", "errands"))
                 .page(RiskCards::new, cap("ledger", "risks"))
-                .page(RenownLadder::new, cap("ledger", "renown"));
+                .page(RenownLadder::new, cap("ledger", "renown"))
+                // rf324: the Warden's shop (rf321), opened by sneak-use.
+                .page(() -> entries("guide.relicforge.ui.warden_shop", 1, Draw.GOOD, "guide.relicforge.ui.warden.",
+                        List.of("novice", "apprentice", "journeyman", "expert", "master")), cap("ledger", "warden"));
 
         book.addChapter("annex", Icon.of("breach_key"))
                 .page(() -> new CraftGrid(List.of(

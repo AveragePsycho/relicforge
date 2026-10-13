@@ -6999,3 +6999,11 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - Models: `tools/gen_artifact_models.py` (key, lantern with glowing sodium, compass with 16 needle frames).
 - Tests: `UtilityArtifactTest`. Not playtested.
 - For the guide (package 20) and advancements (package 18): utility artifacts have no guide page or advancement yet.
+
+## rf324: guide pages for utility artifacts, the Fixtures perks and the Warden's shop (polish package 20 follow-up)
+
+- Artifact Ranks: a utility artifacts page (`UtilityDemo`: Staff Key, Sodium Lantern, Dowsing Compass, charges). The Staff
+  Key's page only says the door "opens somewhere else"; the Backrooms are still never named in the guide.
+- Facsimiles: the Fixtures page (each fixture's perk, 4 and 8 kinds), after the Department Heads' loot.
+- The Ledger: the Warden's shop by level (sneak-use).
+- GuideTest passes; not playtested.
