@@ -1,4 +1,127 @@
 {
   "name": "Fixtures",
-  "bonuses": {}
+  "count": "materials",
+  "bonuses": {
+    "4": {
+      "stats": [
+        {"stat": "vitality", "value": 4},
+        {"stat": "resolve", "value": 4}
+      ]
+    },
+    "8": {
+      "stats": [
+        {"stat": "toughness", "value": 0.15}
+      ],
+      "rules": [
+        {
+          "when": "hit",
+          "if": {"dimension": "relicforge:backrooms"},
+          "do": [
+            {"type": "damage", "share": 0.3}
+          ]
+        },
+        {
+          "when": "interval",
+          "if": {"seconds": 90},
+          "do": [
+            {"type": "undying", "seconds": 60, "health": 0.3, "target": "self"}
+          ]
+        }
+      ]
+    }
+  },
+  "materials": {
+    "ceiling_tile_scrap": {
+      "stats": [
+        {"stat": "status_resist", "value": 0.08}
+      ],
+      "rules": [
+        {
+          "when": "struck",
+          "if": {"cooldown": 20, "chance": 0.2},
+          "do": [
+            {"type": "cleanse", "target": "self"}
+          ]
+        }
+      ]
+    },
+    "headlight_lens": {
+      "stats": [
+        {"stat": "crit_chance", "value": 0.03}
+      ],
+      "rules": [
+        {
+          "when": "hit",
+          "if": {"light_below": 8},
+          "do": [
+            {"type": "damage", "share": 0.3}
+          ]
+        }
+      ]
+    },
+    "pressure_gauge": {
+      "rules": [
+        {
+          "when": "low_health",
+          "if": {"cooldown": 45},
+          "do": [
+            {
+              "type": "area",
+              "radius": 4,
+              "effects": [
+                {"type": "knockback", "strength": 1.5},
+                {"type": "ignite", "seconds": 3}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "lane_rope_float": {
+      "rules": [
+        {
+          "when": "low_health",
+          "if": {"cooldown": 60},
+          "do": [
+            {"type": "ward", "share": 0.5, "seconds": 8, "target": "self"}
+          ]
+        }
+      ]
+    },
+    "mannequin_hand": {
+      "rules": [
+        {
+          "when": "dodge",
+          "if": {"cooldown": 20},
+          "do": [
+            {"type": "decoy", "seconds": 6, "radius": 8, "hits": 2, "target": "self"}
+          ]
+        }
+      ]
+    },
+    "hotel_room_key": {
+      "stats": [
+        {"stat": "health_regen", "value": 0.25}
+      ],
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {"type": "heal", "share": 0.15, "target": "self"}
+          ]
+        }
+      ]
+    },
+    "locker_key": {
+      "stats": [
+        {"stat": "move_speed", "value": 0.04},
+        {"stat": "stamina_regen", "value": 0.1}
+      ]
+    },
+    "library_card": {
+      "modifiers": [
+        {"stat": "cooldown", "multiply": 0.94}
+      ]
+    }
+  }
 }

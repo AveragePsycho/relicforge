@@ -64,16 +64,27 @@ public final class ArtifactJson {
                 } catch (NumberFormatException ex) {
                     throw new IllegalArgumentException("bonus keys are piece counts, not " + e.getKey());
                 }
-                if (!(e.getValue() instanceof Map<?, ?> b)) continue;
-                List<MotifRule> rules = AxisJson.readRules(b.get("rules"));
-                for (MotifRule r : rules) {
-                    String p = AxisJson.problem(r);
-                    if (p != null) throw new IllegalArgumentException(p);
-                }
-                bonuses.put(pieces, new ArtifactSet.Bonus(StatLine.readAll(b.get("stats")), modifiers(b.get("modifiers")), rules));
+                if (e.getValue() instanceof Map<?, ?> b) bonuses.put(pieces, setBonus(b));
             }
         }
-        return new ArtifactSet(id, str(j, "name", id), bonuses);
+        String count = str(j, "count", "pieces");
+        if (!count.equals("pieces") && !count.equals("materials")) {
+            throw new IllegalArgumentException("\"count\" is \"pieces\" or \"materials\", not " + count);
+        }
+        Map<String, ArtifactSet.Bonus> materials = new LinkedHashMap<>();
+        if (j.get("materials") instanceof Map<?, ?> m) {
+            for (Map.Entry<?, ?> e : m.entrySet()) if (e.getValue() instanceof Map<?, ?> b) materials.put(String.valueOf(e.getKey()), setBonus(b));
+        }
+        return new ArtifactSet(id, str(j, "name", id), bonuses, count.equals("materials"), materials);
+    }
+
+    private static ArtifactSet.Bonus setBonus(Map<?, ?> b) {
+        List<MotifRule> rules = AxisJson.readRules(b.get("rules"));
+        for (MotifRule r : rules) {
+            String p = AxisJson.problem(r);
+            if (p != null) throw new IllegalArgumentException(p);
+        }
+        return new ArtifactSet.Bonus(StatLine.readAll(b.get("stats")), modifiers(b.get("modifiers")), rules);
     }
 
     /** A sigil stone's sigil (rf270); see {@link SigilDef}. */
@@ -202,17 +213,24 @@ public final class ArtifactJson {
     public static Map<String, Object> write(ArtifactSet s) {
         Map<String, Object> j = new LinkedHashMap<>();
         j.put("name", s.name());
+        if (s.byMaterial()) j.put("count", "materials");
         Map<String, Object> bonuses = new LinkedHashMap<>();
-        for (Map.Entry<Integer, ArtifactSet.Bonus> e : s.bonuses().entrySet()) {
-            Map<String, Object> b = new LinkedHashMap<>();
-            ArtifactSet.Bonus bonus = e.getValue();
-            if (!bonus.stats().isEmpty()) b.put("stats", StatLine.writeAll(bonus.stats()));
-            if (!bonus.modifiers().isEmpty()) b.put("modifiers", writeModifiers(bonus.modifiers()));
-            if (!bonus.rules().isEmpty()) b.put("rules", AxisJson.writeRules(bonus.rules()));
-            bonuses.put(String.valueOf(e.getKey()), b);
-        }
+        for (Map.Entry<Integer, ArtifactSet.Bonus> e : s.bonuses().entrySet()) bonuses.put(String.valueOf(e.getKey()), write(e.getValue()));
         j.put("bonuses", bonuses);
+        if (!s.materials().isEmpty()) {
+            Map<String, Object> materials = new LinkedHashMap<>();
+            for (Map.Entry<String, ArtifactSet.Bonus> e : s.materials().entrySet()) materials.put(e.getKey(), write(e.getValue()));
+            j.put("materials", materials);
+        }
         return j;
+    }
+
+    private static Map<String, Object> write(ArtifactSet.Bonus bonus) {
+        Map<String, Object> b = new LinkedHashMap<>();
+        if (!bonus.stats().isEmpty()) b.put("stats", StatLine.writeAll(bonus.stats()));
+        if (!bonus.modifiers().isEmpty()) b.put("modifiers", writeModifiers(bonus.modifiers()));
+        if (!bonus.rules().isEmpty()) b.put("rules", AxisJson.writeRules(bonus.rules()));
+        return b;
     }
 
     // --- helpers ----------------------------------------------------------------------------

@@ -133,14 +133,29 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
         if (set == null) return List.of();
         String e = ArtifactSet.elementOf(setKey);
         List<SetBonus> out = new ArrayList<>();
-        for (Map.Entry<Integer, ArtifactSet.Bonus> b : set.bonuses().entrySet()) {
-            ArtifactSet.Bonus bonus = b.getValue();
-            List<Line> lines = new ArrayList<>();
-            for (StatLine s : bonus.stats()) lines.add(new Line(s.resolve(e), s.value(0.5, 1)));
-            out.add(new SetBonus(b.getKey(), pieces >= b.getKey(), lines, resolveModifiers(bonus.modifiers(), e),
-                    resolveRules(bonus.rules(), e)));
-        }
+        for (Map.Entry<Integer, ArtifactSet.Bonus> b : set.bonuses().entrySet()) out.add(resolve(b.getValue(), b.getKey(), pieces >= b.getKey(), e));
         return out;
+    }
+
+    /**
+     * rf297: a set's perk for one of its materials (the Fixtures' per-level perks), on while that material is worn; null
+     * if the set gives that material none. Its {@code pieces} is 0.
+     */
+    public static SetBonus materialBonus(ArtifactPool pool, String setKey, String material, boolean worn) {
+        ArtifactSet set = pool.set(ArtifactSet.idOf(setKey)).orElse(null);
+        ArtifactSet.Bonus bonus = set == null ? null : set.materials().get(material);
+        return bonus == null ? null : resolve(bonus, 0, worn, ArtifactSet.elementOf(setKey));
+    }
+
+    /** rf297: whether a set counts its different materials rather than its pieces. */
+    public static boolean countsMaterials(ArtifactPool pool, String setKey) {
+        return pool.set(ArtifactSet.idOf(setKey)).map(ArtifactSet::byMaterial).orElse(false);
+    }
+
+    private static SetBonus resolve(ArtifactSet.Bonus bonus, int pieces, boolean active, String e) {
+        List<Line> lines = new ArrayList<>();
+        for (StatLine s : bonus.stats()) lines.add(new Line(s.resolve(e), s.value(0.5, 1)));
+        return new SetBonus(pieces, active, lines, resolveModifiers(bonus.modifiers(), e), resolveRules(bonus.rules(), e));
     }
 
     /** A set's display name, element filled in. */

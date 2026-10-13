@@ -23,8 +23,8 @@ import java.util.Map;
  * stats that don't come through the item's own attribute modifiers (trinkets and set bonuses).
  */
 public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts, RuleBook book, List<GearRule> gearRules,
-                              Map<String, Double> extraStats) {
-    public static final ArtifactLoadout EMPTY = new ArtifactLoadout(List.of(), Map.of(), RuleBook.EMPTY, List.of(), Map.of());
+                              Map<String, Double> extraStats, Map<String, java.util.Set<String>> setMaterials) {
+    public static final ArtifactLoadout EMPTY = new ArtifactLoadout(List.of(), Map.of(), RuleBook.EMPTY, List.of(), Map.of(), Map.of());
 
     /**
      * A piece that counts, and where: "head", "chest", "legs", "feet", "mainhand", or "trinket0".."trinket3"
@@ -93,6 +93,8 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
         if (pieces.isEmpty()) return EMPTY;
 
         Map<String, Integer> sets = new LinkedHashMap<>();
+        Map<String, java.util.Set<String>> materials = new LinkedHashMap<>();
+        Map<String, ArtifactProfile> materialSource = new HashMap<>();
         Map<String, ArtifactProfile> setSource = new HashMap<>();
         RuleBook book = RuleBook.EMPTY;
         List<GearRule> rules = new ArrayList<>();
@@ -113,6 +115,23 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
             if (!p.setKey().isEmpty()) {
                 sets.merge(p.setKey(), 1, Integer::sum);
                 setSource.merge(p.setKey(), p, (a, b) -> a.genome().rarity().ordinal() >= b.genome().rarity().ordinal() ? a : b);
+                materials.computeIfAbsent(p.setKey(), k -> new java.util.LinkedHashSet<>()).add(p.genome().material());
+                materialSource.merge(p.setKey() + "|" + p.genome().material(), p,
+                        (a, b) -> a.genome().rarity().ordinal() >= b.genome().rarity().ordinal() ? a : b);
+            }
+        }
+        // rf297: a set that counts materials (the Fixtures: Backrooms levels) counts each material once, and gives each its perk.
+        for (Map.Entry<String, java.util.Set<String>> s : materials.entrySet()) {
+            if (!ArtifactProfile.countsMaterials(RelicContent.artifacts(), s.getKey())) continue;
+            sets.put(s.getKey(), s.getValue().size());
+            for (String material : s.getValue()) {
+                ArtifactProfile.SetBonus b = ArtifactProfile.materialBonus(RelicContent.artifacts(), s.getKey(), material, true);
+                if (b == null) continue;
+                for (ArtifactProfile.Line l : b.stats()) extra.merge(l.stat(), l.value(), Double::sum);
+                book = book.plus(b.book());
+                for (int i = 0; i < b.rules().size(); i++) {
+                    rules.add(new GearRule(b.rules().get(i), materialSource.get(s.getKey() + "|" + material), "set/" + s.getKey() + "/" + material + "/" + i));
+                }
             }
         }
         for (Map.Entry<String, Integer> s : sets.entrySet()) {
@@ -125,11 +144,24 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
                 }
             }
         }
-        return new ArtifactLoadout(List.copyOf(pieces), Map.copyOf(sets), book, List.copyOf(rules), Map.copyOf(extra));
+        Map<String, java.util.Set<String>> worn = new LinkedHashMap<>();
+        materials.forEach((k, v) -> worn.put(k, java.util.Set.copyOf(v)));
+        return new ArtifactLoadout(List.copyOf(pieces), Map.copyOf(sets), book, List.copyOf(rules), Map.copyOf(extra), Map.copyOf(worn));
     }
 
+    /** How many of a set count: pieces, or (rf297) different materials for a set that counts those. */
     public int setCount(String key) {
         return setCounts.getOrDefault(key, 0);
+    }
+
+    /** rf297: whether a piece of this material of this set is on. */
+    public boolean wears(String setKey, String material) {
+        return setMaterials.getOrDefault(setKey, java.util.Set.of()).contains(material);
+    }
+
+    /** Whether the local player wears this set's material (false off the client). */
+    public static boolean clientWears(String setKey, String material) {
+        return com.jams.relicforge.client.ClientCoreState.artifacts().wears(setKey, material);
     }
 
     /** How many pieces of a set the local player has on (0 off the client). */

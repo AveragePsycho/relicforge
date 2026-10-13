@@ -245,8 +245,8 @@ public final class DefaultArtifactPool {
      * rf292 (Backrooms bosses, step 5): the Fixtures, one material per Backrooms level, each off that level's Department
      * Head. Tier 3 (diamond's mining), modest power growing a little with the boss (1.1 the Lobby's, 1.15 the first
      * three levels', 1.2 the Mall and Hotel's, 1.25 the School and Library's), each leaning the way its room fights; at
-     * least the rank of the boss's own relics. All one set, Fixtures, with no bonuses yet (a set rule per level is a
-     * later thread). They never drop off anything else (source {@link #DEPARTMENT_HEAD}).
+     * least the rank of the boss's own relics. All one set, Fixtures, which counts levels and gives each level's material
+     * its own perk (rf297). They never drop off anything else (source {@link #DEPARTMENT_HEAD}).
      */
     private static void fixtures(Map<String, ArtifactMaterial> m) {
         Set<String> src = Set.of(DEPARTMENT_HEAD);
@@ -472,8 +472,39 @@ public final class DefaultArtifactPool {
                 bonus(lines(StatLine.fixed("might", 4), StatLine.fixed("health_regen", 0.2))),
                 new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("struck", Map.of("chance", 0.3),
                         EffectSpec.of("area", "radius", 4, "effects", List.of(EffectSpec.of("damage", "share", 0.5)))))));
-        // rf292: the Backrooms' Department Heads' materials. Pieces count towards it; a rule per level comes later.
-        s.put("fixtures", new ArtifactSet("fixtures", "Fixtures", Map.of()));
+        // rf292: the Backrooms' Department Heads' materials. rf297 (Jams: per-level perks): it counts levels, not pieces, and
+        // each level's material carries its own perk while worn; four levels make you staff, all eight hold the keys.
+        Map<String, ArtifactSet.Bonus> levels = new LinkedHashMap<>();
+        // The Lobby: you stop noticing what's done to you.
+        levels.put("ceiling_tile_scrap", new ArtifactSet.Bonus(lines(StatLine.fixed("status_resist", 0.08)), List.of(),
+                List.of(rule("struck", Map.of("chance", 0.2, "cooldown", 20), EffectSpec.of("cleanse", "target", "self")))));
+        // The Parkade: high beams; in the dark you see the gap.
+        levels.put("headlight_lens", new ArtifactSet.Bonus(lines(StatLine.fixed("crit_chance", 0.03)), List.of(),
+                List.of(rule("hit", Map.of("light_below", 8), EffectSpec.of("damage", "share", 0.3)))));
+        // The Boiler Rooms: near the end, the pressure blows off.
+        levels.put("pressure_gauge", new ArtifactSet.Bonus(List.of(), List.of(),
+                List.of(rule("low_health", Map.of("cooldown", 45), EffectSpec.of("area", "radius", 4, "effects",
+                        List.of(EffectSpec.of("knockback", "strength", 1.5), EffectSpec.of("ignite", "seconds", 3)))))));
+        // The Pool Rooms: a float when you're going under.
+        levels.put("lane_rope_float", new ArtifactSet.Bonus(List.of(), List.of(),
+                List.of(rule("low_health", Map.of("cooldown", 60), EffectSpec.of("ward", "share", 0.5, "seconds", 8, "target", "self")))));
+        // The Mall: step aside and leave a mannequin where you stood.
+        levels.put("mannequin_hand", new ArtifactSet.Bonus(List.of(), List.of(),
+                List.of(rule("dodge", Map.of("cooldown", 20), EffectSpec.of("decoy", "seconds", 6, "radius", 8, "hits", 2, "target", "self")))));
+        // The Hotel: late check-out; rest, and each kill tops you up.
+        levels.put("hotel_room_key", new ArtifactSet.Bonus(lines(StatLine.fixed("health_regen", 0.25)), List.of(),
+                List.of(rule("kill", Map.of(), EffectSpec.of("heal", "share", 0.15, "target", "self")))));
+        // The School: never late.
+        levels.put("locker_key", new ArtifactSet.Bonus(lines(StatLine.fixed("move_speed", 0.04), StatLine.fixed("stamina_regen", 0.1)),
+                List.of(), List.of()));
+        // The Library: read up, and it all comes back sooner.
+        levels.put("library_card", new ArtifactSet.Bonus(List.of(), mods(ProfileModifier.multiply("cooldown", 0.94, Scope.ALL)), List.of()));
+        Map<Integer, ArtifactSet.Bonus> staff = new LinkedHashMap<>();
+        staff.put(4, bonus(lines(StatLine.fixed("vitality", 4), StatLine.fixed("resolve", 4))));
+        staff.put(8, new ArtifactSet.Bonus(lines(StatLine.fixed("toughness", 0.15)), List.of(),
+                List.of(rule("hit", Map.of("dimension", "relicforge:backrooms"), EffectSpec.of("damage", "share", 0.3)),
+                        rule("interval", Map.of("seconds", 90), EffectSpec.of("undying", "seconds", 60, "health", 0.3, "target", "self")))));
+        s.put("fixtures", new ArtifactSet("fixtures", "Fixtures", staff, true, levels));
     }
 
     // --- builders ---------------------------------------------------------------------------

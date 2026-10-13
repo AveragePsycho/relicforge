@@ -63,8 +63,37 @@ class BossLootTest {
             assertFalse(m.leanings().isEmpty(), m.id());
         }
         assertEquals(new HashSet<>(DefaultArtifactPool.FIXTURES), seen);
-        // The set is there for the pieces to count towards; it has no rule yet (a later thread).
-        assertTrue(POOL.set("fixtures").orElseThrow().bonuses().isEmpty());
+    }
+
+    /** rf297: the Fixtures count levels, every level's material has its own perk, and all eight can be worn at once. */
+    @Test
+    void fixturesGiveAPerkPerLevel() {
+        com.jams.relicforge.core.artifact.ArtifactSet set = POOL.set("fixtures").orElseThrow();
+        assertTrue(set.byMaterial(), "two locker keys are one level");
+        assertEquals(new HashSet<>(DefaultArtifactPool.FIXTURES), set.materials().keySet());
+        for (var e : set.materials().entrySet()) {
+            var b = e.getValue();
+            assertFalse(b.stats().isEmpty() && b.modifiers().isEmpty() && b.rules().isEmpty(), e.getKey() + " has a perk");
+            for (var r : b.rules()) assertNull(com.jams.relicforge.core.data.AxisJson.problem(r), e.getKey());
+            assertNotNull(com.jams.relicforge.core.artifact.ArtifactProfile.materialBonus(POOL, "fixtures", e.getKey(), true));
+        }
+        assertEquals(Set.of(4, 8), set.bonuses().keySet());
+        // Eight levels fit at once without Curios: three armour pieces, one main-hand piece and four trinkets.
+        int armour = 0, hand = 0, trinket = 0;
+        java.util.List<String> left = new java.util.ArrayList<>(DefaultArtifactPool.FIXTURES);
+        left.sort(java.util.Comparator.comparingInt(id -> POOL.material(id).orElseThrow().categories().size()));
+        for (String id : left) {
+            var cats = POOL.material(id).orElseThrow().categories();
+            if (cats.contains(com.jams.relicforge.core.artifact.ArtifactCategory.TRINKET) && trinket < 4 && cats.size() == 1) trinket++;
+            else if (cats.contains(com.jams.relicforge.core.artifact.ArtifactCategory.ARMOR) && armour < 4) armour++;
+            else if ((cats.contains(com.jams.relicforge.core.artifact.ArtifactCategory.WEAPON) || cats.contains(com.jams.relicforge.core.artifact.ArtifactCategory.TOOL)) && hand < 1) hand++;
+            else if (cats.contains(com.jams.relicforge.core.artifact.ArtifactCategory.TRINKET) && trinket < 4) trinket++;
+            else fail(id + " has no slot left");
+        }
+        // And the shipped file says the same as the code.
+        var json = com.jams.relicforge.core.artifact.ArtifactJson.write(set);
+        assertEquals(json, com.jams.relicforge.core.artifact.ArtifactJson.write(com.jams.relicforge.core.artifact.ArtifactJson.set("fixtures", json)));
+        assertTrue(com.jams.relicforge.core.artifact.ArtifactJson.set("fixtures", json).byMaterial());
     }
 
     @Test

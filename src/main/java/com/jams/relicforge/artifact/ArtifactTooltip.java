@@ -158,22 +158,29 @@ public final class ArtifactTooltip {
 
     private static void set(ItemStack stack, ArtifactProfile p, RelicGenome relic, List<Component> tooltip) {
         int worn = ArtifactLoadout.clientSetCount(p.setKey());
-        tooltip.add(Component.translatable("tooltip.relicforge.artifact.set", ArtifactProfile.setName(RelicContent.artifacts(), p.setKey()),
-                worn).withStyle(ChatFormatting.DARK_AQUA));
+        // rf297: a set that counts materials (the Fixtures) counts them, says so, and shows this piece's own perk first.
+        boolean byMaterial = ArtifactProfile.countsMaterials(RelicContent.artifacts(), p.setKey());
+        tooltip.add(Component.translatable(byMaterial ? "tooltip.relicforge.artifact.set_materials" : "tooltip.relicforge.artifact.set",
+                ArtifactProfile.setName(RelicContent.artifacts(), p.setKey()), worn).withStyle(ChatFormatting.DARK_AQUA));
         List<ArtifactProfile.SetBonus> bonuses = ArtifactProfile.setBonuses(RelicContent.artifacts(), p.setKey(), worn);
-        // rf292: a set with nothing written for it yet (the Fixtures) says so.
-        if (bonuses.isEmpty()) tooltip.add(Component.translatable("tooltip.relicforge.artifact.set_unwritten").withStyle(ChatFormatting.DARK_GRAY));
-        for (ArtifactProfile.SetBonus b : bonuses) {
-            ChatFormatting colour = b.active() ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY;
-            for (ArtifactProfile.Line l : b.stats()) {
-                tooltip.add(Component.literal("(" + b.pieces() + ") ").append(stat(l)).withStyle(colour));
-            }
-            for (ProfileModifier m : b.modifiers()) tooltip.add(Component.literal("(" + b.pieces() + ") ").append(modifier(m)).withStyle(colour));
-            for (MotifRule r : b.rules()) {
-                for (PowerExplainer.Line line : PowerExplainer.ruleLines(List.of(r), relic, RelicContent.pool())) {
-                    Object[] args = line.args().stream().map(RelicItem::argument).toArray();
-                    RelicItem.wrap(tooltip, "(" + b.pieces() + ") " + Component.translatable(line.key(), args).getString(), "", colour);
-                }
+        String material = p.genome().material();
+        ArtifactProfile.SetBonus own = ArtifactProfile.materialBonus(RelicContent.artifacts(), p.setKey(), material,
+                ArtifactLoadout.clientWears(p.setKey(), material));
+        if (bonuses.isEmpty() && own == null) {
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.set_unwritten").withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (own != null) bonus(own, Component.translatable("tooltip.relicforge.artifact.set_own").getString() + " ", relic, tooltip);
+        for (ArtifactProfile.SetBonus b : bonuses) bonus(b, "(" + b.pieces() + ") ", relic, tooltip);
+    }
+
+    private static void bonus(ArtifactProfile.SetBonus b, String tag, RelicGenome relic, List<Component> tooltip) {
+        ChatFormatting colour = b.active() ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY;
+        for (ArtifactProfile.Line l : b.stats()) tooltip.add(Component.literal(tag).append(stat(l)).withStyle(colour));
+        for (ProfileModifier m : b.modifiers()) tooltip.add(Component.literal(tag).append(modifier(m)).withStyle(colour));
+        for (MotifRule r : b.rules()) {
+            for (PowerExplainer.Line line : PowerExplainer.ruleLines(List.of(r), relic, RelicContent.pool())) {
+                Object[] args = line.args().stream().map(RelicItem::argument).toArray();
+                RelicItem.wrap(tooltip, tag + Component.translatable(line.key(), args).getString(), "", colour);
             }
         }
     }

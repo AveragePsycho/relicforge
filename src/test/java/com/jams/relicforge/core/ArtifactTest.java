@@ -305,8 +305,17 @@ class ArtifactTest {
             for (String e : List.of("fire", "")) {
                 String key = ArtifactSet.key(set.id(), e);
                 for (ArtifactProfile.SetBonus b : ArtifactProfile.setBonuses(POOL, key, 4)) {
-                    assertTrue(b.active());
+                    assertEquals(b.pieces() <= 4, b.active());
                     for (ArtifactProfile.Line l : b.stats()) assertTrue(knownStat(l.stat()), l.stat());
+                }
+                // rf297: a material's own perk (the Fixtures').
+                for (String m : set.materials().keySet()) {
+                    ArtifactProfile.SetBonus b = ArtifactProfile.materialBonus(POOL, key, m, true);
+                    for (ArtifactProfile.Line l : b.stats()) assertTrue(knownStat(l.stat()), l.stat());
+                    var relic = ArtifactProfile.of(GEN.generate(1, ArtifactGenerator.Request.of(Rarity.RARE, ArtifactGenerator.Source.FORGE)).orElseThrow(), POOL).relic();
+                    var lines = com.jams.relicforge.core.explain.PowerExplainer.ruleLines(b.rules(), relic, axes);
+                    assertEquals(b.rules().stream().mapToInt(r -> r.actions().size()).sum(), lines.size(), m);
+                    for (var line : lines) assertFalse(line.args().toString().contains("effect.unknown"), m + ": " + line);
                 }
             }
         }
