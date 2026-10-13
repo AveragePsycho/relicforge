@@ -109,6 +109,7 @@ The Backrooms switch is read by `Backrooms`/`BackroomsEvents` (polish package 2)
 **Game rules** (`/gamerule`, saved with the world):
 - `relicforgeBlightSpread` (true): wounds from blighted creatures spread the Blight.
 - `relicforgeBlightHives` (true): Hives grow and spread on their own. `relicforgeBlightMaxHives`: most Hives within 512 blocks.
+- `relicforgeBlightTakeovers` (true): Hives take over villages, mineshafts and lone trees in their territory (rf304).
 - `relicforgeBlightHegemons` (true): Hegemons appear on their own.
 - `relicforgeSkyPowers` (true): relic powers that change weather and time.
 - `relicforgeSingularMythics` (false): each Mythic relic exists once per world.
@@ -118,6 +119,8 @@ The Backrooms switch is read by `Backrooms`/`BackroomsEvents` (polish package 2)
 - `relicforge_bearers/default.json`: which mobs carry relics, base and max chance, per-dimension and per-mob odds.
 - `loot_modifiers/{relic,artifact}_drops.json`: relic and artifact drop rates.
 - `relicforge/rune_trap_site/*.json`: where worldgen rune traps appear (`/relicforge trap` to test).
+- `tags/dimension/blight_hives.json` (vanilla three + Backrooms levels) and `blight_free.json` (empty): which
+  dimensions Hives may take root in (rf304). Other mods' dimensions get none unless added.
 - `tags/entity_types/blight_immune.json` and `keeps_relics.json`; `relicforge/*` holds every relic part as data.
 
 Optional mods: Curios (worn artifacts in its slots) and Better Combat (conjured weapon movesets);
@@ -6589,3 +6592,23 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   sealed on this server". `/relicforge annex open` (op) still works.
 - Not playtested. Worth checking: a nether portal frame lit in the Annex, a fold relic used there, and a region's
   `r.*.mca` files disappearing about a minute after it closes.
+
+## rf304: Overworld Blight grief and lag (polish package 5)
+
+- **Takeovers spare what players care about** (`blight/Takeovers`): a village/mineshaft box with any player-placed
+  block in its columns (`PlacedBlocks.anyIn`) is skipped in both passes, and any single placed block is never
+  transmuted or relaid. Villagers that have traded (XP), are named, or are on a lead are not taken (`Takeovers.kept`).
+  Every block change first posts a `BreakEvent` as a `[Blight]` fake player, so claim mods (and Domain shells) refuse
+  it; lent blocks are never asked. Game rule `relicforgeBlightTakeovers` (`Hives.TAKEOVERS`) switches takeovers off;
+  places already under way stop where they are.
+- **Dimensions** (`Hives.mayRoot`, checked in `Hives.site`): Hives take root only in dimensions in the
+  `relicforge:blight_hives` dimension tag (vanilla three + the eight Backrooms levels) and not in `relicforge:blight_free`.
+  If the allow tag fails to load it falls back to `minecraft:` and `relicforge:` dimensions. Commands still place Hives anywhere.
+- **Build budgets**: Hold floors (`Holds` job, 2500/7500 blocks) and Crucible halls (`Crucibles.grow`, 6000 blocks,
+  12 slices) now scale by `BlightLoad.scaled` and stop at 3 ms of a tick (`TICK_NANOS`), carrying on next tick.
+- **Leaks**: `Hives.BREAKERS` is keyed by dimension + position, holds the player's UUID and a start tick (stale after
+  1200 ticks), is cleared on logout and server stop. `Echoes.PATTERNS` is dropped per Hive via `Echoes.forget`
+  (called from `HiveWorks.forget`) and cleared on server stop.
+- Not playtested. Test: `/gamerule relicforgeBlightTakeovers false`, `/relicforge blight takeover` near a village with a
+  placed block or a named villager.
+

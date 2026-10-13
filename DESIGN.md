@@ -2666,6 +2666,10 @@ The Blight never fights itself, whatever the Hive (Jams, 2026-10-09: it should g
 rf185 (step 5, rewards): blighted creatures carry relics ranked by strain (Fabled from 30, Mythic from 75, always a
 bearer from 51), kills pay Assimilation XP, Hive Ichor and ichor artifacts (Hivebound set), Hearts drop a relic and
 an artifact ranked 30 strain higher.
+rf304 (server polish): takeovers leave player builds, cared-for villagers (traded, named, leashed) and claimed land
+alone and have their own game rule; Hives take root only in tagged dimensions (`relicforge:blight_hives`), so
+another mod's dimension stays clean unless the pack opts in; Hold and Crucible builds bow to `BlightLoad` and a 3 ms
+slice of the tick.
 rf186: mutation attacks are real effects you can read and dodge: resin is a thrown glob, the reaching limb whips out
 and back, the core telegraphs and locks its aim before a beam, tethers hook in and reel.
 rf188 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
