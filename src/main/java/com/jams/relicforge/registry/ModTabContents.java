@@ -1,0 +1,19 @@
+package com.jams.relicforge.registry;
+
+import com.jams.relicforge.RelicForge;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Puts the mod's spawn eggs in vanilla's Spawn Eggs tab too (polish package 18), where players look for them. */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ModTabContents {
+    private ModTabContents() {}
+
+    @SubscribeEvent
+    public static void build(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
+        for (var egg : ModCreativeTabs.SPAWN_EGGS) event.accept(egg);
+    }
+}

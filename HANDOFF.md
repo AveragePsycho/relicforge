@@ -6657,3 +6657,35 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   away) unless it hurt them, and golems leave players' thralls alone unless the thrall hit them.
 - Not done: a Jade/WTHIT plugin to hide a disguised mimic's name and health (no Jade API jar to build against
   offline; needs a `compileOnly` dependency added on Jams's machine). Not playtested; no spark profile taken.
+
+## rf306: creative tabs, tooltips, spawn eggs, advancements (polish package 18)
+
+- **Tabs** (`registry/ModCreativeTabs`): "Relic Forge" is now player items in groups (guide and workshop, the alchemy
+  lab with sample brews, shards, Facsimile remains and parts, Backrooms badges/Requisitions/materials, spawn eggs). New
+  tab **"Relic Forge: The Blight"**: Ledger and Annex gear, Kernel and Kernel Shard, the Hegemon model, ichor, every
+  Blight building block and all 14 Works machine/defence blocks (29 of these were in no tab). The sample
+  relics and the whole **Test Powers** tab now need `parameters.hasPermissions()` (cheats/op and the Operator Items Tab
+  option, Options > Controls); an empty tab isn't shown, so a server's creative players and JEI/EMI don't list them.
+  Order: Relic Forge, The Blight, Artifacts, Test Powers.
+- **Spawn eggs** for Blight Tender, Construct, Sentry, Sovereign, Hegemon, Annex Construct, Bargainer, Doppelganger
+  (`item/SetupSpawnEggItem`, `item/SpawnEggSetups`): each builds its mob as the mod's own spawns do (strain 20 in the
+  place's aspect and no Hive; a random Hegemon at `Hegemon.MIN_STRAIN`; an Annex Construct at strain 200; the
+  Bargainer via `Bargainers.place`; a Doppelganger of the user in their gear for a minute). Only onto a block; water
+  clicks, "baby from egg" and dispensers can't make a half-set-up mob (dispensers use the same setup; the Doppelganger
+  needs a user). All 14 eggs also go in vanilla's Spawn Eggs tab (`registry/ModTabContents`).
+- **Tooltips**: the 20 older materials (`facsimile_remains`, 15 Facsimile parts, megalodon jaw, Mutant carapace and
+  heart, Hive ichor) are `item/MaterialItem`s: `.desc` (where it came from) and `.use` (artifact slots and stats from
+  `DefaultArtifactPool`, plus recipes; all grind into reagents). `BossMaterialItem` now extends it.
+- **Advancements** (`tools/gen_advancements.py` writes them and their lang keys; vanilla triggers only): a tab rooted
+  at the Smith's Guide with four branches: shard, Hearth, relic, artifact, Tempered, Resonant (a station used with the
+  diamond/netherite while at that tier), Athanor; Facsimile kill, Mutant kill, megalodon jaw; Backrooms (any level),
+  Department Head, Requisition; ichor, Ledger Board, Sovereign, Hegemon, the Annex, Lattice ingot. Plus a recipe-book
+  unlock for each of the 30 crafting recipes (on holding any ingredient).
+- **Stale textures deleted** (98): the flat artifact icons and accents, flat `conjured_*` icons and glows, flat
+  Facsimile/Mutant part and shard icons, `block/relic_forge_{top,side,bottom}`, and the unused
+  `models/armor/artifact_layer_*` (armour uses `ArtifactArmorItem.getArmorTexture`). `tools/gen_artifacts.py` now
+  writes only `empty_{ring,amulet,charm}` (used as Spatial Core slot backgrounds by `menu/CoreMenu`, so kept), so
+  rerunning it can't put flat models back over the 3D ones. Kept despite the audit: the two fully transparent
+  `artifact_legs_leather_{glow,lit}_uncommon` (the glow layer loads them by name; tools/armor_kit.py writes them) and
+  `block/parkade_deck_side` (written by tools/gen_backrooms_levels.py, package 16's).
+- Not playtested.

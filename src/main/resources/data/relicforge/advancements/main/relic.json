@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:relic"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relic.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relic.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "relic": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:relic"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
