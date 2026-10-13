@@ -66,6 +66,8 @@ public final class BlightForms {
     private static final UUID AMALGAM = UUID.fromString("5c0a7e2e-3b5e-4d8f-9a61-b1197e000004");
     private static final UUID LORD = UUID.fromString("5c0a7e2e-3b5e-4d8f-9a61-b1197e000005");
     private static final UUID WARDEN = UUID.fromString("5c0a7e2e-3b5e-4d8f-9a61-b1197e000006");
+    /** A Lord's or Warden's extra health for the party near it (as a Sovereign's, 16A). */
+    private static final UUID PARTY = UUID.fromString("5c0a7e2e-3b5e-4d8f-9a61-b1197e000007");
     /** In persistent data: where a Warden keeps (its Knot), as a packed BlockPos. */
     static final String HOME = "relicforge_blight_home";
 
@@ -118,6 +120,7 @@ public final class BlightForms {
         modifier(mob, AMALGAM, "Blight amalgam", 0);
         modifier(mob, LORD, "Hive Lord", 0);
         modifier(mob, WARDEN, "Hold Warden", 0);
+        modifier(mob, PARTY, "Blight boss party", 0);
         mob.removeEffect(ModEffects.GROWN.get());
         sync(mob, Form.NONE);
         ServerBossEvent bar = BARS.remove(mob.getUUID());
@@ -213,6 +216,8 @@ public final class BlightForms {
     private static final class Rule {
         int phase = -1;
         long pulseAt = -1, nextPulse, nextHush;
+        /** Since when nobody has been near it while it's hurt (-1: someone is, or it's whole). */
+        long emptySince = -1;
     }
 
     private static final Map<Mob, Rule> RULES = new WeakHashMap<>();
@@ -260,6 +265,7 @@ public final class BlightForms {
         if (!lord(mob) && !warden) return;
         Rule rule = RULES.computeIfAbsent(mob, k -> new Rule());
         bar(level, mob);
+        if ((now + mob.getId()) % 20 == 0 && watch(level, mob, s, rule, warden, now)) return;
         if (warden) {
             wardenTick(level, mob, s, target, rule, now);
             return;
@@ -310,6 +316,61 @@ public final class BlightForms {
             return;
         }
         pulse(level, mob, s, target, rule, now);
+    }
+
+    /** Where a Lord or Warden keeps: a Lord its Hive's Heart (itself if the Hive is gone), a Warden its Knot. */
+    private static BlockPos home(ServerLevel level, Mob mob, Blight.State s, boolean warden) {
+        if (warden) return BlockPos.of(mob.getPersistentData().getLong(HOME));
+        Hives.Hive h = Hives.of(level).byId(s.hive());
+        return h != null ? h.heart : mob.blockPosition();
+    }
+
+    /** The players fighting it: alive, playing, near it (a Lord within its bar's range, a Warden near its Knot). */
+    private static int party(ServerLevel level, Mob mob, BlockPos home, boolean warden) {
+        double r = warden ? Sovereign.WARDEN_LEASH + 10 : HiveLord.BAR_RANGE;
+        Vec3 at = warden ? Vec3.atBottomCenterOf(home) : mob.position();
+        int n = 0;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || p.isCreative() || !p.isAlive()) continue;
+            if (p.position().distanceToSqr(at) <= r * r) n++;
+        }
+        return n;
+    }
+
+    /**
+     * Every second: its health reckoned for the party near it (every {@link HiveLord#RESCALE_EVERY} ticks, keeping its
+     * share), and, with nobody near a hurt Lord or Warden for {@link HiveLord#RESET_AFTER} ticks, a reset (as a
+     * Crucible's): back to the top of the phase it reached, its pulse and Hush dropped, home. True when it reset.
+     */
+    private static boolean watch(ServerLevel level, Mob mob, Blight.State s, Rule rule, boolean warden, long now) {
+        BlockPos home = home(level, mob, s, warden);
+        int n = party(level, mob, home, warden);
+        if ((now + mob.getId()) % HiveLord.RESCALE_EVERY == 0 && n > 0) {
+            AttributeInstance inst = mob.getAttribute(Attributes.MAX_HEALTH);
+            AttributeModifier had = inst == null ? null : inst.getModifier(PARTY);
+            double want = Sovereign.party(n);
+            if (inst != null && (had == null ? want != 0 : had.getAmount() != want)) {
+                float share = mob.getHealth() / Math.max(1e-3f, mob.getMaxHealth());
+                modifier(mob, PARTY, "Blight boss party", want);
+                mob.setHealth(mob.getMaxHealth() * share);
+            }
+        }
+        double top = warden ? 1 : HiveLord.phaseTop(Math.max(0, rule.phase));
+        if (n > 0 || mob.getHealth() >= mob.getMaxHealth() * top * 0.99) {
+            rule.emptySince = -1;
+            return false;
+        }
+        if (rule.emptySince < 0) rule.emptySince = now;
+        if (now - rule.emptySince < HiveLord.RESET_AFTER) return false;
+        rule.emptySince = -1;
+        modifier(mob, PARTY, "Blight boss party", 0);
+        mob.setHealth((float) (mob.getMaxHealth() * top * 0.999));
+        rule.pulseAt = -1;
+        BlightSetPieces.stopListening(mob);
+        mob.setTarget(null);
+        BlightBehaviour.forgetPrey(mob);
+        mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.1);
+        return true;
     }
 
     private static void bar(ServerLevel level, Mob mob) {

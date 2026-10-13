@@ -121,7 +121,7 @@ public class RelicItem extends Item {
                     String demo = RelicNbt.demoId(stack);
                     if (demo != null) {
                         wrap(tooltip, Component.translatable("tooltip.relicforge.demo",
-                                Component.translatable("demo.relicforge." + demo)).getString(), "", ChatFormatting.GOLD);
+                                com.jams.relicforge.client.KeyText.translatable("demo.relicforge." + demo)).getString(), "", ChatFormatting.GOLD);
                     }
                     describe(stack, g, tooltip, flag.isAdvanced());
                     // rf279: where it came from, for a relic given by a Department Head.
@@ -233,7 +233,7 @@ public class RelicItem extends Item {
             tooltip.add(Component.translatable("tooltip.relicforge.calamity_header", com.jams.relicforge.core.rank.Calamities.name(rank.calamity()))
                     .withStyle(ChatFormatting.GOLD, ChatFormatting.UNDERLINE));
             double damage = com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).damage();
-            wrap(tooltip, Component.translatable("calamity.relicforge.unleash",
+            wrap(tooltip, com.jams.relicforge.client.KeyText.translatable("calamity.relicforge.unleash",
                     com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.CALAMITY_COST),
                     com.jams.relicforge.core.rank.RankRules.restSeconds(g)).getString(), "• ", ChatFormatting.GOLD);
             com.jams.relicforge.core.rank.Calamities.get(rank.calamity().kind()).ifPresent(k -> {
@@ -428,10 +428,10 @@ public class RelicItem extends Item {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
         } else if (com.jams.relicforge.core.martial.MartialArt.is(delivery)) {
-            tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
+            tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
                 "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis").contains(delivery)) {
-            tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
+            tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 
         // rf122: the shapes a metamorph relic can grow (and a Mythic one's full body).

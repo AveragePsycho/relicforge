@@ -82,8 +82,8 @@ public final class Behemoth {
         String body = BehemothCalamity.body(c);
         MutantFacsimile beast = MutantFacsimile.behemoth(level, p, body);
         if (beast == null) return false;
-        beast.setCustomName(net.minecraft.network.chat.Component.literal(ctx.genome().rank().calamity().none() ? "Behemoth"
-                : com.jams.relicforge.core.rank.Calamities.name(ctx.genome().rank().calamity())));
+        beast.setCustomName(ctx.genome().rank().calamity().none() ? net.minecraft.network.chat.Component.translatable("calamity.relicforge.behemoth")
+                : net.minecraft.network.chat.Component.literal(com.jams.relicforge.core.rank.Calamities.name(ctx.genome().rank().calamity())));
         int ticks = (c.integer("seconds", 25) * 20) + MutantFacsimile.MOUNT_RISE;
         MOUNTS.put(p.getUUID(), new Mount(ctx.withIntensity(1.0), p, beast, c.num("slam", 1.5), level.getGameTime() + ticks, body));
         // In its chest from the start (rf159): they rise out of the ground inside it, rather than climbing in at the top.

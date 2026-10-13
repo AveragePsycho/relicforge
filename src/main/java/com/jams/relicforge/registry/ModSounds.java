@@ -13,15 +13,17 @@ import java.util.Map;
 /**
  * The mod's own sound events. rf252: each form written as data has its own sound (core.conjure.FormSpec "sound"),
  * synthesised by tools/gen_form_sounds.py. (The Backrooms' sounds play from their biomes and need no event here.)
+ * rf312: the forms' events, and the mob voices' subtitle-less layer wrappers and subtitle carriers
+ * (entity.MobVoice), are registered from sounds.json itself, so a new one is a sounds.json entry and nothing else.
  */
 public final class ModSounds {
     private ModSounds() {}
 
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, RelicForge.MODID);
 
-    /** The forms' sounds, by form id: {@code relicforge:form.<id>}. */
-    public static final List<String> FORMS = List.of("nodachi", "war_fan", "hatchet", "caltrops", "earthsplitter", "kusarigama", "sai",
-            "cestus", "throwing_knives", "shuriken", "bear_trap", "minefield");
+    /** The forms' sounds, by form id: {@code relicforge:form.<id>}, every one sounds.json declares. */
+    public static final List<String> FORMS = com.jams.relicforge.entity.MobVoice.declared("form.").stream()
+            .map(n -> n.substring("form.".length())).toList();
 
     public static final Map<String, RegistryObject<SoundEvent>> FORM = new LinkedHashMap<>();
 
@@ -29,6 +31,7 @@ public final class ModSounds {
         for (String f : FORMS) {
             FORM.put(f, SOUNDS.register("form." + f, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("form." + f))));
         }
+        com.jams.relicforge.entity.MobVoice.register(SOUNDS);
     }
 
     /**

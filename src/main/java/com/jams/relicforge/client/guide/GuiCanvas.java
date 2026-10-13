@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The guide's {@link Canvas} on a real screen. Text is translated here, items come from
+ * The guide's {@link Canvas} on a real screen. Text is translated here (its {@code {key.*}} tokens
+ * filled with the player's bindings, see {@link com.jams.relicforge.client.KeyText}), items come from
  * {@link GuideIcons}, and whatever the mouse is over (an item, or a box given a tip) leaves its
  * tooltip to be drawn last, over everything ({@link #drawTooltip}).
  *
@@ -42,7 +43,7 @@ public final class GuiCanvas implements Canvas {
     }
 
     static Component component(String key, Object... args) {
-        return key.startsWith("=") ? Component.literal(key.substring(1)) : Component.translatable(key, args);
+        return key.startsWith("=") ? Component.literal(key.substring(1)) : com.jams.relicforge.client.KeyText.translatable(key, args);
     }
 
     @Override

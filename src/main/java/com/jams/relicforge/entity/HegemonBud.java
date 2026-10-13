@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,6 +29,7 @@ public class HegemonBud extends Vex {
     /** Ticks between its carried moves. */
     public static final int EVERY = 60;
     private int strain;
+    private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE, () -> MobVoice.idVoice(this));
 
     public HegemonBud(EntityType<? extends HegemonBud> type, Level level) {
         super(type, level);
@@ -82,6 +82,7 @@ public class HegemonBud extends Vex {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel sl)) return;
+        voice.tick();
         BlightHegemon h = hegemon();
         if (h == null) {
             discard();
@@ -107,7 +108,7 @@ public class HegemonBud extends Vex {
             }
             default -> BlightSetPieces.strike(sl, h, at, 2.0, dmg, 20, colour);
         }
-        sl.playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 1.4f);
+        voice.play(BlightVoices.BUD_STRIKE, 1.5f);
     }
 
     @Override
@@ -120,13 +121,32 @@ public class HegemonBud extends Vex {
         return null;
     }
 
+    // rf312: layered (BlightVoices); a Vex's charge shriek becomes the bud's own.
+    @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        if (sound == net.minecraft.sounds.SoundEvents.VEX_CHARGE) voice.play(BlightVoices.BUD_CHARGE, volume);
+        else super.playSound(sound, volume, pitch);
+    }
+
+    @Override
+    protected void playHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        voice.play(BlightVoices.BUD_HURT, getSoundVolume());
+    }
+
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!wasDead && !level().isClientSide()) voice.play(BlightVoices.BUD_DEATH, getSoundVolume());
+    }
+
     @Override
     protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return SoundEvents.AMETHYST_BLOCK_HIT;
+        return null;
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return SoundEvents.AMETHYST_CLUSTER_BREAK;
+        return null;
     }
 }

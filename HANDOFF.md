@@ -6688,6 +6688,20 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   rerunning it can't put flat models back over the 3D ones. Kept despite the audit: the two fully transparent
   `artifact_legs_leather_{glow,lit}_uncommon` (the glow layer loads them by name; tools/armor_kit.py writes them) and
   `block/parkade_deck_side` (written by tools/gen_backrooms_levels.py, package 16's).
+## rf313: key names follow the player's bindings; last English strings in code (polish package 22)
+
+- **Key hints in text** no longer hard-code letters. Client-only text (guide pages, tooltips, demo lines) writes a key
+  as `{key.relicforge.unleash}` (any key mapping id, vanilla too) and is drawn through `client/KeyText`
+  (`translatable`/`fill`); `GuiCanvas.component` runs every guide string through it. Text the server sends passes
+  `Component.keybind(...)` as a `%s` arg (the Assimilation level-up message). Converted: the level-up message,
+  the calamity Unleash line and every `demo.relicforge.calamity_*`, the waygate tooltip and demo, guide pages
+  `character.level/.attributes`, `ranks.unleash` and the radial "Let go of" caption. `GuideTest` and
+  `tools/guide_preview` render tokens as "B". The Inscription screen's "Hold B" is a fixed in-screen key, left as is.
+- **Default keys unchanged** (Jams chose to settle clashes in the modpack): a ready block for the pack's
+  options.txt is in project files `polish/relicforge-keys-options.txt` (cast X, character O, panel I, unleash U).
+- **English in code:** the Behemoth's fallback name uses `calamity.relicforge.behemoth`; the cascade note uses
+  `message.relicforge.cascade`; client `/skyscreen` now needs op level 2 and its message is translatable.
+  Rolled calamity names and payoff names are data/generated text, like relic names, and stay as they are.
 - Not playtested.
 
 
@@ -6719,12 +6733,68 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   chime) and `_layer` (beacon powering down, bell) at their own ear and reads "<title> is closed for refurbishment."
 - Tests: `MutantTest.aNaturalOneNobodyComesNearSinksAwayButNeverMidFight`, `DepartmentHeadVoiceTest`. Not playtested.
 
-## rfNNN: Department Head tells and sounds (polish package 11)
+## rf312: Mob voices and subtitles (polish package 13, polish/polish-plan.md)
+
+Before, a Facsimile cue put every vanilla layer's subtitle on screen ("Zombie Villager groans", "Warden roars", up to
+eight lines for one cue), Blight bodies spoke in one flat vanilla sound each, and copies, flasks and shards were
+generic or silent. Now:
+- **`entity/MobVoice`**: the layered-cue player, out of `FacsimileSounds` and open to any mob. `MobVoice.cue("what",
+  l(sound, volume, pitch, delayTicks)...)`; an entity's `new MobVoice(e, source, pitch)` with `play`/`tick`, or
+  `MobVoice.playAt(level, x, y, z, cue, ...)` at a place. Each layer plays through a subtitle-less wrapper
+  `relicforge:layer.<vanilla path>` (sounds.json `"type": "event"`), and the cue's one subtitle through a silent
+  carrier `relicforge:say.<what>` (`sounds/voice/hush.ogg`). Both are registered from sounds.json itself (it ships in
+  the jar on both sides), so a new one is one sounds.json entry. A missing wrapper falls back to the raw sound.
+- **`tools/voice_events.py`**: lists the wrappers and subtitles the cue tables need; `--write` appends the missing
+  sounds.json entries (subtitle text goes in en_us.json by hand, `subtitles.relicforge.say.<what>`).
+- **Facsimiles**: all 55 cues have their own subtitle (tells too, so a deaf player gets the warning). Department Heads'
+  own voices are rf311's; a cue defined elsewhere plays in a body's voice with `sounds().play(cue, loudness)`. The
+  mimic quirk keeps the player's own sounds and subtitles on purpose.
+- **`entity/BlightVoices`**: Constructs (chain, hum, clicking; their own steps), Sentries, Hegemon buds (the Vex
+  shriek replaced), printed copies (a player's voice a little wrong), Annex Constructs and Hegemons, both by body
+  (legs, hover, coil, wheel, orrery, tower), the Hegemon an octave under its Construct. Annex Construct moves (tell,
+  beam, pulse, lance, slam, lash, tether, volley, dive) are layered cues too.
+- **Doppelgangers** sound like players (hurt, death, falls). **Thrown flasks** burst audibly. **Mortar shards**
+  whistle at their landing spot 16 ticks before they hit (the burst stays `Defences.shardBurst`'s).
+- **Forms**: `ModSounds.FORMS` now holds every `form.*` sounds.json declares (28, was 12).
+- **Orphaned Constructs**: a Construct whose Hive is gone (looked for in its own level, then the overworld's) comes
+  apart within 5 seconds; before, one whose Hive died while it was unloaded stood forever.
+- Not playtested. Check in game: subtitles on, stand near a Facsimile, a Hive and an Annex Construct.
+
+
+## rf314: Blight boss fights (polish package 12, polish/polish-plan.md)
+
+Before, a Sovereign, Hive Lord or Warden kept its damage after a wipe, scaled its health for one player after a reload
+(and Lords and Wardens never scaled at all), took full damage from bows and powers fired from outside its hall, and
+the Hive's Pulse, mortar bursts and Crucible threads were drawn as particle trails sent every tick. Now:
+- **Resets** (the Crucible's rule): a Sovereign whose hall has been empty for 5 s after a fight (`Sovereign.RESET_AFTER`)
+  goes back to just under the top of the phase it reached (`Sovereign.phaseTop`), legs whole, Listening dropped, this
+  phase's heart nodes regrown, the creatures it called (now tracked and saved, "Called") sent away, and walks home.
+  A hurt Hive Lord or Warden with no player near for 8 s (`HiveLord.RESET_AFTER`) does the same (a Warden to full)
+  and walks back to its Heart or Knot.
+- **Party scaling**: a Sovereign rescales every 100 ticks like the Hegemon and saves its pool ("Pool"), so a reload
+  keeps a party's health. Lords and Wardens get a `PARTY` health modifier, half again per extra player near
+  (`Sovereign.party`, the same 16A rule), reckoned every 100 ticks keeping their share.
+- **Outside the hall**: a Sovereign ignores blows whose attacker (or shooter) stands outside its arena, with a dull
+  chitin clink.
+- **Warnings as client shapes**: `BlightStrikePacket` carries a second point and two new free-standing kinds,
+  `RING` (start radius, speed, flat reach then riding the ground, width) and `LINE`. The Pulse is one RING packet that
+  runs out at `PULSE_SPEED` (was ~4.5 × radius particles a tick, each with a heightmap lookup), its countdown beat a
+  still ring, the mortar burst a still ring, Crucible threads (Pylon beams, Mast membranes, Foundry prints, Menders,
+  lens shots) LINEs. The turret beam's particle trail is gone (`TurretRenderer` already draws it). Packets go to
+  players near the spot (`PacketDistributor.NEAR`). PROTOCOL 66.
+- **Feel**: `BlightStrikes` shakes the screen (through `ScreenFx`, so the slider holds) when a stomp or strike lands
+  near you (SPIKE), a Lord's pulse lands (BLAST), and when an Earthshaker ring or the Pulse runs under you. Its
+  particle bursts scale by the VFX density and vanilla Particles settings; the shapes themselves never drop out.
+- **Hush end**: the chord plays to each player alone (`playNotifySound`), not three sounds per player to everyone.
+- Not playtested. Check in game: wipe on a Sovereign and walk out (it should reset in ~5 s), fight a Lord with two
+  players (bar drops to the right share), stand under a Hive's Pulse on Particles: Minimal.
+
+## rf315: Department Head tells and sounds (polish package 11)
 
 Before, the eight Heads warned with streams of particle packets (the Hotel's ring was 48 packets every 3 ticks), so tells
 vanished on Particles: Minimal and flooded the network, and moves sounded as one stock vanilla sound at volume 2-4 whose
 subtitle named the vanilla sound ("Raid Horn blows"). Now:
-- `network/BossTellPacket` (PROTOCOL 66): one packet per tell, 15 kinds (RING, CONE, LANE, BOX, WALL, DOOR, MARK, SHAPE,
+- `network/BossTellPacket` (PROTOCOL 67): one packet per tell, 15 kinds (RING, CONE, LANE, BOX, WALL, DOOR, MARK, SHAPE,
   TETHER, ARM, BALL, CARD, IMPACT, AURA, DROP). Keyed by boss and slot: the same slot replaces, ticks 0 removes, a dead
   boss's shapes go. `client/backrooms/BossTells` draws them as full-bright additive geometry after particles, animated
   from age (fills in, pulses faster in the last quarter); IMPACT is WorldFx rings/flash plus `ScreenFx.impact` shake.

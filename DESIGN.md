@@ -1334,6 +1334,8 @@ relic is rolled from axes, so no two match.
   tell and a hit for every move (blade, grab hold/squeeze/let go, lunge strike/bite, spit, brood
   heartbeat that swells through the wind-up, birth). The spit's splat hisses. Quiet footsteps (none
   for gliders); the mimic quirk still plays the player's own sounds, unlayered, on purpose.
+  rf312: the subtitles show one line per cue in its own words ("Facsimile groans", "Facsimile crouches"),
+  never the vanilla layers' ("Zombie Villager groans", "Warden roars"); the mimic's stay the player's own.
 - Spawns in the dark in the Overworld (`forge/biome_modifier/facsimile_spawns.json`, weight 6),
   a third as often above y 40. A Backrooms structure of its own is a later milestone.
 - **Getting about, and more parts (rf49).** Wings fold down its back like a cloak of skin and open
