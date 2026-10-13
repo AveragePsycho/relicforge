@@ -94,7 +94,7 @@ public final class Summons {
         return s != null && s.owner.equals(owner.getUUID());
     }
 
-    /** rf295: whether {@code e} was called up by a power (known after a restart too, by the tag it carries). */
+    /** rf298: whether {@code e} was called up by a power (known after a restart too, by the tag it carries). */
     public static boolean summoned(Entity e) {
         return SUMMONS.containsKey(e.getUUID()) || e.getPersistentData().contains(TAG);
     }

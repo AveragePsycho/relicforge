@@ -21,7 +21,7 @@ import org.joml.Vector3f;
 /**
  * A glob of acid from a Facsimile's spit gland: it arcs like a snowball and, on whoever it hits,
  * burns (poison) and blinds them for a moment. It passes harmlessly over whoever its spitter spares
- * (rf295: {@link FacsimileCombat#spares}, so a thrall's spit never lands on its owner's side). Drawn as a glob
+ * (rf298: {@link FacsimileCombat#spares}, so a thrall's spit never lands on its owner's side). Drawn as a glob
  * (client.facsimile.SpitRendering), dripping acid as it flies and bursting in a green spatter that hisses.
  */
 public class FacsimileSpit extends ThrowableItemProjectile {

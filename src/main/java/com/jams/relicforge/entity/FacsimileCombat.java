@@ -94,7 +94,7 @@ final class FacsimileCombat {
     }
 
     /**
-     * rf295: whether {@code f}'s area moves (a blade's arc, a slam or landing, a roar, its spit) leave {@code e} alone.
+     * rf298: whether {@code f}'s area moves (a blade's arc, a slam or landing, a roar, its spit) leave {@code e} alone.
      * A wild one spares the wild (thralls are fair game); a thrall spares its owner, their side (other thralls, pets,
      * summons, whatever serves them), its rider, and every player but the one it has been set on, and that one only
      * where its owner could hurt them themselves (so PvP-off and team rules hold for a thrall's mob damage too).
@@ -112,7 +112,7 @@ final class FacsimileCombat {
         return false;
     }
 
-    /** rf295: stunned or frightened, it lets go of whatever move it was in, and starts none. */
+    /** rf298: stunned or frightened, it lets go of whatever move it was in, and starts none. */
     private boolean shaken() {
         return f.hasEffect(ModEffects.STUNNED.get()) || f.hasEffect(ModEffects.FEARED.get());
     }
@@ -196,7 +196,7 @@ final class FacsimileCombat {
         /** Ticks until it next weighs its moves (counted, not taken from tickCount: goals aren't asked every tick). */
         private int think;
         /**
-         * rf295: extra wind-up ticks against a player, for their ping (latency/50, at most 3): the tell is seen that much
+         * rf298: extra wind-up ticks against a player, for their ping (latency/50, at most 3): the tell is seen that much
          * later on their screen, and its range checked against where the server last heard they were.
          */
         private int lag;

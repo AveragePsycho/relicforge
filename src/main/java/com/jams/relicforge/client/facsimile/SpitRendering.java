@@ -25,7 +25,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * rf295: a Facsimile's acid spit drawn as what it is, a wobbling glob of sick green with a glowing core and a trailing
+ * rf298: a Facsimile's acid spit drawn as what it is, a wobbling glob of sick green with a glowing core and a trailing
  * drip, stretched along its flight, instead of a thrown slime ball. Registered last (lowest priority) so it replaces the
  * item renderer ClientRegistration still names for the spit.
  */

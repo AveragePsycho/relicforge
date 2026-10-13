@@ -193,7 +193,7 @@ both are declared optional in `mods.toml`. Forge 47.4 or newer is required.
   - Grab uses a shared registry so only one Facsimile holds you, with grace afterwards.
   - Brood: at most 3 spawn alive and 8 in total per parent. Spawn are frail, drop nothing, and die
     with the parent.
-- New entity `facsimile_spit`, an acid glob rendered with `ThrownItemRenderer`.
+- New entity `facsimile_spit`, an acid glob (drawn by `client/facsimile/SpitRendering` since rf298).
 - Synced state: `BODY` (genome JSON), `STATE` (hold, wind-up and rush flags), `TARGET` (the id of
   what it's after) and `MOVE`/`MOVE_AT` (current move and phase). The client times a move's phase
   from when it received it.
@@ -6468,3 +6468,22 @@ possession and relic shots passed straight through limbs. Now:
   already baked (SkyScreens).
 - Compile check passes; no core changes. Not playtested: check the Ledger tracker with effects up, a narrow window
   in the Annex, and the panel/sheet at GUI scale 4 on a small window.
+
+## rf298: Facsimile combat fairness (polish package 6)
+
+- **Blocker fixed: thralls hurt their owner.** One rule, `FacsimileCombat.spares(f, e)`, now decides who a Facsimile's
+  area moves leave alone: the blade arc, slam and landing shockwaves, roar, and spit (`FacsimileSpit.canHitEntity`).
+  A wild one spares wild ones (thralls are now fair game to them). A thrall spares its owner, the owner's thralls,
+  pets (`OwnableEntity`), summons and anything `Allies.of` the owner, its rider, and every player except the one it is
+  set on, and that one only where its owner could hurt them (`canHarmPlayer`, so PvP-off and teams hold).
+- Roar no longer shoves or weakens creative/spectator players (the check came after the push).
+- **Stunned or Feared** Facsimiles drop the move they're in (grab, tether, drown, swoop and the rest) and start none.
+- **Ping-fair tells:** against a player, every wind-up waits `latency/50` extra ticks (at most 3). A grab's Slowness IV
+  is refreshed every 5 ticks instead of every tick.
+- **Assimilation XP farm closed:** no XP for brood spawn, boss sheds (`isMinion`), thralls, or anything a power
+  summoned (`Summons.summoned`, which also reads the tag after a restart).
+- **Acid spit** is a wobbling translucent green glob with a lit core and a drip trail, stretched along its flight
+  (`client/facsimile/SpitRendering`, registered at lowest priority so it overrides the old `ThrownItemRenderer` line in
+  `ClientRegistration`, which can go). It drips acid dust as it flies and bursts in a green spatter with hissing smoke.
+- Compile check passes; no core changes. Not playtested: have a thrall slam/roar next to its owner, a pet and a second
+  player with PvP off; stun a grabbing Facsimile; look at a spit in flight.
