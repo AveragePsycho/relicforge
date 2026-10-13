@@ -280,7 +280,7 @@ public final class LabService {
         if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return true;
         BrewState s = BrewVesselItem.read(stack);
         if (s.next() != AlchemyStage.RESONANCE) return true;
-        // As at the forge's altar: too soon to be real is turned down, merely quick is capped (rf295).
+        // As at the forge's altar: too soon to be real is turned down, merely quick is capped (rf300).
         long took = player.level().getGameTime() - p.openedAt;
         if (!msg.skip() && !msg.disaster() && took < WorkshopService.ALTAR_LEAST / 4) {
             tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);

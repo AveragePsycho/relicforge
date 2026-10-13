@@ -478,13 +478,17 @@ public class RelicProjectile extends Projectile {
         double reach = 0.3 + spec.size();
         AABB sweep = new AABB(from, to).inflate(reach + 1);
         List<EntityHitResult> out = new ArrayList<>();
+        java.util.Map<LivingEntity, Vec3> nearest = new java.util.HashMap<>();
         for (Entity e : level().getEntities(this, sweep, this::canHitEntity)) {
-            if (struck.contains(e.getId())) continue;
-            if (e.getId() == lastStruck && tickCount - lastStruckAt < REHIT_TICKS) continue;
+            // rf296: parts (a Facsimile's limbs) stand for their body; one hit per body, where the shot first met it.
+            LivingEntity living = Targeting.living(e);
+            if (living == null || struck.contains(living.getId())) continue;
+            if (living.getId() == lastStruck && tickCount - lastStruckAt < REHIT_TICKS) continue;
             AABB body = e.getBoundingBox().inflate(reach);
             Optional<Vec3> at = body.contains(from) ? Optional.of(from) : body.clip(from, to);
-            at.ifPresent(v -> out.add(new EntityHitResult(e, v)));
+            at.ifPresent(v -> nearest.merge(living, v, (a, b) -> a.distanceToSqr(from) <= b.distanceToSqr(from) ? a : b));
         }
+        nearest.forEach((e, v) -> out.add(new EntityHitResult(e, v)));
         out.sort(Comparator.comparingDouble(h -> h.getLocation().distanceToSqr(from)));
         return out;
     }
@@ -637,7 +641,8 @@ public class RelicProjectile extends Projectile {
     private Vec3 steer(CastContext ctx, Vec3 motion) {
         double speed = motion.length();
         LivingEntity target = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(12),
-                        e -> Targeting.isValidTarget(ctx, e) && !struck.contains(e.getId()) && e.position().subtract(position()).dot(motion) > 0)
+                        e -> Targeting.isValidTarget(ctx, e) && !Targeting.disguised(e) && !struck.contains(e.getId())
+                                && e.position().subtract(position()).dot(motion) > 0)
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(this))).orElse(null);
         if (target == null || speed < 1e-4) return motion;
         Vec3 wanted = target.getBoundingBox().getCenter().subtract(position()).normalize().scale(speed);
@@ -690,7 +695,8 @@ public class RelicProjectile extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        if (!super.canHitEntity(entity) || !(entity instanceof LivingEntity living)) return false;
+        // rf296: a Facsimile's arm, head or leg is a blow on its body.
+        if (!super.canHitEntity(entity) || !(Targeting.body(entity) instanceof LivingEntity living)) return false;
         CastContext ctx = context();
         return ctx != null && Targeting.isValidTarget(ctx, living);
     }

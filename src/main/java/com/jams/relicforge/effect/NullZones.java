@@ -6,7 +6,6 @@ import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.control.NullRules;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.network.VfxPacket;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -90,8 +89,7 @@ public final class NullZones {
 
     /** A cast that came to nothing: a dry click and a puff of dust at the hand. */
     public static void fizzle(ServerLevel level, Vec3 at) {
-        level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 6, 0.12, 0.12, 0.12, 0.01);
-        level.sendParticles(ParticleTypes.WHITE_ASH, at.x, at.y, at.z, 10, 0.25, 0.25, 0.25, 0.02);
+        Visuals.tinted(level, 0xB0A890, com.jams.relicforge.core.visual.PowerCue.FIZZLE, at, at, 0, 0);
         RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4f, 1.6f);
     }
 

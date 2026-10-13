@@ -20,7 +20,7 @@ import java.util.List;
  * in the scaled space) and lets the text run off the button or vanish. When the label is cut,
  * {@link #truncated} says so, and the screens show the whole label as a tooltip.
  *
- * It is drawn as a brass-trimmed walnut plate (rf295), the Spatial Core's look, not vanilla's grey stone.
+ * It is drawn as a brass-trimmed walnut plate (rf300), the Spatial Core's look, not vanilla's grey stone.
  */
 public class FitButton extends Button {
     private List<FormattedCharSequence> lines = List.of();

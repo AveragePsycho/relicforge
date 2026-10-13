@@ -33,7 +33,7 @@ import java.util.List;
  * and {@link #scrolled}, never the raw mouse methods).
  */
 public abstract class MinigameScreen extends Screen {
-    // The Spatial Core's walnut and brass (rf295; was a purple slate).
+    // The Spatial Core's walnut and brass (rf300; was a purple slate).
     protected static final int PANEL = WorkshopSkin.WALNUT, PANEL_EDGE = ForgeFrame.BRASS_DARK, TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED;
     protected static final int GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C, DEEP = ForgeFrame.FIELD;
     /** A bar's or gauge's frame, an empty pip or track, and a dark well inside a frame. */

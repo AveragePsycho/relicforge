@@ -241,6 +241,8 @@ Every effect is built from three layers, all derived on the client from the reli
   so ring and hits agree.
 - Density: rarity multiplier (x1.8 Common to x4.5 Mythic), times the client `vfxDensity` setting and
   the vanilla Particles option. New client setting `screenEffects` (0 to 2) scales shake and flashes.
+  The Annex's ambient sparks and smoke follow the same two (`ClientConfig.particles`). The Blight Static's screen
+  grain follows `screenEffects` and has its own switch, `staticGrain`.
 - Relic item icons are tinted with the relic's own procedural primary colour.
 - Not yet: distortion shaders (would need Veil), procedurally generated item textures.
 - Power cues (rf256): every power that used to fall back on a vanilla particle or sound has its own cue
@@ -249,7 +251,11 @@ Every effect is built from three layers, all derived on the client from the reli
   (gain, spend, full, overheat, venting), held casts, kit steps, aim marks, rule procs, refunds and data boons.
   A rule's proc look (`ProcTheme`) is read from its conditions, then its actions, so datapack rules get one too.
   Lasting effects keep their relic's look (`RelicLook`) so their pulses and endings match the cast.
-  Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`. Sky, enchant, body and ward moments use the
+  Polish package 23 brought the older powers onto cues too: the fallen-soul marker, immune shrugs, fizzles,
+  broken controls, stun stars, falters, crits, sigil grow/sweep, resisted controls, deflections, "later" and
+  "cloud", thralls rising/marked/crumbling and Graft flakes. Those with no relic behind them ("colour" cues) are
+  sent with `Visuals.tinted` in a set colour.
+  Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`, `Visuals.tinted`. Sky, enchant, body and ward moments use the
   world-works cues instead (rf254, `Visuals.works`, `WorksFx`).
 
 ## Touch: charged strikes (built)
@@ -620,10 +626,15 @@ User's ask: more variety in boons and afflictions, and a UI that shows stacks on
     harm, the effect's 9x9 glyph (`core/ui/StackGlyphs`) at twice size in its element's colours, a segmented
     stack bar with a notch at a payoff's threshold, the count, and a shade creeping down as the timer runs
     out. A full stack waiting to be spent pulses white.
-  - Yours: a row above the relic panel (under it when the panel sits in the corner), six to a row, with the
-    name of anything new shown for a moment. Creatures: a row over the head, sized by distance, hidden behind
+  - Yours: a row above the relic panel (under it when the panel sits in the corner), up to six to a row but
+    stopping short of the health number by the hearts, with the name of anything new shown for a moment. Hidden
+    while the chat is open (it sits in chat's lines). Creatures: a row over the head, sized by distance, hidden behind
     walls and past 24 blocks. Look straight at one and the row opens into a list with names and counts.
   - Client config: `showOwnStacks`, `showCreatureStacks`, `creatureStackRange`.
+  - HUD corners (`client/HudCorners`): the tracked Ledger contract sits top right below the vanilla effect icons
+    and short of the boss bars (cut with an ellipsis); the Annex haul top left, or top right under the tracker when
+    a narrow window has put the relic panel in the top-left corner. Client `cornerHudOffset` pushes both down
+    to clear a minimap.
   - Smith's Guide: a fourth Signatures page shows it; the parts page lists the new parts.
 
 ## Signatures without stacks: brands, vows, bonds, legacies (built in rf119)
@@ -847,6 +858,14 @@ A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling
 layers turning against each other, deep colour at the heart, rim colour at the edge), a bright rippling rim and a
 soft glow, with a flare as it opens and a pinch as it shuts. The server repeats the packet to hold it open; the
 same spot renews one portal and eases its size, so a waygate is a thin slit until its twin opens, then widens.
+
+## Server config (built in rf295)
+
+Per world, `serverconfig/relicforge-server.toml` (config.ServerConfig), for dedicated-server admins:
+Backrooms accidental entry on/off and its four chances (noclip, void, drag on kill, drag on grab),
+the Annex on/off, the share of natural Facsimile spawns kept, and a multiplier on relic bearers.
+Game rules and datapacks cover the rest; HANDOFF.md's "For server admins" lists all three.
+Curios and Better Combat are optional dependencies; Forge 47.4 or newer is required.
 
 ## Datapacks (built)
 
@@ -1922,7 +1941,7 @@ plus armour classes.
   - exactly ten shards of one rank: a relic from shards (the old hold-to-fuse on shards still works);
   - 3+ of one artifact material (by the material's repair item): an artifact. Relic shards beside it
     raise its rank: three or more of a rank make it that rank (never below the material's minimum).
-    Beginning takes only three of the material; the rest stays in the Hearth (rf295).
+    Beginning takes only three of the material; the rest stays in the Hearth (rf300).
   - Elements (the altar's rings, at most five): the relics' elements, or the shards' `element:`
     affinities and an elemental material's.
   - It scans 6 blocks around itself every two seconds; the screen lists the stations found, the tier,
