@@ -128,13 +128,41 @@ public final class BackroomsLevels {
         return BackroomsShuffle.epochs(id);
     }
 
-    /** Logging in (or, somehow, below the floor) in a level: stay put, or land somewhere new in it. */
+    /**
+     * Logging in (or, somehow, below the floor) in a level: stay put, or land somewhere new in it. rf318: also
+     * somewhere new if they log in above the level's top (see {@link #stranded}), and set down on open floor
+     * nearby if the ground shuffled into a wall around them while they were away.
+     */
     @Nullable
     private static Vec3 rescue(Def d, ServerPlayer player) {
-        if (player.getY() > 0) return player.position();
         LevelPlan l = plan(d.id());
-        if (l == null) return null;
+        if (player.getY() > 0 && (l == null || !stranded(l, player))) {
+            if (!buried(player)) return player.position();
+            net.minecraft.core.BlockPos open = BackroomsShuffle.openNear(player.serverLevel(), player.blockPosition(), l == null ? player.level().getMaxBuildHeight() : l.height());
+            if (open != null) return new Vec3(open.getX() + 0.5, open.getY(), open.getZ() + 0.5);
+        }
+        return l == null ? null : arrival(d, l, player);
+    }
+
+    /** Somewhere new to land in a level, picked for this player now. */
+    static Vec3 arrival(Def d, LevelPlan l, ServerPlayer player) {
         int[] a = l.arrival(player.getUUID().getLeastSignificantBits() ^ player.level().getGameTime(), epochs(d.id()));
         return new Vec3(a[0] + 0.5, a[1], a[2] + 0.5);
+    }
+
+    /**
+     * rf318: on top of a level, out over its ceiling (where a chorus fruit, a pearl or a blink can put you), with no
+     * way back down. The Parkade is open to the sky above its roof, so its top is part of the level and not this.
+     */
+    static boolean stranded(LevelPlan l, ServerPlayer player) {
+        return !(l instanceof ParkadeLevel) && player.getY() >= l.height();
+    }
+
+    /** Feet or head in something solid (the chunk is loaded first if it has to be). */
+    static boolean buried(ServerPlayer player) {
+        var level = player.serverLevel();
+        net.minecraft.core.BlockPos feet = player.blockPosition();
+        return !level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
     }
 }

@@ -73,6 +73,8 @@ public final class BackroomsShuffle {
     static final int CHECK_EVERY = 100;
     /** Stale chunks redrawn per tick. */
     static final int REBUILDS_PER_TICK = 2;
+    /** Stamps kept beyond the loaded chunks' before the spares are dropped. */
+    static final int STAMP_SLACK = 4096;
     private static final String TAG = "RelicforgeEpochs";
 
     /** Called after a level's big shift (door links between levels come undone, for one). */
@@ -99,6 +101,8 @@ public final class BackroomsShuffle {
         final Set<Long> loaded = ConcurrentHashMap.newKeySet();
         final ArrayDeque<Long> pending = new ArrayDeque<>();
         final Set<Long> queued = new java.util.HashSet<>();
+        /** rf318: where each player who logged out in this level stands; the regions round them hold still till they're back. */
+        final Map<java.util.UUID, Long> away = new HashMap<>();
 
         final Epochs epochs = (rx, rz) -> global + local.getOrDefault(key(rx, rz), 0);
 
@@ -114,6 +118,9 @@ public final class BackroomsShuffle {
             i = 0;
             for (Map.Entry<Long, Long> e : warm.entrySet()) { w[i++] = e.getKey(); w[i++] = e.getValue(); }
             tag.put("Warm", new LongArrayTag(w));
+            CompoundTag a = new CompoundTag();
+            for (Map.Entry<java.util.UUID, Long> e : away.entrySet()) a.putLong(e.getKey().toString(), e.getValue());
+            tag.put("Away", a);
             return tag;
         }
 
@@ -125,6 +132,12 @@ public final class BackroomsShuffle {
             for (int i = 0; i + 1 < l.length; i += 2) s.local.put(l[i], (int) l[i + 1]);
             long[] w = tag.getLongArray("Warm");
             for (int i = 0; i + 1 < w.length; i += 2) s.warm.put(w[i], w[i + 1]);
+            CompoundTag a = tag.getCompound("Away");
+            for (String k : a.getAllKeys()) {
+                try {
+                    s.away.put(java.util.UUID.fromString(k), a.getLong(k));
+                } catch (IllegalArgumentException ignored) {}
+            }
             return s;
         }
     }
@@ -244,6 +257,9 @@ public final class BackroomsShuffle {
         t.putString("Level", d.id());
         t.putLongArray("Regions", pairs);
         event.getData().put(TAG, t);
+        // rf318: a chunk that isn't loaded as a whole chunk (an unloading one, or a half-generated one, which never gets
+        // load or unload events) has its stamp in its save data now, and reading it back restores it.
+        if (!s.loaded.contains(event.getChunk().getPos().toLong())) s.stamps.remove(event.getChunk().getPos().toLong());
     }
 
     @SubscribeEvent
@@ -302,21 +318,51 @@ public final class BackroomsShuffle {
         }
         long now = level.getGameTime();
         if (now % CHECK_EVERY != 0) return;
+        // Backstop for stamps nothing else forgets: past a few thousand spare, keep only the loaded chunks' (a chunk
+        // without one redraws at its regions' current epochs when it loads, which is what it was drawn at anyway).
+        if (s.stamps.size() > s.loaded.size() + STAMP_SLACK) s.stamps.keySet().retainAll(s.loaded);
         if (s.nextBig < 0) s.nextBig = now + BIG_MIN + level.getRandom().nextInt((int) (BIG_MAX - BIG_MIN));
         warm(level, s, plan, now);
         cool(level, s, plan, now);
         if (now >= s.nextBig) bigShift(level, s, plan, now);
     }
 
-    /** Marks the regions near every player warm. */
+    /** Marks the regions near every player warm, and near everyone who logged out in here (rf318). */
     private static void warm(ServerLevel level, State s, LevelPlan plan, long now) {
+        boolean any = false;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            int x = p.getBlockX(), z = p.getBlockZ();
-            for (int rx = plan.regionOf(x - WARM); rx <= plan.regionOf(x + WARM); rx++)
-                for (int rz = plan.regionOf(z - WARM); rz <= plan.regionOf(z + WARM); rz++) s.warm.put(key(rx, rz), now);
+            warmAround(s, plan, p.getBlockX(), p.getBlockZ(), now);
+            any = true;
         }
+        for (long at : s.away.values()) {
+            BlockPos p = BlockPos.of(at);
+            warmAround(s, plan, p.getX(), p.getZ(), now);
+            any = true;
+        }
+        if (any) s.setDirty();
+    }
+
+    private static void warmAround(State s, LevelPlan plan, int x, int z, long now) {
+        for (int rx = plan.regionOf(x - WARM); rx <= plan.regionOf(x + WARM); rx++)
+            for (int rz = plan.regionOf(z - WARM); rz <= plan.regionOf(z + WARM); rz++) s.warm.put(key(rx, rz), now);
+    }
+
+    /** rf318: logging out in a level holds the ground round you, so you don't log back in inside a new wall. */
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.isSpectator()) return;
+        State s = state(p.serverLevel());
+        if (s == null) return;
+        s.away.put(p.getUUID(), p.blockPosition().asLong());
         s.setDirty();
+    }
+
+    /** Back again (wherever they log in): the ground they left is free to move on once they've gone from it. */
+    @SubscribeEvent
+    public static void onLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        java.util.UUID id = event.getEntity().getUUID();
+        for (State s : STATES.values()) if (s.away.remove(id) != null) s.setDirty();
     }
 
     /** Whether players have built in a region, or something lives there that holds it (it holds still while they do). */
@@ -367,7 +413,9 @@ public final class BackroomsShuffle {
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
                     net.minecraft.core.Holder.direct(SoundEvents.WARDEN_HEARTBEAT), SoundSource.AMBIENT,
                     p.getX(), p.getY() - 6, p.getZ(), 3.0f, 0.5f, level.getRandom().nextLong()));
-            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.AMBIENT, 0.35f, 0.35f);
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                    net.minecraft.core.Holder.direct(SoundEvents.GENERIC_EXPLODE), SoundSource.AMBIENT,
+                    p.getX(), p.getY(), p.getZ(), 0.35f, 0.35f, level.getRandom().nextLong()));
         }
         for (long chunk : s.loaded) check(level, s, chunk);
         for (Consumer<ServerLevel> l : ON_BIG_SHIFT) l.accept(level);
@@ -442,12 +490,21 @@ public final class BackroomsShuffle {
         }
         // Wild rune traps on stone that moved go with it; the redrawn rooms get fresh ones (rf148).
         com.jams.relicforge.rune.RuneTraps.queue(level, chunk);
-        // Anything caught inside a new wall is set down somewhere open nearby.
+        // Anything caught inside a new wall is set down somewhere open nearby; a player too (rf318: one who logged
+        // in on ground that shuffled while they were away), or, with nowhere open near, somewhere new in the level.
         AABB box = new AABB(x0, 0, z0, x0 + 16, h, z0 + 16);
-        for (Entity e : level.getEntities((Entity) null, box, e -> !(e instanceof Player) && !e.isPassenger())) {
+        for (Entity e : level.getEntities((Entity) null, box, e -> !e.isPassenger() && !e.isSpectator())) {
             if (level.noCollision(e)) continue;
             BlockPos to = openNear(level, e.blockPosition(), h);
-            if (to != null) {
+            if (e instanceof ServerPlayer p) {
+                if (to == null) {
+                    int[] a = plan.arrival(Seeds.combine(p.getUUID().getLeastSignificantBits(), level.getGameTime()), s.epochs);
+                    to = new BlockPos(a[0], a[1], a[2]);
+                }
+                p.fallDistance = 0;
+                p.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+                p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            } else if (to != null) {
                 e.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                 if (e instanceof Mob m) m.getNavigation().stop();
             } else if (!(e instanceof Mob m && m.isPersistenceRequired())) {

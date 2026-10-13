@@ -54,6 +54,10 @@ public final class BackroomsPassages {
 
     /** Regions tried, in turn, for a door to pair with, and how far out from the level's middle they're picked. */
     private static final int TRIES = 12, REACH = 6;
+    /** At most this many chunks of the plan are drawn looking for one (rf318). */
+    private static final int CHUNKS = 48;
+    /** And at most this many chunks with doors in them are checked in the world. */
+    private static final int CHECKS = 3;
 
     /** A door's lower half in a level. */
     record End(String level, BlockPos pos) {
@@ -143,7 +147,13 @@ public final class BackroomsPassages {
         return s;
     }
 
-    /** An unpaired passage door in level {@code to}, standing in the world as the plan has it, to pair with. */
+    /**
+     * An unpaired passage door in level {@code to}, standing in the world as the plan has it, to pair with. rf318: the
+     * plan is drawn one chunk at a time, in a random order through each region tried, and a chunk's doors are only
+     * checked in the world (which loads or draws that chunk) once the plan shows some there, at most {@link #CHECKS}
+     * chunks; so a passage costs about one chunk's generation, not a dozen whole regions' and every chunk a candidate
+     * stood in.
+     */
     @Nullable
     private static End find(ServerPlayer player, String to, long salt, Links links) {
         BackroomsLevels.Def def = def(to);
@@ -151,24 +161,45 @@ public final class BackroomsPassages {
         ServerLevel level = def == null ? null : player.server.getLevel(def.key());
         if (plan == null || level == null) return null;
         Epochs epochs = BackroomsLevels.epochs(to);
-        int span = plan.span();
-        for (int t = 0; t < TRIES; t++) {
+        int span = plan.span(), budget = CHUNKS, checked = 0;
+        for (int t = 0; t < TRIES && budget > 0; t++) {
             long h = Seeds.combine(salt, t);
             int rx = (int) Math.floorMod(h, (long) (2 * REACH + 1)) - REACH;
             int rz = (int) Math.floorMod(h >>> 20, (long) (2 * REACH + 1)) - REACH;
-            List<BlockPos> doors = new ArrayList<>();
-            plan.fill(rx * span, rz * span, span, span, epochs, (x, y, z, tile) -> {
-                if (Tile.kind(tile) == Tile.DOOR_LOWER && Tile.passage(tile)) doors.add(new BlockPos(x, y, z));
-            });
-            if (doors.isEmpty()) continue;
-            int start = (int) Math.floorMod(h >>> 40, (long) doors.size());
-            for (int i = 0; i < doors.size(); i++) {
-                BlockPos p = doors.get((start + i) % doors.size());
-                End e = new End(to, p);
-                if (links.get(e) == null && door(level, p) != null) return e;
+            int cx0 = (rx * span) >> 4, cz0 = (rz * span) >> 4, cx1 = (rx * span + span - 1) >> 4, cz1 = (rz * span + span - 1) >> 4;
+            int w = cx1 - cx0 + 1, n = w * (cz1 - cz0 + 1);
+            // Every chunk of the region once, from a random start, stepping by a stride prime to the count.
+            int start = (int) Math.floorMod(h >>> 30, (long) n), stride = stride(n, h >>> 45);
+            for (int i = 0; i < n && budget > 0; i++, budget--) {
+                int c = (start + i * stride) % n;
+                int cx = cx0 + c % w, cz = cz0 + c / w;
+                List<BlockPos> doors = new ArrayList<>();
+                plan.fill(cx << 4, cz << 4, 16, 16, epochs, (x, y, z, tile) -> {
+                    if (Tile.kind(tile) == Tile.DOOR_LOWER && Tile.passage(tile)) doors.add(new BlockPos(x, y, z));
+                });
+                if (doors.isEmpty()) continue;
+                int first = (int) Math.floorMod(h >>> 40, (long) doors.size());
+                for (int j = 0; j < doors.size(); j++) {
+                    BlockPos p = doors.get((first + j) % doors.size());
+                    End e = new End(to, p);
+                    if (links.get(e) == null && door(level, p) != null) return e;
+                }
+                if (++checked >= CHECKS) return null; // taken or gone: locked, for now (the next try picks elsewhere)
             }
         }
         return null;
+    }
+
+    /** A step through {@code n} things that visits each once: one sharing no factor with n. */
+    private static int stride(int n, long h) {
+        if (n <= 1) return 1;
+        int s = 1 + (int) Math.floorMod(h, (long) n);
+        while (gcd(s, n) != 1) s = s % n + 1;
+        return s;
+    }
+
+    private static int gcd(int a, int b) {
+        return b == 0 ? a : gcd(b, a % b);
     }
 
     private static Links links(ServerLevel overworld) {

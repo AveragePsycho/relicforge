@@ -103,7 +103,8 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
-The Backrooms switch is read by `Backrooms`/`BackroomsEvents` (polish package 2). The Annex switch is read by
+The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
+doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
 
 **Game rules** (`/gamerule`, saved with the world):
@@ -6866,3 +6867,34 @@ subtitle named the vanilla sound ("Raid Horn blows"). Now:
 - `realm/PocketBeds`: using a bed or respawn anchor in the pocket is cancelled on both sides with
   `message.relicforge.fold.no_sleep` instead of exploding (the pocket's `bed_works`/`respawn_anchor_works` are false).
 - Test: `RealmAndThrallTest.placedMarksGoWithTheirChunkAndAnAwayChunkCountsAsBuilt`. Not playtested.
+
+## rf318: Backrooms safety and performance (polish package 2, Jams: "final polishing pass" before the server)
+
+- **Roof softlock (blocker):** levels shorter than their dimension (School, Library 20; Mall 24; Hotel 26; Pool, Boiler 32)
+  are now sealed with ceiling filler from the plan's top to the build limit (`BackroomsChunkGenerator.fillFromNoise`,
+  also `getBaseColumn`). Anyone not in creative standing at or above a level's top (`BackroomsLevels.stranded`, every
+  level but the Parkade, whose roof is open to the sky) is put back at an arrival spot within half a second
+  (`BackroomsEvents.onPlayerTick`), and so on login. This covers chunks drawn before the seal.
+- **Relog after a shuffle:** logging out in a level holds the regions round you warm until you log back in
+  (`BackroomsShuffle.State.away`, saved as "Away"), so they don't shuffle or big-shift under you. Logging in buried
+  in a wall sets you on open floor nearby (`BackroomsLevels.rescue`), and a redraw that puts a wall on a player now
+  moves them too (`openNear`, else an arrival spot) instead of skipping players.
+- **Passage pairing:** `BackroomsPassages.find` draws the target plan one chunk at a time through each region tried
+  (at most 48 chunks) and checks at most 3 door-holding chunks in the world, instead of rasterising up to 12 whole
+  regions and loading every candidate's chunk. About 1 ms per chunk drawn (measured with the core plans).
+- **No falling in from the Annex or the pocket:** `Backrooms.drop` refuses from any of the mod's own dimensions except
+  for the op command, so suffocating or a Facsimile kill there can't skip the haul or the death cache.
+- **Server config:** `ServerConfig.backroomsEntry` gates noclip, void, both Facsimile drags and seepage doors; the four
+  chances come from the config (`Backrooms.noclip()` etc. replace the old constants).
+- **Sounds:** falling in plays its own sting, `relicforge:backrooms.arrival` (`tools/gen_backrooms_arrival.py`, 3.2 s:
+  air sucked through a wall, a thump, ringing ears, the hum swelling up with a tube stutter), sent only to that
+  player. The big shift's thud is sent per player (it was a world sound played once per player, so everyone heard
+  it several times). Fluorescent flicker fizz plays client-side from `FluorescentPanelBlock.onBlockStateChange`
+  instead of a server sound per flicker.
+- **Generator hygiene:** `createStructures` and `applyBiomeDecoration` are no-ops, so modpack biome modifiers and
+  `forge:any`-style structure tags stay out. `GridLevel.cuts` no longer clears its ConcurrentHashMap from inside
+  `computeIfAbsent`. Shuffle stamps of chunks that aren't loaded are dropped once saved (they never got unload
+  events), with a backstop past 4096 spare; `warm()` only marks the state dirty when someone is there.
+- **Verified:** whole mod compiles (`tools/compile_check.sh`); core tests pass. **Check in game:** chorus fruit onto
+  a School roof (new chunks are sealed; old ones send you back down), log out in a level for over 10 minutes and log
+  back in, a passage door pairing with no hitch, the arrival sting, and flickering panels still fizz.

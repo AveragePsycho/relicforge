@@ -2117,6 +2117,9 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Getting in:** a rare noclip (6% when suffocating in a wall, 10% when falling into the void), a Facsimile's grab
   (6% per squeeze) or its killing blow (25%: you wake inside at 30% health). Your way home is saved where you left.
 - **Getting out:** rare EXIT office doors (every other office door is locked). Dying respawns you normally.
+- **Safety (rf318):** the chances and an off switch are server config (`backrooms.*`). Nobody falls in from the Annex or
+  the pocket realm. Every level is sealed above its top, and anyone found up there is put back inside; ground round a
+  player who logged out holds still until they return, and a redraw never leaves a player inside a wall.
 - **Layout** (`core.backrooms.BackroomsLayout`, a pure function of the world seed): eight stacked floors, cells 4 to
   9 blocks cut per 72-block region so no grid repeats, every floor connected, holes that drop to the floor below.
   Each region and floor has a mood: halls, maze, open plan with pillars, dark (dead and flickering lights, more

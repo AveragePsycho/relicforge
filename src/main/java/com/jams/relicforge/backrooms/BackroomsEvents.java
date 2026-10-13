@@ -51,12 +51,13 @@ public final class BackroomsEvents {
         var source = event.getSource();
         if (Backrooms.inside(player.level())) {
             // In here, a wall you're stuck in can let you through into the next level instead (rf150).
-            if (source.is(DamageTypes.IN_WALL) && player.getRandom().nextDouble() < Backrooms.NOCLIP
+            if (source.is(DamageTypes.IN_WALL) && player.getRandom().nextDouble() < Backrooms.noclip()
                     && BackroomsPassages.noclip(player)) event.setCanceled(true);
             return;
         }
-        double chance = source.is(DamageTypes.IN_WALL) ? Backrooms.NOCLIP
-                : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.VOID : 0;
+        if (!Backrooms.accidents()) return;
+        double chance = source.is(DamageTypes.IN_WALL) ? Backrooms.noclip()
+                : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.voidChance() : 0;
         if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
         Backrooms.Cause cause = source.is(DamageTypes.IN_WALL) ? Backrooms.Cause.NOCLIP : Backrooms.Cause.VOID;
         if (Backrooms.drop(player, cause)) event.setCanceled(true);
@@ -68,7 +69,7 @@ public final class BackroomsEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || Backrooms.inside(player.level())) return;
         if (!(event.getSource().getEntity() instanceof Facsimile f) || f.isThrall()) return;
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-        if (player.getRandom().nextDouble() >= Backrooms.DRAG_ON_KILL) return;
+        if (!Backrooms.accidents() || player.getRandom().nextDouble() >= Backrooms.dragOnKill()) return;
         player.setHealth(Math.max(2, player.getMaxHealth() * 0.3f));
         player.clearFire();
         if (Backrooms.drop(player, Backrooms.Cause.DRAGGED)) event.setCanceled(true);
@@ -84,6 +85,18 @@ public final class BackroomsEvents {
         if (player.level().dimension().equals(BackroomsLevels.BOILER_ROOMS.key()) && !player.isCreative()) player.causeFoodExhaustion(HEAT);
         LevelPlan layout = BackroomsLevels.plan(player.level());
         if (layout == null) return;
+        // rf318: out on top of a level's ceiling (a chorus fruit, a pearl, a blink, ground drawn before the tops were
+        // sealed): back down somewhere in the level. Creative players may fly where they like.
+        if (player.tickCount % 10 == 0 && !player.isCreative() && BackroomsLevels.stranded(layout, player)) {
+            BackroomsLevels.Def d = BackroomsLevels.of(player.level());
+            Vec3 to = BackroomsLevels.arrival(d, layout, player);
+            if (player.isPassenger()) player.stopRiding();
+            player.fallDistance = 0;
+            player.teleportTo(to.x, to.y, to.z);
+            player.setDeltaMovement(Vec3.ZERO);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 40, 0, false, false));
+            return;
+        }
         Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ(), epochs(player.level()));
         if (f == null) return;
         if (player.isPassenger()) player.stopRiding();
