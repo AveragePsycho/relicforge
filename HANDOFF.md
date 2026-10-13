@@ -6395,3 +6395,28 @@ fell through to "anywhere in the pocket dimension": free pay for nothing. Now `M
 - The book lists only fitting risks (`Modifier.risks(o)`), the server masks accepts by them, and `Contract.modifiers()`
   drops unfitting bits, so contracts saved before this lose (and stop paying for) risks that never bit.
 - Tests: `LedgerTest.risksAreOfferedOnlyWhereTheyBite`, `theBookOffersAForgeErrandOnlyTheRush`. Not playtested.
+
+## rf305: Facsimile body and server cost (polish package 8, Jams: "time for a final polishing pass")
+
+- **Hitboxes cost less.** Forge's `Level.getEntities` tests every part entity in the level on every query, so each
+  Facsimile now sets aside 8 hitbox slots, not 12 (`HitParts.SLOTS`; when a body has more pieces the smallest fold
+  into what they hang from, but it keeps a head and two legs of their own first, `HitParts.KEEP`). Pieces are only
+  placed while a player is within 40 blocks, it has a target or it was just hurt (`Facsimile.partsWanted`, looked at
+  every 10 ticks); otherwise only its own box is there. Corners are worked out once a body (`pieceCorners`), and an
+  empty slot isn't re-placed while the body hasn't moved (`FacsimilePart.place`).
+- **Squeeze checks throttled** (`tickSqueeze`): crouched/crawling every 2 ticks, walking a path every 3, idle every
+  10 (`roomy` counts ticks, so standing back up still takes 5).
+- **No boats or minecarts** for wild Facsimiles (`canRide`; thralls still can). **Thralls stay in peaceful**
+  (`shouldDespawnInPeaceful`). **Thrall catch-up teleport** checks for a safe spot like a tamed wolf (`safeLanding`:
+  walkable ground or open air for a flier, no collision, no liquid; behind the owner, else 12 random spots round them,
+  else it walks).
+- **Knockback through the freeze** (rf285): holding still zeroes only its own walking (`stopOwnWalking`); a knockback
+  or a blast sets `shoved` for 8 ticks (ended early once it's on the ground and stopped), and that push carries it.
+- **Fliers path while hunting** (`SkyGoal`): every 5 ticks a ray from it to its orbit spot; with rock in the way it
+  takes its flying path there (or to the prey, if the spot is inside rock) instead of gliding into the terrain.
+- **Mimics:** mine out what a disguised mimic sits on and it unfolds and drops (`floorHeld`, checked every 10 ticks;
+  one that settled with nothing under it is left be). Blows while it unfolds do 35% (`UNFOLDING_SHARE`).
+  New `entity/FacsimileTargets`: mobs don't target a mimic sitting in its disguise (iron golems and wolves gave it
+  away) unless it hurt them, and golems leave players' thralls alone unless the thrall hit them.
+- Not done: a Jade/WTHIT plugin to hide a disguised mimic's name and health (no Jade API jar to build against
+  offline; needs a `compileOnly` dependency added on Jams's machine). Not playtested; no spark profile taken.
