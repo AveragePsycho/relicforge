@@ -6760,6 +6760,113 @@ generic or silent. Now:
   apart within 5 seconds; before, one whose Hive died while it was unloaded stood forever.
 - Not playtested. Check in game: subtitles on, stand near a Facsimile, a Hive and an Annex Construct.
 
+
+## rf314: Blight boss fights (polish package 12, polish/polish-plan.md)
+
+Before, a Sovereign, Hive Lord or Warden kept its damage after a wipe, scaled its health for one player after a reload
+(and Lords and Wardens never scaled at all), took full damage from bows and powers fired from outside its hall, and
+the Hive's Pulse, mortar bursts and Crucible threads were drawn as particle trails sent every tick. Now:
+- **Resets** (the Crucible's rule): a Sovereign whose hall has been empty for 5 s after a fight (`Sovereign.RESET_AFTER`)
+  goes back to just under the top of the phase it reached (`Sovereign.phaseTop`), legs whole, Listening dropped, this
+  phase's heart nodes regrown, the creatures it called (now tracked and saved, "Called") sent away, and walks home.
+  A hurt Hive Lord or Warden with no player near for 8 s (`HiveLord.RESET_AFTER`) does the same (a Warden to full)
+  and walks back to its Heart or Knot.
+- **Party scaling**: a Sovereign rescales every 100 ticks like the Hegemon and saves its pool ("Pool"), so a reload
+  keeps a party's health. Lords and Wardens get a `PARTY` health modifier, half again per extra player near
+  (`Sovereign.party`, the same 16A rule), reckoned every 100 ticks keeping their share.
+- **Outside the hall**: a Sovereign ignores blows whose attacker (or shooter) stands outside its arena, with a dull
+  chitin clink.
+- **Warnings as client shapes**: `BlightStrikePacket` carries a second point and two new free-standing kinds,
+  `RING` (start radius, speed, flat reach then riding the ground, width) and `LINE`. The Pulse is one RING packet that
+  runs out at `PULSE_SPEED` (was ~4.5 × radius particles a tick, each with a heightmap lookup), its countdown beat a
+  still ring, the mortar burst a still ring, Crucible threads (Pylon beams, Mast membranes, Foundry prints, Menders,
+  lens shots) LINEs. The turret beam's particle trail is gone (`TurretRenderer` already draws it). Packets go to
+  players near the spot (`PacketDistributor.NEAR`). PROTOCOL 66.
+- **Feel**: `BlightStrikes` shakes the screen (through `ScreenFx`, so the slider holds) when a stomp or strike lands
+  near you (SPIKE), a Lord's pulse lands (BLAST), and when an Earthshaker ring or the Pulse runs under you. Its
+  particle bursts scale by the VFX density and vanilla Particles settings; the shapes themselves never drop out.
+- **Hush end**: the chord plays to each player alone (`playNotifySound`), not three sounds per player to everyone.
+- Not playtested. Check in game: wipe on a Sovereign and walk out (it should reset in ~5 s), fight a Lord with two
+  players (bar drops to the right share), stand under a Hive's Pulse on Particles: Minimal.
+
+## rf315: Department Head tells and sounds (polish package 11)
+
+Before, the eight Heads warned with streams of particle packets (the Hotel's ring was 48 packets every 3 ticks), so tells
+vanished on Particles: Minimal and flooded the network, and moves sounded as one stock vanilla sound at volume 2-4 whose
+subtitle named the vanilla sound ("Raid Horn blows"). Now:
+- `network/BossTellPacket` (PROTOCOL 67): one packet per tell, 15 kinds (RING, CONE, LANE, BOX, WALL, DOOR, MARK, SHAPE,
+  TETHER, ARM, BALL, CARD, IMPACT, AURA, DROP). Keyed by boss and slot: the same slot replaces, ticks 0 removes, a dead
+  boss's shapes go. `client/backrooms/BossTells` draws them as full-bright additive geometry after particles, animated
+  from age (fills in, pulses faster in the last quarter); IMPACT is WorldFx rings/flash plus `ScreenFx.impact` shake.
+  A RING with `arg` 1 follows its target in x/z but stays at the packet's floor height (the Mall's knot).
+- `entity/boss/Tells`: the server helpers every room calls (ring, ringOn, cone, coneAt, lane, box, wall, door, mark,
+  unmark, shape, tether, arm, ball, card, impact, aura, drop, clear) and `cue(...)`. Slots: MAIN 1, SECOND 2, each room
+  its own from 10; marks/tethers are per creature automatically.
+- `core/backrooms/boss/BossCues`: the cue table (~105 cues, 2-3 vanilla layers each, some delayed). A subtitled cue's
+  first layer plays through `relicforge:boss.<cue>` (its subtitle), the others through quiet wrappers
+  `relicforge:boss.layer.<vanilla sound>`; `beat(...)` cues (repeating ticks inside a tell) are all wrappers.
+  `ModSounds.BOSS` registers them from the table. Pitches below 0.5 are written as 0.5 (vanilla clamps them).
+  New cue: add it to BossCues, then its sounds.json entry and subtitle (BossCuesTest fails until both exist).
+- Every room (Lobby, Parkade, Boiler, Pool, Mall, Hotel, School, Library) moved its tells onto these, kept at most a
+  cheap flavour particle call every 4-6 ticks, and gave its landings an impact. Notable: the Custodian's rearrange
+  shows the coming walls as ghosts (lines planned at tell start, used at landing); High Beams follow then lock with the
+  charge lane drawn; Closing Time works out its shutter ring at tell start and shows each spot as a hazard box; the Pop
+  Quiz draws its shapes to the same geometry as `SchoolRoom.inside` and flashes the right one; dodgeballs and index cards
+  are drawn on the client from one packet (cards fly themselves). Gameplay (damage, timing, targeting) is unchanged.
+- Tests: `BossCuesTest` (every event in sounds.json, every subtitle in en_us.json, sane layers). Not playtested.
+
+## rf316: item models to the bar (polish package 17)
+
+- **The Annex rewards are 3D** (they were the last flat sprites): `breach_key`, `key_imprint`, `recall_flare`,
+  `lattice_ingot`, `hegemon_kernel`, `hegemon_kernel_shard`, `ward_lantern`, from new `tools/gen_annex_items.py` over a
+  small palette in `textures/item/annex/` (black chitin, Annex blue light, Annex steel, the Bargainer's brass and teal).
+  Lit parts are unshaded and full-bright (`forge_data` light 15). The key, flare and shard are built upright and turned
+  45 degrees in the model, so vanilla's handheld transforms hold them like tools (the key by its bow). The flat pngs are
+  deleted.
+- **The placed Ward Lantern** (`models/block/ward_lantern{,_hanging}.json`) is the same chitin-and-blue lantern as the
+  item, in a vanilla lantern's footprint, instead of vanilla's soul lantern.
+- **Blight block items show their block:** `blight_pipe` (joint, two arms, flanges), `blight_body` (plating with a
+  Salvaged husk pressed out of its face, lit cracks), `blight_specimen` (the membrane case on a plinth with a husk inside,
+  inward-facing far walls so it reads as glass) in `tools/gen_blight_works_blocks.py`; new `textures/item/blight_salvaged`.
+  `ledger_board` is the two-tall board at half size, built from the block's two models by `tools/gen_ledger_board.py`.
+  `blight_ichor` is a 3D drop with a lit seam (`tools/gen_blight_blocks.py` `ichor_model`).
+- **Item tints:** `RelicItemColors` paints every `ModBlocks.blightAspected()` item's tint 0 in its block's default Hive
+  colour (they showed bare white overlays before).
+- **The Model trophy item** (`blight_model`) draws its plinth and its Hegemon turning on it, like the placed block:
+  `client/BlightModelItemRenderer` (BEWLR; the item model is `builtin/entity`), hooked by `initializeClient` on the
+  `HEGEMON_MODEL` block item in ModItems (agreed with the coordinator since package 22 owns that line). A blank Model
+  shows the plinth alone.
+- **Backrooms boss loot is off vanilla textures:** new `tools/gen_backrooms_boss_items.py` writes the palette
+  `textures/item/boss/*` (paper, print, ink, stamps, clip steel, brass, gold, clipboards, cord, card, tag, paints) and
+  the nine items the scratchpad scripts made (name badge, ceiling tile scrap, headlight lens, pressure gauge, mannequin
+  hand, the Lobby/Parkade/Boiler/Mall Requisitions). `tools/gen_{pool,hotel,library,school}_boss_assets.py` import its
+  `PALETTE`; patterned block faces on small parts (locker front, library wall, desk top, reading glass) are swapped too.
+  Requisitions turn a little in the slot (`REQUISITION_GUI`) so the clipboard's edge shows.
+- **Note:** `tools/gen_blight_works_blocks.py` would drop the struts' `reach` parts from `blockstates/blight_strut.json`
+  (rf276 added them by hand); revert that file after running it.
+- Stills: project files `item-models/polish17/` (before, after). Not checked in game.
+
+## rf317: placed-block tracking per chunk, regrowth across restarts, no bed blasts in a fold (polish package 4)
+
+- `realm/PlacedBlocks` no longer keeps every placed block of a dimension in one SavedData rewritten each autosave.
+  Marks go in each chunk's data (`relicforge_placed`: `Level` + `Marks` long array, `ChunkDataEvent.Save/Load` as
+  `BackroomsShuffle` does), are held only while the chunk is loaded (dropped a tick after `ChunkEvent.Unload` unless
+  it came back), and the dimension's file (`relicforge_placed`, `Version` 2) keeps just `Built`, the chunks with marks.
+  `core/realm/PlacedIndex` holds them in open-addressed primitive long sets; a built chunk that isn't loaded is
+  "away" and answers built everywhere (`placed`, `anyIn`), which is the safe answer for every caller (they take or
+  overwrite blocks). Same API for readers (fold, shuffles, Kinesis, boss rooms).
+- Old worlds: the old `Chunks` list loads as `legacy`, still answers queries, and each chunk takes its marks the first
+  time it loads (`onChunkLoad`), so the old file drains away.
+- Stale marks: a piston carries the marks it moves (`PistonEvent.Pre`, LOWEST, after `resolve()`), and breaks clear
+  them; a mark over air is dropped when its chunk saves. FakePlayers still mark (unlike the plan's suggestion): per
+  chunk storage costs only what's built, and skipping them would let a fold copy a deployer's build.
+- `realm/RealmService`: the regrowth list is saved with the overworld (`relicforge_regrowth`, `Pending`; sprouts as a
+  state palette + positions + block entity tags), restored on `ServerStartedEvent` and cleared on stop. New ground
+  that was still being grown far off is asked for again (`Regrowth.growFresh` keeps its volume and seed).
+- `realm/PocketBeds`: using a bed or respawn anchor in the pocket is cancelled on both sides with
+  `message.relicforge.fold.no_sleep` instead of exploding (the pocket's `bed_works`/`respawn_anchor_works` are false).
+- Test: `RealmAndThrallTest.placedMarksGoWithTheirChunkAndAnAwayChunkCountsAsBuilt`. Not playtested.
+
 ## rf318: the Smith's Guide restyled, and endgame chapters (polish package 20)
 
 Jams: "it's time for a final polishing pass" (polish/polish-plan.md, package 20).

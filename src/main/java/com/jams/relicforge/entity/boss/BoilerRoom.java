@@ -23,8 +23,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,6 +52,10 @@ import java.util.function.Predicate;
 public final class BoilerRoom implements RoomMoves {
     private static final DustParticleOptions HAZARD = new DustParticleOptions(new Vector3f(1.0f, 0.82f, 0.1f), 1.3f);
     private static final DustParticleOptions RUNNING = new DustParticleOptions(new Vector3f(1.0f, 0.5f, 0.1f), 1.0f);
+    /** Its tells' colours (polish 11): hazard paint, the belts running, steam, the blast. */
+    private static final int HAZARD_C = 0xFFD11A, BELT = 0xFF8019, STEAM = 0xD8E8F0, BLAST = 0xFF5A1E;
+    /** The blast's ring (while it counts down) and the valves' glints, by slot. */
+    private static final int BLAST_SLOT = 40, VALVE_SLOT = 50;
     /** Line Speed runs the belts this long (and this much longer each stage). */
     static final int LINE_TICKS = 120, LINE_PER_STAGE = 30;
     /** Stamp: the square's half-width (and one more each stage, at most two more); damage as a share of its attack. */
@@ -111,9 +113,12 @@ public final class BoilerRoom implements RoomMoves {
         CompoundTag d = h.roomData();
         switch (move) {
             case BoilerMoves.LINE_SPEED -> {
-                // The klaxon: every belt in the hall is about to run.
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 2.5f, 1.4f);
-                d.putLongArray("Belts", longs(find(sl, h.arena(), ProcessingBlock::carries)));
+                // The klaxon: every belt in the hall is about to run (each run of belt lit, the way it'll carry you).
+                List<BlockPos> belts = find(sl, h.arena(), ProcessingBlock::carries);
+                d.putLongArray("Belts", longs(belts));
+                int slot = 10;
+                for (Vec3[] run : runs(sl, belts)) Tells.lane(h, slot++, run[0], run[1], 0.5, BELT, tellTicks(move));
+                Tells.cue(h, "boiler.line_speed");
             }
             case BoilerMoves.STAMP -> {
                 LivingEntity t = h.getTarget();
@@ -122,14 +127,30 @@ public final class BoilerRoom implements RoomMoves {
                 BlockPos floor = floorUnder(sl, t.blockPosition());
                 d.putIntArray("Stamp", new int[] {floor.getX() - half, floor.getY(), floor.getZ() - half, floor.getX() + half, floor.getZ() + half});
                 paint(h, sl, d.getIntArray("Stamp"));
-                sl.playSound(null, floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 2.0f, 0.5f);
+                Tells.box(h, Tells.MAIN, floor.getX() - half, floor.getY() + 1, floor.getZ() - half, floor.getX() + half, floor.getZ() + half, HAZARD_C, STAMP_TELL);
+                Tells.cue(sl, Vec3.atCenterOf(floor.above()), "boiler.stamp");
             }
             case BoilerMoves.SCALD -> {
                 LivingEntity t = h.getTarget();
                 if (t != null) d.putFloat("ScaldYaw", (float) Math.toDegrees(Math.atan2(-(t.getX() - h.getX()), t.getZ() - h.getZ())));
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 1.5f, 0.5f);
+                Vec3 dir = Vec3.directionFromRotation(0, d.getFloat("ScaldYaw"));
+                Tells.cone(h, Tells.MAIN, h.position(), dir, (SCALD_REACH + h.stage()) * h.rangeScale(), SCALD_HALF_ANGLE, STEAM, tellTicks(move));
+                Tells.cue(h, "boiler.scald");
             }
-            case BoilerMoves.BATCH -> sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0f, 0.5f);
+            case BoilerMoves.BATCH -> {
+                // The forms that'll drop, each lit down to the floor under it.
+                int slot = 10;
+                LivingEntity t = h.getTarget();
+                List<BlockPos> forms = forms(h, sl, 32);
+                if (t != null) forms.sort((u, v) -> Double.compare(u.distToCenterSqr(t.position()), v.distToCenterSqr(t.position())));
+                int count = Math.min(BATCH_MOST - h.broodAlive(sl), 1 + Math.min(h.stage(), 2));
+                for (int i = 0; i < Math.min(count, forms.size()); i++) {
+                    BlockPos low = forms.get(i);
+                    BlockPos ground = floorUnder(sl, low.below());
+                    Tells.drop(h, slot++, Vec3.atCenterOf(low), new Vec3(low.getX() + 0.5, ground.getY() + 1, low.getZ() + 0.5), 1.2, HAZARD_C, tellTicks(move));
+                }
+                Tells.cue(h, "boiler.batch");
+            }
             default -> {}
         }
     }
@@ -140,23 +161,21 @@ public final class BoilerRoom implements RoomMoves {
         switch (move) {
             case BoilerMoves.LINE_SPEED -> {
                 // Sparks off every belt; the klaxon again halfway.
-                if (h.tickCount % 3 == 0) {
+                if (h.tickCount % 8 == 0) {
                     long[] belts = d.getLongArray("Belts");
-                    for (int i = 0; i < Math.min(12, belts.length); i++) {
+                    for (int i = 0; i < Math.min(3, belts.length); i++) {
                         BlockPos p = BlockPos.of(belts[h.getRandom().nextInt(belts.length)]);
-                        sl.sendParticles(RUNNING, p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5, 2, 0.35, 0.02, 0.35, 0);
+                        sl.sendParticles(RUNNING, p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5, 6, 0.35, 0.02, 0.35, 0);
                     }
                 }
-                if (h.tickCount % 20 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 2.0f, 1.4f);
+                if (h.tickCount % 20 == 0) Tells.cue(h, "boiler.klaxon");
             }
             case BoilerMoves.STAMP -> {
+                // The square is the client's (Tells.box) and the floor's own paint; a little dust off the press above.
                 int[] sq = d.getIntArray("Stamp");
-                if (sq.length != 5 || h.tickCount % 3 != 0) return;
-                for (int x = sq[0]; x <= sq[3]; x++)
-                    for (int z = sq[2]; z <= sq[4]; z++) {
-                        boolean edge = x == sq[0] || x == sq[3] || z == sq[2] || z == sq[4];
-                        if (edge || h.getRandom().nextInt(4) == 0) sl.sendParticles(HAZARD, x + 0.5, sq[1] + 1.1, z + 0.5, 1, 0.25, 0, 0.25, 0);
-                    }
+                if (sq.length != 5 || h.tickCount % 6 != 0) return;
+                double cx = (sq[0] + sq[3] + 1) / 2.0, cz = (sq[2] + sq[4] + 1) / 2.0;
+                sl.sendParticles(HAZARD, cx, sq[1] + 1.1, cz, 6, (sq[3] - sq[0]) * 0.4, 0, (sq[4] - sq[2]) * 0.4, 0);
             }
             case BoilerMoves.SCALD -> {
                 // It turns to its aim and holds it; its pipes knock as the steam builds.
@@ -165,15 +184,15 @@ public final class BoilerRoom implements RoomMoves {
                 h.yBodyRot = yaw;
                 h.yHeadRot = yaw;
                 Vec3 dir = Vec3.directionFromRotation(0, yaw);
-                if (h.tickCount % 2 == 0) {
+                if (h.tickCount % 4 == 0) {
                     Vec3 at = h.position().add(0, h.getBbHeight() * 0.6, 0).add(dir.scale(h.getBbWidth() * 0.6));
-                    sl.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 3, 0.2, 0.2, 0.2, 0.02);
+                    sl.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 5, 0.2, 0.2, 0.2, 0.02);
                 }
-                if (h.tickCount % 6 == 0) sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 1.0f, 0.6f);
+                if (h.tickCount % 6 == 0) Tells.cue(h, "boiler.knock");
             }
             case BoilerMoves.BATCH -> {
                 // The forms on the rails start swinging.
-                if (h.tickCount % 4 == 0) {
+                if (h.tickCount % 8 == 0) {
                     for (BlockPos p : forms(h, sl, 4)) {
                         sl.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, sl.getBlockState(p)), p.getX() + 0.5, p.getY(),
                                 p.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0);
@@ -220,8 +239,7 @@ public final class BoilerRoom implements RoomMoves {
             if (!ProcessingBlock.carries(s) || s.getValue(ProcessingBlock.RUNNING) || lent.lent(p)) continue;
             lent.lendQuietly(sl, p, s.setValue(ProcessingBlock.RUNNING, true), due);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.MINECART_RIDING, SoundSource.HOSTILE, 2.0f, 1.6f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.0f, 0.5f);
+        Tells.cue(h, "boiler.line_speed_land");
     }
 
     /** The hazard square (striped through its tell) under a press: hard, rooted and its armour opened. */
@@ -239,13 +257,13 @@ public final class BoilerRoom implements RoomMoves {
             }
         }
         BlockState steel = ModBlocks.MACHINE.get().defaultBlockState();
-        for (int x = sq[0]; x <= sq[3]; x++)
-            for (int z = sq[2]; z <= sq[4]; z++)
-                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, steel), x + 0.5, sq[1] + 1.2, z + 0.5, 3, 0.3, 0.1, 0.3, 0.1);
         double cx = (sq[0] + sq[3] + 1) / 2.0, cz = (sq[2] + sq[4] + 1) / 2.0;
+        int n = (sq[3] - sq[0] + 1) * (sq[4] - sq[2] + 1);
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, steel), cx, sq[1] + 1.2, cz, n * 3, (sq[3] - sq[0] + 1) * 0.3, 0.1, (sq[4] - sq[2] + 1) * 0.3, 0.1);
         sl.sendParticles(ParticleTypes.EXPLOSION, cx, sq[1] + 1.5, cz, 1, 0, 0, 0, 0);
-        sl.playSound(null, cx, sq[1] + 1, cz, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 2.0f, 0.5f);
-        sl.playSound(null, cx, sq[1] + 1, cz, SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.0f, 0.4f);
+        Vec3 mid = new Vec3(cx, sq[1] + 1, cz);
+        Tells.impact(h, mid, (sq[3] - sq[0]) * 0.5 + 1.5, HAZARD_C, 0.6);
+        Tells.cue(sl, mid, "boiler.stamp_land");
     }
 
     /** A cone of steam the way it was facing when its pipes started knocking: scalded, thrown back and slowed. */
@@ -266,15 +284,16 @@ public final class BoilerRoom implements RoomMoves {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SCALD_SLOW_TICKS, 1), h);
             }
         }
-        for (int i = 0; i < 60; i++) {
-            double t = h.getRandom().nextDouble() * reach;
-            double a = Math.toRadians(yaw + (h.getRandom().nextDouble() * 2 - 1) * SCALD_HALF_ANGLE);
+        // Steam down the cone: a few puffs spread along it (a packet each), and the cone itself flashing white.
+        for (int i = 0; i < 8; i++) {
+            double t = (i + 0.5) / 8 * reach;
+            double a = Math.toRadians(yaw + (h.getRandom().nextDouble() * 2 - 1) * SCALD_HALF_ANGLE * 0.6);
             Vec3 d = Vec3.directionFromRotation(0, (float) Math.toDegrees(a));
-            sl.sendParticles(ParticleTypes.CLOUD, from.x + d.x * t, from.y + (h.getRandom().nextDouble() - 0.5) * 1.5, from.z + d.z * t, 1,
-                    0.1, 0.1, 0.1, 0.05);
+            double spread = t * Math.tan(Math.toRadians(SCALD_HALF_ANGLE)) * 0.5;
+            sl.sendParticles(ParticleTypes.CLOUD, from.x + d.x * t, from.y, from.z + d.z * t, 8, spread, 0.6, spread, 0.05);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 2.0f, 0.5f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 2.0f, 0.6f);
+        Tells.cone(h, Tells.MAIN, h.position(), dir, reach, SCALD_HALF_ANGLE, 0xFFFFFF, 8);
+        Tells.cue(h, "boiler.scald_land");
     }
 
     /** Wrapped forms drop off the rails nearest its target and stand up as lesser Facsimiles; three about at most. */
@@ -297,14 +316,13 @@ public final class BoilerRoom implements RoomMoves {
             if (sl.getBlockState(hook).getBlock() instanceof ProcessingBlock && ProcessingBlock.piece(sl.getBlockState(hook)) == Tile.LINE_FORM && !lent.lent(hook)) {
                 lent.lendQuietly(sl, hook, Blocks.AIR.defaultBlockState(), due);
             }
-            for (int k = 0; k <= 6; k++) {
-                double y = low.getY() + 0.5 - (low.getY() + 0.5 - at.y) * k / 6.0;
-                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, was), at.x, y, at.z, 3, 0.25, 0.1, 0.25, 0);
-            }
+            double mid = (low.getY() + 0.5 + at.y) / 2;
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, was), at.x, mid, at.z, 18, 0.25, Math.max(0.1, (low.getY() - at.y) * 0.3), 0.25, 0);
             if (h.brood(sl, at) != null) count--;
-            sl.playSound(null, at.x, at.y, at.z, SoundEvents.HONEY_BLOCK_FALL, SoundSource.HOSTILE, 1.5f, 0.5f);
+            Tells.impact(h, at, 1.5, HAZARD_C, 0.15);
+            Tells.cue(sl, at, "boiler.form_drops", 0.75f, 1f);
         }
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 2.0f, 0.5f);
+        Tells.cue(h, "boiler.batch_land");
     }
 
     // --- pressure ---------------------------------------------------------------------------------
@@ -328,18 +346,20 @@ public final class BoilerRoom implements RoomMoves {
         if (p >= 1.0 && blow <= 0) {
             blow = BLOW_TICKS;
             say(h, sl, Component.translatable("message.relicforge.backrooms.boss.foreman.red").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            // How far the blast will reach, round it as it walks, until it blows (or a valve bleeds it).
+            Tells.ringOn(h, BLAST_SLOT, h, Double.NaN, BLAST_RADIUS * h.rangeScale(), BLAST, BLOW_TICKS);
         } else if (p >= DANGER && warned < 2 && answerable) {
             warned = 2;
             say(h, sl, Component.translatable("message.relicforge.backrooms.boss.foreman.danger").withStyle(ChatFormatting.RED));
-            sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 2.0f, 0.7f);
+            Tells.cue(h, "boiler.gauge_danger");
         } else if (p >= WARN && warned < 1) {
             warned = 1;
             say(h, sl, Component.translatable("message.relicforge.backrooms.boss.foreman.rising").withStyle(ChatFormatting.GOLD));
-            sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.5f, 1.0f);
+            Tells.cue(h, "boiler.gauge_rising");
         }
         if (blow > 0) {
             if (blow % 20 == 0) {
-                sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 2.5f, 1.8f);
+                Tells.cue(h, "boiler.red_line");
                 say(h, sl, Component.translatable("message.relicforge.backrooms.boss.foreman.count", (blow + 19) / 20).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
             }
             if (--blow == 0) {
@@ -353,9 +373,12 @@ public final class BoilerRoom implements RoomMoves {
             sl.sendParticles(p >= DANGER ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 2, 0.3, 0.1, 0.3, 0.02);
         }
         if (p >= WARN && h.tickCount % 10 == 0) {
+            int slot = VALVE_SLOT;
             for (long l : unused(d)) {
                 BlockPos v = BlockPos.of(l);
                 sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX() + 0.5, v.getY() + 0.5, v.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
+                // A lit ring round each valve still to turn, so they can be found from across the hall.
+                if (slot < VALVE_SLOT + 16) Tells.ring(h, slot++, Vec3.atCenterOf(v), 0.9, 0x66FF88, 12);
             }
         }
         d.putDouble("Pressure", p);
@@ -397,14 +420,13 @@ public final class BoilerRoom implements RoomMoves {
                 e.push(0, 0.35, 0);
             }
         }
-        for (int i = 0; i < 80; i++) {
-            double a = h.getRandom().nextDouble() * Math.PI * 2, t = h.getRandom().nextDouble() * r;
-            sl.sendParticles(ParticleTypes.CLOUD, h.getX() + Math.cos(a) * t, h.getY() + h.getRandom().nextDouble() * h.getBbHeight(),
-                    h.getZ() + Math.sin(a) * t, 1, 0.1, 0.1, 0.1, 0.1);
+        for (int i = 0; i < 4; i++) {
+            sl.sendParticles(ParticleTypes.CLOUD, h.getX(), h.getY() + h.getBbHeight() * (i + 0.5) / 4, h.getZ(), 20, r * 0.4, 0.3, r * 0.4, 0.1);
         }
         sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, h.getX(), h.getY(0.5), h.getZ(), 1, 0, 0, 0, 0);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3.0f, 0.6f);
-        sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 3.0f, 0.4f);
+        Tells.clear(h, BLAST_SLOT);
+        Tells.impact(h, h.position(), r, BLAST, 1.0);
+        Tells.cue(sl, h.position(), "boiler.blast", 1.5f, 1f);
         h.barNote(null);
     }
 
@@ -441,8 +463,8 @@ public final class BoilerRoom implements RoomMoves {
             gauge(h, 0);
             say(h, sl, Component.translatable("message.relicforge.backrooms.boss.foreman.bled").withStyle(ChatFormatting.AQUA));
             sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.08);
-            sl.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.5f, 0.6f);
-            sl.playSound(null, h.getX(), h.getY(), h.getZ(), SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 2.0f, 0.5f);
+            Tells.clear(h, BLAST_SLOT);
+            Tells.cue(sl, Vec3.atCenterOf(pos), "boiler.valve");
         }
         return heard;
     }
@@ -518,6 +540,38 @@ public final class BoilerRoom implements RoomMoves {
             if (sl.isLoaded(p) && form(sl.getBlockState(p)) && !placed.placed(p) && !lent.lent(p)) out.add(p);
         }
         return out;
+    }
+
+    /**
+     * The belts as runs along x or z (each a pair of points, its ends at belt-top height), so a hall's belts are a few
+     * lanes to draw rather than a packet a block, each pointing the way it carries; at most 32.
+     */
+    private static List<Vec3[]> runs(ServerLevel sl, List<BlockPos> belts) {
+        java.util.Set<BlockPos> left = new java.util.HashSet<>(belts);
+        List<Vec3[]> out = new ArrayList<>();
+        for (BlockPos p : belts) {
+            if (!left.contains(p) || out.size() >= 32) continue;
+            int x0 = p.getX(), x1 = p.getX(), z0 = p.getZ(), z1 = p.getZ();
+            while (left.contains(new BlockPos(x0 - 1, p.getY(), p.getZ()))) x0--;
+            while (left.contains(new BlockPos(x1 + 1, p.getY(), p.getZ()))) x1++;
+            if (x1 > x0) {
+                for (int x = x0; x <= x1; x++) left.remove(new BlockPos(x, p.getY(), p.getZ()));
+                out.add(way(sl, p, new Vec3(x0, p.getY() + 1, p.getZ() + 0.5), new Vec3(x1 + 1, p.getY() + 1, p.getZ() + 0.5)));
+                continue;
+            }
+            while (left.contains(new BlockPos(p.getX(), p.getY(), z0 - 1))) z0--;
+            while (left.contains(new BlockPos(p.getX(), p.getY(), z1 + 1))) z1++;
+            for (int z = z0; z <= z1; z++) left.remove(new BlockPos(p.getX(), p.getY(), z));
+            out.add(way(sl, p, new Vec3(p.getX() + 0.5, p.getY() + 1, z0), new Vec3(p.getX() + 0.5, p.getY() + 1, z1 + 1)));
+        }
+        return out;
+    }
+
+    /** A run's ends in the order its belt carries (from a to b). */
+    private static Vec3[] way(ServerLevel sl, BlockPos p, Vec3 a, Vec3 b) {
+        net.minecraft.core.Direction d = sl.getBlockState(p).getValue(ProcessingBlock.FACING);
+        double along = (b.x - a.x) * d.getStepX() + (b.z - a.z) * d.getStepZ();
+        return along < 0 ? new Vec3[] {b, a} : new Vec3[] {a, b};
     }
 
     /** The solid block under {@code from} (itself if it's solid), at most eight down; {@code from} itself if none. */

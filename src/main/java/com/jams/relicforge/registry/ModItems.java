@@ -288,7 +288,13 @@ public final class ModItems {
     /** A sigil stone (rf270, sigil.SigilStoneItem): set into an artifact at an anvil, single use. */
     public static final RegistryObject<com.jams.relicforge.sigil.SigilStoneItem> SIGIL_STONE = ITEMS.register("sigil_stone",
             () -> new com.jams.relicforge.sigil.SigilStoneItem(new Item.Properties().stacksTo(1).fireResistant()));
-    public static final RegistryObject<BlockItem> HEGEMON_MODEL = ITEMS.register("blight_model", () -> new BlockItem(ModBlocks.BLIGHT_MODEL.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<BlockItem> HEGEMON_MODEL = ITEMS.register("blight_model", () -> new BlockItem(ModBlocks.BLIGHT_MODEL.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)) {
+                // Polish package 17: drawn with its Hegemon on the plinth (client/BlightModelItemRenderer).
+                @Override
+                public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+                    consumer.accept(com.jams.relicforge.client.BlightModelItemRenderer.EXTENSIONS);
+                }
+            });
     // The Annex (part 5).
     public static final RegistryObject<BlockItem> BREACH_GATE = ITEMS.register("breach_gate", () -> new BlockItem(ModBlocks.BREACH_GATE.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<Item> BREACH_KEY = ITEMS.register("breach_key",

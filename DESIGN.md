@@ -846,6 +846,10 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   Realms saved before rf64 load with regrow off, so their spaces still go back.
   Since rf67 only what nature put there regrows: blocks players placed (`realm/PlacedBlocks`) move into the pocket
   and leave their spot empty, so a fold can't copy a build. Natural blocks (ore, stone, logs) still copy.
+  Since rf317 the marks are saved in each chunk's own data (only the list of built chunks in the dimension's file);
+  a built chunk that isn't loaded counts as built throughout. Pistons carry marks; a mark over air drops at save.
+  A regrowth under way is saved with the world and carries on after a restart. Beds and anchors in a fold do
+  nothing but say there's no night there (the pocket's dimension type would make them explode).
 
 ## Fold doorways and the rooms page (built in rf142)
 
@@ -2190,7 +2194,11 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   Manager; the School's Principal and the Library's Archivist. Polish package 10: a Head resets (top of its current stage,
   adds and room tricks cleared, damage forgotten) after 8 s with nobody in its room; a target 6+ blocks out of the room
   for 3 s is let go, and blows from that far out don't land; its bar shows only to players in its room (and its target);
-  each Head has its own subtitled voice over the Mutant's growl, and a defeat plays a "department closed" sting. Loot (rf292): a name badge (its title, the day, its
+  each Head has its own subtitled voice over the Mutant's growl, and a defeat plays a "department closed" sting. Polish package 11: every
+  warning is drawn on the client as glowing shapes (rings, fans, lanes, hazard boxes, wall ghosts, lit doorways, tags
+  over heads, chalk shapes, cords, the barrier arm, falling chandeliers, flying cards and balls) from one packet per
+  tell, so it shows with Particles on Minimal and pulses faster in its last quarter; landings flash and shake the
+  screen; every move sounds as a layered cue whose subtitle says what the Head is doing ("Barrier arm swings"). Loot (rf292): a name badge (its title, the day, its
   level's colour; pins on in the Spatial Core's charm slot for show; the Ledger's Unmade page shows the world's last
   twelve), two of its level's material, and its relic. The eight materials are the **Fixtures**, artifact materials that
   drop off nothing else (tier 3, modest, each leaning its room's way; one set with no bonus yet, a rule per level later),
@@ -2766,6 +2774,13 @@ questions 72-78 in project files sigils/sigil-stones-design.md.
 - **Advancements:** one tab that walks a new player through the mod: shards and the Hearth, relics and artifacts,
   station tiers and the lab; Facsimiles and Mutants; the Backrooms and a Department Head; the Blight up to a Hegemon,
   the Annex and a Lattice ingot. Crafting recipes unlock in the recipe book once you hold an ingredient.
+
+## Item models (polish package 17)
+
+Every item is a 3D model; none is a flat sprite. Rewards look like what they are made of: the Annex's in black chitin
+with its blue light (lit parts full-bright), Blight blocks as the blocks themselves in their Hive's colour, the Model
+trophy with its Hegemon on the plinth. The Backrooms bosses' loot uses its own small palette (paper, print, stamps,
+brass, clipboards) rather than vanilla block faces, so resource packs don't repaint it and small parts read cleanly.
 
 ## Debug commands (op)
 
