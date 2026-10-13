@@ -2869,3 +2869,21 @@ silence and the level's hum carry most of the time. The Backrooms get worn hold 
 Pool Rooms glass notes that agree with their hum's chords, the Annex dark drones and metallic ostinatos, the pocket a
 quiet suspended pad. The Annex has its own wind-and-Hive loop, far-off Blight noises and a mood sound; the pocket a
 barely-there pressure loop. Leaving any of our dimensions ends with a soft "coming home" sting where you land.
+
+## School, Library and Parkade dressing (polish package 16)
+
+The School and the Library get furniture of their own, as the Hotel, the Mall and the Pool Rooms did. **The School**:
+classrooms in rows of desks facing a teacher's desk, a clock over the door and notices pinned up at the back; some
+chalkboards span three blocks with one line written across them ("STAY IN", "YOUR SEATS", "2+2=5"); corridors of
+lockers broken by trophy cases, drinking fountains, noticeboards and wall bells (which still ring now and then); a
+canteen on the ground floor (red-and-cream check, a serving counter, long lunch tables with benches); the gym lit by
+caged lamps under its balcony, with hoops on its end walls. **The Library**: stacks with rolling ladders, book carts
+and piles of books left on the floor; reading rooms of long tables with chairs either side under green-shaded lamps;
+catalogue rooms (card catalogues back to back, a lectern); studies with armchairs round a globe and a lamp; and every
+great hall gets a circulation desk with lamps at its ends, catalogues either side, the dictionary on its lectern and
+long tables down the hall. **The Parkade** gets a lighter pass: wheel stops in empty stalls, red sprinkler pipes
+under the decks, extract fans and lit exit signs over the lanes, pay stations, bollards, extinguishers and convex
+mirrors on the walls, and the odd trolley or cone. The wallpaper's peeling strips now actually peel. The School hum
+has a tube light failing in it, the Library a long-case clock and a page turning a few aisles over, and each of the
+three levels has two more far-off noises (a ball bouncing in the gym, a PA clicking on to say nothing; a "shh" and
+slow steps on a creaking board; tyres squealing on a ramp, a barrier arm lifting for no car).

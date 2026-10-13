@@ -6898,3 +6898,25 @@ subtitle named the vanilla sound ("Raid Horn blows"). Now:
 - **Verified:** whole mod compiles (`tools/compile_check.sh`); core tests pass. **Check in game:** chorus fruit onto
   a School roof (new chunks are sealed; old ones send you back down), log out in a level for over 10 minutes and log
   back in, a passage door pairing with no hitch, the arrival sting, and flickering panels still fizz.
+
+## rf319: School, Library and Parkade dressing (polish package 16, Jams: "final polishing pass" before the server)
+
+- Peel fix: `decor_peel()` in `tools/gen_backrooms.py` gated off both strips, so the nine `*_peel` wallpapers matched
+  the plain ones; strip 0 now always draws, strip 1 on a per-pattern hash, tears kept to rows 3-12.
+- New tile kinds 81 `SCHOOL_FIXTURE`, 82 `LIBRARY_FIXTURE`, 83 `PARKADE_FIXTURE` (`Tile.piece(kind, facing, part)`,
+  ten parts each, named `SCH_*`/`LIB_*`/`PK_*`; `Tile.openFixture` says which parts are walk-through for the
+  connectivity tests). Blocks `SchoolFixtureBlock`, `LibraryFixtureBlock`, `ParkadeFixtureBlock` (BackroomsFurnitureBlock,
+  VARIANT = part). Bells ring on use and now and then on their own, the fountain splashes, the clock ticks, the ladder
+  climbs (`isLadder`), pay stations beep, the exit sign and pay station give light, fans drone.
+- SchoolLevel: `Storey.canteen` (ground storey, 55%, 3x2 cells, LINOLEUM 4 check, MALL_FIXTURE counter); classroom
+  desks/teacher/clock/notices; corridor trophy cases, fountains, notices, bells; gym caged lamps + hoops (not on lair
+  walls). Chalkboard variant is now 3 bits (0 blank, 1 written, 2-7 a section of a 3x2 board with writing).
+- LibraryLevel: room uses STACKS/READING/BARE/CATALOGUE/STUDY; `reading()` long tables; non-lair hall ground floor
+  gets the circulation desk (lamps on its ends), catalogues, lectern, globes, tables. Lair halls are untouched (the
+  Archivist's LibraryRoom looks for office desks there).
+- ParkadeLevel: `fittings()` from `column()` on non-roof decks, skipped near ramps.
+- Assets: `python3 tools/gen_backrooms_levels.py polish16` (also run by the default and `rf156` runs, which now make the
+  canteen linoleum and the 8 chalkboards). Sounds: `python3 tools/gen_backrooms_sounds.py polish16` (new school/library
+  hums, `{school,library,parkade}_distant_3/4` appended in sounds.json; subtitles broadened).
+- Preview tool knows the new kinds. Test `BackroomsLevelsTest.ownFurnitureShowsUp` (every part of each level appears).
+- Before/after stills: project files backrooms/polish16/. Not playtested.
