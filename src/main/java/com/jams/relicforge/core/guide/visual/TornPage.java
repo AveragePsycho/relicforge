@@ -80,7 +80,7 @@ public final class TornPage extends Anim {
             int bite = (int) (Math.abs(Math.sin(i * 0.9) * 3 + Math.sin(i * 0.23) * 2));
             c.fill(px + i, py + bite, px + Math.min(pw, i + 3), py + 4, PAPER);
         }
-        for (int i = 0; i < 10; i++) c.fill(px + pw - 10 + i, py + ph - 10 + (9 - i), px + pw, py + ph - 9 + (9 - i), 0xFF17131D);
+        for (int i = 0; i < 10; i++) c.fill(px + pw - 10 + i, py + ph - 10 + (9 - i), px + pw, py + ph - 9 + (9 - i), Draw.STAGE);
         for (int i = 0; i < 10; i++) c.fill(px + pw - 10 + i, py + ph - 10 + (9 - i), px + pw - 10 + i + 1, py + ph, PAPER_DARK);
         // A water stain bleeding in from the left, and faint ruled lines.
         for (int r = 0; r < 4; r++) Draw.disc(c, px + 18 + r * 3, py + ph - 26 + r, 16 - r * 3, STAIN);

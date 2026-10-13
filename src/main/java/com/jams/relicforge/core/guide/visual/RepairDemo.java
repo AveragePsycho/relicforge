@@ -49,7 +49,7 @@ public final class RepairDemo extends Anim {
         c.text("guide.relicforge.ui.pack", x + 196, y + 110, Draw.MUTED);
         // The tier and its share.
         Draw.centred(c, "workshop.relicforge.tier." + Draw.TIERS[tier], x + 214, y + 12, Draw.tier(tier));
-        Draw.centred(c, "=+" + Math.round(SHARE[tier] * 100) + "%", x + 214, y + 24, into >= 40 ? Draw.GOOD : 0xFF5B4A7A);
+        Draw.centred(c, "=+" + Math.round(SHARE[tier] * 100) + "%", x + 214, y + 24, into >= 40 ? Draw.GOOD : Draw.EDGE);
         if (into >= 48) Draw.pill(c, "guide.relicforge.ui.no_levels", ax + 26, y + h - 14, Draw.GOOD);
     }
 }

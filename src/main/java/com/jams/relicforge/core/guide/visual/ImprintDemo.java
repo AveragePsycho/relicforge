@@ -20,7 +20,7 @@ public final class ImprintDemo extends Anim {
         int round = (int) (t / ROUND);
         int colour = COLOURS[round % COLOURS.length];
         int ground = y + h - 26;
-        c.fill(x + 4, ground, x + w - 4, ground + 1, 0xFF3A3150);
+        c.fill(x + 4, ground, x + w - 4, ground + 1, Draw.FRAME);
 
         // The patches left behind: one every 18 ticks of the run, each fading out over its life.
         int runEnd = 90;

@@ -22,7 +22,7 @@ public final class StackHudDemo extends Anim {
         float t = time(partial);
         float r = t % ROUND;
         int ground = y + h - 34;
-        c.fill(x + 4, ground, x + w - 4, ground + 1, 0xFF3A3150);
+        c.fill(x + 4, ground, x + w - 4, ground + 1, Draw.FRAME);
 
         // The creature, and what's stacking on it.
         int cx = x + w - 70;

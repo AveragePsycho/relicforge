@@ -70,7 +70,7 @@ public final class AnvilDemo extends Anim {
         art.draw(c, x + w / 2 - AnvilArt.W, y + 48, 2, t, Draw.heat(Math.max(0.35, 0.9 - hits.size() * 0.05)) & 0xFFFFFF, true);
         int bx = x + 24, by = y + 78, bw = w - 48, bh = 12;
         c.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, Draw.FRAME);
-        c.fill(bx, by, bx + bw, by + bh, 0xFF2A2230);
+        c.fill(bx, by, bx + bw, by + bh, Draw.TRACK);
         double win = game.window;
         int m0 = bx + (int) ((game.mark() - win) * bw), m1 = bx + (int) ((game.mark() + win) * bw);
         int p0 = bx + (int) ((game.mark() - win / 3) * bw), p1 = bx + (int) ((game.mark() + win / 3) * bw);

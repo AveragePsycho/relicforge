@@ -87,7 +87,7 @@ public final class MartialDemo extends Anim {
         ArtMotion motion = ArtMotion.of(act.art, step.phase, MartialRules.FLURRY_HITS, two);
 
         int ground = y + h - 12, cx = x + 52;
-        c.fill(x + 2, ground, x + 150, ground + 2, 0xFF3A3150);
+        c.fill(x + 2, ground, x + 150, ground + 2, Draw.FRAME);
         for (int i = 0; i < 6; i++) c.fill(x + 8 + i * 24, ground + 2, x + 20 + i * 24, ground + 3, 0x603A3150);
 
         // The dummy: it jolts while a blow is landing.

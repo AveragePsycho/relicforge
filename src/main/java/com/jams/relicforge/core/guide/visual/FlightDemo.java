@@ -18,9 +18,9 @@ public final class FlightDemo extends Anim {
         // Mountains and ground.
         for (int i = 0; i < w; i += 2) {
             int mh = (int) (18 + 12 * Math.sin(i * 0.05) + 8 * Math.sin(i * 0.13 + 1));
-            c.fill(x + i, ground - mh, x + i + 2, ground, 0xFF2A2433);
+            c.fill(x + i, ground - mh, x + i + 2, ground, Draw.PAPER);
         }
-        c.fill(x, ground, x + w, ground + 2, 0xFF3A3150);
+        c.fill(x, ground, x + w, ground + 2, Draw.FRAME);
         Draw.player(c, px, ground, 24);
         double fx, fy, ang;
         String phase;

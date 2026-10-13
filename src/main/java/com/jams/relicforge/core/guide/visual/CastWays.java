@@ -24,7 +24,7 @@ public final class CastWays extends Anim {
             c.fill(px, y + 2, px + pw, y + 3, 0x40F2C14E);
             Draw.centred(c, "guide.relicforge.ui.ways." + WAYS[i], px + pw / 2, y + 6, Draw.EMBER);
             int ground = y + h - 24;
-            c.fill(px + 3, ground, px + pw - 3, ground + 1, 0xFF3A3150);
+            c.fill(px + 3, ground, px + pw - 3, ground + 1, Draw.FRAME);
             switch (i) {
                 case 0 -> press(c, px, pw, ground, k);
                 case 1 -> sneak(c, px, pw, ground, k);
@@ -88,7 +88,7 @@ public final class CastWays extends Anim {
         // The step pips over the panel, like the HUD's.
         for (int s = 0; s < 3; s++) {
             int sx = px + pw / 2 - 10 + s * 8;
-            c.fill(sx, ground - 66, sx + 6, ground - 62, s < step ? Draw.EMBER : 0xFF3A3150);
+            c.fill(sx, ground - 66, sx + 6, ground - 62, s < step ? Draw.EMBER : Draw.FRAME);
         }
         double back = step >= 2 ? Math.min(1, (k - 0.35) / 0.1) * 8 : 0;
         double up = step == 3 ? Math.sin(Math.min(1, (k - 0.55) / 0.3) * Math.PI) * 22 : 0;

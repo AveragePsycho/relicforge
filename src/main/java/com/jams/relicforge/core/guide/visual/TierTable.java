@@ -26,7 +26,7 @@ public final class TierTable extends Anim {
             Draw.rankChip(c, CAP[i], cx, y + 76);
             // The window, to scale, with a sweeping marker.
             int bw = cw - 16, bx = cx - bw / 2, by = y + 98;
-            c.fill(bx, by, bx + bw, by + 8, 0xFF2A2230);
+            c.fill(bx, by, bx + bw, by + 8, Draw.TRACK);
             int half = (int) Math.round(7 * WINDOW[i]);
             c.fill(cx - half, by, cx + half, by + 8, 0xA0B07A2E);
             c.fill(cx - half / 3, by, cx + half / 3, by + 8, 0xFFF2C14E);

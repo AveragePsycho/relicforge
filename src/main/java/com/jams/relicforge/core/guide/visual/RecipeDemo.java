@@ -56,7 +56,7 @@ public final class RecipeDemo extends Anim {
         int ix = x + 12, iy = top + (rows == 1 ? 9 : 0);
         for (int k = 0; k < n; k++) {
             int sx = ix + (k % 4) * 20, sy = iy + (k / 4) * 20;
-            Draw.socket(c, sx, sy, 18, 0xFF3A3150);
+            Draw.socket(c, sx, sy, 18, Draw.FRAME);
             float appear = into - k * 6;
             if (appear < 0) continue;
             int drop = (int) Math.max(0, 6 - appear);
@@ -68,7 +68,7 @@ public final class RecipeDemo extends Anim {
         Draw.arrow(c, ax, ay, 32, done ? Draw.EMBER : Draw.FRAME, t);
         // The result, big.
         int ox = ax + 42, oy = ay - 16;
-        Draw.socket(c, ox, oy, 32, done ? Draw.EMBER : 0xFF3A3150);
+        Draw.socket(c, ox, oy, 32, done ? Draw.EMBER : Draw.FRAME);
         if (done) {
             float pop = Math.min(1, (into - n * 6 - 14) / 5f);
             float sc = 1.6f + 0.4f * (1 - pop);

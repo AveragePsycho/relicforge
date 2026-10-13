@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.guide;
 
+import com.jams.relicforge.core.ui.ForgeFrame;
+
 import java.util.List;
 
 /**
@@ -11,14 +13,15 @@ import java.util.List;
  * <p>Coordinates are the panel's own, {@link #W} by {@link #H}, from its top-left corner.
  */
 public final class GuideView {
-    public static final int W = 380, H = 238;
+    public static final int W = 380, H = 250;
     static final int LIST_X = 4, LIST_Y = 28, LIST_W = 110;
     static final int PAGE_X = LIST_X + LIST_W + 6, PAGE_W = W - PAGE_X - 4;
     static final int VIS_X = PAGE_X + (PAGE_W - GuideBook.VISUAL_W) / 2, VIS_Y = 42;
     static final int CAP_Y = VIS_Y + GuideBook.VISUAL_H + 6;
     static final int FOOT_Y = H - 17;
 
-    public static final int PANEL = 0xF01E1A26, EDGE = 0xFF5B4A7A, PAPER = 0xFF2A2433, STAGE = 0xFF17131D;
+    /** The book's colours: ForgeFrame's walnut and brass (rf295), as the J sheet and the radial menu. */
+    public static final int EDGE = ForgeFrame.EDGE, PAPER = Draw.PAPER, STAGE = Draw.STAGE;
 
     private static int lastChapter, lastPage;
 
@@ -139,34 +142,35 @@ public final class GuideView {
 
     public void draw(Canvas c, int ox, int oy, double mouseX, double mouseY, float partial) {
         int mx = (int) Math.floor(mouseX) - ox, my = (int) Math.floor(mouseY) - oy;
-        c.fill(ox - 1, oy - 1, ox + W + 1, oy + H + 1, EDGE);
-        c.fill(ox, oy, ox + W, oy + H, PANEL);
+        window(c, ox, oy);
         // Title.
         art.draw(c, ox + 18, oy + 8, 1, ticks + partial, 0xFFB040, false);
-        c.text("item.relicforge.smiths_guide", ox + 50, oy + 9, Draw.EMBER);
+        c.text("item.relicforge.smiths_guide", ox + 50, oy + 10, ForgeFrame.BRASS_LIGHT);
         String where = "guide.relicforge.chapter_of";
-        c.text(where, ox + W - 8 - c.width(where, chapter + 1, chapters().size()), oy + 9, Draw.MUTED, chapter + 1, chapters().size());
-        c.fill(ox + 4, oy + 22, ox + W - 4, oy + 23, 0xFF3A3150);
-        // Chapter tabs.
+        c.text(where, ox + W - 10 - c.width(where, chapter + 1, chapters().size()), oy + 10, Draw.MUTED, chapter + 1, chapters().size());
+        ForgeFrame.rule(c::fill, ox + 6, ox + W - 6, oy + 23);
+        // Chapter tabs: brass plates, the open one lit with an ember edge.
         int row = rowH(), hover = tabAt(mx, my);
         for (int i = 0; i < chapters().size(); i++) {
             GuideChapter ch = chapters().get(i);
             int ty = oy + LIST_Y + i * row;
             boolean on = i == chapter;
-            if (on) c.fill(ox + LIST_X, ty, ox + LIST_X + LIST_W, ty + row - 1, 0xFF3A3150);
-            else if (i == hover) c.fill(ox + LIST_X, ty, ox + LIST_X + LIST_W, ty + row - 1, 0xFF2A2433);
-            if (on) c.fill(ox + LIST_X, ty, ox + LIST_X + 2, ty + row - 1, Draw.EMBER);
+            if (on) {
+                c.fill(ox + LIST_X, ty, ox + LIST_X + LIST_W, ty + row - 1, ForgeFrame.PLATE_HOVER);
+                c.fill(ox + LIST_X, ty, ox + LIST_X + LIST_W, ty + 1, 0x30FFFFFF);
+                c.fill(ox + LIST_X, ty, ox + LIST_X + 2, ty + row - 1, Draw.EMBER);
+            } else if (i == hover) c.fill(ox + LIST_X, ty, ox + LIST_X + LIST_W, ty + row - 1, ForgeFrame.PLATE);
             float s = Math.min(1, (row - 2) / 16f);
             c.icon(ch.icon, ox + LIST_X + 4, ty + (row - 1 - Math.round(16 * s)) / 2, s);
             int tx = ox + LIST_X + 6 + Math.round(16 * s) + 2;
-            fit(c, ch.title(), tx, ty + (row - 9) / 2, ox + LIST_X + LIST_W - 2 - tx, on ? Draw.WHITE : i == hover ? Draw.TEXT : Draw.MUTED);
+            fit(c, ch.title(), tx, ty + (row - 9) / 2, ox + LIST_X + LIST_W - 2 - tx, on ? ForgeFrame.VALUE : i == hover ? Draw.TEXT : Draw.MUTED);
         }
-        // The page.
-        c.fill(ox + PAGE_X, oy + 26, ox + PAGE_X + PAGE_W, oy + H - 4, PAPER);
+        // The page: a dark inset with a brass edge, the chapter's name, and the picture on its stage.
+        Draw.box(c, ox + PAGE_X, oy + 26, PAGE_W, H - 30, PAPER, ForgeFrame.BRASS_DARK);
         GuideChapter ch = chapters().get(chapter);
         c.text(ch.title(), ox + PAGE_X + 6, oy + 30, Draw.EMBER);
         GuidePage gp = current();
-        Draw.box(c, ox + VIS_X, oy + VIS_Y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, STAGE, 0xFF3A3150);
+        Draw.box(c, ox + VIS_X, oy + VIS_Y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, STAGE, ForgeFrame.BRASS_DARK);
         if (gp != null && visual != null) {
             // Clipped, so sparks and the like can fly off the edge of the picture.
             c.clip(ox + VIS_X, oy + VIS_Y, GuideBook.VISUAL_W, GuideBook.VISUAL_H);
@@ -177,16 +181,40 @@ public final class GuideView {
         // Page dots and arrows.
         int n = ch.pages().size(), dx = dotsX(n), foot = footAt(mx, my);
         for (int i = 0; i < n; i++) {
-            int col = i == page ? Draw.EMBER : i == foot ? Draw.TEXT : 0xFF5B4A7A;
+            int col = i == page ? Draw.EMBER : i == foot ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK;
             c.fill(ox + dx + i * 12, oy + FOOT_Y + 4, ox + dx + i * 12 + 7, oy + FOOT_Y + 7, col);
         }
         arrowButton(c, ox + PAGE_X + 2, oy + FOOT_Y, "=<", canTurn(-1), foot == -2);
         arrowButton(c, ox + PAGE_X + PAGE_W - 18, oy + FOOT_Y, "=>", canTurn(1), foot == -3);
     }
 
+    /** ForgeFrame's walnut window without its drop shadow (the book's drawing stays inside its own box). */
+    private static void window(Canvas c, int x, int y) {
+        int r = x + W, b = y + H;
+        c.fill(x - 1, y - 1, r + 1, b + 1, ForgeFrame.EDGE);
+        for (int i = 0; i < 4; i++) {
+            int y0 = y + H * i / 4, y1 = y + H * (i + 1) / 4;
+            c.fill(x, y0, r, y1, ForgeFrame.mix(ForgeFrame.WOOD_TOP, ForgeFrame.WOOD_BOTTOM, i / 3.0));
+        }
+        long seed = 0x5317L;
+        for (int i = 0; i < H / 16; i++) {
+            seed = seed * 6364136223846793005L + 1442695040888963407L;
+            int gy = y + 4 + (int) ((seed >>> 33) % (H - 8)), gx = x + 3 + (int) ((seed >>> 13) % (W / 2));
+            c.fill(gx, gy, Math.min(r - 3, gx + 30 + (int) ((seed >>> 50) % (W / 3))), gy + 1, 0x0CFFFFFF);
+        }
+        ForgeFrame.outline(c::fill, x + 2, y + 2, W - 4, H - 4, ForgeFrame.BRASS);
+        c.fill(x + 3, y + 3, r - 3, y + 4, 0x40FFFFFF);
+        for (int[] s : new int[][] {{x + 4, y + 4}, {r - 6, y + 4}, {x + 4, b - 6}, {r - 6, b - 6}}) {
+            c.fill(s[0], s[1], s[0] + 2, s[1] + 2, ForgeFrame.BRASS_LIGHT);
+            c.fill(s[0] + 1, s[1] + 1, s[0] + 2, s[1] + 2, ForgeFrame.BRASS_DARK);
+        }
+    }
+
     private static void arrowButton(Canvas c, int x, int y, String label, boolean active, boolean hover) {
-        c.fill(x, y, x + 16, y + 12, !active ? 0xFF241E2E : hover ? 0xFF5B4A7A : 0xFF3A3150);
-        c.text(label, x + 5, y + 2, active ? Draw.TEXT : 0xFF5B4A7A);
+        c.fill(x - 1, y - 1, x + 17, y + 13, active ? ForgeFrame.BRASS_DARK : 0xFF2A2018);
+        c.fill(x, y, x + 16, y + 12, !active ? Draw.CARD : hover ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+        if (active) c.fill(x, y, x + 16, y + 1, 0x30FFFFFF);
+        c.text(label, x + 5, y + 2, active ? (hover ? ForgeFrame.VALUE : Draw.TEXT) : ForgeFrame.BRASS_DARK);
     }
 
     /** Text cut to fit with "..." (a hover shows the whole). */

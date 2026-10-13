@@ -36,12 +36,12 @@ public final class AttributeSheet extends Anim {
             // The + button and the pips.
             int bx = x + 58;
             boolean lit = i == pressing && down;
-            c.fill(bx, ry - 1, bx + 9, ry + 8, lit ? Draw.STAMINA : 0xFF3A3150);
+            c.fill(bx, ry - 1, bx + 9, ry + 8, lit ? Draw.STAMINA : Draw.FRAME);
             c.fill(bx + 2, ry + 3, bx + 7, ry + 4, lit ? 0xFF2A1A0A : Draw.TEXT);
             c.fill(bx + 4, ry + 1, bx + 5, ry + 6, lit ? 0xFF2A1A0A : Draw.TEXT);
             for (int p = 0; p < PIPS; p++) {
                 int px = bx + 13 + p * 6;
-                c.fill(px, ry + 1, px + 4, ry + 6, p < points[i] ? Draw.STAMINA : 0xFF2A2433);
+                c.fill(px, ry + 1, px + 4, ry + 6, p < points[i] ? Draw.STAMINA : Draw.PAPER);
             }
             int fx = bx + 13 + PIPS * 6 + 4;
             String feeds = "guide.relicforge.ui.attr." + a.id();

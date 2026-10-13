@@ -1,6 +1,22 @@
 package com.jams.relicforge.core.guide;
 
 import com.jams.relicforge.core.guide.visual.AssimilationDemo;
+import com.jams.relicforge.core.guide.visual.AnnexDeath;
+import com.jams.relicforge.core.guide.visual.AttentionRing;
+import com.jams.relicforge.core.guide.visual.BreachDemo;
+import com.jams.relicforge.core.guide.visual.CrucibleDemo;
+import com.jams.relicforge.core.guide.visual.HaulDemo;
+import com.jams.relicforge.core.guide.visual.HegemonOrigins;
+import com.jams.relicforge.core.guide.visual.HiveMap;
+import com.jams.relicforge.core.guide.visual.HoldSection;
+import com.jams.relicforge.core.guide.visual.IndoorSkyArt;
+import com.jams.relicforge.core.guide.visual.RenownLadder;
+import com.jams.relicforge.core.guide.visual.RiskCards;
+import com.jams.relicforge.core.guide.visual.SigilDemo;
+import com.jams.relicforge.core.guide.visual.SovereignParts;
+import com.jams.relicforge.core.guide.visual.UnderbellyShaft;
+import com.jams.relicforge.core.guide.visual.WayDemo;
+import com.jams.relicforge.core.guide.visual.BlightTurn;
 import com.jams.relicforge.core.guide.visual.AttributeSheet;
 import com.jams.relicforge.core.guide.visual.AuraDemo;
 import com.jams.relicforge.core.guide.visual.BargainCards;
@@ -91,7 +107,9 @@ final class GuideContent {
     static void write(GuideBook book) {
         book.addChapter("welcome", Icon.of("smiths_guide"))
                 .page(Cover::new, cap("welcome", "cover"))
-                .page(RankLadder::new, cap("welcome", "ranks"));
+                .page(RankLadder::new, cap("welcome", "ranks"))
+                // rf295: the overworld's sky is a ceiling; the page says it's only for looks and how to turn it off.
+                .page(IndoorSkyArt::new, cap("welcome", "sky"));
 
         book.addChapter("workshop", Icon.block("relic_forge", ""))
                 .page(WorkshopMap::new, cap("workshop", "layout"))
@@ -159,7 +177,12 @@ final class GuideContent {
                 .page(TierTable::new, cap("artifacts", "tiers"))
                 .page(RankFloors::new, cap("artifacts", "floors"))
                 .page(ArmourClasses::new, cap("artifacts", "classes"))
-                .page(WeaponRack::new, cap("artifacts", "weapons"));
+                .page(WeaponRack::new, cap("artifacts", "weapons"))
+                // rf295: sigil stones, set at an anvil, and the ones the Invoke Sigil key fires.
+                .page(SigilDemo::new, cap("artifacts", "sigils"))
+                .page(() -> entries("guide.relicforge.ui.sigils", 3, 0xFF4FE0C8, "guide.relicforge.ui.sigil.",
+                        List.of("colossus", "rift", "faultline", "well", "hourglass", "stormcaller", "rampart", "displacement", "tessellation")),
+                        cap("artifacts", "sigil_list"));
 
         book.addChapter("stages", Icon.workpiece(0.9))
                 .page(HeatDemo::new, cap("stages", "furnace"))
@@ -172,9 +195,8 @@ final class GuideContent {
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("forge_tongs"), "item.relicforge.forge_tongs",
                         "", "minecraft:iron_ingot", "",
                         "", "minecraft:iron_ingot", "minecraft:iron_nugget",
-                        "", "minecraft:stick", ""))), cap("heat", "tongs"));
-
-        book.addChapter("quality", Icon.of("minecraft:nether_star"))
+                        "", "minecraft:stick", ""))), cap("heat", "tongs"))
+                // Quality was its own chapter until rf295; folded in here to make room in the tab list.
                 .page(QualityDemo::new, cap("quality", "grades"))
                 .page(AidsDemo::new, cap("quality", "aids"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("forge_flux", 4), "item.relicforge.forge_flux",
@@ -202,6 +224,7 @@ final class GuideContent {
                 .page(CoreHudDemo::new, cap("relics", "hud"))
                 .page(ResourceStrips::new, cap("relics", "resources"))
                 .page(SkyDemo::new, cap("relics", "sky"))
+                .page(WayDemo::new, cap("relics", "way"))
                 .page(ShardFuseDemo::new, cap("relics", "fuse"))
                 .page(SacrificeDemo::new, cap("relics", "level"))
                 .page(MetamorphDemo::new, cap("relics", "metamorph"));
@@ -322,6 +345,83 @@ final class GuideContent {
                 .page(DeathSplit::new, cap("death", "split"))
                 .page(ReviveDemo::new, cap("death", "revive"))
                 .page(VoidRescue::new, cap("death", "keepsakes"));
+
+        // rf295: the endgame. The Blight in the overworld, the Ledger's contracts, and the Annex beyond the Breach.
+        book.addChapter("blight", Icon.of("blight_heart"))
+                .page(BlightTurn::new, cap("blight", "corruption"))
+                .page(HiveMap::new, cap("blight", "hives"))
+                .page(() -> entries("guide.relicforge.ui.works", 2, 0xFF4FE0C8, "guide.relicforge.ui.works.",
+                        List.of("apex", "siphon", "foundry", "refinery", "mast", "turret", "mortar", "thorn", "tether", "shield")),
+                        cap("blight", "works"))
+                .page(HoldSection::new, cap("blight", "holds"))
+                .page(SovereignParts::new, cap("blight", "sovereign"))
+                .page(HegemonOrigins::new, cap("blight", "hegemons"))
+                .page(CrucibleDemo::new, cap("blight", "crucible"))
+                .page(() -> new DropGrid(List.of(
+                        new DropGrid.Row("guide.relicforge.ui.drops.blight", List.of("blight_ichor")),
+                        new DropGrid.Row("guide.relicforge.ui.drops.hegemon", List.of("hegemon_kernel_shard", "hegemon_kernel", "blight_model",
+                                "sigil_stone")))), cap("blight", "spoils"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("hegemon_kernel"), "item.relicforge.hegemon_kernel",
+                        "hegemon_kernel_shard", "hegemon_kernel_shard", "hegemon_kernel_shard",
+                        "hegemon_kernel_shard", "hegemon_kernel_shard", "",
+                        "", "", ""))), cap("blight", "kernel"));
+
+        book.addChapter("ledger", Icon.of("ledger_board"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("ledger_board"), "block.relicforge.ledger_board",
+                        "minecraft:oak_planks", "minecraft:paper", "minecraft:oak_planks",
+                        "minecraft:paper", "blight_ichor", "minecraft:paper",
+                        "minecraft:stick", "", "minecraft:stick"))), cap("ledger", "board"))
+                .page(() -> entries("guide.relicforge.ui.ledger.contracts", 2, 0xFF4FE0C8, "ledger.relicforge.kind.",
+                        List.of("survey", "purge", "cut", "dethrone", "sever", "witness", "unmake", "rescue", "recover", "hunt", "hold_line", "seal")),
+                        cap("ledger", "contracts"))
+                // Errands that point into the Backrooms stay off the page: it's meant to be found, not read about.
+                .page(() -> entries("guide.relicforge.ui.ledger.errands", 3, Draw.EMBER, "ledger.relicforge.kind.",
+                        List.of("commission", "temper", "forge", "armourer", "requisition", "brew", "disarm", "delve", "bounty")),
+                        cap("ledger", "errands"))
+                .page(RiskCards::new, cap("ledger", "risks"))
+                .page(RenownLadder::new, cap("ledger", "renown"));
+
+        book.addChapter("annex", Icon.of("breach_key"))
+                .page(() -> new CraftGrid(List.of(
+                        CraftGrid.shaped(Icon.of("breach_gate"), "block.relicforge.breach_gate",
+                                "minecraft:crying_obsidian", "blight_ichor", "minecraft:crying_obsidian",
+                                "blight_ichor", "minecraft:ender_eye", "blight_ichor",
+                                "minecraft:crying_obsidian", "blight_ichor", "minecraft:crying_obsidian"),
+                        CraftGrid.shaped(Icon.of("breach_key"), "item.relicforge.breach_key",
+                                "hegemon_kernel", "blight_ichor", "blight_ichor",
+                                "blight_ichor", "blight_ichor", "",
+                                "", "", ""))), cap("annex", "recipes"))
+                .page(BreachDemo::new, cap("annex", "breach"))
+                .page(() -> entries("guide.relicforge.ui.annex.risks", 2, Draw.BAD, "annex.relicforge.risk.",
+                        List.of("no_healing", "one_life", "hunted", "lightless", "swift", "sealed", "choir", "second_mind")),
+                        cap("annex", "risks"))
+                .page(HaulDemo::new, cap("annex", "haul"))
+                .page(AnnexDeath::new, cap("annex", "death"))
+                .page(AttentionRing::new, cap("annex", "attention"))
+                .page(() -> new CraftGrid(List.of(
+                        CraftGrid.shaped(Icon.of("recall_flare"), "item.relicforge.recall_flare",
+                                "minecraft:firework_rocket", "minecraft:ender_pearl", "minecraft:echo_shard",
+                                "blight_ichor", "blight_ichor", "",
+                                "", "", ""),
+                        CraftGrid.shaped(Icon.of("ward_lantern"), "block.relicforge.ward_lantern",
+                                "minecraft:soul_lantern", "minecraft:amethyst_shard", "",
+                                "blight_ichor", "blight_ichor", "",
+                                "", "", ""))), cap("annex", "tools"))
+                .page(() -> entries("guide.relicforge.ui.annex.districts", 2, 0xFF4FE0C8, "annex.relicforge.district.",
+                        List.of("foundry_yards", "refinery_flats", "mast_forest", "index_cloisters", "siphon_fields", "convergence")),
+                        cap("annex", "districts"))
+                .page(UnderbellyShaft::new, cap("annex", "underbelly"))
+                .page(() -> new DropGrid(List.of(
+                        new DropGrid.Row("guide.relicforge.ui.drops.annex", List.of("lattice_ingot", "sigil_stone", "breach_key",
+                                "hegemon_kernel_shard", "minecraft:white_banner")))), cap("annex", "rewards"));
+    }
+
+    /** A grid of named things: {@code namePrefix + id}, each hinted by {@code guide.relicforge.ui.hint.<header's last part>.<id>}. */
+    private static EntryGrid entries(String header, int cols, int colour, String namePrefix, List<String> ids) {
+        String hints = "guide.relicforge.ui.hint." + header.substring(header.lastIndexOf('.') + 1) + ".";
+        List<EntryGrid.Entry> out = new java.util.ArrayList<>();
+        for (String id : ids) out.add(new EntryGrid.Entry(namePrefix + id, hints + id));
+        return new EntryGrid(header, out, cols, colour);
     }
 
     /**

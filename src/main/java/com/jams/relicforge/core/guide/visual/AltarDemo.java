@@ -75,7 +75,7 @@ public final class AltarDemo extends Anim {
         for (int i = 0; i < game.rings(); i++) {
             int col = COLOURS[i];
             double r = radius(i);
-            Draw.ring(c, cx, cy, r, Draw.lerp(0xFF2A2230, col, 0.35 + 0.35 * game.alignment(i)), i == selected ? 3 : 2);
+            Draw.ring(c, cx, cy, r, Draw.lerp(Draw.TRACK, col, 0.35 + 0.35 * game.alignment(i)), i == selected ? 3 : 2);
             double a = Math.toRadians(game.angle(i)) - Math.PI / 2;
             int nx = cx + (int) Math.round(Math.cos(a) * r), ny = cy + (int) Math.round(Math.sin(a) * r);
             c.fill(nx - 3, ny - 3, nx + 4, ny + 4, game.alignment(i) >= 0.85 ? Draw.WHITE : col);

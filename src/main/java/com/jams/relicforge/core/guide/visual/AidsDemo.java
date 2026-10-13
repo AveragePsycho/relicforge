@@ -30,18 +30,18 @@ public final class AidsDemo extends Anim {
             if (lit) Draw.disc(c, cx, y + 22, 13, Draw.alpha(Draw.EMBER, 0.3));
             c.icon(icons[i], cx - 12, y + 10, 1.5f);
             Draw.centred(c, names[i], cx, y + 38, lit ? Draw.TEXT : Draw.MUTED);
-            Draw.centred(c, gains[i], cx, y + 50, lit ? Draw.GOOD : 0xFF5B4A7A);
+            Draw.centred(c, gains[i], cx, y + 50, lit ? Draw.GOOD : Draw.EDGE);
         }
         double win = 1 * (on >= 1 ? 1.3 : 1) * (on >= 2 ? 1.25 : 1) * (1 + mastery / 100.0);
         int bx = x + 10, bw = w - 20, by = y + 84, cx = x + w / 2;
         c.text("guide.relicforge.ui.window_now", bx, by - 11, Draw.MUTED, String.format("×%.2f", win));
-        c.fill(bx, by, bx + bw, by + 12, 0xFF2A2230);
+        c.fill(bx, by, bx + bw, by + 12, Draw.TRACK);
         int half = (int) Math.round(14 * win);
         c.fill(cx - half, by, cx + half, by + 12, 0xA0B07A2E);
         c.fill(cx - half / 3, by, cx + half / 3, by + 12, 0xFFF2C14E);
         int base = 14;
         c.fill(cx - base, by + 13, cx - base + 1, by + 17, Draw.MUTED);
         c.fill(cx + base, by + 13, cx + base + 1, by + 17, Draw.MUTED);
-        Draw.centred(c, "guide.relicforge.ui.crude_window", cx, by + 19, 0xFF5B4A7A);
+        Draw.centred(c, "guide.relicforge.ui.crude_window", cx, by + 19, Draw.EDGE);
     }
 }

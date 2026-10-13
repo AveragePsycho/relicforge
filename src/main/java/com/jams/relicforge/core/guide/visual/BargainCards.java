@@ -41,7 +41,7 @@ public final class BargainCards extends Anim {
 
     /** A 12 x 12 picture of the price. */
     private static void glyph(Canvas c, String id, int x, int y, float t, boolean on) {
-        int red = on ? Draw.BAD : Draw.alpha(Draw.BAD, 0.6), dim = 0xFF5B4A7A;
+        int red = on ? Draw.BAD : Draw.alpha(Draw.BAD, 0.6), dim = Draw.EDGE;
         switch (id) {
             case "flesh" -> { // a heart with a bite gone
                 c.fill(x + 1, y + 2, x + 5, y + 6, red);
@@ -68,7 +68,7 @@ public final class BargainCards extends Anim {
             case "sealed" -> { // a padlock
                 Draw.outline(c, x + 3, y, 6, 6, red);
                 c.fill(x + 1, y + 5, x + 11, y + 11, red);
-                c.fill(x + 5, y + 7, x + 7, y + 9, 0xFF16121C);
+                c.fill(x + 5, y + 7, x + 7, y + 9, Draw.STAGE);
             }
             default -> { // fangs
                 c.fill(x + 1, y + 2, x + 11, y + 4, red);

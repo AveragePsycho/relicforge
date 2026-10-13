@@ -21,7 +21,7 @@ public final class StationTour extends Anim {
         for (int i = 0; i < n; i++) {
             int sx = x0 + i * sw + sw / 2;
             boolean on = i == which;
-            Draw.disc(c, sx, iy + 30, 14, Draw.alpha(on ? Draw.EMBER : 0xFF5B4A7A, on ? 0.35 : 0.2));
+            Draw.disc(c, sx, iy + 30, 14, Draw.alpha(on ? Draw.EMBER : Draw.EDGE, on ? 0.35 : 0.2));
             c.icon(Icon.block(WorkshopMap.STATIONS[i], "").note("guide.relicforge.ui.does." + WorkshopMap.STEPS[i]), sx - 16, iy, 2);
             Draw.centred(c, "guide.relicforge.ui.step." + WorkshopMap.STEPS[i], sx, iy + 38, on ? Draw.EMBER : Draw.MUTED);
         }

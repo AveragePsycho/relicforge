@@ -19,7 +19,7 @@ public final class SignatureDemo extends Anim {
         boolean blessing = (int) (t / HALF) % 2 == 1;
         float r = t % HALF;
         int caster = x + 40, target = x + 186, ground = y + 96;
-        c.fill(x + 4, ground, x + w - 4, ground + 1, 0xFF3A3150);
+        c.fill(x + 4, ground, x + w - 4, ground + 1, Draw.FRAME);
         Draw.player(c, caster, ground, 32);
         int stacks = Math.min(MAX, (int) (r / 22));
         boolean burst = r >= MAX * 22 && r < MAX * 22 + 14;
@@ -75,7 +75,7 @@ public final class SignatureDemo extends Anim {
     private static void pips(Canvas c, int cx, int y, int stacks, int col) {
         for (int i = 0; i < MAX; i++) {
             int px = cx - MAX * 4 + i * 8;
-            c.fill(px, y, px + 6, y + 6, i < stacks ? col : 0xFF2A2433);
+            c.fill(px, y, px + 6, y + 6, i < stacks ? col : Draw.PAPER);
         }
     }
 }

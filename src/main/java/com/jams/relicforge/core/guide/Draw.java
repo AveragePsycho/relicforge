@@ -4,9 +4,13 @@ package com.jams.relicforge.core.guide;
 public final class Draw {
     private Draw() {}
 
-    public static final int TEXT = 0xFFE4DCF2, MUTED = 0xFF8E84A3, EMBER = 0xFFE89A3C, GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A,
-            BAD = 0xFFE0524D, DEEP = 0xFF0F0D14, FRAME = 0xFF3A3150, CARD = 0xFF241E2E, ICE = 0xFF5FD4E0, WHITE = 0xFFFFFFFF,
+    // rf295: the walnut-and-brass look of ForgeFrame (the J sheet, the radial menu), so the book matches the other screens.
+    public static final int TEXT = 0xFFE9DFC8, MUTED = 0xFF9A8F7C, EMBER = 0xFFE89A3C, GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A,
+            BAD = 0xFFE0524D, DEEP = 0xFF0E0A07, FRAME = 0xFF4E3B27, CARD = 0xFF231A12, ICE = 0xFF5FD4E0, WHITE = 0xFFFFFFFF,
             MANA = 0xFF4A8CFF, STAMINA = 0xFFF2C14E;
+    /** Chrome: a brighter brass edge, the page's paper, the picture's stage, an inset and a meter's track. */
+    public static final int EDGE = 0xFF7A6040, PAPER = 0xFF2A2018, STAGE = 0xFF120D09, INSET = 0xFF4A3A28, TRACK = 0xFF2A2018,
+            BRASS = 0xFFB08A48, BRASS_LIGHT = 0xFFE8C77A, BRASS_DARK = 0xFF5A4630;
 
     /** The rank colours, Common to Mythic (the tooltip colours). */
     public static final String[] RANKS = {"common", "uncommon", "rare", "fabled", "mythic"};
@@ -79,7 +83,7 @@ public final class Draw {
     /** A dark slot, for the guide's own panels. */
     public static void socket(Canvas c, int x, int y, int size, int glow) {
         c.fill(x - 1, y - 1, x + size + 1, y + size + 1, glow);
-        c.fill(x, y, x + size, y + size, 0xFF16121C);
+        c.fill(x, y, x + size, y + size, STAGE);
     }
 
     /** A meter: a dark track and a fill of {@code value} (0..1). */
@@ -135,20 +139,20 @@ public final class Draw {
     public static int key(Canvas c, String label, int x, int y, boolean down) {
         int w = Math.max(14, c.width(label) + 8);
         int dy = down ? 1 : 0;
-        c.fill(x, y + 2, x + w, y + 15, 0xFF14111A);
-        c.fill(x, y + dy, x + w, y + 13 + dy, down ? 0xFFF2C14E : 0xFF5B4A7A);
-        c.fill(x + 1, y + 1 + dy, x + w - 1, y + 12 + dy, down ? 0xFFFFE08A : 0xFF3A3150);
+        c.fill(x, y + 2, x + w, y + 15, 0xFF140E0A);
+        c.fill(x, y + dy, x + w, y + 13 + dy, down ? 0xFFF2C14E : EDGE);
+        c.fill(x + 1, y + 1 + dy, x + w - 1, y + 12 + dy, down ? 0xFFFFE08A : FRAME);
         c.text(label, x + (w - c.width(label)) / 2 + 1, y + 3 + dy, down ? 0xFF2A1A0A : TEXT);
         return w;
     }
 
     /** A mouse, its left button lit when {@code down}. */
     public static void mouse(Canvas c, int x, int y, boolean down) {
-        c.fill(x, y, x + 12, y + 17, 0xFF5B4A7A);
-        c.fill(x + 1, y + 1, x + 11, y + 16, 0xFF3A3150);
-        c.fill(x + 1, y + 1, x + 6, y + 7, down ? 0xFFFFE08A : 0xFF4A3F60);
-        c.fill(x + 6, y + 1, x + 7, y + 7, 0xFF5B4A7A);
-        c.fill(x + 1, y + 7, x + 11, y + 8, 0xFF5B4A7A);
+        c.fill(x, y, x + 12, y + 17, EDGE);
+        c.fill(x + 1, y + 1, x + 11, y + 16, FRAME);
+        c.fill(x + 1, y + 1, x + 6, y + 7, down ? 0xFFFFE08A : INSET);
+        c.fill(x + 6, y + 1, x + 7, y + 7, EDGE);
+        c.fill(x + 1, y + 7, x + 11, y + 8, EDGE);
     }
 
     /** A pointer (an arrow cursor) with its tip at (x, y); pressed draws a small ring. */

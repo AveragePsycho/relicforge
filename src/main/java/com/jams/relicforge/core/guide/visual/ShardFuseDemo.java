@@ -20,7 +20,7 @@ public final class ShardFuseDemo extends Anim {
         float f = Math.min(1, r / HOLD);
         boolean formed = r >= HOLD;
         // The ring filling while use is held.
-        Draw.ring(c, cx, cy, 28, 0xFF3A3150, 3);
+        Draw.ring(c, cx, cy, 28, Draw.FRAME, 3);
         int steps = (int) (f * 60);
         for (int i = 0; i < steps; i++) {
             double a = -Math.PI / 2 + i * Math.PI * 2 / 60;
@@ -42,9 +42,9 @@ public final class ShardFuseDemo extends Anim {
         }
         // Hold right click.
         boolean down = !formed;
-        c.fill(x + 10, y + 44, x + 22, y + 61, 0xFF5B4A7A);
-        c.fill(x + 11, y + 45, x + 21, y + 60, 0xFF3A3150);
-        c.fill(x + 16, y + 45, x + 21, y + 51, down ? 0xFFFFE08A : 0xFF4A3F60);
+        c.fill(x + 10, y + 44, x + 22, y + 61, Draw.EDGE);
+        c.fill(x + 11, y + 45, x + 21, y + 60, Draw.FRAME);
+        c.fill(x + 16, y + 45, x + 21, y + 51, down ? 0xFFFFE08A : Draw.INSET);
         c.text("guide.relicforge.ui.hold_use", x + 6, y + 66, down ? Draw.TEXT : Draw.MUTED);
         c.icon(Icon.shard(rank, 10), x + w - 46, y + 46, 1);
         Draw.centred(c, "guide.relicforge.ui.in_pack", x + w - 38, y + 66, Draw.MUTED);
