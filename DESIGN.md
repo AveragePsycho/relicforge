@@ -848,6 +848,14 @@ layers turning against each other, deep colour at the heart, rim colour at the e
 soft glow, with a flare as it opens and a pinch as it shuts. The server repeats the packet to hold it open; the
 same spot renews one portal and eases its size, so a waygate is a thin slit until its twin opens, then widens.
 
+## Server config (built in rf295)
+
+Per world, `serverconfig/relicforge-server.toml` (config.ServerConfig), for dedicated-server admins:
+Backrooms accidental entry on/off and its four chances (noclip, void, drag on kill, drag on grab),
+the Annex on/off, the share of natural Facsimile spawns kept, and a multiplier on relic bearers.
+Game rules and datapacks cover the rest; HANDOFF.md's "For server admins" lists all three.
+Curios and Better Combat are optional dependencies; Forge 47.4 or newer is required.
+
 ## Datapacks (built)
 
 Every axis entry lives in JSON. The mod ships its whole pool as its own datapack
