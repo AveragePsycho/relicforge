@@ -138,8 +138,9 @@ public final class Possession {
                 net.minecraft.world.level.ClipContext.Fluid.NONE, p));
         end = block.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, end,
-                new AABB(eye, end).inflate(1.0), e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e != p.getVehicle());
-        return hit == null ? null : hit.getEntity();
+                new AABB(eye, end).inflate(1.0), e -> com.jams.relicforge.cast.Targeting.body(e) instanceof LivingEntity le
+                        && le.isAlive() && !le.isSpectator() && le != p.getVehicle());
+        return hit == null ? null : com.jams.relicforge.cast.Targeting.body(hit.getEntity());
     }
 
     /** Its own will off (or back on): its goals can't move, look, jump or pick targets. */

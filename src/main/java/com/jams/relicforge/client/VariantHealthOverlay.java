@@ -1,6 +1,7 @@
 package com.jams.relicforge.client;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.ui.ForgeFrame;
 import com.jams.relicforge.variant.VariantHealth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -13,7 +14,7 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Draws the variant HP number beside the vanilla hearts. The hearts themselves are untouched. */
+/** Draws the variant HP number on a small plaque beside the vanilla hearts. The hearts themselves are untouched. */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class VariantHealthOverlay {
     private VariantHealthOverlay() {}
@@ -28,10 +29,26 @@ public final class VariantHealthOverlay {
         Player player = mc.player;
         if (player == null || mc.options.hideGui || !gui.shouldDrawSurvivalElements()) return;
 
-        String text = (int) Math.ceil(VariantHealth.current(player)) + " / " + (int) Math.ceil(VariantHealth.max(player));
+        String text = text(player);
         Font font = gui.getFont();
-        int x = width / 2 - 91 - font.width(text) - 4; // just left of the heart row
+        int x = width / 2 - 91 - font.width(text) - 6; // just left of the heart row
         int y = height - 39;
-        graphics.drawString(font, text, x, y, 0xFF6B6B, true);
+        // On a small walnut plaque with a red line along its top, like the other HUD labels.
+        ForgeFrame.plaque(graphics::fill, x - 3, y - 3, font.width(text) + 5, 12, 0xC03030);
+        graphics.drawString(font, text, x, y - 1, 0xFF8A8A, true);
+    }
+
+    private static String text(Player player) {
+        return (int) Math.ceil(VariantHealth.current(player)) + " / " + (int) Math.ceil(VariantHealth.max(player));
+    }
+
+    /**
+     * The left edge of the number's plaque this frame, so the stack row above the relic panel can stop short of it
+     * ({@code Integer.MAX_VALUE} when it isn't drawn: creative, spectator or the HUD hidden).
+     */
+    static int left(Minecraft mc, int width) {
+        Player player = mc.player;
+        if (player == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer() || mc.options.hideGui) return Integer.MAX_VALUE;
+        return width / 2 - 91 - mc.font.width(text(player)) - 6 - 4;
     }
 }
