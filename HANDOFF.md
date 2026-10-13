@@ -7052,3 +7052,14 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   when someone comes within 48 of the Heart.
 - Previews: `tools/blight_hold_preview/stair.sh <out>` (StairDump + stair_render.py, before/after under an Apex);
   sheet in project files blight/hold-stair/rf330/. Not playtested.
+
+## rf331: Holds clear the ground they grow in, water above all (Jams: "Blight hold's need to better clear the area they're built in, particularly when it comes to water")
+- `Holds.natural` (what a Hold may dig or wall over in the world) is now anything nobody placed: air, water and lava,
+  and any block that isn't a player's (`PlacedBlocks`), a block entity, unbreakable, or the Hive's own Works. Before it
+  was a list of stones, so sandstone, clay, ice, most ores, roots, waterlogged plants and mineshaft wood stayed
+  standing in rooms and left holes in the walls for water to come through.
+- Last pass of every world floor's build: each hollow again (`DRAIN`). Water still in it goes (a natural waterlogged
+  block is dried), and any water touching it from beyond the hollows becomes chitin, so nothing runs in afterwards.
+  The one gap left on purpose is over the shaft's mouth (the way in from the Heart's chamber).
+- Old Holds: `Floor.drained` (NBT `Drained`); a first floor built before rf331 gets the drain pass alone (nothing else
+  redone) when a player comes within 96 of it. Not playtested.

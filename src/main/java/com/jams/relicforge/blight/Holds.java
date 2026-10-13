@@ -105,6 +105,8 @@ public final class Holds extends SavedData {
          * the Apex's floor); an older first floor's is rebuilt when someone comes near.
          */
         int stair;
+        /** Its hollows drained and the water round them walled off (rf331); an older first floor's are when next visited. */
+        boolean drained;
         int woken; // a bit per room
         BlockPos knot, down, up;
         final List<BlockPos> doors = new ArrayList<>();
@@ -128,6 +130,7 @@ public final class Holds extends SavedData {
             t.putBoolean("Works", works);
             t.putBoolean("Framed", framed);
             t.putInt("StairV", stair);
+            t.putBoolean("Drained", drained);
             t.putInt("Woken", woken);
             if (knot != null) t.putLong("Knot", knot.asLong());
             if (down != null) t.putLong("Down", down.asLong());
@@ -149,6 +152,7 @@ public final class Holds extends SavedData {
             f.knotCut = t.getBoolean("KnotCut");
             f.works = t.getBoolean("Works");
             f.framed = t.getBoolean("Framed");
+            f.drained = t.getBoolean("Drained");
             f.stair = t.contains("StairV") ? t.getInt("StairV") : t.getBoolean("Stair") ? 1 : 0;
             f.woken = t.getInt("Woken");
             if (t.contains("Knot")) f.knot = BlockPos.of(t.getLong("Knot"));
@@ -411,6 +415,8 @@ public final class Holds extends SavedData {
         final boolean world;
         int at;
         Runnable after;
+        /** Its hollows (in the world), so its last pass knows which water is inside and which is beyond its walls. */
+        it.unimi.dsi.fastutil.longs.LongSet hollows = it.unimi.dsi.fastutil.longs.LongSets.EMPTY_SET;
         /** Pipes it has laid (joined to their neighbours once it's done). */
         final List<BlockPos> pipes = new ArrayList<>();
 
@@ -425,7 +431,8 @@ public final class Holds extends SavedData {
     }
 
     private static final List<Job> JOBS = new ArrayList<>();
-    private static final byte SHELL = 1, CARVE = 2, TUNNEL = 3, RESIN = 4, DOOR = 5, CLEAR = 6, COMB = 7, SLEEPER = 8, REFILL = 9;
+    private static final byte SHELL = 1, CARVE = 2, TUNNEL = 3, RESIN = 4, DOOR = 5, CLEAR = 6, COMB = 7, SLEEPER = 8, REFILL = 9,
+            DRAIN = 10;
     /** A Throne's built block (rf205): FINISH plus the {@link com.jams.relicforge.core.blight.Finish}'s ordinal. */
     private static final byte FINISH = 16;
     /** A Works block of a floor (rf224): PART plus the {@link Part}'s ordinal. */
@@ -486,8 +493,11 @@ public final class Holds extends SavedData {
             byte gone = world ? REFILL : CLEAR;
             for (var e : clear.long2ByteEntrySet()) if (!marks.containsKey(e.getLongKey())) marks.put(e.getLongKey(), gone);
         }
-        long[] pos = new long[marks.size()];
-        byte[] kind = new byte[marks.size()];
+        // Last of all (rf331), every hollow again: any water that got in is drained and the way it came is sealed.
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet hollows = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        if (world) for (var e : marks.long2ByteEntrySet()) if (e.getByteValue() == CARVE || e.getByteValue() == TUNNEL) hollows.add(e.getLongKey());
+        long[] pos = new long[marks.size() + hollows.size()];
+        byte[] kind = new byte[pos.length];
         int i = 0;
         // Cleared first, then walls and machinery, then the hollows, then resin and doors (every kind: rf224 found the
         // Throne's finishes were never collected, so its walls never went up).
@@ -498,7 +508,13 @@ public final class Holds extends SavedData {
                 kind[i++] = e.getByteValue();
             }
         }
+        for (long h : hollows) {
+            pos[i] = h;
+            kind[i++] = DRAIN;
+        }
         Job job = new Job(level, hold, f, pos, kind, world);
+        job.hollows = hollows;
+        f.drained = true;
         job.after = () -> {
             for (BlockPos q : job.pipes) {
                 BlockState st = level.getBlockState(q);
@@ -686,6 +702,10 @@ public final class Holds extends SavedData {
             if ((j.at & 255) == 255 && System.nanoTime() > deadline) break; // the rest next tick
             p.set(j.pos[j.at]);
             BlockState was = j.level.getBlockState(p);
+            if (j.kind[j.at] == DRAIN) {
+                drain(j, p, was, chitin);
+                continue;
+            }
             if (j.world && !natural(j.level, p, was)) continue; // nothing built is touched
             switch (j.kind[j.at]) {
                 case SHELL -> {
@@ -740,14 +760,60 @@ public final class Holds extends SavedData {
         }
     }
 
+    /**
+     * Whether a Hold may dig or wall over the block at {@code p} in the world. rf331 (Jams: Holds "need to better clear
+     * the area they're built in, particularly when it comes to water"): anything nobody placed, not just a list of
+     * stones, so sandstone, clay, ice, every ore, roots, kelp and old mineshafts no longer stand in its rooms; but never
+     * a player's block (PlacedBlocks), a block entity, an unbreakable block, or its Hive's own Works.
+     */
     private static boolean natural(ServerLevel level, BlockPos p, BlockState s) {
-        if (level.getBlockEntity(p) != null) return false;
-        return s.isAir() || !s.getFluidState().isEmpty() || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER)
-                || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.END_STONE)
-                || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES) || s.is(Blocks.TUFF)
-                || s.is(Blocks.CALCITE) || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.POINTED_DRIPSTONE)
-                || s.is(BlockTags.CAVE_VINES) || s.is(Blocks.GLOW_LICHEN) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.MOSS_CARPET)
-                || s.is(ModBlocks.BLIGHT_CHITIN.get()) || s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_VEIN.get());
+        if (s.isAir() || s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock || s.is(Blocks.BUBBLE_COLUMN)) return true;
+        if (level.getBlockEntity(p) != null || s.getDestroySpeed(level, p) < 0) return false;
+        if (s.is(ModBlocks.BLIGHT_CHITIN.get()) || s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_VEIN.get())) return true;
+        if (HiveWorks.works(s) || BlightBlocks.fabric(s)) return false;
+        return !com.jams.relicforge.realm.PlacedBlocks.get(level).placed(p);
+    }
+
+    /** An older first floor's hollows drained in place (rf331), as a new floor's last pass does; nothing else is redone. */
+    private static void drainOld(ServerLevel level, Hold hold, Floor f) {
+        Long2ByteOpenHashMap marks = worksMarks(f.plan(hold), f.origin, 0);
+        shaft(marks, hold.heart, f.origin);
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet hollows = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (var e : marks.long2ByteEntrySet()) if (e.getByteValue() == CARVE || e.getByteValue() == TUNNEL) hollows.add(e.getLongKey());
+        long[] pos = hollows.toLongArray();
+        byte[] kind = new byte[pos.length];
+        java.util.Arrays.fill(kind, DRAIN);
+        Job job = new Job(level, hold, f, pos, kind, true);
+        job.hollows = hollows;
+        job.after = () -> {};
+        f.drained = true;
+        JOBS.add(job);
+        of(level.getServer()).setDirty();
+    }
+
+    /**
+     * A hollow's last pass (rf331): water still in it (it ran in from beyond the walls while the floor grew, or stood in
+     * something the dig had to leave) goes, and any water touching it from outside the hollows is walled off with chitin,
+     * so nothing runs in once it's built.
+     */
+    private static void drain(Job j, BlockPos p, BlockState was, BlockState chitin) {
+        ServerLevel level = j.level;
+        if (!was.getFluidState().isEmpty() && natural(level, p, was) && !Hives.nearVoid(level, p))
+            level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
+        else if (was.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)
+                && was.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)
+                && !com.jams.relicforge.realm.PlacedBlocks.get(level).placed(p))
+            level.setBlock(p, was.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false), 2);
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            q.setWithOffset(p, d);
+            if (j.hollows.contains(q.asLong())) continue;
+            BlockState n = level.getBlockState(q);
+            if (n.getFluidState().isEmpty() || !natural(level, q, n)) continue;
+            // Never over the shaft's mouth: that's the way in from the Heart's chamber (a drowned Heart's lets water down).
+            if (q.getY() >= j.hold.heart.getY() && Math.hypot(q.getX() - j.hold.heart.getX() - 3, q.getZ() - j.hold.heart.getZ()) <= 2.6) continue;
+            level.setBlock(q, chitin, 2);
+        }
     }
 
     /** A floor's fittings once it has grown: the Knot, its seals, the Ossuary's cache, the Larders' cocoons, the stair. */
@@ -1615,6 +1681,9 @@ public final class Holds extends SavedData {
                 if (f.index == 0 && f.stair < STAIR && !f.throne && !hold.pocketOnly() && t % 20 == 0 && level.isLoaded(hold.heart)
                         && level.getNearestPlayer(hold.heart.getX() + 0.5, hold.heart.getY(), hold.heart.getZ() + 0.5, 48, false) != null)
                     stair(level, hold, f);
+                if (f.index == 0 && f.works && !f.drained && !f.throne && !hold.pocketOnly() && t % 20 == 0 && !building(f)
+                        && level.getNearestPlayer(f.origin.getX() + 0.5, f.origin.getY(), f.origin.getZ() + 0.5, 96, false) != null)
+                    drainOld(level, hold, f);
                 for (BlockPos seal : new BlockPos[]{f.down, f.up}) {
                     if (seal == null || level.getNearestPlayer(seal.getX() + 0.5, seal.getY(), seal.getZ() + 0.5, 40, false) == null) continue;
                     if (!f.framed) frames(level, hold, f);
