@@ -122,8 +122,8 @@ public final class SigilService {
         BlockHitResult block = player.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 to = block.getType() == HitResult.Type.MISS ? far : block.getLocation();
         EntityHitResult ent = ProjectileUtil.getEntityHitResult(player.level(), player, eye, to, new AABB(eye, to).inflate(1),
-                e -> e instanceof LivingEntity le && le.isAlive() && !le.isSpectator() && Allies.foe(player, le), 0.4f);
-        if (ent != null && ent.getEntity() instanceof LivingEntity le) {
+                e -> com.jams.relicforge.cast.Targeting.body(e) instanceof LivingEntity le && le.isAlive() && !le.isSpectator() && Allies.foe(player, le), 0.4f);
+        if (ent != null && com.jams.relicforge.cast.Targeting.body(ent.getEntity()) instanceof LivingEntity le) {
             Vec3 flat = new Vec3(look.x, 0, look.z);
             flat = flat.lengthSqr() < 1e-4 ? Vec3.ZERO : flat.normalize();
             return new Aim(le, le.position().subtract(flat.scale(le.getBbWidth() * 0.5 + 0.8)));
