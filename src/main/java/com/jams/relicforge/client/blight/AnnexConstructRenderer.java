@@ -47,7 +47,7 @@ public class AnnexConstructRenderer extends EntityRenderer<AnnexConstruct> {
         float[] colour = {((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f};
         int overlay = LivingEntityRenderer.getOverlayCoords(e, 0);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt, e.yRotO, e.getYRot())));
+        pose.mulPose(Axis.YP.rotationDegrees(-e.bodyYaw(pt)));
         if (e.deathTime > 0) {
             float f = Math.min(1, (e.deathTime + pt) / 20f);
             pose.scale(1 - f * 0.9f, 1 - f * 0.9f, 1 - f * 0.9f);

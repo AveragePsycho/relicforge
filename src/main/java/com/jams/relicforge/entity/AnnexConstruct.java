@@ -1,9 +1,9 @@
 package com.jams.relicforge.entity;
 
 import com.jams.relicforge.blight.Blight;
+import com.jams.relicforge.core.blight.annex.ConstructGait;
 import com.jams.relicforge.core.blight.annex.ConstructPlan;
 import com.jams.relicforge.core.blight.hegemon.HegemonGenome;
-import com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion;
 import com.jams.relicforge.core.blight.hegemon.HegemonMoves;
 import com.jams.relicforge.core.blight.hegemon.HegemonMoves.Move;
 import com.jams.relicforge.core.blight.hegemon.HegemonMoves.Option;
@@ -78,8 +78,8 @@ public class AnnexConstruct extends Monster {
     /** rf312: its voice, a body of its own; the wider the body, the deeper. */
     private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE,
             () -> MobVoice.idVoice(this) * Mth.clamp(1.2 - plan().span() * 0.04, 0.75, 1.15));
-    /** How far it has rolled and its pace (eased), for its pose; client and server alike. */
-    private double rolled, rolledO, pace, paceO, wave, waveO;
+    /** How its body follows where it goes (feet, roll, wave), for its pose; client and server alike. */
+    private ConstructGait gait;
 
     public AnnexConstruct(EntityType<? extends AnnexConstruct> type, Level level) {
         super(type, level);
@@ -225,26 +225,37 @@ public class AnnexConstruct extends Monster {
     public void tick() {
         super.tick();
         if (!level().isClientSide()) voice.tick();
-        double moved = Math.min(Math.hypot(getX() - xo, getZ() - zo), 1);
-        paceO = pace;
-        waveO = wave;
-        rolledO = rolled;
-        pace = Mth.lerp(0.2, pace, Mth.clamp(moved / 0.2, 0, 1));
-        wave += 0.08 + 0.15 * pace;
-        rolled += moved / (plan().span() * 0.3 + 0.5);
-        if (wave > 1e4) {
-            wave -= 2000 * Math.PI;
-            waveO -= 2000 * Math.PI;
+        gait().tick(new V3(getX(), getY(), getZ()), getYRot(), level().getGameTime(), this::groundAt);
+    }
+
+    /** Its gait (kept on each side; grown afresh if its body changes, as when its seed arrives on the client). */
+    private ConstructGait gait() {
+        HegemonGenome g = genome();
+        if (gait == null || gait.genome() != g) gait = new ConstructGait(g, plan().span());
+        return gait;
+    }
+
+    /** The top of the ground under (x, z) near its feet, NaN for none (a foot then stays at its body's height). */
+    private double groundAt(double x, double z) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(x, getY() + 2, z).mutable();
+        for (int i = 0; i < 6; i++, p.move(0, -1, 0)) {
+            var shape = level().getBlockState(p).getCollisionShape(level(), p);
+            if (!shape.isEmpty()) return p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
         }
+        return Double.NaN;
+    }
+
+    /** The yaw its body is drawn at (a wheel's axle across the way it goes). */
+    public float bodyYaw(float pt) {
+        return (float) ConstructGait.bodyYaw(genome(), Mth.rotLerp(pt, yRotO, getYRot()));
     }
 
     /** Its parts, posed at {@code time} (game ticks plus the partial). */
     public List<HegemonPose.Posed> pose(double time) {
         HegemonGenome g = genome();
-        double pt = Mth.clamp(time - level().getGameTime(), 0, 1);
-        HegemonPose.Stance stance = new HegemonPose.Stance(java.util.Map.of(), V3.X, 0,
-                g.locomotion() == Locomotion.ROLLER ? Mth.lerp(pt, rolledO, rolled) : Double.NaN, Mth.lerp(pt, paceO, pace),
-                g.locomotion() == Locomotion.COIL ? Mth.lerp(pt, waveO, wave) : Double.NaN);
+        float pt = (float) Mth.clamp(time - level().getGameTime(), 0, 1);
+        Vec3 o = getPosition(pt);
+        HegemonPose.Stance stance = gait().stance(new V3(o.x, o.y, o.z), Mth.rotLerp(pt, yRotO, getYRot()), time, pt);
         return HegemonPose.at(g, HegemonPose.Act.REST, 0, time, stance);
     }
 
@@ -255,13 +266,13 @@ public class AnnexConstruct extends Monster {
     private Vec3 partPoint(int index) {
         long now = level().getGameTime();
         if (posedAt != now) {
-            posedNow = pose(now);
+            posedNow = pose(now + 1.0); // the partial at 1: its body where it is now, as position() has it
             posedAt = now;
         }
         List<HegemonPose.Posed> posed = posedNow;
         if (posed.isEmpty()) return position();
         HegemonPose.Posed p = posed.get(Math.max(0, Math.min(posed.size() - 1, index)));
-        return BlightHegemon.world(p.end(), position(), getYRot());
+        return BlightHegemon.world(p.end(), position(), bodyYaw(1));
     }
 
     // --- its moves ------------------------------------------------------------------------------------------------

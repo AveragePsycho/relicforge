@@ -291,7 +291,11 @@ public class HegemonPreview {
                 if (hx * RES > fr) continue;
                 grid.put(x, -1, z, Math.floorMod((int) Math.round(hx), 6) == 0 ? 4 : 3);
             }
-        Color lit = new Color(gen.aspect().colour);
+        drawGrid(g, grid, new Color(gen.aspect().colour), ox, oy, s);
+    }
+
+    /** Draws a voxel grid in isometric, {@code lit} the colour of its lit parts (ConstructWalk shares it). */
+    static void drawGrid(Graphics2D g, Grid grid, Color lit, int ox, int oy, int s) {
         List<long[]> vs = new ArrayList<>();
         for (Map.Entry<Long, Integer> e : grid.v.entrySet()) {
             long k = e.getKey();
@@ -306,6 +310,9 @@ public class HegemonPreview {
                 case 2 -> lit;
                 case 3 -> new Color(0x22, 0x21, 0x2c);
                 case 4 -> shade(lit, 0.28f);
+                case 5 -> new Color(0x5a, 0x58, 0x66);
+                case 6 -> new Color(0x34, 0x33, 0x3d);
+                case 7 -> new Color(0xff, 0xa0, 0x30);
                 default -> new Color(0x3c, 0x3a, 0x52);
             };
             if (!grid.has(x, y + 1, z)) poly(g, shade(base, c == 2 ? 1.05f : 1.0f), px, py - s / 2, px + s, py, px, py + s / 2, px - s, py);
