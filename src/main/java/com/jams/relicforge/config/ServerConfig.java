@@ -65,6 +65,22 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- The dome ----
+    static { BUILDER.comment("The overworld's dome: a real wall round the world, under the indoor sky.").push("dome"); }
+
+    public static final ForgeConfigSpec.BooleanValue DOME_WALL = BUILDER
+            .comment("A real, unbreakable wall rings the overworld at wallRadius blocks from 0,0, and the indoor sky is fixed",
+                    "to the world so its painted wall stands on it. Off keeps the older sky that travels with you and no wall.",
+                    "Chunks already generated out there are walled in when they next load; turning it off leaves walls already built.")
+            .define("wall", true);
+
+    public static final ForgeConfigSpec.IntValue DOME_RADIUS = BUILDER
+            .comment("How far the wall stands from 0,0, in blocks. Change it before anyone has travelled that far: a wall",
+                    "already built stays where it was.")
+            .defineInRange("wallRadius", 15000, 2000, 29_000_000);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -82,6 +98,10 @@ public final class ServerConfig {
     public static double facsimileSpawnRate() { return get(FACSIMILE_SPAWNS, 1.0); }
 
     public static double bearerSpawnMultiplier() { return get(BEARER_SPAWNS, 1.0); }
+
+    public static boolean domeWall() { return get(DOME_WALL, true); }
+
+    public static int domeRadius() { return get(DOME_RADIUS, 15000); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

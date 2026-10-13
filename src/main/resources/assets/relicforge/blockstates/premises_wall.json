@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "part=concrete": {
+      "model": "relicforge:block/premises_wall_concrete"
+    },
+    "part=band": {
+      "model": "relicforge:block/premises_wall_band"
+    },
+    "part=pilaster": {
+      "model": "relicforge:block/premises_wall_pilaster"
+    },
+    "part=window": {
+      "model": "relicforge:block/premises_wall_window"
+    },
+    "part=lit_window": {
+      "model": "relicforge:block/premises_wall_lit_window"
+    },
+    "part=door": {
+      "model": "relicforge:block/premises_wall_door"
+    },
+    "part=sign": {
+      "model": "relicforge:block/premises_wall_sign"
+    },
+    "part=lamp": {
+      "model": "relicforge:block/premises_wall_lamp"
+    },
+    "part=ledge": {
+      "model": "relicforge:block/premises_wall_ledge"
+    }
+  }
+}

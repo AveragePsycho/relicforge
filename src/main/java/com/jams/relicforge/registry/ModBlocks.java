@@ -97,6 +97,17 @@ public final class ModBlocks {
                     .lightLevel(state -> 9)
                     .pushReaction(PushReaction.BLOCK)));
 
+    /** The overworld dome's wall (rf333): unbreakable building, placed by worldgen at the world's edge; no item. */
+    public static final RegistryObject<com.jams.relicforge.block.PremisesWallBlock> PREMISES_WALL = BLOCKS.register("premises_wall",
+            () -> new com.jams.relicforge.block.PremisesWallBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.STONE)
+                    .noLootTable()
+                    .lightLevel(state -> state.getValue(com.jams.relicforge.block.PremisesWallBlock.PART).light)
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+
     /** The wall of folded space around a pocket realm (rf58): use it to step out. Unbreakable; no item. */
     public static final RegistryObject<com.jams.relicforge.block.FoldMembraneBlock> FOLD_MEMBRANE = BLOCKS.register("fold_membrane",
             () -> new com.jams.relicforge.block.FoldMembraneBlock(BlockBehaviour.Properties.of()

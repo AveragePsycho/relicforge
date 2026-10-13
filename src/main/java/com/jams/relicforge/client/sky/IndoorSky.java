@@ -2,6 +2,7 @@ package com.jams.relicforge.client.sky;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.ClientConfig;
+import com.jams.relicforge.dome.Dome;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -43,6 +44,13 @@ import org.joml.Matrix4f;
  * vanilla's overworld sky effects (Forge's registration is a plain map put) and falls back to the vanilla sky when
  * {@code indoorSky} is off in the client config, or in any other dimension that borrows the overworld's effects.
  * The vault is centred on the camera like any sky, so its wall stays on the horizon however far you travel.
+ *
+ * <p>rf333: when the server has the dome's wall up ({@link Dome}), the vault is fixed to the world instead, centred on
+ * 0,0 and stretched to the wall's radius, so the wall it paints stands on the real one: walk out and the wall comes
+ * to meet you, the fog bank at its foot thins away in the last few kilometres, and below the build limit the wall
+ * is painted in the built wall's own pattern ({@link WallPaint}) wherever the blocks are past render distance.
+ * Each frame the whole dome is shrunk round the eye to fit the far plane (with no depth test, the picture is the
+ * same), and drawn with its own near plane so the wall can be painted right in front of you.
  *
  * <p>Built in real units round the camera and scaled down by {@link #K} to fit inside the far plane at any render
  * distance. The structure is convex seen from inside, so it is drawn painter's-order with no depth test.
@@ -143,6 +151,10 @@ public final class IndoorSky {
         final Matrix4f pose;
         final Light light;
         final float floor;
+        /** rf333, a dome fixed to the world: where the camera stands (world x, z), the dome's stretch, and whether
+         * the fog bank thins near the camera. */
+        float hx, hz, hs = 1;
+        boolean fade;
 
         Sink(BufferBuilder b, Matrix4f pose, Light light, float floor) {
             this.b = b;
@@ -151,8 +163,16 @@ public final class IndoorSky {
             this.floor = floor;
         }
 
+        Sink from(double camX, double camZ, float spread) {
+            hx = (float) camX;
+            hz = (float) camZ;
+            hs = spread;
+            return this;
+        }
+
         void v(float x, float y, float z, float r, float g, float bl, float a) {
-            float d = (float) Math.sqrt(x * x + y * y + z * z);
+            float dx = x * hs - hx, dz = z * hs - hz;
+            float d = (float) Math.sqrt(dx * dx + y * y + dz * dz);
 
             float f = 1 - (float) Math.exp(-d / light.hazeLen);
             float[] h = light.haze;
@@ -163,6 +183,7 @@ public final class IndoorSky {
 
         /** A vertex with no haze, for the fog itself. */
         void raw(float x, float y, float z, float r, float g, float bl, float a) {
+            if (fade) a *= near(x * hs - hx, z * hs - hz, hs);
             b.vertex(pose, x * K, y * K, z * K).color(clamp(r), clamp(g), clamp(bl), a).endVertex();
         }
 
@@ -193,6 +214,56 @@ public final class IndoorSky {
         return CROWN - r * r / (2 * CURVE);
     }
 
+    // ---- fixed to the world (rf333) -------------------------------------------------------------------------------
+
+    /** Whether the dome stands on the world (the server's wall is up) rather than travelling with the camera. */
+    static boolean anchored() {
+        return Dome.clientWall();
+    }
+
+    /** How much the dome is stretched across to reach the wall's radius (heights stay as they are). */
+    static float spread() {
+        return anchored() ? Dome.clientRadius() / WALL : 1;
+    }
+
+    /** The fog bank is gone within this far of the camera and whole past {@code BANK_FULL}, so you can walk up to the wall. */
+    static final float BANK_GONE = 1500, BANK_FULL = 6000;
+
+    static float near(float dx, float dz, float spread) {
+        float d = (float) Math.sqrt(dx * dx + dz * dz);
+        return clamp((d - BANK_GONE * spread) / ((BANK_FULL - BANK_GONE) * spread));
+    }
+
+    /**
+     * The view for the dome's geometry, which is built round its floor in sky units. Travelling with the camera, only
+     * the camera's height is a translation. Fixed to the world, it is moved to 0,0, stretched to the wall's radius
+     * and shrunk round the eye until its far side fits in the far plane.
+     */
+    static Matrix4f pose(Matrix4f view, Camera camera) {
+        net.minecraft.world.phys.Vec3 c = camera.getPosition();
+        float floor = (float) (FLOOR_Y - c.y);
+        if (!anchored()) return new Matrix4f(view).translate(0, floor * K, 0);
+        float spread = spread();
+        double far = Math.sqrt(c.x * c.x + c.z * c.z) + WALL * spread;
+        float shrink = (float) Math.min(1, WALL / far);
+        return new Matrix4f(view).scale(shrink).translate((float) (-c.x * K), floor * K, (float) (-c.z * K)).scale(spread, 1, spread);
+    }
+
+    /**
+     * Swaps in the same projection with a near plane a hair from the eye, so the painted wall isn't clipped when you
+     * stand at its foot. Nothing in the sky is depth tested, so the depth range doesn't matter.
+     */
+    static void pushProjection() {
+        RenderSystem.backupProjectionMatrix();
+        float far = Minecraft.getInstance().gameRenderer.getDepthFar();
+        Matrix4f swap = new Matrix4f().perspective(1, 1, 0.0002f, 1000).mul(new Matrix4f().perspective(1, 1, 0.05f, far).invert());
+        RenderSystem.setProjectionMatrix(swap.mul(RenderSystem.getProjectionMatrix()), RenderSystem.getVertexSorting());
+    }
+
+    static void popProjection() {
+        RenderSystem.restoreProjectionMatrix();
+    }
+
     /** Whether the screens are showing the bare vault this frame. */
     static boolean bare(ClientLevel level, float partial) {
         SkyScreens.Events.Glitch g = SkyScreens.Events.glitch;
@@ -217,13 +288,18 @@ public final class IndoorSky {
             SkyScreens.draw(level, partial, stack.last().pose(), camera, light);
             return;
         }
+        boolean anchored = anchored();
+        net.minecraft.world.phys.Vec3 cam = camera.getPosition();
         long key = bareKey(light);
+        // fixed to the world, the haze is baked from where you stand: baked again as you travel
+        if (anchored) key = key * 31 + Math.floorDiv((long) cam.x, 256) * 1_000_003L + Math.floorDiv((long) cam.z, 256) + Dome.clientRadius() * 7L;
         if (bareVb == null || key != bareKey) {
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Sink s = new Sink(b, new Matrix4f(), light, 0);
+            if (anchored) s.from(cam.x, cam.z, spread());
             wall(s, light);
-            bank(s, light.bank());
+            if (!anchored) bank(s, light.bank());
             shell(s, light);
             beams(s, light);
             glow(s, light);
@@ -235,8 +311,7 @@ public final class IndoorSky {
             VertexBuffer.unbind();
             bareKey = key;
         }
-        float floor = (float) (FLOOR_Y - camera.getPosition().y);
-        Matrix4f pose = new Matrix4f(stack.last().pose()).translate(0, floor * K, 0);
+        Matrix4f pose = pose(stack.last().pose(), camera);
 
         RenderSystem.depthMask(false);
         RenderSystem.disableDepthTest();
@@ -246,6 +321,15 @@ public final class IndoorSky {
         bareVb.bind();
         bareVb.drawWithShader(pose, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
         VertexBuffer.unbind();
+        if (anchored) {
+            // the built wall's base, then the fog bank, thinning round you
+            WallPaint.draw(level, pose, camera, light, light.haze);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferBuilder b = Tesselator.getInstance().getBuilder();
+            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            bankNear(b, pose, light.bank(), cam);
+            com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.end());
+        }
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
@@ -404,6 +488,13 @@ public final class IndoorSky {
         bank(new Sink(b, pose, null, floor), c);
     }
 
+    /** rf333: the bank on a dome fixed to the world, thinning to nothing round the camera. */
+    static void bankNear(BufferBuilder b, Matrix4f pose, float[] c, net.minecraft.world.phys.Vec3 cam) {
+        Sink s = new Sink(b, pose, null, 0).from(cam.x, cam.z, spread());
+        s.fade = true;
+        bank(s, c);
+    }
+
     private static void bank(Sink s, float[] c) {
         int around = 360, rows = 6;
         float r = WALL * 0.97f, bottom = -2000;
@@ -505,7 +596,13 @@ public final class IndoorSky {
             if (fluid == FogType.POWDER_SNOW || fluid == FogType.LAVA) return false;
             // thick fog and blindness show no sky at all, as in vanilla
             if (isFoggy || blind(camera)) return true;
-            draw(level, partialTick, poseStack, camera);
+            boolean swap = anchored();
+            if (swap) pushProjection();
+            try {
+                draw(level, partialTick, poseStack, camera);
+            } finally {
+                if (swap) popProjection();
+            }
             return true;
         }
 
@@ -529,6 +626,12 @@ public final class IndoorSky {
     @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
     public static final class ForgeEvents {
         private ForgeEvents() {}
+
+        /** Leaving a server forgets its wall: the next one says its own. */
+        @SubscribeEvent
+        public static void loggingOut(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+            Dome.setClient(false, 15000);
+        }
 
         /** The fog takes the vault's haze, so the land fades into the same air the wall stands in. */
         @SubscribeEvent

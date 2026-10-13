@@ -258,6 +258,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(BossTellPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(BossTellPacket::encode).decoder(BossTellPacket::decode)
                 .consumerMainThread(BossTellPacket::handle).add();
+        // rf333: the dome's wall, for the sky to paint where it stands
+        CHANNEL.messageBuilder(DomePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(DomePacket::encode).decoder(DomePacket::decode)
+                .consumerMainThread(DomePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

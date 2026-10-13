@@ -63,6 +63,7 @@ public class RelicForge {
         com.jams.relicforge.registry.ModEffects.EFFECTS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
+        com.jams.relicforge.dome.DomeWallFeature.FEATURES.register(modBus); // rf333: the dome's wall
         ModNetwork.register();
         com.jams.relicforge.rank.SingularMythics.init(); // rf124: the singular-Mythics game rule
         com.jams.relicforge.blight.Blight.init(); // the Blight's spread game rule

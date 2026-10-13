@@ -1,0 +1,52 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.dome.Dome;
+import com.jams.relicforge.dome.WallFace;
+import com.jams.relicforge.dome.WallFace.Part;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** rf333: the dome wall's face pattern, which the worldgen builds and the sky paints from the same code. */
+class DomeWallFaceTest {
+    static final int TOP = 256;
+
+    @Test
+    void repeatsAlongTheWall() {
+        for (int v = -3; v < TOP; v++) {
+            for (int u = -300; u < 300; u++) {
+                assertEquals(WallFace.at(u, v, TOP), WallFace.at(u + WallFace.REPEAT, v, TOP), "u " + u + " v " + v);
+            }
+        }
+    }
+
+    @Test
+    void doorsAtTheFootAndLampsUnderTheLedge() {
+        assertEquals(Part.DOOR, WallFace.at(64, 0, TOP));
+        assertEquals(Part.SIGN, WallFace.at(63, 8, TOP));
+        assertEquals(Part.LEDGE, WallFace.at(5, TOP - 1, TOP));
+        assertEquals(Part.LAMP, WallFace.at(7, TOP - 6, TOP));
+        assertEquals(Part.CONCRETE, WallFace.at(10, -1, TOP));
+    }
+
+    @Test
+    void someWindowsLitButNotMost() {
+        int lit = 0, dark = 0;
+        for (int u = 0; u < WallFace.REPEAT; u++) {
+            for (int v = 0; v < TOP; v++) {
+                Part p = WallFace.at(u, v, TOP);
+                if (p == Part.LIT_WINDOW) lit++;
+                if (p == Part.WINDOW) dark++;
+            }
+        }
+        assertTrue(lit > 0 && dark > lit * 3, lit + " lit, " + dark + " dark");
+    }
+
+    @Test
+    void roundTheWallIsBlocksOfArc() {
+        int r = 15000;
+        // one block along the wall at the +x axis is one step of u
+        assertEquals(Dome.around(r, 0, r) + 1, Dome.around(r, 1, r));
+        assertTrue(Dome.column(r, 0) >= r && Dome.column(r - 1, 0) < r);
+    }
+}

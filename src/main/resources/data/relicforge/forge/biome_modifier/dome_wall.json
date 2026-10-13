@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "relicforge:dome_wall",
+  "step": "top_layer_modification"
+}

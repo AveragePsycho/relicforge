@@ -329,9 +329,10 @@ public final class SkyScreens {
         ensureBuffers();
         Palette p = new Palette(l);
         paint(level, l, p);
-        // everything is built round the dome's floor; the camera's height is a translation
-        float floor = (float) (FLOOR_Y - camera.getPosition().y);
-        Matrix4f pose = new Matrix4f(view).translate(0, floor * K, 0);
+        // everything is built round the dome's floor: travelling with the camera, its height is a translation;
+        // fixed to the world (rf333), it stands at 0,0
+        Matrix4f pose = IndoorSky.pose(view, camera);
+        boolean anchored = anchored();
         double now = level.getGameTime() + (double) partial;
         Events.Glitch glitch = Events.glitch;
         boolean pattern = glitch != null && glitch.pattern(now);
@@ -346,8 +347,16 @@ public final class SkyScreens {
         float[] hor = p.horizon();
         RenderSystem.setShaderColor(hor[0], hor[1], hor[2], 1);
         drawVb(wallVb, pose, GameRenderer.getPositionColorShader());
-        drawVb(bankVb, pose, GameRenderer.getPositionColorShader());
+        if (!anchored) drawVb(bankVb, pose, GameRenderer.getPositionColorShader());
         RenderSystem.setShaderColor(1, 1, 1, 1);
+        if (anchored) {
+            // rf333: the built wall's base where its blocks are out of sight, then the bank, thinning round you
+            WallPaint.draw(level, pose, camera, l, p.horizon());
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferBuilder fb = begin(DefaultVertexFormat.POSITION_COLOR);
+            IndoorSky.bankNear(fb, pose, hor, camera.getPosition());
+            BufferUploader.drawWithShader(fb.end());
+        }
         if (pattern) {
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             BufferBuilder b = begin(DefaultVertexFormat.POSITION_COLOR);

@@ -80,6 +80,7 @@ public final class Casters {
     /** {@link #mayEdit(CastContext, BlockPos, BlockState)} for code without a cast (a block, a machine); null actor is the world itself. */
     public static boolean mayEdit(ServerLevel level, @Nullable LivingEntity actor, BlockPos pos, @Nullable BlockState into) {
         if (!level.isLoaded(pos) || !level.isInWorldBounds(pos)) return false;
+        if (level.getBlockState(pos).is(com.jams.relicforge.registry.ModBlocks.PREMISES_WALL.get())) return false; // rf333: the dome's wall holds
         if (!(actor instanceof Player p)) {
             return actor == null ? level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
                     : ForgeEventFactory.getMobGriefingEvent(level, actor);
