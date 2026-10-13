@@ -6564,3 +6564,19 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   soft G major bloom) where the player lands, for every way out (EXIT doors, extraction, folds, Underbelly, commands).
 - Biome sounds are inline `sound_id`s (no registration); only `travel.home` is a registered event (`ModSounds.TRAVEL_HOME`).
 - Not playtested. Worth a listen for loudness against the Backrooms hums and vanilla music.
+
+## rf303: key names follow the player's bindings; last English strings in code (polish package 22)
+
+- **Key hints in text** no longer hard-code letters. Client-only text (guide pages, tooltips, demo lines) writes a key
+  as `{key.relicforge.unleash}` (any key mapping id, vanilla too) and is drawn through `client/KeyText`
+  (`translatable`/`fill`); `GuiCanvas.component` runs every guide string through it. Text the server sends passes
+  `Component.keybind(...)` as a `%s` arg (the Assimilation level-up message). Converted: the level-up message,
+  the calamity Unleash line and every `demo.relicforge.calamity_*`, the waygate tooltip and demo, guide pages
+  `character.level/.attributes`, `ranks.unleash` and the radial "Let go of" caption. `GuideTest` and
+  `tools/guide_preview` render tokens as "B". The Inscription screen's "Hold B" is a fixed in-screen key, left as is.
+- **Default keys unchanged** (Jams chose to settle clashes in the modpack): a ready block for the pack's
+  options.txt is in project files `polish/relicforge-keys-options.txt` (cast X, character O, panel I, unleash U).
+- **English in code:** the Behemoth's fallback name uses `calamity.relicforge.behemoth`; the cascade note uses
+  `message.relicforge.cascade`; client `/skyscreen` now needs op level 2 and its message is translatable.
+  Rolled calamity names and payoff names are data/generated text, like relic names, and stay as they are.
+- Not playtested.

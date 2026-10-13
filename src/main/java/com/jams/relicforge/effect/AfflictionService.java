@@ -96,8 +96,8 @@ public final class AfflictionService {
 
     private static void cascadeNote(CastContext ctx, int stacks) {
         EffectProfile fx = ctx.effects();
-        tell(ctx, Component.literal(fx.payoffName() + " ×" + stacks + "  (damage x"
-                + (int) Math.round(fx.cascadeMultiplier(stacks)) + ")").withStyle(ChatFormatting.AQUA));
+        tell(ctx, Component.translatable("message.relicforge.cascade", fx.payoffName(), stacks,
+                (int) Math.round(fx.cascadeMultiplier(stacks))).withStyle(ChatFormatting.AQUA));
     }
 
     private static void run(CastContext ctx, MotifRule r, LivingEntity target) {

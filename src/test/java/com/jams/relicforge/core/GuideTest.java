@@ -95,6 +95,7 @@ public class GuideTest {
                 missing.add(key);
                 return key;
             }
+            v = v.replaceAll("\\{key\\.[a-z0-9_.]+\\}", "B");   // a key name, as the player has it bound (rf303)
             for (Object a : args) v = v.replaceFirst("%s", Matcher.quoteReplacement(String.valueOf(a)));
             return v;
         }
@@ -184,7 +185,7 @@ public class GuideTest {
                     continue;
                 }
                 // A few pixels' slack for the real font.
-                int lines = wrap(text, GuideBook.VISUAL_W - 8).size();
+                int lines = wrap(text.replaceAll("\\{key\\.[a-z0-9_.]+\\}", "B"), GuideBook.VISUAL_W - 8).size();
                 if (lines > GuideBook.CAPTION_LINES) tooLong.add(p.caption() + " (" + lines + " lines)");
             }
         }
