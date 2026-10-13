@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * Finding the way (rf318). Left, a Waymark relic: a sneak-cast drives the stake, then a cast rolls a ball of red
+ * Finding the way (rf320). Left, a Waymark relic: a sneak-cast drives the stake, then a cast rolls a ball of red
  * thread along the walking route to it, round the walls. Right, a Waygate relic: one gate here, its twin cast where
  * you want to come out, and a traveller stepping through.
  */

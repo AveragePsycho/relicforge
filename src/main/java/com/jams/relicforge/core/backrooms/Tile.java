@@ -128,13 +128,16 @@ public final class Tile {
 
     // ---- the School (rf158) ----------------------------------------------------------------------------
     public static final int
-            /** Linoleum; variant: 0 cream fleck, 1 green fleck, 2 scuffed, 3 the dark border. */
+            /** Linoleum; variant: 0 cream fleck, 1 green fleck, 2 scuffed, 3 the dark border, 4 the canteen's red and cream check (polish pass). */
             LINOLEUM = 54,
             /** Painted block wall; variant: 0 cream, 1 the green dado, 2 stained. */
             SCHOOL_WALL = 55,
             /** A locker; variant: bits 0-1 the way it faces, bits 2-3 its colour. */
             LOCKER = 56,
-            /** A chalkboard set in a wall; variant: bits 0-1 the way it faces, bit 2 written on. */
+            /**
+             * A chalkboard set in a wall; variant: bits 0-1 the way it faces, bits 2-4 its face: 0 blank, 1 written on, 2-7
+             * (polish pass) a section of the classroom board's writing, {@code 2 + column + 3 row} (row 0 the lower block).
+             */
             CHALKBOARD = 57,
             /** The gym's maple floor; variant: 0 plain, 1 a painted court line. */
             GYM_FLOOR = 58,
@@ -250,6 +253,52 @@ public final class Tile {
 
     public static boolean signLit(int code) {
         return (variant(code) & 64) != 0;
+    }
+
+    // ---- the polish pass: the School's, the Library's and the Parkade's own furniture --------------------------
+    public static final int
+            /** The School's fittings; variant {@link #piece}: one of the {@code SCH_} parts. */
+            SCHOOL_FIXTURE = 81,
+            /** The Library's furniture; variant {@link #piece}: one of the {@code LIB_} parts. */
+            LIBRARY_FIXTURE = 82,
+            /** The Parkade's fittings; variant {@link #piece}: one of the {@code PK_} parts. */
+            PARKADE_FIXTURE = 83;
+
+    /**
+     * School fittings: a pupil's desk with its chair built on (facing the way the pupil looks), the teacher's desk, a wall
+     * clock, a cork noticeboard, a drinking fountain, a trophy case (its cabinet and its glass top), a canteen table with its
+     * benches, a basketball hoop on its backboard, the bell that rings the lessons in. The clock, the noticeboard, the hoop
+     * and the bell hang flat on a wall (the block in front of it) and are walked past.
+     */
+    public static final int SCH_DESK = 0, SCH_TEACHER = 1, SCH_CLOCK = 2, SCH_NOTICES = 3, SCH_FOUNTAIN = 4, SCH_CASE = 5,
+            SCH_CASE_TOP = 6, SCH_LUNCH = 7, SCH_HOOP = 8, SCH_BELL = 9;
+
+    /**
+     * Library furniture: a long reading table's section (a lamp stands on it), a reading chair, a card catalogue, a globe on
+     * its stand, a book trolley, the circulation desk, books piled on the floor, a leather wing chair, a dictionary on its
+     * lectern, a library ladder leaning on the stacks (you climb it). The pile and the ladder are walked through.
+     */
+    public static final int LIB_TABLE = 0, LIB_CHAIR = 1, LIB_CATALOGUE = 2, LIB_GLOBE = 3, LIB_CART = 4, LIB_DESK = 5, LIB_PILE = 6,
+            LIB_ARMCHAIR = 7, LIB_LECTERN = 8, LIB_LADDER = 9;
+
+    /**
+     * Parkade fittings: a wheel stop at a stall's head, a traffic cone, a pay station, a fire extinguisher's cabinet on a
+     * column, a lit exit sign hung from the ceiling, an abandoned shopping trolley, a convex mirror on a column, a steel
+     * bollard, a sprinkler main run under the ceiling (along its facing's axis), a jet fan hung from the ceiling. All but the
+     * cone, the pay station, the trolley and the bollard are walked through (or over, or under).
+     */
+    public static final int PK_WHEELSTOP = 0, PK_CONE = 1, PK_PAY = 2, PK_EXTINGUISHER = 3, PK_EXIT = 4, PK_TROLLEY = 5,
+            PK_MIRROR = 6, PK_BOLLARD = 7, PK_PIPE = 8, PK_FAN = 9;
+
+    /** Whether a School, Library or Parkade fitting is nothing to bump into (it hangs on a wall, lies flat, or hangs overhead). */
+    static boolean openFixture(int kind, int part) {
+        return switch (kind) {
+            case SCHOOL_FIXTURE -> part == SCH_CLOCK || part == SCH_NOTICES || part == SCH_HOOP || part == SCH_BELL;
+            case LIBRARY_FIXTURE -> part == LIB_PILE || part == LIB_LADDER;
+            case PARKADE_FIXTURE -> part == PK_WHEELSTOP || part == PK_EXTINGUISHER || part == PK_EXIT || part == PK_MIRROR
+                    || part == PK_PIPE || part == PK_FAN;
+            default -> false;
+        };
     }
 
     /**
@@ -425,6 +474,7 @@ public final class Tile {
                 || k == MALL_DECOR && (piecePart(code) == DECOR_PALM_TOP || piecePart(code) == DECOR_BANNER_TOP
                         || piecePart(code) == DECOR_BANNER || piecePart(code) == DECOR_WET_FLOOR)
                 || k == POOL_FIXTURE && (piecePart(code) == POOL_ROPE || piecePart(code) == POOL_PENDANT)
-                || k == PROCESS && (piecePart(code) == LINE_FORM || piecePart(code) == LINE_FORM_LOW || piecePart(code) == LINE_CURTAIN);
+                || k == PROCESS && (piecePart(code) == LINE_FORM || piecePart(code) == LINE_FORM_LOW || piecePart(code) == LINE_CURTAIN)
+                || openFixture(k, piecePart(code));
     }
 }

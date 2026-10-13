@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * Attention (rf318), drawn like the Annex HUD's ring: it fills from blue to red and never falls, faster with noise,
+ * Attention (rf320), drawn like the Annex HUD's ring: it fills from blue to red and never falls, faster with noise,
  * and each quarter brings a stage (Noticed, Hunted, Purge, Collapse), listed on the right as it's reached.
  */
 public final class AttentionRing extends Anim {

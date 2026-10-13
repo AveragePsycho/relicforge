@@ -4,7 +4,7 @@ package com.jams.relicforge.core.guide;
 public final class Draw {
     private Draw() {}
 
-    // rf318: the walnut-and-brass look of ForgeFrame (the J sheet, the radial menu), so the book matches the other screens.
+    // rf320: the walnut-and-brass look of ForgeFrame (the J sheet, the radial menu), so the book matches the other screens.
     public static final int TEXT = 0xFFE9DFC8, MUTED = 0xFF9A8F7C, EMBER = 0xFFE89A3C, GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A,
             BAD = 0xFFE0524D, DEEP = 0xFF0E0A07, FRAME = 0xFF4E3B27, CARD = 0xFF231A12, ICE = 0xFF5FD4E0, WHITE = 0xFFFFFFFF,
             MANA = 0xFF4A8CFF, STAMINA = 0xFFF2C14E;

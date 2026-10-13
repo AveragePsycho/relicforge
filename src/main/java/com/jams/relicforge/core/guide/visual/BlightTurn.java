@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * How the Blight takes a creature (rf318): on the left a creature wanders onto a Hive's veins, a clock fills while it
+ * How the Blight takes a creature (rf320): on the left a creature wanders onto a Hive's veins, a clock fills while it
  * lingers, and it turns; on the right the four mutation attacks, one at a time, each with the tell that comes first
  * (a glob's arc, a limb drawn back, a beam's aim line, threads thrown).
  */

@@ -1,0 +1,251 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/school_desk_top",
+    "top": "relicforge:block/school_desk_top",
+    "steel": "relicforge:block/office_chrome",
+    "dark": "relicforge:block/machine_dark",
+    "seat": "relicforge:block/school_plastic",
+    "front": "relicforge:block/school_teacher_front",
+    "oak": "relicforge:block/school_teacher_front",
+    "paper": "relicforge:block/hotel_ledger",
+    "apple": "relicforge:block/school_apple",
+    "clock": "relicforge:block/school_clock",
+    "notices": "relicforge:block/school_notices",
+    "chrome": "relicforge:block/mall_chrome",
+    "walnut": "relicforge:block/hotel_walnut",
+    "glass": "relicforge:block/school_trophy_glass",
+    "gold": "relicforge:block/hotel_brass",
+    "lunch": "relicforge:block/school_lunch_top",
+    "board": "relicforge:block/school_backboard",
+    "rim": "relicforge:block/school_rim",
+    "net": "relicforge:block/school_net",
+    "bell": "relicforge:block/school_bell"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        11,
+        3.5
+      ],
+      "to": [
+        16,
+        12,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lunch"
+        },
+        "south": {
+          "texture": "#lunch"
+        },
+        "east": {
+          "texture": "#lunch"
+        },
+        "west": {
+          "texture": "#lunch"
+        },
+        "up": {
+          "texture": "#lunch"
+        },
+        "down": {
+          "texture": "#lunch"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6,
+        0
+      ],
+      "to": [
+        16,
+        7,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lunch"
+        },
+        "south": {
+          "texture": "#lunch"
+        },
+        "east": {
+          "texture": "#lunch"
+        },
+        "west": {
+          "texture": "#lunch"
+        },
+        "up": {
+          "texture": "#lunch"
+        },
+        "down": {
+          "texture": "#lunch"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6,
+        13
+      ],
+      "to": [
+        16,
+        7,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lunch"
+        },
+        "south": {
+          "texture": "#lunch"
+        },
+        "east": {
+          "texture": "#lunch"
+        },
+        "west": {
+          "texture": "#lunch"
+        },
+        "up": {
+          "texture": "#lunch"
+        },
+        "down": {
+          "texture": "#lunch"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        0,
+        7
+      ],
+      "to": [
+        9,
+        11,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        1,
+        1
+      ],
+      "to": [
+        9,
+        2,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        7.25,
+        2,
+        1.25
+      ],
+      "to": [
+        8.75,
+        6,
+        2.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        7.25,
+        2,
+        13.25
+      ],
+      "to": [
+        8.75,
+        6,
+        14.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    }
+  ]
+}

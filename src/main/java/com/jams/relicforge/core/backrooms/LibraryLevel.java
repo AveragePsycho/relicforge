@@ -11,6 +11,11 @@ import java.util.List;
  *
  * <p>Each storey of each region is a {@link GridLevel} maze of big cells; oak stairs join the two storeys in
  * every region.
+ *
+ * <p>The polish pass gives it its own furniture ({@link Tile#LIBRARY_FIXTURE}): long reading tables with chairs down both
+ * sides and a lamp on every other place; ladders against the stacks, trolleys and piles of books left in the aisles; rooms
+ * of card catalogues with a dictionary on its lectern; studies of wing chairs round a globe; and in the reading hall (not
+ * the Archivist's) the circulation desk, catalogues either side of it, the lectern, globes and the long tables.
  */
 public final class LibraryLevel extends GridLevel {
     public static final int CELLS = 8, CELL = 9, MIN_CELL = 7, MAX_CELL = 12, FLOORS = 2, STOREY = 9, HEIGHT = 20;
@@ -86,10 +91,13 @@ public final class LibraryLevel extends GridLevel {
 
     private static final int OAK = Tile.of(Tile.LIBRARY_WALL, 0), DARK = Tile.of(Tile.LIBRARY_WALL, 1), COFFER = Tile.of(Tile.LIBRARY_WALL, 2);
 
-    /** What a cell is furnished as: 0 stacks (rows of bookcases), 1 a reading room, 2 bare. */
+    /** What a cell is furnished as. */
+    static final int STACKS = 0, READING = 1, BARE = 2, CATALOGUE = 3, STUDY = 4;
+
+    /** What a cell is furnished as: stacks (rows of bookcases), a reading room, a catalogue room, a study, or bare. */
     private int use(Storey st, int f, int cx, int cz) {
         double r = hash(st.epoch(), cx, cz, f, 52);
-        return r < 0.55 ? 0 : r < 0.85 ? 1 : 2;
+        return r < 0.55 ? STACKS : r < 0.82 ? READING : r < 0.90 ? CATALOGUE : r < 0.96 ? STUDY : BARE;
     }
 
     private int shelf(Storey st, int x, int y, int z, int f) {
@@ -113,7 +121,7 @@ public final class LibraryLevel extends GridLevel {
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
         boolean flightCell = (st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc));
-        int use = in ? 1 : flightCell ? 2 : use(st, f, ax[0], az[0]);
+        int use = in ? READING : flightCell ? BARE : use(st, f, ax[0], az[0]);
         if (downStep < STAIR_OPEN) out.set(x, b, z, upper && !gal ? Tile.AIR : floorTile(st, f, x, z, ax, az, part, use));
         if (upStep >= 0) {
             stairs(st.up(), upStep, b, x, z, out);
@@ -141,6 +149,10 @@ public final class LibraryLevel extends GridLevel {
         if (upper) {
             int edge = galleryEdge(hall, rx, rz, x, z, GALLERY);
             if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.WOOD_RAIL, edge));
+        } else if (part == Part.INSIDE && in && !st.lair()) {
+            hall(st, f, spanLocal(hall, rx, rz, x, z), b, x, z, out);
+        } else if (part == Part.INSIDE && !in) {
+            furnish(st, f, use, ax[1], az[1], ax[2], az[2], b, x, z, out);
         } else if (part == Part.INSIDE) {
             int u = ax[1], v = az[1], w = ax[2], d = az[2];
             if (in) {
@@ -166,6 +178,111 @@ public final class LibraryLevel extends GridLevel {
             }
         }
         ceiling(st, in, gal, f, ax, az, b, x, z, out);
+    }
+
+    private static int piece(int facing, int part) {
+        return Tile.piece(Tile.LIBRARY_FIXTURE, facing, part);
+    }
+
+    /**
+     * A cell's furniture at one of its inside columns ({@code u}, {@code v} its offsets, {@code w}, {@code d} the cell's
+     * size; the row inside each wall stays clear, so every way in stays open). Polish pass:
+     * <ul>
+     *   <li>stacks: rows of bookcases four high, open at both ends; in the aisles now and then a ladder leaning on the row
+     *   in front, a trolley half full, books piled on the floor;
+     *   <li>a reading room: long tables, a lamp on every other place, chairs down both sides, a rug under them;
+     *   <li>a catalogue room: two rows of card catalogues back to back, a dictionary on its lectern, a trolley;
+     *   <li>a study: wing chairs round a globe, a side table with its lamp, books piled beside a chair.
+     * </ul>
+     */
+    private void furnish(Storey st, int f, int use, int u, int v, int w, int d, int b, int x, int z, Out out) {
+        int ep = st.epoch();
+        boolean inner = u >= 2 && u <= w - 2 && v >= 2 && v <= d - 2;
+        if (!inner) return;
+        switch (use) {
+            case STACKS -> {
+                if (v % 3 == 0) {
+                    // A row of stacks, four high, open at both ends.
+                    for (int y = b + 1; y <= b + 4; y++) out.set(x, y, z, shelf(st, x, y, z, f));
+                    return;
+                }
+                double r = hash(ep, x, z, f, 57);
+                if (v % 3 == 1 && u % 4 == 3 && r < 0.12) {
+                    out.set(x, b + 1, z, piece(Tile.S, Tile.LIB_LADDER));
+                    out.set(x, b + 2, z, piece(Tile.S, Tile.LIB_LADDER));
+                    out.set(x, b + 3, z, piece(Tile.S, Tile.LIB_LADDER));
+                } else if (v % 3 == 2 && v <= d - 3 && r < 0.05) {
+                    out.set(x, b + 1, z, piece(hash(ep, x, z, f, 58) < 0.5 ? Tile.E : Tile.W, Tile.LIB_CART));
+                } else if (r > 0.97) {
+                    out.set(x, b + 1, z, piece((int) (hash(ep, x, z, f, 59) * 4), Tile.LIB_PILE));
+                }
+            }
+            case READING -> reading(st, f, u, v, 3, w - 3, d, b, x, z, out);
+            case CATALOGUE -> {
+                int mid = d / 2;
+                if ((v == mid || v == mid + 1) && u >= 3 && u <= w - 3) {
+                    out.set(x, b + 1, z, piece(v == mid ? Tile.N : Tile.S, Tile.LIB_CATALOGUE));
+                } else if (v == 2 && u == w / 2) {
+                    out.set(x, b + 1, z, piece(Tile.S, Tile.LIB_LECTERN));
+                } else if (v == d - 2 && u == 3 && hash(ep, x, z, f, 60) < 0.6) {
+                    out.set(x, b + 1, z, piece(Tile.E, Tile.LIB_CART));
+                }
+            }
+            case STUDY -> {
+                int cu = w / 2, cv = d / 2;
+                if (u == cu && v == cv) {
+                    out.set(x, b + 1, z, piece((int) (hash(ep, x, z, f, 61) * 4), Tile.LIB_GLOBE));
+                } else if (v == cv && (u == cu - 2 || u == cu + 2)) {
+                    out.set(x, b + 1, z, piece(u < cu ? Tile.E : Tile.W, Tile.LIB_ARMCHAIR));
+                } else if (u == cu && v == cv + 2) {
+                    out.set(x, b + 1, z, piece(Tile.N, Tile.LIB_ARMCHAIR));
+                } else if (u == cu + 2 && v == cv + 2) {
+                    // A side table with its lamp, lit more often than the reading rooms' are.
+                    out.set(x, b + 1, z, piece(Tile.N, Tile.LIB_TABLE));
+                    out.set(x, b + 2, z, Tile.of(Tile.READING_LAMP, lampState(hash(ep, x, z, f, 65), st.mood().dead * 0.5, st.mood().flicker)));
+                } else if (u == cu - 2 && v == cv + 1 && hash(ep, x, z, f, 62) < 0.6) {
+                    out.set(x, b + 1, z, piece((int) (hash(ep, x, z, f, 63) * 4), Tile.LIB_PILE));
+                }
+            }
+            default -> {}
+        }
+    }
+
+    /**
+     * Long reading tables across {@code u0..u1} on rows {@code v % 4 == 3} (up to three from the far wall): a lamp on every
+     * other place, a chair at it on each side facing the table.
+     */
+    private void reading(Storey st, int f, int u, int v, int u0, int u1, int d, int b, int x, int z, Out out) {
+        if (u < u0 || u > u1) return;
+        int ep = st.epoch();
+        if (v % 4 == 3 && v <= d - 3) {
+            out.set(x, b + 1, z, piece(Tile.N, Tile.LIB_TABLE));
+            if (u % 2 == 1) out.set(x, b + 2, z, Tile.of(Tile.READING_LAMP, lampState(hash(ep, x, z, f, 54), st.mood().dead, st.mood().flicker)));
+        } else if (u % 2 == 1 && (v % 4 == 2 && v + 1 <= d - 3 || v % 4 == 0 && v - 1 <= d - 3 && v >= 4)) {
+            out.set(x, b + 1, z, piece(v % 4 == 2 ? Tile.S : Tile.N, Tile.LIB_CHAIR));
+        }
+    }
+
+    /**
+     * The reading hall's ground floor (not a lair's; {@code l} the column's span-local place): the circulation desk across
+     * the north end with card catalogues either side of it, the dictionary on its lectern in the middle of the hall, globes
+     * in the far corners, and long tables down the rest with an aisle up the middle.
+     */
+    private void hall(Storey st, int f, int[] l, int b, int x, int z, Out out) {
+        int u = l[0], v = l[1], w = l[2], d = l[3], cu = w / 2, ep = st.epoch();
+        if (f != st.hall().floor()) return;
+        if (v == 3 && Math.abs(u - cu) <= 3) {
+            out.set(x, b + 1, z, piece(Tile.S, Tile.LIB_DESK));
+            if (Math.abs(u - cu) == 3) out.set(x, b + 2, z, Tile.of(Tile.READING_LAMP, lampState(hash(ep, x, z, f, 66), 0, st.mood().flicker)));
+        } else if (v == 3 && Math.abs(u - cu) >= 6 && Math.abs(u - cu) <= 8 && u >= 3 && u <= w - 4) {
+            out.set(x, b + 1, z, piece(Tile.S, Tile.LIB_CATALOGUE));
+        } else if (u == cu && v == 6) {
+            out.set(x, b + 1, z, piece(Tile.S, Tile.LIB_LECTERN));
+        } else if (v == d - 4 && (u == 3 || u == w - 4)) {
+            out.set(x, b + 1, z, piece((int) (hash(ep, x, z, f, 64) * 4), Tile.LIB_GLOBE));
+        } else if (v >= 8 && Math.abs(u - cu) >= 2) {
+            reading(st, f, u, v - 4, 3, w - 4, d - 4, b, x, z, out);
+        }
     }
 
     /**

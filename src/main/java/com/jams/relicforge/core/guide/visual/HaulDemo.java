@@ -6,7 +6,7 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
 /**
- * Haul (rf318): what you pick up in the Annex glows as haul in your hotbar. Out through an exit seal it stops being
+ * Haul (rf320): what you pick up in the Annex glows as haul in your hotbar. Out through an exit seal it stops being
  * haul and is yours; leave any other way (or die) and it crumbles to dust. The two endings play in turn.
  */
 public final class HaulDemo extends Anim {

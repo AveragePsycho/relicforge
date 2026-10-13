@@ -1,0 +1,153 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/parkade_steel",
+    "steel": "relicforge:block/parkade_steel",
+    "dark": "relicforge:block/machine_dark",
+    "stop": "relicforge:block/parkade_wheelstop",
+    "concrete": "relicforge:block/backrooms_concrete_0",
+    "cone": "relicforge:block/parkade_cone",
+    "pay": "relicforge:block/parkade_pay_front",
+    "ext": "relicforge:block/parkade_extinguisher",
+    "exit": "relicforge:block/parkade_exit",
+    "mesh": "relicforge:block/parkade_mesh",
+    "mirror": "relicforge:block/parkade_mirror",
+    "bollard": "relicforge:block/parkade_bollard",
+    "pipe": "relicforge:block/parkade_sprinkler",
+    "brass": "relicforge:block/hotel_brass",
+    "fan": "relicforge:block/parkade_fan_side",
+    "grille": "relicforge:block/parkade_fan_grille",
+    "red": "relicforge:block/parkade_red",
+    "chrome": "relicforge:block/mall_chrome"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        11,
+        6.5
+      ],
+      "to": [
+        16,
+        14,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#pipe"
+        },
+        "south": {
+          "texture": "#pipe"
+        },
+        "east": {
+          "texture": "#pipe"
+        },
+        "west": {
+          "texture": "#pipe"
+        },
+        "up": {
+          "texture": "#pipe"
+        },
+        "down": {
+          "texture": "#pipe"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        14,
+        7.5
+      ],
+      "to": [
+        8.5,
+        16,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        9.5,
+        7.5
+      ],
+      "to": [
+        8.5,
+        11,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        9,
+        6.5
+      ],
+      "to": [
+        9.5,
+        9.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    }
+  ]
+}

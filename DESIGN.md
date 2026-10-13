@@ -2117,6 +2117,9 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Getting in:** a rare noclip (6% when suffocating in a wall, 10% when falling into the void), a Facsimile's grab
   (6% per squeeze) or its killing blow (25%: you wake inside at 30% health). Your way home is saved where you left.
 - **Getting out:** rare EXIT office doors (every other office door is locked). Dying respawns you normally.
+- **Safety (rf318):** the chances and an off switch are server config (`backrooms.*`). Nobody falls in from the Annex or
+  the pocket realm. Every level is sealed above its top, and anyone found up there is put back inside; ground round a
+  player who logged out holds still until they return, and a redraw never leaves a player inside a wall.
 - **Layout** (`core.backrooms.BackroomsLayout`, a pure function of the world seed): eight stacked floors, cells 4 to
   9 blocks cut per 72-block region so no grid repeats, every floor connected, holes that drop to the floor below.
   Each region and floor has a mood: halls, maze, open plan with pillars, dark (dead and flickering lights, more
@@ -2866,3 +2869,21 @@ silence and the level's hum carry most of the time. The Backrooms get worn hold 
 Pool Rooms glass notes that agree with their hum's chords, the Annex dark drones and metallic ostinatos, the pocket a
 quiet suspended pad. The Annex has its own wind-and-Hive loop, far-off Blight noises and a mood sound; the pocket a
 barely-there pressure loop. Leaving any of our dimensions ends with a soft "coming home" sting where you land.
+
+## School, Library and Parkade dressing (polish package 16)
+
+The School and the Library get furniture of their own, as the Hotel, the Mall and the Pool Rooms did. **The School**:
+classrooms in rows of desks facing a teacher's desk, a clock over the door and notices pinned up at the back; some
+chalkboards span three blocks with one line written across them ("STAY IN", "YOUR SEATS", "2+2=5"); corridors of
+lockers broken by trophy cases, drinking fountains, noticeboards and wall bells (which still ring now and then); a
+canteen on the ground floor (red-and-cream check, a serving counter, long lunch tables with benches); the gym lit by
+caged lamps under its balcony, with hoops on its end walls. **The Library**: stacks with rolling ladders, book carts
+and piles of books left on the floor; reading rooms of long tables with chairs either side under green-shaded lamps;
+catalogue rooms (card catalogues back to back, a lectern); studies with armchairs round a globe and a lamp; and every
+great hall gets a circulation desk with lamps at its ends, catalogues either side, the dictionary on its lectern and
+long tables down the hall. **The Parkade** gets a lighter pass: wheel stops in empty stalls, red sprinkler pipes
+under the decks, extract fans and lit exit signs over the lanes, pay stations, bollards, extinguishers and convex
+mirrors on the walls, and the odd trolley or cone. The wallpaper's peeling strips now actually peel. The School hum
+has a tube light failing in it, the Library a long-case clock and a page turning a few aisles over, and each of the
+three levels has two more far-off noises (a ball bouncing in the gym, a PA clicking on to say nothing; a "shh" and
+slow steps on a creaking board; tyres squealing on a ramp, a barrier arm lifting for no car).

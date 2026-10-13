@@ -6,7 +6,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * Renown with the Ledger (rf318): the seven ranks as a table read straight from {@link Renown} (renown needed, the
+ * Renown with the Ledger (rf320): the seven ranks as a table read straight from {@link Renown} (renown needed, the
  * strongest target you may take, contracts held at once), with a marker climbing it. From Noted the Bargainer
  * starts to find you.
  */

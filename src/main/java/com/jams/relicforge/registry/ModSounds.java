@@ -80,4 +80,8 @@ public final class ModSounds {
         RegistryObject<SoundEvent> o = HEAD.get(role + "." + kind);
         return o == null ? null : o.get();
     }
+
+    /** rf318: falling into the Backrooms (tools/gen_backrooms_arrival.py). */
+    public static final RegistryObject<SoundEvent> BACKROOMS_ARRIVAL =
+            SOUNDS.register("backrooms.arrival", () -> SoundEvent.createVariableRangeEvent(RelicForge.id("backrooms.arrival")));
 }

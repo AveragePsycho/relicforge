@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 /**
  * A fluorescent panel, set in a ceiling, a floor or a wall and facing out of it. Lit, dead, or
  * flickering: once a random tick wakes a flickering one, it keeps cutting out for a few ticks every
- * so often, sometimes twice in a row, with a faint electric fizz.
+ * so often, sometimes twice in a row, with a faint electric fizz (heard client-side, rf318).
  */
 public class FluorescentPanelBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
@@ -68,7 +69,18 @@ public class FluorescentPanelBlock extends Block {
     private void cut(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_CLIENTS);
         level.scheduleTick(pos, this, 2 + random.nextInt(8));
-        level.playSound(null, pos, SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 0.12f, 1.8f + random.nextFloat() * 0.2f);
+    }
+
+    /**
+     * The fizz as it cuts out, played by each client that sees the light go (rf318), rather than a sound packet
+     * from the server for every flicker of every panel. Forge calls this on both sides when the state changes.
+     */
+    @Override
+    public void onBlockStateChange(LevelReader reader, BlockPos pos, BlockState oldState, BlockState newState) {
+        if (!(reader instanceof Level level) || !level.isClientSide) return;
+        if (oldState.getBlock() != this || !oldState.getValue(LIT) || newState.getValue(LIT) || !newState.getValue(FLICKERS)) return;
+        level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.REDSTONE_TORCH_BURNOUT,
+                SoundSource.BLOCKS, 0.12f, 1.8f + level.getRandom().nextFloat() * 0.2f, false);
     }
 
     @Override

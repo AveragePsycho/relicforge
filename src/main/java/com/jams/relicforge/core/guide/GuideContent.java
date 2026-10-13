@@ -108,7 +108,7 @@ final class GuideContent {
         book.addChapter("welcome", Icon.of("smiths_guide"))
                 .page(Cover::new, cap("welcome", "cover"))
                 .page(RankLadder::new, cap("welcome", "ranks"))
-                // rf318: the overworld's sky is a ceiling; the page says it's only for looks and how to turn it off.
+                // rf320: the overworld's sky is a ceiling; the page says it's only for looks and how to turn it off.
                 .page(IndoorSkyArt::new, cap("welcome", "sky"));
 
         book.addChapter("workshop", Icon.block("relic_forge", ""))
@@ -178,7 +178,7 @@ final class GuideContent {
                 .page(RankFloors::new, cap("artifacts", "floors"))
                 .page(ArmourClasses::new, cap("artifacts", "classes"))
                 .page(WeaponRack::new, cap("artifacts", "weapons"))
-                // rf318: sigil stones, set at an anvil, and the ones the Invoke Sigil key fires.
+                // rf320: sigil stones, set at an anvil, and the ones the Invoke Sigil key fires.
                 .page(SigilDemo::new, cap("artifacts", "sigils"))
                 .page(() -> entries("guide.relicforge.ui.sigils", 3, 0xFF4FE0C8, "guide.relicforge.ui.sigil.",
                         List.of("colossus", "rift", "faultline", "well", "hourglass", "stormcaller", "rampart", "displacement", "tessellation")),
@@ -196,7 +196,7 @@ final class GuideContent {
                         "", "minecraft:iron_ingot", "",
                         "", "minecraft:iron_ingot", "minecraft:iron_nugget",
                         "", "minecraft:stick", ""))), cap("heat", "tongs"))
-                // Quality was its own chapter until rf318; folded in here to make room in the tab list.
+                // Quality was its own chapter until rf320; folded in here to make room in the tab list.
                 .page(QualityDemo::new, cap("quality", "grades"))
                 .page(AidsDemo::new, cap("quality", "aids"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("forge_flux", 4), "item.relicforge.forge_flux",
@@ -346,7 +346,7 @@ final class GuideContent {
                 .page(ReviveDemo::new, cap("death", "revive"))
                 .page(VoidRescue::new, cap("death", "keepsakes"));
 
-        // rf318: the endgame. The Blight in the overworld, the Ledger's contracts, and the Annex beyond the Breach.
+        // rf320: the endgame. The Blight in the overworld, the Ledger's contracts, and the Annex beyond the Breach.
         book.addChapter("blight", Icon.of("blight_heart"))
                 .page(BlightTurn::new, cap("blight", "corruption"))
                 .page(HiveMap::new, cap("blight", "hives"))

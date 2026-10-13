@@ -280,13 +280,15 @@ def decor_streak(base, end):
 PLASTER = (206, 198, 172)
 
 
-def decor_peel(base):
+def decor_peel(base, pattern=0):
     """Paper coming away in a torn strip or two: bare plaster where it's gone, a pale curled lip along
-    the tear's top edge, the paper's shadow under it."""
+    the tear's top edge, the paper's shadow under it. Every pattern tears its wide strip; some a narrow one too.
+    (Polish pass: the gate used to skip both strips on every pattern, so the peel textures were plain paper.)
+    The tears keep to rows 3-12, clear of a baseboard or crown trim."""
     def gone(x, y):
         # A tear running down from a ragged top edge, narrower further down.
-        for strip, x0, w, top, length in ((0, 3, 4, 2, 9), (1, 10, 3, 6, 6)):
-            if h(strip, 0, 42) < 0.35:
+        for strip, x0, w, top, length in ((0, 3, 4, 3, 9), (1, 10, 3, 6, 6)):
+            if strip == 1 and h(strip, pattern, 42) < 0.35:
                 continue
             ragged = int(2 * h(x, strip, 43))
             depth = y - (top + ragged)
@@ -628,7 +630,7 @@ def main():
                     m = plain
                 else:
                     m = "%s_%s" % (plain, decor)
-                    tex(m, decor_fns[decor](base_fn))
+                    tex(m, decor_peel(base_fn, p) if decor == "peel" else decor_fns[decor](base_fn))
                     mt = {"particle": rf + plain, "decor": rf + m, "side": rf + plain, "end": rf + "backrooms_wallpaper_%d" % p}
                     mod = cube(mt, {"north": "decor", "south": "decor", "east": "side", "west": "side", "up": "end", "down": "end"})
                     # Outlets and vents stand off the paper on both faces: a cover plate, a grille.

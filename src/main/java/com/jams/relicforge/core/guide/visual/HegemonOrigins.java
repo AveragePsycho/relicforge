@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * The two ways a Hegemon comes (rf318). Left, Ascension: a Hold left alone for a week (or a Hive grown too strong)
+ * The two ways a Hegemon comes (rf320). Left, Ascension: a Hold left alone for a week (or a Hive grown too strong)
  * swallows its Sovereign and a Crucible opens below the Throne. Right, Convergence: Hives near one another join with
  * filaments across the sky for a day, then a Spire bursts up and the Crucible waits beneath it.
  */

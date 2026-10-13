@@ -103,7 +103,8 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
-The Backrooms switch is read by `Backrooms`/`BackroomsEvents` (polish package 2). The Annex switch is read by
+The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
+doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
 
 **Game rules** (`/gamerule`, saved with the world):
@@ -5544,7 +5545,7 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
 - Look: the plain villager under a coat and hood (`textures/entity/bargainer.png`, `tools/gen_bargainer.py`, drawn as
   an overlay layer in `client/blight/BargainerRenderer`). Stills: blight/ledger/rf232/.
 - Debug: `/relicforge blight ledger bargainer` (one in front of you).
-- Smith's Guide: a Ledger chapter since rf318.
+- Smith's Guide: a Ledger chapter since rf320.
 
 ## rf233: Hold stair rebuilt, Works rooms get traps
 
@@ -6867,7 +6868,60 @@ subtitle named the vanilla sound ("Raid Horn blows"). Now:
   `message.relicforge.fold.no_sleep` instead of exploding (the pocket's `bed_works`/`respawn_anchor_works` are false).
 - Test: `RealmAndThrallTest.placedMarksGoWithTheirChunkAndAnAwayChunkCountsAsBuilt`. Not playtested.
 
-## rf318: the Smith's Guide restyled, and endgame chapters (polish package 20)
+## rf318: Backrooms safety and performance (polish package 2, Jams: "final polishing pass" before the server)
+
+- **Roof softlock (blocker):** levels shorter than their dimension (School, Library 20; Mall 24; Hotel 26; Pool, Boiler 32)
+  are now sealed with ceiling filler from the plan's top to the build limit (`BackroomsChunkGenerator.fillFromNoise`,
+  also `getBaseColumn`). Anyone not in creative standing at or above a level's top (`BackroomsLevels.stranded`, every
+  level but the Parkade, whose roof is open to the sky) is put back at an arrival spot within half a second
+  (`BackroomsEvents.onPlayerTick`), and so on login. This covers chunks drawn before the seal.
+- **Relog after a shuffle:** logging out in a level holds the regions round you warm until you log back in
+  (`BackroomsShuffle.State.away`, saved as "Away"), so they don't shuffle or big-shift under you. Logging in buried
+  in a wall sets you on open floor nearby (`BackroomsLevels.rescue`), and a redraw that puts a wall on a player now
+  moves them too (`openNear`, else an arrival spot) instead of skipping players.
+- **Passage pairing:** `BackroomsPassages.find` draws the target plan one chunk at a time through each region tried
+  (at most 48 chunks) and checks at most 3 door-holding chunks in the world, instead of rasterising up to 12 whole
+  regions and loading every candidate's chunk. About 1 ms per chunk drawn (measured with the core plans).
+- **No falling in from the Annex or the pocket:** `Backrooms.drop` refuses from any of the mod's own dimensions except
+  for the op command, so suffocating or a Facsimile kill there can't skip the haul or the death cache.
+- **Server config:** `ServerConfig.backroomsEntry` gates noclip, void, both Facsimile drags and seepage doors; the four
+  chances come from the config (`Backrooms.noclip()` etc. replace the old constants).
+- **Sounds:** falling in plays its own sting, `relicforge:backrooms.arrival` (`tools/gen_backrooms_arrival.py`, 3.2 s:
+  air sucked through a wall, a thump, ringing ears, the hum swelling up with a tube stutter), sent only to that
+  player. The big shift's thud is sent per player (it was a world sound played once per player, so everyone heard
+  it several times). Fluorescent flicker fizz plays client-side from `FluorescentPanelBlock.onBlockStateChange`
+  instead of a server sound per flicker.
+- **Generator hygiene:** `createStructures` and `applyBiomeDecoration` are no-ops, so modpack biome modifiers and
+  `forge:any`-style structure tags stay out. `GridLevel.cuts` no longer clears its ConcurrentHashMap from inside
+  `computeIfAbsent`. Shuffle stamps of chunks that aren't loaded are dropped once saved (they never got unload
+  events), with a backstop past 4096 spare; `warm()` only marks the state dirty when someone is there.
+- **Verified:** whole mod compiles (`tools/compile_check.sh`); core tests pass. **Check in game:** chorus fruit onto
+  a School roof (new chunks are sealed; old ones send you back down), log out in a level for over 10 minutes and log
+  back in, a passage door pairing with no hitch, the arrival sting, and flickering panels still fizz.
+
+## rf319: School, Library and Parkade dressing (polish package 16, Jams: "final polishing pass" before the server)
+
+- Peel fix: `decor_peel()` in `tools/gen_backrooms.py` gated off both strips, so the nine `*_peel` wallpapers matched
+  the plain ones; strip 0 now always draws, strip 1 on a per-pattern hash, tears kept to rows 3-12.
+- New tile kinds 81 `SCHOOL_FIXTURE`, 82 `LIBRARY_FIXTURE`, 83 `PARKADE_FIXTURE` (`Tile.piece(kind, facing, part)`,
+  ten parts each, named `SCH_*`/`LIB_*`/`PK_*`; `Tile.openFixture` says which parts are walk-through for the
+  connectivity tests). Blocks `SchoolFixtureBlock`, `LibraryFixtureBlock`, `ParkadeFixtureBlock` (BackroomsFurnitureBlock,
+  VARIANT = part). Bells ring on use and now and then on their own, the fountain splashes, the clock ticks, the ladder
+  climbs (`isLadder`), pay stations beep, the exit sign and pay station give light, fans drone.
+- SchoolLevel: `Storey.canteen` (ground storey, 55%, 3x2 cells, LINOLEUM 4 check, MALL_FIXTURE counter); classroom
+  desks/teacher/clock/notices; corridor trophy cases, fountains, notices, bells; gym caged lamps + hoops (not on lair
+  walls). Chalkboard variant is now 3 bits (0 blank, 1 written, 2-7 a section of a 3x2 board with writing).
+- LibraryLevel: room uses STACKS/READING/BARE/CATALOGUE/STUDY; `reading()` long tables; non-lair hall ground floor
+  gets the circulation desk (lamps on its ends), catalogues, lectern, globes, tables. Lair halls are untouched (the
+  Archivist's LibraryRoom looks for office desks there).
+- ParkadeLevel: `fittings()` from `column()` on non-roof decks, skipped near ramps.
+- Assets: `python3 tools/gen_backrooms_levels.py polish16` (also run by the default and `rf156` runs, which now make the
+  canteen linoleum and the 8 chalkboards). Sounds: `python3 tools/gen_backrooms_sounds.py polish16` (new school/library
+  hums, `{school,library,parkade}_distant_3/4` appended in sounds.json; subtitles broadened).
+- Preview tool knows the new kinds. Test `BackroomsLevelsTest.ownFurnitureShowsUp` (every part of each level appears).
+- Before/after stills: project files backrooms/polish16/. Not playtested.
+
+## rf320: the Smith's Guide restyled, and endgame chapters (polish package 20)
 
 Jams: "it's time for a final polishing pass" (polish/polish-plan.md, package 20).
 - **Restyle:** the book is ForgeFrame walnut and brass now, like the J sheet and the radial menu (`GuideView.window`,
@@ -6888,4 +6942,4 @@ Jams: "it's time for a final polishing pass" (polish/polish-plan.md, package 20)
   CrucibleDemo, RiskCards, RenownLadder, BreachDemo, HaulDemo, AnnexDeath, AttentionRing, UnderbellyShaft, SigilDemo,
   WayDemo, IndoorSkyArt}`. `GuideContent.entries(...)` is a grid whose hints are `guide.relicforge.ui.hint.<header>.<id>`.
 - When a Blight, Ledger or Annex rule changes, update its page here in the same push.
-- Previews: smiths-guide/rf318/ in project files. GuideTest passes; not playtested.
+- Previews: smiths-guide/rf320/ in project files. GuideTest passes; not playtested.
