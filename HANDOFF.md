@@ -7028,7 +7028,7 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   that, and a Fabled piece can still go to Mythic). Without this, netherite or a Rare Fixtures part plus a Perfect
   forging was a second sure way to Fabled.
 - So the only sure Fabled materials are `annex_lattice` (Lattice Ingot) and `hegemon_kernel` (the Hegemon's Kernel,
-  also Fabled since rf230; left as is, ask Jams if it should go too). Otherwise Fabled and Mythic artifacts come from loot.
+  also Fabled since rf230; Jams: "Keep it as fabled"). Otherwise Fabled and Mythic artifacts come from loot.
 - Hearth screen tips and the `?` help, and the Smith's Guide Artifact Ranks pages (rank by material: iron, diamond,
   netherite, Lattice Ingot; Perfect adds a rank up to Rare in `RankFloors`) say the same.
 - Not playtested.
