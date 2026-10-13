@@ -2818,3 +2818,11 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   climb out of a drained Tank Breach, guard the Siphon Head's knot, and lead every Hunter team.
 - Not yet: tiers and records, the Underbelly, rewards and Blight-touched relics.
 Debug: `/relicforge annex open [tier]`, `annex key [tier]`, `annex leave`, `annex regions`, `annex close`, `annex attention <0-100>`, `annex sites`, `annex sites clear <n>`, `annex construct [strain] [seed]`.
+
+## Dimension music and ambience (polish package 14)
+
+Our dimensions never play overworld music: every biome names its own (`replace_current_music`), with long gaps so
+silence and the level's hum carry most of the time. The Backrooms get worn hold music and a sparse music box, the
+Pool Rooms glass notes that agree with their hum's chords, the Annex dark drones and metallic ostinatos, the pocket a
+quiet suspended pad. The Annex has its own wind-and-Hive loop, far-off Blight noises and a mood sound; the pocket a
+barely-there pressure loop. Leaving any of our dimensions ends with a soft "coming home" sting where you land.
