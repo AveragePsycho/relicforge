@@ -96,7 +96,46 @@ public enum PowerCue {
     /** The ground breaking open far and wide (the "cataclysm" look): a the centre, radius its size. */
     CATACLYSM,
     /** One jump of a chain, always jagged: a from, b to. */
-    ARC_HOP;
+    ARC_HOP,
+
+    // --- older powers brought onto cues (polish package 23) --------------------------------------------
+    // Those marked "colour" have no relic behind them: like the resource cues, their seed is the colour they're drawn in.
+    /** Someone lies waiting to be brought back, once a second (colour): a where they fell. */
+    SOUL_WAIT,
+    /** A blow that can't hurt this creature at all (colour): a its middle, b where the blow came from, radius its width. */
+    SHRUG,
+    /** A cast that came to nothing (colour): a the hand. */
+    FIZZLE,
+    /** A creature breaking a control (colour): a its feet, radius its width, b its head, theme the control (0 root, 1 fear, 2 confusion, 3 stun). */
+    BREAK_FREE,
+    /** Freshly stunned (colour): a its head, radius its width. */
+    STUNNED,
+    /** Still reeling, stars round its head every half second (colour): a its head, radius its width. */
+    DAZED,
+    /** A blow gone astray (colour): a the attacker's head, b who it swung at. */
+    FALTER,
+    /** A critical blow (colour): a the struck creature's middle, radius its width. */
+    CRIT,
+    /** A sigil weapon grown (theme 1) or shrunk back (theme 0) (colour): a in front of the hand. */
+    SIGIL_GROW,
+    /** A grown weapon's sweep round what it hit (colour): a the struck creature's middle, b the attacker's middle, radius the sweep. */
+    SIGIL_SWEEP,
+    /** A control shrugged off by a stat check: a the creature's head, radius its width. */
+    RESIST,
+    /** A projectile turned aside by a stilling aura: a where, b the way it now flies. */
+    DEFLECT,
+    /** A delayed effect landing ("later"): a where. */
+    LATER,
+    /** A haze's pulse, twice a second ("cloud"): a its centre on the ground, radius its size. */
+    CLOUD,
+    /** A thrall clawing up out of the ground: a its feet, radius its height. */
+    THRALL_RISE,
+    /** A creature grave-marked to rise if it dies: a its head, radius its width. */
+    GRAVE_MARK,
+    /** A thrall falling to dust (theme 1 when sacrificed): a its feet, radius its height. */
+    THRALL_CRUMBLE,
+    /** Flakes off a Blight-touched relic as it goes: a the hand. */
+    GRAFT;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

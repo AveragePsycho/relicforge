@@ -4,10 +4,10 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.ClientConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,7 +18,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -200,34 +199,53 @@ public final class IndoorSky {
         return g != null && g.bare(level.getGameTime() + partial);
     }
 
+    /**
+     * The bare vault, baked round the dome's floor and rebuilt only when the light has moved on a step (the clock,
+     * rain, the moon), not every frame: it is some ten thousand quads. The camera's height is a translation.
+     */
+    private static VertexBuffer bareVb;
+    private static long bareKey = Long.MIN_VALUE;
+
+    /** The light, in the steps the baked vault follows. */
+    private static long bareKey(Light l) {
+        return Math.round(l.day * 400) * 10_000L + Math.round(l.rain * 40) * 100L + Math.round(l.moon * 8);
+    }
+
     static void draw(ClientLevel level, float partial, PoseStack stack, Camera camera) {
         Light light = new Light(level, partial);
         if (!bare(level, partial)) {
             SkyScreens.draw(level, partial, stack.last().pose(), camera, light);
             return;
         }
-        Vec3 cam = camera.getPosition();
-        float floor = (float) (FLOOR_Y - cam.y);
+        long key = bareKey(light);
+        if (bareVb == null || key != bareKey) {
+            BufferBuilder b = Tesselator.getInstance().getBuilder();
+            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Sink s = new Sink(b, new Matrix4f(), light, 0);
+            wall(s, light);
+            bank(s, light.bank());
+            shell(s, light);
+            beams(s, light);
+            glow(s, light);
+            lamps(s, light);
+            oculus(s, light);
+            if (bareVb == null) bareVb = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+            bareVb.bind();
+            bareVb.upload(b.end());
+            VertexBuffer.unbind();
+            bareKey = key;
+        }
+        float floor = (float) (FLOOR_Y - camera.getPosition().y);
+        Matrix4f pose = new Matrix4f(stack.last().pose()).translate(0, floor * K, 0);
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.depthMask(false);
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        BufferBuilder b = Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        Sink s = new Sink(b, stack.last().pose(), light, floor);
-
-        wall(s, light);
-        bank(s, light.bank());
-        shell(s, light);
-        beams(s, light);
-        glow(s, light);
-        lamps(s, light);
-        oculus(s, light);
-
-        BufferUploader.drawWithShader(b.end());
+        bareVb.bind();
+        bareVb.drawWithShader(pose, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
+        VertexBuffer.unbind();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();

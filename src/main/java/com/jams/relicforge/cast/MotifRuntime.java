@@ -248,12 +248,13 @@ public final class MotifRuntime {
 
     /** Which "hit" rules passed for the hit being resolved, so a critical and its riders roll together. */
     private static final java.util.IdentityHashMap<MotifRule, Boolean> HIT_ROLLS = new java.util.IdentityHashMap<>();
-    private static LivingEntity rolledFor;
+    /** rf295: weak, so the last creature struck (and its level) isn't kept alive by a hit long over. */
+    private static java.lang.ref.WeakReference<LivingEntity> rolledFor = new java.lang.ref.WeakReference<>(null);
 
     private static boolean hitPasses(CastContext ctx, MotifRule r, LivingEntity target) {
-        if (rolledFor != target) {
+        if (rolledFor.get() != target) {
             HIT_ROLLS.clear();
-            rolledFor = target;
+            rolledFor = new java.lang.ref.WeakReference<>(target);
         }
         return HIT_ROLLS.computeIfAbsent(r, k -> k.passes(situation(ctx, 0, target)));
     }
@@ -262,7 +263,7 @@ public final class MotifRuntime {
     public static double hitMultiplier(CastContext ctx, LivingEntity target) {
         double mult = 1, strongest = 1;
         ProcTheme theme = ProcTheme.NONE;
-        rolledFor = null; // a fresh hit: roll anew
+        rolledFor.clear(); // a fresh hit: roll anew
         for (MotifRule r : ctx.effects().rules()) {
             if (!r.when().equals("hit") || r.actions().stream().noneMatch(a -> a.type().equals("hit_power"))) continue;
             if (!hitPasses(ctx, r, target)) continue;

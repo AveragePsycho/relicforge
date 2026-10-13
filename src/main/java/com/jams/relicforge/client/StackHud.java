@@ -141,17 +141,22 @@ public final class StackHud {
     private static void own(Minecraft mc, GuiGraphics g, int width, int height, long now, float pt, long ms) {
         List<ClientStacks.Row> rows = ClientStacks.rows(mc.player.getId());
         if (rows.isEmpty()) return;
+        // While chat is open it fills the bottom-left, where this row sits: give the lines to the chat.
+        if (mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen) return;
         CoreHudOverlay.Layout l = CoreHudOverlay.layout(width, height, mc.options.renderDebug);
         boolean corner = l.y() != height - CELL; // the panel moved to the top-left corner
-        int lines = (rows.size() + PER_ROW - 1) / PER_ROW;
+        // Above the panel the row stops short of the health number beside the hearts (fewer cells a line, more lines).
+        int perRow = PER_ROW;
+        if (!corner) perRow = Mth.clamp((VariantHealthOverlay.left(mc, width) - 2 - l.x() + GAP) / (CELL + GAP), 3, PER_ROW);
+        int lines = (rows.size() + perRow - 1) / perRow;
         // Above the panel: clear of its toggle pips; rows stack upward. In the corner: below it.
         int top = corner ? l.y() + CELL + 4 : l.y() - 6 - lines * (CELL + GAP);
         ClientStacks.Row newest = null;
         int newestX = 0, newestY = 0;
         for (int i = 0; i < rows.size(); i++) {
             ClientStacks.Row r = rows.get(i);
-            int x = l.x() + (i % PER_ROW) * (CELL + GAP);
-            int y = top + (i / PER_ROW) * (CELL + GAP);
+            int x = l.x() + (i % perRow) * (CELL + GAP);
+            int y = top + (i / perRow) * (CELL + GAP);
             cell(g, mc.font, x, y, r, now, pt, ms);
             if (ms - r.firstSeen < NAME_MS && (newest == null || r.firstSeen > newest.firstSeen)) {
                 newest = r;
@@ -216,8 +221,9 @@ public final class StackHud {
         g.pose().translate(s.x(), s.y(), 0);
         g.pose().scale(scale, scale, 1);
         int x0 = -w / 2, y0 = -h - 2;
-        g.fill(x0 - 3, y0 - 3, x0 + w + 3, y0 + h + 3, 0xA0000000);
-        g.fill(x0 - 3, y0 - 3, x0 + w + 3, y0 - 2, 0x60FFFFFF);
+        // On a walnut plaque like the other HUD labels, its top line crimson if anything on it is harmful, else gold.
+        boolean harmful = rows.stream().anyMatch(r -> r.entry.kind().harmful());
+        com.jams.relicforge.core.ui.ForgeFrame.plaque(g::fill, x0 - 4, y0 - 5, w + 8, h + 8, harmful ? 0xC0304A : 0xE0B040);
         for (int i = 0; i < rows.size(); i++) {
             ClientStacks.Row r = rows.get(i);
             int y = y0 + i * lineH;

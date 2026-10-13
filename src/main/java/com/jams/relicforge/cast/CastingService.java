@@ -39,6 +39,8 @@ public final class CastingService {
     private static final int TOGGLE_PULSE = 20;
     private static final int ORBIT_PULSE = 10;
     private static final int STATE_SYNC_INTERVAL = 4;
+    /** Even unchanged, the bars are sent again this often (a lost packet heals itself). */
+    private static final int STATE_REFRESH_INTERVAL = 40;
     private static final int SECONDARY_COOLDOWN = com.jams.relicforge.core.cast.DeliveryRules.SECONDARY_COOLDOWN_TICKS;
     private static final double SECONDARY_RADIUS = 24;
 
@@ -262,9 +264,7 @@ public final class CastingService {
         com.jams.relicforge.core.relic.RelicGenome g = core.genome(slot);
         if (g != null && g.rank().hasGraft() && player.level() instanceof net.minecraft.server.level.ServerLevel level) {
             net.minecraft.world.phys.Vec3 hand = player.position().add(player.getLookAngle().scale(0.4)).add(0, player.getBbHeight() * 0.55, 0);
-            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.25f, 0.82f, 1f), 0.7f),
-                    hand.x, hand.y, hand.z, 10, 0.2, 0.15, 0.2, 0.02);
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, hand.x, hand.y, hand.z, 3, 0.15, 0.1, 0.15, 0.03);
+            Visuals.cue(level, g, com.jams.relicforge.core.visual.PowerCue.GRAFT, hand, hand, 0, 0);
         }
     }
 
@@ -539,8 +539,30 @@ public final class CastingService {
 
         if (core.consumeContentsDirty()) ModNetwork.sendContents(player, core);
         // Resources change every tick while regenerating; a few ticks of lag on the bars is fine.
+        // Polish package 23: on the beat only when something on the bars changed, plus a slow refresh.
         boolean urgent = core.consumeStateDirty();
-        if (urgent || player.tickCount % STATE_SYNC_INTERVAL == 0) ModNetwork.sendState(player, core);
+        if (urgent || player.tickCount % STATE_SYNC_INTERVAL == 0) {
+            int sig = stateSignature(core);
+            Integer last = SENT_STATE.get(player);
+            if (urgent || last == null || last != sig || player.tickCount % STATE_REFRESH_INTERVAL == 0) {
+                SENT_STATE.put(player, sig);
+                ModNetwork.sendState(player, core);
+            }
+        }
+    }
+
+    /** What each player's bars last showed (weak: a respawned or departed player's entry goes with it). */
+    private static final java.util.Map<ServerPlayer, Integer> SENT_STATE = new java.util.WeakHashMap<>();
+
+    /** Everything ModNetwork.sendState sends, folded into one number. */
+    private static int stateSignature(SpatialCore core) {
+        int h = Float.floatToIntBits((float) core.pool(ResourceKind.MANA).current());
+        h = 31 * h + Float.floatToIntBits((float) core.pool(ResourceKind.STAMINA).current());
+        h = 31 * h + core.selected();
+        for (int i = 0; i < SpatialCore.SLOTS; i++) h = 31 * h + core.cooldown(i);
+        h = 31 * h + core.toggledMask();
+        h = 31 * h + core.channeling();
+        return 31 * h + core.mutedMask();
     }
 
     /** Charging sparks while an overcharge builds; fires on its own if the key is held too long. */

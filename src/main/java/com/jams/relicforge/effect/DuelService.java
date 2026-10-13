@@ -31,7 +31,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -116,7 +115,9 @@ public final class DuelService {
     /** Challenges {@code target}: both go to the arena. False if either can't (a boss, already duelling, out of the world). */
     public static boolean challenge(CastContext ctx, LivingEntity target, int ticks) {
         if (!(ctx.caster() instanceof ServerPlayer caster) || target == caster || !target.isAlive() || target.isSpectator()) return false;
-        if (target.getType().is(Tags.EntityTypes.BOSSES) || target.isPassenger() || target.isVehicle()) return false;
+        // rf295: the mod's own bosses too (Department Heads, Hegemons, Sovereigns...), and no player PvP spares.
+        if (com.jams.relicforge.cast.EffectPrimitives.boss(target) || target.isPassenger() || target.isVehicle()) return false;
+        if (!com.jams.relicforge.support.Allies.pvp(caster, target)) return false;
         if (target.level() != caster.level() || DimensionTravel.ours(caster.level().dimension())) return false;
         if (duelOf(caster.getUUID()) != null || duelOf(target.getUUID()) != null) return false;
         ServerLevel from = caster.serverLevel();
@@ -280,6 +281,23 @@ public final class DuelService {
             d.endAt = event.getEntity().level().getServer().overworld().getGameTime() + 20;
         } else if (d != null) {
             d.of(event.getEntity().getUUID()).gone = true;
+        }
+    }
+
+    /**
+     * rf295: a crash skips {@link #onServerStopping}, and the arenas' forced chunks were saved with the world, so they
+     * stayed loaded forever. No duel survives a restart, so on start every forced chunk in the arena strip is let go.
+     */
+    @SubscribeEvent
+    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+        ServerLevel arenaLevel = event.getServer().getLevel(ModDimensions.POCKET);
+        if (arenaLevel == null) return;
+        int margin = ARENA_SPACING;
+        int minX = (ARENA_X - ARENA_SLOTS * ARENA_SPACING - margin) >> 4, maxX = (ARENA_X + margin) >> 4;
+        int minZ = (ARENA_Z - margin) >> 4, maxZ = (ARENA_Z + margin) >> 4;
+        for (long packed : arenaLevel.getForcedChunks().toLongArray()) {
+            int cx = net.minecraft.world.level.ChunkPos.getX(packed), cz = net.minecraft.world.level.ChunkPos.getZ(packed);
+            if (cx >= minX && cx <= maxX && cz >= minZ && cz <= maxZ) arenaLevel.setChunkForced(cx, cz, false);
         }
     }
 
