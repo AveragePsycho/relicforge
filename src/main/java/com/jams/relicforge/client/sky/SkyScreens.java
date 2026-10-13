@@ -767,10 +767,10 @@ public final class SkyScreens {
             Events.tick(mc.level, mc.gameRenderer.getMainCamera());
         }
 
-        /** {@code /skyscreen glitch|repair|refresh}: show the screens' slips on demand. */
+        /** {@code /skyscreen glitch|repair|refresh}: show the screens' slips on demand (ops only, rf313). */
         @SubscribeEvent
         public static void commands(RegisterClientCommandsEvent event) {
-            event.getDispatcher().register(Commands.literal("skyscreen")
+            event.getDispatcher().register(Commands.literal("skyscreen").requires(s -> s.hasPermission(2))
                     .then(Commands.literal("glitch").executes(ctx -> run("glitch")))
                     .then(Commands.literal("repair").executes(ctx -> run("repair")))
                     .then(Commands.literal("refresh").executes(ctx -> run("refresh"))));
@@ -785,7 +785,7 @@ public final class SkyScreens {
                 case "repair" -> Events.repair(now, mc.gameRenderer.getMainCamera());
                 default -> Events.refresh(now);
             }
-            if (mc.player != null) mc.player.displayClientMessage(Component.literal("Sky screens: " + what), true);
+            if (mc.player != null) mc.player.displayClientMessage(Component.translatable("message.relicforge.skyscreen." + what), true);
             return 1;
         }
     }
