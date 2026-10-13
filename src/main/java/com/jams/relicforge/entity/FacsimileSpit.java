@@ -1,7 +1,7 @@
 package com.jams.relicforge.entity;
 
 import com.jams.relicforge.registry.ModEntities;
-import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
@@ -16,12 +16,17 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.joml.Vector3f;
 
 /**
  * A glob of acid from a Facsimile's spit gland: it arcs like a snowball and, on whoever it hits,
- * burns (poison) and blinds them for a moment. It passes harmlessly over other Facsimiles.
+ * burns (poison) and blinds them for a moment. It passes harmlessly over whoever its spitter spares
+ * (rf295: {@link FacsimileCombat#spares}, so a thrall's spit never lands on its owner's side). Drawn as a glob
+ * (client.facsimile.SpitRendering), dripping acid as it flies and bursting in a green spatter that hisses.
  */
 public class FacsimileSpit extends ThrowableItemProjectile {
+    private static final DustParticleOptions ACID = new DustParticleOptions(new Vector3f(0.55f, 0.85f, 0.12f), 1.0f);
+    private static final DustParticleOptions ACID_DARK = new DustParticleOptions(new Vector3f(0.32f, 0.55f, 0.06f), 0.8f);
     private float damage = 3;
 
     public FacsimileSpit(EntityType<? extends FacsimileSpit> type, Level level) {
@@ -41,19 +46,35 @@ public class FacsimileSpit extends ThrowableItemProjectile {
     @Override
     public void handleEntityEvent(byte id) {
         if (id == 3) {
-            ItemParticleOption glob = new ItemParticleOption(ParticleTypes.ITEM, getItem());
-            for (int i = 0; i < 10; i++) {
-                level().addParticle(glob, getX(), getY(), getZ(), (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15,
-                        (random.nextDouble() - 0.5) * 0.2);
+            // A splatter of acid, and the hiss of it eating whatever it landed on.
+            for (int i = 0; i < 14; i++) {
+                level().addParticle(i % 3 == 0 ? ACID_DARK : ACID, getX() + (random.nextDouble() - 0.5) * 0.3, getY() + random.nextDouble() * 0.2,
+                        getZ() + (random.nextDouble() - 0.5) * 0.3, 0, 0, 0);
             }
+            for (int i = 0; i < 4; i++) {
+                level().addParticle(ParticleTypes.SMOKE, getX() + (random.nextDouble() - 0.5) * 0.3, getY() + 0.05,
+                        getZ() + (random.nextDouble() - 0.5) * 0.3, 0, 0.03, 0);
+            }
+            level().addParticle(ParticleTypes.ITEM_SLIME, getX(), getY(), getZ(), 0, 0.1, 0);
         } else {
             super.handleEntityEvent(id);
         }
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        // It drips as it flies.
+        if (level().isClientSide() && tickCount % 2 == 0) {
+            level().addParticle(ACID_DARK, getX(), getY() + 0.1, getZ(), 0, 0, 0);
+        }
+    }
+
+    @Override
     protected boolean canHitEntity(Entity e) {
-        return super.canHitEntity(e) && !(e instanceof Facsimile);
+        if (!super.canHitEntity(e)) return false;
+        if (getOwner() instanceof Facsimile f) return !FacsimileCombat.spares(f, e);
+        return !(e instanceof Facsimile);
     }
 
     @Override
