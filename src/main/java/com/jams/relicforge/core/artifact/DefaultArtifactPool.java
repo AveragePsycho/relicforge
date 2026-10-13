@@ -477,7 +477,7 @@ public final class DefaultArtifactPool {
         Map<String, ArtifactSet.Bonus> levels = new LinkedHashMap<>();
         // The Lobby: you stop noticing what's done to you.
         levels.put("ceiling_tile_scrap", new ArtifactSet.Bonus(lines(StatLine.fixed("status_resist", 0.08)), List.of(),
-                List.of(rule("struck", Map.of("chance", 0.2, "cooldown", 20), EffectSpec.of("cleanse", "target", "self")))));
+                List.of(rule("struck", ordered("chance", 0.2, "cooldown", 20), EffectSpec.of("cleanse", "target", "self")))));
         // The Parkade: high beams; in the dark you see the gap.
         levels.put("headlight_lens", new ArtifactSet.Bonus(lines(StatLine.fixed("crit_chance", 0.03)), List.of(),
                 List.of(rule("hit", Map.of("light_below", 8), EffectSpec.of("damage", "share", 0.3)))));

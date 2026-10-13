@@ -38,7 +38,7 @@
       "rules": [
         {
           "when": "struck",
-          "if": {"cooldown": 20, "chance": 0.2},
+          "if": {"chance": 0.2, "cooldown": 20},
           "do": [
             {"type": "cleanse", "target": "self"}
           ]
