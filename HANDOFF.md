@@ -6445,3 +6445,26 @@ possession and relic shots passed straight through limbs. Now:
   sitting still as its disguise (`Targeting.disguised`); once it unfolds it's fair game.
 - Open with Jams: Metamorph biomass and worn shapes are still wiped on death (plain persistent data,
   `ShapeService` BIOMASS_TAG/WORN_TAG). Unchanged until he decides. Not playtested.
+
+## rf297: HUD layout, screen scaling and accessibility (polish package 21)
+
+- **HUD corners** (`client/HudCorners`): the Ledger tracker steps below the vanilla effect icons, is capped short of
+  the boss bars (ellipsis past that, its target name too). The Annex haul plaque moves top right under the tracker
+  when a narrow window puts the relic panel top left. New client `cornerHudOffset` (0-256) pushes both down for a
+  minimap.
+- **Health number** (`VariantHealthOverlay`) sits on a small walnut plaque; your stack row stops short of it (3-6
+  cells a line, `VariantHealthOverlay.left`) and hides while chat is open. The looked-at creature's stack list is on
+  a `ForgeFrame.plaque` (crimson top line if anything harmful).
+- **Screens scale down** like GuideScreen: CharacterScreen (360x216) and PanelScreen (372 wide) draw at
+  `uiScale = min(1, fit)` with mouse input mapped; PanelScreen's scissor is scaled by hand (1.20.1 scissor ignores
+  the pose). PanelScreen uses ForgeFrame's palette, window and rules instead of its own copy (only DANGER is its own).
+- **Wheel sounds** (`client/UiSounds`): RadialMenuScreen and ShapeWheelScreen click on a pick (and on mute/unequip),
+  and tick softly, rising round the wheel, as the pointer crosses onto a wedge.
+- **Accessibility**: Static grain off with new client `staticGrain` or `screenEffects` 0, faded by `screenEffects`,
+  drawn as one batch. AnnexFx sparks and fog smoke scale by `vfxDensity` and the Particles setting
+  (`ClientConfig.particles`, leftover fraction spent by chance).
+- **Indoor sky**: the bare vault (shown during glitches, ~10k quads) is baked into a VertexBuffer round the floor
+  and rebuilt only when day/rain/moon move a step; the camera height is a translation. The normal screens path was
+  already baked (SkyScreens).
+- Compile check passes; no core changes. Not playtested: check the Ledger tracker with effects up, a narrow window
+  in the Annex, and the panel/sheet at GUI scale 4 on a small window.
