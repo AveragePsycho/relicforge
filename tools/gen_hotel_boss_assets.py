@@ -6,6 +6,9 @@ heavy fob) and the Hotel's Requisition as 3D item models made of block textures.
 """
 import json
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_backrooms_boss_items import PALETTE as P, REQUISITION_GUI  # noqa: E402  (polish package 17: the loot palette)
 
 ASSETS = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'relicforge')
 ITEMS = os.path.join(ASSETS, 'models', 'item')
@@ -49,10 +52,10 @@ def items():
         box([2.3, 3.2, 6.8], [5.7, 5.8, 9.2], 'plate'),    # its number plate
     ], gui=[0, 180, 0])
     # The Hotel's Requisition: a form on a walnut clipboard, a do-not-disturb card hung from its clip, a velvet ribbon.
-    write('requisition_hotel', {'board': 'relicforge:block/hotel_walnut', 'paper': 'minecraft:block/white_concrete',
-                                'line': 'minecraft:block/light_gray_concrete', 'clip': 'relicforge:block/hotel_brass',
+    write('requisition_hotel', {'board': 'relicforge:block/hotel_walnut', 'paper': P['paper'],
+                                'line': P['print'], 'clip': 'relicforge:block/hotel_brass',
                                 'card': 'relicforge:block/hotel_dnd_card', 'ribbon': 'relicforge:block/hotel_velvet',
-                                'stamp': 'minecraft:block/red_concrete', 'particle': 'minecraft:block/white_concrete'}, [
+                                'stamp': P['red'], 'particle': P['paper']}, [
         box([3, 1, 7.5], [13, 15, 8.5], 'board'),
         box([3.5, 1.5, 7.2], [12.5, 13, 7.5], 'paper'),
         box([4.5, 10.5, 7.1], [11.5, 11, 7.2], 'line'),
@@ -62,7 +65,7 @@ def items():
         box([5.5, 13, 7.0], [10.5, 15, 7.6], 'clip'),
         box([9.6, 2.0, 6.8], [12.4, 8.0, 7.0], 'card'),
         box([10.7, 8.0, 6.85], [11.3, 13.2, 7.0], 'ribbon'),
-    ], gui=[0, 180, 0])
+    ], gui=REQUISITION_GUI)
 
 
 if __name__ == '__main__':

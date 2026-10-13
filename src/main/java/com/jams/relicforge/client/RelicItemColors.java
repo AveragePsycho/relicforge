@@ -31,6 +31,12 @@ public final class RelicItemColors {
         // The Breach Gate (part 5): the seal's light in the Annex's blue.
         event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.core.blight.Aspect.ANNEX.colour,
                 com.jams.relicforge.registry.ModItems.BREACH_GATE.get());
+        // The Blight's block items (polish package 17): their lit parts in the Hive colour their block has by default,
+        // as placed blocks show it, not the bare white of an untinted overlay.
+        event.register((stack, tint) -> tint != 0 || !(stack.getItem() instanceof net.minecraft.world.item.BlockItem b) ? -1
+                        : com.jams.relicforge.blight.block.BlightBlocks.colour(b.getBlock().defaultBlockState()),
+                com.jams.relicforge.registry.ModBlocks.blightAspected().stream().map(net.minecraft.world.level.block.Block::asItem)
+                        .filter(i -> i != net.minecraft.world.item.Items.AIR).toArray(net.minecraft.world.level.ItemLike[]::new));
         // A Department Head's name badge (rf292): the stripe in its level's colour.
         event.register(com.jams.relicforge.item.BossKeepsakeItem::tint, ModItems.NAME_BADGE.get());
         // Sigil stones (rf270): the stone in its sigil's colour, the glyph in its rank's (a Blighted one's in the Annex blue).

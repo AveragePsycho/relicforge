@@ -6,6 +6,9 @@ tag) and the School's Requisition as 3D item models made of block textures. Run 
 """
 import json
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_backrooms_boss_items import PALETTE as P, REQUISITION_GUI  # noqa: E402  (polish package 17: the loot palette)
 
 ASSETS = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'relicforge')
 ITEMS = os.path.join(ASSETS, 'models', 'item')
@@ -36,9 +39,9 @@ def write(name, textures, elements, gui=None):
 
 
 def items():
-    # A small steel locker key: a round bow, a short notched blade, on a split ring through a locker-green number tag.
-    write('locker_key', {'steel': 'relicforge:block/office_chrome', 'tag': 'relicforge:block/locker_front_1',
-                         'ring': 'minecraft:block/iron_block', 'hole': 'minecraft:block/black_concrete',
+    # A small steel locker key: a round bow, a short notched blade, on a split ring through a locker-red number tag.
+    write('locker_key', {'steel': 'relicforge:block/office_chrome', 'tag': P['locker'], 'number': P['paper'],
+                         'ring': P['steel'], 'hole': P['ink'],
                          'particle': 'relicforge:block/office_chrome'}, [
         box([7, 9, 7.4], [12, 14, 8.6], 'steel'),          # the bow
         box([8.8, 10.8, 7.2], [10.2, 12.2, 8.8], 'hole'),  # its hole
@@ -47,12 +50,13 @@ def items():
         box([10, 5.4, 7.5], [10.8, 6.4, 8.5], 'steel'),
         box([4.5, 11.2, 7.6], [7, 12, 8.4], 'ring'),       # the split ring
         box([1.5, 6.5, 7], [5.5, 12.5, 9], 'tag'),         # the number tag
+        box([2.3, 8.0, 6.9], [4.7, 11.0, 7.0], 'number'),  # its painted number
     ], gui=[0, 180, 0])
     # The School's Requisition: a hall-pass form on a clipboard, a gold-star sticker, a chalk stub on the clip.
-    write('requisition_school', {'board': 'relicforge:block/office_desk_top', 'paper': 'minecraft:block/white_concrete',
-                                 'line': 'minecraft:block/light_blue_concrete', 'clip': 'relicforge:block/office_chrome',
-                                 'star': 'minecraft:block/gold_block', 'chalk': 'minecraft:block/white_wool',
-                                 'stamp': 'minecraft:block/red_concrete', 'particle': 'minecraft:block/white_concrete'}, [
+    write('requisition_school', {'board': P['board'], 'paper': P['paper'],
+                                 'line': P['blue'], 'clip': 'relicforge:block/office_chrome',
+                                 'star': P['gold'], 'chalk': P['chalk'],
+                                 'stamp': P['red'], 'particle': P['paper']}, [
         box([3, 1, 7.5], [13, 15, 8.5], 'board'),
         box([3.5, 1.5, 7.2], [12.5, 13, 7.5], 'paper'),
         box([4.5, 10.5, 7.1], [11.5, 11, 7.2], 'line'),
@@ -63,7 +67,7 @@ def items():
         box([4.5, 2.0, 7.05], [7.5, 3.5, 7.15], 'stamp'),
         box([5.5, 13, 7.0], [10.5, 15, 7.6], 'clip'),
         box([10.6, 13.6, 6.6], [13.6, 14.4, 7.0], 'chalk'),
-    ], gui=[0, 180, 0])
+    ], gui=REQUISITION_GUI)
 
 
 if __name__ == '__main__':
