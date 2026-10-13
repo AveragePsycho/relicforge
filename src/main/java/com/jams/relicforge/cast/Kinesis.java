@@ -290,8 +290,8 @@ public final class Kinesis {
         Vec3 to = block.getType() == HitResult.Type.MISS ? far : block.getLocation();
         double radius = KinesisRules.radius(m.volume);
         EntityHitResult ent = ProjectileUtil.getEntityHitResult(level, caster, eye, to, new AABB(eye, to).inflate(1 + radius),
-                e -> e instanceof LivingEntity le && Targeting.isValidTarget(ctx, le), (float) (0.3 + radius * 0.5));
-        if (ent != null) to = ent.getEntity().getBoundingBox().getCenter();
+                e -> Targeting.body(e) instanceof LivingEntity le && Targeting.isValidTarget(ctx, le), (float) (0.3 + radius * 0.5));
+        if (ent != null) to = ent.getEntity().getBoundingBox().getCenter(); // (a Facsimile's arm or head: where it was aimed)
         int ticks = KinesisRules.flightTicks(m.center.distanceTo(to));
         Visuals.kinesisThrow(ctx, to, caster.getId(), m.volume, 0);
         spend(level, m, level.getGameTime() + ticks + KinesisRules.RETURN_TICKS);

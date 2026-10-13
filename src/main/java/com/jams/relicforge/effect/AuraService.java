@@ -7,7 +7,6 @@ import com.jams.relicforge.core.signature.Tenet;
 import com.jams.relicforge.core.signature.TenetBook;
 import com.jams.relicforge.core.signature.Tenets;
 import com.jams.relicforge.network.VfxPacket;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -195,7 +194,7 @@ public final class AuraService {
             if (attacker.getRandom().nextDouble() >= f.value("falter")) continue;
             event.setCanceled(true);
             Vec3 at = attacker.getEyePosition();
-            level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 6, 0.2, 0.2, 0.2, 0.01);
+            Visuals.tinted(level, 0xB0B0B8, com.jams.relicforge.core.visual.PowerCue.FALTER, at, victim.getBoundingBox().getCenter(), 0, 0);
             RelicSounds.play(level, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 0.8f, 0.7f);
             return;
         }
@@ -236,7 +235,7 @@ public final class AuraService {
             proj.setDeltaMovement(proj.getDeltaMovement().scale(-0.25).add(0, 0.1, 0));
             proj.hurtMarked = true;
             Vec3 at = proj.position();
-            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0.02);
+            Visuals.cue(level, f.genome, com.jams.relicforge.core.visual.PowerCue.DEFLECT, at, proj.getDeltaMovement(), 0, 0);
             RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.6f, 1.5f);
             return;
         }

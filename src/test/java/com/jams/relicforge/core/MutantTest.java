@@ -191,4 +191,12 @@ class MutantTest {
             assertEquals(Mutant.body(pool, s), Mutant.mountBody(pool, s, "any"), "any is a mutant's own body");
         }
     }
+
+    @Test
+    void aNaturalOneNobodyComesNearSinksAwayButNeverMidFight() {
+        assertFalse(Mutant.sinksAway(0, Mutant.LONELY_TICKS - 1, false), "not before ten minutes alone");
+        assertTrue(Mutant.sinksAway(0, Mutant.LONELY_TICKS, false), "ten minutes with nobody near: it goes");
+        assertFalse(Mutant.sinksAway(0, Mutant.LONELY_TICKS * 3, true), "never while it has someone to fight");
+        assertTrue(Mutant.LONELY_RANGE >= 128, "further than vanilla's despawn range");
+    }
 }

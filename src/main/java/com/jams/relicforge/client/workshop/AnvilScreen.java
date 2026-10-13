@@ -160,8 +160,8 @@ public class AnvilScreen extends WorkshopScreen {
         art.draw(g, px + panelW / 2 - AnvilArt.W, py + 66, 2, (float) t, com.jams.relicforge.workshop.WorkpieceNbt.heatColor(glow), true);
 
         int bx = px + 20, by = py + 104, bw = panelW - 40, bh = 18;
-        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, 0xFF3A3150);
-        g.fill(bx, by, bx + bw, by + bh, 0xFF2A2230);
+        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, FRAME);
+        g.fill(bx, by, bx + bw, by + bh, WELL);
         double w = game.window;
         int m0 = bx + (int) ((game.mark() - w) * bw), m1 = bx + (int) ((game.mark() + w) * bw);
         int p0 = bx + (int) ((game.mark() - w / 3) * bw), p1 = bx + (int) ((game.mark() + w / 3) * bw);
@@ -185,7 +185,7 @@ public class AnvilScreen extends WorkshopScreen {
         // Strikes so far.
         for (int i = 0; i < AnvilGame.STRIKES; i++) {
             int cx = px + panelW / 2 - AnvilGame.STRIKES * 9 + i * 18 + 4, cy = py + 134;
-            int c = i >= hits.size() ? 0xFF3A3150 : switch (hits.get(i)) {
+            int c = i >= hits.size() ? TRACK : switch (hits.get(i)) {
                 case PERFECT -> GOOD;
                 case GOOD -> WARN;
                 case MISS -> BAD;

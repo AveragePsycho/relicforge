@@ -1,5 +1,5 @@
 {
-  "structures": ["minecraft:bastion_remnant"],
+  "structures": ["#relicforge:rune_trap/bastion"],
   "per_chunk": 0.5,
   "max_per_chunk": 2,
   "danger": 3

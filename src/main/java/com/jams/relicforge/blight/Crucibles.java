@@ -81,6 +81,8 @@ public final class Crucibles extends SavedData {
     private static final int BUDGET = 6000;
     /** Slices of x a tick at most (a hall grown again over itself places little, but still looks at every block). */
     private static final int SLICES = 12;
+    /** The most of a tick growing a hall may take (rf304), whatever its budget. */
+    private static final long TICK_NANOS = 3_000_000L;
     /** Lattice blocks placed or taken down a tick, across every Hegemon (section 12). */
     public static final int LATTICE_BUDGET = 400;
     /** Lattice blocks a tick one piece extrudes (a set piece's go up faster), and comes down by. */
@@ -523,7 +525,10 @@ public final class Crucibles extends SavedData {
         int placed = 0, slices = 0;
         relighting = true; // growing over an old hall's conduits isn't a cut
         try {
-            while (placed < BUDGET && slices++ < SLICES && j.x <= plan.cx() + r) {
+            // rf304: as hard as the server can bear (BlightLoad), and never more than a few milliseconds of a tick.
+            int budget = BlightLoad.scaled(BUDGET), most = Math.max(1, BlightLoad.scaled(SLICES));
+            long deadline = System.nanoTime() + TICK_NANOS;
+            while (placed < budget && slices++ < most && j.x <= plan.cx() + r && (slices == 1 || System.nanoTime() < deadline)) {
                 for (int z = plan.cz() - r; z <= plan.cz() + r; z++) {
                     for (int y = -CruciblePlan.UNDER; y < Math.max(plan.height(), CruciblePlan.GALLERY_TOP + 1) + CruciblePlan.WALL + 1; y++) {
                         CruciblePlan.Block b = plan.block(j.x, y, z);

@@ -30,7 +30,8 @@ import java.util.List;
 public class AthanorMenu extends AbstractContainerMenu {
     public static final int[][] INPUT_POS = new int[AthanorBlockEntity.INPUTS][];
     public static final int BOTTLE_X = 116, BOTTLE_Y = 28, OUTPUT_X = 152, OUTPUT_Y = 28;
-    public static final int INVENTORY_Y = 170;
+    /** Where the inventory starts: low enough for the plan's lines, high enough that the screen fits in 240 (rf310). */
+    public static final int INVENTORY_Y = 160;
 
     static {
         for (int i = 0; i < AthanorBlockEntity.INPUTS; i++) INPUT_POS[i] = new int[]{8 + (i % 5) * 20, 18 + (i / 5) * 20};

@@ -61,6 +61,16 @@ public final class Echoes {
     /** What each Hive has learned of each player's ways (not saved; an effigy keeps its player's). */
     private static final java.util.Map<Long, java.util.Map<java.util.UUID, com.jams.relicforge.core.blight.works.Pattern>> PATTERNS = new java.util.HashMap<>();
 
+    /** A Hive is gone: what it learned goes with it (rf304; the map never shrank before). */
+    static void forget(Hives.Hive h) {
+        PATTERNS.remove(h.id);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        PATTERNS.clear();
+    }
+
     static com.jams.relicforge.core.blight.works.Pattern pattern(Hives.Hive h, java.util.UUID player) {
         var m = PATTERNS.computeIfAbsent(h.id, k -> new java.util.HashMap<>());
         if (m.size() > 16 && !m.containsKey(player)) m.clear();
@@ -70,7 +80,8 @@ public final class Echoes {
     /** A player broke a block in a territory: where they mined, for its copies. */
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || event.getPlayer() == null || HiveWorks.works(event.getState())) return;
+        if (!(event.getLevel() instanceof ServerLevel level) || event.getPlayer() == null || HiveWorks.works(event.getState())
+                || event.getPlayer() instanceof net.minecraftforge.common.util.FakePlayer) return; // rf304: nor the Hive's own asking
         BlockPos pos = event.getPos();
         Hives.Hive h = Hives.of(level).at(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         if (h == null || h.works.isEmpty()) return;
