@@ -2791,6 +2791,9 @@ loot and leave. The full design is in project files blight/blight-annex-design.m
   three days for it and the Ledger posts a Recover. Use your Breach Gate empty-handed to go back for it, no key needed.
 - **You can't live there.** Beds and respawn anchors crumble, blocks you place are taken back after a couple of
   minutes (with what's in them), and nothing there can be force-loaded.
+- **No back doors (rf303).** Only the Annex's own ways lead out: a way out, a Recall Flare, a seal, death. A nether
+  portal won't light there, and other mods' teleports or a relic's fold, banishment or slipstream are turned back
+  ("The Annex holds you"). The same holds down in a region's Underbelly or Crucible. Ops' commands still work.
 - **Ward Lantern.** Set one down and the Annex ignores a 12-block bubble for two minutes: no creature comes in and
   nothing you build there is taken. One per region at a time; it burns out.
 - **Attention.** A ring at the top left fills as the Annex notices you: slowly with time, faster with fighting,

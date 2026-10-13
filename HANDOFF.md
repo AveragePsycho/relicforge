@@ -103,8 +103,8 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
-The Backrooms and Annex switches are read by `Backrooms`/`BackroomsEvents` (polish package 2) and
-`blight/annex` (package 3); until those land the keys exist but the code still uses its constants.
+The Backrooms switch is read by `Backrooms`/`BackroomsEvents` (polish package 2). The Annex switch is read by
+`blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
 
 **Game rules** (`/gamerule`, saved with the world):
 - `relicforgeBlightSpread` (true): wounds from blighted creatures spread the Blight.
@@ -6564,3 +6564,28 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   soft G major bloom) where the player lands, for every way out (EXIT doors, extraction, folds, Underbelly, commands).
 - Biome sounds are inline `sound_id`s (no registration); only `travel.home` is a registered event (`ModSounds.TRAVEL_HOME`).
 - Not playtested. Worth a listen for loudness against the Backrooms hums and vanilla music.
+
+## rf303: Annex exits, memory and arrival (polish package 3)
+
+- **No back doors:** `blight/annex/AnnexBorders` cancels `PortalSpawnEvent` in the Annex and any
+  `EntityTravelToDimensionEvent` out of it (or, for players, out of a region's Underbelly/Crucible in the pocket) unless
+  the trip is the Annex's own. It decides by the call stack: a `com.jams.relicforge.blight.` frame (Breaches, Underbelly,
+  Holds, Crucibles, Recall Flare), a command (`net.minecraft.server.commands.`, `command.RelicCommand`), or
+  `DimensionTravel`'s own keeping with no other mod frame behind it. So a pocket fold, Banishment, Duel, SlipStream,
+  Movement or another mod's teleport is turned back with "The Annex holds you". Creative and spectator pass.
+- **Memory:** `AnnexPlan` stores the Works' cells per chunk as packed arrays (`AnnexPlan.Chunk`: sorted int keys of
+  y/local x/local z, a byte each for part and fill) instead of boxed `Map<Long, Map<Long, Cell>>`. A region's plan went
+  from ~40 MB to ~4 MB of heap; every block drawn is identical (fingerprinted fill/at/turrets on three plans before and
+  after; `AnnexPlanTest.packedCellsReadBackAsDrawn`). Plans are built once per start (`plans` only fills missing ones).
+- **Closed regions' files** are deleted a minute after closing (`Breaches.DELETE_AFTER`), once no chunk of the cell is
+  loaded and the chunk writer is flushed; one that can't be (a file held open, e.g. on Windows) waits for the next
+  start as before.
+- **Generator:** `AnnexChunkGenerator` no-ops `createStructures`, `createReferences` and `applyBiomeDecoration`.
+- **Sound:** the Attention stage shriek / Warden emerge plays to each party member alone (`playNotifySound`), not once
+  per player to everyone. Arrival stings, heard by the arriving player only: `Breaches.sting` on landing in a region
+  and on coming back up from the Underbelly (heartbeat, sculk bloom, low beacon hum; deeper with strain);
+  `Underbelly.sting` on each stretch's first floor (cave ambience, heartbeat, anchor deplete; deeper each stretch).
+- **Server switch:** `ServerConfig.annex()` off: `openGate`/`reopenFor`/gate entry refuse with "The Breaches are
+  sealed on this server". `/relicforge annex open` (op) still works.
+- Not playtested. Worth checking: a nether portal frame lit in the Annex, a fold relic used there, and a region's
+  `r.*.mca` files disappearing about a minute after it closes.
