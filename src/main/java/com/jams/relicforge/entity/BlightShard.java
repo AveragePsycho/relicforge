@@ -78,6 +78,11 @@ public class BlightShard extends Entity {
     public void tick() {
         super.tick();
         setPos(at(flight(0)));
+        // rf312: a whistle at where it will land, a beat before it does (the burst itself is Defences.shardBurst's).
+        if (level() instanceof ServerLevel sl && tickCount == Defence.MORTAR_FLIGHT - 16) {
+            Vec3 to = to();
+            MobVoice.playAt(sl, to.x, to.y, to.z, BlightVoices.SHARD_INCOMING, net.minecraft.sounds.SoundSource.HOSTILE, 1.4f, 1f);
+        }
         if (level() instanceof ServerLevel sl && tickCount >= Defence.MORTAR_FLIGHT) {
             Defences.shardBurst(sl, this);
             discard();

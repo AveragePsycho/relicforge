@@ -848,8 +848,17 @@ public class BlightHegemon extends Monster {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide()) voice.tick();
         reckon();
         placeParts();
+    }
+
+    /** rf312: its voice, layered in the Works' grain and its body's (BlightVoices). */
+    private final MobVoice voice = new MobVoice(this, net.minecraft.sounds.SoundSource.HOSTILE, () -> 0.9 + random.nextFloat() * 0.1);
+
+    private Locomotion body() {
+        HegemonGenome g = genome();
+        return g == null ? Locomotion.STRIDER : g.locomotion();
     }
 
     /** How it moved this tick, on either side: eases its pace, runs its spine's wave on, rolls its wheel. */
@@ -1400,7 +1409,7 @@ public class BlightHegemon extends Monster {
     public void die(DamageSource source) {
         super.die(source);
         if (bar != null) BlightBossBars.done(bar);
-        playSound(SoundEvents.WARDEN_DEATH, 5f, 0.4f);
+        if (!level().isClientSide()) voice.play(BlightVoices.hegemon(body(), BlightVoices.DEATH), 5f);
         if (level() instanceof ServerLevel sl) com.jams.relicforge.blight.Crucibles.won(sl, this);
         if (level() instanceof ServerLevel && health != null) {
             // It all comes apart.
@@ -1411,18 +1420,28 @@ public class BlightHegemon extends Monster {
     }
 
     @Override
+    public void playAmbientSound() {
+        voice.play(BlightVoices.hegemon(body(), BlightVoices.IDLE), getSoundVolume());
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        voice.play(BlightVoices.hegemon(body(), BlightVoices.HURT), getSoundVolume());
+    }
+
+    @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.WARDEN_HEARTBEAT;
+        return null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WARDEN_HURT;
+        return null;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WARDEN_DEATH;
+        return null;
     }
 
     @Override

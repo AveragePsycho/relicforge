@@ -6718,3 +6718,31 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
 - **Defeat sting** (`BossLairs.defeated`): every player in or near the room hears `department_head.defeat` (challenge
   chime) and `_layer` (beacon powering down, bell) at their own ear and reads "<title> is closed for refurbishment."
 - Tests: `MutantTest.aNaturalOneNobodyComesNearSinksAwayButNeverMidFight`, `DepartmentHeadVoiceTest`. Not playtested.
+
+## rf312: Mob voices and subtitles (polish package 13, polish/polish-plan.md)
+
+Before, a Facsimile cue put every vanilla layer's subtitle on screen ("Zombie Villager groans", "Warden roars", up to
+eight lines for one cue), Blight bodies spoke in one flat vanilla sound each, and copies, flasks and shards were
+generic or silent. Now:
+- **`entity/MobVoice`**: the layered-cue player, out of `FacsimileSounds` and open to any mob. `MobVoice.cue("what",
+  l(sound, volume, pitch, delayTicks)...)`; an entity's `new MobVoice(e, source, pitch)` with `play`/`tick`, or
+  `MobVoice.playAt(level, x, y, z, cue, ...)` at a place. Each layer plays through a subtitle-less wrapper
+  `relicforge:layer.<vanilla path>` (sounds.json `"type": "event"`), and the cue's one subtitle through a silent
+  carrier `relicforge:say.<what>` (`sounds/voice/hush.ogg`). Both are registered from sounds.json itself (it ships in
+  the jar on both sides), so a new one is one sounds.json entry. A missing wrapper falls back to the raw sound.
+- **`tools/voice_events.py`**: lists the wrappers and subtitles the cue tables need; `--write` appends the missing
+  sounds.json entries (subtitle text goes in en_us.json by hand, `subtitles.relicforge.say.<what>`).
+- **Facsimiles**: all 55 cues have their own subtitle (tells too, so a deaf player gets the warning). Department Heads'
+  own voices are rf311's; a cue defined elsewhere plays in a body's voice with `sounds().play(cue, loudness)`. The
+  mimic quirk keeps the player's own sounds and subtitles on purpose.
+- **`entity/BlightVoices`**: Constructs (chain, hum, clicking; their own steps), Sentries, Hegemon buds (the Vex
+  shriek replaced), printed copies (a player's voice a little wrong), Annex Constructs and Hegemons, both by body
+  (legs, hover, coil, wheel, orrery, tower), the Hegemon an octave under its Construct. Annex Construct moves (tell,
+  beam, pulse, lance, slam, lash, tether, volley, dive) are layered cues too.
+- **Doppelgangers** sound like players (hurt, death, falls). **Thrown flasks** burst audibly. **Mortar shards**
+  whistle at their landing spot 16 ticks before they hit (the burst stays `Defences.shardBurst`'s).
+- **Forms**: `ModSounds.FORMS` now holds every `form.*` sounds.json declares (28, was 12).
+- **Orphaned Constructs**: a Construct whose Hive is gone (looked for in its own level, then the overworld's) comes
+  apart within 5 seconds; before, one whose Hive died while it was unloaded stood forever.
+- Not playtested. Check in game: subtitles on, stand near a Facsimile, a Hive and an Annex Construct.
+
