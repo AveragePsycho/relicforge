@@ -19,7 +19,7 @@ class HoldStairTest {
         Map<Integer, List<int[]>> facing = new HashMap<>();
         for (HoldStair.Cell c : HoldStair.cells(top, bottom)) {
             assertTrue(Math.hypot(c.dx(), c.dz()) <= HoldStair.RADIUS, "inside the shaft");
-            if (c.kind() != HoldStair.Kind.STEP) {
+            if (c.kind() != HoldStair.Kind.STEP && c.kind() != HoldStair.Kind.LANDING) {
                 assertEquals(0, c.dx());
                 assertEquals(0, c.dz());
                 continue;
@@ -53,12 +53,22 @@ class HoldStairTest {
         int top = 17, bottom = 0;
         Map<Long, Integer> at = new HashMap<>();
         List<HoldStair.Cell> steps = new ArrayList<>();
+        int landings = 0;
         for (HoldStair.Cell c : HoldStair.cells(top, bottom)) {
-            if (c.kind() != HoldStair.Kind.STEP) continue;
+            if (c.kind() != HoldStair.Kind.STEP && c.kind() != HoldStair.Kind.LANDING) continue;
             steps.add(c);
+            if (c.kind() == HoldStair.Kind.LANDING) landings++;
             at.put(key(c.dx(), c.dz(), c.y()), c.y());
         }
+        // rf332 (Jams): the outer corners with nothing to rise to are slabs, one on each diagonal step.
+        assertEquals((top - bottom + 1 + 1) / 2, landings, "a landing on each diagonal step");
         for (HoldStair.Cell c : steps) {
+            if (c.kind() == HoldStair.Kind.LANDING) {
+                assertEquals(3, Math.abs(c.dx()) + Math.abs(c.dz()), "a landing is an outer corner: " + c);
+                continue;
+            }
+            Integer up = at.get(key(c.dx() + c.fx(), c.dz() + c.fz(), c.y() + 1));
+            if (c.y() < top) assertNotNull(up, "a stair block rises to the step above: " + c);
             for (int dy = -1; dy <= 1; dy++) {
                 Integer front = at.get(key(c.dx() + c.fx(), c.dz() + c.fz(), c.y() + dy));
                 Integer back = at.get(key(c.dx() - c.fx(), c.dz() - c.fz(), c.y() + dy));

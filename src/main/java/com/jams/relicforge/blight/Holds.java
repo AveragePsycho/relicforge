@@ -1382,7 +1382,7 @@ public final class Holds extends SavedData {
     }
 
     /** The stair every first floor should have ({@link Floor#stair}). */
-    private static final int STAIR = 2;
+    private static final int STAIR = 3; // rf332: outer corners as slabs
 
     /**
      * The stair down the first floor's shaft (rf233, {@link com.jams.relicforge.core.blight.works.HoldStair}): walkable
@@ -1403,6 +1403,7 @@ public final class Holds extends SavedData {
                 case GLYPH -> HiveWorks.block(Part.GLYPH, aspect);
                 case STEP -> stairs.setValue(net.minecraft.world.level.block.StairBlock.FACING,
                         net.minecraft.core.Direction.fromDelta(c.fx(), 0, c.fz()));
+                case LANDING -> ModBlocks.BLIGHT_CHITIN_SLAB.get().defaultBlockState();
             });
         }
         int r = (int) Math.ceil(com.jams.relicforge.core.blight.works.HoldStair.RADIUS);
@@ -1414,7 +1415,7 @@ public final class Holds extends SavedData {
                     BlockPos q = new BlockPos(cx + dx, y, cz + dz);
                     BlockState s = level.getBlockState(q), w = want.getOrDefault(q.asLong(), Blocks.CAVE_AIR.defaultBlockState());
                     if (s == w || (s.isAir() && w.isAir())) continue;
-                    boolean ours = s.isAir() || natural(level, q, s) || HiveWorks.works(s) || s.is(ModBlocks.BLIGHT_CHITIN_STAIRS.get())
+                    boolean ours = s.isAir() || natural(level, q, s) || HiveWorks.works(s) || s.is(ModBlocks.BLIGHT_CHITIN_STAIRS.get()) || s.is(ModBlocks.BLIGHT_CHITIN_SLAB.get())
                             || s.is(ModBlocks.BLIGHT_RESIN.get());
                     if (!ours || level.getBlockEntity(q) != null || (w.isAir() && Hives.nearVoid(level, q))) continue;
                     // Known shape: the steps stay straight (a neighbour's corner would turn half of one the wrong way).

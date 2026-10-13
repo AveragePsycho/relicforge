@@ -21,6 +21,8 @@ def load(path):
         p = (int(v[0]), int(v[1]), int(v[2]))
         if v[3] == "STAIR":
             sc[p] = ("blight_chitin_stairs", {"facing": v[4], "half": "bottom", "shape": "straight", "waterlogged": "false"})
+        elif v[3] == "SLAB":
+            sc[p] = ("blight_chitin_slab", {"type": "bottom", "waterlogged": "false"})
         else:
             sc[p] = H.PARTS.get(v[3], (v[3], {}))
     return sc
@@ -39,7 +41,7 @@ def main(src, dst, prefix=""):
         S.render(part, os.path.join(dst, prefix + name), S.Camera(yaw=yaw, pitch=28, scale=30), sky=H.SKY)
     # One turn of the stair alone (no shaft walls), from above: which way each step rises.
     turn = {p: b for p, b in sc.items() if -9 <= p[1] <= -1 and abs(p[0] - 3) <= 2 and abs(p[2]) <= 2
-            and b[0] in ("blight_chitin_stairs", "blight_pillar", "blight_glyph")}
+            and b[0] in ("blight_chitin_stairs", "blight_chitin_slab", "blight_pillar", "blight_glyph")}
     S.render(turn, os.path.join(dst, prefix + "turn.png"), S.Camera(yaw=200, pitch=40, scale=44), sky=H.SKY)
 
 if __name__ == "__main__":

@@ -596,6 +596,7 @@ public final class Crucibles extends SavedData {
                 case PILLAR -> HiveWorks.block(com.jams.relicforge.core.blight.works.Part.PILLAR, aspect);
                 case GLYPH -> HiveWorks.block(com.jams.relicforge.core.blight.works.Part.GLYPH, aspect);
                 case STEP -> stairs.setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.fromDelta(s.fx(), 0, s.fz()));
+                case LANDING -> ModBlocks.BLIGHT_CHITIN_SLAB.get().defaultBlockState();
             };
             level.setBlock(q, b, 2 | 16); // known shape: the steps stay straight (rf330)
         }

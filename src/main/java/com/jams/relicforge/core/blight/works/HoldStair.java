@@ -22,7 +22,8 @@ public final class HoldStair {
     public static final double RADIUS = 2.5;
     public static final int GLYPH_EVERY = 3;
 
-    public enum Kind { STEP, PILLAR, GLYPH }
+    /** LANDING (rf332, Jams): a step's outer corner with no step above it to rise to, laid as a bottom slab level with its tread. */
+    public enum Kind { STEP, LANDING, PILLAR, GLYPH }
 
     /**
      * A block of the stair, relative to the shaft's middle; a step's {@code fx, fz} is the way up from it (the facing of
@@ -39,7 +40,9 @@ public final class HoldStair {
             List<int[]> above = wedge(Math.floorMod(k - 1, RING.length));
             for (int[] c : wedge(k)) {
                 int[] f = facing(c[0], c[1], above);
-                out.add(new Cell(c[0], y, c[1], Kind.STEP, f[0], f[1]));
+                boolean rises = false;
+                for (int[] a : above) rises |= a[0] == c[0] + f[0] && a[1] == c[1] + f[1];
+                out.add(new Cell(c[0], y, c[1], rises ? Kind.STEP : Kind.LANDING, f[0], f[1]));
             }
         }
         return out;

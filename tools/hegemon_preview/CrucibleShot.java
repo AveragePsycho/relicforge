@@ -106,7 +106,7 @@ public class CrucibleShot {
         }
         // The stair from the antechamber up to the gallery (furnished in game).
         for (com.jams.relicforge.core.blight.works.HoldStair.Cell c : com.jams.relicforge.core.blight.works.HoldStair.cells(CruciblePlan.GALLERY_Y - 1, 0)) {
-            set(CruciblePlan.STAIR_X + c.dx(), c.y(), CruciblePlan.STAIR_Z + c.dz(), c.kind() == com.jams.relicforge.core.blight.works.HoldStair.Kind.STEP ? HALF : SHELL);
+            set(CruciblePlan.STAIR_X + c.dx(), c.y(), CruciblePlan.STAIR_Z + c.dz(), c.kind() == com.jams.relicforge.core.blight.works.HoldStair.Kind.STEP || c.kind() == com.jams.relicforge.core.blight.works.HoldStair.Kind.LANDING ? HALF : SHELL);
         }
         // A Tessellate's dropped floor: a few cells open onto the undercroft.
         for (int k = 0; k < 5; k++) {

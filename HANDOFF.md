@@ -7063,3 +7063,10 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   The one gap left on purpose is over the shaft's mouth (the way in from the Heart's chamber).
 - Old Holds: `Floor.drained` (NBT `Drained`); a first floor built before rf331 gets the drain pass alone (nothing else
   redone) when a player comes within 96 of it. Not playtested.
+
+## rf332: the Hold stair's outer corners are slabs (Jams, on the rf330 render: "the outer stair I've marked should be a slab")
+- `HoldStair.Kind.LANDING`: a step cell whose way up has no step above it (the outer corner of each diagonal step) is
+  a bottom chitin slab, level with the step's tread, instead of a stair rising into the shaft wall. Holds and the
+  Crucible place it; `Holds.STAIR` is 3, so every Hold's stair is redone in place when someone comes near its Heart.
+- `HoldStairTest` checks one landing per diagonal step and that every stair block rises to the step above.
+  Render: project files blight/hold-stair/rf332/. Not playtested.

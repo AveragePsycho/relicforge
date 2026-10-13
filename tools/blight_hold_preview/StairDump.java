@@ -51,7 +51,8 @@ public class StairDump {
         Map<Long, String> want = new HashMap<>();
         for (HoldStair.Cell c : HoldStair.cells(top, bottom)) {
             int fx = c.fx(), fz = c.fz();
-            if (before && c.kind() == HoldStair.Kind.STEP) {
+            HoldStair.Kind kind = before && c.kind() == HoldStair.Kind.LANDING ? HoldStair.Kind.STEP : c.kind();
+            if (before && kind == HoldStair.Kind.STEP) {
                 // rf233: the whole wedge faced from its ring cell to the one above.
                 int[][] ring = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
                 int k = Math.floorMod(top - c.y(), 8);
@@ -59,10 +60,11 @@ public class StairDump {
                 fx = Integer.signum(up[0] - in[0]);
                 fz = Integer.signum(up[1] - in[1]);
             }
-            String s = switch (c.kind()) {
+            String s = switch (kind) {
                 case PILLAR -> "PILLAR";
                 case GLYPH -> "GLYPH";
                 case STEP -> "STAIR " + (fx > 0 ? "east" : fx < 0 ? "west" : fz > 0 ? "south" : "north");
+                case LANDING -> "SLAB";
             };
             want.put(Shape.key(cx + c.dx(), c.y(), c.dz()), s);
             pos.put(Shape.key(cx + c.dx(), c.y(), c.dz()), new int[]{cx + c.dx(), c.y(), c.dz()});
