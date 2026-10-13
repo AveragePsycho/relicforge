@@ -21,6 +21,14 @@
         "sound_id": "relicforge:backrooms.parkade_distant"
       },
       "tick_chance": 0.0008
+    },
+    "music": {
+      "sound": {
+        "sound_id": "relicforge:music.backrooms"
+      },
+      "min_delay": 6000,
+      "max_delay": 18000,
+      "replace_current_music": true
     }
   },
   "spawners": {},
