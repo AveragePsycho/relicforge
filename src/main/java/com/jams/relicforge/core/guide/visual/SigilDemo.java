@@ -8,7 +8,7 @@ import com.jams.relicforge.core.guide.Icon;
 import com.jams.relicforge.core.relic.Rarity;
 
 /**
- * Setting a sigil (rf314): an artifact in the anvil's left slot and a Sigil Stone in the right, the level cost by the
+ * Setting a sigil (rf318): an artifact in the anvil's left slot and a Sigil Stone in the right, the level cost by the
  * stone's rank (from {@link Sigils}), and the artifact with the stone set in its socket. On the right, the Invoke
  * Sigil key fires what's set: alone for the held piece, crouching for what you wear.
  */

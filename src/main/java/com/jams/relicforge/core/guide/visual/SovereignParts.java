@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * Where to hit a Sovereign (rf314): the great body on the left with its legs, trunk and heart picked out in turn (or
+ * Where to hit a Sovereign (rf318): the great body on the left with its legs, trunk and heart picked out in turn (or
  * under the mouse), and on the right what a blow there does: legs take it all and bring it to its knees, the trunk
  * takes half, the heart double, triple while it Listens; heart nodes in the walls shield it until they're broken.
  */

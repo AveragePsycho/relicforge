@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * The sky over the overworld (rf314, of the rf163 vault): a ribbed dome tiled with screens that show the sky a little
+ * The sky over the overworld (rf318, of the rf163 vault): a ribbed dome tiled with screens that show the sky a little
  * wrong, an oculus where the sun crosses, lamp rings that light at dusk, and a wall of lit windows over the fog on the
  * horizon. Day turns to night and back; now and then a screen drops out and repairs itself.
  */

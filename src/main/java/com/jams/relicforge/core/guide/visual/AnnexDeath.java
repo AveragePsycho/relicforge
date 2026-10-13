@@ -6,7 +6,7 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
 /**
- * Dying in the Annex (rf314): on the left a player falls and a Death Cache settles where they lay, its three days
+ * Dying in the Annex (rf318): on the left a player falls and a Death Cache settles where they lay, its three days
  * running; on the right what happens to each thing: the Spatial Core keeps its relics, your own gear goes in the cache,
  * and all haul is lost.
  */

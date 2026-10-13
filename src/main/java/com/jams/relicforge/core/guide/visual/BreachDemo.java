@@ -6,7 +6,7 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
 /**
- * Opening a Breach (rf314): a Breach Key is used on the Breach Gate, a seal frame grows around the gate by itself, a
+ * Opening a Breach (rf318): a Breach Key is used on the Breach Gate, a seal frame grows around the gate by itself, a
  * minute's clock starts, and a crouching player sinks through it. Steps along the bottom; the key and gate name
  * themselves under the mouse.
  */

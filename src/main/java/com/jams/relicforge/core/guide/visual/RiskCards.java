@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * The Ledger's four risks (rf314, the rf294 rules): a card each with its pay and where it's offered (Blight
+ * The Ledger's four risks (rf318, the rf294 rules): a card each with its pay and where it's offered (Blight
  * contracts, field errands, bench errands: yes, some, or never). The cards are taken one after another and the pay
  * multiplier at the bottom stacks up; at double pay a relic-paying contract pays one more relic.
  */
