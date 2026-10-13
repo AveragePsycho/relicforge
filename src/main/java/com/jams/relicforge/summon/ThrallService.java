@@ -21,7 +21,6 @@ import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.rite.RiteHandler;
 import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.spatial.SpatialCore;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -259,8 +258,7 @@ public final class ThrallService {
             Entity old = level.getEntity(UUID.fromString(gone));
             if (old instanceof Facsimile f) crumble(f);
         }
-        level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.3, at.z, 14, 0.4, 0.2, 0.4, 0.04);
-        level.sendParticles(ParticleTypes.SOUL, at.x, at.y + 0.6, at.z, 10, 0.3, 0.5, 0.3, 0.02);
+        Visuals.cue(level, relic, com.jams.relicforge.core.visual.PowerCue.THRALL_RISE, at, at, thrall.getBbHeight(), 0);
         com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.9f, 0.6f);
         return thrall;
     }
@@ -334,7 +332,7 @@ public final class ThrallService {
         t.putLong("Until", target.level().getGameTime() + Math.max(1, ticks));
         target.getPersistentData().put(GRAVE, t);
         if (target.level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.SOUL, target.getX(), target.getY() + target.getBbHeight(), target.getZ(), 6, 0.2, 0.2, 0.2, 0.01);
+            Visuals.cue(sl, relic, com.jams.relicforge.core.visual.PowerCue.GRAVE_MARK, target.getEyePosition(), target.getEyePosition(), target.getBbWidth(), 0);
         }
     }
 
@@ -390,21 +388,22 @@ public final class ThrallService {
             }
         }
         if (oldest == null) return false;
-        if (oldest.level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, oldest.getX(), oldest.getY() + oldest.getBbHeight() * 0.5, oldest.getZ(),
-                    20, 0.3, 0.5, 0.3, 0.06);
-        }
-        crumble(oldest);
+        crumble(oldest, true);
         return true;
     }
 
     /** A thrall's time is up (or it was pushed out): it falls to dust, no drops, no death. */
     public static void crumble(Facsimile thrall) {
+        crumble(thrall, false);
+    }
+
+    private static void crumble(Facsimile thrall, boolean sacrificed) {
         forget(thrall);
         if (thrall.level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.ASH, thrall.getX(), thrall.getY() + thrall.getBbHeight() * 0.5, thrall.getZ(), 40,
-                    thrall.getBbWidth() * 0.4, thrall.getBbHeight() * 0.4, thrall.getBbWidth() * 0.4, 0.02);
-            sl.sendParticles(ParticleTypes.SOUL, thrall.getX(), thrall.getY() + thrall.getBbHeight() * 0.6, thrall.getZ(), 6, 0.2, 0.3, 0.2, 0.02);
+            RelicGenome g = thrall.thrallGenome();
+            com.jams.relicforge.cast.RelicLook look = g != null ? com.jams.relicforge.cast.RelicLook.of(g)
+                    : new com.jams.relicforge.cast.RelicLook(thrall.thrallRelic(), 0, "", List.of());
+            Visuals.cue(sl, look, com.jams.relicforge.core.visual.PowerCue.THRALL_CRUMBLE, thrall.position(), thrall.position(), thrall.getBbHeight(), sacrificed ? 1 : 0);
             com.jams.relicforge.effect.RelicSounds.play(sl, thrall.getX(), thrall.getY(), thrall.getZ(), SoundEvents.SKELETON_DEATH, SoundSource.HOSTILE, 0.7f, 0.5f);
         }
         thrall.discard();

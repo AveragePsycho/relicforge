@@ -10,9 +10,6 @@ import com.jams.relicforge.entity.MutantFacsimile;
 import com.jams.relicforge.registry.ModEffects;
 import com.jams.relicforge.stats.StatValues;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,7 +20,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -145,30 +142,27 @@ public final class ControlResistance {
     private static void cue(LivingEntity e, Control control) {
         if (!(e.level() instanceof ServerLevel level)) return;
         double x = e.getX(), y = e.getY(), z = e.getZ(), h = e.getBbHeight(), w = e.getBbWidth();
+        Vec3 head = e.getEyePosition();
         switch (control) {
             case ROOT -> {
                 // Tears free: clods of whatever it stands on burst up round its feet.
-                BlockPos below = e.blockPosition().below();
-                BlockState ground = level.getBlockState(below);
-                if (ground.isAir()) ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, y + 0.1, z, 24, w * 0.5, 0.05, w * 0.5, 0.25);
+                com.jams.relicforge.cast.Visuals.tinted(level, 0x9A7A50, com.jams.relicforge.core.visual.PowerCue.BREAK_FREE, e.position(), head, (float) w, 0);
                 RelicSounds.play(level, x, y, z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.8f);
                 RelicSounds.play(level, x, y, z, SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 0.7f, 0.6f);
             }
             case FEAR -> {
                 // Steels itself: a breath let out, the dread blowing off as ash.
-                level.sendParticles(ParticleTypes.WHITE_ASH, x, y + h * 0.6, z, 30, w * 0.6, h * 0.3, w * 0.6, 0.02);
-                level.sendParticles(ParticleTypes.CLOUD, x, y + h * 0.85, z, 4, 0.1, 0.05, 0.1, 0.02);
+                com.jams.relicforge.cast.Visuals.tinted(level, 0xB8A0E0, com.jams.relicforge.core.visual.PowerCue.BREAK_FREE, e.position(), head, (float) w, 1);
                 RelicSounds.play(level, x, y, z, SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.9f, 0.6f);
             }
             case CONFUSION -> {
                 // Sees through it: the glyphs crowding its head scatter.
-                level.sendParticles(ParticleTypes.ENCHANT, x, y + h * 0.9, z, 30, w * 0.4, 0.2, w * 0.4, 0.6);
+                com.jams.relicforge.cast.Visuals.tinted(level, 0xC080FF, com.jams.relicforge.core.visual.PowerCue.BREAK_FREE, e.position(), head, (float) w, 2);
                 RelicSounds.play(level, x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.4f);
             }
             case STUN -> {
                 // Shakes it off: sparks off the skull, a dull clang.
-                level.sendParticles(ParticleTypes.CRIT, x, y + h * 0.9, z, 14, w * 0.3, 0.15, w * 0.3, 0.25);
+                com.jams.relicforge.cast.Visuals.tinted(level, 0xFFD860, com.jams.relicforge.core.visual.PowerCue.BREAK_FREE, e.position(), head, (float) w, 3);
                 RelicSounds.play(level, x, y, z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8f, 0.7f);
             }
         }
