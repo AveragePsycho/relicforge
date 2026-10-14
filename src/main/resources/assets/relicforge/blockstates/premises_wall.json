@@ -40,6 +40,18 @@
     },
     "part=ledge": {
       "model": "relicforge:block/premises_wall_ledge"
+    },
+    "part=damp": {
+      "model": "relicforge:block/premises_wall_damp"
+    },
+    "part=wet": {
+      "model": "relicforge:block/premises_wall_wet"
+    },
+    "part=rust": {
+      "model": "relicforge:block/premises_wall_rust"
+    },
+    "part=spall": {
+      "model": "relicforge:block/premises_wall_spall"
     }
   }
 }

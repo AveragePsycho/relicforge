@@ -89,6 +89,8 @@ public final class IndoorSky {
     /** Lighting for one frame, from the level's clock and weather. */
     static final class Light {
         float day, rain, moon;
+        /** The sun's direction across the sky (east is +x), for the painted wall's shading (rf348). */
+        float sunX, sunY;
         float[] haze = new float[3];
         float hazeLen, ambient;
 
@@ -96,6 +98,8 @@ public final class IndoorSky {
             day = o.day;
             rain = o.rain;
             moon = o.moon;
+            sunX = o.sunX;
+            sunY = o.sunY;
             haze = o.haze.clone();
             hazeLen = o.hazeLen;
             ambient = o.ambient;
@@ -106,6 +110,8 @@ public final class IndoorSky {
             day = clamp((float) Math.cos(angle * Math.PI * 2) * 2 + 0.5f);
             rain = level.getRainLevel(partial);
             moon = level.getMoonBrightness();
+            sunX = (float) -Math.sin(angle * Math.PI * 2);
+            sunY = (float) Math.cos(angle * Math.PI * 2);
             float dusk = 4 * day * (1 - day);
             for (int i = 0; i < 3; i++) {
                 float n = channel(HAZE_NIGHT, i), d = channel(HAZE_DAY, i), u = channel(HAZE_DUSK, i);

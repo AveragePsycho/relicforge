@@ -13,21 +13,42 @@ class DomeWallFaceTest {
 
     @Test
     void repeatsAlongTheWall() {
+        // the face every REPEAT blocks, as the paint tiles it; the weathering every WEAR (rf348)
         for (int v = -3; v < TOP; v++) {
             for (int u = -300; u < 300; u++) {
-                assertEquals(WallFace.at(u, v, TOP), WallFace.at(u + WallFace.REPEAT, v, TOP), "u " + u + " v " + v);
+                assertEquals(WallFace.face(u, v, TOP), WallFace.face(u + WallFace.REPEAT, v, TOP), "u " + u + " v " + v);
+                assertEquals(WallFace.at(u, v, TOP), WallFace.at(u + WallFace.WEAR, v, TOP), "u " + u + " v " + v);
             }
         }
+        assertEquals(0, WallFace.WEAR % WallFace.REPEAT);
     }
 
     @Test
     void plinthAtTheFootAndLampsUnderTheLedge() {
-        assertEquals(Part.PLINTH, WallFace.at(64, 0, TOP));
-        assertEquals(Part.PILASTER, WallFace.at(33, 50, TOP));
+        assertEquals(Part.PLINTH, WallFace.face(64, 0, TOP));
+        assertEquals(Part.PILASTER, WallFace.face(33, 50, TOP));
         assertEquals(Part.PIPE, WallFace.at(10, WallFace.PIPE_LOW, TOP));
         assertEquals(Part.LEDGE, WallFace.at(5, TOP - 1, TOP));
         assertEquals(Part.LAMP, WallFace.at(7, TOP - 6, TOP));
         assertEquals(Part.CONCRETE, WallFace.at(10, -1, TOP));
+    }
+
+    @Test
+    void weatheredInPlacesButMostlyClean() {
+        java.util.Map<Part, Integer> n = new java.util.EnumMap<>(Part.class);
+        int all = 0;
+        for (int u = 0; u < WallFace.WEAR; u++) {
+            for (int v = 0; v < TOP; v++) {
+                Part worn = WallFace.wear(u, v, TOP);
+                all++;
+                if (worn != null) n.merge(worn, 1, Integer::sum);
+                // never over the pipes, the lamp band or the ledge
+                if (v == WallFace.PIPE_LOW || v == WallFace.PIPE_HIGH || v >= TOP - 6) assertNull(worn);
+            }
+        }
+        for (Part p : new Part[] {Part.DAMP, Part.WET, Part.RUST, Part.SPALL}) assertTrue(n.getOrDefault(p, 0) > 100, p + " " + n);
+        int worn = n.values().stream().mapToInt(Integer::intValue).sum();
+        assertTrue(worn < all * 0.4, "weathered " + worn + " of " + all);
     }
 
     @Test

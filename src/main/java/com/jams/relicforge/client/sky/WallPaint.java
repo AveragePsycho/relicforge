@@ -29,13 +29,16 @@ import static com.jams.relicforge.client.sky.IndoorSky.*;
  * blocks along the wall, is its block texture boxed down to {@link #GRAIN} texels a side, darkened in the bays'
  * corners as the set-back blocks are (rf347); a second texture holds what glows (the lamps), laid on additively so
  * it stays lit at night as the blocks do. The haze is worked out per vertex from where you stand, in the colour the
- * land's fog takes. The stair pillars (rf334) stand out of it as plain boxes.
+ * land's fog takes. The stair pillars (rf334) stand out of it as plain boxes. rf348 lays the weathering
+ * ({@link WallFace#wear}, repeating every {@link WallFace#WEAR} blocks) over the face as its own layer, shades each
+ * stretch by how far it is turned from the sun, and paints the fins' shadows across the bays when the sun rakes along.
  */
 final class WallPaint {
     private WallPaint() {}
 
     static final ResourceLocation FACE = RelicForge.id("dome_wall_face");
     static final ResourceLocation GLOW = RelicForge.id("dome_wall_glow");
+    static final ResourceLocation WEAR = RelicForge.id("dome_wall_wear");
     /** Rows of the pattern on a vanilla-height overworld: the apron at y64 to the build limit at y320. */
     static final int ROWS = 256;
     /** Strips round the circle; the bottom of the wall below the apron, in world units under the floor. */
@@ -44,7 +47,9 @@ final class WallPaint {
     /** Pillars nearer than this are left to their blocks. */
     static final float NEAR_PILLAR = 600;
 
-    private static DynamicTexture face, glow;
+    private static DynamicTexture face, glow, wear;
+    /** How far the side of the wall turned from the sun darkens, and how dark a fin's shadow falls across a bay (rf348). */
+    static final float SUN_SHADE = 0.3f, FIN_SHADOW = 0.3f;
 
     /** Texels a block across in the face texture: enough for the blocks' own grain and the bays' corner shadow (rf347). */
     static final int GRAIN = 4;
@@ -58,7 +63,7 @@ final class WallPaint {
         for (int row = 0; row < ROWS; row++) {
             int v = ROWS - 1 - row;
             for (int u = 0; u < WallFace.REPEAT; u++) {
-                WallFace.Part part = WallFace.at(u, v, ROWS);
+                WallFace.Part part = WallFace.face(u, v, ROWS);
                 int[] look = looks.computeIfAbsent(texture(part, u, v), name -> look(name, part.colour));
                 float shade = shade(u, v);
                 for (int y = 0; y < GRAIN; y++) {
@@ -69,22 +74,52 @@ final class WallPaint {
                 g.setPixelRGBA(u, row, part.glow == 0 ? 0 : abgr(part.glow, 1));
             }
         }
+        // the weathering, its own layer at a block a texel: it repeats every WallFace.WEAR blocks, not every REPEAT
+        wear = new DynamicTexture(WallFace.WEAR, ROWS, false);
+        NativeImage w = wear.getPixels();
+        for (int row = 0; row < ROWS; row++) {
+            int v = ROWS - 1 - row;
+            for (int u = 0; u < WallFace.WEAR; u++) {
+                WallFace.Part at = WallFace.at(u, v, ROWS), worn = at == WallFace.face(u, v, ROWS) ? null : at;
+                if (worn == null) {
+                    // clear, but concrete-coloured, so the mipmaps don't darken the marks' edges
+                    w.setPixelRGBA(u, row, abgr(WallFace.Part.CONCRETE.colour, 0));
+                } else {
+                    int[] look = looks.computeIfAbsent(texture(worn, u, v), name -> look(name, worn.colour));
+                    w.setPixelRGBA(u, row, abgr(scaleRgb(average(look), shade(u, v)), 1));
+                }
+            }
+        }
         face.upload();
         glow.upload();
+        wear.upload();
         Minecraft mc = Minecraft.getInstance();
         mc.getTextureManager().register(FACE, face);
         mc.getTextureManager().register(GLOW, glow);
-        for (DynamicTexture t : new DynamicTexture[] {face, glow}) {
+        mc.getTextureManager().register(WEAR, wear);
+        for (DynamicTexture t : new DynamicTexture[] {face, glow, wear}) {
             t.setFilter(false, false);
             t.bind();
             GlStateManager._texParameter(3553, 10242, 10497); // repeat along the wall
             GlStateManager._texParameter(3553, 10243, 33071); // clamp up it
         }
         // the face's grain would sparkle from 15000 blocks off without mipmaps
-        face.bind();
-        GlStateManager._texParameter(3553, 33085, 12); // GL_TEXTURE_MAX_LEVEL
-        GlStateManager._texParameter(3553, 10241, 9987); // GL_LINEAR_MIPMAP_LINEAR
-        org.lwjgl.opengl.GL30.glGenerateMipmap(3553);
+        for (DynamicTexture t : new DynamicTexture[] {face, wear}) {
+            t.bind();
+            GlStateManager._texParameter(3553, 33085, 12); // GL_TEXTURE_MAX_LEVEL
+            GlStateManager._texParameter(3553, 10241, 9987); // GL_LINEAR_MIPMAP_LINEAR
+            org.lwjgl.opengl.GL30.glGenerateMipmap(3553);
+        }
+    }
+
+    private static int average(int[] look) {
+        int r = 0, g = 0, b = 0;
+        for (int c : look) {
+            r += (c >> 16) & 255;
+            g += (c >> 8) & 255;
+            b += c & 255;
+        }
+        return (r / look.length) << 16 | (g / look.length) << 8 | b / look.length;
     }
 
     /** The block texture a part shows at {@code u}, {@code v}; plain concrete takes one of its three boards. */
@@ -163,14 +198,27 @@ final class WallPaint {
         RenderSystem.setShader(SkyShaders::tex);
         RenderSystem.setShaderTexture(0, FACE);
         BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-        strips(b, pose, radius, apron, top, lit, 1);
+        strips(b, pose, radius, apron, top, lit, 1, WallFace.REPEAT, l);
         BufferUploader.drawWithShader(b.end());
+
+        // the weathering over it (rf348)
+        RenderSystem.setShaderTexture(0, WEAR);
+        b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
+        strips(b, pose, radius, apron, top, lit, 1, WallFace.WEAR, l);
+        BufferUploader.drawWithShader(b.end());
+
+        // the fins' shadows across the bays, when the sun rakes along the wall
+        RenderSystem.setShader(SkyShaders::color);
+        b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
+        finShadows(b, pose, radius, apron, top, l);
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.setShader(SkyShaders::tex);
 
         // what glows, added on
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         RenderSystem.setShaderTexture(0, GLOW);
         b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-        strips(b, pose, radius, apron, top, 1, 0.9f);
+        strips(b, pose, radius, apron, top, 1, 0.9f, WallFace.REPEAT, null);
         BufferUploader.drawWithShader(b.end());
         RenderSystem.defaultBlendFunc();
 
@@ -416,18 +464,55 @@ final class WallPaint {
         return (float) (-Math.PI + Math.PI * 2 * j / AROUND);
     }
 
-    /** The textured face from the apron to the build limit, strip by strip; u counts blocks along the wall as the worldgen does. */
-    private static void strips(BufferBuilder b, Matrix4f pose, float radius, float apron, float top, float c, float a) {
+    /**
+     * The textured face from the apron to the build limit, strip by strip; u counts blocks along the wall as the
+     * worldgen does, in texture repeats of {@code period} blocks. With {@code sun}, each strip is shaded by how far it
+     * is turned from the sun (rf348).
+     */
+    private static void strips(BufferBuilder b, Matrix4f pose, float radius, float apron, float top, float c, float a, int period, Light sun) {
         for (int j = 0; j < AROUND; j++) {
             float t0 = th(j), t1 = th(j + 1);
             if (hidden(t0, t1)) continue;
-            float u0 = t0 * radius / WallFace.REPEAT, u1 = t1 * radius / WallFace.REPEAT;
+            float u0 = t0 * radius / period, u1 = t1 * radius / period;
+            float c0 = sun == null ? c : c * sunShade(t0, sun), c1 = sun == null ? c : c * sunShade(t1, sun);
             float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
             float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
-            b.vertex(pose, x0 * K, apron * K, z0 * K).uv(u0, 1).color(c, c, c, a).endVertex();
-            b.vertex(pose, x0 * K, top * K, z0 * K).uv(u0, 0).color(c, c, c, a).endVertex();
-            b.vertex(pose, x1 * K, top * K, z1 * K).uv(u1, 0).color(c, c, c, a).endVertex();
-            b.vertex(pose, x1 * K, apron * K, z1 * K).uv(u1, 1).color(c, c, c, a).endVertex();
+            b.vertex(pose, x0 * K, apron * K, z0 * K).uv(u0, 1).color(c0, c0, c0, a).endVertex();
+            b.vertex(pose, x0 * K, top * K, z0 * K).uv(u0, 0).color(c0, c0, c0, a).endVertex();
+            b.vertex(pose, x1 * K, top * K, z1 * K).uv(u1, 0).color(c1, c1, c1, a).endVertex();
+            b.vertex(pose, x1 * K, apron * K, z1 * K).uv(u1, 1).color(c1, c1, c1, a).endVertex();
+        }
+    }
+
+    /** How much of the light reaches the face at angle {@code t}: full facing the sun, darker turned from it, by day. */
+    static float sunShade(float t, Light l) {
+        float facing = -l.sunX * (float) Math.cos(t); // the sun against the face's inward normal
+        return 1 - SUN_SHADE * l.day * Math.max(0, -facing);
+    }
+
+    /**
+     * Each fin stands a block proud of the bays beside it, so with the sun raking along the face it throws a shadow
+     * across the bay on the side the light leaves by: longer the more the sun runs along the wall than into it, up to
+     * five blocks. Painted as dark quads over the face; the real blocks only get this under a shader pack.
+     */
+    private static void finShadows(BufferBuilder b, Matrix4f pose, float radius, float apron, float top, Light l) {
+        if (l.day <= 0.05f || l.sunY < 0) return;
+        float bottom = apron + WallFace.PLINTH, high = top - 6;
+        float[] black = {0, 0, 0};
+        for (int j = 0; j < AROUND; j++) {
+            float t0 = th(j), t1 = th(j + 1);
+            if (hidden(t0, t1)) continue;
+            float tm = (t0 + t1) / 2, facing = -l.sunX * (float) Math.cos(tm), along = -l.sunX * (float) Math.sin(tm);
+            if (facing < 0.05f) continue;
+            float reach = Math.min(5, Math.abs(along) / facing);
+            if (reach < 0.25f) continue;
+            float alpha = FIN_SHADOW * l.day * Math.min(1, facing * 4);
+            int first = Math.floorDiv((int) Math.floor(t0 * radius), 32) * 32, last = (int) Math.ceil(t1 * radius);
+            for (int fin = first; fin <= last; fin += 32) {
+                // the fin covers fin..fin+2; light travelling toward +u (along < 0) leaves its shadow past fin+3
+                float s0 = along < 0 ? fin + 3 : fin - reach, s1 = along < 0 ? fin + 3 + reach : fin;
+                quad(b, pose, s0 / radius, s1 / radius, bottom, high, black, alpha, alpha);
+            }
         }
     }
 

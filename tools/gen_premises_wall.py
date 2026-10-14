@@ -1,4 +1,4 @@
-"""rf333/rf334/rf335 (brutalist): the dome wall's block textures, one per part of its face (dome/WallFace), plus the open doorway,
+"""rf333/rf334/rf335 (brutalist), rf348 (weathering: damp, wet, rust, spall): the dome wall's block textures, one per part of its face (dome/WallFace), plus the open doorway,
 with blockstates and models. Concrete has weighted variants so the wall doesn't tile.
 
 Prints each part's average colour: WallFace.Part's colours (which the sky paints from) should match them.
@@ -171,6 +171,50 @@ def stain():
     return img
 
 
+def damp(seed=440, k=0.74):
+    """rf348 weathering: concrete darkened by rain run off the lamp band, in vertical runs."""
+    img, r = concrete(seed)
+    px = img.load()
+    runs = [0.94 + 0.12 * r.random() for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            c = shade(px[x, y], k * runs[x] + r.uniform(-0.03, 0.03))
+            px[x, y] = (c[0], c[1], clamp(c[2] * 1.02))
+    return img
+
+
+def wet():
+    """The heart of a rain run: darker still."""
+    return damp(450, 0.6)
+
+
+def rust():
+    """Rust washed down from the pipe brackets and the lamp band's fixings."""
+    img, r = concrete(460)
+    px = img.load()
+    for x in range(16):
+        t0 = 0.45 + 0.25 * r.random()
+        for y in range(16):
+            t = max(0.0, min(1.0, t0 + r.uniform(-0.12, 0.12)))
+            px[x, y] = mix(px[x, y], (118, 70, 40), t)
+    return img
+
+
+def spall():
+    """Spalled concrete: the face gone, aggregate and pits showing, a rusted bar across."""
+    r = random.Random(470)
+    img = Image.new("RGB", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            c = shade((92, 92, 88), 0.75 + 0.35 * r.random())
+            if r.random() < 0.18:
+                c = (60, 58, 54)
+            if y in (6, 7) and r.random() < 0.8:
+                c = shade((104, 58, 34), 0.8 + 0.4 * r.random())
+            img.putpixel((x, y), c)
+    return img
+
+
 def plinth():
     """The heavy course at the foot: bush-hammered, darker, its top edge chamfered."""
     r = random.Random(440)
@@ -259,7 +303,8 @@ def model(name):
 def main():
     os.makedirs(TEX, exist_ok=True)
     parts = {"band": band(), "pilaster": pilaster(), "louvre": louvre(), "pipe": pipe(), "stain": stain(),
-             "plinth": plinth(), "slit": slit(), "lamp": lamp(), "ledge": ledge()}
+             "plinth": plinth(), "slit": slit(), "lamp": lamp(), "ledge": ledge(),
+             "damp": damp(), "wet": wet(), "rust": rust(), "spall": spall()}
     variants = {}
     concretes = []
     for v in range(3):
