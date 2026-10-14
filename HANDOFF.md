@@ -7285,3 +7285,11 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - `ShaderPacks.inShadowPass()` (IrisApi.isRenderingShadowPass, by reflection); `ClientWorksFrames` skips the shadow pass.
 - Still per frame, smaller: SkyScreens.paint rows (asin/acos), IndoorSky.bankNear, screen panels.
 - Not playtested; needs a look that the wall, band and floodlights still draw in place, with and without a pack.
+
+## rf359: rune decals stay put under shader packs (Jams 2026-10-14: machine inscriptions now and then drawn out in the air)
+- Oculus's shadow pass calls LevelRenderer.renderChunkLayer, so Forge fires the AFTER_*_BLOCKS stages again with the
+  shadow's pose (seen in Jams's client profile: ShadowRenderer -> dispatchRenderStage -> ClientWorksFrames). The rune
+  renderers drew into the shared buffer source there too, so the cuts could show up displaced. Every block-stage
+  handler (ClientInscriptions, ClientWorks, ClientWorksFrames, ClientWorksShow, ClientTurrets, ClientFlights; the only
+  ones in the mod) now returns in the shadow pass (`ShaderPacks.inShadowPass()`). New block-stage renderers must too.
+- Not playtested. If it still happens with no shader pack, the cause is elsewhere.

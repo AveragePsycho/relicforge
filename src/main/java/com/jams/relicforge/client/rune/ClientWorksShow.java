@@ -93,6 +93,9 @@ public final class ClientWorksShow {
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || SHOWS.isEmpty()) return;
+        // Oculus runs the block stages again for its shadow pass, in the shadow's pose: drawn there, the cuts
+        // could land out in the air in the next frame (rf359).
+        if (com.jams.relicforge.client.ShaderPacks.inShadowPass()) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
