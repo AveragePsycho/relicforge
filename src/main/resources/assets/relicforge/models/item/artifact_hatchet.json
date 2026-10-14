@@ -822,7 +822,7 @@
    "rotation": [
     0,
     90,
-    -100
+    -10
    ],
    "translation": [
     0,
@@ -856,7 +856,7 @@
    "rotation": [
     0,
     90,
-    -70
+    20
    ],
    "translation": [
     1.13,

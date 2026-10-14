@@ -7071,3 +7071,14 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   Crucible place it; `Holds.STAIR` is 3, so every Hold's stair is redone in place when someone comes near its Heart.
 - `HoldStairTest` checks one landing per diagonal step and that every stair block rises to the step above.
   Render: project files blight/hold-stair/rf332/. Not playtested.
+
+## rf339: Metamorph arms in first person (Jams: "the claw arm blocks the player's view too much ... the arms face straight up, pose them so they're in a more attack oriented pose")
+- `GraftDraw.drawArm` (RenderArmEvent) no longer draws the grafted arm in the vanilla arm's pose at full size: it is
+  `GraftMotion.VIEW_SCALE` (0.62) of its size, its shoulder `VIEW_DROP` down and back, posed by `GraftMotion.viewPose`
+  per shape (blade level under the crosshair, whipfist folded), the hand cocked and claws' talons curled by
+  `viewHand`. The vanilla swing still carries it; talons open up to 80% through a swing (`getAttackAnim`).
+- Third person: `GraftMotion.hand` (wrist, talon curl) applies to every grafted arm; only claws use it (-25, 30), and
+  claws' rest pose is now (5, 14, 0, 70): elbows in, forearms out, talons hooked forward, not splayed across the chest.
+- Preview: `python3 tools/preview_shape_hand.py <shape> <out.png>` (first person, perspective, the vanilla
+  renderPlayerArm chain); `preview_shapes.py` HAND_SET mirrors `GraftMotion.hand`. Renders: project files
+  metamorph/claw-view/. Not playtested.
