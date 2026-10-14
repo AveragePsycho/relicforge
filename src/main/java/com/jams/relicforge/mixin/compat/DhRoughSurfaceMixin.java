@@ -16,9 +16,17 @@ import java.util.function.Consumer;
  * through DH's chunk processing event, so the land past the dome's wall showed in them. Just before DH takes the
  * finished LOD, the columns past the wall are emptied ({@link DistantHorizonsCompat#hideRough}). Only applies when DH
  * is installed ({@code @Pseudo}); checked against DH 3.3.3.
+ *
+ * <p>DH ships one jar for Fabric and Forge, merged by Forgix: classes that differ between the two keep their name in
+ * the Fabric copy and get a {@code _forge} suffix in the Forge one (rf346), so the Forge generator is
+ * {@code DhRoughSurfaceGenerator_forge}. The plain name stays a target for single-loader DH builds.
  */
 @Pseudo
-@Mixin(targets = "com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator", remap = false)
+@Mixin(targets = {
+        "com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator_forge",
+        "com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator_forge2",
+        "com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator"
+}, remap = false)
 public abstract class DhRoughSurfaceMixin {
     @Inject(method = "generateSurface", at = @At(value = "INVOKE", target = "Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V"), require = 0, remap = false)
     private void relicforge$hidePastWall(int chunkPosMinX, int chunkPosMinZ, int posX, int posZ, byte detailLevel, IDhApiFullDataSource source,

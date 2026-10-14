@@ -37,16 +37,22 @@ public final class DistantHorizonsCompat {
      * (DH is optional), so without this a missing patch only shows as land past the wall.
      */
     private static void checkRoughPatch() {
-        try {
-            Class<?> rough = Class.forName("com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator");
-            boolean patched = false;
-            for (java.lang.reflect.Method m : rough.getDeclaredMethods()) patched |= m.getName().contains("hidePastWall");
-            if (patched) RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LOD patch applied");
-            else RelicForge.LOGGER.warn("Relicforge: Distant Horizons rough LOD patch NOT applied; rough LODs will show land past the wall (methods: {})",
-                    java.util.Arrays.stream(rough.getDeclaredMethods()).map(java.lang.reflect.Method::getName).toList());
-        } catch (ReflectiveOperationException | LinkageError e) {
-            RelicForge.LOGGER.warn("Relicforge: couldn't find Distant Horizons' rough generator to check the patch: {}", e.toString());
+        // the Forge copy first: in DH's merged Fabric/Forge jar the plain name is the Fabric copy, which won't load here
+        String base = "com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator";
+        Throwable last = null;
+        for (String name : new String[] {base + "_forge", base + "_forge2", base}) {
+            try {
+                Class<?> rough = Class.forName(name, false, DistantHorizonsCompat.class.getClassLoader());
+                boolean patched = false;
+                for (java.lang.reflect.Method m : rough.getDeclaredMethods()) patched |= m.getName().contains("hidePastWall");
+                if (patched) RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LOD patch applied ({})", rough.getSimpleName());
+                else RelicForge.LOGGER.warn("Relicforge: Distant Horizons rough LOD patch NOT applied to {}; rough LODs will show land past the wall", rough.getSimpleName());
+                return;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                last = e;
+            }
         }
+        RelicForge.LOGGER.warn("Relicforge: couldn't find Distant Horizons' rough generator to check the patch: {}", String.valueOf(last));
     }
 
     /** Whether the wall is up, and its radius, on whichever side DH is building LODs. */
