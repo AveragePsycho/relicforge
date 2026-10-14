@@ -7155,3 +7155,14 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   mould, chill (tier 1), still (tier 1), cauldron (tier 1), trough; guide page `RuneTable.WORKS_MORE`. Client: Millstone
   disc turns like the wheel, fluid trickles along troughs, each new module has particles and sound. Not playtested.
 - Next (design step 4): the Etcher (Appraise, escalation, catalysts) and the Reliquary.
+
+## rf352: grit in the blast furnace, 3D module shape pages (Jams 2026-10-14)
+- `recipe/GritBlastingRecipe` (registered `relicforge:grit_blasting`, data `recipes/grit_blasting.json`, 100 ticks):
+  the blast furnace twin of `GritSmeltingRecipe`, so grit, washed grit, dust and purified dust smelt there too, at
+  double speed, to the metal in their `Source` NBT.
+- `core/guide/visual/ShapeModels`: four new Smith's Guide pages in the runes chapter (after the Works and Works More
+  tables), each with three module shapes as turning 3D voxel models (scanline-filled faces, painter's sort, shaded,
+  keystone face glowing; Cistern/Anchor lids lift to show the hollow, the Press ram drops, the Still's coil is drawn as
+  bands). Hover a model for its rule (`guide.relicforge.ui.works.shape.*`); a size line sits under each
+  (`ui.works.size.*`). Layouts are ASCII layers in `ShapeModels.layout`; `GuideTest.everyShapeModelForms` runs each
+  through `Shapes.find` (and `heated` for Still/Cauldron), so a shape change that breaks a picture fails the build.

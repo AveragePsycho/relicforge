@@ -2283,6 +2283,7 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   Perfect). A focus relic's element bends its module (data `relicforge/works_focus/<element>.json`); modules side by
   side with synergising foci run 15% faster, clashing ones make steam (faster, twice the Mana, the keystone cracks after
   3000 cycles), and a Kiln with heat warms its neighbours.
+  Grit and dusts also smelt in a blast furnace (rf352), and the Smith's Guide shows every module shape as a turning 3D model.
 
 ## Support powers (built in rf86)
 

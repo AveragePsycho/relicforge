@@ -47,6 +47,7 @@ import com.jams.relicforge.core.guide.visual.BodyDemo;
 import com.jams.relicforge.core.guide.visual.MachineDemo;
 import com.jams.relicforge.core.guide.visual.RuneTable;
 import com.jams.relicforge.core.guide.visual.SlateDemo;
+import com.jams.relicforge.core.guide.visual.ShapeModels;
 import com.jams.relicforge.core.guide.visual.CastWays;
 import com.jams.relicforge.core.guide.visual.CoreHudDemo;
 import com.jams.relicforge.core.guide.visual.ResourceStrips;
@@ -264,7 +265,11 @@ final class GuideContent {
                 .page(BodyDemo::new, cap("runes", "bodies"))
                 .page(RuneTable::new, cap("runes", "list"))
                 .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
-                .page(() -> new RuneTable(RuneTable.WORKS_MORE), cap("runes", "works_more"));
+                .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))
+                .page(() -> new ShapeModels(ShapeModels.SECOND), cap("runes", "shapes_second"))
+                .page(() -> new RuneTable(RuneTable.WORKS_MORE), cap("runes", "works_more"))
+                .page(() -> new ShapeModels(ShapeModels.THIRD), cap("runes", "shapes_third"))
+                .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"));
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .page(LabMap::new, cap("alchemy", "lab"))

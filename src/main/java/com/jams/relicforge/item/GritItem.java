@@ -17,7 +17,7 @@ import java.util.Locale;
 /**
  * Ore partway through a works (Runeworks): Grit from a Crushing Wheel, Washed Grit from a Wash Basin, and the
  * Slurry washing leaves. One item each, whatever the metal: the stack carries the item it smelts to ("Source"), so a
- * modded ore needs no data. A furnace or a Kiln smelts grit to its source (the relicforge:grit_smelting recipe), and
+ * modded ore needs no data. A furnace, blast furnace or Kiln smelts grit to its source (the relicforge:grit_smelting and grit_blasting recipes), and
  * a Sifter sorts slurry into its source's byproducts. Tinted from the source's own colours.
  */
 public class GritItem extends Item {

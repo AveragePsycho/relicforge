@@ -149,6 +149,12 @@ public class GuideTest {
     }
 
     @Test
+    void everyShapeModelForms() {
+        assertTrue(com.jams.relicforge.core.guide.visual.ShapeModels.problems().isEmpty(),
+                "Shape models that wouldn't form: " + com.jams.relicforge.core.guide.visual.ShapeModels.problems());
+    }
+
+    @Test
     void everyPictureStaysInItsBox() {
         GuideBook book = GuideBook.fresh();
         Recorder r = new Recorder();
