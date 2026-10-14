@@ -15,7 +15,7 @@ public final class ShaderPacks {
 
     private static boolean looked, irisWithoutApi;
     private static Object iris;
-    private static Method irisInUse;
+    private static Method irisInUse, irisShadowPass;
     private static Field optifineLoaded;
 
     public static boolean inUse() {
@@ -38,6 +38,20 @@ public final class ShaderPacks {
         return false;
     }
 
+    /**
+     * Whether Oculus is drawing its shadow pass just now: the level's render stages run again for it, and flat
+     * decals (glowing cuts and the like) cast no shadow worth the second draw (rf358).
+     */
+    public static boolean inShadowPass() {
+        if (!looked) look();
+        if (irisShadowPass == null) return false;
+        try {
+            return (Boolean) irisShadowPass.invoke(iris);
+        } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
+            return false;
+        }
+    }
+
     private static void look() {
         ModList mods = ModList.get();
         if (mods == null) return; // too early to tell: ask again next time
@@ -47,6 +61,11 @@ public final class ShaderPacks {
                 Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                 iris = api.getMethod("getInstance").invoke(null);
                 irisInUse = api.getMethod("isShaderPackInUse");
+                try {
+                    irisShadowPass = api.getMethod("isRenderingShadowPass");
+                } catch (NoSuchMethodException e) {
+                    irisShadowPass = null;
+                }
             } catch (ReflectiveOperationException | LinkageError e) {
                 irisWithoutApi = true;
             }

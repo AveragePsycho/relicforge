@@ -10,7 +10,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -183,6 +182,32 @@ final class WallPaint {
         return (Math.round(a * 255) << 24) | (b << 16) | (gr << 8) | r;
     }
 
+    /** The base's parts, each kept on the GPU and rebuilt only when what it reads changes (rf358). */
+    private static final CachedMesh FACE_MESH = new CachedMesh(), WEAR_MESH = new CachedMesh(), FIN_MESH = new CachedMesh(),
+            GLOW_MESH = new CachedMesh(), BASE_MESH = new CachedMesh();
+    private static final CachedMesh BAND_MESH = new CachedMesh(), BAND_HAZE_MESH = new CachedMesh(), FLOOD_MESH = new CachedMesh();
+    /** Key steps: light and colour in 1/256ths, where you stand in 8-block steps (the wall is 15000 blocks off). */
+    private static final double LIGHT_STEP = 1 / 256.0, CAM_STEP = 8;
+
+    /** What {@link #hidden} reads, for a mesh key. */
+    private static int[] cullKey() {
+        return new int[] {behind ? 1 : 0, behind ? CachedMesh.q(camTh, 1 / 512.0) : 0, CachedMesh.q(hideTh, 1 / 4096.0)};
+    }
+
+    private static final Matrix4f IDENTITY = new Matrix4f();
+
+    private static int[] with(int[] k, int... more) {
+        int[] out = java.util.Arrays.copyOf(k, k.length + more.length);
+        System.arraycopy(more, 0, out, k.length, more.length);
+        return out;
+    }
+
+    private static int[] key(int[] cull, double... values) {
+        int[] k = java.util.Arrays.copyOf(cull, cull.length + values.length);
+        for (int i = 0; i < values.length; i++) k[cull.length + i] = CachedMesh.q(values[i], LIGHT_STEP);
+        return k;
+    }
+
     /** Draws the base in the dome's pose; {@code fog} is the colour the land's fog has just now. */
     static void draw(ClientLevel level, Matrix4f pose, Camera camera, Light l, float[] fog) {
         ensureTextures();
@@ -194,52 +219,52 @@ final class WallPaint {
         // the face is lit like the blocks: by day nearly full, by night dim
         float lit = (0.18f + 0.72f * l.day) * (1 - 0.25f * l.rain);
         float[] base = rgb(WallFace.Part.CONCRETE.colour);
+        int[] cull = cullKey();
+        // the strips' shape only changes with the radius and build height
+        int[] shape = key(cull, radius / 64.0, apron / 64.0, top / 64.0);
+        // where you stand, for the haze, rounded so walking rebuilds it every few blocks, not every frame
+        Vec3 at = new Vec3(Math.round(cam.x / CAM_STEP) * CAM_STEP, cam.y, Math.round(cam.z / CAM_STEP) * CAM_STEP);
 
-        RenderSystem.setShader(SkyShaders::tex);
         RenderSystem.setShaderTexture(0, FACE);
-        BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-        strips(b, pose, radius, apron, top, lit, 1, WallFace.REPEAT, l);
-        BufferUploader.drawWithShader(b.end());
+        FACE_MESH.draw(key(shape, lit, l.sunX, l.day), DefaultVertexFormat.POSITION_TEX_COLOR,
+                b -> strips(b, IDENTITY, radius, apron, top, lit, 1, WallFace.REPEAT, l), pose, SkyShaders::tex);
 
         // the weathering over it (rf348)
         RenderSystem.setShaderTexture(0, WEAR);
-        b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-        strips(b, pose, radius, apron, top, lit, 1, WallFace.WEAR, l);
-        BufferUploader.drawWithShader(b.end());
+        WEAR_MESH.draw(key(shape, lit, l.sunX, l.day), DefaultVertexFormat.POSITION_TEX_COLOR,
+                b -> strips(b, IDENTITY, radius, apron, top, lit, 1, WallFace.WEAR, l), pose, SkyShaders::tex);
 
         // the fins' shadows across the bays, when the sun rakes along the wall
-        RenderSystem.setShader(SkyShaders::color);
-        b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
-        finShadows(b, pose, radius, apron, top, l);
-        BufferUploader.drawWithShader(b.end());
-        RenderSystem.setShader(SkyShaders::tex);
+        boolean sunUp = l.day > 0.05f && l.sunY >= 0;
+        FIN_MESH.draw(key(shape, sunUp ? 1 : 0, sunUp ? l.sunX : 0, sunUp ? l.day : 0), DefaultVertexFormat.POSITION_COLOR,
+                b -> finShadows(b, IDENTITY, radius, apron, top, l), pose, SkyShaders::color);
 
         // what glows, added on
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         RenderSystem.setShaderTexture(0, GLOW);
-        b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-        strips(b, pose, radius, apron, top, 1, 0.9f, WallFace.REPEAT, null);
-        BufferUploader.drawWithShader(b.end());
+        GLOW_MESH.draw(shape, DefaultVertexFormat.POSITION_TEX_COLOR,
+                b -> strips(b, IDENTITY, radius, apron, top, 1, 0.9f, WallFace.REPEAT, null), pose, SkyShaders::tex);
         RenderSystem.defaultBlendFunc();
 
         // the foundations under the apron, then the haze over all of it
-        RenderSystem.setShader(SkyShaders::color);
-        b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
-        for (int j = 0; j < AROUND; j++) {
-            float t0 = th(j), t1 = th(j + 1);
-            if (hidden(t0, t1)) continue;
-            quad(b, pose, t0, t1, FOOT, apron, scale(base, lit), 1, 1);
-        }
         float hazeLen = l.hazeLen * spread;
-        for (int j = 0; j < AROUND; j++) {
-            float t0 = th(j), t1 = th(j + 1);
-            if (hidden(t0, t1)) continue;
-            float a0 = haze(cam, t0, radius, hazeLen), a1 = haze(cam, t1, radius, hazeLen);
-            quad(b, pose, t0, t1, FOOT, top, fog, a0, a1);
-        }
-        pillars(b, pose, cam, radius, spread, top, lit, fog, hazeLen);
-        leaks(b, pose, cam, radius, apron, lit, fog, hazeLen);
-        BufferUploader.drawWithShader(b.end());
+        int[] baseKey = with(key(shape, lit, fog[0], fog[1], fog[2], hazeLen / 16.0), (int) Math.round(at.x / CAM_STEP), (int) Math.round(at.z / CAM_STEP));
+        BASE_MESH.draw(baseKey, DefaultVertexFormat.POSITION_COLOR, b -> {
+            for (int j = 0; j < AROUND; j++) {
+                float t0 = th(j), t1 = th(j + 1);
+                if (hidden(t0, t1)) continue;
+                quad(b, IDENTITY, t0, t1, FOOT, apron, scale(base, lit), 1, 1);
+            }
+            for (int j = 0; j < AROUND; j++) {
+                float t0 = th(j), t1 = th(j + 1);
+                if (hidden(t0, t1)) continue;
+                float a0 = haze(at, t0, radius, hazeLen), a1 = haze(at, t1, radius, hazeLen);
+                quad(b, IDENTITY, t0, t1, FOOT, top, fog, a0, a1);
+            }
+            pillars(b, IDENTITY, at, radius, spread, top, lit, fog, hazeLen);
+            leaks(b, IDENTITY, at, radius, apron, lit, fog, hazeLen);
+        }, pose, SkyShaders::color);
+        RenderSystem.setShader(SkyShaders::tex);
     }
 
     /** rf334: the stair pillars, as plain boxes standing out of the painted wall, hazed like it. */
@@ -343,72 +368,75 @@ final class WallPaint {
         if (!bandReady()) return;
         float radius = anchored ? Dome.clientRadius() : WALL, spread = anchored ? spread() : 1;
         Vec3 eye = anchored ? cam : new Vec3(0, cam.y, 0);
-        float eyeY = (float) (eye.y - FLOOR_Y);
         cull(eye, radius, anchored);
         float lit = (0.18f + 0.72f * l.day) * (1 - 0.25f * l.rain), y1 = RIM;
         float hazeLen = l.hazeLen * spread;
+        // rf358: kept on the GPU, rebuilt only when the light, the fog or where you stand (in 8-block steps) changes
+        Vec3 at = new Vec3(Math.round(eye.x / CAM_STEP) * CAM_STEP, Math.round(eye.y / CAM_STEP) * CAM_STEP, Math.round(eye.z / CAM_STEP) * CAM_STEP);
+        float eyeY = (float) (at.y - FLOOR_Y);
+        int[] shape = key(cullKey(), radius / 64.0, y0 / 64.0);
+        int[] place = with(key(shape, fog[0], fog[1], fog[2], hazeLen / 16.0),
+                (int) Math.round(at.x / CAM_STEP), (int) Math.round(at.y / CAM_STEP), (int) Math.round(at.z / CAM_STEP));
 
-        RenderSystem.setShader(SkyShaders::tex);
         RenderSystem.setShaderTexture(0, BAND);
-        BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (int j = 0; j < AROUND; j++) {
-            float t0 = th(j), t1 = th(j + 1);
-            if (hidden(t0, t1)) continue;
-            float u0 = t0 * radius / BandPaint.PERIOD, u1 = t1 * radius / BandPaint.PERIOD;
-            float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
-            float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
-            b.vertex(pose, x0 * K, y0 * K, z0 * K).uv(u0, 1).color(lit, lit, lit, 1).endVertex();
-            b.vertex(pose, x0 * K, y1 * K, z0 * K).uv(u0, 0).color(lit, lit, lit, 1).endVertex();
-            b.vertex(pose, x1 * K, y1 * K, z1 * K).uv(u1, 0).color(lit, lit, lit, 1).endVertex();
-            b.vertex(pose, x1 * K, y0 * K, z1 * K).uv(u1, 1).color(lit, lit, lit, 1).endVertex();
-        }
-        BufferUploader.drawWithShader(b.end());
-
-        // the haze over it, thicker with distance (up it as well as out to it)
-        RenderSystem.setShader(SkyShaders::color);
-        b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
-        for (int j = 0; j < AROUND; j++) {
-            float t0 = th(j), t1 = th(j + 1);
-            if (hidden(t0, t1)) continue;
-            for (int k = 0; k < BAND_ROWS; k++) {
-                float ya = y0 + (y1 - y0) * k / BAND_ROWS, yb = y0 + (y1 - y0) * (k + 1) / BAND_ROWS;
-                float a00 = haze(eye, t0, radius, ya - eyeY, hazeLen), a01 = haze(eye, t0, radius, yb - eyeY, hazeLen);
-                float a10 = haze(eye, t1, radius, ya - eyeY, hazeLen), a11 = haze(eye, t1, radius, yb - eyeY, hazeLen);
+        BAND_MESH.draw(key(shape, lit), DefaultVertexFormat.POSITION_TEX_COLOR, b -> {
+            for (int j = 0; j < AROUND; j++) {
+                float t0 = th(j), t1 = th(j + 1);
+                if (hidden(t0, t1)) continue;
+                float u0 = t0 * radius / BandPaint.PERIOD, u1 = t1 * radius / BandPaint.PERIOD;
                 float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
                 float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
-                b.vertex(pose, x0 * K, ya * K, z0 * K).color(fog[0], fog[1], fog[2], a00).endVertex();
-                b.vertex(pose, x0 * K, yb * K, z0 * K).color(fog[0], fog[1], fog[2], a01).endVertex();
-                b.vertex(pose, x1 * K, yb * K, z1 * K).color(fog[0], fog[1], fog[2], a11).endVertex();
-                b.vertex(pose, x1 * K, ya * K, z1 * K).color(fog[0], fog[1], fog[2], a10).endVertex();
+                b.vertex(x0 * K, y0 * K, z0 * K).uv(u0, 1).color(lit, lit, lit, 1).endVertex();
+                b.vertex(x0 * K, y1 * K, z0 * K).uv(u0, 0).color(lit, lit, lit, 1).endVertex();
+                b.vertex(x1 * K, y1 * K, z1 * K).uv(u1, 0).color(lit, lit, lit, 1).endVertex();
+                b.vertex(x1 * K, y0 * K, z1 * K).uv(u1, 1).color(lit, lit, lit, 1).endVertex();
             }
-        }
-        BufferUploader.drawWithShader(b.end());
+        }, pose, SkyShaders::tex);
+
+        // the haze over it, thicker with distance (up it as well as out to it)
+        BAND_HAZE_MESH.draw(place, DefaultVertexFormat.POSITION_COLOR, b -> {
+            for (int j = 0; j < AROUND; j++) {
+                float t0 = th(j), t1 = th(j + 1);
+                if (hidden(t0, t1)) continue;
+                for (int k = 0; k < BAND_ROWS; k++) {
+                    float ya = y0 + (y1 - y0) * k / BAND_ROWS, yb = y0 + (y1 - y0) * (k + 1) / BAND_ROWS;
+                    float a00 = haze(at, t0, radius, ya - eyeY, hazeLen), a01 = haze(at, t0, radius, yb - eyeY, hazeLen);
+                    float a10 = haze(at, t1, radius, ya - eyeY, hazeLen), a11 = haze(at, t1, radius, yb - eyeY, hazeLen);
+                    float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
+                    float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
+                    b.vertex(x0 * K, ya * K, z0 * K).color(fog[0], fog[1], fog[2], a00).endVertex();
+                    b.vertex(x0 * K, yb * K, z0 * K).color(fog[0], fog[1], fog[2], a01).endVertex();
+                    b.vertex(x1 * K, yb * K, z1 * K).color(fog[0], fog[1], fog[2], a11).endVertex();
+                    b.vertex(x1 * K, ya * K, z1 * K).color(fog[0], fog[1], fog[2], a10).endVertex();
+                }
+            }
+        }, pose, SkyShaders::color);
 
         // floodlights on the gantry, throwing scallops of warm light up the paint after dark
         float night = clamp(1 - l.day * 1.3f);
         if (night > 0.03f) {
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
-            int floods = (int) Math.floor(Math.PI * 2 * radius / BandPaint.FLOOD_EVERY);
-            float[] warm = rgb(0xFFE2B0);
-            float[] rise = {0, 150, 350, 650, 1000};
-            for (int i = 0; i < floods; i++) {
-                float th = (float) (-Math.PI + (i + 0.5) * BandPaint.FLOOD_EVERY / radius);
-                if (hidden(th, th)) continue;
-                float dim = night * 0.35f * (1 - haze(eye, th, radius, y0 + 200 - eyeY, hazeLen));
-                for (int k = 0; k + 1 < rise.length; k++) {
-                    float ya = y0 + rise[k], yb = y0 + rise[k + 1];
-                    float wa = (14 + 0.42f * rise[k]) / radius, wb = (14 + 0.42f * rise[k + 1]) / radius;
-                    float ia = dim * 1.6f / (1 + rise[k] / 260), ib = dim * 1.6f / (1 + rise[k + 1] / 260);
-                    for (int side = -1; side <= 1; side += 2) {
-                        flood(b, pose, th, ya, 0, ia, warm);
-                        flood(b, pose, th, yb, 0, ib, warm);
-                        flood(b, pose, th + side * wb, yb, 0, 0, warm);
-                        flood(b, pose, th + side * wa, ya, 0, 0, warm);
+            FLOOD_MESH.draw(with(key(place, night), 0), DefaultVertexFormat.POSITION_COLOR, b -> {
+                int floods = (int) Math.floor(Math.PI * 2 * radius / BandPaint.FLOOD_EVERY);
+                float[] warm = rgb(0xFFE2B0);
+                float[] rise = {0, 150, 350, 650, 1000};
+                for (int i = 0; i < floods; i++) {
+                    float th = (float) (-Math.PI + (i + 0.5) * BandPaint.FLOOD_EVERY / radius);
+                    if (hidden(th, th)) continue;
+                    float dim = night * 0.35f * (1 - haze(at, th, radius, y0 + 200 - eyeY, hazeLen));
+                    for (int k = 0; k + 1 < rise.length; k++) {
+                        float ya = y0 + rise[k], yb = y0 + rise[k + 1];
+                        float wa = (14 + 0.42f * rise[k]) / radius, wb = (14 + 0.42f * rise[k + 1]) / radius;
+                        float ia = dim * 1.6f / (1 + rise[k] / 260), ib = dim * 1.6f / (1 + rise[k + 1] / 260);
+                        for (int side = -1; side <= 1; side += 2) {
+                            flood(b, IDENTITY, th, ya, 0, ia, warm);
+                            flood(b, IDENTITY, th, yb, 0, ib, warm);
+                            flood(b, IDENTITY, th + side * wb, yb, 0, 0, warm);
+                            flood(b, IDENTITY, th + side * wa, ya, 0, 0, warm);
+                        }
                     }
                 }
-            }
-            BufferUploader.drawWithShader(b.end());
+            }, pose, SkyShaders::color);
             RenderSystem.defaultBlendFunc();
         }
     }

@@ -7273,3 +7273,15 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   still checks every tick. Wild arrays that pick only players (no filters, or enemies/players) scan `level.players()`
   instead of a `getEntitiesOfClass` box search.
 - Not playtested.
+
+## rf358: the painted dome wall stops eating frames (Jams 2026-10-14 client Spark profile)
+- Client profile (Oculus + Distant Horizons): Relicforge was ~42% of the render thread, ~37% of it the dome sky's
+  `afterPack` draw, mostly `WallPaint.band` and `WallPaint.draw` building ~100k vertices (1440 strips, haze rows with
+  exp/sqrt each) on the CPU every frame.
+- New `client/sky/CachedMesh`: a part kept in a VertexBuffer, built in the identity pose and drawn in the frame's pose
+  (as SkyScreens' fixed parts already were), rebuilt only when its int[] key changes. WallPaint's face, wear, fin
+  shadows, glow, foundations+haze+pillars+leaks, band, band haze and floodlights each have one. Keys: light/fog in
+  1/256ths, the cull state, and where you stand in 8-block steps (haze uses the snapped position).
+- `ShaderPacks.inShadowPass()` (IrisApi.isRenderingShadowPass, by reflection); `ClientWorksFrames` skips the shadow pass.
+- Still per frame, smaller: SkyScreens.paint rows (asin/acos), IndoorSky.bankNear, screen panels.
+- Not playtested; needs a look that the wall, band and floodlights still draw in place, with and without a pack.
