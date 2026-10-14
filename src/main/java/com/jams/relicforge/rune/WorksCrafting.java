@@ -16,9 +16,9 @@ import java.util.Optional;
 /**
  * The crafting table's answers the works need (Runeworks step 3), looked up once per item and kept: what nine (or
  * four) of an item compact to, for the Press and for melting nuggets; and what one of an item breaks into, for the
- * Mould casting nuggets. Forgotten when the server stops (data packs may differ next time).
+ * Mould casting nuggets. Forgotten when the server stops and when data packs reload.
  */
-final class WorksCrafting {
+public final class WorksCrafting {
     private WorksCrafting() {}
 
     private static final Map<Item, ItemStack> NINE = new HashMap<>(), FOUR = new HashMap<>(), ONE = new HashMap<>();
@@ -61,7 +61,7 @@ final class WorksCrafting {
         }, side, side);
     }
 
-    static void clear() {
+    public static void clear() {
         NINE.clear();
         FOUR.clear();
         ONE.clear();

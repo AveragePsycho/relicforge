@@ -26,6 +26,8 @@ public final class ModuleState {
     /** A Cauldron's: grit its purifier will still purify, and the reagents steeping toward a brew. */
     public int charges;
     public final List<ItemStack> pot = new ArrayList<>();
+    /** Whether it was warm enough last cycle (a Cauldron's or Still's heat, its Kiln neighbour's included), for the slate. */
+    boolean warm;
     /** Cycles of steam its keystone has stood (it cracks at WorksRules.CRACK_CYCLES). */
     public int wear;
 

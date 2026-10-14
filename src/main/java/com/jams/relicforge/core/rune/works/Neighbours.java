@@ -27,10 +27,13 @@ public final class Neighbours {
     public static Map<Module, Effect> of(List<Module> modules, SynergyTable table) {
         Map<Module, Effect> out = new IdentityHashMap<>();
         for (Module m : modules) out.put(m, Effect.NONE);
+        // Each one's bounds, so pairs far apart are passed over without looking at their blocks.
+        int[][] box = new int[modules.size()][];
+        for (int i = 0; i < modules.size(); i++) box[i] = bounds(modules.get(i).blocks());
         for (int i = 0; i < modules.size(); i++) {
             for (int j = i + 1; j < modules.size(); j++) {
                 Module a = modules.get(i), b = modules.get(j);
-                if (!touch(a.blocks(), b.blocks())) continue;
+                if (apart(box[i], box[j]) || !touch(a.blocks(), b.blocks())) continue;
                 if (b.warm()) out.put(a, warmed(out.get(a)));
                 if (a.warm()) out.put(b, warmed(out.get(b)));
                 if (a.element() == null || b.element() == null) continue;
@@ -45,6 +48,21 @@ public final class Neighbours {
             }
         }
         return out;
+    }
+
+    private static int[] bounds(Set<Cell> cells) {
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (Cell c : cells) {
+            b[0] = Math.min(b[0], c.x()); b[1] = Math.min(b[1], c.y()); b[2] = Math.min(b[2], c.z());
+            b[3] = Math.max(b[3], c.x()); b[4] = Math.max(b[4], c.y()); b[5] = Math.max(b[5], c.z());
+        }
+        return b;
+    }
+
+    /** Whether two bounds are more than a block apart on some axis (so nothing of one can touch the other). */
+    private static boolean apart(int[] a, int[] b) {
+        for (int k = 0; k < 3; k++) if (a[k] > b[k + 3] + 1 || b[k] > a[k + 3] + 1) return true;
+        return false;
     }
 
     /** Whether any block of one is beside (shares a face with) a block of the other. */
