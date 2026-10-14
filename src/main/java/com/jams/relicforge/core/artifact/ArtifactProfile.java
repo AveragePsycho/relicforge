@@ -84,6 +84,8 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
             n.put("recharge", round(base.number("recharge") / power));
             if (base.number("range") != 0) n.put("range", round(base.number("range") * power));
             if (base.number("duration") != 0) n.put("duration", round(base.number("duration") * power));
+            // Abyss step 3: a Rebreather's breath, in air (a full breath is 300), never more than a full one.
+            if (base.number("air") != 0) n.put("air", Math.min(MAX_AIR, round(base.number("air") * power)));
         } else if (k.wears()) {
             double dur = k.armor() ? mat.number("durability", 1) : mat.number("tool_durability", 1);
             n.put("durability", (double) Math.max(1, Math.round(base.number("durability") * dur * q)));
@@ -140,17 +142,22 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
      * rf322: the utility affixes' lines (shares: more charges, a faster recharge, further, longer) work on the piece's
      * numbers, not the wearer: they come out of the stats and into the numbers.
      */
-    public static final List<String> UTILITY_STATS = List.of("utility_charges", "utility_recharge", "utility_range", "utility_duration");
+    public static final List<String> UTILITY_STATS = List.of("utility_charges", "utility_recharge", "utility_range", "utility_duration",
+            "utility_air");
+
+    /** A full breath (vanilla's air supply), the most a Rebreather's breath gives back. */
+    public static final double MAX_AIR = 300;
 
     private static void applyUtility(Map<String, Double> n, Map<String, Double> stats) {
         double charges = stats.getOrDefault("utility_charges", 0.0);
         if (charges != 0) n.put("charges", (double) Math.max(1, Math.round(n.getOrDefault("charges", 1.0) * (1 + charges))));
         double recharge = stats.getOrDefault("utility_recharge", 0.0);
         if (recharge != 0) n.put("recharge", round(n.getOrDefault("recharge", 0.0) * Math.max(0.2, 1 - recharge)));
-        for (String key : List.of("range", "duration")) {
+        for (String key : List.of("range", "duration", "air")) {
             double share = stats.getOrDefault("utility_" + key, 0.0);
             if (share != 0 && n.containsKey(key)) n.put(key, round(n.get(key) * (1 + share)));
         }
+        if (n.containsKey("air")) n.put("air", Math.min(MAX_AIR, n.get("air")));
         n.put("durability", n.getOrDefault("charges", 1.0));
         stats.keySet().removeAll(UTILITY_STATS);
     }

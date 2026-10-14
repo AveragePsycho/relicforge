@@ -185,7 +185,7 @@ final class GuideContent {
                 .page(() -> entries("guide.relicforge.ui.sigils", 3, 0xFF4FE0C8, "guide.relicforge.ui.sigil.",
                         List.of("colossus", "rift", "faultline", "well", "hourglass", "stormcaller", "rampart", "displacement", "tessellation")),
                         cap("artifacts", "sigil_list"))
-                // rf324: utility artifacts (rf322). Where the Staff Key's door goes is not written down.
+                // rf324: utility artifacts (rf322; the Rebreather since Abyss step 3). Where the Staff Key's door goes is not written down.
                 .page(UtilityDemo::new, cap("artifacts", "utility"));
 
         book.addChapter("stages", Icon.workpiece(0.9))

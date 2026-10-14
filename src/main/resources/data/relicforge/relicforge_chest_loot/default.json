@@ -129,7 +129,16 @@
     {
       "tier": "common",
       "match": [
-        "minecraft:chests/underwater_ruin_small",
+        "minecraft:chests/underwater_ruin_small"
+      ],
+      "utility": [
+        "rebreather"
+      ],
+      "utility_chance": 0.06
+    },
+    {
+      "tier": "common",
+      "match": [
         "minecraft:chests/ruined_portal",
         "minecraft:chests/ancient_city_ice_box"
       ],
@@ -175,7 +184,16 @@
       "match": [
         "minecraft:chests/underwater_ruin_big",
         "minecraft:chests/buried_treasure",
-        "minecraft:chests/shipwreck_treasure",
+        "minecraft:chests/shipwreck_treasure"
+      ],
+      "utility": [
+        "rebreather"
+      ],
+      "utility_chance": 0.07
+    },
+    {
+      "tier": "dungeon",
+      "match": [
         "minecraft:chests/nether_bridge",
         "minecraft:chests/bastion_other",
         "minecraft:chests/bastion_bridge",

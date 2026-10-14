@@ -1,0 +1,10 @@
+{
+  "kind": "stat",
+  "weight": 8,
+  "categories": ["utility"],
+  "kinds": ["rebreather"],
+  "prefix": "Deep-Lunged",
+  "stats": [
+    {"stat": "utility_air", "min": 0.2, "max": 0.4}
+  ]
+}

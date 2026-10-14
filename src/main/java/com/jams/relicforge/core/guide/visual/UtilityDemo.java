@@ -9,12 +9,13 @@ import com.jams.relicforge.core.guide.Icon;
  * Utility artifacts (rf324, of rf322): the Staff Key, the Sodium Lantern and the Dowsing Compass side by side, each
  * used in turn. A use spends a charge (the pips) and charges come back one at a time. The key turns in a wooden door and
  * the door is no longer quite the same door; the lantern shows a creature through a wall; the compass needle swings
- * round and settles on a Hive. Where the key's door leads is left for the player to find.
+ * round and settles on a Hive. Where the key's door leads is left for the player to find. Abyss step 3: the Rebreather,
+ * under water with the air running low, takes a breath through its gills and half the air comes back in a rush of bubbles.
  */
 public final class UtilityDemo extends Anim {
     private static final int EACH = 70;
-    private static final String[] KINDS = {"key", "lantern", "compass"};
-    private static final String[] MATERIALS = {"iron", "copper", "gold"};
+    private static final String[] KINDS = {"key", "lantern", "compass", "rebreather"};
+    private static final String[] MATERIALS = {"iron", "copper", "gold", "facsimile_gill"};
 
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
@@ -41,9 +42,13 @@ public final class UtilityDemo extends Anim {
             switch (i) {
                 case 0 -> door(c, cx - 2, sy + sh, q, t);
                 case 1 -> lantern(c, px + 5, sy, col - 14, sh, q, t);
-                default -> compass(c, cx - 2, sy + sh / 2, q, t);
+                case 2 -> compass(c, cx - 2, sy + sh / 2, q, t);
+                default -> rebreather(c, px + 5, sy, col - 14, sh, q, t);
             }
-            Draw.centred(c, "guide.relicforge.ui.utility." + KINDS[i], cx - 2, y + h - 18, on ? Draw.WARN : Draw.MUTED);
+            // Shrunk to fit the column (four of them since the Rebreather).
+            String label = "guide.relicforge.ui.utility." + KINDS[i];
+            float ls = Math.min(1, (col - 10) / (float) Math.max(1, c.width(label)));
+            c.scaled(label, cx - 2 - c.width(label) * ls / 2, y + h - 18, ls, on ? Draw.WARN : Draw.MUTED);
             c.tip(px + 1, y + 3, col - 6, h - 6, "guide.relicforge.ui.utility." + KINDS[i] + ".tip");
         }
     }
@@ -95,5 +100,28 @@ public final class UtilityDemo extends Anim {
         int hx = cx + 20, hy = cy - 14;
         Draw.disc(c, hx, hy, 3, BlightArt.CHITIN);
         Draw.disc(c, hx, hy, 1.5, BlightArt.TEAL);
+    }
+
+    /** Under water, the air bar low; a breath through the pale gill sac and half of it comes back, bubbles rising. */
+    private static void rebreather(Canvas c, int x, int y, int w, int h, float q, float t) {
+        int floor = y + h, mid = x + w / 2;
+        c.fill(x, y + 8, x + w, floor, 0xFF1C4466);                     // the water
+        c.fill(x, y + 8, x + w, y + 9, 0xFF6FA8D0);                     // its surface
+        Draw.player(c, mid - 2, floor, 20);
+        boolean breath = q > 0.3f;
+        c.fill(mid + 1, floor - 16, mid + 5, floor - 12, breath ? 0xFFF2B8C0 : 0xFFD89AA4); // the gill sac at the mouth
+        c.fill(mid, floor - 15, mid + 1, floor - 13, Draw.BRASS);       // the brass mouthpiece
+        int air = breath ? 8 : 3;                                        // of ten bubbles: low, then half back
+        for (int k = 0; k < 10; k++) {
+            int bx = x + 2 + k * Math.max(3, (w - 4) / 10);
+            if (bx + 2 > x + w) break;
+            c.fill(bx, y + 2, bx + 2, y + 4, k < air ? 0xFF9FD8FF : Draw.TRACK);
+        }
+        if (breath && q < 0.8f) {
+            for (int k = 0; k < 4; k++) {
+                double rise = ((q - 0.3f) * 60 + k * 5) % 16;
+                Draw.disc(c, mid + 3 + Math.sin(t * 0.4 + k) * 2, floor - 16 - rise, 1.2, 0xFFBFE6FF);
+            }
+        }
     }
 }

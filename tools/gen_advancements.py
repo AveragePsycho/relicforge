@@ -79,8 +79,8 @@ TREE = {
                  'Make a Tempered station Resonant with a netherite ingot and Rare shards.',
                  {'resonant': upgrade('resonant', 'minecraft:netherite_ingot')}, None, False),
     'utility': ('artifact', 'relicforge:artifact_lantern', 'task', 'Tools of the Trade',
-                'Get a utility artifact: a Sodium Lantern, a Dowsing Compass or a Staff Key. Found in chests, or forged at the anvil.',
-                *any_of('utility', [has(f'relicforge:artifact_{k}') for k in ('lantern', 'compass', 'key')]), False),
+                'Get a utility artifact: a Sodium Lantern, a Dowsing Compass, a Staff Key or a Rebreather. Found in chests, or forged at the anvil.',
+                *any_of('utility', [has(f'relicforge:artifact_{k}') for k in ('lantern', 'compass', 'key', 'rebreather')]), False),
     'athanor': ('hearth', 'relicforge:athanor', 'task', 'Bitter Science',
                 'Build the Athanor, the heart of an alchemy lab.', {'athanor': has('relicforge:athanor')}, None, False),
     # Facsimiles.

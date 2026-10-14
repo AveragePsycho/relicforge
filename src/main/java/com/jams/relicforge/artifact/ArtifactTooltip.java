@@ -92,6 +92,9 @@ public final class ArtifactTooltip {
                 StatFormat.num(p.number("range"))).withStyle(ChatFormatting.DARK_GREEN));
         if (p.number("duration") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.utility_duration",
                 StatFormat.num(p.number("duration"))).withStyle(ChatFormatting.DARK_GREEN));
+        // Abyss step 3: a Rebreather's breath, in bubbles (30 air each, as the air bar shows them).
+        if (p.number("air") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.utility_air",
+                StatFormat.num(Math.round(p.number("air") / 3.0) / 10.0)).withStyle(ChatFormatting.DARK_GREEN));
         RelicItem.wrap(tooltip, Component.translatable("tooltip.relicforge.artifact.use." + kind.id()).getString(), "", ChatFormatting.GRAY);
     }
 
