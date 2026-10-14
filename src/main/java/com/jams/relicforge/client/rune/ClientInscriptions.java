@@ -71,7 +71,7 @@ public final class ClientInscriptions {
     private static final Map<Long, Map<Long, EnumMap<Direction, Face>>> CHUNKS = new HashMap<>();
     private static final double RANGE = 48;
     /** Half the groove's width, and its walls', in blocks. */
-    private static final double HALF = 0.021, WALL = 0.009;
+    static final double HALF = 0.021, WALL = 0.009;
     private static final RenderType BLOCKS = RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
     private static final RenderType FILL = RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE);
     private static final Random RANDOM = new Random();
@@ -99,6 +99,12 @@ public final class ClientInscriptions {
                 else if (strokes.size() < had && old != null) chips(level, pos, dir, old.strokes().subList(strokes.size(), had), 1);
             }
             if (!msg.full() && e.turret() && (old == null || !old.turret())) ClientTurrets.rise(e.pos());
+            // rf355: a module forming or breaking in view lights or gutters its frame's inscriptions.
+            if (!msg.full() && e.works() == Works.Role.MODULE.code()) {
+                int was = old == null ? 0 : old.size();
+                if (was == 0 && e.size() > 0) ClientWorksFrames.formed(pos, dir);
+                else if (was > 0 && e.size() == 0) ClientWorksFrames.broke(pos, dir);
+            }
             if (strokes.isEmpty() && e.color() == 0) faces.remove(dir);
             else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner(), e.turret(), e.works(), e.size()));
             if (faces.isEmpty()) chunk.remove(e.pos());
@@ -146,13 +152,8 @@ public final class ClientInscriptions {
      */
     private static List<double[]> segments(ClientLevel level, Face f) {
         List<double[]> out = new ArrayList<>();
-        for (Stroke s : f.strokes()) {
-            for (int i = 0; i + 1 < s.points().size(); i++) {
-                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
-                out.add(new double[] {a[0], a[1], b[0], b[1]});
-            }
-        }
         Works.Role role = Works.Role.byCode(f.works());
+        if (role == null || role == Works.Role.MODULE || role.port()) strokes(f, out);
         if (role == null || role == Works.Role.MODULE) return out;
         boolean conduit = role == Works.Role.CONDUIT;
         // Troughs join troughs and ports, as channels do; a port joins both kinds of groove.
@@ -170,18 +171,32 @@ public final class ClientInscriptions {
         };
         Cell.Face me = WorksTerrain.face(f.pos(), f.dir());
         WorksTerrain terrain = new WorksTerrain(level);
+        int joined = 0;
         for (Side edge : me.side().across()) {
             if (Grooves.link(me, edge, joins, terrain) == null) continue;
             double[] e = edgeUv(f.dir(), edge);
             out.add(new double[] {0.5, 0.5, e[0], e[1]});
+            joined++;
         }
+        // rf355: a joined groove is cut as its run alone; its rune, drawn whichever way it was carved, used to cross
+        // the run (a cross-bar on every block of a wall channel). A groove on its own still shows its rune.
+        if (!role.port() && joined == 0) strokes(f, out);
         return out;
+    }
+
+    private static void strokes(Face f, List<double[]> out) {
+        for (Stroke s : f.strokes()) {
+            for (int i = 0; i + 1 < s.points().size(); i++) {
+                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
+                out.add(new double[] {a[0], a[1], b[0], b[1]});
+            }
+        }
     }
 
     private static final Map<Long, double[]> EDGE_UV = new HashMap<>();
 
     /** Where on face {@code dir} the middle of its edge toward {@code edge} lies, as (u, v). */
-    private static double[] edgeUv(Direction dir, Side edge) {
+    static double[] edgeUv(Direction dir, Side edge) {
         return EDGE_UV.computeIfAbsent((long) dir.ordinal() * 6 + edge.ordinal(), k -> {
             double[] c = Slate.point(dir.getName(), 0.5, 0.5);
             double[] want = {c[0] + edge.dx * 0.5, c[1] + edge.dy * 0.5, c[2] + edge.dz * 0.5};
@@ -302,7 +317,7 @@ public final class ClientInscriptions {
     }
 
     /** Where face point {@code u, v} lies in the world, lifted {@code lift} off the face. */
-    private static Vec3 at(Face f, double u, double v, double lift) {
+    static Vec3 at(Face f, double u, double v, double lift) {
         double[] p = Slate.point(f.dir().getName(), u, v);
         return new Vec3(f.pos().getX() + p[0] + f.dir().getStepX() * lift, f.pos().getY() + p[1] + f.dir().getStepY() * lift,
                 f.pos().getZ() + p[2] + f.dir().getStepZ() * lift);
@@ -401,11 +416,11 @@ public final class ClientInscriptions {
     private static final Map<Face, List<double[]>> SEGMENTS = new java.util.IdentityHashMap<>();
 
     /** How far grooves sit off their face, and the gap between their layers: both grow with distance so depth never ties. */
-    private static double lift(double dist) {
+    static double lift(double dist) {
         return 0.0015 + dist * 0.00012;
     }
 
-    private static double step(double dist) {
+    static double step(double dist) {
         return 0.0006 + dist * 0.00008;
     }
 
@@ -414,7 +429,7 @@ public final class ClientInscriptions {
      * layers a step apart (lit wall, shadowed wall, floor on top) rather than all on one plane, where the
      * overlaps flickered (rf158).
      */
-    private static void grooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, List<double[]> segs, TextureAtlasSprite sprite,
+    static void grooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, List<double[]> segs, TextureAtlasSprite sprite,
                                 int light, double lift, double step) {
         for (int layer = 0; layer < 3; layer++) grooveLayer(vc, pose, cam, f, segs, sprite, light, lift + layer * step, layer);
     }
@@ -483,7 +498,7 @@ public final class ClientInscriptions {
         }
     }
 
-    private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, double[][] uv, double lift, int r, int g, int b,
+    static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, double[][] uv, double lift, int r, int g, int b,
                              int light, TextureAtlasSprite sprite) {
         Matrix4f m = pose.pose();
         Matrix3f nm = pose.normal();

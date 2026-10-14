@@ -5,6 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 import com.jams.relicforge.core.rune.works.Cell;
+import com.jams.relicforge.core.rune.works.FrameGlyphs;
 import com.jams.relicforge.core.rune.works.ModuleKind;
 import com.jams.relicforge.core.rune.works.Shapes;
 import com.jams.relicforge.core.rune.works.Side;
@@ -69,7 +70,46 @@ public final class ShapeModels extends Anim {
     }
 
     private record Model(ModuleKind kind, List<Voxel> voxels, Map<Long, Voxel> at, double cx, double cy, double cz, double radius,
-                         double height, Icon icon) {}
+                         double height, Icon icon, int frame, Cell key, int tier) {}
+
+    /** uv corners in {@link #CORNERS} order: top-left, top-right, bottom-right, bottom-left. */
+    private static final double[][] UV = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+
+    /** A frame face's inscriptions ({@link FrameGlyphs}) laid onto its drawn corners. */
+    private static List<double[]> glyph(Model m, Voxel v, Side side, double[] xs, double[] ys) {
+        int[] corner = CORNERS[side.ordinal()];
+        boolean[] open = new boolean[4]; // top, right, bottom, left: the uv edges between corners k and k + 1
+        for (Side e : side.across()) {
+            Voxel n = m.at.get(pack(v.x + e.dx, v.y + e.dy, v.z + e.dz));
+            boolean continues = n != null && n.colour == m.frame && !hidden(m, n, side);
+            if (continues) continue;
+            // Which drawn edge lies toward e: the one whose corners both sit on that side of the cube.
+            for (int k = 0; k < 4; k++) {
+                int a = corner[k], b = corner[(k + 1) % 4];
+                if (bit(a, e) && bit(b, e)) open[k] = true;
+            }
+        }
+        List<double[]> uv = FrameGlyphs.face(pack(v.x, v.y, v.z) * 6 + side.ordinal(),
+                new FrameGlyphs.Edges(open[0], open[2], open[3], open[1]), m.tier);
+        List<double[]> out = new ArrayList<>(uv.size());
+        for (double[] l : uv) {
+            double[] p = bilinear(xs, ys, l[0], l[1]), q = bilinear(xs, ys, l[2], l[3]);
+            out.add(new double[] {p[0], p[1], q[0], q[1]});
+        }
+        return out;
+    }
+
+    /** Corner bits {@code b} (x, y, z) lie on side {@code e} of the unit cube. */
+    private static boolean bit(int b, Side e) {
+        int x = (b >> 2) & 1, y = (b >> 1) & 1, z = b & 1;
+        return e.dx != 0 ? x == (e.dx > 0 ? 1 : 0) : e.dy != 0 ? y == (e.dy > 0 ? 1 : 0) : z == (e.dz > 0 ? 1 : 0);
+    }
+
+    private static double[] bilinear(double[] xs, double[] ys, double u, double v) {
+        double x = (1 - v) * ((1 - u) * xs[0] + u * xs[1]) + v * ((1 - u) * xs[3] + u * xs[2]);
+        double y = (1 - v) * ((1 - u) * ys[0] + u * ys[1]) + v * ((1 - u) * ys[3] + u * ys[2]);
+        return new double[] {x, y};
+    }
 
     /**
      * Layers from the bottom up, rows north to south, columns west to east: {@code #} a frame block, {@code K} the
@@ -246,7 +286,7 @@ public final class ShapeModels extends Anim {
         double radius = Math.hypot(maxX - minX, maxZ - minZ) / 2;
         return new Model(kind, voxels, at, (minX + maxX) / 2, height / 2, (minZ + maxZ) / 2, radius, height,
                 kind == ModuleKind.MOULD ? Icon.of("minecraft:iron_ingot") : kind == ModuleKind.ETCHER ? Icon.artifact("blade", "iron", "rare")
-                        : kind == ModuleKind.RELIQUARY ? Icon.shard("rare", 10) : null);
+                        : kind == ModuleKind.RELIQUARY ? Icon.shard("rare", 10) : null, frame, key, l.tier);
     }
 
     private static long pack(int x, int y, int z) {
@@ -255,7 +295,7 @@ public final class ShapeModels extends Anim {
 
     // --- Drawing -----------------------------------------------------------------------------------
 
-    private record Face(double depth, double[] xs, double[] ys, int colour, int edge, int mark, boolean band) {}
+    private record Face(double depth, double[] xs, double[] ys, int colour, int edge, int mark, boolean band, List<double[]> glyph, int glow) {}
 
     private static final int[][] CORNERS = {
             // Per side (DOWN, UP, NORTH, SOUTH, WEST, EAST): four corners of the unit cube, as x, y, z bits.
@@ -298,7 +338,15 @@ public final class ShapeModels extends Anim {
                     mark = shade(COIL, lit);
                     band = true;
                 }
-                faces.add(new Face(depth / 4, xs, ys, col, v.clear() ? col : shade(STONE_EDGE, lit), mark, band));
+                // rf355: a formed frame wears its inscriptions, as in the world.
+                List<double[]> glyph = List.of();
+                int glow = 0;
+                if (mark == 0 && v.colour == m.frame && s >= 9) {
+                    glyph = glyph(m, v, side, xs, ys);
+                    float b = (float) (0.6 + 0.4 * Math.pow(Math.max(0, Math.cos((t / 20.0 - Math.hypot(v.x - m.key.x(), v.z - m.key.z()) / 5) * Math.PI * 2)), 6));
+                    glow = shade(0xFF000000 | FrameGlyphs.colour(m.kind), b);
+                }
+                faces.add(new Face(depth / 4, xs, ys, col, v.clear() ? col : shade(STONE_EDGE, lit), mark, band, glyph, glow));
             }
         }
         faces.sort((a, b) -> Double.compare(a.depth, b.depth));
@@ -312,6 +360,7 @@ public final class ShapeModels extends Anim {
             } else if (f.mark != 0) {
                 polygon(c, shrink(f.xs, 0.5), shrink(f.ys, 0.5), f.mark);
             }
+            for (double[] g : f.glyph) Draw.line(c, g[0], g[1], g[2], g[3], f.glow, 1);
         }
         if (m.kind == ModuleKind.KILN) {
             // Heat shimmering up the flue's mouth.

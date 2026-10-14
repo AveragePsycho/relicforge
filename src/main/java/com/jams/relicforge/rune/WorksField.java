@@ -129,6 +129,7 @@ final class WorksField {
             m.progress -= 1;
             w.worked++;
             w.last = drops.isEmpty() ? new ItemStack(s.getBlock()) : drops.get(0);
+            c.lastTarget.put(n.id, at);
             w.status = null;
         }
     }
@@ -174,6 +175,7 @@ final class WorksField {
             m.progress -= 1;
             w.worked++;
             if (!got.isEmpty()) w.last = got.get(0);
+            c.lastTarget.put(n.id, p);
             w.status = null;
         }
     }

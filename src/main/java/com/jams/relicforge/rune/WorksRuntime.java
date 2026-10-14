@@ -224,6 +224,8 @@ public final class WorksRuntime {
         final List<Node> cracks = new ArrayList<>();
         /** The last item each keystone worked this cycle, for its particles. */
         final Map<Long, ItemStack> lastWorked = new HashMap<>();
+        /** rf355: the block a Bore last broke or a Reaper last reaped, for the show. */
+        final Map<Long, BlockPos> lastTarget = new HashMap<>();
         int shown;
 
         Cycle(ServerLevel level, InscriptionData data, WorksData transit, long now) {
@@ -1149,14 +1151,15 @@ public final class WorksRuntime {
         List<net.minecraft.world.entity.item.ItemEntity> found = c.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
                 new AABB(front).inflate(WorksRules.GATHER_REACH), e -> e.isAlive() && !e.getItem().isEmpty() && !e.hasPickUpDelay() && seen(c.level, n, e));
         if (found.isEmpty()) return;
-        IItemHandler ground = new Dropped(found);
         Node module = c.module(n.pos);
         IItemHandler own = module == null ? container(c, n) : null;
         if (module == null && own == null) {
-            push(c, n, null, ground);
+            // Sent on along channels: the channel's own transit shows it, so no arc as well.
+            push(c, n, null, new Dropped(found, (e, got) -> {}));
             return;
         }
         if (module != null && !module.kind().handlesItems) return;
+        IItemHandler ground = new Dropped(found, (e, got) -> flyIn(c, n, e, got));
         int left = PORT_ITEMS;
         for (int slot = 0; slot < ground.getSlots() && left > 0; slot++) {
             ItemStack can = ground.extractItem(slot, left, true);
@@ -1176,6 +1179,17 @@ public final class WorksRuntime {
         }
     }
 
+    /** rf355: what a Gather picks up is seen flying in an arc from where it lay to the face. */
+    private static void flyIn(Cycle c, Node n, net.minecraft.world.entity.item.ItemEntity e, ItemStack got) {
+        if (c.shown++ >= SHOWN) return;
+        Vec3 from = e.position().add(0, 0.2, 0), to = ArrayRuntime.faceCentre(n.pos, n.dir);
+        Vec3 mid = from.add(to).scale(0.5).add(0, 0.6 + from.distanceTo(to) * 0.15, 0);
+        float[] pts = TransitPacket.flat(List.of(new double[] {from.x, from.y, from.z}, new double[] {mid.x, mid.y, mid.z},
+                new double[] {to.x, to.y, to.z}));
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> c.level.getChunkAt(n.pos)),
+                new TransitPacket(got.copyWithCount(1), 6 + (int) Math.round(from.distanceTo(to) * 2), pts));
+    }
+
     /** A Gather reaches only what it can see: nothing through a wall (into the next room, or a neighbour's). */
     private static boolean seen(ServerLevel level, Node n, net.minecraft.world.entity.item.ItemEntity e) {
         Vec3 from = ArrayRuntime.faceCentre(n.pos, n.dir).add(n.dir.getStepX() * 0.05, n.dir.getStepY() * 0.05, n.dir.getStepZ() * 0.05);
@@ -1186,7 +1200,8 @@ public final class WorksRuntime {
     }
 
     /** Dropped items as a container a Gather takes from (it puts nothing back: what it can't send stays on the ground). */
-    private record Dropped(List<net.minecraft.world.entity.item.ItemEntity> items) implements IItemHandler {
+    private record Dropped(List<net.minecraft.world.entity.item.ItemEntity> items,
+                           java.util.function.BiConsumer<net.minecraft.world.entity.item.ItemEntity, ItemStack> took) implements IItemHandler {
         @Override
         public int getSlots() {
             return items.size();
@@ -1211,6 +1226,7 @@ public final class WorksRuntime {
             if (simulate) return has.copyWithCount(k);
             ItemStack left = has.copy();
             ItemStack got = left.split(k);
+            took.accept(e, got);
             if (left.isEmpty()) e.discard();
             else e.setItem(left);
             return got;
@@ -1675,7 +1691,8 @@ public final class WorksRuntime {
         if (n.role != Works.Role.MODULE) return;
         ItemStack last = c.lastWorked.getOrDefault(n.id, ItemStack.EMPTY);
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> c.level.getChunkAt(n.pos)),
-                new WorksFxPacket(n.kind().id, n.pos.asLong(), (byte) n.dir.get3DDataValue(), n.ins.module.shape.size(), last.copyWithCount(1)));
+                new WorksFxPacket(n.kind().id, n.pos.asLong(), (byte) n.dir.get3DDataValue(), n.ins.module.shape.size(), last.copyWithCount(1),
+                        c.lastTarget.containsKey(n.id) ? c.lastTarget.get(n.id).asLong() : WorksFxPacket.NO_TARGET, n.ins.module.worked[n.ins.module.cycle % n.ins.module.worked.length]));
     }
 
     /**

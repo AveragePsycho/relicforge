@@ -7230,3 +7230,24 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   `InscriptionService.probe` so its Break event never loses a carving (the Bore checks Mana first, too); the Bore's depth
   belongs to its hole (`ModuleState.boreAt`) and resets when the ring is rebuilt; a layer of solid bedrock is done, stray
   bedrock is mined round; the Reaper passes items on only into room and won't plant two-block plants.
+
+## rf355: Runeworks visual polish, glowing frame inscriptions and machines that visibly work (Jams 2026-10-14: "give the machines a visual upgrade to sell the fantasy of being a runic inscriber ... machines to more obviously do their tasks")
+- Core: `core/rune/works/FrameGlyphs` (pure): `face(seed, Edges, tier)` gives one frame face's lines, a trim along the
+  machine's open edges (second trim at Resonant, corner notches from Tempered) plus a mirrored hex-lattice sigil
+  (retried until it has 4+ lines, centred and scaled under 0.56); `colour(ModuleKind)`. Tests: `FrameGlyphsTest`.
+- Client: `client/rune/ClientWorksFrames` caches each formed module within 40 (kept to 48) by keystone, runs
+  `Shapes.find` on `WorksTerrain(clientLevel)` (3 rebuilds a frame, reshaped every 80 ticks or on size change), and cuts
+  every open face of its blocks (not faces into its own hollow, nor carved faces). Drawn at AFTER_CUTOUT_BLOCKS: groove,
+  full-bright fill, additive halo. Glow: 0.1 without Mana, breathing at idle, a pulse out from the keystone while working
+  (`ClientWorks.sinceWorked`), flaring as forming races out. `ClientInscriptions.receive` calls `formed`/`broke` on size
+  changes (forming entries forgotten after 40 ticks). Working keystones draw enchant particles in.
+- `client/rune/ClientWorksShow`: each `WorksFxPacket` plays a 22-tick show per kind (item shrinking on a hub, bobbing,
+  falling through, swallowed with a beam, a ram head slamming down under the ram flooded from the keystone, cast rising
+  in a ring, frost ring, still beam, cauldron swirl, Etcher rings and beams, Reliquary pillar beams, Bore rings and break
+  particles at the block it broke, Reaper item riding a beam in). `WorksFxPacket` gained `target` (`NO_TARGET`) and
+  `count`; PROTOCOL 71. `WorksRuntime.Cycle.lastTarget` is filled by `WorksField`. Gather into a module or container
+  sends an arc `TransitPacket` from where the item lay (channels show their own transit).
+- Fixed: grooves on vertical faces drew a cross-bar at every block; a groove now draws only its link stubs (its strokes
+  only when it has no links).
+- Guide: `ShapeModels` frame faces wear the same FrameGlyphs in the module colour.
+- Not playtested.

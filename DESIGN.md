@@ -2293,6 +2293,11 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   crops, cane, cactus, bamboo, melons, pumpkins and whole trees, and plants seeds and saplings fed to it; a Gather port
   picks dropped items up. Rubbings copy a carved face, or a whole module, to carve again for 2 Mana a stroke. G opens
   the works face you look at; holding an awl, nearby modules show what they're doing.
+  Polish (rf355): a formed module's frame is cut with glowing inscriptions (a trim round the machine's outline and a
+  mirrored sigil per face, more cuts per frame tier) in a colour of its own; they race out and chime when it forms,
+  breathe when idle, pulse out from the keystone when working, go dark without Mana and gutter when it breaks. Every
+  module shows its work: items crushed, washed, sifted, swallowed, pressed under a ram head, cast, chilled, stilled,
+  swirled, etched in rings of beams, mined and reaped, and a Gather's pickings fly in.
 
 ## Support powers (built in rf86)
 

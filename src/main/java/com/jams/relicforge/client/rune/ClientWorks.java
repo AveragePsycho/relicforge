@@ -80,6 +80,12 @@ public final class ClientWorks {
     private static final Map<Long, Float> TURN = new HashMap<>();
     private static float lastFrame;
 
+    /** Ticks since the keystone at {@code pos, dir} last worked (large when it hasn't lately). */
+    static float sinceWorked(BlockPos pos, Direction dir, float now) {
+        Long at = WORKED.get(pos.asLong() * 6 + dir.ordinal());
+        return at == null ? 1e6f : Math.max(0, now - at);
+    }
+
     public static void transit(TransitPacket msg) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || msg.item().isEmpty() || msg.points().length < 3) return;
@@ -117,6 +123,7 @@ public final class ClientWorks {
         BlockPos pos = BlockPos.of(msg.pos());
         Direction dir = Direction.from3DDataValue(msg.face());
         WORKED.put(pos.asLong() * 6 + dir.ordinal(), level.getGameTime());
+        ClientWorksShow.add(msg);
         Vec3 face = Vec3.atCenterOf(pos).add(dir.getStepX() * 0.55, dir.getStepY() * 0.55, dir.getStepZ() * 0.55);
         ItemStack item = msg.item();
         switch (msg.kind()) {
@@ -304,7 +311,7 @@ public final class ClientWorks {
     private static final Map<String, String> KINDS = new HashMap<>();
 
     /** A keystone's module id, read off its runes. */
-    private static String kind(ClientInscriptions.Face f) {
+    static String kind(ClientInscriptions.Face f) {
         String key = String.join("|", f.strokes().stream().map(Stroke::encode).toList());
         return KINDS.computeIfAbsent(key, k -> {
             for (Stroke s : f.strokes()) {
