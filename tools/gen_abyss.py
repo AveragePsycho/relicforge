@@ -5,6 +5,8 @@
 - abyss_prop: a hanging chain, an upturned lifeboat's faded orange planking and its gunwale, a buoy's red and white
   bands (weathered paint, rust weeping from rivets), a caged brass lamp on a chain.
 Abyss step 2: a black cable, a bare bulb on one (lit, dead), an anchor chain's rusted iron, the Riser's lift controls.
+Abyss step 4: a filter screen's rusted grille, the Aquarium tunnel's green-tinged glass, a whale fall's heap of picked
+parts (and picked over), a bubble vent's grating.
 Run: python3 tools/gen_abyss.py
 """
 import os, sys
@@ -51,14 +53,26 @@ ORANGE = (196, 104, 44)
 PAINT_WORN = (150, 120, 96)
 
 
+LIFEBOAT = (236, 112, 30)
+
+
 def hull(x, y):
-    # Planks running across, faded orange paint flaking to grey wood, a dark seam between boards.
-    if y % 4 == 3:
-        return shade(ORANGE, 0.45)
-    c = shade(ORANGE, 0.7 + 0.15 * h(x, y // 4, 420))
-    if h(x // 2, y, 421) > 0.72:
-        c = shade(PAINT_WORN, 0.8 + 0.15 * h(x, y, 422))
+    # A lifeboat's hull: bright safety-orange paint over fibreglass, a white stripe along it, a faint seam, a few scrapes.
+    if y in (6, 7):
+        return shade((226, 222, 210), 0.85 + 0.1 * h(x, y, 423))
+    c = shade(LIFEBOAT, 0.88 + 0.12 * h(x // 3, y // 2, 420))
+    if y % 8 == 3:
+        c = shade(c, 0.82)
+    if h(x, y, 421) > 0.93:
+        c = shade(PAINT_WORN, 0.85)
     return c
+
+
+def fender(x, y):
+    # The gunwale's grey rubber fender, a grab line looped along it.
+    if y in (5, 6) or (y in (7, 8, 9) and x % 8 in (0, 7)):
+        return shade((214, 206, 180), 0.85 + 0.1 * h(x, y, 424))
+    return shade((70, 72, 74), 0.85 + 0.2 * h(x // 2, y, 425))
 
 
 def buoy(paint):
@@ -150,11 +164,55 @@ def lift(x, y):
     return c
 
 
+def screen(x, y):
+    # A heavy grille: bars every four pixels each way, rusted, with the dark water through the gaps.
+    if x % 4 == 1 or y % 4 == 1:
+        return iron(x, y)
+    return (0, 0, 0, 0)
+
+
+def glass(x, y):
+    # Thick old aquarium glass: green-blue, nearly clear, a faint streak of scum, a bright edge.
+    if x in (0, 15) or y in (0, 15):
+        return (150, 196, 186, 120)
+    a = 46 + int(24 * h(x // 4, y // 4, 500))
+    if (x + y) % 11 == 0 and h(x, y, 501) > 0.4:
+        a += 40
+    return (120, 178, 170, a)
+
+
+BONE = (216, 208, 186)
+
+
+def heap(picked):
+    def fn(x, y):
+        # Pale picked parts in grey silt: fangs, scale plates, rib ends; fewer once it's been sifted.
+        silt = shade((84, 78, 66), 0.8 + 0.3 * h(x // 2, y // 2, 510))
+        k = h(x // 3, y // 3, 511 + (7 if picked else 0))
+        if k > (0.72 if picked else 0.4):
+            c = BONE if h(x // 3, y // 3, 512) > 0.4 else (150, 168, 160)
+            return shade(c, 0.75 + 0.3 * h(x, y, 513))
+        return silt
+    return fn
+
+
+def vent(x, y):
+    # A grating over a dark shaft: slots across, a rusted frame, a glint of bubbles in the dark.
+    if x in (0, 15) or y in (0, 15):
+        return iron(x, y)
+    if y % 3 == 0:
+        return shade(STEEL, 0.7 + 0.15 * h(x, y, 520))
+    if h(x, y, 521) > 0.9:
+        return (190, 220, 225, 255)
+    return shade(DARK, 0.7 + 0.3 * h(x // 2, y, 522))
+
+
 def main():
     tex("air_bladder", bladder)
     tex("air_bladder_spent", bladder_spent)
     tex("deep_end_drain", drain)
     tex("lifeboat_hull", hull)
+    tex("lifeboat_fender", fender)
     tex("buoy_red", buoy((168, 40, 32)))
     tex("buoy_white", buoy((214, 210, 196)))
     tex("abyss_chain", chain)
@@ -164,6 +222,11 @@ def main():
     tex("abyss_bulb_dead", bulb(False))
     tex("anchor_iron", iron)
     tex("riser_lift", lift)
+    tex("filter_screen", screen)
+    tex("aquarium_glass", glass)
+    tex("whale_heap", heap(False))
+    tex("whale_heap_picked", heap(True))
+    tex("bubble_vent", vent)
 
     planes = [{"from": [8, 0, 0], "to": [8, 16, 16], "faces": {d: {"texture": "#chain"} for d in ("east", "west")}},
               {"from": [0, 0, 8], "to": [16, 16, 8], "faces": {d: {"texture": "#chain"} for d in ("north", "south")}}]
@@ -215,13 +278,29 @@ def main():
 
     model("lifeboat_hull", {"parent": "minecraft:block/cube_all", "textures": {"all": "relicforge:block/lifeboat_hull"}})
     model("lifeboat_gunwale", {"parent": "minecraft:block/slab_top", "textures": {
-        "bottom": "relicforge:block/lifeboat_hull", "top": "relicforge:block/lifeboat_hull", "side": "relicforge:block/lifeboat_hull"}})
+        "bottom": "relicforge:block/lifeboat_fender", "top": "relicforge:block/lifeboat_hull", "side": "relicforge:block/lifeboat_fender"}})
     model("buoy_red", {"parent": "minecraft:block/cube_all", "textures": {"all": "relicforge:block/buoy_red"}})
     model("buoy_white", {"parent": "minecraft:block/cube_all", "textures": {"all": "relicforge:block/buoy_white"}})
+    model("filter_screen", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:cutout",
+                             "textures": {"all": "relicforge:block/filter_screen"}})
+    model("aquarium_glass", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent",
+                              "textures": {"all": "relicforge:block/aquarium_glass"}})
+    for name, top in (("whale_heap", 9), ("whale_heap_picked", 4)):
+        lo = 1 if top == 9 else 2
+        model(name, {"parent": "minecraft:block/block", "textures": {"particle": "relicforge:block/" + name, "t": "relicforge:block/" + name},
+                     "elements": [{"from": [lo, 0, lo], "to": [16 - lo, top, 16 - lo],
+                                   "faces": {d: {"texture": "#t"} for d in ("north", "south", "east", "west", "up", "down")}},
+                                  {"from": [lo + 3, top, lo + 4], "to": [16 - lo - 4, top + 3, 16 - lo - 3],
+                                   "faces": {d: {"texture": "#t"} for d in ("north", "south", "east", "west", "up")}}] if top == 9 else
+                     [{"from": [lo, 0, lo], "to": [16 - lo, top, 16 - lo], "faces": {d: {"texture": "#t"} for d in ("north", "south", "east", "west", "up", "down")}}]})
+    model("bubble_vent", {"parent": "minecraft:block/cube_bottom_top", "textures": {
+        "top": "relicforge:block/bubble_vent", "bottom": "relicforge:block/anchor_iron", "side": "relicforge:block/anchor_iron"}})
     looks = ["relicforge:block/abyss_chain", "relicforge:block/lifeboat_hull", "relicforge:block/lifeboat_gunwale",
              "relicforge:block/buoy_red", "relicforge:block/buoy_white", "relicforge:block/abyss_lamp",
              "relicforge:block/abyss_cable", "relicforge:block/abyss_bulb", "relicforge:block/abyss_bulb_dead",
-             "relicforge:block/anchor_iron", "relicforge:block/riser_lift"]
+             "relicforge:block/anchor_iron", "relicforge:block/riser_lift", "relicforge:block/filter_screen",
+             "relicforge:block/aquarium_glass", "relicforge:block/whale_heap", "relicforge:block/whale_heap_picked",
+             "relicforge:block/bubble_vent"]
     state("abyss_prop", {"variants": {
         f"variant={v},waterlogged={w}": {"model": m} for v, m in enumerate(looks) for w in ("true", "false")}})
 

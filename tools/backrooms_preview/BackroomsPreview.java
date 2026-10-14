@@ -45,6 +45,8 @@ import java.util.Map;
  */
 public class BackroomsPreview {
     static final Path ASSETS = Path.of("src/main/resources/assets/relicforge");
+    /** Stand-ins for the vanilla blocks a level uses (Abyss step 4: bone, mud), drawn by tools/backrooms_preview/stand_ins.py. */
+    static final Path STAND_INS = Path.of("tools/backrooms_preview/stand_ins");
     static final int R = 64; // blocks drawn round the camera each way
     static final String LEVEL = System.getProperty("level", "lobby");
     static final double FOG_NEAR = 2;
@@ -148,8 +150,8 @@ public class BackroomsPreview {
                     Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR,
                     Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN,
                     Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.STOREFRONT,
-                    Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE, Tile.AIR_BLADDER -> false;
-            case Tile.ABYSS_PROP -> Tile.propSolid(Tile.variant(t) & 15);
+                    Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE, Tile.AIR_BLADDER, Tile.LOST -> false;
+            case Tile.ABYSS_PROP -> Tile.propSolid(Tile.variant(t) & 15) && (Tile.variant(t) & 15) != Tile.PROP_GLASS;
             case Tile.MALL_DECOR -> Tile.piecePart(t) == Tile.DECOR_SKYLIGHT;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
@@ -248,6 +250,15 @@ public class BackroomsPreview {
             // Abyss step 1
             case Tile.AIR_BLADDER -> { p.put("full", "" + (v == 0)); p.put("waterlogged", "true"); return new Object[] {"air_bladder", p}; }
             case Tile.DRAIN -> { return new Object[] {"deep_end_drain", p}; }
+            // Abyss step 4
+            case Tile.BONE -> { p.put("axis", v == 1 ? "x" : v == 2 ? "z" : "y"); return new Object[] {"bone_block", p}; }
+            case Tile.SILT -> { return new Object[] {"mud", p}; }
+            case Tile.LOST -> {
+                p.put("facing", DIR[v & 3]);
+                p.put("floor", "" + Math.min(7, (v >> 2) & 7));
+                p.put("empty", "false");
+                return new Object[] {"lost_property", p};
+            }
             case Tile.ABYSS_PROP -> {
                 p.put("variant", "" + (v & 15));
                 p.put("waterlogged", "" + (!Tile.propSolid(v & 15) && (v & Tile.PROP_DRY) == 0));
@@ -428,7 +439,9 @@ public class BackroomsPreview {
         if (img != null) return img;
         String path = ref.replace("relicforge:", "").replace("minecraft:", "");
         try {
-            img = ImageIO.read(ASSETS.resolve("textures/" + path + ".png").toFile());
+            Path file = ASSETS.resolve("textures/" + path + ".png");
+            if (!Files.exists(file)) file = STAND_INS.resolve("textures/" + path + ".png");
+            img = ImageIO.read(file.toFile());
             if (img.getHeight() > img.getWidth()) img = img.getSubimage(0, 0, img.getWidth(), img.getWidth()); // animated: the first frame
         } catch (IOException e) {
             throw new RuntimeException("texture " + ref, e);
@@ -439,7 +452,9 @@ public class BackroomsPreview {
 
     static JsonObject json(String rel) {
         try {
-            return JsonParser.parseString(Files.readString(ASSETS.resolve(rel))).getAsJsonObject();
+            Path file = ASSETS.resolve(rel);
+            if (!Files.exists(file)) file = STAND_INS.resolve(rel);
+            return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
         } catch (IOException e) {
             throw new RuntimeException(rel, e);
         }

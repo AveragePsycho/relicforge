@@ -7476,3 +7476,34 @@ front to back (`CRAB_PADDLE`, `CRAB_LAG`; flank-leg bones come in leg/shin pairs
 passes "swimming" only when a crab isn't on the ground, climbing or clinging, so on a wall under water it walks.
 GIF: `backrooms/abyss/step4/crab_swim.gif`. Test: `AbyssFormsTest.aSwimmingCrabKeepsItsClawsFoldedAndPaddlesItsLegs`.
 Not playtested.
+
+## rf369: the Abyss, step 4: structures, batch 2 (and lifeboats reshaped)
+
+Design: `/mnt/project-files/backrooms/abyss/abyss-design.md` section 4 (items 8, 9, 11, 12, 14, 15) and section 8
+step 4. Drowned mimics skipped (Jams: "Skip the drowned copy of player bases"). Renders in `backrooms/abyss/step4/`.
+Not playtested.
+
+- **New kinds** in `AbyssLevel.Kind`: SCREEN, AQUARIUM, ESCALATOR (region-level), WHALE_FALL, POOL, VENT (cells).
+  `roll()` now keeps a `taken` cell table: a screen takes the middle row of cells for its 3 layers and suppresses the
+  region's Riser/anchor column; AQUARIUM and ESCALATOR each take a whole row of 3 cells in one layer (rolled from the
+  region random after the column, so older column positions are unchanged). New cell kinds are rolled after
+  CHANDELIERS, so older cell rolls are unchanged too (cells that were empty may now hold one).
+- **Filter screens** (`screen(rx, rz)`): epoch-independent, decided per line and run of `SCREEN_RUN` 4 regions, so they
+  run on through neighbours and never shuffle. `box(Thing)` gives a thing's turned box (used by `tile()`).
+- **New tiles**: `Tile.BONE` (bone block, axis), `SILT` (mud), `LOST` (a Lost Property container, facing + floor);
+  prop variants `PROP_SCREEN`, `PROP_GLASS` (solid, dry, translucent, seamless), `PROP_HEAP`/`PROP_HEAP_PICKED` (use to
+  sift: `AbyssPropBlock.heap`), `PROP_VENT`. Textures/models from `tools/gen_abyss.py`.
+- **Game side** (`AbyssEvents.onAbyssTick`): a vent's column lifts you (`VENT_LIFT`, `VENT_TOP_SPEED`) and gives air
+  within `AbyssLevel.VENT_AIR` of its middle; `ventBubbles` sends bubble particles up each vent near a player; a drowned
+  (waterlogged) `EscalatorBlock` pushes you down its flight and sheds mud particles (`animateTick`); a DEEP_END_DRAIN
+  in the Abyss sends you to the Pool Rooms (`backUp`). `AbyssSpawns.feed`: a whale fall gets a fry school and crabs
+  when a player comes within 44 blocks (once per 6000 ticks each).
+- **Lifeboats** (Jams: looked like running water, too roomy): `lifeboat()` is a pointed 7x5 hull over a one-block
+  pocket (`boatHull`, `boatPocket`); the hull texture is safety orange with a white stripe, the gunwale a grey fender.
+  The water sheen: `ABYSS_PROP` was `noOcclusion`, so water drew its flowing side face against the hull; now it can
+  occlude and `getOcclusionShape` is a full block only for solid opaque props (not glass), empty for the rest.
+- **Preview**: `tools/backrooms_preview/stand_ins.py` draws stand-ins for vanilla bone/mud (the renderer falls back
+  to `tools/backrooms_preview/stand_ins/` for assets it can't find).
+- **Test**: `/relicforge backrooms go abyss`, then `/relicforge backrooms abyss <screen|aquarium|escalator|whale_fall|pool|vent|...>`
+  jumps beside the nearest one. Tests: `AbyssLevelTest` (screens run on and don't shuffle, clogged, lost property;
+  wet things all under water and in their box; some pools drain; vent current; aquarium air sealed; lifeboat pocket).

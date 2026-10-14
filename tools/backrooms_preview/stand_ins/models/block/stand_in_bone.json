@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "relicforge:block/stand_in_bone_side",
+  "end": "relicforge:block/stand_in_bone_top"
+ }
+}

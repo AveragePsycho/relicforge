@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "relicforge:block/bubble_vent",
+    "bottom": "relicforge:block/anchor_iron",
+    "side": "relicforge:block/anchor_iron"
+  }
+}

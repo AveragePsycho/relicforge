@@ -56,6 +56,7 @@ import java.util.Set;
  *   /relicforge backrooms bosshelp         rf293: the Department Head test commands (go, lair, boss info|move|stage|kill|clear, kit, noise)
  *   /relicforge backrooms sunken <form>     Abyss step 3: a fish|bell|fry|crawler|angler of the Abyss in front of you (fry: a school)
  *   /relicforge backrooms watermimic       Abyss step 3: a water mimic hidden in front of you (buoy, boat, lamp, chair, air pocket)
+ *   /relicforge backrooms abyss <kind>     Abyss step 4: to the nearest screen|aquarium|escalator|whale_fall|pool|vent (or any kind) in the Abyss
  *   /relicforge artifact [rarity] [kind|any] [material|any] [quality]   roll an artifact into your inventory
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -321,6 +322,12 @@ public final class RelicCommand {
                                                 com.jams.relicforge.core.facsimile.SeaForm.values()).map(f -> f.id()), b))
                                         .executes(c -> backroomsSunken(c, StringArgumentType.getString(c, "form")))))
                         .then(Commands.literal("watermimic").executes(RelicCommand::backroomsWaterMimic))
+                        // Abyss step 4: jump to the nearest thing of a kind in the Abyss (a screen, the Aquarium, a vent...)
+                        .then(Commands.literal("abyss")
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(
+                                                com.jams.relicforge.core.backrooms.AbyssLevel.Kind.values()).map(k -> k.name().toLowerCase(java.util.Locale.ROOT)), b))
+                                        .executes(c -> backroomsAbyssThing(c, StringArgumentType.getString(c, "kind")))))
                         .then(Commands.literal("go")
                                 .then(Commands.argument("level", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1417,6 +1424,43 @@ public final class RelicCommand {
         c.getSource().sendSuccess(() -> Component.literal("A water mimic hides as " + m.disguise().form().name().toLowerCase(java.util.Locale.ROOT)
                 + " at " + m.blockPosition().toShortString()), false);
         return 1;
+    }
+
+    private static int backroomsAbyssThing(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.core.backrooms.AbyssLevel.Kind kind;
+        try {
+            kind = com.jams.relicforge.core.backrooms.AbyssLevel.Kind.valueOf(id.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("No Abyss thing called " + id));
+            return 0;
+        }
+        var plan = com.jams.relicforge.backrooms.AbyssEvents.abyssPlan();
+        if (plan == null || !com.jams.relicforge.backrooms.AbyssEvents.abyss(player.level())) {
+            c.getSource().sendFailure(Component.literal("Go in first: /relicforge backrooms go abyss"));
+            return 0;
+        }
+        var epochs = com.jams.relicforge.backrooms.BackroomsLevels.epochs("abyss");
+        int span = com.jams.relicforge.core.backrooms.AbyssLevel.SPAN;
+        int rx0 = Math.floorDiv(player.getBlockX(), span), rz0 = Math.floorDiv(player.getBlockZ(), span);
+        for (int r = 0; r <= 24; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+            for (var t : plan.things(rx0 + dx, rz0 + dz, epochs.epoch(rx0 + dx, rz0 + dz))) {
+                if (t.kind() != kind) continue;
+                int[] b = com.jams.relicforge.core.backrooms.AbyssLevel.box(t);
+                // Beside it, level with its middle (in the copy between the fold lines nearest you), looking at it.
+                double y = player.getY() + com.jams.relicforge.core.backrooms.AbyssLevel.dy(player.getY(), t.y() + Math.min(b[1], 40) / 2.0);
+                y += com.jams.relicforge.core.backrooms.AbyssLevel.wrap(y);
+                double x = t.x() - 8, z = t.z() + b[2] / 2.0;
+                player.stopRiding();
+                player.teleportTo(player.serverLevel(), x, y, z, java.util.Set.of(), -90, 0);
+                int fx = (int) x, fy = (int) y, fz = (int) z;
+                c.getSource().sendSuccess(() -> Component.literal(id + " at " + t.x() + " " + fy + " " + t.z() + " (you're at " + fx + " " + fy + " " + fz + ")"), false);
+                return 1;
+            }
+        }
+        c.getSource().sendFailure(Component.literal("No " + id + " within 24 regions"));
+        return 0;
     }
 
     private static int backroomsGo(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {

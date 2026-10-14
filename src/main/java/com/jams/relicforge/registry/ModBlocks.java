@@ -445,7 +445,7 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.DeepEndDrainBlock> DEEP_END_DRAIN = BLOCKS.register("deep_end_drain",
             () -> new com.jams.relicforge.backrooms.DeepEndDrainBlock(backrooms(MapColor.COLOR_GRAY, SoundType.METAL)));
     public static final RegistryObject<com.jams.relicforge.backrooms.AbyssPropBlock> ABYSS_PROP = BLOCKS.register("abyss_prop",
-            () -> new com.jams.relicforge.backrooms.AbyssPropBlock(backrooms(MapColor.METAL, SoundType.CHAIN).noOcclusion()
+            () -> new com.jams.relicforge.backrooms.AbyssPropBlock(backrooms(MapColor.METAL, SoundType.CHAIN)
                     .lightLevel(com.jams.relicforge.backrooms.AbyssPropBlock::light)));
 
     // --- rf176: the Pool Rooms' halls. ---
