@@ -9,8 +9,8 @@ import net.minecraft.util.StringRepresentable;
  *
  * <p>rf335 made it brutalist: board-formed concrete in 8-block lifts with recessed joints, a heavy fin every 32 (the
  * bays between them are set back a block, see {@link #recessed}), a plinth course at the foot, two service pipes
- * along the wall, louvred vent banks with rust bleeding under them, and along the top a lamp-lit band under a dark
- * ledge. No doors and no windows.
+ * along the wall, and along the top a lamp-lit band under a dark ledge. No doors and no windows. rf347 took off the
+ * louvred vent banks: from afar they read as windows (Jams). {@code LOUVRE} still seals the stair pillars' doors.
  */
 public final class WallFace {
     private WallFace() {}
@@ -63,16 +63,6 @@ public final class WallFace {
         if (fin(u)) return Part.PILASTER;
         if (v == PIPE_LOW || v == PIPE_HIGH) return Part.PIPE;
         if (Math.floorMod(v, 8) == 0) return Part.BAND;
-        int du = Math.floorMod(u, REPEAT), sv = Math.floorMod(v, 32), storey = Math.floorDiv(v, 32);
-        // two vent banks in every 128, each on some storeys and not others
-        int slot = du >= 40 && du < 52 ? 0 : du >= 104 && du < 116 ? 1 : -1;
-        if (slot >= 0 && v > 32 && v < top - 14) {
-            boolean vent = hash(slot, storey, 12) < 0.55f;
-            if (vent && sv >= 26 && sv <= 30) return Part.LOUVRE;
-            // rust bleeds down from the vent a storey up, in runs
-            boolean above = hash(slot, storey, 12) < 0.55f && v < top - 14;
-            if (above && sv >= 17 && sv <= 23 && hash(du, storey, 13) < 0.5f) return Part.STAIN;
-        }
         return Part.CONCRETE;
     }
 

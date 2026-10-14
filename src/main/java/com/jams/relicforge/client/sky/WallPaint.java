@@ -25,10 +25,11 @@ import static com.jams.relicforge.client.sky.IndoorSky.*;
 /**
  * The built wall's base, painted (rf333). Below the build limit the dome's wall is real blocks, but blocks are only
  * drawn within render distance; past that the sky paints the same face, block for block, so the wall reads as one
- * thing from any distance. One texel is one block of {@link WallFace}'s pattern, which repeats every
- * {@link WallFace#REPEAT} blocks along the wall; a second texture holds what glows (lamps, the doors' signs, lit
- * windows), laid on additively so it stays lit at night as the blocks do. The haze is worked out per vertex from
- * where you stand, in the colour the land's fog takes. The stair pillars (rf334) stand out of it as plain boxes.
+ * thing from any distance. Each block of {@link WallFace}'s pattern, which repeats every {@link WallFace#REPEAT}
+ * blocks along the wall, is its block texture boxed down to {@link #GRAIN} texels a side, darkened in the bays'
+ * corners as the set-back blocks are (rf347); a second texture holds what glows (the lamps), laid on additively so
+ * it stays lit at night as the blocks do. The haze is worked out per vertex from where you stand, in the colour the
+ * land's fog takes. The stair pillars (rf334) stand out of it as plain boxes.
  */
 final class WallPaint {
     private WallPaint() {}
@@ -45,16 +46,26 @@ final class WallPaint {
 
     private static DynamicTexture face, glow;
 
+    /** Texels a block across in the face texture: enough for the blocks' own grain and the bays' corner shadow (rf347). */
+    static final int GRAIN = 4;
+
     private static void ensureTextures() {
         if (face != null) return;
-        face = new DynamicTexture(WallFace.REPEAT, ROWS, false);
+        face = new DynamicTexture(WallFace.REPEAT * GRAIN, ROWS * GRAIN, false);
         glow = new DynamicTexture(WallFace.REPEAT, ROWS, false);
         NativeImage f = face.getPixels(), g = glow.getPixels();
+        java.util.Map<String, int[]> looks = new java.util.HashMap<>();
         for (int row = 0; row < ROWS; row++) {
             int v = ROWS - 1 - row;
             for (int u = 0; u < WallFace.REPEAT; u++) {
                 WallFace.Part part = WallFace.at(u, v, ROWS);
-                f.setPixelRGBA(u, row, abgr(part.colour, 1));
+                int[] look = looks.computeIfAbsent(texture(part, u, v), name -> look(name, part.colour));
+                float shade = shade(u, v);
+                for (int y = 0; y < GRAIN; y++) {
+                    for (int x = 0; x < GRAIN; x++) {
+                        f.setPixelRGBA(u * GRAIN + x, row * GRAIN + y, abgr(scaleRgb(look[y * GRAIN + x], shade), 1));
+                    }
+                }
                 g.setPixelRGBA(u, row, part.glow == 0 ? 0 : abgr(part.glow, 1));
             }
         }
@@ -69,6 +80,67 @@ final class WallPaint {
             GlStateManager._texParameter(3553, 10242, 10497); // repeat along the wall
             GlStateManager._texParameter(3553, 10243, 33071); // clamp up it
         }
+        // the face's grain would sparkle from 15000 blocks off without mipmaps
+        face.bind();
+        GlStateManager._texParameter(3553, 33085, 12); // GL_TEXTURE_MAX_LEVEL
+        GlStateManager._texParameter(3553, 10241, 9987); // GL_LINEAR_MIPMAP_LINEAR
+        org.lwjgl.opengl.GL30.glGenerateMipmap(3553);
+    }
+
+    /** The block texture a part shows at {@code u}, {@code v}; plain concrete takes one of its three boards. */
+    private static String texture(WallFace.Part part, int u, int v) {
+        String name = "premises_wall_" + part.getSerializedName();
+        if (part != WallFace.Part.CONCRETE) return name;
+        int pick = (int) (IndoorSky.hash(u, v, 47) * 3);
+        return pick == 0 ? name : name + "_" + Math.min(pick, 2);
+    }
+
+    /** The block texture boxed down to {@link #GRAIN} texels a side, as RGB; flat {@code fallback} if it won't load. */
+    private static int[] look(String name, int fallback) {
+        int[] out = new int[GRAIN * GRAIN];
+        java.util.Arrays.fill(out, fallback);
+        var res = Minecraft.getInstance().getResourceManager().getResource(RelicForge.id("textures/block/" + name + ".png"));
+        if (res.isEmpty()) return out;
+        try (var in = res.get().open(); NativeImage img = NativeImage.read(in)) {
+            int cw = img.getWidth() / GRAIN, ch = img.getHeight() / GRAIN;
+            if (cw < 1 || ch < 1) return out;
+            for (int gy = 0; gy < GRAIN; gy++) {
+                for (int gx = 0; gx < GRAIN; gx++) {
+                    long r = 0, gr = 0, b = 0;
+                    for (int y = 0; y < ch; y++) {
+                        for (int x = 0; x < cw; x++) {
+                            int p = img.getPixelRGBA(gx * cw + x, gy * ch + y); // ABGR
+                            r += p & 255;
+                            gr += (p >> 8) & 255;
+                            b += (p >> 16) & 255;
+                        }
+                    }
+                    int n = cw * ch;
+                    out[gy * GRAIN + gx] = (int) (r / n) << 16 | (int) (gr / n) << 8 | (int) (b / n);
+                }
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            RelicForge.LOGGER.warn("Relicforge: couldn't read {} for the painted wall; using its flat colour", name, e);
+        }
+        return out;
+    }
+
+    /**
+     * The shadow in a set-back bay's inside corners, as the blocks get from smooth lighting: the column beside each fin,
+     * and the rows under the lamp band and over the plinth.
+     */
+    static float shade(int u, int v) {
+        if (!WallFace.recessed(u, v, ROWS)) return 1;
+        float s = 1;
+        if (WallFace.fin(u - 1) || WallFace.fin(u + 1)) s *= 0.72f;
+        if (v == ROWS - 7 || v == WallFace.PLINTH) s *= 0.8f;
+        return s;
+    }
+
+    private static int scaleRgb(int rgb, float k) {
+        if (k >= 1) return rgb;
+        int r = Math.round(((rgb >> 16) & 255) * k), g = Math.round(((rgb >> 8) & 255) * k), b = Math.round((rgb & 255) * k);
+        return r << 16 | g << 8 | b;
     }
 
     static int abgr(int rgb, float a) {
