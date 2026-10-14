@@ -13,7 +13,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
-import net.minecraft.client.renderer.GameRenderer;
+import com.jams.relicforge.client.sky.SkyShaders;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
@@ -78,7 +78,7 @@ public final class AnnexSky {
         int c = Aspect.ANNEX.colour;
         float lr = ((c >> 16) & 255) / 255f, lg = ((c >> 8) & 255) / 255f, lb = (c & 255) / 255f;
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.setShader(SkyShaders::color);
         RenderSystem.depthMask(false);
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();

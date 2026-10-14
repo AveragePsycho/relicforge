@@ -14,7 +14,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.commands.Commands;
@@ -391,12 +390,12 @@ public final class SkyScreens {
         float[] hor = p.horizon();
         WallPaint.band(pose, camera.getPosition(), anchored, anchored ? level.getMaxBuildHeight() - FLOOR_Y : 0, l, hor);
         RenderSystem.setShaderColor(hor[0], hor[1], hor[2], 1);
-        if (!anchored) drawVb(bankVb, pose, GameRenderer.getPositionColorShader());
+        if (!anchored) drawVb(bankVb, pose, SkyShaders.color());
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (anchored) {
             // rf333: the built wall's base where its blocks are out of sight, then the bank, thinning round you
             WallPaint.draw(level, pose, camera, l, p.horizon());
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            RenderSystem.setShader(SkyShaders::color);
             BufferBuilder fb = begin(DefaultVertexFormat.POSITION_COLOR);
             IndoorSky.bankNear(fb, pose, hor, camera.getPosition());
             BufferUploader.drawWithShader(fb.end());
@@ -404,12 +403,12 @@ public final class SkyScreens {
 
         // the picture
         RenderSystem.setShaderTexture(0, PICTURE);
-        drawVb(pictureVb, pose, GameRenderer.getPositionTexColorShader());
+        drawVb(pictureVb, pose, SkyShaders.tex());
 
         // the clouds, slipped on a few screens
         float cloudA = (1 - p.night * 0.9f) * (pattern ? 0 : 1);
         if (cloudA > 0.02f) {
-            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.setShader(SkyShaders::tex);
             RenderSystem.setShaderTexture(0, CLOUDS);
             BufferBuilder b = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
             float[] tint = mix(mix(rgb(0xFFFFFF), rgb(0xFFB48A), p.dusk), rgb(0x8A8F98), p.rain * 0.8f);
@@ -432,7 +431,7 @@ public final class SkyScreens {
         }
 
         // screens out of sync, seams, and whatever the screens are doing just now
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.setShader(SkyShaders::color);
         BufferBuilder b = begin(DefaultVertexFormat.POSITION_COLOR);
         float[] st = new float[2];
         float[] dark = rgb(0x0A0B0E);
@@ -454,7 +453,7 @@ public final class SkyScreens {
         Events.drawRepair(b, pose, 0, now, p);
         if (glitch != null && glitch.black(now)) blackout(b, pose, 0);
         BufferUploader.drawWithShader(b.end());
-        drawVb(seamsVb, pose, GameRenderer.getPositionColorShader());
+        drawVb(seamsVb, pose, SkyShaders.color());
 
         RenderSystem.disableBlend();
         RenderSystem.enableCull();

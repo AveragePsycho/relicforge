@@ -15,7 +15,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -89,7 +88,7 @@ final class WallPaint {
         float lit = (0.18f + 0.72f * l.day) * (1 - 0.25f * l.rain);
         float[] base = rgb(WallFace.Part.CONCRETE.colour);
 
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShader(SkyShaders::tex);
         RenderSystem.setShaderTexture(0, FACE);
         BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
         strips(b, pose, radius, apron, top, lit, 1);
@@ -104,7 +103,7 @@ final class WallPaint {
         RenderSystem.defaultBlendFunc();
 
         // the foundations under the apron, then the haze over all of it
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.setShader(SkyShaders::color);
         b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
         for (int j = 0; j < AROUND; j++) {
             float t0 = th(j), t1 = th(j + 1);
@@ -229,7 +228,7 @@ final class WallPaint {
         float lit = (0.18f + 0.72f * l.day) * (1 - 0.25f * l.rain), y1 = RIM;
         float hazeLen = l.hazeLen * spread;
 
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShader(SkyShaders::tex);
         RenderSystem.setShaderTexture(0, BAND);
         BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
         for (int j = 0; j < AROUND; j++) {
@@ -246,7 +245,7 @@ final class WallPaint {
         BufferUploader.drawWithShader(b.end());
 
         // the haze over it, thicker with distance (up it as well as out to it)
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.setShader(SkyShaders::color);
         b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
         for (int j = 0; j < AROUND; j++) {
             float t0 = th(j), t1 = th(j + 1);

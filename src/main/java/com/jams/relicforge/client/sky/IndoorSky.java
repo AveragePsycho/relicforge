@@ -14,7 +14,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -318,13 +317,13 @@ public final class IndoorSky {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         bareVb.bind();
-        bareVb.drawWithShader(pose, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
+        bareVb.drawWithShader(pose, RenderSystem.getProjectionMatrix(), SkyShaders.color());
         VertexBuffer.unbind();
         // the painted band doesn't glitch with the screens (rf335)
         WallPaint.band(pose, cam, anchored, anchored ? level.getMaxBuildHeight() - FLOOR_Y : 0, light, light.haze);
         if (!anchored) {
             // and the fog bank back in front of it
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            RenderSystem.setShader(SkyShaders::color);
             BufferBuilder fb = Tesselator.getInstance().getBuilder();
             fb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             bankInto(fb, pose, 0, light.bank());
@@ -333,7 +332,7 @@ public final class IndoorSky {
         if (anchored) {
             // the built wall's base, then the fog bank, thinning round you
             WallPaint.draw(level, pose, camera, light, light.haze);
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            RenderSystem.setShader(SkyShaders::color);
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             bankNear(b, pose, light.bank(), cam);

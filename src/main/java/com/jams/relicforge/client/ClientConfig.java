@@ -54,9 +54,19 @@ public final class ClientConfig {
             .define("indoorSky", true);
 
     public static final ForgeConfigSpec.BooleanValue INDOOR_SKY_UNDER_SHADERS = BUILDER
-            .comment("Draw the indoor sky even while a shader pack is on (Oculus or OptiFine). Off by default: shader packs paint",
-                    "their own sky over most of it and darken the rest, so it comes out patchy. The built wall is blocks and shows either way.")
+            .comment("Draw Relicforge's skies (the indoor dome, the Annex) while a shader pack is on (Oculus or OptiFine). They draw",
+                    "with their own shaders, which packs like Complementary leave alone, so they land in the pack's sky. Untried in game,",
+                    "hence off for now. Off, the pack draws its own sky. The built wall is blocks and shows either way.")
             .define("indoorSkyUnderShaders", false);
+
+    public static final ForgeConfigSpec.DoubleValue SHADER_SKY_GAMMA = BUILDER
+            .comment("Under a shader pack: the curve on the indoor sky's colours on their way into the pack (2.2 turns them into the",
+                    "linear light most packs work in). Lower it if the dome looks too dark and contrasty, raise it if washed out.")
+            .defineInRange("shaderSkyGamma", 2.2, 0.5, 4.0);
+
+    public static final ForgeConfigSpec.DoubleValue SHADER_SKY_BRIGHTNESS = BUILDER
+            .comment("Under a shader pack: how bright the indoor sky is drawn, to match the pack's exposure.")
+            .defineInRange("shaderSkyBrightness", 1.0, 0.05, 8.0);
 
     public static final ForgeConfigSpec.BooleanValue STATIC_GRAIN = BUILDER
             .comment("Accessibility: the Blight's Static draws a flickering grain over the whole screen while a Hive's Crown sees you.",
@@ -69,6 +79,31 @@ public final class ClientConfig {
             .defineInRange("cornerHudOffset", 0, 0, 256);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    /** Whether Relicforge's skies (the dome, the Annex) draw through their own shaders under a pack. */
+    public static boolean skiesUnderShaders() {
+        try {
+            return INDOOR_SKY_UNDER_SHADERS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return false;
+        }
+    }
+
+    public static double shaderSkyGamma() {
+        try {
+            return SHADER_SKY_GAMMA.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return 2.2;
+        }
+    }
+
+    public static double shaderSkyBrightness() {
+        try {
+            return SHADER_SKY_BRIGHTNESS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0;
+        }
+    }
 
     public static boolean staticGrain() {
         try {
