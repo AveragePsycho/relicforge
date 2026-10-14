@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * The Abyss (Abyss step 1): the loop repeats exactly, so its folds show nothing changing; every pocket of air is sealed
  * but for the water under it (so no water ever runs into it); you arrive two strokes from air; everything stays in its
  * region (a shuffle changes nothing outside it); air thins out going away from the middle.
+ *
+ * <p>Step 2: every kind of thing turns up; the Riser's and the pump halls' air is sealed as the bells' is; the Riser's
+ * lift car is in the same place at every landing (the ride is a jump of one landing); a sunken floor is all under water.
  */
 class AbyssLevelTest {
     static final int S = AbyssLevel.SPAN, H = AbyssLevel.HEIGHT, P = AbyssLevel.PERIOD;
@@ -60,21 +63,102 @@ class AbyssLevelTest {
     void airIsSealedButForTheWaterUnderIt() {
         for (long seed : new long[] {3, 41}) {
             AbyssLevel l = new AbyssLevel(seed);
-            int[] t = region(l, 0, -1, Epochs.NONE);
-            int pockets = 0;
-            for (int y = 0; y < H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
-                if (t[idx(x, y, z)] != Tile.AIR) continue;
-                pockets++;
-                int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
-                for (int[] d : sides) {
-                    int nx = x + d[0], ny = y + d[1], nz = z + d[2];
-                    if (ny >= H) continue;
-                    assertTrue(nx >= 0 && nx < S && nz >= 0 && nz < S, "air at the edge of the region");
-                    assertNotEquals(Tile.WATER, Tile.kind(t[idx(nx, ny, nz)]), "water beside air at " + x + " " + y + " " + z);
+            assertTrue(sealed(region(l, 0, -1, Epochs.NONE)) > 100, "hardly any air near the middle");
+        }
+    }
+
+    /** Checks no air touches water but from below (nor leaves the region, nor sits in a prop that holds water); the air blocks. */
+    static int sealed(int[] t) {
+        int pockets = 0;
+        for (int y = 0; y < H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
+            if (t[idx(x, y, z)] != Tile.AIR) continue;
+            pockets++;
+            int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
+            for (int[] d : sides) {
+                int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+                if (ny >= H) continue;
+                assertTrue(nx >= 0 && nx < S && nz >= 0 && nz < S, "air at the edge of the region");
+                int n = t[idx(nx, ny, nz)];
+                assertNotEquals(Tile.WATER, Tile.kind(n), "water beside air at " + x + " " + y + " " + z);
+                assertFalse(Tile.isSunk(n), "a block under water beside air at " + x + " " + y + " " + z);
+                if (Tile.kind(n) == Tile.ABYSS_PROP) {
+                    int v = Tile.variant(n);
+                    assertTrue(Tile.propSolid(v & 15) || (v & Tile.PROP_DRY) != 0, "a prop holding water beside air at " + x + " " + y + " " + z);
                 }
             }
-            assertTrue(pockets > 100, "hardly any air near the middle");
         }
+        return pockets;
+    }
+
+    /** The first region (searching out from the middle) holding a thing of this kind, as {rx, rz}. */
+    static int[] find(AbyssLevel l, AbyssLevel.Kind kind) {
+        for (int ring = 0; ring < 40; ring++)
+            for (int rx = -ring; rx <= ring; rx++) for (int rz = -ring; rz <= ring; rz++) {
+                if (Math.max(Math.abs(rx), Math.abs(rz)) != ring) continue;
+                for (AbyssLevel.Thing t : l.things(rx, rz, 0)) if (t.kind() == kind) return new int[] {rx, rz};
+            }
+        return null;
+    }
+
+    @Test
+    void everyKindTurnsUp() {
+        AbyssLevel l = new AbyssLevel(6);
+        for (AbyssLevel.Kind k : AbyssLevel.Kind.values()) assertNotNull(find(l, k), k + " never turns up");
+    }
+
+    @Test
+    void theRisersAndPumpHallsAirIsSealedToo() {
+        for (long seed : new long[] {6, 23}) {
+            AbyssLevel l = new AbyssLevel(seed);
+            for (AbyssLevel.Kind k : new AbyssLevel.Kind[] {AbyssLevel.Kind.RISER, AbyssLevel.Kind.PUMP_HALL}) {
+                int[] r = find(l, k);
+                assertTrue(sealed(region(l, r[0], r[1], Epochs.NONE)) > 200, k + " holds hardly any air");
+            }
+        }
+    }
+
+    @Test
+    void theLiftCarWaitsAtEveryLanding() {
+        AbyssLevel l = new AbyssLevel(23);
+        int[] r = find(l, AbyssLevel.Kind.RISER);
+        AbyssLevel.Thing riser = l.things(r[0], r[1], 0).stream().filter(t -> t.kind() == AbyssLevel.Kind.RISER).findFirst().orElseThrow();
+        int cars = 0;
+        for (int y = 0; y < H; y++) {
+            int at = l.tile(riser.x() + 1, y, riser.z() + 6, Epochs.NONE);
+            if (Tile.kind(at) != Tile.ABYSS_PROP || (Tile.variant(at) & 15) != Tile.PROP_LIFT) continue;
+            cars++;
+            // A ride is a jump of one landing, up or down (round the loop): there's a car there too, with room to stand.
+            for (int dir : new int[] {1, -1}) {
+                int to = y + dir * AbyssLevel.LAYER;
+                to += AbyssLevel.wrap(to);
+                int there = l.tile(riser.x() + 1, to, riser.z() + 6, Epochs.NONE);
+                assertEquals(Tile.PROP_LIFT, Tile.variant(there) & 15, "no car a landing from " + y);
+                assertEquals(Tile.AIR, l.tile(riser.x() + 2, to + 1, riser.z() + 6, Epochs.NONE));
+                assertEquals(Tile.GRATE, Tile.kind(l.tile(riser.x() + 2, to - 1, riser.z() + 6, Epochs.NONE)));
+            }
+        }
+        assertTrue(cars >= AbyssLevel.LAYERS, "only " + cars + " landings");
+    }
+
+    @Test
+    void aSunkenFloorIsAllUnderWater() {
+        AbyssLevel l = new AbyssLevel(6);
+        int floors = 0;
+        for (int rx = -4; rx <= 4; rx++) for (int rz = -4; rz <= 4; rz++) for (AbyssLevel.Thing th : l.things(rx, rz, 0)) {
+            if (th.kind() != AbyssLevel.Kind.SUNKEN) continue;
+            floors++;
+            int[] counts = new int[2];
+            l.draw(th, (dx, dy, dz, tile) -> {
+                assertNotEquals(Tile.AIR, tile);
+                int k = Tile.kind(tile);
+                assertTrue(k != Tile.DOOR_LOWER && k != Tile.DOOR_UPPER && k != Tile.ROOM_DOOR, "a door in a sunken floor");
+                if (Tile.isSunk(tile)) counts[0]++;
+                else assertEquals(Tile.CONCRETE, k, "not under water: " + tile);
+                counts[1]++;
+            });
+            assertTrue(counts[0] > 40, "a sunken floor with hardly anything of its level: " + counts[0]);
+        }
+        assertTrue(floors > 3);
     }
 
     @Test
@@ -105,11 +189,15 @@ class AbyssLevelTest {
     @Test
     void fillAndTileAgree() {
         AbyssLevel l = new AbyssLevel(31);
-        int[] t = region(l, 1, 1, Epochs.NONE);
         java.util.Random r = new java.util.Random(4);
-        for (int i = 0; i < 400; i++) {
-            int x = r.nextInt(S), y = r.nextInt(H), z = r.nextInt(S);
-            assertEquals(t[idx(x, y, z)], l.tile(S + x, y, S + z, Epochs.NONE));
+        for (AbyssLevel.Kind k : new AbyssLevel.Kind[] {null, AbyssLevel.Kind.RISER, AbyssLevel.Kind.ANCHOR, AbyssLevel.Kind.SUNKEN,
+                AbyssLevel.Kind.CABLES, AbyssLevel.Kind.PUMP_HALL}) {
+            int[] at = k == null ? new int[] {1, 1} : find(l, k);
+            int[] t = region(l, at[0], at[1], Epochs.NONE);
+            for (int i = 0; i < 400; i++) {
+                int x = r.nextInt(S), y = r.nextInt(H), z = r.nextInt(S);
+                assertEquals(t[idx(x, y, z)], l.tile(at[0] * S + x, y, at[1] * S + z, Epochs.NONE), k + " at " + x + " " + y + " " + z);
+            }
         }
     }
 

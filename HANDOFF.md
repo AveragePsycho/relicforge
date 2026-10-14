@@ -7351,3 +7351,32 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   ridden Sea Behemoth crossing the line; the drain's pull; bells hold their air (no leaks on block updates).
 - Next: step 2 (Riser, sunken floors, pump halls, cable forest, chandelier fields, anchor chains).
 
+## rf364: the Abyss, step 2: structures (Jams 2026-10-14: "continue with step 2")
+- `AbyssLevel.Kind` gains PUMP_HALL, SUNKEN, CABLES, CHANDELIERS (cell things) and RISER, ANCHOR (a region's middle
+  column of cells, y 0 to PERIOD, so they cross the seam). Per region (own random, `regionKinds`): RISER 6%, ANCHOR 6%,
+  theme CABLES 12% / CHANDELIERS 10% (80% of the region's cells take the theme). Plain cells keep step 1's rolls and add
+  pump hall 3.5%*air, sunken 4.5%, a few cables 5%, a lone chandelier 3%. `extent()` bounds each thing; `tile()` skips
+  things whose box misses the block.
+- Pump hall 17x11x9 (facing bits 0-1 hatch, bit 2 along z; facings turned with `3 - d`), air sealed but for a 2x3 moon
+  pool. Sunken floor: `slab()` cuts a 13x13 storey (floor to ceiling, found by scoring rows with `Tile.open`) from the
+  source level's own plan at a random spot (cached), air and doors dropped, everything else `Tile.sunk`; drawn sheared
+  (tilt up to 0.4 a block each way), ragged round edge, ceiling 35% gone, two rows of concrete under it.
+  Riser 18x13: 11x11 shaft of air, landing every LAYER (48) with a GRATE car well (railings, PROP_LIFT controls, caged
+  bulb, PROP_CHAIN|PROP_DRY cable), ladder (POOL_LADDER) at (8, 11), rest grates every 12, a 4x3 side room east with a
+  2x3 hole in its floor, landing dressing from the seed. Anchor 19x19: 24 links of PROP_IRON (pitch 12, alternating
+  planes, interlocking), lamps on every third, the anchor in place of 3 links (`facing` = first link).
+- `AbyssEvents.callLift` / `onRide`: using PROP_LIFT queues a 50-tick ride; stay within 3.5 blocks and you're moved
+  +-LAYER (wrapped) with a relative teleport. Tile `PROP_DRY` bit for props hung in air.
+- `Tile.SUNK` (variant bit 20) marks a block under water: `BackroomsPalette` waterlogs it if the block can be, puts
+  water instead if it has no collision, else leaves it. `BackroomsFurnitureBlock`, `BackroomsFixtureBlock` and
+  `FluorescentPanelBlock` (so caged lamps, sconces, chandeliers, table lamps) gained WATERLOGGED (default false;
+  blockstate variant keys are partial, so no asset changes). Whole-block props (hull, buoys, iron, lift) are no longer
+  waterlogged (step 1's hull could have leaked into a lifeboat's air).
+- New prop variants 6-10 (cable, bulb, dead bulb, iron, lift) in `tools/gen_abyss.py`. Preview handles SUNK and the new
+  props; renders in project files backrooms/abyss/step2/.
+- Tests (`AbyssLevelTest`): every kind turns up, Riser and pump hall air sealed, the lift car waits a landing up and
+  down, sunken floors are all under water, fill and tile agree in every new kind's region.
+- Not playtested. Check in game: the lift ride (stand in the car, use the controls), the Riser's ladder and landings,
+  sunken floors' blocks waterlogged (no dry pockets), light from chandelier fields.
+- Next: step 3 (Sunken Facsimiles move in).
+

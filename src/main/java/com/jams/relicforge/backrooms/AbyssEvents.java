@@ -106,6 +106,52 @@ public final class AbyssEvents {
         return null;
     }
 
+    // ---- the Riser's lift (Abyss step 2) -----------------------------------------------------------------------
+
+    /** How long a ride takes, in ticks, and how far from the controls you can stand and still be in the car. */
+    static final int RIDE_TICKS = 50;
+    static final double CAR_REACH = 3.5;
+
+    private record Ride(ServerLevel level, BlockPos controls, int dir, long arrives) {}
+
+    private static final Map<java.util.UUID, Ride> RIDES = new java.util.HashMap<>();
+
+    /**
+     * The lift controls were pressed: the car groans, runs a while, and comes to the next landing up (or down), the same
+     * landing, a little different. It's the same car at every landing, so the ride is a jump of one {@link AbyssLevel#LAYER}
+     * while you stand in it (step out and it goes without you).
+     */
+    public static void callLift(ServerPlayer player, BlockPos controls, boolean up) {
+        if (!(player.level() instanceof ServerLevel level) || !abyss(level) || RIDES.containsKey(player.getUUID())) return;
+        RIDES.put(player.getUUID(), new Ride(level, controls.immutable(), up ? 1 : -1, level.getGameTime() + RIDE_TICKS));
+        level.playSound(null, controls, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.6f);
+        level.playSound(null, controls, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8f, 0.4f);
+    }
+
+    @SubscribeEvent
+    public static void onRide(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        Ride ride = RIDES.get(player.getUUID());
+        if (ride == null) return;
+        if (player.level() != ride.level() || player.distanceToSqr(Vec3.atCenterOf(ride.controls())) > CAR_REACH * CAR_REACH) {
+            RIDES.remove(player.getUUID()); // stepped out of the car
+            return;
+        }
+        long left = ride.arrives() - ride.level().getGameTime();
+        if (left % 10 == 0 && left > 0)
+            ride.level().playSound(null, ride.controls(), SoundEvents.MINECART_INSIDE, SoundSource.BLOCKS, 0.35f, 0.5f);
+        if (left > 0) return;
+        RIDES.remove(player.getUUID());
+        double y = player.getY() + ride.dir() * AbyssLevel.LAYER;
+        y += AbyssLevel.wrap(y);
+        player.connection.teleport(player.getX(), y, player.getZ(), player.getYRot(), player.getXRot(),
+                java.util.EnumSet.allOf(net.minecraft.world.entity.RelativeMovement.class));
+        player.resetFallDistance();
+        BlockPos at = BlockPos.containing(player.getX(), y, player.getZ());
+        ride.level().playSound(null, at, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.8f, 0.7f);
+        ride.level().playSound(null, at, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.6f);
+    }
+
     // ---- the loop, for everything else -----------------------------------------------------------------------
 
     /**

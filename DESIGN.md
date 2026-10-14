@@ -2221,6 +2221,19 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   arrive. Way in: the middle of a Pool Rooms hall's deep end is a drain grate that pulls you down when you swim onto it
   (not in the Lifeguard's lair); you come out under a bell. Regions drift when they shuffle; nothing walks there yet
   (the Sunken Facsimiles move in at step 3). `/relicforge backrooms go abyss`, `/relicforge backrooms drain`.
+  Step 2 (rf364) hangs more in the water. Pump halls: dry brick machine rooms (two pumps with glowing fireboxes,
+  flywheels, valves, pipes, bulbs, portholes down both sides, lamps outside), entered through a moon pool in the floor,
+  some with a hatch like the bells'. Sunken floors: a slab of the Lobby, the Hotel, the Mall, the School, the Parkade or
+  the Library broken off and hanging at a tilt, flooded, with its own walls, furniture and lights, its ceiling half
+  fallen in, the concrete it broke away with under it. Cables and chains hanging from nowhere, some with bare bulbs,
+  lit or dead; a lone chandelier. Some regions are a cable forest (most cells thick with cables) or a chandelier field
+  (hotel chandeliers on long chains, some in grand clusters of five). Now and then a region's middle runs right round
+  the loop: the Riser, a concrete column with a lift shaft inside, a landing every 48 blocks (the same landing, a little
+  different each time), a lift car waiting at each whose controls ride you up a landing (sneak-use: down), a ladder with
+  grates to rest on, a little room on its side whose floor opens onto the water (the way in and out), lamps up its
+  outside; or an anchor chain, links eighteen blocks tall falling forever with lamps hung off them, and once a loop an
+  anchor with lamps under its stock. Furniture, lamps and fittings can stand in water now (waterlogged), so nothing
+  under water holds a dry pocket to breathe in.
 
 ## Relic panels (built in rf83)
 

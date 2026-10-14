@@ -25,9 +25,22 @@ public final class BackroomsPalette {
     public static BlockState state(int code) {
         BlockState s = CACHE.get(code);
         if (s == null) {
-            s = build(code);
+            s = Tile.isSunk(code) ? sunk(state(Tile.dry(code))) : build(code);
             CACHE.put(code, s);
         }
+        return s;
+    }
+
+    /**
+     * Abyss step 2: a block under water ({@link Tile#SUNK}): waterlogged if it can be; water instead if it can't and has
+     * nothing to bump into (a lamp, a painting), so there's no dry pocket to swim into and breathe; as it is otherwise.
+     */
+    private static BlockState sunk(BlockState s) {
+        if (s.isAir()) return Blocks.WATER.defaultBlockState();
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
+            return s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true);
+        if (s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty())
+            return Blocks.WATER.defaultBlockState();
         return s;
     }
 
@@ -212,7 +225,9 @@ public final class BackroomsPalette {
             // the Abyss (Abyss step 1)
             case Tile.AIR_BLADDER -> ModBlocks.AIR_BLADDER.get().defaultBlockState().setValue(AirBladderBlock.FULL, v == 0);
             case Tile.DRAIN -> ModBlocks.DEEP_END_DRAIN.get().defaultBlockState();
-            case Tile.ABYSS_PROP -> ModBlocks.ABYSS_PROP.get().defaultBlockState().setValue(AbyssPropBlock.VARIANT, Math.min(5, v));
+            // A whole-block prop holds no water (a waterlogged one would leak into the air beside it).
+            case Tile.ABYSS_PROP -> ModBlocks.ABYSS_PROP.get().defaultBlockState().setValue(AbyssPropBlock.VARIANT, Math.min(AbyssPropBlock.MAX, v & 15))
+                    .setValue(AbyssPropBlock.WATERLOGGED, !Tile.propSolid(v & 15) && (v & Tile.PROP_DRY) == 0);
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }

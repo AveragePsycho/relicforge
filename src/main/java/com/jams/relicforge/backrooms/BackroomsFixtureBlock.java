@@ -22,7 +22,9 @@ import java.util.Map;
  * <p>rf282: a valve wheel turns by hand, with a squeal and a hiss; in the Foreman's hall it bleeds off its pressure
  * (entity.boss.BoilerRoom).
  */
-public class BackroomsFixtureBlock extends HorizontalDirectionalBlock {
+public class BackroomsFixtureBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WATERLOGGED =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
     public enum Kind { PIPES, VALVE, RAILING }
 
     private final Kind kind;
@@ -31,13 +33,29 @@ public class BackroomsFixtureBlock extends HorizontalDirectionalBlock {
     public BackroomsFixtureBlock(Kind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
         for (Direction d : Direction.Plane.HORIZONTAL) shapes.put(d, shape(kind, d));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, WATERLOGGED);
+    }
+
+    /** Abyss step 2: it can stand in water (a sunken floor's furniture, a lamp hung in the Abyss). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : super.getFluidState(state);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public BlockState updateShape(BlockState state, Direction dir, BlockState other, net.minecraft.world.level.LevelAccessor level,
+                                  BlockPos pos, BlockPos otherPos) {
+        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER,
+                net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+        return super.updateShape(state, dir, other, level, pos, otherPos);
     }
 
     /** Boxes drawn for a fixture facing north (its wall to the south), turned to face {@code d}. */

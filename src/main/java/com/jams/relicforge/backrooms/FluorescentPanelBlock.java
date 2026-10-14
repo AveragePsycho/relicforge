@@ -20,7 +20,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
  * flickering: once a random tick wakes a flickering one, it keeps cutting out for a few ticks every
  * so often, sometimes twice in a row, with a faint electric fizz (heard client-side, rf318).
  */
-public class FluorescentPanelBlock extends Block {
+public class FluorescentPanelBlock extends Block implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WATERLOGGED =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final BooleanProperty FLICKERS = BooleanProperty.create("flickers");
@@ -34,12 +36,28 @@ public class FluorescentPanelBlock extends Block {
     /** A lamp of another kind that flickers the same way (rf150: sodium lamps, caged bulbs, pool lights). */
     public FluorescentPanelBlock(Properties properties, int light) {
         super(properties.lightLevel(s -> s.getValue(LIT) ? light : 0));
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(LIT, true).setValue(FLICKERS, false).setValue(PATTERN, 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(LIT, true).setValue(FLICKERS, false).setValue(PATTERN, 0).setValue(WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT, FLICKERS, PATTERN);
+        builder.add(FACING, LIT, FLICKERS, PATTERN, WATERLOGGED);
+    }
+
+    /** Abyss step 2: it can stand in water (a sunken floor's furniture, a lamp hung in the Abyss). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : super.getFluidState(state);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public BlockState updateShape(BlockState state, Direction dir, BlockState other, net.minecraft.world.level.LevelAccessor level,
+                                  BlockPos pos, BlockPos otherPos) {
+        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER,
+                net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+        return super.updateShape(state, dir, other, level, pos, otherPos);
     }
 
     @Override

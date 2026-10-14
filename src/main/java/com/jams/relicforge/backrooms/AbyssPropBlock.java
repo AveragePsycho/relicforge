@@ -22,14 +22,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The Abyss's odds and ends (Abyss step 1), all standing in water and all part of the place (unbreakable, no drops,
  * like every Backrooms block): a hanging chain, an upturned lifeboat's planking and its gunwale, a buoy's red and white
- * bands, a lamp hung on a chain. {@link #VARIANT} is one of {@code Tile.PROP_}.
+ * bands, a lamp hung on a chain; (step 2) a black cable, a bare bulb on one, an anchor chain's rusted iron, the Riser's
+ * lift controls (use them to ride up a landing, sneak-use to ride down). {@link #VARIANT} is one of {@code Tile.PROP_}.
  */
 public class AbyssPropBlock extends Block implements SimpleWaterloggedBlock {
-    public static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, 5);
+    public static final int MAX = Tile.PROP_LIFT;
+    public static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, MAX);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     private static final VoxelShape CHAIN = Block.box(6.5, 0, 6.5, 9.5, 16, 9.5);
     private static final VoxelShape GUNWALE = Block.box(0, 8, 0, 16, 16, 16);
+    private static final VoxelShape CABLE = Block.box(7, 0, 7, 9, 16, 9);
+    private static final VoxelShape BULB = Shapes.or(Block.box(6, 2, 6, 10, 8, 10), Block.box(7, 8, 7, 9, 16, 9));
     private static final VoxelShape LAMP = Shapes.or(Block.box(5, 1, 5, 11, 8, 11), Block.box(6, 8, 6, 10, 10, 10), Block.box(6.5, 10, 6.5, 9.5, 16, 9.5));
 
     public AbyssPropBlock(Properties properties) {
@@ -38,7 +42,12 @@ public class AbyssPropBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     public static int light(BlockState s) {
-        return s.getValue(VARIANT) == Tile.PROP_LAMP ? 15 : 0;
+        return switch (s.getValue(VARIANT)) {
+            case Tile.PROP_LAMP -> 15;
+            case Tile.PROP_BULB -> 10;
+            case Tile.PROP_LIFT -> 4;
+            default -> 0;
+        };
     }
 
     @Override
@@ -58,8 +67,21 @@ public class AbyssPropBlock extends Block implements SimpleWaterloggedBlock {
             case Tile.PROP_CHAIN -> CHAIN;
             case Tile.PROP_GUNWALE -> GUNWALE;
             case Tile.PROP_LAMP -> LAMP;
+            case Tile.PROP_CABLE -> CABLE;
+            case Tile.PROP_BULB, Tile.PROP_BULB_DEAD -> BULB;
             default -> Shapes.block();
         };
+    }
+
+    /** The Riser's lift: up a landing, or down one if you're sneaking. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                     net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+                                                     net.minecraft.world.phys.BlockHitResult hit) {
+        if (state.getValue(VARIANT) != Tile.PROP_LIFT) return super.use(state, level, pos, player, hand, hit);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) AbyssEvents.callLift(sp, pos, !sp.isShiftKeyDown());
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

@@ -347,7 +347,36 @@ public final class Tile {
      * bands, a lamp hung on a chain.
      */
     public static final int PROP_CHAIN = 0, PROP_HULL = 1, PROP_GUNWALE = 2, PROP_BUOY_RED = 3, PROP_BUOY_WHITE = 4,
-            PROP_LAMP = 5;
+            PROP_LAMP = 5,
+            /** Abyss step 2: a black cable, a bare bulb on the end of one (lit, or dead), rusted iron (an anchor chain's), the Riser's lift controls. */
+            PROP_CABLE = 6, PROP_BULB = 7, PROP_BULB_DEAD = 8, PROP_IRON = 9, PROP_LIFT = 10,
+            /** A prop's variant bit: it hangs in air, not water (the chain in the Riser's lift well). */
+            PROP_DRY = 16;
+
+    /** Whether an Abyss prop is a whole block (no water in it): the planking, the buoys, the iron, the lift controls. */
+    public static boolean propSolid(int variant) {
+        return variant == PROP_HULL || variant == PROP_BUOY_RED || variant == PROP_BUOY_WHITE || variant == PROP_IRON || variant == PROP_LIFT;
+    }
+
+    /**
+     * Abyss step 2: a variant bit any tile can carry, for a block standing under water (a sunken floor's furniture, a
+     * chandelier hung in the Abyss). The Minecraft side waterlogs it if it can be, and puts water there instead if it
+     * can't and you could swim into it (so nothing in the water holds a dry pocket you could breathe in).
+     */
+    public static final int SUNK = 1 << 20;
+
+    public static int sunk(int code) {
+        return code == AIR ? of(WATER, 0) : code | (SUNK << 8);
+    }
+
+    public static boolean isSunk(int code) {
+        return (variant(code) & SUNK) != 0;
+    }
+
+    /** The tile without its {@link #SUNK} bit. */
+    public static int dry(int code) {
+        return code & ~(SUNK << 8);
+    }
 
     /** A furnishing: its kind, the way its front faces (N, E, S or W) and its part. */
     public static int piece(int kind, int facing, int part) {

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "relicforge:block/riser_lift",
+    "top": "relicforge:block/anchor_iron",
+    "bottom": "relicforge:block/anchor_iron"
+  }
+}

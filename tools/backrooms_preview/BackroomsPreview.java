@@ -102,6 +102,8 @@ public class BackroomsPreview {
     final int x0, z0, n, h;
     final int[] tiles;
     final byte[] light;
+    /** Abyss step 2: blocks drawn under water (Tile.SUNK: waterlogged in the game). */
+    final boolean[] sunk;
 
     BackroomsPreview(long seed, int cx, int cz) {
         layout = plan(seed);
@@ -110,10 +112,11 @@ public class BackroomsPreview {
         z0 = cz - R;
         n = 2 * R;
         tiles = new int[n * n * h];
+        sunk = new boolean[n * n * h];
         java.util.Arrays.fill(tiles, Tile.FILLER);
         for (int z = 0; z < n; z += 16) for (int x = 0; x < n; x += 16) {
             layout.fill(x0 + x, z0 + z, 16, 16, Epochs.NONE, (bx, by, bz, t) -> {
-                if (by >= 0 && by < h) tiles[idx(bx, by, bz)] = t;
+                if (by >= 0 && by < h) { tiles[idx(bx, by, bz)] = Tile.dry(t); sunk[idx(bx, by, bz)] = Tile.isSunk(t); }
             });
         }
         light = new byte[tiles.length];
@@ -146,7 +149,7 @@ public class BackroomsPreview {
                     Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN,
                     Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.STOREFRONT,
                     Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE, Tile.AIR_BLADDER -> false;
-            case Tile.ABYSS_PROP -> Tile.variant(t) != Tile.PROP_CHAIN && Tile.variant(t) != Tile.PROP_GUNWALE && Tile.variant(t) != Tile.PROP_LAMP;
+            case Tile.ABYSS_PROP -> Tile.propSolid(Tile.variant(t) & 15);
             case Tile.MALL_DECOR -> Tile.piecePart(t) == Tile.DECOR_SKYLIGHT;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
@@ -178,7 +181,9 @@ public class BackroomsPreview {
         if (k == Tile.MALL_SIGN && Tile.signLit(t)) return 9;
         if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(t) == Tile.PK_EXIT) return 8; // the polish pass
         if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(t) == Tile.PK_PAY) return 3;
-        if (k == Tile.ABYSS_PROP && Tile.variant(t) == Tile.PROP_LAMP) return 15; // Abyss step 1
+        if (k == Tile.ABYSS_PROP && (Tile.variant(t) & 15) == Tile.PROP_LAMP) return 15; // Abyss step 1
+        if (k == Tile.ABYSS_PROP && (Tile.variant(t) & 15) == Tile.PROP_BULB) return 10; // step 2
+        if (k == Tile.ABYSS_PROP && (Tile.variant(t) & 15) == Tile.PROP_LIFT) return 4;
         if (k == Tile.AIR_BLADDER && Tile.variant(t) == 0) return 7;
         return 0;
     }
@@ -195,7 +200,7 @@ public class BackroomsPreview {
         if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_SKYLIGHT) return normal[1] < -0.5;
         if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_DIRECTORY_TOP) return Math.abs(normal[1]) < 0.5;
         if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(code) == Tile.PK_EXIT) return Math.abs(normal[1]) < 0.5;
-        if (k == Tile.ABYSS_PROP && Tile.variant(code) == Tile.PROP_LAMP) return true;
+        if (k == Tile.ABYSS_PROP && ((Tile.variant(code) & 15) == Tile.PROP_LAMP || (Tile.variant(code) & 15) == Tile.PROP_BULB)) return true;
         return false;
     }
 
@@ -243,7 +248,11 @@ public class BackroomsPreview {
             // Abyss step 1
             case Tile.AIR_BLADDER -> { p.put("full", "" + (v == 0)); p.put("waterlogged", "true"); return new Object[] {"air_bladder", p}; }
             case Tile.DRAIN -> { return new Object[] {"deep_end_drain", p}; }
-            case Tile.ABYSS_PROP -> { p.put("variant", "" + v); p.put("waterlogged", "true"); return new Object[] {"abyss_prop", p}; }
+            case Tile.ABYSS_PROP -> {
+                p.put("variant", "" + (v & 15));
+                p.put("waterlogged", "" + (!Tile.propSolid(v & 15) && (v & Tile.PROP_DRY) == 0));
+                return new Object[] {"abyss_prop", p};
+            }
             case Tile.CARPET -> { b = "backrooms_carpet"; p.put("damp", "" + Math.min(2, v)); }
             case Tile.CEILING -> { b = "backrooms_ceiling"; p.put("tile", new String[] {"plain", "stained", "missing", "vent"}[Math.min(3, v)]); }
             case Tile.FILLER -> { b = "backrooms_ceiling"; p.put("tile", "plain"); }
@@ -709,10 +718,15 @@ public class BackroomsPreview {
         };
     }
 
+    boolean wetAt(int x, int y, int z) {
+        return wet(at(x, y, z)) || in(x, y, z) && sunk[idx(x, y, z)];
+    }
+
     /** Water in the cell: open water, or furniture or a partition standing in it. */
     static boolean wet(int code) {
         return switch (Tile.kind(code)) {
-            case Tile.WATER, Tile.AIR_BLADDER, Tile.ABYSS_PROP -> true;
+            case Tile.WATER, Tile.AIR_BLADDER -> true;
+            case Tile.ABYSS_PROP -> !Tile.propSolid(Tile.variant(code) & 15) && (Tile.variant(code) & Tile.PROP_DRY) == 0;
             case Tile.DESK, Tile.CHAIR, Tile.MONITOR -> (Tile.variant(code) & Tile.WET) != 0;
             case Tile.PARTITION -> (Tile.variant(code) & Tile.PARTITION_WET) != 0;
             default -> false;
@@ -728,12 +742,12 @@ public class BackroomsPreview {
         double ix = Math.abs(1 / d[0]), iy = Math.abs(1 / d[1]), iz = Math.abs(1 / d[2]);
         double mx = (sx > 0 ? x + 1 - o[0] : o[0] - x) * ix, my = (sy > 0 ? y + 1 - o[1] : o[1] - y) * iy, mz = (sz > 0 ? z + 1 - o[2] : o[2] - z) * iz;
         double t = 0;
-        boolean inWater = wet(at(x, y, z));
+        boolean inWater = wetAt(x, y, z);
         double tGlass = 0; // past a pane of glass already drawn
         for (int step = 0; step < 400 && t < FOG_FAR + 2; step++) {
             double next = Math.min(mx, Math.min(my, mz));
             int code = at(x, y, z);
-            if (wet(code) && !inWater) {
+            if (wetAt(x, y, z) && !inWater) {
                 // The surface: a translucent blue skin over whatever's under it (water's top sits at 14/16).
                 double ty = (y + 14 / 16.0 - o[1]) / d[1];
                 if (d[1] < 0 && ty >= t - 1e-6 && ty <= next) {
@@ -746,7 +760,7 @@ public class BackroomsPreview {
                     through *= 0.45;
                     inWater = true;
                 }
-            } else if (!wet(code)) {
+            } else if (!wetAt(x, y, z)) {
                 inWater = false;
             }
             // Partitions stand a block and a half tall: their top half shows in the cell above.

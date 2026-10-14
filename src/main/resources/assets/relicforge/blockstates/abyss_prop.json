@@ -35,6 +35,36 @@
     },
     "variant=5,waterlogged=false": {
       "model": "relicforge:block/abyss_lamp"
+    },
+    "variant=6,waterlogged=true": {
+      "model": "relicforge:block/abyss_cable"
+    },
+    "variant=6,waterlogged=false": {
+      "model": "relicforge:block/abyss_cable"
+    },
+    "variant=7,waterlogged=true": {
+      "model": "relicforge:block/abyss_bulb"
+    },
+    "variant=7,waterlogged=false": {
+      "model": "relicforge:block/abyss_bulb"
+    },
+    "variant=8,waterlogged=true": {
+      "model": "relicforge:block/abyss_bulb_dead"
+    },
+    "variant=8,waterlogged=false": {
+      "model": "relicforge:block/abyss_bulb_dead"
+    },
+    "variant=9,waterlogged=true": {
+      "model": "relicforge:block/anchor_iron"
+    },
+    "variant=9,waterlogged=false": {
+      "model": "relicforge:block/anchor_iron"
+    },
+    "variant=10,waterlogged=true": {
+      "model": "relicforge:block/riser_lift"
+    },
+    "variant=10,waterlogged=false": {
+      "model": "relicforge:block/riser_lift"
     }
   }
 }
