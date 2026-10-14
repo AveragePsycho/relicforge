@@ -47,6 +47,27 @@ final class WallPaint {
     static final float NEAR_PILLAR = 600;
 
     private static DynamicTexture face, glow, wear;
+    /** The face texture's average colour (rf361). */
+    private static float[] faceTone = {0.6f, 0.6f, 0.6f};
+
+    /**
+     * rf361 (Jams: every crack showed from 15000 blocks out): the paint gives up its detail with distance, so the wall
+     * reads as a flat painted thing until you come close. The weathering fades out between WEAR_NEAR and WEAR_FAR
+     * blocks from you; the face's pattern (fins, bays, lamps, pipes) fades to its own average tone between FACE_NEAR
+     * and FACE_FAR, keeping a faint FACE_FLOOR of it. The real blocks take over within render distance.
+     */
+    static final float WEAR_NEAR = 600, WEAR_FAR = 2500, FACE_NEAR = 1500, FACE_FAR = 6000, FACE_FLOOR = 0.15f;
+
+    /** How much detail the paint at angle {@code t} keeps, seen from {@code at}: 1 within near, 0 past far. */
+    static float detail(Vec3 at, float t, float radius, float near, float far) {
+        double dx = radius * Math.cos(t) - at.x, dz = radius * Math.sin(t) - at.z;
+        float k = clamp((float) ((Math.sqrt(dx * dx + dz * dz) - near) / (far - near)));
+        return 1 - k * k * (3 - 2 * k);
+    }
+
+    static float faceDetail(Vec3 at, float t, float radius) {
+        return FACE_FLOOR + (1 - FACE_FLOOR) * detail(at, t, radius, FACE_NEAR, FACE_FAR);
+    }
     /** How far the side of the wall turned from the sun darkens, and how dark a fin's shadow falls across a bay (rf348). */
     static final float SUN_SHADE = 0.3f, FIN_SHADOW = 0.3f;
 
@@ -89,6 +110,18 @@ final class WallPaint {
                 }
             }
         }
+        // the face's colour from far off, where its pattern has faded into one tone (rf361)
+        long sr = 0, sg = 0, sb = 0;
+        int n = f.getWidth() * f.getHeight();
+        for (int y = 0; y < f.getHeight(); y++) {
+            for (int x = 0; x < f.getWidth(); x++) {
+                int px = f.getPixelRGBA(x, y); // ABGR
+                sr += px & 255;
+                sg += (px >> 8) & 255;
+                sb += (px >> 16) & 255;
+            }
+        }
+        faceTone = new float[] {sr / (255f * n), sg / (255f * n), sb / (255f * n)};
         face.upload();
         glow.upload();
         wear.upload();
@@ -184,7 +217,7 @@ final class WallPaint {
 
     /** The base's parts, each kept on the GPU and rebuilt only when what it reads changes (rf358). */
     private static final CachedMesh FACE_MESH = new CachedMesh(), WEAR_MESH = new CachedMesh(), FIN_MESH = new CachedMesh(),
-            GLOW_MESH = new CachedMesh(), BASE_MESH = new CachedMesh();
+            GLOW_MESH = new CachedMesh(), BASE_MESH = new CachedMesh(), FLAT_MESH = new CachedMesh();
     private static final CachedMesh BAND_MESH = new CachedMesh(), BAND_HAZE_MESH = new CachedMesh(), FLOOD_MESH = new CachedMesh();
     /** Key steps: light and colour in 1/256ths. */
     private static final double LIGHT_STEP = 1 / 256.0;
@@ -252,30 +285,54 @@ final class WallPaint {
         double step = camStep(cam, radius);
         Vec3 snapped = snap(cam, step), at = new Vec3(snapped.x, cam.y, snapped.z);
 
+        // rf361: the detail fades with distance, so these follow you too (in the same steps as the haze)
+        int[] place = placeKey(new Vec3(snapped.x, 0, snapped.z), step);
+        java.util.function.DoubleUnaryOperator faceFade = t -> faceDetail(at, (float) t, radius);
+        java.util.function.DoubleUnaryOperator wearFade = t -> detail(at, (float) t, radius, WEAR_NEAR, WEAR_FAR);
+        int[] lightKey = with(key(shape, lit, l.sunX, l.day), place);
+
         RenderSystem.setShaderTexture(0, FACE);
         FACE_MESH.draw(key(shape, lit, l.sunX, l.day), DefaultVertexFormat.POSITION_TEX_COLOR,
-                b -> strips(b, IDENTITY, radius, apron, top, lit, 1, WallFace.REPEAT, l), pose, SkyShaders::tex);
+                b -> strips(b, IDENTITY, radius, apron, top, lit, 1, WallFace.REPEAT, l, null), pose, SkyShaders::tex);
 
-        // the weathering over it (rf348)
+        // far off, the pattern gives way to the face's own tone laid over it
+        FLAT_MESH.draw(lightKey, DefaultVertexFormat.POSITION_COLOR, b -> {
+            for (int j = 0; j < AROUND; j++) {
+                float t0 = th(j), t1 = th(j + 1);
+                if (hidden(t0, t1)) continue;
+                float a0 = 1 - faceDetail(at, t0, radius), a1 = 1 - faceDetail(at, t1, radius);
+                if (a0 < 0.004f && a1 < 0.004f) continue;
+                float c0 = lit * sunShade(t0, l), c1 = lit * sunShade(t1, l);
+                float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
+                float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
+                b.vertex(x0 * K, apron * K, z0 * K).color(faceTone[0] * c0, faceTone[1] * c0, faceTone[2] * c0, a0).endVertex();
+                b.vertex(x0 * K, top * K, z0 * K).color(faceTone[0] * c0, faceTone[1] * c0, faceTone[2] * c0, a0).endVertex();
+                b.vertex(x1 * K, top * K, z1 * K).color(faceTone[0] * c1, faceTone[1] * c1, faceTone[2] * c1, a1).endVertex();
+                b.vertex(x1 * K, apron * K, z1 * K).color(faceTone[0] * c1, faceTone[1] * c1, faceTone[2] * c1, a1).endVertex();
+            }
+        }, pose, SkyShaders::color);
+
+        // the weathering over it (rf348), only up close
         RenderSystem.setShaderTexture(0, WEAR);
-        WEAR_MESH.draw(key(shape, lit, l.sunX, l.day), DefaultVertexFormat.POSITION_TEX_COLOR,
-                b -> strips(b, IDENTITY, radius, apron, top, lit, 1, WallFace.WEAR, l), pose, SkyShaders::tex);
+        WEAR_MESH.draw(lightKey, DefaultVertexFormat.POSITION_TEX_COLOR,
+                b -> strips(b, IDENTITY, radius, apron, top, lit, 1, WallFace.WEAR, l, wearFade), pose, SkyShaders::tex);
 
         // the fins' shadows across the bays, when the sun rakes along the wall
         boolean sunUp = l.day > 0.05f && l.sunY >= 0;
-        FIN_MESH.draw(key(shape, sunUp ? 1 : 0, sunUp ? l.sunX : 0, sunUp ? l.day : 0), DefaultVertexFormat.POSITION_COLOR,
-                b -> finShadows(b, IDENTITY, radius, apron, top, l), pose, SkyShaders::color);
+        FIN_MESH.draw(with(key(shape, sunUp ? 1 : 0, sunUp ? l.sunX : 0, sunUp ? l.day : 0), place), DefaultVertexFormat.POSITION_COLOR,
+                b -> finShadows(b, IDENTITY, radius, apron, top, l, faceFade), pose, SkyShaders::color);
 
-        // what glows, added on
+        // what glows, added on: the lamps stay a faint line far off
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         RenderSystem.setShaderTexture(0, GLOW);
-        GLOW_MESH.draw(shape, DefaultVertexFormat.POSITION_TEX_COLOR,
-                b -> strips(b, IDENTITY, radius, apron, top, 1, 0.9f, WallFace.REPEAT, null), pose, SkyShaders::tex);
+        GLOW_MESH.draw(with(shape, place), DefaultVertexFormat.POSITION_TEX_COLOR,
+                b -> strips(b, IDENTITY, radius, apron, top, 1, 0.9f, WallFace.REPEAT, null,
+                        t -> 0.35 + 0.65 * faceFade.applyAsDouble(t)), pose, SkyShaders::tex);
         RenderSystem.defaultBlendFunc();
 
         // the foundations under the apron, then the haze over all of it
         float hazeLen = l.hazeLen * spread;
-        int[] baseKey = with(key(shape, lit, fog[0], fog[1], fog[2], hazeLen / 16.0), placeKey(new Vec3(snapped.x, 0, snapped.z), step));
+        int[] baseKey = with(key(shape, lit, fog[0], fog[1], fog[2], hazeLen / 16.0), place);
         BASE_MESH.draw(baseKey, DefaultVertexFormat.POSITION_COLOR, b -> {
             for (int j = 0; j < HAZE_AROUND; j++) {
                 float t0 = hazeTh(j), t1 = hazeTh(j + 1);
@@ -524,18 +581,21 @@ final class WallPaint {
      * worldgen does, in texture repeats of {@code period} blocks. With {@code sun}, each strip is shaded by how far it
      * is turned from the sun (rf348).
      */
-    private static void strips(BufferBuilder b, Matrix4f pose, float radius, float apron, float top, float c, float a, int period, Light sun) {
+    private static void strips(BufferBuilder b, Matrix4f pose, float radius, float apron, float top, float c, float a, int period, Light sun,
+                               java.util.function.DoubleUnaryOperator fade) {
         for (int j = 0; j < AROUND; j++) {
             float t0 = th(j), t1 = th(j + 1);
             if (hidden(t0, t1)) continue;
+            float a0 = fade == null ? a : a * (float) fade.applyAsDouble(t0), a1 = fade == null ? a : a * (float) fade.applyAsDouble(t1);
+            if (a0 < 0.004f && a1 < 0.004f) continue;
             float u0 = t0 * radius / period, u1 = t1 * radius / period;
             float c0 = sun == null ? c : c * sunShade(t0, sun), c1 = sun == null ? c : c * sunShade(t1, sun);
             float x0 = WALL * (float) Math.cos(t0), z0 = WALL * (float) Math.sin(t0);
             float x1 = WALL * (float) Math.cos(t1), z1 = WALL * (float) Math.sin(t1);
-            b.vertex(pose, x0 * K, apron * K, z0 * K).uv(u0, 1).color(c0, c0, c0, a).endVertex();
-            b.vertex(pose, x0 * K, top * K, z0 * K).uv(u0, 0).color(c0, c0, c0, a).endVertex();
-            b.vertex(pose, x1 * K, top * K, z1 * K).uv(u1, 0).color(c1, c1, c1, a).endVertex();
-            b.vertex(pose, x1 * K, apron * K, z1 * K).uv(u1, 1).color(c1, c1, c1, a).endVertex();
+            b.vertex(pose, x0 * K, apron * K, z0 * K).uv(u0, 1).color(c0, c0, c0, a0).endVertex();
+            b.vertex(pose, x0 * K, top * K, z0 * K).uv(u0, 0).color(c0, c0, c0, a0).endVertex();
+            b.vertex(pose, x1 * K, top * K, z1 * K).uv(u1, 0).color(c1, c1, c1, a1).endVertex();
+            b.vertex(pose, x1 * K, apron * K, z1 * K).uv(u1, 1).color(c1, c1, c1, a1).endVertex();
         }
     }
 
@@ -550,7 +610,8 @@ final class WallPaint {
      * across the bay on the side the light leaves by: longer the more the sun runs along the wall than into it, up to
      * five blocks. Painted as dark quads over the face; the real blocks only get this under a shader pack.
      */
-    private static void finShadows(BufferBuilder b, Matrix4f pose, float radius, float apron, float top, Light l) {
+    private static void finShadows(BufferBuilder b, Matrix4f pose, float radius, float apron, float top, Light l,
+                                   java.util.function.DoubleUnaryOperator fade) {
         if (l.day <= 0.05f || l.sunY < 0) return;
         float bottom = apron + WallFace.PLINTH, high = top - 6;
         float[] black = {0, 0, 0};
@@ -561,7 +622,8 @@ final class WallPaint {
             if (facing < 0.05f) continue;
             float reach = Math.min(5, Math.abs(along) / facing);
             if (reach < 0.25f) continue;
-            float alpha = FIN_SHADOW * l.day * Math.min(1, facing * 4);
+            float alpha = FIN_SHADOW * l.day * Math.min(1, facing * 4) * (float) fade.applyAsDouble(tm);
+            if (alpha < 0.004f) continue;
             int first = Math.floorDiv((int) Math.floor(t0 * radius), 32) * 32, last = (int) Math.ceil(t1 * radius);
             for (int fin = first; fin <= last; fin += 32) {
                 // the fin covers fin..fin+2; light travelling toward +u (along < 0) leaves its shadow past fin+3

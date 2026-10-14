@@ -7302,3 +7302,13 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   writing gl_FragDepth, so the GPU's early depth test drops sky pixels behind terrain before shading them.
 - Behind-you strips: the GPU clips them before any pixel work; the buffers are static, so CPU culling would only add
   rebuilds. Not playtested; check the dome under a pack still lands only where nothing else drew.
+
+## rf361: the painted wall gives up its detail with distance (Jams 2026-10-14: every crack showed from 15000 out)
+- `WallPaint.detail`/`faceDetail`: weathering fades out between 600 and 2500 blocks from you (WEAR_NEAR/FAR); the
+  face pattern (fins, bays, lamps, pipes) fades to the face texture's average tone (`faceTone`, laid over as
+  FLAT_MESH) between 1500 and 6000 (FACE_NEAR/FAR), keeping 15% (FACE_FLOOR). Fin shadows fade with the face; the
+  lamp glow keeps 35% far off. From the middle of the dome the wall is a flat painted face with a faint pattern.
+  Faded parts follow the haze's position steps (8 blocks near the wall, 32 far).
+- `IndoorSky.drawBankNear`: the thinning fog bank round you is a CachedMesh now (was 3.6% of frame time).
+- Jams's third client profile (after rf358/359): Relicforge 42% -> 12% of the render thread, the wall paint under 1%.
+- Not playtested; the distances are first guesses to tune.

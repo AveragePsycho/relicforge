@@ -395,10 +395,7 @@ public final class SkyScreens {
         if (anchored) {
             // rf333: the built wall's base where its blocks are out of sight, then the bank, thinning round you
             WallPaint.draw(level, pose, camera, l, p.horizon());
-            RenderSystem.setShader(SkyShaders::color);
-            BufferBuilder fb = begin(DefaultVertexFormat.POSITION_COLOR);
-            IndoorSky.bankNear(fb, pose, hor, camera.getPosition());
-            BufferUploader.drawWithShader(fb.end());
+            IndoorSky.drawBankNear(pose, hor, camera.getPosition());
         }
 
         // the picture

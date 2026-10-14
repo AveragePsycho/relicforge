@@ -338,11 +338,7 @@ public final class IndoorSky {
         if (anchored) {
             // the built wall's base, then the fog bank, thinning round you
             WallPaint.draw(level, pose, camera, light, light.haze);
-            RenderSystem.setShader(SkyShaders::color);
-            BufferBuilder b = Tesselator.getInstance().getBuilder();
-            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            bankNear(b, pose, light.bank(), cam);
-            com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.end());
+            drawBankNear(pose, light.bank(), cam);
         }
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
@@ -503,6 +499,23 @@ public final class IndoorSky {
     }
 
     /** rf333: the bank on a dome fixed to the world, thinning to nothing round the camera. */
+    private static final CachedMesh BANK_NEAR = new CachedMesh();
+    private static final Matrix4f IDENTITY = new Matrix4f();
+
+    /**
+     * The fog bank thinning round you, kept on the GPU (rf361) and rebuilt as you move, in the painted wall's steps.
+     * The shader is set and the mesh drawn here.
+     */
+    static void drawBankNear(Matrix4f pose, float[] c, net.minecraft.world.phys.Vec3 cam) {
+        double step = WallPaint.camStep(cam, com.jams.relicforge.dome.Dome.clientRadius());
+        net.minecraft.world.phys.Vec3 at = new net.minecraft.world.phys.Vec3(
+                Math.round(cam.x / step) * step, 0, Math.round(cam.z / step) * step);
+        int[] key = {(int) step, (int) Math.round(at.x / step), (int) Math.round(at.z / step),
+                CachedMesh.q(c[0], 1 / 256.0), CachedMesh.q(c[1], 1 / 256.0), CachedMesh.q(c[2], 1 / 256.0),
+                CachedMesh.q(spread(), 1 / 4096.0)};
+        BANK_NEAR.draw(key, DefaultVertexFormat.POSITION_COLOR, b -> bankNear(b, IDENTITY, c, at), pose, SkyShaders::color);
+    }
+
     static void bankNear(BufferBuilder b, Matrix4f pose, float[] c, net.minecraft.world.phys.Vec3 cam) {
         Sink s = new Sink(b, pose, null, 0).from(cam.x, cam.z, spread());
         s.fade = true;
