@@ -53,6 +53,11 @@ public final class ClientConfig {
                     "/skyscreen glitch|repair|refresh shows the screens' slips on demand.")
             .define("indoorSky", true);
 
+    public static final ForgeConfigSpec.BooleanValue INDOOR_SKY_UNDER_SHADERS = BUILDER
+            .comment("Draw the indoor sky even while a shader pack is on (Oculus or OptiFine). Off by default: shader packs paint",
+                    "their own sky over most of it and darken the rest, so it comes out patchy. The built wall is blocks and shows either way.")
+            .define("indoorSkyUnderShaders", false);
+
     public static final ForgeConfigSpec.BooleanValue STATIC_GRAIN = BUILDER
             .comment("Accessibility: the Blight's Static draws a flickering grain over the whole screen while a Hive's Crown sees you.",
                     "Turn off to drop the grain (the effect's icon still shows). It also follows screenEffects: 0 turns it off.")
@@ -98,7 +103,7 @@ public final class ClientConfig {
 
     public static boolean indoorSky() {
         try {
-            return INDOOR_SKY.get();
+            return INDOOR_SKY.get() && (INDOOR_SKY_UNDER_SHADERS.get() || !ShaderPacks.inUse());
         } catch (IllegalStateException notLoadedYet) {
             return true;
         }

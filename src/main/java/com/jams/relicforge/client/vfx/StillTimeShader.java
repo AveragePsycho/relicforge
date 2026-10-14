@@ -31,7 +31,7 @@ public final class StillTimeShader extends MultiInstancePostProcessor<StillTimeS
     }
 
     static void add(StillTimeFx.Field field) {
-        if (!ClientConfig.screenDistortion() || ClientConfig.screenEffects() <= 0) return;
+        if (!ClientConfig.screenDistortion() || ClientConfig.screenEffects() <= 0 || com.jams.relicforge.client.ShaderPacks.inUse()) return;
         INSTANCE.addFxInstance(new Instance(field));
     }
 

@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
 import team.lodestar.lodestone.systems.postprocess.DynamicShaderFxInstance;
 import team.lodestar.lodestone.systems.postprocess.MultiInstancePostProcessor;
 import team.lodestar.lodestone.systems.postprocess.PostProcessHandler;
@@ -46,7 +45,7 @@ public final class AirDistortion extends MultiInstancePostProcessor<AirDistortio
      */
     public static void wave(Vec3 centre, float radius, float strength, boolean ground) {
         float s = strength * (float) ClientConfig.screenEffects();
-        if (s <= 0 || !ClientConfig.screenDistortion() || shaderPackInUse()) return;
+        if (s <= 0 || !ClientConfig.screenDistortion() || com.jams.relicforge.client.ShaderPacks.inUse()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(centre) > RANGE * RANGE) return;
         INSTANCE.live.removeIf(Wave::isRemoved);
@@ -61,7 +60,7 @@ public final class AirDistortion extends MultiInstancePostProcessor<AirDistortio
      */
     public static void lens(java.util.function.Supplier<Vec3> centre, float radius, float strength) {
         float s = strength * (float) ClientConfig.screenEffects();
-        if (s <= 0 || !ClientConfig.screenDistortion() || shaderPackInUse()) return;
+        if (s <= 0 || !ClientConfig.screenDistortion() || com.jams.relicforge.client.ShaderPacks.inUse()) return;
         INSTANCE.live.removeIf(Wave::isRemoved);
         if (INSTANCE.live.size() >= MAX_WAVES) return;
         Lens l = new Lens(centre, radius, s);
@@ -95,21 +94,6 @@ public final class AirDistortion extends MultiInstancePostProcessor<AirDistortio
 
     /** Camera position this frame: waves are sent relative to it, so floats keep their precision far from spawn. */
     private static Vec3 camera = Vec3.ZERO;
-
-    private static Boolean irisPresent;
-
-    /** Oculus draws the world its own way and screen passes like this one go wrong under it, so we stand down. */
-    private static boolean shaderPackInUse() {
-        if (irisPresent == null) irisPresent = ModList.get() != null && ModList.get().isLoaded("oculus");
-        if (!irisPresent) return false;
-        try {
-            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-            Object iris = api.getMethod("getInstance").invoke(null);
-            return (Boolean) api.getMethod("isShaderPackInUse").invoke(iris);
-        } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
-            return true;
-        }
-    }
 
     public static class Wave extends DynamicShaderFxInstance {
         private final Vec3 centre;
