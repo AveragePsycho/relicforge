@@ -43,6 +43,13 @@ public final class SkyShaders {
     private static ShaderInstance color, tex;
     /** True while a sky is being drawn over a shader pack's finished picture. */
     private static boolean overlay;
+    /**
+     * The frame's view (the camera's turn), kept from the {@code AFTER_SKY} stage. Forge 1.20.1 hands
+     * {@code AFTER_LEVEL} the wrong pose stack (the projection's, with the view bob and no camera turn), which
+     * stuck the overlaid sky to the screen.
+     */
+    private static Matrix4f view;
+    private static long viewFrame = -1;
 
     /** For flat-coloured sky quads ({@code POSITION_COLOR}). */
     public static ShaderInstance color() {
@@ -102,16 +109,36 @@ public final class SkyShaders {
             var cam = camera.getPosition();
             if (mc.level.effects().isFoggyAt(Mth.floor(cam.x), Mth.floor(cam.y)) || mc.gui.getBossOverlay().shouldCreateWorldFog()) return;
         }
+        if (view == null || viewFrame != frame()) return;
+        PoseStack stack = new PoseStack();
+        stack.last().pose().set(view);
         mc.getMainRenderTarget().bindWrite(false);
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(new Matrix4f(event.getProjectionMatrix()), VertexSorting.DISTANCE_TO_ORIGIN);
         overlay = true;
         try {
-            sky.draw(event.getPoseStack(), camera, event.getPartialTick());
+            sky.draw(stack, camera, event.getPartialTick());
         } finally {
             overlay = false;
             RenderSystem.depthFunc(515);
             RenderSystem.restoreProjectionMatrix();
+        }
+    }
+
+    private static long frame() {
+        return Minecraft.getInstance().levelRenderer.getTicks() * 1_000_003L + Math.round(Minecraft.getInstance().getFrameTime() * 1000);
+    }
+
+    @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+    public static final class ForgeEvents {
+        private ForgeEvents() {}
+
+        /** Keeps the frame's real view for the overlay (see {@link #view}). */
+        @SubscribeEvent
+        public static void afterSky(RenderLevelStageEvent event) {
+            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
+            view = new Matrix4f(event.getPoseStack().last().pose());
+            viewFrame = frame();
         }
     }
 
