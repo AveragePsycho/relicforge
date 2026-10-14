@@ -7082,3 +7082,38 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - Preview: `python3 tools/preview_shape_hand.py <shape> <out.png>` (first person, perspective, the vanilla
   renderPlayerArm chain); `preview_shapes.py` HAND_SET mirrors `GraftMotion.hand`. Renders: project files
   metamorph/claw-view/. Not playtested.
+
+## rf350: Runeworks steps 1-2, the module core and the ore line (Jams: "componentized ... more player driven engineering"; answers 1A-12A, "B11 - On by default, complicated large array required, high mana per tick cost")
+- Design: project files automation/runeworks-design.md (v2). Built: build steps 1 and 2. Next (12A): check in with Jams
+  before step 3 (Cauldron, Still, Millstone, Press, Mould, Chiller, focus elements, neighbours, troughs).
+- Core (`core/rune/works`, `WorksTest`): `Shapes` finds what a keystone completes (wheel disc 3/5/7 across the face;
+  basin water floored and walled, keystone on the wall; sifter trapdoors beside the keystone over air; kiln flue 3-6
+  walled, keystone at its foot; cistern any closed hollow; anchor a Resonant box at least 3 each way inside). Frame
+  blocks are the `relicforge:works/{crude,tempered,resonant}` block tags; a module works at its weakest block's tier.
+  `Grooves` joins carved faces edge to edge (inside corner, flat, outside corner), routes and waypoints; `ManaFlow`
+  moves Mana makers to spenders to stores; `WorksRules` holds every number; `ProcessBook` loads
+  `relicforge/process/{crush,wash,sift}`, `byproduct` ("source": "*" is the fallback) and `burn` data.
+- Runes (tools/gen_runes.py): What crush, wash, sift, kiln, cistern, anchor (needs an awl of material tier 2), intake, outflow,
+  channel, conduit; Who filter (item frames hung on the port's block); When measure [level]; How split, overflow. A works
+  rune stands alone on its face (`ArrayCompiler.works`): no trigger needed, any gate trigger (powered, stocked, measure,
+  signal, pulse, and/not) turns it off, no charge. "Bind" from the design was dropped: the module rune alone makes the
+  keystone. Guide: Runic Awling chapter, a Runeworks rune page (`RuneTable.WORKS`).
+- Runtime (`rune/WorksRuntime`, once a second per level): modules reshape every 5 cycles, work their 64-item buffers at
+  `WorksRules.rate` (pass-through for what they can't work), spend Mana from the keystone's charge; Intakes pull 16 a
+  cycle from a container in front; Outflows push into a container or Intake in front, else along channels to the
+  nearest Intake that can take it (Split: in turn; Overflow: last, or only when full), 4 ticks a face, persisted in
+  `WorksData`. Ports work on containers too (an Outflow on a chest sends its contents down a channel). Ports per module:
+  2/4/6 by tier. Conduit networks feed modules and any ordinary array carved on a tapped block; 1% loss per face past 16.
+  Kiln: shards 20/60/180..., relics 80% of ten shards, ichor 40, remains 15 into Mana; smelts on fuel heat or 1.5 Mana.
+  Anchor: 16 conduit faces on its outer walls, `anchorManaPerSecond` (3) for its 9 chunks via ForgeChunkManager;
+  server config `runeworks.anchors` (on).
+- Works faces don't count as live arrays; modules are capped 4/8/12/16/24 by awl rank. Breaking or scraping a keystone
+  drops its buffers. Sneak with an awl on a bare face beside one of your grooves to carry the groove on. The slate of a
+  works face opens on a Works page (formed or the shape problem, status, buffers, pace, Mana, heat).
+- Ore line: `GritItem` (grit, washed_grit, slurry; NBT Source = the smelted item), crush 1.5 per raw ore or ore block
+  whose furnace result is an ingot (or netherite scrap), wash x4/3 plus a 25% slurry, Sifter slurry to byproducts;
+  `relicforge:grit_smelting` makes any furnace smelt grit to its metal. 3D models by tools/gen_works_items.py, tinted
+  by `WorksColours` (the metal item's average colour).
+- Client: grooves draw a line to each edge where they join (`ClientInscriptions.segments`), conduits and keystones run
+  Mana blue, stacks slide along channels (`TransitPacket`), the Crushing Wheel's disc turns while it works and every
+  module throws its particles and sound (`WorksFxPacket`). Protocol 68. Not playtested.

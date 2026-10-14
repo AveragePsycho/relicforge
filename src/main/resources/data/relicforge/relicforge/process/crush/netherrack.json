@@ -1,0 +1,12 @@
+{
+  "input": "minecraft:netherrack",
+  "outputs": [
+    {
+      "item": "minecraft:gravel"
+    },
+    {
+      "item": "minecraft:quartz",
+      "chance": 0.05
+    }
+  ]
+}

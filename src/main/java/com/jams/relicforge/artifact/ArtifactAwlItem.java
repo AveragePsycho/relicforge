@@ -46,7 +46,12 @@ public class ArtifactAwlItem extends PickaxeItem implements ArtifactItem {
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
         if (ctx.getPlayer() == null) return InteractionResult.PASS;
-        if (ctx.getPlayer() instanceof ServerPlayer sp) InscriptionService.openSlate(sp, ctx.getClickedPos(), ctx.getClickedFace());
+        if (ctx.getPlayer() instanceof ServerPlayer sp) {
+            // Sneaking beside one of your grooves carries it on (Runeworks); otherwise the slate opens.
+            if (!(sp.isShiftKeyDown() && InscriptionService.extendGroove(sp, ctx.getClickedPos(), ctx.getClickedFace()))) {
+                InscriptionService.openSlate(sp, ctx.getClickedPos(), ctx.getClickedFace());
+            }
+        }
         return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
     }
 

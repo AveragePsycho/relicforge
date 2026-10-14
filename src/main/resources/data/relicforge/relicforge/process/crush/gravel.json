@@ -1,0 +1,8 @@
+{
+  "input": "minecraft:gravel",
+  "outputs": [
+    {
+      "item": "minecraft:sand"
+    }
+  ]
+}

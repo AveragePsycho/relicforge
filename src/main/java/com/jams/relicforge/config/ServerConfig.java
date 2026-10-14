@@ -81,6 +81,19 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- Runeworks ----
+    static { BUILDER.comment("Runeworks: modules carved with the Runic Awl (crushing, washing, kilns, cisterns, anchors).").push("runeworks"); }
+
+    public static final ForgeConfigSpec.BooleanValue RUNEWORKS_ANCHORS = BUILDER
+            .comment("Anchors keep their chunk and the 8 around it loaded while they have Mana. Off: an Anchor forms but loads nothing.")
+            .define("anchors", true);
+
+    public static final ForgeConfigSpec.DoubleValue ANCHOR_MANA = BUILDER
+            .comment("Mana an Anchor spends each second it keeps its chunks loaded (a common shard burns for 20).")
+            .defineInRange("anchorManaPerSecond", 3.0, 0.0, 1000.0);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -102,6 +115,10 @@ public final class ServerConfig {
     public static boolean domeWall() { return get(DOME_WALL, true); }
 
     public static int domeRadius() { return get(DOME_RADIUS, 15000); }
+
+    public static boolean runeworksAnchors() { return get(RUNEWORKS_ANCHORS, true); }
+
+    public static double anchorManaPerSecond() { return get(ANCHOR_MANA, 3.0); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

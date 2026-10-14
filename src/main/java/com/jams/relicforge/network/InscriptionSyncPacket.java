@@ -20,9 +20,11 @@ public record InscriptionSyncPacket(long chunk, boolean full, List<Entry> entrie
     /**
      * One face: its block, which face, its strokes (encoded, "|" between), how full it is, its focus's colour,
      * whether its carver hid it (rf92: then only the carver, {@code owner} being their UUID's hash, sees it), and
-     * whether it's a turret (rf94: its head rises from the top of a pillar).
+     * whether it's a turret (rf94: its head rises from the top of a pillar), and for a works face (Runeworks) its role
+     * (core.rune.works.Works.Role#code, 0 for none) and its module's size (0 when it hasn't formed).
      */
-    public record Entry(long pos, byte face, String strokes, float fill, int color, boolean hidden, int owner, boolean turret) {}
+    public record Entry(long pos, byte face, String strokes, float fill, int color, boolean hidden, int owner, boolean turret, byte works,
+                        int size) {}
 
     public static void encode(InscriptionSyncPacket msg, FriendlyByteBuf buf) {
         buf.writeLong(msg.chunk);
@@ -37,6 +39,8 @@ public record InscriptionSyncPacket(long chunk, boolean full, List<Entry> entrie
             buf.writeBoolean(e.hidden);
             buf.writeInt(e.owner);
             buf.writeBoolean(e.turret);
+            buf.writeByte(e.works);
+            buf.writeVarInt(e.size);
         }
     }
 
@@ -46,7 +50,7 @@ public record InscriptionSyncPacket(long chunk, boolean full, List<Entry> entrie
         int n = Math.min(buf.readVarInt(), MAX_ENTRIES);
         List<Entry> entries = new ArrayList<>(n);
         for (int i = 0; i < n; i++) entries.add(new Entry(buf.readLong(), buf.readByte(), buf.readUtf(MAX_STROKES), buf.readFloat(), buf.readInt(),
-                buf.readBoolean(), buf.readInt(), buf.readBoolean()));
+                buf.readBoolean(), buf.readInt(), buf.readBoolean(), buf.readByte(), buf.readVarInt()));
         return new InscriptionSyncPacket(chunk, full, entries);
     }
 

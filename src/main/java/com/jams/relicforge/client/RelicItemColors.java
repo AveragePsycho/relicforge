@@ -41,6 +41,10 @@ public final class RelicItemColors {
         event.register(com.jams.relicforge.item.BossKeepsakeItem::tint, ModItems.NAME_BADGE.get());
         // Sigil stones (rf270): the stone in its sigil's colour, the glyph in its rank's (a Blighted one's in the Annex blue).
         event.register(com.jams.relicforge.sigil.SigilStoneItem::tint, com.jams.relicforge.registry.ModItems.SIGIL_STONE.get());
+        // Runeworks: grit, washed grit and slurry in their metal's colour.
+        WorksColours.clear();
+        event.register((stack, tint) -> tint != 0 ? -1 : WorksColours.of(stack), ModItems.GRIT.get(), ModItems.WASHED_GRIT.get(),
+                ModItems.SLURRY.get());
         // Alchemy (rf108): a flask's liquid takes its brew's colour.
         event.register((stack, tint) -> tint != 0 ? -1
                 : com.jams.relicforge.alchemy.BrewNbt.fromStack(stack).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0x9FC4E8),

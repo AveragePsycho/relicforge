@@ -1,0 +1,9 @@
+{
+  "input": "minecraft:sand",
+  "outputs": [
+    {
+      "item": "minecraft:clay_ball",
+      "chance": 0.5
+    }
+  ]
+}

@@ -83,6 +83,13 @@ public final class ArrayCompiler {
             } else if (focus == null && !r.requiresAny().isEmpty()) problems.add(new Problem(i, "no_focus", List.of()));
         }
 
+        // A works face (Runeworks): a module's keystone, a port or a groove. Its own grammar, below.
+        for (RuneDef r : runes) {
+            if (r != null && r.clause() == Clause.WHAT && com.jams.relicforge.core.rune.works.Works.isWorksRune(r.type())) {
+                return works(strokes, runes, problems, ground);
+            }
+        }
+
         // WHEN: triggers, "and" between two, "not" before one.
         List<Program.Step> triggers = new ArrayList<>();
         boolean all = false, negateNext = false;
@@ -124,6 +131,8 @@ public final class ArrayCompiler {
                 if (pick != null) problems.add(new Problem(i, "two_picks", List.of()));
                 pick = r.type();
                 if (r.type().equals("all")) max = (int) Math.max(1, Math.min(12, r.num("max", 6)));
+            } else if (r.type().equals("filter")) {
+                problems.add(new Problem(i, "filter_port", List.of()));
             } else if (!filters.contains(r.type())) {
                 filters.add(r.type());
             }
@@ -189,6 +198,90 @@ public final class ArrayCompiler {
                 List.of());
     }
 
+    /**
+     * A works face's program (Runeworks, core.rune.works.Works): one works rune as its only action. A groove takes
+     * nothing else; a keystone only gating triggers; a port gating triggers, Filter, and Split or Overflow. It
+     * needs no trigger and costs no charge (a module pays its Mana as it works).
+     */
+    private static Result works(List<Stroke> strokes, List<RuneDef> runes, List<Problem> problems, Ground ground) {
+        RuneDef what = null;
+        for (int i = 0; i < runes.size(); i++) {
+            RuneDef r = runes.get(i);
+            if (r == null || r.clause() != Clause.WHAT) continue;
+            if (what == null && com.jams.relicforge.core.rune.works.Works.isWorksRune(r.type())) what = r;
+            else problems.add(new Problem(i, "works_alone", List.of()));
+        }
+        com.jams.relicforge.core.rune.works.Works.Role role = com.jams.relicforge.core.rune.works.Works.role(what.type());
+        List<Program.Step> triggers = new ArrayList<>();
+        boolean all = false, negateNext = false, filter = false, split = false, overflow = false;
+        List<Integer> whenIdx = new ArrayList<>();
+        for (int i = 0; i < runes.size(); i++) if (runes.get(i) != null && runes.get(i).clause() == Clause.WHEN) whenIdx.add(i);
+        for (int i = 0; i < runes.size(); i++) {
+            RuneDef r = runes.get(i);
+            if (r == null || r == what) continue;
+            if (role.groove()) {
+                problems.add(new Problem(i, "groove_alone", List.of()));
+                continue;
+            }
+            switch (r.clause()) {
+                case WHEN -> {
+                    if (!com.jams.relicforge.core.rune.works.Works.GATES.contains(r.type())) problems.add(new Problem(i, "works_gate", List.of()));
+                    int k = whenIdx.indexOf(i);
+                    switch (r.type()) {
+                        case "and" -> {
+                            boolean between = k > 0 && !logic(runes.get(whenIdx.get(k - 1))) && k + 1 < whenIdx.size()
+                                    && !"and".equals(runes.get(whenIdx.get(k + 1)).type());
+                            if (!between) problems.add(new Problem(i, "and", List.of()));
+                            all = true;
+                        }
+                        case "not" -> {
+                            if (!(k + 1 < whenIdx.size() && !logic(runes.get(whenIdx.get(k + 1))))) problems.add(new Problem(i, "not", List.of()));
+                            negateNext = true;
+                        }
+                        default -> {
+                            triggers.add(new Program.Step(r.type(), negateNext, params(r)));
+                            negateNext = false;
+                        }
+                    }
+                }
+                case WHO -> {
+                    if (role.port() && r.type().equals("filter")) filter = true;
+                    else problems.add(new Problem(i, "works_who", List.of()));
+                }
+                case HOW -> {
+                    if (role == com.jams.relicforge.core.rune.works.Works.Role.OUTFLOW && r.type().equals("split")) split = true;
+                    else if (role.port() && r.type().equals("overflow")) overflow = true;
+                    else problems.add(new Problem(i, "works_how", List.of()));
+                }
+                default -> { }
+            }
+        }
+        if (!triggers.isEmpty() && triggers.stream().allMatch(Program.Step::negated)) problems.add(new Problem(-1, "only_not", List.of()));
+        if (ground != Ground.FACE) problems.add(new Problem(-1, "body_what", List.of()));
+        if (!problems.isEmpty()) return new Result(runes, null, problems);
+
+        Map<String, Double> params = params(what);
+        if (split) params.put("split", 1.0);
+        if (overflow) params.put("overflow", 1.0);
+        List<Program.Step> actions = List.of(new Program.Step(what.type(), false, params));
+        List<String> filters = filter ? List.of("filter") : List.of();
+        List<Map<String, Object>> lines = new ArrayList<>();
+        Map<String, Object> when = null;
+        for (Program.Step t : triggers) {
+            Map<String, Object> one = stepText(Clause.WHEN, t);
+            if (t.negated()) one = Txt.of("rune.relicforge.not", one);
+            when = when == null ? one : Txt.of(all ? "rune.relicforge.join.and" : "rune.relicforge.join.or", when, one);
+        }
+        if (when != null) lines.add(Txt.of("rune.relicforge.line.only_when", when));
+        if (filter) lines.add(Txt.of("rune.relicforge.who.filter"));
+        lines.add(stepText(Clause.WHAT, actions.get(0)));
+        if (split) lines.add(Txt.of("rune.relicforge.how.split"));
+        if (overflow) lines.add(Txt.of("rune.relicforge.how.overflow"));
+        lines.add(Txt.of(role == com.jams.relicforge.core.rune.works.Works.Role.MODULE ? "rune.relicforge.line.module" : "rune.relicforge.line.works"));
+        return new Result(runes, new Program(triggers, all, filters, "nearest", 1, actions, Program.Mods.NONE, 0, BASE_REST, strokes.size(), lines),
+                List.of());
+    }
+
     /** Why rune {@code r} can't go into {@code ground} (a problem key), or null when it can. */
     static String misplaced(RuneDef r, Ground ground) {
         String t = r.type();
@@ -199,7 +292,7 @@ public final class ArrayCompiler {
         }
         return switch (r.clause()) {
             case WHEN -> BodyRunes.BLOCK_WHEN.contains(t) ? "body_when" : null;
-            case WHO -> t.equals("items") ? "body_who" : null;
+            case WHO -> t.equals("items") || t.equals("filter") ? "body_who" : null;
             case WHAT -> BodyRunes.BLOCK_WHAT.contains(t) ? "body_what" : null;
             case HOW -> null;
         };

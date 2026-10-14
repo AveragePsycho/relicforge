@@ -1,0 +1,13 @@
+{
+  "source": "minecraft:copper_ingot",
+  "outputs": [
+    {
+      "item": "minecraft:iron_nugget",
+      "chance": 0.3
+    },
+    {
+      "item": "minecraft:redstone",
+      "chance": 0.15
+    }
+  ]
+}

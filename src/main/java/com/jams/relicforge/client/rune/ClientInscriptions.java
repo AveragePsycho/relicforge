@@ -3,9 +3,13 @@ package com.jams.relicforge.client.rune;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
 import com.jams.relicforge.client.vfx.Rubble;
-import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.Slate;
 import com.jams.relicforge.core.rune.Stroke;
+import com.jams.relicforge.core.rune.works.Cell;
+import com.jams.relicforge.core.rune.works.Grooves;
+import com.jams.relicforge.core.rune.works.Side;
+import com.jams.relicforge.core.rune.works.Works;
+import com.jams.relicforge.rune.WorksTerrain;
 import com.jams.relicforge.client.vfx.Heave;
 import com.jams.relicforge.network.ArrayFxPacket;
 import com.jams.relicforge.network.InscriptionSyncPacket;
@@ -60,7 +64,9 @@ import java.util.Random;
 public final class ClientInscriptions {
     private ClientInscriptions() {}
 
-    record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner, boolean turret) {}
+    /** {@code works}: its Runeworks role (core.rune.works.Works.Role#code, 0 for none); {@code size}: its module's, when formed. */
+    record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner, boolean turret, byte works,
+                int size) {}
 
     private static final Map<Long, Map<Long, EnumMap<Direction, Face>>> CHUNKS = new HashMap<>();
     private static final double RANGE = 48;
@@ -94,7 +100,7 @@ public final class ClientInscriptions {
             }
             if (!msg.full() && e.turret() && (old == null || !old.turret())) ClientTurrets.rise(e.pos());
             if (strokes.isEmpty() && e.color() == 0) faces.remove(dir);
-            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner(), e.turret()));
+            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner(), e.turret(), e.works(), e.size()));
             if (faces.isEmpty()) chunk.remove(e.pos());
         }
         if (chunk.isEmpty()) CHUNKS.remove(msg.chunk());
@@ -110,6 +116,84 @@ public final class ClientInscriptions {
             }
         }
         return out;
+    }
+
+    /** Every formed module keystone known (Runeworks: its moving part is drawn by ClientWorks). */
+    static List<Face> modules() {
+        List<Face> out = new ArrayList<>();
+        byte module = Works.Role.MODULE.code();
+        for (Map<Long, EnumMap<Direction, Face>> c : CHUNKS.values()) {
+            for (EnumMap<Direction, Face> faces : c.values()) {
+                for (Face f : faces.values()) if (f.works() == module && f.size() > 0) out.add(f);
+            }
+        }
+        return out;
+    }
+
+    /** The face known at {@code pos, dir}, or null. */
+    static Face face(BlockPos pos, Direction dir) {
+        Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.get(ChunkPos.asLong(pos));
+        EnumMap<Direction, Face> faces = chunk == null ? null : chunk.get(pos.asLong());
+        return faces == null ? null : faces.get(dir);
+    }
+
+    // --- Runeworks grooves ---------------------------------------------------------------------------
+
+    /**
+     * The lines cut into a face, as (u0, v0, u1, v1) on the face: its runes' strokes and, for a groove or a port, a
+     * line from the middle to each edge where it joins the next groove (a Channel's to Channels and ports, a Conduit's
+     * to Conduits), so a run reads as one cut.
+     */
+    private static List<double[]> segments(ClientLevel level, Face f) {
+        List<double[]> out = new ArrayList<>();
+        for (Stroke s : f.strokes()) {
+            for (int i = 0; i + 1 < s.points().size(); i++) {
+                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
+                out.add(new double[] {a[0], a[1], b[0], b[1]});
+            }
+        }
+        Works.Role role = Works.Role.byCode(f.works());
+        if (role == null || role == Works.Role.MODULE) return out;
+        boolean conduit = role == Works.Role.CONDUIT;
+        java.util.function.Predicate<Cell.Face> joins = c -> {
+            Face o = face(WorksTerrain.pos(c.cell()), WorksTerrain.dir(c.side()));
+            Works.Role r = o == null ? null : Works.Role.byCode(o.works());
+            if (r == null) return false;
+            if (conduit) return r == Works.Role.CONDUIT;
+            // As the server routes: Outflow, then Channels, then an Intake (an Outflow beside an Intake joins it too).
+            if (r == Works.Role.CHANNEL) return true;
+            if (role == Works.Role.CHANNEL) return r.port();
+            return (role == Works.Role.OUTFLOW && r == Works.Role.INTAKE) || (role == Works.Role.INTAKE && r == Works.Role.OUTFLOW);
+        };
+        Cell.Face me = WorksTerrain.face(f.pos(), f.dir());
+        WorksTerrain terrain = new WorksTerrain(level);
+        for (Side edge : me.side().across()) {
+            if (Grooves.link(me, edge, joins, terrain) == null) continue;
+            double[] e = edgeUv(f.dir(), edge);
+            out.add(new double[] {0.5, 0.5, e[0], e[1]});
+        }
+        return out;
+    }
+
+    private static final Map<Long, double[]> EDGE_UV = new HashMap<>();
+
+    /** Where on face {@code dir} the middle of its edge toward {@code edge} lies, as (u, v). */
+    private static double[] edgeUv(Direction dir, Side edge) {
+        return EDGE_UV.computeIfAbsent((long) dir.ordinal() * 6 + edge.ordinal(), k -> {
+            double[] c = Slate.point(dir.getName(), 0.5, 0.5);
+            double[] want = {c[0] + edge.dx * 0.5, c[1] + edge.dy * 0.5, c[2] + edge.dz * 0.5};
+            double[] best = null;
+            double bestD = Double.MAX_VALUE;
+            for (double[] uv : new double[][] {{0.5, 0}, {0.5, 1}, {0, 0.5}, {1, 0.5}}) {
+                double[] p = Slate.point(dir.getName(), uv[0], uv[1]);
+                double d = (p[0] - want[0]) * (p[0] - want[0]) + (p[1] - want[1]) * (p[1] - want[1]) + (p[2] - want[2]) * (p[2] - want[2]);
+                if (d < bestD) {
+                    bestD = d;
+                    best = uv;
+                }
+            }
+            return best;
+        });
     }
 
     // --- firing (rf92) -------------------------------------------------------------------------------
@@ -225,7 +309,7 @@ public final class ClientInscriptions {
     private static void chips(ClientLevel level, BlockPos pos, Direction dir, List<Stroke> strokes, int perSegment) {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
-        Face f = new Face(pos, dir, strokes, 0, 0, false, 0, false);
+        Face f = new Face(pos, dir, strokes, 0, 0, false, 0, false, (byte) 0, 0);
         int budget = 48;
         for (Stroke s : strokes) {
             for (int i = 0; i + 1 < s.points().size() && budget > 0; i++) {
@@ -286,23 +370,32 @@ public final class ClientInscriptions {
                     float out = JOLTS.isEmpty() ? 0 : jolt(key(f.pos(), f.dir()), now);
                     if (out > 0) outs.put(f, out);
                     double dist = Math.sqrt(toCam.lengthSqr());
-                    grooves(blocks, last, cam, f, sprite, light, lift(dist) + out, step(dist));
+                    List<double[]> segs = segments(level, f);
+                    SEGMENTS.put(f, segs);
+                    grooves(blocks, last, cam, f, segs, sprite, light, lift(dist) + out, step(dist));
                     if (f.fill() > 0.001 && f.color() != 0) filled.add(f);
                 }
             }
         }
         buffers.endBatch(BLOCKS);
-        if (filled.isEmpty()) return;
+        if (filled.isEmpty()) {
+            SEGMENTS.clear();
+            return;
+        }
         VertexConsumer fill = buffers.getBuffer(FILL);
         for (Face f : filled) {
             Vec3 toCam = cam.subtract(at(f, 0.5, 0.5, 0));
             double dist = Math.sqrt(toCam.lengthSqr());
             // Above the groove's three layers.
-            fillGrooves(fill, last, cam, f, LevelRenderer.getLightColor(level, f.pos().relative(f.dir())),
+            fillGrooves(fill, last, cam, f, SEGMENTS.getOrDefault(f, List.of()), LevelRenderer.getLightColor(level, f.pos().relative(f.dir())),
                     lift(dist) + 3 * step(dist) + outs.getOrDefault(f, 0f), step(dist));
         }
         buffers.endBatch(FILL);
+        SEGMENTS.clear();
     }
+
+    /** Each drawn face's lines this frame. */
+    private static final Map<Face, List<double[]>> SEGMENTS = new java.util.IdentityHashMap<>();
 
     /** How far grooves sit off their face, and the gap between their layers: both grow with distance so depth never ties. */
     private static double lift(double dist) {
@@ -318,35 +411,32 @@ public final class ClientInscriptions {
      * layers a step apart (lit wall, shadowed wall, floor on top) rather than all on one plane, where the
      * overlaps flickered (rf158).
      */
-    private static void grooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, TextureAtlasSprite sprite, int light, double lift,
-                                double step) {
-        for (int layer = 0; layer < 3; layer++) grooveLayer(vc, pose, cam, f, sprite, light, lift + layer * step, layer);
+    private static void grooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, List<double[]> segs, TextureAtlasSprite sprite,
+                                int light, double lift, double step) {
+        for (int layer = 0; layer < 3; layer++) grooveLayer(vc, pose, cam, f, segs, sprite, light, lift + layer * step, layer);
     }
 
-    private static void grooveLayer(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, TextureAtlasSprite sprite, int light,
-                                    double lift, int layer) {
-        for (Stroke s : f.strokes()) {
-            List<Hex> pts = s.points();
-            for (int i = 0; i + 1 < pts.size(); i++) {
-                double[] a = Slate.uv(pts.get(i)), b = Slate.uv(pts.get(i + 1));
-                double du = b[0] - a[0], dv = b[1] - a[1], len = Math.hypot(du, dv);
-                if (len < 1e-6) continue;
-                du /= len;
-                dv /= len;
-                // Across the line; "down" is the side that faces the light from above.
-                double pu = -dv, pv = du;
-                if (pv < 0 || (pv == 0 && pu < 0)) {
-                    pu = -pu;
-                    pv = -pv;
-                }
-                double ext = HALF;
-                double[] a0 = {a[0] - du * ext, a[1] - dv * ext}, b0 = {b[0] + du * ext, b[1] + dv * ext};
-                switch (layer) {
-                    // The lower wall sloping up into the light, the upper one in deep shadow, the floor sunk dark.
-                    case 0 -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, HALF, HALF + WALL, 0.78f);
-                    case 1 -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF - WALL, -HALF, 0.26f);
-                    default -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF, HALF, 0.42f);
-                }
+    private static void grooveLayer(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, List<double[]> segs, TextureAtlasSprite sprite,
+                                    int light, double lift, int layer) {
+        for (double[] seg : segs) {
+            double[] a = {seg[0], seg[1]}, b = {seg[2], seg[3]};
+            double du = b[0] - a[0], dv = b[1] - a[1], len = Math.hypot(du, dv);
+            if (len < 1e-6) continue;
+            du /= len;
+            dv /= len;
+            // Across the line; "down" is the side that faces the light from above.
+            double pu = -dv, pv = du;
+            if (pv < 0 || (pv == 0 && pu < 0)) {
+                pu = -pu;
+                pv = -pv;
+            }
+            double ext = HALF;
+            double[] a0 = {a[0] - du * ext, a[1] - dv * ext}, b0 = {b[0] + du * ext, b[1] + dv * ext};
+            switch (layer) {
+                // The lower wall sloping up into the light, the upper one in deep shadow, the floor sunk dark.
+                case 0 -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, HALF, HALF + WALL, 0.78f);
+                case 1 -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF - WALL, -HALF, 0.26f);
+                default -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF, HALF, 0.42f);
             }
         }
     }
@@ -361,38 +451,32 @@ public final class ClientInscriptions {
         quad(vc, pose, cam, f, uv, lift, c, c, c, light, sprite);
     }
 
-    private static void fillGrooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, int light, double lift, double step) {
+    private static void fillGrooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, List<double[]> segs, int light, double lift,
+                                    double step) {
         double total = 0;
-        for (Stroke s : f.strokes()) {
-            for (int i = 0; i + 1 < s.points().size(); i++) {
-                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
-                total += Math.hypot(b[0] - a[0], b[1] - a[1]);
-            }
-        }
+        for (double[] seg : segs) total += Math.hypot(seg[2] - seg[0], seg[3] - seg[1]);
         double left = total * f.fill();
         int r = (f.color() >> 16) & 0xFF, g = (f.color() >> 8) & 0xFF, bl = f.color() & 0xFF;
         // Deep where it pools, paler along the middle where it catches the light.
         int dr = r * 3 / 5, dg = g * 3 / 5, db = bl * 3 / 5;
         int hr = Math.min(255, r + 40), hg = Math.min(255, g + 40), hb = Math.min(255, bl + 40);
-        for (Stroke s : f.strokes()) {
-            for (int i = 0; i + 1 < s.points().size() && left > 0; i++) {
-                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
-                double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-                if (len < 1e-6) continue;
-                double t = Math.min(1, left / len);
-                left -= len;
-                double du = (b[0] - a[0]) / len, dv = (b[1] - a[1]) / len, pu = -dv, pv = du;
-                double ext = HALF * 0.7;
-                double[] a0 = {a[0] - du * ext, a[1] - dv * ext}, b0 = {a[0] + (b[0] - a[0]) * t + du * ext * t, a[1] + (b[1] - a[1]) * t + dv * ext * t};
-                double w = HALF * 0.78;
-                quad(vc, pose, cam, f, new double[][] {
-                        {a0[0] - pu * w, a0[1] - pv * w}, {b0[0] - pu * w, b0[1] - pv * w},
-                        {b0[0] + pu * w, b0[1] + pv * w}, {a0[0] + pu * w, a0[1] + pv * w}}, lift, dr, dg, db, light, null);
-                double h = HALF * 0.28;
-                quad(vc, pose, cam, f, new double[][] {
-                        {a0[0] - pu * h, a0[1] - pv * h}, {b0[0] - pu * h, b0[1] - pv * h},
-                        {b0[0] + pu * h, b0[1] + pv * h}, {a0[0] + pu * h, a0[1] + pv * h}}, lift + step, hr, hg, hb, light, null);
-            }
+        for (int i = 0; i < segs.size() && left > 0; i++) {
+            double[] a = {segs.get(i)[0], segs.get(i)[1]}, b = {segs.get(i)[2], segs.get(i)[3]};
+            double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            if (len < 1e-6) continue;
+            double t = Math.min(1, left / len);
+            left -= len;
+            double du = (b[0] - a[0]) / len, dv = (b[1] - a[1]) / len, pu = -dv, pv = du;
+            double ext = HALF * 0.7;
+            double[] a0 = {a[0] - du * ext, a[1] - dv * ext}, b0 = {a[0] + (b[0] - a[0]) * t + du * ext * t, a[1] + (b[1] - a[1]) * t + dv * ext * t};
+            double w = HALF * 0.78;
+            quad(vc, pose, cam, f, new double[][] {
+                    {a0[0] - pu * w, a0[1] - pv * w}, {b0[0] - pu * w, b0[1] - pv * w},
+                    {b0[0] + pu * w, b0[1] + pv * w}, {a0[0] + pu * w, a0[1] + pv * w}}, lift, dr, dg, db, light, null);
+            double h = HALF * 0.28;
+            quad(vc, pose, cam, f, new double[][] {
+                    {a0[0] - pu * h, a0[1] - pv * h}, {b0[0] - pu * h, b0[1] - pv * h},
+                    {b0[0] + pu * h, b0[1] + pv * h}, {a0[0] + pu * h, a0[1] + pv * h}}, lift + step, hr, hg, hb, light, null);
         }
     }
 

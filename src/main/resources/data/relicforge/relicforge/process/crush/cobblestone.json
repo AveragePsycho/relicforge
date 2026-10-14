@@ -1,0 +1,8 @@
+{
+  "input": "minecraft:cobblestone",
+  "outputs": [
+    {
+      "item": "minecraft:gravel"
+    }
+  ]
+}

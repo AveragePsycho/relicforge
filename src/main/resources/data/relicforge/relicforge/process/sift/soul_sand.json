@@ -1,0 +1,17 @@
+{
+  "input": "minecraft:soul_sand",
+  "outputs": [
+    {
+      "item": "minecraft:quartz",
+      "chance": 0.15
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "chance": 0.1
+    },
+    {
+      "item": "minecraft:nether_wart",
+      "chance": 0.03
+    }
+  ]
+}

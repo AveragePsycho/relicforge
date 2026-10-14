@@ -1,0 +1,14 @@
+{
+  "source": "minecraft:gold_ingot",
+  "outputs": [
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 2,
+      "chance": 0.3
+    },
+    {
+      "item": "minecraft:quartz",
+      "chance": 0.1
+    }
+  ]
+}

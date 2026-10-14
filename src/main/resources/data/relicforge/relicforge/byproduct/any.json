@@ -1,0 +1,13 @@
+{
+  "source": "*",
+  "outputs": [
+    {
+      "item": "minecraft:gravel",
+      "chance": 0.25
+    },
+    {
+      "item": "minecraft:flint",
+      "chance": 0.1
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "source": "minecraft:netherite_scrap",
+  "outputs": [
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 3,
+      "chance": 0.5
+    },
+    {
+      "item": "minecraft:quartz",
+      "chance": 0.3
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "input": "minecraft:sand",
+  "outputs": [
+    {
+      "item": "minecraft:gold_nugget",
+      "chance": 0.05
+    },
+    {
+      "item": "minecraft:clay_ball",
+      "chance": 0.1
+    }
+  ]
+}

@@ -34,11 +34,12 @@ public final class BodyRunes {
     /** Triggers about the bearer: only a body (or a flask's seal) has one. */
     public static final List<String> BEARER_WHEN = List.of("wounded", "cast", "burning", "hit");
     /** Triggers about a block, which a body hasn't got. */
-    public static final List<String> BLOCK_WHEN = List.of("tripwire", "pressure", "signal", "powered", "stocked", "ripe");
+    public static final List<String> BLOCK_WHEN = List.of("tripwire", "pressure", "signal", "powered", "stocked", "ripe", "measure");
     /** Actions on the bearer themselves. */
     public static final List<String> BEARER_WHAT = List.of("mend", "harden", "surge");
     /** Machine actions, which need a block. */
-    public static final List<String> BLOCK_WHAT = List.of("signal", "pulse_out", "latch", "shove", "ferry", "harvest", "sow", "craft", "kindle");
+    public static final List<String> BLOCK_WHAT = List.of("signal", "pulse_out", "latch", "shove", "ferry", "harvest", "sow", "craft", "kindle",
+            "crush", "wash", "sift", "kiln", "cistern", "anchor", "intake", "outflow", "channel", "conduit");
 
     /** Whether {@code awl} can carve into flesh at all. */
     public static boolean cutsFlesh(Awl awl) {

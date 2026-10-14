@@ -139,6 +139,14 @@ public final class InscriptionService {
             public Panels.Built build(Map<Integer, Map<String, String>> views) {
                 BlockState state = level.getBlockState(pos);
                 Page page = SlatePanel.page(state(player, level, pos, face), RelicContent.runes(), views.getOrDefault(0, Map.of()));
+                // A works face (Runeworks) has a second page: its module's state.
+                Inscription ins = InscriptionData.get(level).get(pos, face);
+                var works = ins == null ? null : WorksRuntime.status(level, pos, face, ins);
+                if (works != null) {
+                    return new Panels.Built(new Panel(id, Txt.of(state.getBlock().getDescriptionId()), 0xB08A5A,
+                            List.of(com.jams.relicforge.core.rune.works.WorksPanel.page(works), page)),
+                            Map.of(SlatePanel.PAGE, 0, com.jams.relicforge.core.rune.works.WorksPanel.PAGE, 1));
+                }
                 return new Panels.Built(new Panel(id, Txt.of(state.getBlock().getDescriptionId()), 0xB08A5A, List.of(page)),
                         Map.of(SlatePanel.PAGE, 0));
             }
@@ -188,11 +196,24 @@ public final class InscriptionService {
                     bar(player, Component.translatable("message.relicforge.rune.not_here"));
                     return;
                 }
-                if ((ins == null || ins.strokes.isEmpty()) && liveCount(player) >= held.maxLive()) {
+                List<Stroke> draft = SlatePanel.draft(view);
+                // Works faces (Runeworks) don't count as live arrays: keystones have their own cap, ports and grooves none.
+                List<Stroke> whole = new ArrayList<>(ins == null ? List.of() : ins.strokes);
+                whole.addAll(draft);
+                var compiled = com.jams.relicforge.core.rune.ArrayCompiler.compile(whole, RelicContent.runes(), held,
+                        ins == null || ins.focus.isEmpty() ? null : focus(ins.focus));
+                var role = com.jams.relicforge.core.rune.works.Works.role(compiled.program());
+                boolean wasModule = ins != null && ins.worksRole() == com.jams.relicforge.core.rune.works.Works.Role.MODULE;
+                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && !wasModule
+                        && moduleCount(player) >= com.jams.relicforge.core.rune.works.Works.MODULES[held.rank()]) {
+                    bar(player, Component.translatable("message.relicforge.rune.too_many_modules",
+                            com.jams.relicforge.core.rune.works.Works.MODULES[held.rank()]));
+                    return;
+                }
+                if (role == null && (ins == null || ins.strokes.isEmpty() || ins.worksRole() != null) && liveCount(player) >= held.maxLive()) {
                     bar(player, Component.translatable("message.relicforge.rune.too_many_live", held.maxLive()));
                     return;
                 }
-                List<Stroke> draft = SlatePanel.draft(view);
                 if (ins == null) ins = new Inscription(player.getUUID(), held);
                 ins.awl = held;
                 ins.strokes.addAll(draft);
@@ -205,8 +226,23 @@ public final class InscriptionService {
             }
             case SlatePanel.SCRAPE -> {
                 if (ins == null || ins.strokes.isEmpty() || !mayCarve(player, level, pos)) return;
+                // Scraping can finish a keystone too (its stray last rune gone): the module cap holds here as well.
+                if (ins.worksRole() != com.jams.relicforge.core.rune.works.Works.Role.MODULE && ins.strokes.size() > 1) {
+                    var rest = com.jams.relicforge.core.rune.ArrayCompiler.compile(ins.strokes.subList(0, ins.strokes.size() - 1),
+                            RelicContent.runes(), ins.awl, ins.focus.isEmpty() ? null : focus(ins.focus));
+                    int max = com.jams.relicforge.core.rune.works.Works.MODULES[ins.awl.rank()];
+                    if (com.jams.relicforge.core.rune.works.Works.role(rest.program()) == com.jams.relicforge.core.rune.works.Works.Role.MODULE
+                            && moduleCount(player) >= max) {
+                        bar(player, Component.translatable("message.relicforge.rune.too_many_modules", max));
+                        return;
+                    }
+                }
                 ins.strokes.remove(ins.strokes.size() - 1);
                 ins.changed();
+                if (ins.module != null && ins.worksRole() != com.jams.relicforge.core.rune.works.Works.Role.MODULE) {
+                    WorksRuntime.spill(level, pos, ins);
+                    ins.module = null;
+                }
                 if (ins.empty()) data.remove(pos, face);
                 else data.setDirty();
                 level.playSound(null, pos, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 1f, 0.7f);
@@ -250,7 +286,7 @@ public final class InscriptionService {
             }
             case SlatePanel.POUR -> {
                 if (ins == null || ins.strokes.isEmpty()) return;
-                double room = SlatePanel.MAX_CHARGE[ins.awl.rank()] - ins.charge;
+                double room = WorksRuntime.cap(ins) - ins.charge;
                 SpatialCore core = SpatialCore.get(player).orElse(null);
                 if (core == null || room <= 0) return;
                 double amount = Math.min(SlatePanel.POUR_AMOUNT, Math.min(room, core.pool(ResourceKind.MANA).current()));
@@ -290,19 +326,72 @@ public final class InscriptionService {
         return n;
     }
 
+    /** Module keystones the player has carved, in every level (Runeworks). */
+    static int moduleCount(ServerPlayer player) {
+        int n = 0;
+        for (ServerLevel l : player.server.getAllLevels()) n += InscriptionData.get(l).countModules(player.getUUID());
+        return n;
+    }
+
+    /**
+     * Sneaking with an awl on a bare face beside one of your grooves carries the groove on to it (Runeworks): the same
+     * Channel or Conduit cut again, so a long run is quick to lay. Returns whether it did.
+     */
+    public static boolean extendGroove(ServerPlayer player, BlockPos pos, Direction face) {
+        ServerLevel level = player.serverLevel();
+        InscriptionData data = InscriptionData.get(level);
+        Awl held = heldAwl(player);
+        if (held == null || data.get(pos, face) != null) return false;
+        WorksTerrain terrain = new WorksTerrain(level);
+        var groove = (java.util.function.Predicate<com.jams.relicforge.core.rune.works.Cell.Face>) f -> {
+            Inscription other = data.get(WorksTerrain.pos(f.cell()), WorksTerrain.dir(f.side()));
+            return other != null && other.owner.equals(player.getUUID()) && other.worksRole() != null && other.worksRole().groove();
+        };
+        var links = com.jams.relicforge.core.rune.works.Grooves.links(WorksTerrain.face(pos, face), groove, terrain);
+        if (links.isEmpty()) return false;
+        if (!mayCarve(player, level, pos)) {
+            bar(player, Component.translatable("message.relicforge.rune.not_here"));
+            return true;
+        }
+        var from = links.get(0);
+        Inscription source = data.get(WorksTerrain.pos(from.cell()), WorksTerrain.dir(from.side()));
+        if (!source.strokes.stream().allMatch(st -> { var r = RelicContent.runes().read(st); return r != null && held.cuts(r); })) return false;
+        Inscription ins = new Inscription(player.getUUID(), held);
+        ins.strokes.addAll(source.strokes);
+        ins.changed();
+        data.put(pos, face, ins);
+        player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 0.8f, 1.1f);
+        sync(level, pos, face);
+        return true;
+    }
+
     private static void bar(ServerPlayer player, Component msg) {
         player.displayClientMessage(msg.copy().withStyle(ChatFormatting.GRAY), true);
     }
 
     // --- keeping clients in step ----------------------------------------------------------------
 
+    /** The colour Mana shows in a works face's grooves (Runeworks). */
+    static final int MANA_COLOUR = 0x5FB4FF;
+
     static InscriptionSyncPacket.Entry entry(ServerLevel level, BlockPos pos, Direction face, Inscription ins) {
-        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0, false);
-        float fill = (float) Math.min(1, ins.charge / SlatePanel.MAX_CHARGE[ins.awl.rank()]);
+        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0, false, (byte) 0, 0);
+        var role = ins.worksRole();
+        float fill = (float) Math.min(1, ins.charge / (role == null ? SlatePanel.MAX_CHARGE[ins.awl.rank()] : WorksRuntime.cap(ins)));
+        int colour = focusColor(ins.focus);
+        int size = 0;
+        if (role != null) {
+            // A module's Mana shows blue in its keystone; a conduit always runs blue; channels and ports stay bare.
+            if (role == com.jams.relicforge.core.rune.works.Works.Role.CONDUIT) fill = 1;
+            colour = role == com.jams.relicforge.core.rune.works.Works.Role.MODULE || role == com.jams.relicforge.core.rune.works.Works.Role.CONDUIT
+                    ? MANA_COLOUR : 0;
+            if (ins.module != null && ins.module.shape != null && ins.module.shape.ok()) size = ins.module.shape.size();
+        }
         var r = ins.compiled();
         boolean hidden = r.program() != null && r.program().mods().hidden();
-        return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, focusColor(ins.focus),
-                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins));
+        return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, colour,
+                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins), role == null ? 0 : role.code(), size);
     }
 
     /** Tells everyone who can see it how this face now looks. */
@@ -345,6 +434,7 @@ public final class InscriptionService {
     public static void lose(ServerLevel level, BlockPos pos) {
         List<InscriptionData.Face> lost = InscriptionData.get(level).removeAll(pos);
         for (InscriptionData.Face f : lost) {
+            WorksRuntime.spill(level, pos, f.inscription());
             // A wild trap's relic comes out only by awl (rf158): break or blast its stone and the relic is lost with it.
             if (!f.inscription().focus.isEmpty() && !f.inscription().wild()) Block.popResource(level, pos, f.inscription().focus);
             sync(level, pos, f.face());

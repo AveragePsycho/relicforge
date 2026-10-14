@@ -27,10 +27,13 @@ import java.util.Map;
  *   cast      []              (seals only) the bearer casts a relic
  *   burning   []              (seals only) the bearer catches fire
  *   hit       []              (worn and flesh arrays only) the bearer lands a blow
+ *   measure   [level 8]       what the face meets (the container in front, else its own module or container)
+ *                             reads below level, of 15 as a comparator reads it ("not" first: at level or above)
  *   (worn and flesh arrays also take wounded, cast and burning; never a block's triggers. See BodyRunes.)
  * WHO (selectors; never the carver, their allies or their thralls)
  *   enemies   []   monsters, and players only where PvP is on      monsters []   players []   animals []
  *   undead    []   items [] (item entities, for machines)
+ *   filter    []   (ports only) items like those in the item frames hung on the carved block
  *   nearest   []   weakest []   strongest []   all [max 6]           how many, and which, it picks
  * WHAT (actions, all of them each firing)
  *   emit      [share 1]       the focus relic's hit (payloads, damage, stacks) lands on each target
@@ -51,11 +54,17 @@ import java.util.Map;
  *   mend      [health 4]      (worn and flesh arrays) the bearer heals
  *   harden    [seconds 4]     (worn and flesh arrays) the bearer takes less harm (Resistance I)
  *   surge     [seconds 3]     (worn and flesh arrays) the bearer runs faster (Speed II)
+ *   (Runeworks, core.rune.works.Works: alone on their face, no trigger needed, no charge)
+ *   crush, wash, sift, kiln, cistern, anchor   the keystone of that module (core.rune.works.ModuleKind)
+ *   intake    []              items come in to the module or container it's carved on
+ *   outflow   []              what's in the module or container goes out, to the container in front or along channels
+ *   channel   []              an item groove        conduit []   a Mana groove
  * HOW (modifiers on the whole array)
  *   amplify   [power 1.5, cost 2]    repeat [times 2]    delay [seconds 1]    fork [count 2, cost 1.6]
  *   lead      []   aims ahead of moving targets       widen [mult 1.5]  radius, length and range
  *   extend    [mult 1.5]  durations                    quicken [mult 0.6] pulse period and rest
  *   hidden    []   the carving can't be seen until it fires       every [n 3]  fires on every nth trigger
+ *   split     []   (Outflow) items go to its intakes in turn       overflow []  (ports) the last resort
  * </pre>
  */
 public final class RuneTypes {
@@ -101,11 +110,13 @@ public final class RuneTypes {
         t("cast", Clause.WHEN, false, false, 0);
         t("burning", Clause.WHEN, false, false, 0);
         t("hit", Clause.WHEN, false, false, 0);
+        t("measure", Clause.WHEN, false, false, 0, "level", 8.0);
 
         for (String f : List.of("enemies", "monsters", "players", "animals", "undead", "items", "nearest", "weakest", "strongest")) {
             t(f, Clause.WHO, false, false, 0);
         }
         t("all", Clause.WHO, false, false, 0, "max", 6.0);
+        t("filter", Clause.WHO, false, false, 0);
 
         t("emit", Clause.WHAT, true, true, 0, "share", 1.0);
         t("bolt", Clause.WHAT, true, true, 0, "share", 1.0);
@@ -127,6 +138,10 @@ public final class RuneTypes {
         t("mend", Clause.WHAT, false, false, 4, "health", 4.0);
         t("harden", Clause.WHAT, false, false, 3, "seconds", 4.0);
         t("surge", Clause.WHAT, false, false, 2, "seconds", 3.0);
+        // Runeworks (core.rune.works): modules' keystones, ports and grooves.
+        for (String w : List.of("crush", "wash", "sift", "kiln", "cistern", "anchor", "intake", "outflow", "channel", "conduit")) {
+            t(w, Clause.WHAT, false, false, 0);
+        }
 
         t("amplify", Clause.HOW, false, false, 0, "power", 1.5, "cost", 2.0);
         t("repeat", Clause.HOW, false, false, 0, "times", 2.0);
@@ -138,6 +153,8 @@ public final class RuneTypes {
         t("quicken", Clause.HOW, false, false, 0, "mult", 0.6);
         t("hidden", Clause.HOW, false, false, 0);
         t("every", Clause.HOW, false, false, 0, "n", 3.0);
+        t("split", Clause.HOW, false, false, 0);
+        t("overflow", Clause.HOW, false, false, 0);
     }
 
     /** The type {@code id} of a clause, or null if there's none. */
@@ -150,7 +167,7 @@ public final class RuneTypes {
     }
 
     /** Selectors that say which kind of thing (the rest say how many and which). */
-    public static final List<String> FILTERS = List.of("enemies", "monsters", "players", "animals", "undead", "items");
+    public static final List<String> FILTERS = List.of("enemies", "monsters", "players", "animals", "undead", "items", "filter");
     public static final List<String> PICKS = List.of("nearest", "weakest", "strongest", "all");
     /** Triggers about a flask's bearer: a seal's (core.alchemy.SealRunes), never an array's (rf114). */
     public static final List<String> SEAL_ONLY = List.of("wounded", "cast", "burning");

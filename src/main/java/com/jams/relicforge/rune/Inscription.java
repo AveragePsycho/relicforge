@@ -47,6 +47,10 @@ public final class Inscription {
     /** When its ripe trigger last looked over its crops, and what it saw (rf102; it looks twice a second). */
     public long ripeLooked = Long.MIN_VALUE;
     public boolean ripeSeen;
+    /** A module keystone's buffers and heat (Runeworks; null on every other face). */
+    public ModuleState module;
+    /** A Split outflow's next turn (Runeworks; not saved). */
+    public int turn;
     private ArrayCompiler.Result compiled;
     private RuneBook compiledWith;
     private RelicGenome focusGenome;
@@ -88,6 +92,11 @@ public final class Inscription {
         return !strokes.isEmpty() && r.program() != null && r.problems().isEmpty();
     }
 
+    /** What part of a works it is (Runeworks), or null for an ordinary array (or one that doesn't compile). */
+    public com.jams.relicforge.core.rune.works.Works.Role worksRole() {
+        return live() ? com.jams.relicforge.core.rune.works.Works.role(compiled().program()) : null;
+    }
+
     /** Carved by the world (a trap in a ruin), not a player: it hunts players, whatever the PvP setting. */
     public boolean wild() {
         return WILD.equals(owner);
@@ -118,6 +127,7 @@ public final class Inscription {
         if (latched) t.putBoolean("Latched", true);
         if (pulseUntil != 0) t.putLong("PulseUntil", pulseUntil);
         if (litUntil != 0) t.putLong("LitUntil", litUntil);
+        if (module != null && !module.isEmpty()) t.put("Works", module.save());
         return t;
     }
 
@@ -134,6 +144,7 @@ public final class Inscription {
         i.latched = t.getBoolean("Latched");
         i.pulseUntil = t.getLong("PulseUntil");
         i.litUntil = t.getLong("LitUntil");
+        if (t.contains("Works")) i.module = ModuleState.load(t.getCompound("Works"));
         return i;
     }
 }

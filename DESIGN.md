@@ -2269,6 +2269,14 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   A wild array is an ordinary array whose carver is the world: it hunts players whatever the PvP setting, ignores
   monsters, runs dry as it fires, and is disarmed by lifting out its relic (the loot) or scraping it with an awl.
   Only an awl gets the relic out: breaking or blasting the stone loses it (rf158).
+- **Runeworks** (rf350, steps 1-2 of the design in project files automation/runeworks-design.md; Jams 2026-10-14:
+  "componentized ... more player driven engineering"): modules are grand arrays whose keystone rune (Crush, Wash,
+  Sift, Kiln, Cistern, Anchor) completes a parametric shape of frame blocks (block tags `relicforge:works/<tier>`, a
+  module works at its weakest block's tier; bigger is faster). Intake and Outflow faces move items into and out of the
+  module or container they're carved on (Filter, Measure, Split, Overflow steer them; any gate trigger turns them off),
+  Channels carry items face to face, Conduits carry Mana from Kilns to spenders and Cisterns. Ore line: crush 1.5,
+  crush and wash 2 per raw ore, slurry to byproducts at the Sifter; grit smelts to its metal anywhere. Anchors keep
+  9 chunks loaded for Mana (server config). Works faces don't count as live arrays; modules are capped by awl rank.
 
 ## Support powers (built in rf86)
 

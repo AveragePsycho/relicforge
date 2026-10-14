@@ -66,6 +66,10 @@ public final class ModCreativeTabs {
                     output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));
                 }
                 output.accept(ModItems.ASSIMILATION_TONIC.get());
+                // Runeworks' ore states, shown as iron.
+                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.GRIT.get(), "minecraft:iron_ingot", 1));
+                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.WASHED_GRIT.get(), "minecraft:iron_ingot", 1));
+                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.SLURRY.get(), "minecraft:iron_ingot", 1));
                 for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
                     output.accept(RelicShardItem.create(rarity, Set.of(), 1));
                 }

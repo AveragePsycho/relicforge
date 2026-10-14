@@ -1,0 +1,13 @@
+{
+  "input": "minecraft:gravel",
+  "outputs": [
+    {
+      "item": "minecraft:flint",
+      "chance": 0.5
+    },
+    {
+      "item": "minecraft:clay_ball",
+      "chance": 0.25
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "input": "minecraft:dirt",
+  "outputs": [
+    {
+      "item": "minecraft:wheat_seeds",
+      "chance": 0.15
+    },
+    {
+      "item": "minecraft:beetroot_seeds",
+      "chance": 0.05
+    },
+    {
+      "item": "minecraft:potato",
+      "chance": 0.03
+    }
+  ]
+}

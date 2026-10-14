@@ -29,6 +29,23 @@ public final class RuneTable implements Visual {
                     {"harden", "deed"}, {"surge", "wewe"}},
             {{"amplify", "wawaw"}, {"repeat", "qq"}, {"delay", "eww"}, {"fork", "aw"}, {"lead", "wwqq"}, {"widen", "dwa"},
                     {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}}};
+    /** The Runeworks runes (core.rune.works), on a page of their own. */
+    public static final String[][][] WORKS = {
+            {{"measure", "eweq"}},
+            {{"filter", "dwqwd"}},
+            {{"crush", "dwdwd"}, {"wash", "eqeqe"}, {"sift", "wawwa"}, {"kiln", "qwqwq"}, {"cistern", "awwwa"}, {"anchor", "adwwda"},
+                    {"intake", "wwaa"}, {"outflow", "wwdd"}, {"channel", "www"}, {"conduit", "wwww"}},
+            {{"split", "wdaw"}, {"overflow", "qwqe"}}};
+    private final String[][][] table;
+
+    public RuneTable() {
+        this(RUNES);
+    }
+
+    public RuneTable(String[][][] table) {
+        this.table = table;
+    }
+
     private static final float ROW = 6.2f, TEXT = 0.6f;
     private static final int CARD_W = 72, CARD_H = 70;
 
@@ -36,7 +53,7 @@ public final class RuneTable implements Visual {
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         int colW = w / 4;
         int longest = 0;
-        for (String[][] col : RUNES) longest = Math.max(longest, col.length);
+        for (String[][] col : table) longest = Math.max(longest, col.length);
         // Rows close up when a clause's list grows, so the longest still fits the page.
         float row = Math.min(ROW, (h - 17f - TEXT * 8) / Math.max(1, longest - 1));
         int hoverCol = -1, hoverRow = -1;
@@ -44,8 +61,8 @@ public final class RuneTable implements Visual {
             int cx = x + i * colW + 4;
             c.text("guide.relicforge.ui.rune." + CLAUSES[i], cx, y + 2, COLOURS[i]);
             c.fill(cx, y + 12, cx + colW - 8, y + 13, Draw.FRAME);
-            for (int k = 0; k < RUNES[i].length; k++) {
-                String key = "rune.relicforge.name." + RUNES[i][k][0];
+            for (int k = 0; k < table[i].length; k++) {
+                String key = "rune.relicforge.name." + table[i][k][0];
                 float ry = y + 16 + k * row;
                 boolean over = c.hovering(cx - 1, (int) ry - 1, colW - 6, (int) Math.ceil(row));
                 if (over) {
@@ -59,7 +76,7 @@ public final class RuneTable implements Visual {
         if (hoverCol >= 0) {
             int cardX = hoverCol < 2 ? x + (hoverCol + 1) * colW - 2 : x + hoverCol * colW - CARD_W + 2;
             int cardY = Math.max(y, Math.min(y + h - CARD_H, (int) (y + 16 + hoverRow * row) - CARD_H / 2));
-            card(c, cardX, cardY, RUNES[hoverCol][hoverRow], COLOURS[hoverCol]);
+            card(c, cardX, cardY, table[hoverCol][hoverRow], COLOURS[hoverCol]);
         }
     }
 

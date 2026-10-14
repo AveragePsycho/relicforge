@@ -1,0 +1,9 @@
+{
+  "input": "minecraft:glowstone",
+  "outputs": [
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 4
+    }
+  ]
+}

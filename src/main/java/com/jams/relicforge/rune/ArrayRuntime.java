@@ -98,6 +98,8 @@ public final class ArrayRuntime {
                 Machines.front(level, f.pos(), f.face(), ins);
             }
             if (!ins.live()) continue;
+            // Works faces (Runeworks) run in WorksRuntime, once a cycle.
+            if (ins.worksRole() != null) continue;
             // A wild array whose stone went some way no event saw (a Backrooms shift) goes with it.
             if (ins.wild() && !RuneTraps.stillCarved(level, f.pos(), f.face())) {
                 RuneTraps.forget(level, data, f.pos(), f.face());
@@ -373,6 +375,7 @@ public final class ArrayRuntime {
                 case "powered" -> powered();
                 case "stocked" -> stocked();
                 case "signal" -> Machines.hears(ins, now);
+                case "measure" -> WorksRuntime.measure(level, pos, face) < t.num("level", 8);
                 case "ripe" -> {
                     if (ins.ripeLooked == Long.MIN_VALUE || now - ins.ripeLooked >= 10) {
                         ins.ripeLooked = now;

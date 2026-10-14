@@ -27,6 +27,8 @@ RUNES = {
     "burning":    ("when", "burning", "eqwqe", "", 0, [], {}),
     # WHEN, for worn and flesh arrays only (armour and flesh awling): the bearer lands a blow
     "blow":       ("when", "hit", "dwe", "", 0, [], {}),
+    # WHEN, Runeworks: how full what the face meets is
+    "measure":    ("when", "measure", "eweq", "", 0, [], {}),
     # WHO
     "enemies":    ("who", "enemies", "dad", "", 0, [], {}),
     "monsters":   ("who", "monsters", "dwd", "", 0, [], {}),
@@ -38,6 +40,8 @@ RUNES = {
     "weakest":    ("who", "weakest", "ea", "", 0, [], {}),
     "strongest":  ("who", "strongest", "qd", "", 0, [], {}),
     "all":        ("who", "all", "aqa", "", 1, [], {}),
+    # WHO, Runeworks ports: items like the framed ones
+    "filter":     ("who", "filter", "dwqwd", "", 0, [], {}),
     # WHAT
     "emit":       ("what", "emit", "qwq", "", 0, [], {}),
     "bolt":       ("what", "bolt", "wwqww", "", 1, ["projectile"], {}),
@@ -60,6 +64,17 @@ RUNES = {
     "mend":       ("what", "mend", "wqwq", "", 0, [], {}),
     "harden":     ("what", "harden", "deed", "", 1, [], {}),
     "surge":      ("what", "surge", "wewe", "", 1, [], {}),
+    # WHAT, Runeworks: module keystones, ports and grooves (core.rune.works)
+    "crush":      ("what", "crush", "dwdwd", "", 0, [], {}),
+    "wash":       ("what", "wash", "eqeqe", "", 0, [], {}),
+    "sift":       ("what", "sift", "wawwa", "", 0, [], {}),
+    "kiln":       ("what", "kiln", "qwqwq", "", 0, [], {}),
+    "cistern":    ("what", "cistern", "awwwa", "", 0, [], {}),
+    "anchor":     ("what", "anchor", "adwwda", "", 2, [], {}),
+    "intake":     ("what", "intake", "wwaa", "", 0, [], {}),
+    "outflow":    ("what", "outflow", "wwdd", "", 0, [], {}),
+    "channel":    ("what", "channel", "www", "", 0, [], {}),
+    "conduit":    ("what", "conduit", "wwww", "", 0, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),
@@ -71,6 +86,9 @@ RUNES = {
     "quicken":    ("how", "quicken", "ewq", "", 2, [], {}),
     "hidden":     ("how", "hidden", "dwdw", "lapidary", 0, [], {}),
     "every":      ("how", "every", "qaqd", "", 0, [], {}),
+    # HOW, Runeworks ports
+    "split":      ("how", "split", "wdaw", "", 0, [], {}),
+    "overflow":   ("how", "overflow", "qwqe", "", 0, [], {}),
 }
 
 DIRS = [(1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]

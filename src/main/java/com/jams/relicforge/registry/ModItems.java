@@ -360,4 +360,9 @@ public final class ModItems {
     /** The Smith's Guide: every new player gets one; /relicforge guide gives another. */
     public static final RegistryObject<Item> SMITHS_GUIDE = ITEMS.register("smiths_guide",
             () -> new com.jams.relicforge.item.GuideItem(new Item.Properties().stacksTo(1)));
+    // Runeworks' ore states: grit, washed grit, slurry (the metal is in their NBT).
+    public static final RegistryObject<Item> GRIT = ITEMS.register("grit", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
+    public static final RegistryObject<Item> WASHED_GRIT = ITEMS.register("washed_grit",
+            () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
+    public static final RegistryObject<Item> SLURRY = ITEMS.register("slurry", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
 }

@@ -52,6 +52,13 @@ public final class RelicContent {
 
     public static com.jams.relicforge.core.rune.RuneBook runes() { return runes; }
 
+    private static volatile com.jams.relicforge.core.rune.works.ProcessBook processes = com.jams.relicforge.core.rune.works.ProcessBook.EMPTY;
+
+    /** What Runeworks modules do to items (relicforge/process, byproduct, burn). */
+    public static void installProcesses(com.jams.relicforge.core.rune.works.ProcessBook book) { processes = book; }
+
+    public static com.jams.relicforge.core.rune.works.ProcessBook processes() { return processes; }
+
     /** The traps the world carves for itself, and where (rf148), from relicforge/rune_trap and rune_trap_site. */
     private static volatile com.jams.relicforge.core.rune.TrapData traps = com.jams.relicforge.core.rune.TrapData.EMPTY;
 

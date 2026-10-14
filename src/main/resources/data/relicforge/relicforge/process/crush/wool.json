@@ -1,0 +1,9 @@
+{
+  "input": "#minecraft:wool",
+  "outputs": [
+    {
+      "item": "minecraft:string",
+      "count": 4
+    }
+  ]
+}

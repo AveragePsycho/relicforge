@@ -81,10 +81,22 @@ public final class InscriptionData extends SavedData {
         return out;
     }
 
-    /** Faces {@code owner} has runes cut into. */
+    /** Faces {@code owner} has runes cut into, but for works faces (Runeworks: modules have their own cap, ports and grooves none). */
     public int countOwned(UUID owner) {
         int n = 0;
-        for (Face f : all()) if (f.inscription().owner.equals(owner) && !f.inscription().strokes.isEmpty()) n++;
+        for (Face f : all()) {
+            Inscription i = f.inscription();
+            if (i.owner.equals(owner) && !i.strokes.isEmpty() && i.worksRole() == null) n++;
+        }
+        return n;
+    }
+
+    /** Module keystones {@code owner} has carved (Runeworks). */
+    public int countModules(UUID owner) {
+        int n = 0;
+        for (Face f : all()) {
+            if (f.inscription().owner.equals(owner) && f.inscription().worksRole() == com.jams.relicforge.core.rune.works.Works.Role.MODULE) n++;
+        }
         return n;
     }
 

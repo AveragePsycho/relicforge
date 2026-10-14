@@ -57,6 +57,7 @@ public class RelicForge {
         ModMenus.MENUS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         ModLootModifiers.LOOT_FUNCTIONS.register(modBus);
+        com.jams.relicforge.registry.ModRecipes.SERIALIZERS.register(modBus); // Runeworks: grit smelting
         ModParticles.PARTICLES.register(modBus);
         com.jams.relicforge.registry.ModSounds.SOUNDS.register(modBus); // rf252: the forms' sounds
         ModAttributes.ATTRIBUTES.register(modBus);
@@ -72,6 +73,7 @@ public class RelicForge {
         com.jams.relicforge.realm.RealmService.init(); // registers the pocket dimension's keeper with DimensionTravel
         com.jams.relicforge.backrooms.Backrooms.init(); // the Backrooms generator and keeper
         com.jams.relicforge.blight.annex.Breaches.init(); // the Annex's generator and keeper (part 5)
+        com.jams.relicforge.rune.WorksRuntime.init(); // Runeworks: Anchors' chunk tickets
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         context.registerConfig(ModConfig.Type.SERVER, com.jams.relicforge.config.ServerConfig.SPEC); // per world: Backrooms, Annex, spawning
     }
