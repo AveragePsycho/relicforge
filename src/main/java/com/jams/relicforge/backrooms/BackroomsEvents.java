@@ -99,6 +99,8 @@ public final class BackroomsEvents {
         }
         Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ(), epochs(player.level()));
         if (f == null) return;
+        // The Abyss's loop takes a rider round with their mount (AbyssEvents moves the vehicle); nobody is thrown off.
+        if (player.isPassenger() && layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) return;
         if (player.isPassenger()) player.stopRiding();
         // The server side of teleport() takes absolute coordinates (the flags only shape the packet, which the
         // client then applies as a shift of wherever it is now, keeping its speed and view): so add the shift here.
@@ -119,6 +121,8 @@ public final class BackroomsEvents {
         LevelPlan layout = BackroomsLevels.plan(level);
         if (layout == null) return;
         carry(level, layout, epochs(level));
+        // Nothing walks the Abyss: what lives there swims (Abyss step 3).
+        if (layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) return;
         if (level.getGameTime() % SPAWN_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;

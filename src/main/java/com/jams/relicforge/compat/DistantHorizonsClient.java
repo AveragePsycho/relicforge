@@ -88,7 +88,8 @@ public final class DistantHorizonsClient {
         @Override
         public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
             if (!bound) return;
-            boolean close = AnnexFx.fogClose();
+            // The Abyss (Abyss step 1): always close fog, and DH would draw the whole loop out past it.
+            boolean close = AnnexFx.fogClose() || com.jams.relicforge.client.backrooms.AbyssClient.here();
             if (close) event.cancelEvent();
             vanillaFog(close);
         }

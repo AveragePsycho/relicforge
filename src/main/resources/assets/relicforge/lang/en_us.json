@@ -6369,5 +6369,11 @@
   "guide.relicforge.ui.hint.warden_shop.apprentice": "Uncommon shards, forge flux; buys Hive Ichor",
   "guide.relicforge.ui.hint.warden_shop.journeyman": "Rare shards, Facsimile plate",
   "guide.relicforge.ui.hint.warden_shop.expert": "Mutant carapace; rare shards for emeralds and ichor",
-  "guide.relicforge.ui.hint.warden_shop.master": "A Mutant heart, and one rare Staff Key at a time"
+  "guide.relicforge.ui.hint.warden_shop.master": "A Mutant heart, and one rare Staff Key at a time",
+  "block.relicforge.air_bladder": "Air Bladder",
+  "block.relicforge.deep_end_drain": "Deep End Drain",
+  "block.relicforge.abyss_prop": "Abyss Prop",
+  "message.relicforge.backrooms.passage.abyss": "The drain takes you down into dark water. There is no surface",
+  "message.relicforge.abyss.current": "The current would only carry it off",
+  "subtitles.relicforge.backrooms.abyss_distant": "Something shifts in the deep"
 }

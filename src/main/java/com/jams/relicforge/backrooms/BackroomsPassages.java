@@ -50,7 +50,10 @@ public final class BackroomsPassages {
             "mall", new String[] {"lobby", "parkade", "hotel"},
             "hotel", new String[] {"lobby", "mall", "pool_rooms", "parkade"},
             "school", new String[] {"lobby", "boiler_rooms", "library"},
-            "library", new String[] {"lobby", "school", "hotel"});
+            "library", new String[] {"lobby", "school", "hotel"},
+            // The Abyss's hatches (and a noclip down there) come out in the Pool Rooms. No level picks the Abyss: only the drains
+            // go down, and a door paired with a hatch from down here, which leads back the way you came.
+            "abyss", new String[] {"pool_rooms"});
 
     /** Regions tried, in turn, for a door to pair with, and how far out from the level's middle they're picked. */
     private static final int TRIES = 12, REACH = 6;

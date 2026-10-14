@@ -303,6 +303,7 @@ public final class RelicCommand {
                         .then(Commands.literal("seepage").executes(RelicCommand::backroomsSeepage))
                         // rf293: test commands for the Department Heads, their lairs and loot (bosshelp lists them)
                         .then(Commands.literal("bosshelp").executes(RelicCommand::backroomsBossHelp))
+                        .then(Commands.literal("drain").executes(RelicCommand::backroomsDrain))
                         .then(Commands.literal("go")
                                 .then(Commands.argument("level", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1341,7 +1342,8 @@ public final class RelicCommand {
             "boss kill: kill the nearest one, credited to you (the real loot)",
             "boss clear: remove every Department Head within 128 blocks (and its lessers and puppets)",
             "kit <level> [count]: that level's material x4, Requisition x2, a name badge and its boss relic(s)",
-            "noise [0-100]: in the Library, set (or show) your noise meter");
+            "noise [0-100]: in the Library, set (or show) your noise meter",
+            "drain: into the Pool Rooms over a hall's deep-end drain (swim down onto it to go into the Abyss)");
 
     private static int backroomsBossHelp(CommandContext<CommandSourceStack> c) {
         for (String line : BOSS_HELP) c.getSource().sendSuccess(() -> Component.literal("/relicforge backrooms " + line), false);
@@ -1356,6 +1358,20 @@ public final class RelicCommand {
         int[] a = plan.arrival(salt, com.jams.relicforge.backrooms.BackroomsLevels.epochs(def.id()));
         return com.jams.relicforge.dimension.DimensionTravel.send(player, def.key(),
                 new net.minecraft.world.phys.Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360));
+    }
+
+    /** Abyss step 1: over a Pool Rooms deep-end drain, a few blocks up in the water. */
+    private static int backroomsDrain(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        net.minecraft.core.BlockPos drain = com.jams.relicforge.backrooms.AbyssEvents.findDrain(player.getRandom().nextLong());
+        var pool = com.jams.relicforge.backrooms.BackroomsLevels.POOL_ROOMS;
+        if (drain == null || !com.jams.relicforge.dimension.DimensionTravel.send(player, pool.key(),
+                new net.minecraft.world.phys.Vec3(drain.getX() + 0.5, drain.getY() + 5, drain.getZ() + 0.5), player.getYRot())) {
+            c.getSource().sendFailure(Component.literal("No deep-end drain found near the middle of the Pool Rooms"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Over a deep-end drain at " + drain.toShortString()), false);
+        return 1;
     }
 
     private static int backroomsGo(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {

@@ -333,6 +333,22 @@ public final class Tile {
     public static final int FIX_MANNEQUIN = 0, FIX_MANNEQUIN_TOP = 1, FIX_ARCADE = 2, FIX_ARCADE_TOP = 3, FIX_TABLE = 4,
             FIX_CHAIR = 5, FIX_RACK = 6, FIX_COUNTER = 7, FIX_HORSE = 8, FIX_PAYPHONE = 9;
 
+    // ---- the Abyss (Abyss step 1) ---------------------------------------------------------------------------
+    public static final int
+            /** An air bladder on a chain: a pale sac you burst for air; variant 0 full. */
+            AIR_BLADDER = 84,
+            /** The drain grate at the bottom of a Pool Rooms hall's deep end: it pulls you down into the Abyss. */
+            DRAIN = 85,
+            /** The Abyss's odds and ends, standing in water; variant one of the {@code PROP_} kinds. */
+            ABYSS_PROP = 86;
+
+    /**
+     * Abyss props: a chain hanging (waterlogged), a lifeboat's planking and its gunwale slab, a buoy's red and white
+     * bands, a lamp hung on a chain.
+     */
+    public static final int PROP_CHAIN = 0, PROP_HULL = 1, PROP_GUNWALE = 2, PROP_BUOY_RED = 3, PROP_BUOY_WHITE = 4,
+            PROP_LAMP = 5;
+
     /** A furnishing: its kind, the way its front faces (N, E, S or W) and its part. */
     public static int piece(int kind, int facing, int part) {
         return of(kind, (facing & 3) | (part << 2));

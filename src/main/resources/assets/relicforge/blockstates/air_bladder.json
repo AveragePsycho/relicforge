@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "full=true,waterlogged=true": {
+      "model": "relicforge:block/air_bladder"
+    },
+    "full=true,waterlogged=false": {
+      "model": "relicforge:block/air_bladder"
+    },
+    "full=false,waterlogged=true": {
+      "model": "relicforge:block/air_bladder_spent"
+    },
+    "full=false,waterlogged=false": {
+      "model": "relicforge:block/air_bladder_spent"
+    }
+  }
+}

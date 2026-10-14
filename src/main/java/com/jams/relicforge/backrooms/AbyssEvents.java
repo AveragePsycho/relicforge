@@ -1,0 +1,176 @@
+package com.jams.relicforge.backrooms;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.backrooms.AbyssLevel;
+import com.jams.relicforge.core.backrooms.LevelPlan;
+import com.jams.relicforge.dimension.DimensionTravel;
+import com.jams.relicforge.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+/**
+ * The Abyss's game side (Abyss step 1): the Pool Rooms' deep-end drains that pull you down into it, the loop for
+ * everything that isn't a player (players go round through the level's fold, in {@link BackroomsEvents}), and keeping the
+ * two copies of the shared band the same when someone changes one.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class AbyssEvents {
+    private AbyssEvents() {}
+
+    /** How far over a drain its pull is felt, and how hard it pulls (blocks per tick, down). */
+    static final int PULL_REACH = 3;
+    static final double PULL = 0.05;
+
+    /** Blocks changed in a shared band this tick, copied to their twins once the change has happened. */
+    private static final Map<ServerLevel, Set<BlockPos>> PENDING = new WeakHashMap<>();
+
+    public static boolean abyss(Level level) {
+        return level.dimension().equals(BackroomsLevels.ABYSS.key());
+    }
+
+    // ---- the way in: the deep end's drain ----------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.isSpectator()) return;
+        if (!player.level().dimension().equals(BackroomsLevels.POOL_ROOMS.key()) || !player.isInWater()) return;
+        BlockPos feet = player.blockPosition();
+        for (int d = 1; d <= PULL_REACH; d++) {
+            if (!player.level().getBlockState(feet.below(d)).is(ModBlocks.DEEP_END_DRAIN.get())) continue;
+            // Its pull: gentle a few blocks up, and it has you once you touch it.
+            if (d == 1 && player.getY() - feet.getY() < 0.2) {
+                down(player);
+            } else {
+                Vec3 v = player.getDeltaMovement();
+                player.setDeltaMovement(v.x * 0.9, Math.min(v.y, 0) - PULL, v.z * 0.9);
+                player.hurtMarked = true;
+                if (player.tickCount % 20 == 0) player.level().playSound(null, feet, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.BLOCKS, 0.6f, 0.6f);
+            }
+            return;
+        }
+    }
+
+    /** Through the drain, into the Abyss under a diving bell. */
+    static void down(ServerPlayer player) {
+        LevelPlan plan = BackroomsLevels.plan(BackroomsLevels.ABYSS.id());
+        if (plan == null || player.server.getLevel(BackroomsLevels.ABYSS.key()) == null) return;
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.BLOCKS, 1.0f, 0.5f);
+        Vec3 to = BackroomsLevels.arrival(BackroomsLevels.ABYSS, plan, player);
+        if (!DimensionTravel.send(player, BackroomsLevels.ABYSS.key(), to, player.getYRot())) return;
+        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+        player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage.abyss"), true);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1.0f, 0.6f);
+    }
+
+    /** A deep-end drain block somewhere near the middle of the Pool Rooms (for the test command), or null. */
+    @javax.annotation.Nullable
+    public static BlockPos findDrain(long salt) {
+        LevelPlan plan = BackroomsLevels.plan(BackroomsLevels.POOL_ROOMS.id());
+        if (plan == null) return null;
+        var epochs = BackroomsLevels.epochs(BackroomsLevels.POOL_ROOMS.id());
+        java.util.Random r = new java.util.Random(salt);
+        for (int tries = 0; tries < 12; tries++) {
+            int rx = r.nextInt(7) - 3, rz = r.nextInt(7) - 3, span = plan.span();
+            BlockPos[] found = {null};
+            plan.fill(rx * span, rz * span, span, span, epochs, (x, y, z, tile) -> {
+                if (found[0] == null && com.jams.relicforge.core.backrooms.Tile.kind(tile) == com.jams.relicforge.core.backrooms.Tile.DRAIN)
+                    found[0] = new BlockPos(x, y, z);
+            });
+            if (found[0] != null) return found[0];
+        }
+        return null;
+    }
+
+    // ---- the loop, for everything else -----------------------------------------------------------------------
+
+    /**
+     * Anything loaded in the Abyss that swims (or sinks, or is thrown) past a fold line comes out at the other one, as
+     * players do. A vehicle carries its riders round with it; riders wait for their vehicle.
+     */
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        Set<BlockPos> pending = PENDING.remove(level);
+        if (pending != null) for (BlockPos p : pending) mirror(level, p);
+        if (!abyss(level)) return;
+        List<Entity> moving = new ArrayList<>();
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof Player || e.isPassenger() || !e.isAlive()) continue;
+            if (AbyssLevel.wrap(e.getY()) != 0) moving.add(e);
+        }
+        for (Entity e : moving) {
+            e.teleportTo(e.getX(), e.getY() + AbyssLevel.wrap(e.getY()), e.getZ());
+            if (e instanceof Mob mob) mob.getNavigation().stop(); // its path was laid on the other side
+        }
+    }
+
+    // ---- the shared band: one block, two places ---------------------------------------------------------------
+
+    /** Copies the block at {@code pos} to its twin in the other copy of the shared band, if it has one. */
+    public static void mirror(ServerLevel level, BlockPos pos) {
+        if (!abyss(level)) return;
+        int ty = AbyssLevel.twin(pos.getY());
+        if (ty == Integer.MIN_VALUE) return;
+        BlockPos twin = new BlockPos(pos.getX(), ty, pos.getZ());
+        BlockState s = level.getBlockState(pos);
+        if (level.getBlockState(twin) != s) level.setBlock(twin, s, Block.UPDATE_ALL);
+    }
+
+    private static void later(ServerLevel level, BlockPos pos) {
+        if (AbyssLevel.twin(pos.getY()) == Integer.MIN_VALUE) return;
+        PENDING.computeIfAbsent(level, k -> new LinkedHashSet<>()).add(pos.immutable());
+    }
+
+    /**
+     * Placing in a shared band: copied to its twin. Nothing with contents goes there (a chest at both ends would hold
+     * different things, or the same things twice).
+     */
+    @SubscribeEvent
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !abyss(level)) return;
+        BlockPos pos = event.getPos();
+        if (AbyssLevel.twin(pos.getY()) == Integer.MIN_VALUE) return;
+        if (event.getPlacedBlock().hasBlockEntity()) {
+            event.setCanceled(true);
+            if (event.getEntity() instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.abyss.current"), true);
+            return;
+        }
+        later(level, pos);
+    }
+
+    @SubscribeEvent
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && abyss(level)) later(level, event.getPos());
+    }
+
+    @SubscribeEvent
+    public static void onBlast(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !abyss(level)) return;
+        for (BlockPos p : event.getAffectedBlocks()) later(level, p);
+    }
+}

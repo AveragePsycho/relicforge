@@ -209,6 +209,10 @@ public final class BackroomsPalette {
                     .setValue(DoorBlock.HINGE, (v & 16) != 0 ? DoorHingeSide.RIGHT : DoorHingeSide.LEFT)
                     .setValue(GuestDoorBlock.TAG, (v & 32) != 0)
                     .setValue(GuestDoorBlock.NUMBER, (v >> 6) & 3);
+            // the Abyss (Abyss step 1)
+            case Tile.AIR_BLADDER -> ModBlocks.AIR_BLADDER.get().defaultBlockState().setValue(AirBladderBlock.FULL, v == 0);
+            case Tile.DRAIN -> ModBlocks.DEEP_END_DRAIN.get().defaultBlockState();
+            case Tile.ABYSS_PROP -> ModBlocks.ABYSS_PROP.get().defaultBlockState().setValue(AbyssPropBlock.VARIANT, Math.min(5, v));
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }
