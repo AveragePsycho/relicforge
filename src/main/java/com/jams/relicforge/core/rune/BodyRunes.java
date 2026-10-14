@@ -39,7 +39,8 @@ public final class BodyRunes {
     public static final List<String> BEARER_WHAT = List.of("mend", "harden", "surge");
     /** Machine actions, which need a block. */
     public static final List<String> BLOCK_WHAT = List.of("signal", "pulse_out", "latch", "shove", "ferry", "harvest", "sow", "craft", "kindle",
-            "crush", "wash", "sift", "kiln", "cistern", "anchor", "intake", "outflow", "channel", "conduit");
+            "crush", "wash", "sift", "kiln", "cistern", "anchor", "mill", "press", "mould", "chill", "still", "cauldron", "intake", "outflow",
+            "channel", "conduit", "trough");
 
     /** Whether {@code awl} can carve into flesh at all. */
     public static boolean cutsFlesh(Awl awl) {

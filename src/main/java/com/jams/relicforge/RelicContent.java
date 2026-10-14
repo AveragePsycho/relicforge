@@ -59,6 +59,11 @@ public final class RelicContent {
 
     public static com.jams.relicforge.core.rune.works.ProcessBook processes() { return processes; }
 
+    /** Runeworks step 3: how each element's focus bends each module (relicforge/works_focus). */
+    private static volatile com.jams.relicforge.core.rune.works.FocusTable focusTable = com.jams.relicforge.core.rune.works.FocusTable.EMPTY;
+    public static void installFocusTable(com.jams.relicforge.core.rune.works.FocusTable t) { focusTable = t; }
+    public static com.jams.relicforge.core.rune.works.FocusTable focusTable() { return focusTable; }
+
     /** The traps the world carves for itself, and where (rf148), from relicforge/rune_trap and rune_trap_site. */
     private static volatile com.jams.relicforge.core.rune.TrapData traps = com.jams.relicforge.core.rune.TrapData.EMPTY;
 

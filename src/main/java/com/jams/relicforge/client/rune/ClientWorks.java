@@ -43,10 +43,11 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Runeworks as clients see it: stacks sliding along channels (small items riding the groove from face to face), a
- * Crushing Wheel's disc turning proud of its blocks while it works, and each module's work thrown off as particles
- * and sound (grit off a wheel, splashes over a basin, sparks and smoke up a kiln's flue, bits falling through a
- * sifter). The real items moved on the server; this is only the show. Client only.
+ * Runeworks as clients see it: stacks sliding along channels (small items riding the groove from face to face),
+ * fluid trickling along troughs, a Crushing Wheel's or Millstone's disc turning proud of its blocks while it works,
+ * and each module's work thrown off as particles and sound (grit off a wheel, splashes over a basin, sparks and smoke
+ * up a kiln's flue, bits falling through a sifter, a press's slam, a mould's hiss, frost off a chiller, steam off a
+ * still, a cauldron's bubbling). The real items moved on the server; this is only the show. Client only.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class ClientWorks {
@@ -69,6 +70,11 @@ public final class ClientWorks {
     }
 
     private static final List<Transit> TRANSITS = new ArrayList<>();
+
+    /** Fluid running along a trough: a coloured trickle that follows the route over its ticks. */
+    private record Flow(int colour, long born, int ticks, List<double[]> points) {}
+
+    private static final List<Flow> FLOWS = new ArrayList<>();
     /** When each keystone last worked (pos * 6 + face), and its wheel's turn. */
     private static final Map<Long, Long> WORKED = new HashMap<>();
     private static final Map<Long, Float> TURN = new HashMap<>();
@@ -79,6 +85,30 @@ public final class ClientWorks {
         if (level == null || msg.item().isEmpty() || msg.points().length < 3) return;
         if (TRANSITS.size() >= MAX) TRANSITS.remove(0);
         TRANSITS.add(new Transit(msg.item(), level.getGameTime(), msg.ticks(), TransitPacket.unflat(msg.points())));
+    }
+
+    public static void flow(com.jams.relicforge.network.WorksFluidPacket msg) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || msg.fluid().isEmpty() || msg.points().length < 3) return;
+        if (FLOWS.size() >= MAX) FLOWS.remove(0);
+        FLOWS.add(new Flow(com.jams.relicforge.client.WorksColours.of(msg.fluid()), level.getGameTime(), msg.ticks(), TransitPacket.unflat(msg.points())));
+    }
+
+    /** Each trickle's droplets: a few at its head and along what it has run over, in its colour. */
+    private static void flows(ClientLevel level, Vec3 cam, float now) {
+        if (FLOWS.isEmpty()) return;
+        FLOWS.removeIf(f -> now - f.born > f.ticks + 10);
+        for (Flow f : FLOWS) {
+            float age = now - f.born;
+            Transit path = new Transit(ItemStack.EMPTY, f.born, f.ticks, f.points);
+            Vec3 head = path.at(age);
+            if (head.distanceToSqr(cam) > RANGE * RANGE || RANDOM.nextFloat() > 0.6f) continue;
+            org.joml.Vector3f rgb = new org.joml.Vector3f(((f.colour >> 16) & 255) / 255f, ((f.colour >> 8) & 255) / 255f, (f.colour & 255) / 255f);
+            var dust = new net.minecraft.core.particles.DustParticleOptions(rgb, 0.7f);
+            level.addParticle(dust, head.x, head.y, head.z, 0, 0, 0);
+            Vec3 behind = path.at(age * RANDOM.nextFloat());
+            level.addParticle(dust, behind.x, behind.y, behind.z, 0, 0, 0);
+        }
     }
 
     public static void worked(WorksFxPacket msg) {
@@ -128,6 +158,53 @@ public final class ClientWorks {
                 level.addParticle(ParticleTypes.LAVA, foot.x, foot.y - 0.3, foot.z, 0, 0, 0);
                 level.playLocalSound(pos, SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.6f, 0.8f, false);
             }
+            case "mill" -> {
+                for (int i = 0; i < 6 && !item.isEmpty(); i++) {
+                    double a = RANDOM.nextDouble() * Math.PI * 2, r = msg.size() / 2.0;
+                    level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, item), pos.getX() + 0.5 + Math.cos(a) * r, pos.getY() + 0.1,
+                            pos.getZ() + 0.5 + Math.sin(a) * r, 0, -0.05, 0);
+                }
+                level.playLocalSound(pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.2f, 1.1f + RANDOM.nextFloat() * 0.2f, false);
+            }
+            case "press" -> {
+                BlockPos gap = pos.below();
+                for (int i = 0; i < 8; i++) {
+                    level.addParticle(ParticleTypes.CRIT, gap.getX() + RANDOM.nextDouble(), gap.getY() + 0.1, gap.getZ() + RANDOM.nextDouble(),
+                            (RANDOM.nextDouble() - 0.5) * 0.3, 0.05, (RANDOM.nextDouble() - 0.5) * 0.3);
+                }
+                level.playLocalSound(pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.15f, 0.7f + RANDOM.nextFloat() * 0.2f, false);
+            }
+            case "mould" -> {
+                Vec3 mouth = Vec3.atCenterOf(pos).add(0, 0.6, 0);
+                for (int i = 0; i < 6; i++) {
+                    level.addParticle(ParticleTypes.SMOKE, mouth.x + (RANDOM.nextDouble() - 0.5) * 0.6, mouth.y, mouth.z + (RANDOM.nextDouble() - 0.5) * 0.6,
+                            0, 0.04, 0);
+                }
+                level.playLocalSound(pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.2f, 1.4f, false);
+            }
+            case "chill" -> {
+                for (int i = 0; i < 10; i++) {
+                    level.addParticle(ParticleTypes.SNOWFLAKE, pos.getX() + RANDOM.nextDouble() * 3 - 1, pos.getY() + 1.1, pos.getZ() + RANDOM.nextDouble() * 3 - 1,
+                            0, 0.02, 0);
+                }
+                level.playLocalSound(pos, SoundEvents.POWDER_SNOW_STEP, SoundSource.BLOCKS, 0.4f, 0.8f, false);
+            }
+            case "still" -> {
+                Vec3 top = Vec3.atCenterOf(pos.above(Math.max(0, msg.size() - 1))).add(0, 0.6, 0);
+                for (int i = 0; i < 6; i++) {
+                    level.addParticle(ParticleTypes.CLOUD, top.x + (RANDOM.nextDouble() - 0.5) * 0.4, top.y, top.z + (RANDOM.nextDouble() - 0.5) * 0.4, 0, 0.05, 0);
+                }
+                level.playLocalSound(pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.3f, 0.7f, false);
+            }
+            case "cauldron" -> {
+                Vec3 bowl = Vec3.atCenterOf(pos.relative(dir.getOpposite())).add(0, 0.3, 0);
+                for (int i = 0; i < 10; i++) {
+                    level.addParticle(i % 2 == 0 ? ParticleTypes.BUBBLE_POP : ParticleTypes.SPLASH, bowl.x + (RANDOM.nextDouble() - 0.5) * 1.2, bowl.y,
+                            bowl.z + (RANDOM.nextDouble() - 0.5) * 1.2, 0, 0.04, 0);
+                }
+                if (!item.isEmpty()) level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, item), bowl.x, bowl.y + 0.3, bowl.z, 0, -0.1, 0);
+                level.playLocalSound(pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.2f, 1.2f, false);
+            }
             default -> { }
         }
     }
@@ -145,6 +222,7 @@ public final class ClientWorks {
         PoseStack stack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         wheels(level, stack, buffers, cam, now, dt);
+        flows(level, cam, now);
         if (TRANSITS.isEmpty()) return;
         TRANSITS.removeIf(t -> now - t.born > t.ticks + 1);
         for (Transit t : TRANSITS) {
@@ -162,11 +240,12 @@ public final class ClientWorks {
         buffers.endBatch();
     }
 
-    /** Each formed Crushing Wheel's disc, turning while it works. */
+    /** Each formed Crushing Wheel's and Millstone's disc, turning while it works. */
     private static void wheels(ClientLevel level, PoseStack stack, MultiBufferSource.BufferSource buffers, Vec3 cam, float now, float dt) {
         VertexConsumer vc = null;
         for (ClientInscriptions.Face f : ClientInscriptions.modules()) {
-            if (f.pos().distToCenterSqr(cam) > RANGE * RANGE || !"crush".equals(kind(f))) continue;
+            String kind = kind(f);
+            if (f.pos().distToCenterSqr(cam) > RANGE * RANGE || !("crush".equals(kind) || "mill".equals(kind))) continue;
             BlockState state = level.getBlockState(f.pos());
             if (state.isAir()) continue;
             long key = f.pos().asLong() * 6 + f.dir().ordinal();
@@ -240,6 +319,7 @@ public final class ClientWorks {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             TRANSITS.clear();
+            FLOWS.clear();
             WORKED.clear();
             TURN.clear();
             KINDS.clear();

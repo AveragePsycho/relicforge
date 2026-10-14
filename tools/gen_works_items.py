@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Runeworks' ore states as 3D cuboid models: Grit, Washed Grit and Slurry (no flat sprites, as rf316 asks).
+"""Runeworks' ore states as 3D cuboid models: Grit, Washed Grit, Slurry, Dust and Purified Dust (no flat sprites, as rf316 asks).
 
 Writes:
-  textures/item/works/{grit,washed,slurry,crock}.png   grey textures the item tint colours (tint 0), and the slurry's dish
-  models/item/{grit,washed_grit,slurry}.json
+  textures/item/works/{grit,washed,slurry,crock,dust,pure}.png   grey textures the item tint colours (tint 0), and the slurry's dish
+  models/item/{grit,washed_grit,slurry,dust,pure_dust}.json
 
 The metal is in each stack's NBT, so the models are grey and RelicItemColors tints them with the colour of the metal's
 own smelted item. Grit is a heap of rough grains; washed grit the same heap cleaner, a little sheen on the grains;
@@ -63,6 +63,19 @@ def slurry(x, y, rng):
     return (clamp(g), clamp(g), clamp(g), 255)
 
 
+def dust(x, y, rng):
+    # Fine powder: smooth and even, faintly mottled.
+    g = 175 + rng.randint(-10, 10) + (8 if (x * 3 + y) % 5 == 0 else 0)
+    return (clamp(g), clamp(g), clamp(g), 255)
+
+
+def pure(x, y, rng):
+    # Purified: bright and clean, with sparkles.
+    g = 205 + rng.randint(-8, 8)
+    if rng.random() < 0.08: g = 255
+    return (clamp(g), clamp(g), clamp(g), 255)
+
+
 def crock(x, y, rng):
     # The dish: fired clay, untinted.
     r, g, b = 150 + rng.randint(-12, 12), 92 + rng.randint(-10, 10), 64 + rng.randint(-8, 8)
@@ -110,6 +123,17 @@ def heap(tex, seed, grains):
     return e
 
 
+def mound(tex, seed):
+    """A smooth mound of powder: stacked rounded slabs, a few soft lumps on top."""
+    rng = random.Random(seed)
+    e = [box([3.5, 0, 3.5], [12.5, 1.2, 12.5], tex), box([4.5, 1.2, 4.5], [11.5, 2.4, 11.5], tex),
+         box([5.5, 2.4, 5.5], [10.5, 3.4, 10.5], tex), box([6.6, 3.4, 6.6], [9.4, 4.2, 9.4], tex)]
+    for _ in range(4):
+        cx, cz, s = rng.uniform(5.5, 10.5), rng.uniform(5.5, 10.5), rng.uniform(0.8, 1.3)
+        e.append(box([cx - s / 2, 1.2, cz - s / 2], [cx + s / 2, 1.2 + s * 0.6, cz + s / 2], tex))
+    return e
+
+
 def dish():
     e = [box([3, 0, 3], [13, 1, 13], 'crock', tint=False),
          box([2.5, 1, 3], [3.5, 2.6, 13], 'crock', tint=False), box([12.5, 1, 3], [13.5, 2.6, 13], 'crock', tint=False),
@@ -154,9 +178,13 @@ def main():
     texture('washed', washed, 2)
     texture('slurry', slurry, 3)
     texture('crock', crock, 4)
+    texture('dust', dust, 5)
+    texture('pure', pure, 6)
     save(os.path.join(ITEMS, 'grit.json'), model(heap('grit', 11, 14), 'grit'))
     save(os.path.join(ITEMS, 'washed_grit.json'), model(heap('washed', 12, 10), 'washed'))
     save(os.path.join(ITEMS, 'slurry.json'), model(dish(), 'slurry'))
+    save(os.path.join(ITEMS, 'dust.json'), model(mound('dust', 13), 'dust'))
+    save(os.path.join(ITEMS, 'pure_dust.json'), model(mound('pure', 14), 'pure'))
     print('works items written')
 
 

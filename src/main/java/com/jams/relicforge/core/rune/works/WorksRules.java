@@ -25,7 +25,7 @@ public final class WorksRules {
     /** Speed by tier: Crude, Tempered, Resonant. */
     public static final double[] TIER_SPEED = {1, 1.5, 2};
 
-    /** Items a second a module works through. */
+    /** Items (or castings, or batches of fluid) a second a module works through. */
     public static double rate(ModuleKind kind, int size, int tier) {
         double base = switch (kind) {
             // A wheel 3, 5 or 7 across.
@@ -36,6 +36,18 @@ public final class WorksRules {
             case SIFT -> 0.15 * size;
             // A flue 3 tall smelts twice a furnace's pace; each block more adds one furnace.
             case KILN -> 0.1 * (size - 1);
+            // A millstone 3 or 5 across.
+            case MILL -> size >= 5 ? 0.4 : 0.2;
+            // Per block of ram: one stroke compacts a whole recipe.
+            case PRESS -> 0.05 * size;
+            // One casting a second and a half.
+            case MOULD -> 0.66;
+            // Colder cores freeze faster.
+            case CHILL -> 0.15 * size;
+            // Per block of column past the first.
+            case STILL -> 0.1 * (size - 1);
+            // Per cell of bowl.
+            case CAULDRON -> 0.1 * Math.min(Shapes.MAX_BOWL, size);
             case CISTERN, ANCHOR -> 0;
         };
         return base * TIER_SPEED[Math.max(0, Math.min(2, tier))];
@@ -45,7 +57,10 @@ public final class WorksRules {
     public static double manaPerItem(ModuleKind kind) {
         return switch (kind) {
             case CRUSH -> 1;
-            case WASH, SIFT -> 0.5;
+            case WASH, SIFT, MILL -> 0.5;
+            case PRESS, MOULD, CHILL -> 1;
+            case STILL -> 2;
+            case CAULDRON -> 1.5;
             case KILN, CISTERN, ANCHOR -> 0;
         };
     }
@@ -61,6 +76,8 @@ public final class WorksRules {
 
     /** Mana a Cistern holds per block of its hollow. */
     public static final double CISTERN_PER_BLOCK = 400;
+    /** Fluid a Cistern holds per block of its hollow instead, when a fluid is fed in (mB). */
+    public static final int CISTERN_FLUID_PER_BLOCK = 1000;
     /** Mana an ordinary keystone holds, by awl rank (the slate's charge). */
     public static double keystoneCap(ModuleKind kind, int hollow, double slateMax) {
         return kind == ModuleKind.CISTERN ? hollow * CISTERN_PER_BLOCK : kind == ModuleKind.ANCHOR ? Math.max(slateMax, 4000) : slateMax;
@@ -89,6 +106,20 @@ public final class WorksRules {
         return SHARD_MANA[Math.max(0, Math.min(4, rarity))] * 10 * RELIC_SHARE;
     }
 
+    // --- fluids ----------------------------------------------------------------------------------------
+
+    /** Fluid each of a module's two tanks holds (mB). */
+    public static final int TANK = 4000;
+    /** Fluid one port moves a cycle (mB), by its module's tier (Crude, Tempered, Resonant); a container's port moves the first. */
+    public static final int[] PORT_FLUID = {250, 500, 1000};
+    /** Fluid in one ingot, one nugget, one storage block and one flask (mB). */
+    public static final int INGOT_MB = 144, NUGGET_MB = 16, BLOCK_MB = 1296, FLASK_MB = 250;
+    /** Fluid one freezing takes (mB): a bucket of lava to an obsidian, of water to an ice. */
+    public static final int FREEZE_MB = 1000;
+    /** A Still takes this much brew to make half as much of its heart, and the heart's toxicity is this share of the brew's. */
+    public static final int STILL_MB = 500;
+    public static final double HEART_TOXICITY = 0.6;
+
     // --- the ore chain -------------------------------------------------------------------------------
 
     /** Grit from one raw ore crushed. */
@@ -97,6 +128,23 @@ public final class WorksRules {
     public static final double WASH_YIELD = 2.0 / CRUSH_YIELD;
     /** Chance each grit washed leaves a slurry, which a Sifter sorts into byproducts. */
     public static final double SLURRY_CHANCE = 0.25;
+
+    /** Dust from one washed grit at a Millstone, by tier: a Resonant one comes to 2.25 per raw ore. */
+    public static final double[] MILL_YIELD = {1, 1.0625, 1.125};
+    /** Purified dust from one washed grit or dust at a Cauldron with a purifier in it: 2.5 per raw ore from washed grit. */
+    public static final double PURIFY_YIELD = 1.25;
+    /** Grit one purifying reagent (a blight ichor, an earth essence) purifies. */
+    public static final int PURIFY_CHARGES = 8;
+    /** Reagents of each kind one Cauldron brew takes, and bottles of brew it makes by tier (the Athanor's). */
+    public static final int[] CAULDRON_FLASKS = {3, 4, 6};
+
+    // --- neighbours ----------------------------------------------------------------------------------
+
+    /** Modules side by side whose foci synergise both run this much faster. */
+    public static final double SYNERGY_SPEED = 1.15;
+    /** Clashing foci make steam: faster, dearer, and the keystones crack after this many cycles of it. */
+    public static final double STEAM_SPEED = 1.25, STEAM_MANA = 2;
+    public static final int CRACK_CYCLES = 3000;
 
     /** A fractional count rolled: 1.5 is one, and a second half the time. */
     public static int roll(double count, Random rng) {

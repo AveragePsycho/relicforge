@@ -6,19 +6,28 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * What a module's keystone holds as it works (Runeworks): the items waiting to be worked, the items worked and
- * waiting to go out, a Kiln's banked heat, and the part of an item it's partway through. Saved with the keystone's
+ * waiting to go out, a Kiln's banked heat, the part of an item it's partway through, its fluids, a Cauldron's
+ * purifier and pot, and the wear steam has done it. Saved with the keystone's
  * inscription; its shape and status are worked out again as it runs.
  */
 public final class ModuleState {
     public final List<ItemStack> in = new ArrayList<>(), out = new ArrayList<>();
     public int heat;
     public double progress;
+    /** Step 3: the fluid that came in (a Cistern's store), and the fluid it made, waiting to go out. */
+    public FluidStack tank = FluidStack.EMPTY, made = FluidStack.EMPTY;
+    /** A Cauldron's: grit its purifier will still purify, and the reagents steeping toward a brew. */
+    public int charges;
+    public final List<ItemStack> pot = new ArrayList<>();
+    /** Cycles of steam its keystone has stood (it cracks at WorksRules.CRACK_CYCLES). */
+    public int wear;
 
     /** Its shape as last looked over (null until it has been), and how many cycles since. */
     Shapes.Shape shape;
@@ -57,6 +66,28 @@ public final class ModuleState {
         into.add(left);
     }
 
+    /** How many items like {@code like} (same item and tags) {@code stacks} hold. */
+    public static int countSame(List<ItemStack> stacks, ItemStack like) {
+        int n = 0;
+        for (ItemStack s : stacks) if (ItemStack.isSameItemSameTags(s, like)) n += s.getCount();
+        return n;
+    }
+
+    /** Takes up to {@code n} items like {@code like} out of {@code from}; returns how many it took. */
+    public static int takeSame(List<ItemStack> from, ItemStack like, int n) {
+        ItemStack proto = like.copy();
+        int took = 0;
+        for (int i = 0; i < from.size() && took < n; i++) {
+            ItemStack s = from.get(i);
+            if (!ItemStack.isSameItemSameTags(s, proto)) continue;
+            int k = Math.min(n - took, s.getCount());
+            s.shrink(k);
+            took += k;
+            if (s.isEmpty()) from.remove(i--);
+        }
+        return took;
+    }
+
     /** One item off the front of {@code from}, or empty. */
     public static ItemStack takeOne(List<ItemStack> from) {
         while (!from.isEmpty() && from.get(0).isEmpty()) from.remove(0);
@@ -67,15 +98,21 @@ public final class ModuleState {
     }
 
     public boolean isEmpty() {
-        return in.isEmpty() && out.isEmpty() && heat == 0;
+        return in.isEmpty() && out.isEmpty() && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0;
     }
 
     /** Everything it holds, for dropping when it's broken or scraped. */
     public List<ItemStack> spill() {
         List<ItemStack> all = new ArrayList<>(in);
         all.addAll(out);
+        all.addAll(pot);
         in.clear();
         out.clear();
+        pot.clear();
+        // Fluids have nowhere to go: they're lost.
+        tank = FluidStack.EMPTY;
+        made = FluidStack.EMPTY;
+        charges = 0;
         return all;
     }
 
@@ -92,6 +129,11 @@ public final class ModuleState {
         t.put("Out", list(out));
         if (heat != 0) t.putInt("Heat", heat);
         if (progress != 0) t.putDouble("Progress", progress);
+        if (!tank.isEmpty()) t.put("Tank", tank.writeToNBT(new CompoundTag()));
+        if (!made.isEmpty()) t.put("Made", made.writeToNBT(new CompoundTag()));
+        if (charges != 0) t.putInt("Charges", charges);
+        if (!pot.isEmpty()) t.put("Pot", list(pot));
+        if (wear != 0) t.putInt("Wear", wear);
         return t;
     }
 
@@ -101,6 +143,11 @@ public final class ModuleState {
         read(t.getList("Out", Tag.TAG_COMPOUND), m.out);
         m.heat = t.getInt("Heat");
         m.progress = t.getDouble("Progress");
+        m.tank = t.contains("Tank") ? FluidStack.loadFluidStackFromNBT(t.getCompound("Tank")) : FluidStack.EMPTY;
+        m.made = t.contains("Made") ? FluidStack.loadFluidStackFromNBT(t.getCompound("Made")) : FluidStack.EMPTY;
+        m.charges = t.getInt("Charges");
+        read(t.getList("Pot", Tag.TAG_COMPOUND), m.pot);
+        m.wear = t.getInt("Wear");
         return m;
     }
 

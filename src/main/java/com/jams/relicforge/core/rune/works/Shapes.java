@@ -23,14 +23,20 @@ public final class Shapes {
     public static final int MIN_FLUE = 3, MAX_FLUE = 6;
     /** The smallest inside of an Anchor, each way. */
     public static final int ANCHOR_INSIDE = 3;
+    /** Most blocks a Press's ram may have, and most cells inside a Cauldron's bowl. */
+    public static final int MAX_RAM = 9, MAX_BOWL = 9;
+    /** A Still's column: at least this tall, and no taller counts. */
+    public static final int MIN_STILL = 3, MAX_STILL = 6;
 
     /**
      * What a keystone completes.
      *
      * @param problem null when it's whole, else a key under {@code works.relicforge.problem}
      * @param blocks  the frame blocks it's made of (the keystone among them)
-     * @param space   what it works in: a basin's water, a sifter's grates, a kiln's flue, a hollow's inside
-     * @param size    how big: a wheel's width, a basin's water, a sifter's grates, a flue's height, a hollow's volume
+     * @param space   what it works in: a basin's water, a sifter's grates, a kiln's flue, a hollow's inside, a press's gap,
+     *                a mould's mouth, a chiller's core, a cauldron's bowl
+     * @param size    how big: a wheel's or millstone's width, a basin's water, a sifter's grates, a flue's height, a hollow's
+     *                volume, a ram's blocks, a chiller's cold (1 water to 4 blue ice), a still's height, a bowl's cells
      * @param tier    0 Crude, 1 Tempered, 2 Resonant: its weakest block's
      */
     public record Shape(ModuleKind kind, String problem, Set<Cell> blocks, Set<Cell> space, int size, int tier) {
@@ -52,6 +58,12 @@ public final class Shapes {
             case KILN -> kiln(t, key, face);
             case CISTERN -> hollow(kind, t, key, face, MAX_HOLLOW);
             case ANCHOR -> anchor(t, key, face);
+            case MILL -> mill(t, key, face);
+            case PRESS -> press(t, key, face);
+            case MOULD -> mould(t, key, face);
+            case CHILL -> chiller(t, key);
+            case STILL -> still(t, key, face);
+            case CAULDRON -> cauldron(t, key, face);
         };
     }
 
@@ -159,6 +171,159 @@ public final class Shapes {
         }
         if (flue.size() < MIN_FLUE) return Shape.broken(ModuleKind.KILN, "kiln_short");
         return made(ModuleKind.KILN, blocks, flue, flue.size(), t);
+    }
+
+    // --- Millstone -----------------------------------------------------------------------------------
+
+    /** A flat disc 5 or 3 across, keystone on top at its hub, on a frame spindle under the hub with nothing else under it. */
+    private static Shape mill(Terrain t, Cell key, Side face) {
+        if (face != Side.UP) return Shape.broken(ModuleKind.MILL, "mill_top");
+        Cell spindle = key.step(Side.DOWN);
+        if (!t.frame(spindle)) return Shape.broken(ModuleKind.MILL, "mill_spindle");
+        for (int r = 2; r >= 1; r--) {
+            Set<Cell> disc = new LinkedHashSet<>();
+            boolean whole = true;
+            for (int u = -r; u <= r && whole; u++) {
+                for (int v = -r; v <= r && whole; v++) {
+                    if (!inDisc(u, v, r)) continue;
+                    Cell c = key.step(Side.EAST, u).step(Side.SOUTH, v);
+                    if (!t.frame(c)) whole = false;
+                    else if (!c.equals(key) && t.kind(c.step(Side.DOWN)) != Terrain.Kind.AIR) whole = false;
+                    else disc.add(c);
+                }
+            }
+            if (whole) {
+                disc.add(spindle);
+                return made(ModuleKind.MILL, disc, Set.of(), 2 * r + 1, t);
+            }
+        }
+        return Shape.broken(ModuleKind.MILL, "mill_disc");
+    }
+
+    // --- Press ---------------------------------------------------------------------------------------
+
+    /** A ram of frame blocks (the keystone among them), each over a one-block gap and a frame bed. */
+    private static Shape press(Terrain t, Cell key, Side face) {
+        if (face == Side.DOWN) return Shape.broken(ModuleKind.PRESS, "press_face");
+        java.util.function.Predicate<Cell> ram = c -> t.frame(c) && t.kind(c.step(Side.DOWN)) == Terrain.Kind.AIR;
+        if (!ram.test(key)) return Shape.broken(ModuleKind.PRESS, "press_gap");
+        Set<Cell> rams = flood(key, Side.FLAT, ram, MAX_RAM);
+        if (rams == null) return Shape.broken(ModuleKind.PRESS, "press_big");
+        Set<Cell> blocks = new LinkedHashSet<>(rams), gap = new LinkedHashSet<>();
+        for (Cell r : rams) {
+            Cell bed = r.step(Side.DOWN, 2);
+            if (!t.frame(bed)) return Shape.broken(ModuleKind.PRESS, "press_bed");
+            blocks.add(bed);
+            gap.add(r.step(Side.DOWN));
+        }
+        return made(ModuleKind.PRESS, blocks, gap, rams.size(), t);
+    }
+
+    // --- Mould ---------------------------------------------------------------------------------------
+
+    /** One frame block carved on top, open above: the item framed on it is what it casts. */
+    private static Shape mould(Terrain t, Cell key, Side face) {
+        if (face != Side.UP) return Shape.broken(ModuleKind.MOULD, "mould_top");
+        Cell mouth = key.step(Side.UP);
+        if (t.kind(mouth) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.MOULD, "mould_open");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        blocks.add(key);
+        return made(ModuleKind.MOULD, blocks, Set.of(mouth), 1, t);
+    }
+
+    // --- Chiller -------------------------------------------------------------------------------------
+
+    /** A flat ring of eight frame blocks round a core of water or ice, the keystone one of the ring. */
+    private static Shape chiller(Terrain t, Cell key) {
+        boolean core = false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                Cell centre = new Cell(key.x() + dx, key.y(), key.z() + dz);
+                int cold = t.chill(centre);
+                if (cold <= 0) continue;
+                core = true;
+                Set<Cell> ring = new LinkedHashSet<>();
+                boolean whole = true;
+                for (int ux = -1; ux <= 1 && whole; ux++) {
+                    for (int uz = -1; uz <= 1 && whole; uz++) {
+                        if (ux == 0 && uz == 0) continue;
+                        Cell c = new Cell(centre.x() + ux, centre.y(), centre.z() + uz);
+                        if (!t.frame(c)) whole = false;
+                        else ring.add(c);
+                    }
+                }
+                if (whole) return made(ModuleKind.CHILL, ring, Set.of(centre), cold, t);
+            }
+        }
+        return Shape.broken(ModuleKind.CHILL, core ? "chill_ring" : "chill_core");
+    }
+
+    // --- Still ---------------------------------------------------------------------------------------
+
+    /** A column of frame blocks 3 to 6 tall rising from the keystone, carved on the side at its foot. */
+    private static Shape still(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.STILL, "still_side");
+        Set<Cell> column = new LinkedHashSet<>();
+        for (int h = 0; h < MAX_STILL; h++) {
+            Cell c = key.step(Side.UP, h);
+            if (!t.frame(c)) break;
+            column.add(c);
+        }
+        if (column.size() < MIN_STILL) return Shape.broken(ModuleKind.STILL, "still_short");
+        return made(ModuleKind.STILL, column, Set.of(), column.size(), t);
+    }
+
+    /** The faces of a Still's column looking out to the side: where its coil of conduits is carved. */
+    public static Set<Cell.Face> coilFaces(Shape s) {
+        Set<Cell.Face> out = new LinkedHashSet<>();
+        for (Cell b : s.blocks()) for (Side side : Side.FLAT) out.add(b.face(side));
+        return out;
+    }
+
+    // --- Cauldron ------------------------------------------------------------------------------------
+
+    /** A bowl one deep: up to nine cells of air or water, floored and walled with frame blocks, keystone on its outer wall. */
+    private static Shape cauldron(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.CAULDRON, "cauldron_side");
+        Cell start = key.step(face.opposite());
+        java.util.function.Predicate<Cell> inside = c -> t.kind(c) == Terrain.Kind.AIR || t.kind(c) == Terrain.Kind.WATER;
+        if (!inside.test(start)) return Shape.broken(ModuleKind.CAULDRON, "cauldron_open");
+        Set<Cell> bowl = flood(start, Side.FLAT, inside, MAX_BOWL);
+        if (bowl == null) return Shape.broken(ModuleKind.CAULDRON, "cauldron_big");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        blocks.add(key);
+        for (Cell b : bowl) {
+            Cell below = b.step(Side.DOWN);
+            if (!t.frame(below)) return Shape.broken(ModuleKind.CAULDRON, "cauldron_floor");
+            blocks.add(below);
+            for (Side s : Side.FLAT) {
+                Cell n = b.step(s);
+                if (bowl.contains(n)) continue;
+                if (!t.frame(n)) return Shape.broken(ModuleKind.CAULDRON, "cauldron_walls");
+                blocks.add(n);
+            }
+        }
+        return made(ModuleKind.CAULDRON, blocks, bowl, bowl.size(), t);
+    }
+
+    /** Whether something hot stands under a Cauldron's floor or a Still's foot. */
+    public static boolean heated(Shape s, Terrain t) {
+        if (!s.ok()) return false;
+        if (s.kind() == ModuleKind.STILL) {
+            Cell foot = null;
+            for (Cell b : s.blocks()) if (foot == null || b.y() < foot.y()) foot = b;
+            return foot != null && t.heat(foot.step(Side.DOWN));
+        }
+        for (Cell b : s.space()) if (t.heat(b.step(Side.DOWN, 2))) return true;
+        return false;
+    }
+
+    /** How many of a Cauldron's bowl cells hold water (a brew's base, for nothing). */
+    public static int water(Shape s, Terrain t) {
+        int n = 0;
+        for (Cell b : s.space()) if (t.kind(b) == Terrain.Kind.WATER) n++;
+        return n;
     }
 
     // --- Cistern and Anchor --------------------------------------------------------------------------

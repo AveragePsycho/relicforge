@@ -58,6 +58,8 @@ public class RelicForge {
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         ModLootModifiers.LOOT_FUNCTIONS.register(modBus);
         com.jams.relicforge.registry.ModRecipes.SERIALIZERS.register(modBus); // Runeworks: grit smelting
+        com.jams.relicforge.registry.ModFluids.TYPES.register(modBus); // Runeworks step 3: molten metal, brew
+        com.jams.relicforge.registry.ModFluids.FLUIDS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
         com.jams.relicforge.registry.ModSounds.SOUNDS.register(modBus); // rf252: the forms' sounds
         ModAttributes.ATTRIBUTES.register(modBus);

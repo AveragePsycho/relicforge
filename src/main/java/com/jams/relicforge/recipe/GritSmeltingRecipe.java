@@ -19,13 +19,13 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 
 /**
- * Grit and washed grit smelt to whatever they came from (Runeworks): the result is read off the stack's NBT
+ * Grit, washed grit, dust and purified dust smelt to whatever they came from (Runeworks): the result is read off the stack's NBT
  * ({@link GritItem#SOURCE}), so one recipe serves every metal, modded ones too. A furnace calls {@code assemble}
  * for each item it smelts, and so does a Kiln.
  */
 public class GritSmeltingRecipe extends SmeltingRecipe {
     public GritSmeltingRecipe(ResourceLocation id, float experience, int cookingTime) {
-        super(id, "", CookingBookCategory.MISC, Ingredient.of(ModItems.GRIT.get(), ModItems.WASHED_GRIT.get()),
+        super(id, "", CookingBookCategory.MISC, Ingredient.of(ModItems.GRIT.get(), ModItems.WASHED_GRIT.get(), ModItems.DUST.get(), ModItems.PURE_DUST.get()),
                 new ItemStack(Items.IRON_INGOT), experience, cookingTime);
     }
 

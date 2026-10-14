@@ -1,0 +1,14 @@
+{
+  "crush": {
+    "speed": 2,
+    "mana": 2
+  },
+  "mill": {
+    "speed": 2,
+    "mana": 2
+  },
+  "press": {
+    "speed": 1.5,
+    "mana": 1.5
+  }
+}

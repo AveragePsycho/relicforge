@@ -75,6 +75,14 @@ RUNES = {
     "outflow":    ("what", "outflow", "wwdd", "", 0, [], {}),
     "channel":    ("what", "channel", "www", "", 0, [], {}),
     "conduit":    ("what", "conduit", "wwww", "", 0, [], {}),
+    # WHAT, Runeworks step 3: more modules, and the fluid groove
+    "mill":       ("what", "mill", "eweqe", "", 0, [], {}),
+    "press":      ("what", "press", "ddwdd", "", 0, [], {}),
+    "mould":      ("what", "mould", "qwwqw", "", 0, [], {}),
+    "chill":      ("what", "chill", "eaee", "", 1, [], {}),
+    "still":      ("what", "still", "wqwqw", "", 1, [], {}),
+    "cauldron":   ("what", "cauldron", "awdwa", "", 1, [], {}),
+    "trough":     ("what", "trough", "wwwww", "", 0, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

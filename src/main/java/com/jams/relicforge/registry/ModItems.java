@@ -365,4 +365,7 @@ public final class ModItems {
     public static final RegistryObject<Item> WASHED_GRIT = ITEMS.register("washed_grit",
             () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
     public static final RegistryObject<Item> SLURRY = ITEMS.register("slurry", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
+    /** Runeworks step 3: a Millstone's fine dust, and a Cauldron's purified dust (both smelt back to their metal). */
+    public static final RegistryObject<Item> DUST = ITEMS.register("dust", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
+    public static final RegistryObject<Item> PURE_DUST = ITEMS.register("pure_dust", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
 }

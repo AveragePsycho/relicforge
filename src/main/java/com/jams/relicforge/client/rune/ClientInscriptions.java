@@ -141,8 +141,8 @@ public final class ClientInscriptions {
 
     /**
      * The lines cut into a face, as (u0, v0, u1, v1) on the face: its runes' strokes and, for a groove or a port, a
-     * line from the middle to each edge where it joins the next groove (a Channel's to Channels and ports, a Conduit's
-     * to Conduits), so a run reads as one cut.
+     * line from the middle to each edge where it joins the next groove (a Channel's to Channels and ports, a Trough's to
+     * Troughs and ports, a Conduit's to Conduits), so a run reads as one cut.
      */
     private static List<double[]> segments(ClientLevel level, Face f) {
         List<double[]> out = new ArrayList<>();
@@ -155,14 +155,16 @@ public final class ClientInscriptions {
         Works.Role role = Works.Role.byCode(f.works());
         if (role == null || role == Works.Role.MODULE) return out;
         boolean conduit = role == Works.Role.CONDUIT;
+        // Troughs join troughs and ports, as channels do; a port joins both kinds of groove.
+        Works.Role groove = role == Works.Role.TROUGH ? Works.Role.TROUGH : Works.Role.CHANNEL;
         java.util.function.Predicate<Cell.Face> joins = c -> {
             Face o = face(WorksTerrain.pos(c.cell()), WorksTerrain.dir(c.side()));
             Works.Role r = o == null ? null : Works.Role.byCode(o.works());
             if (r == null) return false;
             if (conduit) return r == Works.Role.CONDUIT;
             // As the server routes: Outflow, then Channels, then an Intake (an Outflow beside an Intake joins it too).
-            if (r == Works.Role.CHANNEL) return true;
-            if (role == Works.Role.CHANNEL) return r.port();
+            if (r == groove || role.port() && r == Works.Role.TROUGH) return true;
+            if (role == Works.Role.CHANNEL || role == Works.Role.TROUGH) return r.port();
             return (role == Works.Role.OUTFLOW && r == Works.Role.INTAKE) || (role == Works.Role.INTAKE && r == Works.Role.OUTFLOW);
         };
         Cell.Face me = WorksTerrain.face(f.pos(), f.dir());

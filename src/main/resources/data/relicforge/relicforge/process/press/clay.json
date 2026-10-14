@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:clay_ball",
+  "count": 4,
+  "outputs": [
+    {
+      "item": "minecraft:clay",
+      "count": 1
+    }
+  ]
+}

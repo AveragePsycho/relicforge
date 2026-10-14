@@ -11,6 +11,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -70,6 +72,27 @@ public final class WorksTerrain implements Terrain {
         if (s.hasBlockEntity() || s.isCollisionShapeFullBlock(level, p)) return Kind.SOLID;
         if (s.getCollisionShape(level, p).isEmpty() && s.getFluidState().isEmpty()) return Kind.AIR;
         return Kind.OTHER;
+    }
+
+    @Override
+    public boolean heat(Cell c) {
+        BlockPos p = pos(c);
+        if (!level.isLoaded(p)) return false;
+        BlockState s = level.getBlockState(p);
+        if (s.getFluidState().is(FluidTags.LAVA)) return true;
+        if (s.is(Blocks.MAGMA_BLOCK) || s.is(net.minecraft.tags.BlockTags.FIRE)) return true;
+        return s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT);
+    }
+
+    @Override
+    public int chill(Cell c) {
+        BlockPos p = pos(c);
+        if (!level.isLoaded(p)) return 0;
+        BlockState s = level.getBlockState(p);
+        if (s.is(Blocks.BLUE_ICE)) return 4;
+        if (s.is(Blocks.PACKED_ICE)) return 3;
+        if (s.is(Blocks.ICE)) return 2;
+        return kind(c) == Kind.WATER ? 1 : 0;
     }
 
     @Override

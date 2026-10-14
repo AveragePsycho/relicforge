@@ -1,0 +1,8 @@
+{
+  "mill": {
+    "doubled": true
+  },
+  "cauldron": {
+    "speed": 1.25
+  }
+}

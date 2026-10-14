@@ -5,15 +5,20 @@ import com.jams.relicforge.config.ServerConfig;
 import com.jams.relicforge.core.rune.ArrayClock;
 import com.jams.relicforge.core.rune.Program;
 import com.jams.relicforge.core.rune.SlatePanel;
+import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.rune.works.Cell;
+import com.jams.relicforge.core.rune.works.FocusTable;
+import com.jams.relicforge.core.rune.works.Neighbours;
 import com.jams.relicforge.core.rune.works.Grooves;
 import com.jams.relicforge.core.rune.works.ManaFlow;
 import com.jams.relicforge.core.rune.works.ModuleKind;
 import com.jams.relicforge.core.rune.works.Shapes;
 import com.jams.relicforge.core.rune.works.Works;
 import com.jams.relicforge.core.rune.works.WorksRules;
+import com.jams.relicforge.core.ui.panel.Txt;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.TransitPacket;
+import com.jams.relicforge.network.WorksFluidPacket;
 import com.jams.relicforge.network.WorksFxPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,10 +31,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.world.ForgeChunkManager;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -51,6 +60,10 @@ import java.util.Set;
  * into containers in front, into an Intake pressed face to face, or along channels to Intakes (the nearest that can
  * take it, in turn with Split, Overflow ones last); conduit networks move Mana from Kilns to spenders to Cisterns;
  * Anchors pay to keep their chunks loaded. Items in channels arrive tick by tick ({@link WorksData}).
+ *
+ * <p>Step 3: ports move fluid too, along troughs (at once, a port's measure a cycle); a module's focus bends what it
+ * does (core.rune.works.FocusTable) and modules side by side speed or steam each other (core.rune.works.Neighbours);
+ * Mould, Chiller, Still and Cauldron work their tanks as well as their items.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class WorksRuntime {
@@ -60,6 +73,8 @@ public final class WorksRuntime {
     static final int PORT_ITEMS = 16;
     /** Transits shown moving to clients each cycle, per level. */
     static final int SHOWN = 24;
+    /** Where an element's name is in the lang file. */
+    private static final String ELEMENT_KEY = "relicforge.element.";
     /** Destinations a Split outflow shares one cycle's items between. */
     static final int SPLIT_WAYS = 4;
 
@@ -96,6 +111,11 @@ public final class WorksRuntime {
         final long id;
         Boolean on;
         List<ItemStack> frames;
+        /** A keystone's this cycle: its focus's element and bend, what its neighbours do to it, whether it's warm. */
+        String element;
+        FocusTable.Bend bend = FocusTable.Bend.PLAIN;
+        Neighbours.Effect near = Neighbours.Effect.NONE;
+        boolean heated, cracked;
 
         Node(InscriptionData.Face f, Works.Role role) {
             this.pos = f.pos();
@@ -139,6 +159,34 @@ public final class WorksRuntime {
         ModuleKind kind() {
             return Works.module(p);
         }
+
+        /** The first item framed on its block (a Mould's shape), or empty. */
+        ItemStack framed(ServerLevel level) {
+            if (frames == null) {
+                frames = new ArrayList<>();
+                for (ItemFrame f : level.getEntitiesOfClass(ItemFrame.class, new AABB(pos).inflate(1))) {
+                    if (!f.getPos().relative(f.getDirection().getOpposite()).equals(pos) || f.getItem().isEmpty()) continue;
+                    frames.add(f.getItem());
+                }
+            }
+            return frames.isEmpty() ? ItemStack.EMPTY : frames.get(0);
+        }
+
+        /** What a Filter lets through of fluids: a framed bucket (or tank) passes its own fluid; nothing framed, everything. */
+        boolean passes(ServerLevel level, FluidStack fluid) {
+            if (!Works.filtered(p)) return true;
+            framed(level);
+            if (frames.isEmpty()) return true;
+            for (ItemStack f : frames) {
+                if (FluidUtil.getFluidContained(f).map(in -> in.isFluidEqual(fluid)).orElse(false)) return true;
+            }
+            return false;
+        }
+
+        /** Its Mana per item worked, bent by its focus and neighbours (Mana a Kiln makes is bent by its fuel bend alone). */
+        double cost(double mana) {
+            return mana > 0 ? mana * bend.mana() * near.mana() : mana;
+        }
     }
 
     /** One level's works as this cycle found them. */
@@ -150,7 +198,7 @@ public final class WorksRuntime {
         final long now;
         final Map<Cell.Face, Node> byFace = new LinkedHashMap<>();
         final List<Node> modules = new ArrayList<>(), intakes = new ArrayList<>(), outflows = new ArrayList<>();
-        final Set<Cell.Face> channels = new HashSet<>(), conduits = new LinkedHashSet<>();
+        final Set<Cell.Face> channels = new HashSet<>(), conduits = new LinkedHashSet<>(), troughs = new HashSet<>();
         /** Every block of each formed module, to its keystone. */
         final Map<Cell, Node> moduleAt = new HashMap<>();
         /** Ports past their module's cap: carved, but idle. */
@@ -203,13 +251,21 @@ public final class WorksRuntime {
                 case OUTFLOW -> c.outflows.add(n);
                 case CHANNEL -> c.channels.add(n.face);
                 case CONDUIT -> c.conduits.add(n.face);
+                case TROUGH -> c.troughs.add(n.face);
             }
         }
         for (Node n : c.modules) shape(c, n);
         capPorts(c);
-        for (Node n : c.intakes) pull(c, n);
+        bends(c);
+        for (Node n : c.intakes) {
+            pull(c, n);
+            pullFluid(c, n);
+        }
         for (Node n : c.modules) run(c, n);
-        for (Node n : c.outflows) push(c, n);
+        for (Node n : c.outflows) {
+            push(c, n);
+            pushFluid(c, n);
+        }
         mana(c);
         anchors(c);
         for (Node n : c.worked) fx(c, n);
@@ -258,79 +314,407 @@ public final class WorksRuntime {
         return WorksRules.keystoneCap(kind, ins.module.shape.size(), slate);
     }
 
+    // --- foci and neighbours ---------------------------------------------------------------------------
+
+    /** Each formed module's focus bend, what its neighbours do to it, whether it's warm; steam wears keystones. */
+    private static void bends(Cycle c) {
+        List<Node> formed = new ArrayList<>();
+        List<Neighbours.Module> shapes = new ArrayList<>();
+        for (Node n : c.modules) {
+            ModuleState m = n.ins.module;
+            if (!m.shape.ok()) continue;
+            var g = n.ins.focusGenome();
+            n.element = g == null || g.elements().isEmpty() ? null : g.elements().get(0);
+            n.bend = RelicContent.focusTable().bend(n.element, n.kind());
+            formed.add(n);
+            shapes.add(new Neighbours.Module(m.shape.blocks(), n.element, n.kind() == ModuleKind.KILN && m.heat > 0));
+        }
+        if (formed.isEmpty()) return;
+        Map<Neighbours.Module, Neighbours.Effect> near = Neighbours.of(shapes, RelicContent.synergies());
+        for (int i = 0; i < formed.size(); i++) {
+            Node n = formed.get(i);
+            ModuleState m = n.ins.module;
+            n.near = near.get(shapes.get(i));
+            n.heated = n.bend.heat() || n.near.warmed() || Shapes.heated(m.shape, c.terrain);
+            if (!n.near.steam()) continue;
+            m.wear++;
+            c.data.setDirty();
+            if (m.wear >= WorksRules.CRACK_CYCLES) crack(c, n);
+        }
+    }
+
+    /** Steam has cracked a keystone: its last rune is gone, so the module comes apart until it's carved again. */
+    private static void crack(Cycle c, Node n) {
+        Inscription ins = n.ins;
+        spill(c.level, n.pos, ins);
+        ins.module = null;
+        if (!ins.strokes.isEmpty()) ins.strokes.remove(ins.strokes.size() - 1);
+        ins.changed();
+        if (ins.empty()) c.data.remove(n.pos, n.dir);
+        else c.data.setDirty();
+        n.cracked = true;
+        c.level.playSound(null, n.pos, net.minecraft.sounds.SoundEvents.DEEPSLATE_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 0.6f);
+        Vec3 at = ArrayRuntime.faceCentre(n.pos, n.dir);
+        c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, at.x, at.y, at.z, 16, 0.3, 0.3, 0.3, 0.02);
+        InscriptionService.sync(c.level, n.pos, n.dir);
+    }
+
+    // --- working -------------------------------------------------------------------------------------
+
     private static void run(Cycle c, Node n) {
         ModuleState m = n.ins.module;
         m.cycle++;
         m.worked[m.cycle % m.worked.length] = 0;
-        if (!m.shape.ok() || !n.kind().handlesItems) return;
+        ModuleKind kind = n.kind();
+        if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL)) return;
         if (!n.on(c.level, c.now)) {
             m.status = "works.relicforge.status.gated";
             return;
         }
-        double rate = WorksRules.rate(n.kind(), m.shape.size(), m.shape.tier());
+        double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * n.bend.speed() * n.near.speed();
         m.progress += rate;
         double before = n.ins.charge, cap = cap(n.ins);
-        int worked = 0;
-        String status = "works.relicforge.status.working";
+        Work w = new Work();
+        // Fluids first (a Mould casts, a Chiller freezes, a Still distils), then items.
+        if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL) fluids(c, n, w);
+        if (kind.handlesItems) items(c, n, w, cap);
+        if (kind == ModuleKind.CAULDRON) steep(c, n, w);
+        // Time doesn't bank while it waits.
+        m.progress = Math.min(m.progress, Math.max(1, rate));
+        m.status = w.status != null ? w.status : w.worked > 0 ? "works.relicforge.status.working" : "works.relicforge.status.idle";
+        m.worked[m.cycle % m.worked.length] = w.worked;
+        if (w.worked > 0) {
+            c.worked.add(n);
+            c.lastWorked.put(n.id, w.last);
+        }
+        if (w.worked > 0 || w.passes > 0) c.data.setDirty();
+        syncCharge(c, n, before);
+    }
+
+    /** One module's cycle so far: what it worked, why it stopped, the last thing it worked (for its particles). */
+    private static final class Work {
+        int worked, passes;
+        String status;
         ItemStack last = ItemStack.EMPTY;
-        int passes = 0, skips = 0;
+    }
+
+    /** Pays {@code mana} (already bent) out of a keystone's charge, if it has it. */
+    private static boolean pay(Node n, double mana) {
+        if (mana <= 0) return true;
+        if (n.ins.charge < mana) return false;
+        n.ins.charge -= mana;
+        return true;
+    }
+
+    /** The item loop: the head of the queue worked one at a time while there's time and room. */
+    private static void items(Cycle c, Node n, Work w, double cap) {
+        ModuleState m = n.ins.module;
+        ModuleKind kind = n.kind();
+        WorksOps.Ctx ctx = new WorksOps.Ctx(c.level, kind, m.shape.tier(), n.bend, n.heated, m);
+        int skips = 0;
         while (m.progress >= 1) {
-            if (m.in.isEmpty()) {
-                status = worked > 0 ? status : "works.relicforge.status.idle";
-                break;
-            }
+            if (m.in.isEmpty()) break;
             if (m.roomOut() <= 0) {
-                status = "works.relicforge.status.blocked";
+                w.status = "works.relicforge.status.blocked";
                 break;
             }
-            ItemStack one = m.in.get(0).copyWithCount(1);
-            WorksOps.Outcome o = WorksOps.work(c.level, n.kind(), one);
+            ItemStack head = m.in.get(0);
+            if (kind == ModuleKind.MOULD && stock(head)) {
+                // Bottles and buckets wait for the fluid to fill them.
+                if (++skips >= m.in.size()) break;
+                m.in.add(m.in.remove(0));
+                continue;
+            }
+            ItemStack one = head.copyWithCount(1);
+            WorksOps.Outcome o = WorksOps.work(ctx, one);
             if (o == null) {
                 // Nothing it can do: it passes through, and costs no time.
                 ModuleState.add(m.out, ModuleState.takeOne(m.in));
-                if (++passes > WorksRules.BUFFER) break;
+                if (++w.passes > WorksRules.BUFFER) break;
                 continue;
             }
-            double mana = o.mana();
+            double mana = n.cost(o.mana());
             int heat = o.heat();
             String stuck = null;
-            if (heat > 0) {
+            if (o == WorksOps.Outcome.COLD) stuck = "works.relicforge.status.cold";
+            else if (heat > 0) {
                 // Smelting: on banked heat if there's enough, else on Mana.
                 if (m.heat >= heat) mana = 0;
                 else heat = 0;
             } else if (heat < 0 && m.heat >= WorksRules.MAX_HEAT) {
                 stuck = "works.relicforge.status.hot";
             }
-            if (mana > 0 && n.ins.charge < mana) stuck = "works.relicforge.status.no_mana";
+            if (stuck == null && mana > 0 && n.ins.charge < mana) stuck = "works.relicforge.status.no_mana";
             // Burning into Mana goes ahead while there's any room; what won't fit is lost.
-            if (mana < 0 && n.ins.charge >= cap) stuck = "works.relicforge.status.full";
+            if (stuck == null && mana < 0 && n.ins.charge >= cap) stuck = "works.relicforge.status.full";
+            if (stuck == null && o.uses() > 1 && ModuleState.countSame(m.in, head) < o.uses()) stuck = "works.relicforge.status.gathering";
+            if (stuck == null && !o.fluid().isEmpty() && !fits(m.made, o.fluid(), WorksRules.TANK)) stuck = "works.relicforge.status.tank_full";
+            if (stuck == null && o.toPot() && ModuleState.countSame(m.pot, head) >= com.jams.relicforge.core.alchemy.BrewPlan.PER_STACK) {
+                stuck = "works.relicforge.status.pot_full";
+            }
             if (stuck != null) {
                 // That item can't be worked now: the next kind in line may (a coal behind ore that has no Mana to smelt).
-                status = stuck;
+                w.status = stuck;
                 if (++skips >= m.in.size()) break;
                 m.in.add(m.in.remove(0));
                 continue;
             }
             skips = 0;
-            status = "works.relicforge.status.working";
+            w.status = null;
             n.ins.charge = Math.max(0, Math.min(Math.max(cap, n.ins.charge), n.ins.charge - mana));
             m.heat = Math.max(0, Math.min(WorksRules.MAX_HEAT, m.heat - heat));
-            ModuleState.takeOne(m.in);
+            ItemStack proto = head.copy();
+            ModuleState.takeSame(m.in, proto, Math.max(1, o.uses()));
+            if (o.toPot()) ModuleState.add(m.pot, one);
+            m.charges = Math.max(0, m.charges + o.charges());
+            if (!o.fluid().isEmpty()) m.made = fill(m.made, o.fluid());
             for (ItemStack out : o.out()) ModuleState.add(m.out, out);
             m.progress -= 1;
-            worked++;
-            last = one;
+            w.worked++;
+            w.last = one;
         }
-        // Time doesn't bank while it waits.
-        m.progress = Math.min(m.progress, Math.max(1, rate));
-        m.status = status;
-        m.worked[m.cycle % m.worked.length] = worked;
-        if (worked > 0) {
-            c.worked.add(n);
-            c.lastWorked.put(n.id, last);
+    }
+
+    /** What a Mould keeps back to fill: glass bottles and empty buckets. */
+    private static boolean stock(ItemStack s) {
+        return s.is(net.minecraft.world.item.Items.GLASS_BOTTLE) || s.is(net.minecraft.world.item.Items.BUCKET);
+    }
+
+    /** Whether {@code add} fits into a tank holding {@code tank} of {@code cap}. */
+    static boolean fits(FluidStack tank, FluidStack add, int cap) {
+        if (tank.isEmpty()) return add.getAmount() <= cap;
+        return tank.isFluidEqual(add) && tank.getAmount() + add.getAmount() <= cap;
+    }
+
+    /** {@code add} poured into {@code tank} (the caller checked it fits); returns the tank. */
+    static FluidStack fill(FluidStack tank, FluidStack add) {
+        if (tank.isEmpty()) return add.copy();
+        tank.grow(add.getAmount());
+        return tank;
+    }
+
+    /** {@code mb} drawn off {@code tank}; returns what's left. */
+    private static FluidStack drain(FluidStack tank, int mb) {
+        if (tank.getAmount() <= mb) return FluidStack.EMPTY;
+        tank.shrink(mb);
+        return tank;
+    }
+
+    /**
+     * A Mould casts the shape framed on it, a Chiller freezes what's in its tank, a Still distils a brew to its heart
+     * (and lets any other fluid through).
+     */
+    private static void fluids(Cycle c, Node n, Work w) {
+        ModuleState m = n.ins.module;
+        ModuleKind kind = n.kind();
+        double mana = n.cost(WorksRules.manaPerItem(kind));
+        if (kind == ModuleKind.STILL) {
+            if (!n.heated) {
+                w.status = "works.relicforge.status.cold";
+                return;
+            }
+            int coil = 0;
+            for (Cell.Face f : Shapes.coilFaces(m.shape)) if (c.conduits.contains(f)) coil++;
+            if (coil < m.shape.size()) {
+                w.status = "works.relicforge.status.coil";
+                return;
+            }
         }
-        if (worked > 0 || passes > 0) c.data.setDirty();
-        syncCharge(c, n, before);
+        while (m.progress >= 1 && !m.tank.isEmpty()) {
+            Casting cast = casting(c, n);
+            if (cast == null) {
+                if (kind == ModuleKind.STILL && !WorksFluids.isBrew(m.tank)) {
+                    // Not a brew: it runs on through unchanged.
+                    int k = Math.min(m.tank.getAmount(), WorksRules.TANK - (m.made.isEmpty() ? 0 : m.made.getAmount()));
+                    FluidStack part = new FluidStack(m.tank, k);
+                    if (k <= 0 || !fits(m.made, part, WorksRules.TANK)) {
+                        w.status = "works.relicforge.status.tank_full";
+                        return;
+                    }
+                    m.made = fill(m.made, part);
+                    m.tank = drain(m.tank, k);
+                    w.passes++;
+                    continue;
+                }
+                if (w.status == null) w.status = kind == ModuleKind.MOULD ? "works.relicforge.status.mould_shape" : "works.relicforge.status.no_fluid";
+                return;
+            }
+            if (m.tank.getAmount() < cast.mb()) {
+                w.status = "works.relicforge.status.no_fluid";
+                return;
+            }
+            if (cast.stock() != null && ModuleState.countSame(m.in, cast.stock()) < 1) {
+                w.status = "works.relicforge.status.no_stock";
+                return;
+            }
+            if (!cast.item().isEmpty() && m.roomOut() <= 0 || cast.fluid() != null && !fits(m.made, cast.fluid(), WorksRules.TANK)) {
+                w.status = "works.relicforge.status.blocked";
+                return;
+            }
+            if (!pay(n, mana)) {
+                w.status = "works.relicforge.status.no_mana";
+                return;
+            }
+            if (cast.stock() != null) ModuleState.takeSame(m.in, cast.stock(), 1);
+            m.tank = drain(m.tank, cast.mb());
+            if (!cast.item().isEmpty()) ModuleState.add(m.out, cast.item());
+            if (cast.fluid() != null) m.made = fill(m.made, cast.fluid());
+            m.progress -= 1;
+            w.worked++;
+            if (!cast.item().isEmpty()) w.last = cast.item();
+        }
+    }
+
+    /** One working of a fluid: {@code mb} of the tank, maybe one of {@code stock} from the items, into an item or a fluid. */
+    private record Casting(int mb, ItemStack stock, ItemStack item, FluidStack fluid) {}
+
+    /** What the module would make of its tank now, or null. */
+    private static Casting casting(Cycle c, Node n) {
+        ModuleState m = n.ins.module;
+        FluidStack t = m.tank;
+        switch (n.kind()) {
+            case MOULD -> {
+                ItemStack shape = n.framed(c.level);
+                if (shape.isEmpty()) return null;
+                if (WorksFluids.isMolten(t)) {
+                    net.minecraft.world.item.Item metal = WorksFluids.sourceItem(t);
+                    if (metal == null) return null;
+                    if (shape.is(net.minecraftforge.common.Tags.Items.INGOTS)) return new Casting(WorksRules.INGOT_MB, null, new ItemStack(metal), null);
+                    if (shape.is(net.minecraftforge.common.Tags.Items.NUGGETS)) {
+                        ItemStack nuggets = WorksCrafting.loosen(c.level, metal);
+                        return nuggets.is(net.minecraftforge.common.Tags.Items.NUGGETS)
+                                ? new Casting(WorksRules.NUGGET_MB, null, nuggets.copyWithCount(1), null) : null;
+                    }
+                    if (shape.is(net.minecraftforge.common.Tags.Items.STORAGE_BLOCKS)) {
+                        ItemStack block = WorksCrafting.compact(c.level, metal, 3);
+                        return block.isEmpty() ? null : new Casting(WorksRules.BLOCK_MB, null, block.copyWithCount(1), null);
+                    }
+                    return null;
+                }
+                boolean bottle = shape.is(net.minecraft.world.item.Items.GLASS_BOTTLE) || shape.getItem() instanceof com.jams.relicforge.item.FlaskItem
+                        || shape.is(net.minecraft.world.item.Items.POTION);
+                ItemStack glass = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
+                if (WorksFluids.isBrew(t) && bottle) {
+                    return WorksFluids.brewOf(t).map(b -> new Casting(WorksRules.FLASK_MB, glass,
+                            com.jams.relicforge.item.FlaskItem.of(b, c.level.getGameTime()), null)).orElse(null);
+                }
+                if (t.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER) && bottle) {
+                    return new Casting(WorksRules.FLASK_MB, glass, net.minecraft.world.item.alchemy.PotionUtils.setPotion(
+                            new ItemStack(net.minecraft.world.item.Items.POTION), net.minecraft.world.item.alchemy.Potions.WATER), null);
+                }
+                if (shape.getItem() instanceof net.minecraft.world.item.BucketItem) {
+                    ItemStack bucket = FluidUtil.getFilledBucket(new FluidStack(t, 1000));
+                    return bucket.isEmpty() ? null : new Casting(1000, new ItemStack(net.minecraft.world.item.Items.BUCKET), bucket, null);
+                }
+                return null;
+            }
+            case CHILL -> {
+                if (t.getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA)) {
+                    return new Casting(WorksRules.FREEZE_MB, null, new ItemStack(net.minecraft.world.item.Items.OBSIDIAN), null);
+                }
+                if (t.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER)) {
+                    return new Casting(WorksRules.FREEZE_MB, null, new ItemStack(net.minecraft.world.item.Items.ICE), null);
+                }
+                net.minecraft.world.item.Item metal = WorksFluids.sourceItem(t);
+                return metal == null ? null : new Casting(WorksRules.INGOT_MB, null, new ItemStack(metal), null);
+            }
+            case STILL -> {
+                return WorksFluids.brewOf(t).map(b -> new Casting(WorksRules.STILL_MB, null, ItemStack.EMPTY,
+                        WorksFluids.brew(heart(b), WorksRules.STILL_MB / 2))).orElse(null);
+            }
+            default -> {
+                return null;
+            }
+        }
+    }
+
+    /** A brew's heart: the same potion with its toxicity cut ({@link WorksRules#HEART_TOXICITY}), never below the least a brew carries. */
+    static com.jams.relicforge.core.alchemy.Brew heart(com.jams.relicforge.core.alchemy.Brew b) {
+        double tox = Math.max(com.jams.relicforge.core.alchemy.Brewing.MIN_TOXICITY, b.toxicity() * WorksRules.HEART_TOXICITY);
+        return new com.jams.relicforge.core.alchemy.Brew(b.seed(), b.name(), b.rarity(), b.quality(), b.form(), b.base(), b.elements(),
+                b.effects(), tox, b.keepDays(), b.sealWhen(), b.sealHow());
+    }
+
+    /**
+     * A Cauldron's pot becomes a brew, as the Athanor would make it at Plain quality, once it's warm, has a base
+     * (water in the bowl or the tank, or honey or spirit in the pot) and either has four of each reagent or nothing
+     * more is coming. A pot that will never brew (no effect in it) is tipped out.
+     */
+    private static void steep(Cycle c, Node n, Work w) {
+        ModuleState m = n.ins.module;
+        if (m.pot.isEmpty()) return;
+        boolean more = false;
+        for (ItemStack s : m.in) {
+            if (com.jams.relicforge.alchemy.Lab.reagent(s).isPresent() && !WorksOps.purifier(s)) more = true;
+        }
+        boolean full = true;
+        for (ItemStack s : m.pot) if (ModuleState.countSame(m.pot, s) < com.jams.relicforge.core.alchemy.BrewPlan.PER_STACK) full = false;
+        if (more && !full) return;
+        if (!n.heated) {
+            w.status = "works.relicforge.status.cold";
+            return;
+        }
+        List<com.jams.relicforge.core.alchemy.BrewPlan.Input> inputs = new ArrayList<>();
+        boolean base = false;
+        for (ItemStack s : m.pot) {
+            var r = com.jams.relicforge.alchemy.Lab.reagent(s).orElse(null);
+            if (r == null) continue;
+            if (r.isBase()) base = true;
+            inputs.add(new com.jams.relicforge.core.alchemy.BrewPlan.Input(r, s.getCount()));
+        }
+        boolean tankWater = m.tank.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER) && m.tank.getAmount() >= 1000;
+        boolean bowlWater = Shapes.water(m.shape, c.terrain) > 0;
+        if (!base && (tankWater || bowlWater)) {
+            var water = RelicContent.reagents().forItem("minecraft:water_bucket");
+            if (water != null) inputs.add(new com.jams.relicforge.core.alchemy.BrewPlan.Input(water, 1));
+        }
+        int tier = m.shape.tier();
+        var plan = com.jams.relicforge.core.alchemy.BrewPlan.of(inputs, WorksRules.CAULDRON_FLASKS[tier],
+                com.jams.relicforge.core.workshop.WorkshopTier.values()[tier]);
+        if (!plan.ok()) {
+            if (plan.problem() == com.jams.relicforge.core.alchemy.BrewPlan.Problem.NO_BASE && more) return;
+            if (plan.problem() == com.jams.relicforge.core.alchemy.BrewPlan.Problem.NO_BASE) {
+                w.status = "works.relicforge.status.no_base";
+                return;
+            }
+            // It will never brew: out it goes, as it came in.
+            for (ItemStack s : m.pot) ModuleState.add(m.out, s);
+            m.pot.clear();
+            w.status = "works.relicforge.status.spoiled";
+            c.data.setDirty();
+            return;
+        }
+        if (!m.made.isEmpty()) {
+            w.status = "works.relicforge.status.tank_full";
+            return;
+        }
+        double mana = n.cost(WorksRules.manaPerItem(ModuleKind.CAULDRON) * 4);
+        if (!pay(n, mana)) {
+            w.status = "works.relicforge.status.no_mana";
+            return;
+        }
+        var state = com.jams.relicforge.core.alchemy.BrewState.of(plan, com.jams.relicforge.core.workshop.WorkshopTier.values()[tier],
+                WorksOps.RNG.nextLong());
+        state.skipped = true;
+        var brew = com.jams.relicforge.core.alchemy.Brewing.finish(state);
+        m.made = WorksFluids.brew(brew, com.jams.relicforge.core.alchemy.Brewing.flasks(state) * WorksRules.FLASK_MB);
+        // The reagents it used; anything past four of a kind stays for the next.
+        for (var use : plan.uses()) {
+            if (use.reagent().isBase() && !base) continue;
+            for (ItemStack s : List.copyOf(m.pot)) {
+                var r = com.jams.relicforge.alchemy.Lab.reagent(s).orElse(null);
+                if (r != null && r.id().equals(use.reagent().id())) {
+                    int took = ModuleState.takeSame(m.pot, s, use.count());
+                    // A bucket or bottle a reagent came in is handed back.
+                    ItemStack left = s.getCraftingRemainingItem();
+                    if (!left.isEmpty()) ModuleState.add(m.out, left.copyWithCount(Math.min(64, took)));
+                    break;
+                }
+            }
+        }
+        if (!base && !bowlWater && tankWater) m.tank = drain(m.tank, 1000);
+        w.worked++;
+        c.data.setDirty();
     }
 
     /** Tells clients when a keystone's charge has moved enough to show. */
@@ -595,6 +979,191 @@ public final class WorksRuntime {
         }
     }
 
+    // --- fluids along troughs ---------------------------------------------------------------------------
+
+    /** The fluid tanks of the block at {@code pos}, seen from {@code side}, or null. */
+    static IFluidHandler fluidsAt(Level level, BlockPos pos, Direction side) {
+        var be = level.getBlockEntity(pos);
+        return be == null ? null : be.getCapability(ForgeCapabilities.FLUID_HANDLER, side).resolve().orElse(null);
+    }
+
+    /** Fluid a port moves a cycle: its module's tier's measure, or the least for a port on a container. */
+    private static int portFluid(Cycle c, Node port) {
+        Node m = c.module(port.pos);
+        return WorksRules.PORT_FLUID[m == null ? 0 : Math.max(0, Math.min(2, m.ins.module.shape.tier()))];
+    }
+
+    /** How much a module's input tank holds: a Cistern's hollow's worth, else one tank. */
+    private static int tankCap(Node module) {
+        return module.kind() == ModuleKind.CISTERN ? module.ins.module.shape.size() * WorksRules.CISTERN_FLUID_PER_BLOCK : WorksRules.TANK;
+    }
+
+    /** Pours up to {@code stack} into a module's input tank; returns how much went (or would). */
+    private static int fillModule(Node module, FluidStack stack, boolean simulate) {
+        if (!module.kind().handlesFluids || stack.isEmpty()) return 0;
+        ModuleState m = module.ins.module;
+        if (!m.tank.isEmpty() && !m.tank.isFluidEqual(stack)) return 0;
+        int k = Math.min(stack.getAmount(), tankCap(module) - (m.tank.isEmpty() ? 0 : m.tank.getAmount()));
+        if (k <= 0) return 0;
+        if (!simulate) m.tank = fill(m.tank, new FluidStack(stack, k));
+        return k;
+    }
+
+    /** Draws up to {@code max} out of a module: a Cistern's store, else what it made. */
+    private static FluidStack drainModule(Node module, int max, boolean simulate) {
+        ModuleState m = module.ins.module;
+        boolean store = module.kind() == ModuleKind.CISTERN;
+        FluidStack from = store ? m.tank : m.made;
+        if (from.isEmpty() || max <= 0) return FluidStack.EMPTY;
+        FluidStack out = new FluidStack(from, Math.min(max, from.getAmount()));
+        if (!simulate) {
+            FluidStack left = drain(from, out.getAmount());
+            if (store) m.tank = left;
+            else m.made = left;
+        }
+        return out;
+    }
+
+    /**
+     * An Intake draws fluid from the tank in front of it into its module, or into the tank it's carved on. With no tank
+     * in front, it draws from the world: a water source without end, a lava source a bucket's worth at a time (the
+     * source is used up).
+     */
+    private static void pullFluid(Cycle c, Node n) {
+        if (c.spare.contains(n) || !n.on(c.level, c.now)) return;
+        BlockPos front = n.pos.relative(n.dir);
+        Node module = c.module(n.pos);
+        IFluidHandler own = module == null ? fluidsAt(c.level, n.pos, n.dir) : null;
+        if (module == null && own == null || module != null && !module.kind().handlesFluids) return;
+        IFluidHandler from = fluidsAt(c.level, front, n.dir.getOpposite());
+        if (from == null) {
+            pullSource(c, n, front, module, own);
+            return;
+        }
+        FluidStack can = from.drain(portFluid(c, n), IFluidHandler.FluidAction.SIMULATE);
+        if (can.isEmpty() || !n.passes(c.level, can)) return;
+        int k = module != null ? fillModule(module, can, true) : own.fill(can, IFluidHandler.FluidAction.SIMULATE);
+        if (k <= 0) return;
+        FluidStack got = from.drain(new FluidStack(can, k), IFluidHandler.FluidAction.EXECUTE);
+        if (got.isEmpty()) return;
+        if (module != null) fillModule(module, got, false);
+        else own.fill(got, IFluidHandler.FluidAction.EXECUTE);
+        c.data.setDirty();
+    }
+
+    private static void pullSource(Cycle c, Node n, BlockPos front, Node module, IFluidHandler own) {
+        var fluid = c.level.getFluidState(front);
+        if (!fluid.isSource()) return;
+        boolean water = fluid.is(net.minecraft.tags.FluidTags.WATER), lava = fluid.is(net.minecraft.tags.FluidTags.LAVA);
+        if (!water && !lava) return;
+        FluidStack can = new FluidStack(water ? net.minecraft.world.level.material.Fluids.WATER : net.minecraft.world.level.material.Fluids.LAVA,
+                water ? portFluid(c, n) : 1000);
+        if (!n.passes(c.level, can)) return;
+        int k = module != null ? fillModule(module, can, true) : own.fill(can, IFluidHandler.FluidAction.SIMULATE);
+        // Lava comes a whole source at a time, or not at all.
+        if (k <= 0 || lava && k < 1000) return;
+        if (lava) {
+            if (!(c.level.getBlockState(front).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return;
+            if (!Machines.allowed(c.level, n.ins.owner, front, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) return;
+            c.level.setBlockAndUpdate(front, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }
+        FluidStack got = new FluidStack(can, k);
+        if (module != null) fillModule(module, got, false);
+        else own.fill(got, IFluidHandler.FluidAction.EXECUTE);
+        c.data.setDirty();
+    }
+
+    /** How much of {@code stack} the Intake {@code n} could take now. */
+    private static int fluidRoom(Cycle c, Node n, FluidStack stack) {
+        if (c.spare.contains(n) || !n.on(c.level, c.now) || !n.passes(c.level, stack)) return 0;
+        Node module = c.module(n.pos);
+        if (module != null) return fillModule(module, stack, true);
+        IFluidHandler own = fluidsAt(c.level, n.pos, n.dir);
+        return own == null ? 0 : own.fill(stack, IFluidHandler.FluidAction.SIMULATE);
+    }
+
+    private static void fluidInto(Cycle c, Node n, FluidStack stack) {
+        Node module = c.module(n.pos);
+        if (module != null) fillModule(module, stack, false);
+        else {
+            IFluidHandler own = fluidsAt(c.level, n.pos, n.dir);
+            if (own != null) own.fill(stack, IFluidHandler.FluidAction.EXECUTE);
+        }
+        c.data.setDirty();
+    }
+
+    /** An Outflow sends its module's fluid (or its tank's) into a tank in front, an Intake face to face, or along troughs. */
+    private static void pushFluid(Cycle c, Node n) {
+        if (c.spare.contains(n) || !n.on(c.level, c.now)) return;
+        Node module = c.module(n.pos);
+        IFluidHandler own = module == null ? fluidsAt(c.level, n.pos, n.dir) : null;
+        if (module == null && own == null || module != null && !module.kind().handlesFluids) return;
+        int budget = portFluid(c, n);
+        FluidStack batch = module != null ? drainModule(module, budget, true) : own.drain(budget, IFluidHandler.FluidAction.SIMULATE);
+        if (batch.isEmpty() || !n.passes(c.level, batch)) return;
+        if (Works.overflow(n.p) && module != null && module.kind() != ModuleKind.CISTERN
+                && module.ins.module.made.getAmount() < WorksRules.TANK * 3 / 4) return;
+
+        BlockPos front = n.pos.relative(n.dir);
+        Node facing = c.byFace.get(new Cell.Face(WorksTerrain.cell(front), WorksTerrain.side(n.dir.getOpposite())));
+        if (facing != null && facing.role == Works.Role.INTAKE) {
+            int room = fluidRoom(c, facing, batch);
+            if (room > 0) fluidInto(c, facing, takeFluid(c, n, module, own, room));
+            return;
+        }
+        IFluidHandler ahead = fluidsAt(c.level, front, n.dir.getOpposite());
+        if (ahead != null && c.module(front) == null) {
+            int fits = ahead.fill(batch, IFluidHandler.FluidAction.SIMULATE);
+            if (fits > 0) ahead.fill(takeFluid(c, n, module, own, fits), IFluidHandler.FluidAction.EXECUTE);
+            return;
+        }
+
+        Map<Cell.Face, List<Cell.Face>> routes = new LinkedHashMap<>();
+        for (List<Cell.Face> r : Grooves.routes(n.face, c.troughs::contains,
+                f -> c.byFace.containsKey(f) && c.byFace.get(f).role == Works.Role.INTAKE && !f.equals(n.face), c.terrain, WorksRules.ROUTE_LIMIT)) {
+            routes.put(r.get(r.size() - 1), r);
+        }
+        if (routes.isEmpty()) return;
+        List<Node> firsts = new ArrayList<>(), lasts = new ArrayList<>();
+        for (Cell.Face end : routes.keySet()) {
+            Node in = c.byFace.get(end);
+            if (module != null && c.module(in.pos) == module) continue;
+            (Works.overflow(in.p) ? lasts : firsts).add(in);
+        }
+        List<Node> order = new ArrayList<>(firsts);
+        if (Works.split(n.p) && order.size() > 1) {
+            int k = Math.floorMod(n.ins.turn++, order.size());
+            List<Node> rotated = new ArrayList<>(order.subList(k, order.size()));
+            rotated.addAll(order.subList(0, k));
+            order = rotated;
+        }
+        order.addAll(lasts);
+        int ways = Works.split(n.p) ? Math.max(1, Math.min(SPLIT_WAYS, firsts.size())) : 1;
+        int share = Math.max(1, (batch.getAmount() + ways - 1) / ways);
+        int left = batch.getAmount();
+        for (Node dest : order) {
+            if (left <= 0) break;
+            int want = Math.min(left, Works.split(n.p) && firsts.contains(dest) ? share : left);
+            int room = fluidRoom(c, dest, new FluidStack(batch, want));
+            if (room <= 0) continue;
+            FluidStack moved = takeFluid(c, n, module, own, room);
+            if (moved.isEmpty()) break;
+            fluidInto(c, dest, moved);
+            left -= moved.getAmount();
+            List<Cell.Face> path = routes.get(dest.face);
+            if (c.shown++ < SHOWN) {
+                int ticks = WorksRules.HOP_TICKS * Math.max(1, path.size() - 1);
+                ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> c.level.getChunkAt(n.pos)),
+                        new WorksFluidPacket(new FluidStack(moved, 1), ticks, TransitPacket.flat(Grooves.waypoints(path))));
+            }
+        }
+    }
+
+    private static FluidStack takeFluid(Cycle c, Node n, Node module, IFluidHandler own, int max) {
+        c.data.setDirty();
+        return module != null ? drainModule(module, max, false) : own.drain(max, IFluidHandler.FluidAction.EXECUTE);
+    }
+
     // --- Mana ----------------------------------------------------------------------------------------
 
     private static void mana(Cycle c) {
@@ -730,9 +1299,57 @@ public final class WorksRuntime {
         String status = m == null ? "works.relicforge.status.idle" : m.status;
         if (shape != null && !shape.ok()) status = "works.relicforge.problem." + shape.problem();
         boolean ok = shape != null && shape.ok();
+        List<com.jams.relicforge.core.rune.works.WorksPanel.Tank> tanks = new ArrayList<>();
+        List<Map<String, Object>> notes = new ArrayList<>();
+        if (kind != null && ok && m != null) {
+            if (kind.handlesFluids) {
+                int tankCap = kind == ModuleKind.CISTERN ? shape.size() * WorksRules.CISTERN_FLUID_PER_BLOCK : WorksRules.TANK;
+                tanks.add(tank(m.tank, tankCap));
+                if (kind == ModuleKind.STILL || kind == ModuleKind.CAULDRON) tanks.add(tank(m.made, WorksRules.TANK));
+            }
+            notes(level, pos, face, ins, kind, shape, m, notes);
+        }
         return new com.jams.relicforge.core.rune.works.WorksPanel.Status(role, kind, status, ok ? shape.size() : 0, ok ? shape.tier() : -1,
                 ins.charge, cap(ins), m == null ? 0 : ModuleState.count(m.in), m == null ? 0 : ModuleState.count(m.out), m == null ? 0 : m.heat,
-                m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0);
+                m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes);
+    }
+
+    private static com.jams.relicforge.core.rune.works.WorksPanel.Tank tank(FluidStack f, int cap) {
+        if (f.isEmpty()) return new com.jams.relicforge.core.rune.works.WorksPanel.Tank(null, 0, cap, 0);
+        return new com.jams.relicforge.core.rune.works.WorksPanel.Tank(WorksFluids.panelName(f), f.getAmount(), cap, fluidColour(f));
+    }
+
+    /** A gauge colour for a fluid, on the server (no textures here): molten metal glows, brews purple, water blue, lava orange. */
+    private static int fluidColour(FluidStack f) {
+        if (WorksFluids.isMolten(f)) return 0xF08A3C;
+        if (WorksFluids.isBrew(f)) return WorksFluids.brewOf(f).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0x9A6FD0);
+        if (f.getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA)) return 0xFF7A1E;
+        return 0x3F76E4;
+    }
+
+    /** The slate's extra lines for a formed module: its focus, its neighbours, warmth, a Cauldron's purifier and pot, a Mould's shape. */
+    private static void notes(ServerLevel level, BlockPos pos, Direction face, Inscription ins, ModuleKind kind, Shapes.Shape shape, ModuleState m,
+                              List<Map<String, Object>> notes) {
+        var g = ins.focusGenome();
+        String element = g == null || g.elements().isEmpty() ? null : g.elements().get(0);
+        if (element != null) {
+            boolean bent = !RelicContent.focusTable().bend(element, kind).plain();
+            notes.add(Txt.of(bent ? "works.relicforge.note.focus" : "works.relicforge.note.focus_plain", Txt.of(ELEMENT_KEY + element)));
+        }
+        WorksTerrain terrain = new WorksTerrain(level);
+        if (kind == ModuleKind.CAULDRON || kind == ModuleKind.STILL) {
+            boolean warm = Shapes.heated(shape, terrain) || RelicContent.focusTable().bend(element, kind).heat() || "works.relicforge.status.working".equals(m.status);
+            notes.add(Txt.of(warm ? "works.relicforge.note.warm" : "works.relicforge.note.needs_heat"));
+        }
+        if (kind == ModuleKind.CAULDRON) {
+            if (m.charges > 0) notes.add(Txt.of("works.relicforge.note.charges", (double) m.charges));
+            if (!m.pot.isEmpty()) notes.add(Txt.of("works.relicforge.note.pot", (double) ModuleState.count(m.pot)));
+            if (Shapes.water(shape, terrain) > 0) notes.add(Txt.of("works.relicforge.note.bowl_water"));
+        }
+        if (kind == ModuleKind.STILL) notes.add(Txt.of("works.relicforge.note.coil", (double) shape.size()));
+        if (m.wear > 0) {
+            notes.add(Txt.of("works.relicforge.note.wear", (double) Math.min(100, Math.round(100.0 * m.wear / WorksRules.CRACK_CYCLES))));
+        }
     }
 
     @SubscribeEvent

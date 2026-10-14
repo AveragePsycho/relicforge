@@ -44,7 +44,7 @@ public final class RelicItemColors {
         // Runeworks: grit, washed grit and slurry in their metal's colour.
         WorksColours.clear();
         event.register((stack, tint) -> tint != 0 ? -1 : WorksColours.of(stack), ModItems.GRIT.get(), ModItems.WASHED_GRIT.get(),
-                ModItems.SLURRY.get());
+                ModItems.SLURRY.get(), ModItems.DUST.get(), ModItems.PURE_DUST.get());
         // Alchemy (rf108): a flask's liquid takes its brew's colour.
         event.register((stack, tint) -> tint != 0 ? -1
                 : com.jams.relicforge.alchemy.BrewNbt.fromStack(stack).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0x9FC4E8),

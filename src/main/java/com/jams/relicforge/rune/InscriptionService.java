@@ -374,6 +374,8 @@ public final class InscriptionService {
 
     /** The colour Mana shows in a works face's grooves (Runeworks). */
     static final int MANA_COLOUR = 0x5FB4FF;
+    /** The colour a trough's groove shows (Runeworks step 3). */
+    static final int TROUGH_COLOUR = 0x2FA88E;
 
     static InscriptionSyncPacket.Entry entry(ServerLevel level, BlockPos pos, Direction face, Inscription ins) {
         if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0, false, (byte) 0, 0);
@@ -383,9 +385,10 @@ public final class InscriptionService {
         int size = 0;
         if (role != null) {
             // A module's Mana shows blue in its keystone; a conduit always runs blue; channels and ports stay bare.
-            if (role == com.jams.relicforge.core.rune.works.Works.Role.CONDUIT) fill = 1;
+            // A trough runs sea green, for fluid.
+            if (role == com.jams.relicforge.core.rune.works.Works.Role.CONDUIT || role == com.jams.relicforge.core.rune.works.Works.Role.TROUGH) fill = 1;
             colour = role == com.jams.relicforge.core.rune.works.Works.Role.MODULE || role == com.jams.relicforge.core.rune.works.Works.Role.CONDUIT
-                    ? MANA_COLOUR : 0;
+                    ? MANA_COLOUR : role == com.jams.relicforge.core.rune.works.Works.Role.TROUGH ? TROUGH_COLOUR : 0;
             if (ins.module != null && ins.module.shape != null && ins.module.shape.ok()) size = ins.module.shape.size();
         }
         var r = ins.compiled();

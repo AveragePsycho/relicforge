@@ -1,0 +1,11 @@
+{
+  "press": {
+    "speed": 1.5
+  },
+  "mould": {
+    "speed": 1.5
+  },
+  "crush": {
+    "speed": 1.25
+  }
+}

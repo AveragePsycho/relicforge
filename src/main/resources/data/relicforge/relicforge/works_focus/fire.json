@@ -1,0 +1,15 @@
+{
+  "crush": {
+    "presmelt": true
+  },
+  "kiln": {
+    "fuel": 1.25
+  },
+  "cauldron": {
+    "heat": true
+  },
+  "still": {
+    "heat": true,
+    "speed": 1.25
+  }
+}

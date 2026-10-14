@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:honeycomb",
+  "count": 4,
+  "outputs": [
+    {
+      "item": "minecraft:honeycomb_block",
+      "count": 1
+    }
+  ]
+}

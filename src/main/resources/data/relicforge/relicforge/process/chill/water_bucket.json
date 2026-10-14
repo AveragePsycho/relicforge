@@ -1,0 +1,13 @@
+{
+  "input": "minecraft:water_bucket",
+  "outputs": [
+    {
+      "item": "minecraft:ice",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bucket",
+      "count": 1
+    }
+  ]
+}

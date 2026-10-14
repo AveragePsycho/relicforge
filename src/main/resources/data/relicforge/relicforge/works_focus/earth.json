@@ -1,0 +1,11 @@
+{
+  "crush": {
+    "yield": 0.25
+  },
+  "sift": {
+    "byproduct": 1.5
+  },
+  "press": {
+    "speed": 1.25
+  }
+}

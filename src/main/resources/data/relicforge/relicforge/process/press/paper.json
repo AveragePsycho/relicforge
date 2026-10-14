@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:sugar_cane",
+  "count": 3,
+  "outputs": [
+    {
+      "item": "minecraft:paper",
+      "count": 3
+    }
+  ]
+}

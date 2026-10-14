@@ -70,6 +70,20 @@ class WorksTest {
         public int tier(Cell c) {
             return kind(c) == Kind.FRAME ? tiers.getOrDefault(c, 0) : -1;
         }
+
+        /** Hot cells (fire, lava) and cold ones (1 water to 4 blue ice), for Cauldrons, Stills and Chillers. */
+        final Set<Cell> hot = new java.util.HashSet<>();
+        final Map<Cell, Integer> cold = new HashMap<>();
+
+        @Override
+        public boolean heat(Cell c) {
+            return hot.contains(c);
+        }
+
+        @Override
+        public int chill(Cell c) {
+            return cold.getOrDefault(c, 0);
+        }
     }
 
     private static final Cell O = new Cell(0, 0, 0);
@@ -278,7 +292,7 @@ class WorksTest {
     void shippedProcessDataLoadsCleanly() throws Exception {
         List<PoolLoader.RawFile> files = new ArrayList<>();
         java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/data/relicforge/relicforge");
-        for (String dir : List.of("process", "byproduct", "burn")) {
+        for (String dir : List.of("process", "byproduct", "burn", "works_focus")) {
             try (var walk = java.nio.file.Files.walk(root.resolve(dir))) {
                 for (java.nio.file.Path f : walk.filter(java.nio.file.Files::isRegularFile).toList()) {
                     files.add(new PoolLoader.RawFile("relicforge", root.relativize(f).toString().replace('\\', '/'), java.nio.file.Files.readString(f)));
@@ -289,6 +303,10 @@ class WorksTest {
         assertEquals(List.of(), r.errors());
         assertFalse(r.book().recipes("crush").isEmpty());
         assertFalse(r.book().recipes("sift").isEmpty());
+        for (String op : List.of("mill", "press", "chill")) assertFalse(r.book().recipes(op).isEmpty(), op);
+        com.jams.relicforge.core.rune.works.FocusTable.Result focus = com.jams.relicforge.core.rune.works.FocusTable.load(files);
+        assertEquals(List.of(), focus.errors());
+        assertEquals(18, focus.table().size(), "a file for every element");
     }
 
     // --- the works grammar ---------------------------------------------------------------------------

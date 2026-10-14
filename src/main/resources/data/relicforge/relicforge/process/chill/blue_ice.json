@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:packed_ice",
+  "count": 9,
+  "outputs": [
+    {
+      "item": "minecraft:blue_ice",
+      "count": 1
+    }
+  ]
+}

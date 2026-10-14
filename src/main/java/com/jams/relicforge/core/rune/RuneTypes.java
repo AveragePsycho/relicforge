@@ -55,10 +55,10 @@ import java.util.Map;
  *   harden    [seconds 4]     (worn and flesh arrays) the bearer takes less harm (Resistance I)
  *   surge     [seconds 3]     (worn and flesh arrays) the bearer runs faster (Speed II)
  *   (Runeworks, core.rune.works.Works: alone on their face, no trigger needed, no charge)
- *   crush, wash, sift, kiln, cistern, anchor   the keystone of that module (core.rune.works.ModuleKind)
+ *   crush, wash, sift, kiln, cistern, anchor, mill, press, mould, chill, still, cauldron   a module's keystone (core.rune.works.ModuleKind)
  *   intake    []              items come in to the module or container it's carved on
  *   outflow   []              what's in the module or container goes out, to the container in front or along channels
- *   channel   []              an item groove        conduit []   a Mana groove
+ *   channel   []              an item groove        conduit []   a Mana groove        trough []   a fluid groove
  * HOW (modifiers on the whole array)
  *   amplify   [power 1.5, cost 2]    repeat [times 2]    delay [seconds 1]    fork [count 2, cost 1.6]
  *   lead      []   aims ahead of moving targets       widen [mult 1.5]  radius, length and range
@@ -139,7 +139,8 @@ public final class RuneTypes {
         t("harden", Clause.WHAT, false, false, 3, "seconds", 4.0);
         t("surge", Clause.WHAT, false, false, 2, "seconds", 3.0);
         // Runeworks (core.rune.works): modules' keystones, ports and grooves.
-        for (String w : List.of("crush", "wash", "sift", "kiln", "cistern", "anchor", "intake", "outflow", "channel", "conduit")) {
+        for (String w : List.of("crush", "wash", "sift", "kiln", "cistern", "anchor", "mill", "press", "mould", "chill", "still", "cauldron",
+                "intake", "outflow", "channel", "conduit", "trough")) {
             t(w, Clause.WHAT, false, false, 0);
         }
 

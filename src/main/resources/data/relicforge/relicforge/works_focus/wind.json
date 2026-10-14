@@ -1,0 +1,11 @@
+{
+  "sift": {
+    "speed": 1.5
+  },
+  "still": {
+    "speed": 1.25
+  },
+  "kiln": {
+    "speed": 1.25
+  }
+}

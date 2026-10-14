@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:snowball",
+  "count": 4,
+  "outputs": [
+    {
+      "item": "minecraft:snow_block",
+      "count": 1
+    }
+  ]
+}

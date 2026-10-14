@@ -2277,6 +2277,12 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   Channels carry items face to face, Conduits carry Mana from Kilns to spenders and Cisterns. Ore line: crush 1.5,
   crush and wash 2 per raw ore, slurry to byproducts at the Sifter; grit smelts to its metal anywhere. Anchors keep
   9 chunks loaded for Mana (server config). Works faces don't count as live arrays; modules are capped by awl rank.
+  Step 3 (rf351): Millstone, Press, Mould, Chiller, Still and Cauldron; Troughs carry fluids (water, lava, other mods'
+  fluids, and Runeworks' molten metal and brew) between ports; the chain reaches 2.5 per raw ore through a Cauldron's
+  purifier (2.25 milled at Resonant before it); a Cauldron steeps reagents into Plain brews (hand brewing keeps Fine to
+  Perfect). A focus relic's element bends its module (data `relicforge/works_focus/<element>.json`); modules side by
+  side with synergising foci run 15% faster, clashing ones make steam (faster, twice the Mana, the keystone cracks after
+  3000 cycles), and a Kiln with heat warms its neighbours.
 
 ## Support powers (built in rf86)
 

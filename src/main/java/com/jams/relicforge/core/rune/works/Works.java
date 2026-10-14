@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * What part of a works a carved face is (Runeworks): a module's keystone, a port (Intake or Outflow), a
- * groove (Channel or Conduit), or none (an ordinary array). An array is a works face when its action is one
+ * groove (Channel, Conduit or Trough), or none (an ordinary array). An array is a works face when its action is one
  * of the works runes; the compiler (core.rune.ArrayCompiler) keeps that rune alone among its actions. Works
  * faces need no trigger and no charge of their own: any trigger they carry only gates them.
  */
@@ -23,14 +23,16 @@ public final class Works {
         /** An item groove. */
         CHANNEL,
         /** A Mana groove. */
-        CONDUIT;
+        CONDUIT,
+        /** A fluid groove. */
+        TROUGH;
 
         public boolean port() {
             return this == INTAKE || this == OUTFLOW;
         }
 
         public boolean groove() {
-            return this == CHANNEL || this == CONDUIT;
+            return this == CHANNEL || this == CONDUIT || this == TROUGH;
         }
 
         /** As a byte for clients (0 is none). */
@@ -44,7 +46,7 @@ public final class Works {
     }
 
     /** The works runes (WHAT types). */
-    public static final List<String> PORTS = List.of("intake", "outflow"), GROOVES = List.of("channel", "conduit");
+    public static final List<String> PORTS = List.of("intake", "outflow"), GROOVES = List.of("channel", "conduit", "trough");
     /** The twists a port takes: split (an Outflow's items go round its intakes in turn) and overflow (last resort). */
     public static final List<String> PORT_HOW = List.of("split", "overflow");
     /** Triggers a works face can be gated by (the rest need a creature or a blow). */
@@ -72,6 +74,7 @@ public final class Works {
             case "outflow" -> Role.OUTFLOW;
             case "channel" -> Role.CHANNEL;
             case "conduit" -> Role.CONDUIT;
+            case "trough" -> Role.TROUGH;
             default -> null;
         };
     }

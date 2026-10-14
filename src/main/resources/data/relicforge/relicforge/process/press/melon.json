@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:melon_slice",
+  "count": 9,
+  "outputs": [
+    {
+      "item": "minecraft:melon",
+      "count": 1
+    }
+  ]
+}

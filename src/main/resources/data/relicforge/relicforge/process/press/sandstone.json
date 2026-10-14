@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:sand",
+  "count": 4,
+  "outputs": [
+    {
+      "item": "minecraft:sandstone",
+      "count": 1
+    }
+  ]
+}

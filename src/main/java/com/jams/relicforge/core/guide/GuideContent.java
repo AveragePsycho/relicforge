@@ -263,7 +263,8 @@ final class GuideContent {
                 .page(MachineDemo::new, cap("runes", "machines"))
                 .page(BodyDemo::new, cap("runes", "bodies"))
                 .page(RuneTable::new, cap("runes", "list"))
-                .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"));
+                .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
+                .page(() -> new RuneTable(RuneTable.WORKS_MORE), cap("runes", "works_more"));
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .page(LabMap::new, cap("alchemy", "lab"))

@@ -1,6 +1,8 @@
 package com.jams.relicforge.rune;
 
 import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.alchemy.Lab;
+import com.jams.relicforge.core.rune.works.FocusTable;
 import com.jams.relicforge.core.rune.works.ModuleKind;
 import com.jams.relicforge.core.rune.works.ProcessBook;
 import com.jams.relicforge.core.rune.works.WorksRules;
@@ -21,6 +23,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.Tags;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
@@ -31,73 +34,180 @@ import java.util.Random;
 /**
  * What each module does to one item (Runeworks): data recipes first (core.rune.works.ProcessBook), then the generic
  * ore rules, so any metal a furnace smelts goes through the chain with no data: crush a raw ore or ore block to grit,
- * wash grit, sift its slurry, smelt grit back to the metal. Anything a module can't work passes through it.
+ * wash grit, sift its slurry, mill washed grit to dust, purify it in a Cauldron, smelt any of them back to the metal
+ * or melt them. A focus's element bends each (core.rune.works.FocusTable). Anything a module can't work passes through.
  */
 final class WorksOps {
     private WorksOps() {}
 
     static final Random RNG = new Random();
 
+    /** Purifiers for a Cauldron: one purifies {@link WorksRules#PURIFY_CHARGES} grit (an earth essence shard does too). */
+    static final TagKey<Item> PURIFIERS = TagKey.create(Registries.ITEM, new ResourceLocation("relicforge", "works/purifiers"));
+
+    /** What a module brings to working one item: its kind and tier, its focus's bend, whether it's warm, and its state. */
+    record Ctx(ServerLevel level, ModuleKind kind, int tier, FocusTable.Bend bend, boolean heated, ModuleState m) {}
+
     /**
      * What working one item comes to: what comes out, Mana spent (negative: made, a Kiln burning a shard), and heat
-     * used (negative: banked).
+     * used (negative: banked); how many of the item it takes (a Press's nine), fluid it makes (into the module's made
+     * tank), purifier charges it adds (negative: spends), and whether it goes into a Cauldron's pot instead.
      */
-    record Outcome(List<ItemStack> out, double mana, int heat) {
+    record Outcome(List<ItemStack> out, double mana, int heat, int uses, FluidStack fluid, int charges, boolean toPot) {
         static Outcome of(List<ItemStack> out, double mana) {
-            return new Outcome(out, mana, 0);
+            return new Outcome(out, mana, 0, 1, FluidStack.EMPTY, 0, false);
+        }
+
+        /** It would be worked, but the module is cold (a Cauldron melting with nothing hot under it). */
+        static final Outcome COLD = new Outcome(List.of(), 0, 0, 0, FluidStack.EMPTY, 0, false);
+
+        static Outcome heat(List<ItemStack> out, double mana, int heat) {
+            return new Outcome(out, mana, heat, 1, FluidStack.EMPTY, 0, false);
         }
     }
 
-    /** What {@code kind} makes of {@code one}, or null when it can't work it (it passes through). */
-    static Outcome work(ServerLevel level, ModuleKind kind, ItemStack one) {
+    /** What the module makes of {@code one}, or null when it can't work it (it passes through). */
+    static Outcome work(Ctx c, ItemStack one) {
         ProcessBook book = RelicContent.processes();
+        ModuleKind kind = c.kind();
+        double cost = WorksRules.manaPerItem(kind);
         return switch (kind) {
             case CRUSH -> {
                 ProcessBook.Recipe r = book.find("crush", in -> matches(in, one));
-                if (r != null) yield Outcome.of(outputs(r.outputs()), WorksRules.manaPerItem(kind));
-                String metal = oreMetal(level, one);
+                if (r != null) yield Outcome.of(outputs(r.outputs(), c.bend().doubled(), 1), cost);
+                String metal = oreMetal(c.level(), one);
                 if (metal == null) yield null;
-                yield Outcome.of(List.of(GritItem.of(ModItems.GRIT.get(), metal, WorksRules.roll(WorksRules.CRUSH_YIELD, RNG))),
-                        WorksRules.manaPerItem(kind));
+                if (c.bend().presmelt()) {
+                    // Scorched: out comes the metal itself, one for one.
+                    Item item = item(metal);
+                    yield item == null ? null : Outcome.of(List.of(new ItemStack(item)), cost);
+                }
+                yield Outcome.of(List.of(GritItem.of(ModItems.GRIT.get(), metal, WorksRules.roll(WorksRules.CRUSH_YIELD + c.bend().yield(), RNG))), cost);
             }
             case WASH -> {
                 String source = one.is(ModItems.GRIT.get()) ? GritItem.source(one) : null;
                 if (source != null) {
                     List<ItemStack> out = new ArrayList<>();
-                    out.add(GritItem.of(ModItems.WASHED_GRIT.get(), source, WorksRules.roll(WorksRules.WASH_YIELD, RNG)));
-                    if (RNG.nextDouble() < WorksRules.SLURRY_CHANCE) out.add(GritItem.of(ModItems.SLURRY.get(), source, 1));
-                    yield Outcome.of(out, WorksRules.manaPerItem(kind));
+                    out.add(GritItem.of(ModItems.WASHED_GRIT.get(), source, WorksRules.roll(WorksRules.WASH_YIELD + c.bend().yield(), RNG)));
+                    if (RNG.nextDouble() < WorksRules.SLURRY_CHANCE * c.bend().byproduct()) out.add(GritItem.of(ModItems.SLURRY.get(), source, 1));
+                    yield Outcome.of(out, cost);
                 }
                 ProcessBook.Recipe r = book.find("wash", in -> matches(in, one));
-                yield r == null ? null : Outcome.of(outputs(r.outputs()), WorksRules.manaPerItem(kind));
+                yield r == null ? null : Outcome.of(outputs(r.outputs(), c.bend().doubled(), 1), cost);
             }
             case SIFT -> {
                 String source = one.is(ModItems.SLURRY.get()) ? GritItem.source(one) : null;
-                if (source != null) yield Outcome.of(outputs(book.byproducts(source)), WorksRules.manaPerItem(kind));
+                if (source != null) yield Outcome.of(outputs(book.byproducts(source), false, c.bend().byproduct()), cost);
                 ProcessBook.Recipe r = book.find("sift", in -> matches(in, one));
-                yield r == null ? null : Outcome.of(outputs(r.outputs()), WorksRules.manaPerItem(kind));
+                yield r == null ? null : Outcome.of(outputs(r.outputs(), c.bend().doubled(), c.bend().byproduct()), cost);
             }
-            case KILN -> kiln(level, one);
-            case CISTERN, ANCHOR -> null;
+            case MILL -> {
+                String source = one.is(ModItems.WASHED_GRIT.get()) ? GritItem.source(one) : null;
+                if (source != null) {
+                    double yield = WorksRules.MILL_YIELD[Math.max(0, Math.min(2, c.tier()))] + c.bend().yield();
+                    yield Outcome.of(List.of(GritItem.of(ModItems.DUST.get(), source, WorksRules.roll(yield, RNG))), cost);
+                }
+                ProcessBook.Recipe r = book.find("mill", in -> matches(in, one));
+                yield r == null ? null : Outcome.of(outputs(r.outputs(), c.bend().doubled(), 1), cost);
+            }
+            case PRESS -> press(c, one, book, cost);
+            case CHILL -> {
+                ProcessBook.Recipe r = book.find("chill", in -> matches(in, one));
+                yield r == null ? null : new Outcome(outputs(r.outputs(), c.bend().doubled(), 1), cost, 0, r.count(), FluidStack.EMPTY, 0, false);
+            }
+            case KILN -> kiln(c, one);
+            case CAULDRON -> cauldron(c, one, cost);
+            case CISTERN, ANCHOR, MOULD, STILL -> null;
         };
+    }
+
+    /** A Press's: a data recipe first, else whatever nine (or four) of the item craft to. */
+    private static Outcome press(Ctx c, ItemStack one, ProcessBook book, double cost) {
+        ProcessBook.Recipe r = book.find("press", in -> matches(in, one));
+        if (r != null) return new Outcome(outputs(r.outputs(), c.bend().doubled(), 1), cost, 0, r.count(), FluidStack.EMPTY, 0, false);
+        if (one.hasTag()) return null;
+        for (int side : new int[] {3, 2}) {
+            ItemStack made = WorksCrafting.compact(c.level(), one.getItem(), side);
+            if (made.isEmpty() || made.getCount() != 1 || made.getItem() == one.getItem()) continue;
+            // Compacting, not crafting: only what the table takes apart again (nuggets, ingots, storage blocks, hay),
+            // so four planks never press into a crafting table. Anything else is the data's to add.
+            ItemStack back = WorksCrafting.loosen(c.level(), made.getItem());
+            if (back.getItem() != one.getItem() || back.getCount() != side * side) continue;
+            return new Outcome(List.of(made), cost, 0, side * side, FluidStack.EMPTY, 0, false);
+        }
+        return null;
+    }
+
+    /**
+     * A Cauldron's, in this order: a purifier goes in (charges); washed grit or dust with charges purifies; anything
+     * metal melts (if it's warm); a reagent goes into the pot to steep. Unwashed grit spends a charge for nothing.
+     */
+    private static Outcome cauldron(Ctx c, ItemStack one, double cost) {
+        if (purifier(one)) return new Outcome(List.of(), 0, 0, 1, FluidStack.EMPTY, WorksRules.PURIFY_CHARGES, false);
+        boolean purifiable = one.is(ModItems.WASHED_GRIT.get()) || one.is(ModItems.DUST.get());
+        if (c.m().charges > 0 && purifiable && GritItem.source(one) != null) {
+            ItemStack pure = GritItem.of(ModItems.PURE_DUST.get(), GritItem.source(one), WorksRules.roll(WorksRules.PURIFY_YIELD + c.bend().yield(), RNG));
+            return new Outcome(List.of(pure), cost, 0, 1, FluidStack.EMPTY, -1, false);
+        }
+        if (c.m().charges > 0 && one.is(ModItems.GRIT.get())) {
+            return new Outcome(List.of(one.copy()), cost, 0, 1, FluidStack.EMPTY, -1, false);
+        }
+        FluidStack molten = melt(c.level(), one);
+        if (molten != null) return c.heated() ? new Outcome(List.of(), cost, 0, 1, molten, 0, false) : Outcome.COLD;
+        if (Lab.reagent(one).isPresent()) return new Outcome(List.of(), 0, 0, 1, FluidStack.EMPTY, 0, true);
+        return null;
+    }
+
+    /** A purifier: anything the works/purifiers tag names, or a relic shard of earth. */
+    static boolean purifier(ItemStack one) {
+        if (one.is(PURIFIERS)) return true;
+        return one.getItem() instanceof RelicShardItem && RelicShardItem.affinity(one).contains("earth");
+    }
+
+    /** What {@code one} melts to in a Cauldron (molten metal), or null when it isn't metal. */
+    static FluidStack melt(ServerLevel level, ItemStack one) {
+        if (one.getItem() instanceof GritItem && !one.is(ModItems.SLURRY.get())) {
+            String source = GritItem.source(one);
+            return source == null ? null : WorksFluids.molten(source, WorksRules.INGOT_MB);
+        }
+        if (one.hasTag()) return null;
+        if (one.is(Tags.Items.INGOTS)) return WorksFluids.molten(id(one.getItem()), WorksRules.INGOT_MB);
+        if (one.is(Tags.Items.NUGGETS)) {
+            ItemStack ingot = WorksCrafting.compact(level, one.getItem(), 3);
+            return ingot.is(Tags.Items.INGOTS) ? WorksFluids.molten(id(ingot.getItem()), WorksRules.NUGGET_MB) : null;
+        }
+        String metal = oreMetal(level, one);
+        return metal == null ? null : WorksFluids.molten(metal, WorksRules.INGOT_MB);
+    }
+
+    static String id(Item item) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        return id == null ? "minecraft:air" : id.toString();
+    }
+
+    static Item item(String id) {
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        Item item = rl == null ? null : ForgeRegistries.ITEMS.getValue(rl);
+        return item == null || item == Items.AIR ? null : item;
     }
 
     /**
      * A Kiln's: shards, relics and data fuels burn into Mana; anything a furnace smelts is smelted, on banked heat if
      * there's enough, else on Mana; plain fuel (coal, logs that won't smelt, lava) banks heat.
      */
-    private static Outcome kiln(ServerLevel level, ItemStack one) {
-        double mana = burnMana(one);
-        if (mana > 0) return new Outcome(List.of(), -mana, 0);
+    private static Outcome kiln(Ctx c, ItemStack one) {
+        ServerLevel level = c.level();
+        double mana = burnMana(one) * c.bend().fuel();
+        if (mana > 0) return Outcome.heat(List.of(), -mana, 0);
         Optional<SmeltingRecipe> recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SimpleContainer(one), level);
         if (recipe.isPresent()) {
             ItemStack result = recipe.get().assemble(new SimpleContainer(one), level.registryAccess());
-            if (!result.isEmpty()) return new Outcome(List.of(result.copy()), WorksRules.KILN_MANA_SMELT, WorksRules.SMELT_HEAT);
+            if (!result.isEmpty()) return Outcome.heat(List.of(result.copy()), WorksRules.KILN_MANA_SMELT, WorksRules.SMELT_HEAT);
         }
         int burn = ForgeHooks.getBurnTime(one, RecipeType.SMELTING);
         if (burn > 0) {
             ItemStack left = one.getCraftingRemainingItem();
-            return new Outcome(left.isEmpty() ? List.of() : List.of(left), 0, -burn);
+            return Outcome.heat(left.isEmpty() ? List.of() : List.of(left), 0, -burn);
         }
         return null;
     }
@@ -138,14 +248,17 @@ final class WorksOps {
         return id != null && id.toString().equals(input);
     }
 
-    /** The outputs, rolled, as stacks (any naming an unknown item left out). */
-    static List<ItemStack> outputs(List<WorksRules.Output> outs) {
+    /**
+     * The outputs, rolled, as stacks (any naming an unknown item left out): twice over when {@code doubled}, and each
+     * chance below one times {@code chance} (a water focus's richer byproducts).
+     */
+    static List<ItemStack> outputs(List<WorksRules.Output> outs, boolean doubled, double chance) {
         List<ItemStack> out = new ArrayList<>();
-        for (WorksRules.Output o : WorksRules.rolled(outs, RNG)) {
-            ResourceLocation id = ResourceLocation.tryParse(o.item());
-            Item item = id == null ? null : ForgeRegistries.ITEMS.getValue(id);
-            if (item == null || item == Items.AIR) continue;
-            out.add(new ItemStack(item, o.count()));
+        for (WorksRules.Output o : outs) {
+            if (o.chance() < 1 && RNG.nextDouble() >= Math.min(1, o.chance() * chance)) continue;
+            Item item = item(o.item());
+            if (item == null) continue;
+            out.add(new ItemStack(item, Math.min(64, o.count() * (doubled ? 2 : 1))));
         }
         return out;
     }

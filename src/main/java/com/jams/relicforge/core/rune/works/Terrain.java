@@ -26,6 +26,16 @@ public interface Terrain {
     /** A frame block's tier, 0 Crude to 2 Resonant; -1 for anything else. */
     int tier(Cell c);
 
+    /** Something hot enough to heat a Cauldron or Still standing on it: fire, a lit campfire, lava, a magma block. */
+    default boolean heat(Cell c) {
+        return false;
+    }
+
+    /** How cold a Chiller's core is: 0 not at all, 1 a water source, 2 ice, 3 packed ice, 4 blue ice. */
+    default int chill(Cell c) {
+        return 0;
+    }
+
     default boolean frame(Cell c) {
         return kind(c) == Kind.FRAME;
     }

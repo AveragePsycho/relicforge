@@ -1,0 +1,11 @@
+{
+  "wash": {
+    "byproduct": 1.5
+  },
+  "mill": {
+    "yield": 0.0625
+  },
+  "chill": {
+    "speed": 1.25
+  }
+}

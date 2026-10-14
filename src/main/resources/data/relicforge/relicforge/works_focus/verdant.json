@@ -1,0 +1,12 @@
+{
+  "kiln": {
+    "fuel": 1.15
+  },
+  "cauldron": {
+    "speed": 1.25
+  },
+  "mill": {
+    "doubled": true,
+    "speed": 0.75
+  }
+}

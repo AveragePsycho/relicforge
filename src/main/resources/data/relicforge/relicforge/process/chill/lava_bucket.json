@@ -1,0 +1,13 @@
+{
+  "input": "minecraft:lava_bucket",
+  "outputs": [
+    {
+      "item": "minecraft:obsidian",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bucket",
+      "count": 1
+    }
+  ]
+}

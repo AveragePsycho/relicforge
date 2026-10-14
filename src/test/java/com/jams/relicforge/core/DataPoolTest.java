@@ -74,7 +74,8 @@ class DataPoolTest {
                     // Wild rune traps and their sites (rf148) are checked by RuneTrapTest.
                     .filter(f -> !f.startsWith(root.resolve("rune_trap")) && !f.startsWith(root.resolve("rune_trap_site")))
                     // Runeworks processing data (rf350) is checked by WorksTest.
-                    .filter(f -> !f.startsWith(root.resolve("process")) && !f.startsWith(root.resolve("byproduct")) && !f.startsWith(root.resolve("burn"))).count();
+                    .filter(f -> !f.startsWith(root.resolve("process")) && !f.startsWith(root.resolve("byproduct")) && !f.startsWith(root.resolve("burn"))
+                            && !f.startsWith(root.resolve("works_focus"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }
     }

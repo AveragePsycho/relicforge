@@ -1,0 +1,10 @@
+{
+  "wash": {
+    "yield": 0.125,
+    "mana": 1.5
+  },
+  "cauldron": {
+    "speed": 1.25,
+    "mana": 1.25
+  }
+}

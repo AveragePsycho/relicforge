@@ -7,25 +7,40 @@ package com.jams.relicforge.core.rune.works;
  */
 public enum ModuleKind {
     /** A disc of frame blocks, 3, 5 or 7 across, the keystone at its hub: coarse crushing (ore to grit). */
-    CRUSH("crush", true),
+    CRUSH("crush", true, false),
     /** A trough of water walled and floored with frame blocks, the keystone on its outer wall: washing. */
-    WASH("wash", true),
+    WASH("wash", true, false),
     /** A frame block with a mesh of trapdoors beside it over a drop: sifting by kind. */
-    SIFT("sift", true),
+    SIFT("sift", true, false),
     /** A chimney of frame blocks 3 to 6 tall round a flue, the keystone at its foot: heat, smelting, burning fuel into Mana. */
-    KILN("kiln", true),
-    /** A hollow of frame blocks: stores Mana. */
-    CISTERN("cistern", false),
+    KILN("kiln", true, false),
+    /** A hollow of frame blocks: stores Mana, or one fluid. */
+    CISTERN("cistern", false, true),
     /** A hollow Resonant box at least 3 by 3 by 3 inside, ringed with carved conduits: keeps its chunks loaded. */
-    ANCHOR("anchor", false);
+    ANCHOR("anchor", false, false),
+    /** A flat disc 3 or 5 across on a spindle, the keystone on top at its hub: fine grinding (washed grit to dust). */
+    MILL("mill", true, false),
+    /** A ram of frame blocks over a gap and a bed: compacting (nine nuggets to an ingot, nine ingots to a block). */
+    PRESS("press", true, false),
+    /** A frame block open above, an item frame on it showing the shape: casts molten metal and brews. */
+    MOULD("mould", true, true),
+    /** A ring of frame blocks round water or ice: freezing fluids solid (lava to obsidian, molten metal to ingots). */
+    CHILL("chill", true, true),
+    /** A column of frame blocks coiled with conduits, over heat: distilling brews to their heart. */
+    STILL("still", false, true),
+    /** A bowl of frame blocks over heat: purifying grit, melting metal, steeping reagents into brews. */
+    CAULDRON("cauldron", true, true);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */
     public final boolean handlesItems;
+    /** Takes fluids in or gives them out (along troughs). */
+    public final boolean handlesFluids;
 
-    ModuleKind(String id, boolean handlesItems) {
+    ModuleKind(String id, boolean handlesItems, boolean handlesFluids) {
         this.id = id;
         this.handlesItems = handlesItems;
+        this.handlesFluids = handlesFluids;
     }
 
     public static ModuleKind byId(String id) {

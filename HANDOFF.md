@@ -7117,3 +7117,41 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - Client: grooves draw a line to each edge where they join (`ClientInscriptions.segments`), conduits and keystones run
   Mana blue, stacks slide along channels (`TransitPacket`), the Crushing Wheel's disc turns while it works and every
   module throws its particles and sound (`WorksFxPacket`). Protocol 68. Not playtested.
+
+## rf351: Runeworks step 3, fluids, six more modules, foci and neighbours (Jams 2026-10-14: "Start on step 3")
+- Core (`core/rune/works`): `ModuleKind` gains MILL, PRESS, MOULD, CHILL, STILL, CAULDRON and a `handlesFluids` flag
+  (Cistern stores one fluid as well as Mana); `Works.Role.TROUGH` (appended, so role codes already sent stay put).
+  `Shapes`: Millstone a flat disc 3/5 across on a frame spindle, nothing else under it, keystone on top at the hub;
+  Press a ram of up to 9 frame blocks over a one-block gap and a frame bed; Mould one frame block carved on top, open
+  above; Chiller a flat ring of 8 frame blocks round water / ice / packed / blue ice (size 1-4 = how cold); Still a
+  frame column 3-6 high from the keystone (side face at its foot), needing a carved Conduit per block of height on the
+  column's sides (`coilFaces`) and heat under its foot; Cauldron a bowl of up to 9 air or water cells floored and walled
+  with frame blocks, keystone on the outer wall, heat two below the bowl. `Terrain.heat/chill` (fire, lit campfire,
+  lava, magma; water 1 to blue ice 4). `FocusTable` loads `relicforge/works_focus/<element>.json` (bends: speed, mana,
+  yield, byproduct, fuel, heat, presmelt, doubled), one file per element shipped. `Neighbours`: touching modules with
+  synergising foci x1.15, clashing x1.25 speed and x2 Mana (steam), a Kiln with banked heat warms what it touches.
+  `ProcessBook` operations mill, press (input "count"), chill. `WorksRules`: tanks 4000 mB, ports 250/500/1000 mB a
+  cycle by tier, ingot 144 / nugget 16 / block 1296 / flask 250, mill x1/1.0625/1.125 by tier, purify x1.25 (8 grit
+  per purifier), crack after 3000 steam cycles.
+- Fluids: `registry/ModFluids` registers relicforge:molten_metal (NBT Source, like grit) and relicforge:brew (NBT Brew),
+  with no block or bucket, tinted from NBT (`WorksColours.of(FluidStack)`); `rune/WorksFluids` builds and reads them.
+  Ports move fluid as well as items (`pullFluid`/`pushFluid`): from a tank in front (any mod's IFluidHandler), a water
+  source (endless) or a lava source (a bucket's worth, the source used up, claim-checked), into a tank or Intake in
+  front or along Troughs to the nearest Intake (Split and Overflow as for items), at once, shown by `WorksFluidPacket`.
+  Protocol 69.
+- Work (`WorksRuntime.items/fluids/steep`, `WorksOps`): Millstone washed grit to dust; Press data recipes, else what
+  the crafting table both compacts and takes apart again (nuggets, ingots, storage blocks, hay), never planks to a
+  table (`WorksCrafting` caches lookups); Mould casts molten metal into the framed ingot / nugget / storage block, a
+  brew into flasks (glass bottles from its Intake), water into water bottles, any fluid with a bucket into a bucket;
+  Chiller lava to obsidian, water to ice, molten metal to ingots, plus chill data; Still brew 500 mB to 250 of its
+  heart (toxicity x0.6), other fluids run through; Cauldron: a purifier (`relicforge:works/purifiers` tag, blight ichor,
+  or an earth relic shard) gives 8 charges, washed grit or dust then purifies to Purified Dust x1.25 (grit wastes a
+  charge), metal (grit states, ingots, nuggets, raw ore) melts to molten metal when warm, reagents go into its pot and
+  steep into a Plain brew (`BrewPlan`/`BrewState.skipped`) once warm, with a base (water in the bowl or tank, honey,
+  spirit) and four of each or nothing more coming; buckets and bottles reagents came in are handed back; a pot that
+  can't brew is tipped out. New items Dust and Purified Dust (GritItem; grit smelting covers them). Keystones crack
+  from steam: they lose their last rune and drop their buffers.
+- Slate: Works page shows tanks, focus, warmth, purifier charges, pot, coil needs and steam wear. Runes mill, press,
+  mould, chill (tier 1), still (tier 1), cauldron (tier 1), trough; guide page `RuneTable.WORKS_MORE`. Client: Millstone
+  disc turns like the wheel, fluid trickles along troughs, each new module has particles and sound. Not playtested.
+- Next (design step 4): the Etcher (Appraise, escalation, catalysts) and the Reliquary.

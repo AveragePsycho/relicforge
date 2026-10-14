@@ -1,0 +1,9 @@
+{
+  "input": "minecraft:magma_cream",
+  "outputs": [
+    {
+      "item": "minecraft:slime_ball",
+      "count": 1
+    }
+  ]
+}

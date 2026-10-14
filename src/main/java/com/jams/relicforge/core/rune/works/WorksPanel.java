@@ -7,6 +7,7 @@ import com.jams.relicforge.core.ui.panel.Widgets;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The Works page of a works face's slate (Runeworks): what the face is, whether its module has formed and why not,
@@ -27,9 +28,14 @@ public final class WorksPanel {
      * @param tier     0 Crude to 2 Resonant (-1 when not formed)
      * @param perMinute items worked in the last minute
      * @param ports    ports its tier allows
+     * @param tanks    the fluids it holds
+     * @param notes    anything else worth a line: its focus's bend, its neighbours, a Cauldron's purifier, warmth
      */
     public record Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
-                         int heat, int perMinute, int ports) {}
+                         int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes) {}
+
+    /** One tank: what's in it (null when empty), how much and how much it holds (mB), and its colour. */
+    public record Tank(Map<String, Object> fluid, int amount, int cap, int colour) {}
 
     public static Page page(Status s) {
         List<Widget> col = new ArrayList<>();
@@ -53,6 +59,12 @@ public final class WorksPanel {
                 if (s.kind() == ModuleKind.KILN) {
                     col.add(Widgets.gauge(Txt.of("works.relicforge.heat", (double) (s.heat() / WorksRules.SMELT_HEAT)), s.heat(), WorksRules.MAX_HEAT, HEAT));
                 }
+                for (Tank t : s.tanks()) {
+                    Map<String, Object> label = t.fluid() == null ? Txt.of("works.relicforge.tank_empty", (double) t.cap())
+                            : Txt.of("works.relicforge.tank", t.fluid(), (double) t.amount(), (double) t.cap());
+                    col.add(Widgets.gauge(label, t.amount(), Math.max(1, t.cap()), t.fluid() == null ? MUTED : t.colour()));
+                }
+                for (Map<String, Object> note : s.notes()) col.add(Widgets.text(Txt.colored(note, MUTED)));
             }
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.kind().id), MUTED)));
         } else {

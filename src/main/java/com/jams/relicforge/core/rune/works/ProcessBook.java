@@ -14,8 +14,9 @@ import java.util.function.Predicate;
  * What the modules do to items, from data packs (Runeworks). Pure: the Minecraft side hands over the files and
  * matches inputs (an item id, or "#" and a tag) against stacks.
  * <pre>
- * relicforge/process/&lt;crush|wash|sift&gt;/&lt;id&gt;.json   { "input": "minecraft:cobblestone",
+ * relicforge/process/&lt;operation&gt;/&lt;id&gt;.json   { "input": "minecraft:cobblestone", "count": 1,
  *                                                    "outputs": [{"item": "minecraft:gravel", "count": 1, "chance": 1}] }
+ *     operations: crush, wash, sift, mill, press, chill ("count" is how many of the input one working takes)
  * relicforge/byproduct/&lt;id&gt;.json   { "source": "minecraft:iron_ingot", "outputs": [...] }   a slurry's, at the Sifter
  *                                  ("source": "*" for any slurry without its own)
  * relicforge/burn/&lt;id&gt;.json        { "input": "#relicforge:shards/common", "mana": 20 }     Kiln fuel that makes Mana
@@ -26,9 +27,10 @@ import java.util.function.Predicate;
 public final class ProcessBook {
     public static final String PROCESS = "process/", BYPRODUCT = "byproduct/", BURN = "burn/";
     /** The operations recipes can be written for. */
-    public static final List<String> OPERATIONS = List.of("crush", "wash", "sift");
+    public static final List<String> OPERATIONS = List.of("crush", "wash", "sift", "mill", "press", "chill");
 
-    public record Recipe(String id, String input, List<WorksRules.Output> outputs) {}
+    /** @param count how many of the input one working takes (a Press's nine; 1 elsewhere) */
+    public record Recipe(String id, String input, int count, List<WorksRules.Output> outputs) {}
 
     public record Fuel(String id, String input, double mana) {}
 
@@ -91,7 +93,10 @@ public final class ProcessBook {
                     Map<String, Object> m = Json.parseObject(f.text());
                     Map<String, Recipe> ops = book.recipes.computeIfAbsent(op, k -> new LinkedHashMap<>());
                     ops.remove(id);
-                    if (!Boolean.TRUE.equals(m.get("disabled"))) ops.put(id, new Recipe(id, input(m), outputs(m)));
+                    if (Boolean.TRUE.equals(m.get("disabled"))) continue;
+                    int count = m.get("count") instanceof Number n ? n.intValue() : 1;
+                    if (count < 1 || count > 64) throw new IllegalArgumentException("count must be 1 to 64");
+                    ops.put(id, new Recipe(id, input(m), count, outputs(m)));
                 } else if (f.path().startsWith(BYPRODUCT)) {
                     Map<String, Object> m = Json.parseObject(f.text());
                     String source = String.valueOf(m.get("source"));
