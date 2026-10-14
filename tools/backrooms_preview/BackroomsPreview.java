@@ -261,7 +261,8 @@ public class BackroomsPreview {
                 b = "backrooms_wallpaper";
                 p.put("pattern", "" + Math.min(2, Tile.pattern(code)));
                 p.put("trim", Tile.kind(code) == Tile.BASEBOARD ? "base" : Tile.kind(code) == Tile.CROWN ? "crown" : "none");
-                p.put("decor", new String[] {"none", "outlet", "vent", "streak", "streak_end", "peel"}[Math.min(5, Tile.decor(code))]);
+                p.put("decor", new String[] {"none", "outlet", "vent", "streak", "streak_end", "peel", "peel_mid", "peel_end"}[Tile.decor(code)]);
+                p.put("tear", "" + (Tile.decor(code) >= Tile.PEEL ? Tile.tear(code) : 0));
                 p.put("axis", Tile.alongZ(code) ? "z" : "x");
             }
             case Tile.STAIR, Tile.STAIR_TOP -> {
@@ -412,7 +413,23 @@ public class BackroomsPreview {
     /** One box of a model, in block units 0..1, with a texture and uv per face (null: no face). */
     record Face(BufferedImage tex, double[] uv) {}
 
-    record Box(double[] from, double[] to, Face[] faces) {}
+    /** rf370: rot is an element's rotation (axis 0-2, angle in radians, origin), null for none. */
+    record Box(double[] from, double[] to, Face[] faces, double[] rot) {
+        Box(double[] from, double[] to, Face[] faces) {
+            this(from, to, faces, null);
+        }
+    }
+
+    /** Turns v by angle a about axis (0 x, 1 y, 2 z) round centre c (null: a direction), as Minecraft turns an element. */
+    static double[] turn(double[] v, int axis, double a, double[] c) {
+        double[] r = c == null ? v.clone() : new double[] {v[0] - c[0], v[1] - c[1], v[2] - c[2]};
+        int i = (axis + 1) % 3, j = (axis + 2) % 3;
+        double p = r[i] * Math.cos(a) - r[j] * Math.sin(a), q = r[i] * Math.sin(a) + r[j] * Math.cos(a);
+        r[i] = p;
+        r[j] = q;
+        if (c != null) for (int k = 0; k < 3; k++) r[k] += c[k];
+        return r;
+    }
 
     /** A placed model: its boxes and the blockstate's x and y turns. */
     record Part(List<Box> boxes, int rx, int ry) {}
@@ -502,7 +519,13 @@ public class BackroomsPreview {
                     faces[List.of(DIR).indexOf(e.getKey())] = new Face(texture(tr), uv);
                     if (glass) GLASS.add(texture(tr));
                 }
-                boxes.add(new Box(new double[] {f[0] / 16, f[1] / 16, f[2] / 16}, new double[] {t[0] / 16, t[1] / 16, t[2] / 16}, faces));
+                double[] rot = null;
+                if (o.has("rotation")) {
+                    JsonObject ro = o.getAsJsonObject("rotation");
+                    double[] c = vec(ro.getAsJsonArray("origin"));
+                    rot = new double[] {"xyz".indexOf(ro.get("axis").getAsString()), Math.toRadians(ro.get("angle").getAsDouble()), c[0] / 16, c[1] / 16, c[2] / 16};
+                }
+                boxes.add(new Box(new double[] {f[0] / 16, f[1] / 16, f[2] / 16}, new double[] {t[0] / 16, t[1] / 16, t[2] / 16}, faces, rot));
             }
             MODELS.put(ref, boxes);
             return boxes;
@@ -601,9 +624,15 @@ public class BackroomsPreview {
     Hit traceBlock(int code, int bx, int by, int bz, double[] o, double[] d, double tMin, double tMax) {
         Hit best = null;
         for (Part part : baked(code)) {
-            double[] lo = toModel(new double[] {o[0] - bx, o[1] - by, o[2] - bz}, part.rx, part.ry, true);
-            double[] ld = toModel(d, part.rx, part.ry, false);
+            double[] mo = toModel(new double[] {o[0] - bx, o[1] - by, o[2] - bz}, part.rx, part.ry, true);
+            double[] md = toModel(d, part.rx, part.ry, false);
             for (Box b : part.boxes) {
+                double[] lo = mo, ld = md;
+                if (b.rot != null) { // into the element's own frame
+                    double[] c = {b.rot[2], b.rot[3], b.rot[4]};
+                    lo = turn(mo, (int) b.rot[0], -b.rot[1], c);
+                    ld = turn(md, (int) b.rot[0], -b.rot[1], null);
+                }
                 double t0 = tMin - 1e-6, t1 = tMax + 1e-6;
                 int axis = -1;
                 boolean neg = false;
@@ -646,6 +675,7 @@ public class BackroomsPreview {
                 if ((argb >>> 24) < (glass ? 8 : 128)) continue;
                 double[] nm = new double[3];
                 nm[axis] = neg ? -1 : 1;
+                if (b.rot != null) nm = turn(nm, (int) b.rot[0], b.rot[1], null);
                 best = new Hit(t0, fromModel(nm, part.rx, part.ry), argb & 0xFFFFFF, glass ? Math.min(1, (argb >>> 24) / 255.0) : 1);
             }
         }
@@ -713,7 +743,7 @@ public class BackroomsPreview {
                     Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE -> true;
             case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
             case Tile.STEEL_STAIR -> (Tile.variant(code) & Tile.ESCALATOR) != 0; // its balustrade stands up into the step above
-            case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
+            case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT || Tile.decor(code) == Tile.PEEL_END;
             default -> false;
         };
     }

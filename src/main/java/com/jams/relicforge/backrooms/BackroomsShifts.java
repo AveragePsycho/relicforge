@@ -170,7 +170,7 @@ public final class BackroomsShifts {
 
     /** The wall beside a closed doorway, without its outlet or vent (one of those is enough). */
     private static BlockState plain(BlockState s) {
-        if (s.hasProperty(WallpaperBlock.DECOR)) s = s.setValue(WallpaperBlock.DECOR, WallpaperBlock.Decor.values()[0]);
+        if (s.hasProperty(WallpaperBlock.DECOR)) s = s.setValue(WallpaperBlock.DECOR, WallpaperBlock.Decor.values()[0]).setValue(WallpaperBlock.TEAR, 0);
         return s;
     }
 

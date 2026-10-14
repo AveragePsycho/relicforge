@@ -1,6 +1,6 @@
 """Generates the Backrooms blocks' textures, models and blockstates (Level 0: carpet, damp and soaked;
 ceiling tiles, stained, missing and vents; three wallpapers with baseboard and crown trims and their wear
-(outlets, vents, water streaks, peeling); the ledge, fluorescent panels, office doors, stairs; and the
+(outlets, vents, water streaks, tears); the ledge, fluorescent panels, office doors, stairs; and the
 cubicle farm: partitions, desks, chairs, monitors).
 Pure Python, no PIL, deterministic: python3 tools/gen_backrooms.py"""
 import json, os, struct, zlib
@@ -280,30 +280,111 @@ def decor_streak(base, end):
 PLASTER = (206, 198, 172)
 
 
-def decor_peel(base, pattern=0):
-    """Paper coming away in a torn strip or two: bare plaster where it's gone, a pale curled lip along
-    the tear's top edge, the paper's shadow under it. Every pattern tears its wide strip; some a narrow one too.
-    (Polish pass: the gate used to skip both strips on every pattern, so the peel textures were plain paper.)
-    The tears keep to rows 3-12, clear of a baseboard or crown trim."""
+TORN_EDGE = (244, 238, 220)
+GLUE = (196, 164, 108)
+DRYWALL = (200, 192, 170)
+
+
+def tear_span(piece, mirror, y):
+    """Where one tear crosses texture row y of a piece: (left, right) in pixels, or None. A tear runs down a wall
+    two or three blocks long: "top" starts it in a ragged point and widens it, "mid" carries it on, "end" stops it
+    at a ragged bottom edge where the torn strip still hangs on (the flap in the end model). The span meets
+    itself at every block edge (centre 7.5, half width 3.4), so the pieces join into one tear at any length.
+    mirror flips the tear's lean, so neighbouring tears don't repeat."""
+    yc = y + 0.5
+    if piece == "top":
+        if yc < 2.5:
+            return None
+        t = (yc - 2.5) / 13.5
+        c, w = 5.6 + 1.9 * t, 0.8 + 2.6 * t ** 0.6
+    elif piece == "mid":
+        import math
+        s = math.sin(math.pi * yc / 16)
+        c, w = 7.5 + 1.3 * s, 3.4 + 0.8 * s
+    else:
+        if yc > 11.5:
+            return None
+        t = yc / 10
+        c, w = 7.5 + 0.9 * t, 3.4 + 0.4 * t
+    salt = {"top": 0, "mid": 1, "end": 2}[piece]
+    left = c - w + 0.9 * (h(y, salt, 46) - 0.5)
+    right = c + w + 0.9 * (h(y, salt, 47) - 0.5)
+    if mirror:
+        left, right = 16 - right, 16 - left
+    return left, right
+
+
+def tear_bottom(piece, mirror, x):
+    """The ragged edge a tear's end stops at, per column (the flap hangs from it)."""
+    u = 15 - x if mirror else x
+    return 9.0 + 1.6 * h(u, 3, 48)
+
+
+def decor_tear(base, piece, mirror, trim):
+    """Paper torn away in one long strip: bare plaster (with dried paste and scraps of paper backing still on it)
+    where it's gone, the shadow of the paper's edge across the top of the gap, and the torn edge showing the
+    paper's pale core all round. Rows of a baseboard or crown trim stay whole."""
+    kept = range(13, 16) if trim == "base" else range(0, 3) if trim == "crown" else ()
     def gone(x, y):
-        # A tear running down from a ragged top edge, narrower further down.
-        for strip, x0, w, top, length in ((0, 3, 4, 3, 9), (1, 10, 3, 6, 6)):
-            if strip == 1 and h(strip, pattern, 42) < 0.35:
-                continue
-            ragged = int(2 * h(x, strip, 43))
-            depth = y - (top + ragged)
-            if 0 <= depth < length and x0 <= x < x0 + w - (depth * w) // (2 * length):
-                return True
-        return False
+        if x < 0 or x > 15 or y in kept:
+            return False
+        if y < 0 or y > 15:  # off the block: carries on into the next piece, about where it left this one
+            if y < 0 and piece == "top" or y > 15 and piece == "end":
+                return False
+            y = min(15, max(0, y))
+            span = tear_span(piece, mirror, y)
+            return span is not None and span[0] <= x + 0.5 < span[1]
+        span = tear_span(piece, mirror, y)
+        if span is None or not span[0] <= x + 0.5 < span[1]:
+            return False
+        if piece == "top":
+            u = 15 - x if mirror else x
+            if y + 0.5 < 2.5 + 2.2 * h(u, 4, 49):
+                return False
+        if piece == "end" and y + 0.5 > tear_bottom(piece, mirror, x):
+            return False
+        return True
+    def near(x, y, r):
+        return any(gone(x + dx, y + dy) for dx in range(-r, r + 1) for dy in range(-r, r + 1) if abs(dx) + abs(dy) <= r)
     def fn(x, y):
+        c = base(x, y)
+        u = 15 - x if mirror else x
+        yy = y + 16 * {"top": 0, "mid": 1, "end": 2}[piece]  # down the whole tear, so its marks run on across blocks
         if gone(x, y):
-            return shade(PLASTER, 0.92 + 0.08 * h(x, y, 44))
-        if gone(x, y + 1):
-            return shade(mix(base(x, y), (240, 232, 200), 0.4), 1.05)  # the curled lip, catching the light
-        if gone(x - 1, y) or gone(x + 1, y) or gone(x, y - 1):
-            return shade(base(x, y), 0.84)
-        return base(x, y)
+            p = shade(DRYWALL, 0.9 + 0.08 * h(x, y, 44))
+            if h(u // 2, yy // 3, 50) > 0.6:
+                p = mix(p, GLUE, 0.35 + 0.2 * h(x, y, 57))  # dried paste, browned
+            elif h(u, yy // 3, 51) > 0.82:
+                p = shade(p, 0.9)  # a scrape running down
+            if not gone(x, y - 1):
+                return shade(p, 0.66)  # the paper's edge throws a shadow across the top
+            if not gone(x - 1 if not mirror else x + 1, y):
+                return shade(p, 0.84)
+            return p
+        if near(x, y, 1):
+            return mix(c, TORN_EDGE, 0.45 + 0.3 * h(x, y, 52))  # the torn edge, the paper's pale core
+        if near(x, y, 2) and h(x, y, 58) > 0.35:
+            return shade(c, 0.9)  # the paper lifting and browning round the tear
+        if gone(x, y + 3) and h(x, y, 59) > 0.5:
+            return shade(c, 1.04)
+        return c
     return fn
+
+
+def tear_flap(x, y):
+    """The back of the torn strip, hanging off the bottom of the tear: off-white paper, browned with old paste,
+    darker where it folds over at the top, its torn end ragged (cut out) and its edge showing the paper's pattern side.
+    Rows 2-7 are the strip's face, row 0-1 its fold; the flap model uses columns 0-7."""
+    if y >= 6 + int(2.2 * h(x, 0, 60)):
+        return (0, 0, 0, 0)
+    c = shade((228, 218, 188), 0.94 + 0.06 * h(x, y, 53))
+    if h(x // 2, y // 2, 54) > 0.55:
+        c = mix(c, GLUE, 0.4)
+    if y <= 2:
+        c = shade(c, 0.78 + 0.07 * y)
+    if x == 0 or x == 7:
+        c = shade(c, 0.85)
+    return c
 
 
 # ---- the cubicle farm (rf136) ---------------------------------------------------------------------
@@ -618,34 +699,65 @@ def main():
         "tile=vent": {"model": rf + "backrooms_ceiling_vent"}}})
 
     # Wallpaper wear, baked per pattern and trim; the decor on the model's north and south faces, turned for axis z.
+    # rf370: a tear is one strip down two or three blocks (peel starts it, peel_mid carries it on, peel_end stops it
+    # with the torn strip hanging off), on one face only: tear bit 0 turns it to the south face (east for axis z),
+    # bit 1 leans it the other way.
     decor_fns = {"outlet": decor_outlet, "vent": decor_vent, "streak": lambda b: decor_streak(b, False),
-                 "streak_end": lambda b: decor_streak(b, True), "peel": decor_peel}
+                 "streak_end": lambda b: decor_streak(b, True)}
+    tears = {"peel": "top", "peel_mid": "mid", "peel_end": "end"}
+    tex("backrooms_wallpaper_flap", tear_flap)
     variants = {}
     for p in range(3):
         for trim, suffix in (("none", ""), ("base", "_base"), ("crown", "_crown")):
             plain = "backrooms_wallpaper_%d%s" % (p, suffix)
             base_fn = paper(p) if trim == "none" else trimmed(paper(p), trim == "base")
-            for decor in ("none",) + tuple(decor_fns):
-                if decor == "none":
-                    m = plain
-                else:
-                    m = "%s_%s" % (plain, decor)
-                    tex(m, decor_peel(base_fn, p) if decor == "peel" else decor_fns[decor](base_fn))
-                    mt = {"particle": rf + plain, "decor": rf + m, "side": rf + plain, "end": rf + "backrooms_wallpaper_%d" % p}
-                    mod = cube(mt, {"north": "decor", "south": "decor", "east": "side", "west": "side", "up": "end", "down": "end"})
-                    # Outlets and vents stand off the paper on both faces: a cover plate, a grille.
-                    plate = {"outlet": ([6, 5], [10, 13], [7, 4, 8, 5]), "vent": ([2, 8], [14, 15], [3, 1, 4, 2])}.get(decor)
-                    if plate:
-                        (x0, y0), (x1, y1), rim = plate
-                        sides = {d: ("decor", rim) for d in ("up", "down", "east", "west")}
-                        mod["elements"] += [el([x0, y0, -0.4], [x1, y1, 0], dict(sides, north="decor")),
-                                            el([x0, y0, 16], [x1, y1, 16.4], dict(sides, south="decor"))]
-                    model(m, mod)
-                for axis in ("x", "z"):
-                    v = {"model": rf + m}
-                    if axis == "z" and decor != "none":
-                        v["y"] = 90
-                    variants["axis=%s,decor=%s,pattern=%d,trim=%s" % (axis, decor, p, trim)] = v
+            for decor in ("none",) + tuple(decor_fns) + tuple(tears):
+                for tear in range(4):
+                    mirror = tear >> 1
+                    if decor == "none":
+                        m = plain
+                    elif decor in tears:
+                        m = "%s_%s%s" % (plain, decor, "_m" if mirror else "")
+                        if tear & 1 == 0:
+                            piece = tears[decor]
+                            tex(m, decor_tear(base_fn, piece, mirror, trim))
+                            mt = {"particle": rf + plain, "decor": rf + m, "side": rf + plain,
+                                  "end": rf + "backrooms_wallpaper_%d" % p, "flap": rf + "backrooms_wallpaper_flap"}
+                            mod = cube(mt, {"north": "decor", "south": "side", "east": "side", "west": "side", "up": "end", "down": "end"})
+                            if piece == "end":
+                                # The torn strip, still stuck on at the bottom of the tear, folded down and out
+                                # off the wall with its pale back to the room. Texture x runs east to west on a north face.
+                                span = tear_span("end", mirror, 9)
+                                x0, x1 = 16 - span[1] + 0.3, 16 - span[0] - 0.3
+                                hinge = 16 - 9.6
+                                flap = el([x0, hinge - 5.5, -0.35], [x1, hinge, -0.1], {
+                                    "north": ("flap", [0, 0, 8, 8]), "south": ("side", [16 - x1, 16 - hinge, 16 - x0, 21.5 - hinge]),
+                                    "east": ("flap", [0, 0, 1, 5.5]), "west": ("flap", [7, 0, 8, 5.5]), "down": ("flap", [0, 5, 8, 5.5]),
+                                    "up": ("flap", [0, 0, 8, 0.5])})
+                                flap["rotation"] = {"origin": [(x0 + x1) / 2, hinge, 0], "axis": "x", "angle": 22.5}
+                                mod["elements"].append(flap)
+                                mod["render_type"] = "minecraft:cutout"  # the flap's torn end
+                            model(m, mod)
+                    else:
+                        m = "%s_%s" % (plain, decor)
+                        if tear == 0:
+                            tex(m, decor_fns[decor](base_fn))
+                            mt = {"particle": rf + plain, "decor": rf + m, "side": rf + plain, "end": rf + "backrooms_wallpaper_%d" % p}
+                            mod = cube(mt, {"north": "decor", "south": "decor", "east": "side", "west": "side", "up": "end", "down": "end"})
+                            # Outlets and vents stand off the paper on both faces: a cover plate, a grille.
+                            plate = {"outlet": ([6, 5], [10, 13], [7, 4, 8, 5]), "vent": ([2, 8], [14, 15], [3, 1, 4, 2])}.get(decor)
+                            if plate:
+                                (x0, y0), (x1, y1), rim = plate
+                                sides = {d: ("decor", rim) for d in ("up", "down", "east", "west")}
+                                mod["elements"] += [el([x0, y0, -0.4], [x1, y1, 0], dict(sides, north="decor")),
+                                                    el([x0, y0, 16], [x1, y1, 16.4], dict(sides, south="decor"))]
+                            model(m, mod)
+                    for axis in ("x", "z"):
+                        v = {"model": rf + m}
+                        turn = (90 if axis == "z" and decor != "none" else 0) + (180 if decor in tears and tear & 1 else 0)
+                        if turn:
+                            v["y"] = turn
+                        variants["axis=%s,decor=%s,pattern=%d,tear=%d,trim=%s" % (axis, decor, p, tear, trim)] = v
     state("backrooms_wallpaper", {"variants": variants})
 
     # ---- the cubicle farm (rf136) ----

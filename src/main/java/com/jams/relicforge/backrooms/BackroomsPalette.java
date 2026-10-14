@@ -122,7 +122,8 @@ public final class BackroomsPalette {
                     .setValue(WallpaperBlock.PATTERN, Math.min(2, Tile.pattern(code)))
                     .setValue(WallpaperBlock.TRIM, Tile.kind(code) == Tile.BASEBOARD ? WallpaperBlock.Trim.BASE
                             : Tile.kind(code) == Tile.CROWN ? WallpaperBlock.Trim.CROWN : WallpaperBlock.Trim.NONE)
-                    .setValue(WallpaperBlock.DECOR, WallpaperBlock.Decor.values()[Math.min(5, Tile.decor(code))])
+                    .setValue(WallpaperBlock.DECOR, WallpaperBlock.Decor.values()[Tile.decor(code)])
+                    .setValue(WallpaperBlock.TEAR, Tile.decor(code) >= Tile.PEEL ? Tile.tear(code) : 0)
                     .setValue(WallpaperBlock.AXIS, Tile.alongZ(code) ? Direction.Axis.Z : Direction.Axis.X);
             case Tile.STAIR, Tile.STAIR_TOP -> ModBlocks.BACKROOMS_STAIRS.get().defaultBlockState()
                     .setValue(StairBlock.FACING, direction(v))

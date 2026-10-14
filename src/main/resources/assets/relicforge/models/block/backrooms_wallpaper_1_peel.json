@@ -4,7 +4,8 @@
     "particle": "relicforge:block/backrooms_wallpaper_1",
     "decor": "relicforge:block/backrooms_wallpaper_1_peel",
     "side": "relicforge:block/backrooms_wallpaper_1",
-    "end": "relicforge:block/backrooms_wallpaper_1"
+    "end": "relicforge:block/backrooms_wallpaper_1",
+    "flap": "relicforge:block/backrooms_wallpaper_flap"
   },
   "elements": [
     {
@@ -24,7 +25,7 @@
           "cullface": "north"
         },
         "south": {
-          "texture": "#decor",
+          "texture": "#side",
           "cullface": "south"
         },
         "east": {

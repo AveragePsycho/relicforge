@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/backrooms_wallpaper_1_base",
+    "decor": "relicforge:block/backrooms_wallpaper_1_base_peel_end",
+    "side": "relicforge:block/backrooms_wallpaper_1_base",
+    "end": "relicforge:block/backrooms_wallpaper_1",
+    "flap": "relicforge:block/backrooms_wallpaper_flap"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#decor",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#end",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#end",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        3.7677931738534935,
+        0.9000000000000004,
+        -0.35
+      ],
+      "to": [
+        10.986064136286977,
+        6.4,
+        -0.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            5.013935863713023,
+            9.6,
+            12.232206826146506,
+            15.1
+          ]
+        },
+        "east": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            0,
+            1,
+            5.5
+          ]
+        },
+        "west": {
+          "texture": "#flap",
+          "uv": [
+            7,
+            0,
+            8,
+            5.5
+          ]
+        },
+        "down": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            5,
+            8,
+            5.5
+          ]
+        },
+        "up": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            0,
+            8,
+            0.5
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          7.376928655070236,
+          6.4,
+          0
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}
