@@ -155,16 +155,21 @@ public final class DefaultArtifactPool {
                 "Sodium Lantern", "Night Lamp");
         base(b, "dowsing_compass", ArtifactKind.COMPASS, nums("charges", 6, "recharge", 60, "range", 768), List.of(),
                 "Dowsing Compass", "Lodestar");
+        // Abyss step 3: grown from Sunken Facsimile gills (only gills make one, ArtifactMaterial.GILLS). "air" is a breath:
+        // what a use gives back of vanilla's 300 (about half, at gills' power).
+        base(b, "gill_rebreather", ArtifactKind.REBREATHER, nums("charges", 3, "recharge", 90, "air", 140), List.of(),
+                "Rebreather", "Gill Mask");
     }
 
     // --- materials --------------------------------------------------------------------------
 
     /**
      * rf322: what utility pieces are made of: the metals, Ichor (a Blight-sensing compass), and the Fixtures that fit
-     * (the keys, the lens's light, the gauge's needle). Department Head keys come out better than iron ones.
+     * (the keys, the lens's light, the gauge's needle). Department Head keys come out better than iron ones. Abyss step 3:
+     * a Sunken Facsimile's gills, which make the Rebreather and nothing else (ArtifactMaterial.fits).
      */
     public static final List<String> UTILITY_MATERIALS = List.of("copper", "iron", "gold", "diamond", "netherite", "blight_ichor",
-            "headlight_lens", "pressure_gauge", "hotel_room_key", "locker_key");
+            "headlight_lens", "pressure_gauge", "hotel_room_key", "locker_key", "facsimile_gill");
 
     private static void materials(Map<String, ArtifactMaterial> m) {
         materials0(m);
@@ -328,6 +333,9 @@ public final class DefaultArtifactPool {
                 "Far-Seeing", "", List.of(StatLine.of("utility_range", 0.2, 0.4)), List.of(), List.of());
         affix(a, "utility_long_burning", ArtifactAffix.Kind.STAT, 8, Rarity.COMMON, UTILITY, EnumSet.of(ArtifactKind.KEY, ArtifactKind.LANTERN),
                 "Long-Burning", "", List.of(StatLine.of("utility_duration", 0.2, 0.4)), List.of(), List.of());
+        // Abyss step 3: a Rebreather's breath goes further (Plentiful and Ready fit it as they fit every utility piece).
+        affix(a, "utility_deep_lungs", ArtifactAffix.Kind.STAT, 8, Rarity.COMMON, UTILITY, EnumSet.of(ArtifactKind.REBREATHER),
+                "Deep-Lunged", "", List.of(StatLine.of("utility_air", 0.2, 0.4)), List.of(), List.of());
     }
 
     private static void affixes0(Map<String, ArtifactAffix> a) {

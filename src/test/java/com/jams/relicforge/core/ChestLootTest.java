@@ -87,6 +87,11 @@ class ChestLootTest {
         assertTrue(ChestLoot.roll(cart.tier(), new SeededRandom(1), 10).isEmpty(), "an excluded chest rolls no relics");
         assertEquals(List.of("key", "lantern"),
                 c.resolve("somemod:chests/deep_dungeon", List.of(), t -> false, OVERWORLD).orElseThrow().utility());
+        // Abyss step 3: the Rebreather in drowned chests.
+        for (String t : List.of("minecraft:chests/underwater_ruin_small", "minecraft:chests/buried_treasure", "minecraft:chests/shipwreck_treasure")) {
+            assertEquals(List.of("rebreather"), c.resolve(t, List.of(), x -> false, OVERWORLD).orElseThrow().utility(), t);
+        }
+        assertEquals("dungeon", c.resolve("minecraft:chests/buried_treasure", List.of(), x -> false, OVERWORLD).orElseThrow().tier().id());
     }
 
     @Test

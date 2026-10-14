@@ -51,13 +51,26 @@
           }
         ]
       }
+    },
+    "utility_3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_rebreather"
+            ]
+          }
+        ]
+      }
     }
   },
   "requirements": [
     [
       "utility_0",
       "utility_1",
-      "utility_2"
+      "utility_2",
+      "utility_3"
     ]
   ]
 }

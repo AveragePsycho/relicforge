@@ -45,7 +45,15 @@ public record ArtifactMaterial(String id, int weight, Rarity minRarity, Map<Stri
         return !elements.isEmpty();
     }
 
+    /**
+     * Abyss step 3: what a Rebreather is grown from. It is the one utility piece gills make, and gills are all that make
+     * one (a metal can't breathe for you).
+     */
+    public static final Set<String> GILLS = Set.of("facsimile_gill");
+
     public boolean fits(ArtifactKind kind) {
-        return categories.contains(kind.category);
+        if (!categories.contains(kind.category)) return false;
+        if (kind.utility()) return (kind == ArtifactKind.REBREATHER) == GILLS.contains(id);
+        return true;
     }
 }

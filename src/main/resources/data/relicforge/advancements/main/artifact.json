@@ -363,6 +363,18 @@
           }
         ]
       }
+    },
+    "artifact_29": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_rebreather"
+            ]
+          }
+        ]
+      }
     }
   },
   "requirements": [
@@ -395,7 +407,8 @@
       "artifact_25",
       "artifact_26",
       "artifact_27",
-      "artifact_28"
+      "artifact_28",
+      "artifact_29"
     ]
   ]
 }

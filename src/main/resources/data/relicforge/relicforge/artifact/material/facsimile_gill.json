@@ -1,6 +1,6 @@
 {
   "weight": 4,
-  "categories": ["trinket"],
+  "categories": ["trinket", "utility"],
   "sources": ["facsimile", "mutant"],
   "numbers": {"power": 1.1},
   "leanings": [

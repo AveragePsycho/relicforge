@@ -1,0 +1,6 @@
+{
+  "kind": "rebreather",
+  "weight": 5,
+  "numbers": {"air": 140, "charges": 3, "recharge": 90},
+  "words": ["Rebreather", "Gill Mask"]
+}

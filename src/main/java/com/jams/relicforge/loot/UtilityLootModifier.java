@@ -30,7 +30,8 @@ import java.util.function.Supplier;
 /**
  * Utility artifacts in loot (rf322, Jams's U3/U6 answers): the Staff Key in dungeon, stronghold, mansion and ancient city
  * chests, the Sodium Lantern and Dowsing Compass in other chests, and a Department Head now and then leaving a key made
- * of its own level's fixture (a hotel room key from the Hotel's). Since rf364 chests give them through the chest tiers
+ * of its own level's fixture (a hotel room key from the Hotel's). Abyss step 3: the Rebreather in underwater ruins, buried
+ * treasure and shipwreck treasure (always of gills, the one thing it's made of). Since rf364 chests give them through the chest tiers
  * ({@link ChestLootModifier}, {@code data/relicforge/relicforge_chest_loot/}), other mods' chests included; this modifier
  * still serves {@code loot_modifiers/utility_department_heads.json} and any pack's own {@code utility_loot} entries.
  */
@@ -77,8 +78,8 @@ public class UtilityLootModifier extends LootModifier {
     }
 
     /**
-     * A utility piece for a chest (rf364, loot.ChestLootModifier): a Staff Key at least uncommon and mostly so, a Lantern or
-     * Compass mostly common, the odds the rf322 chest modifiers used.
+     * A utility piece for a chest (rf364, loot.ChestLootModifier): a Staff Key at least uncommon and mostly so, a Lantern,
+     * Compass or Rebreather mostly common, the odds the rf322 chest modifiers used.
      */
     public static Optional<ItemStack> chestPiece(String kind, RandomSource random) {
         boolean key = kind.equalsIgnoreCase("key");

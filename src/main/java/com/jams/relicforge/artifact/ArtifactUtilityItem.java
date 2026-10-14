@@ -1,6 +1,7 @@
 package com.jams.relicforge.artifact;
 
 import com.jams.relicforge.artifact.utility.DowsingCompass;
+import com.jams.relicforge.artifact.utility.Rebreather;
 import com.jams.relicforge.artifact.utility.SodiumLantern;
 import com.jams.relicforge.artifact.utility.StaffKey;
 import com.jams.relicforge.core.artifact.ArtifactKind;
@@ -23,7 +24,8 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * Utility artifacts (rf322): the Staff Key, the Sodium Lantern and the Dowsing Compass. Held and used; each use spends a
+ * Utility artifacts (rf322): the Staff Key, the Sodium Lantern and the Dowsing Compass (and, Abyss step 3, the
+ * Rebreather). Held and used; each use spends a
  * charge (its durability bar), and charges come back one at a time while it's carried, at its recharge. It never breaks:
  * with no charge left it just waits. The anvil restores charges with its material, as it repairs any artifact.
  */
@@ -70,6 +72,7 @@ public class ArtifactUtilityItem extends Item implements ArtifactItem {
                 yield true;
             }
             case COMPASS -> DowsingCompass.use(p, sl, stack, prof.number("range"));
+            case REBREATHER -> Rebreather.use(p, sl, prof.number("air")); // out of water or full: no charge spent
             default -> false;
         };
         if (used) spend(p, stack);

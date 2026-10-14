@@ -138,6 +138,25 @@ def dial(x, y):
 for name, fn in [('sodium', sodium), ('needle', needle), ('dial', dial)]:
     tex(name, fn)
 
+# Abyss step 3, the Rebreather's own (untinted, drawn after the rf322 ones so theirs keep their noise): warm brass for the
+# mouthpiece, the pale pink of a gill sac with faint veins, and the darker flesh of its slits.
+def brass(x, y):
+    streak = 8 * math.sin(y * 1.9 + x * 0.3) + noise(6)
+    bevel = 22 if x == 0 or y == 0 else (-24 if x == 15 or y == 15 else 0)
+    return 186 + streak + bevel, 144 + streak * 0.8 + bevel * 0.8, 70 + streak * 0.4 + bevel * 0.4
+
+def sac(x, y):
+    vein = -22 if abs(math.sin(x * 0.8 + y * 0.35) * 5 - (y % 5)) < 0.6 else 0
+    n = noise(5)
+    return 238 + n + vein * 0.4, 192 + n + vein, 198 + n + vein * 0.8
+
+def slit(x, y):
+    n = noise(8)
+    return 148 + n, 62 + n * 0.5, 78 + n * 0.5
+
+for name, fn in [('brass', brass), ('sac', sac), ('slit', slit)]:
+    tex(name, fn)
+
 TINT = {'metal': 0, 'dark': 0, 'trim': 1, 'gem': 1, 'cloth': 0, 'hide': 0, 'mail': 0, 'stone': 0}
 GLOWING = {'gem', 'sodium'}
 
@@ -782,6 +801,33 @@ def compass(frame=0):
     d['firstperson_lefthand'] = {'rotation': [-15, 10, 0], 'translation': [1.5, 3.2, 0], 'scale': [0.55, 0.55, 0.55]}
     return m.json(d)
 
+def rebreather():
+    """The Rebreather (Abyss step 3): a pale pink gill sac, slit like a fish's gills, a brass neck banded in the rank's
+    colour rising to a brass mouthpiece with a leather bite pad, a stone set under it, and leather straps to go round
+    the head, buckled in brass."""
+    m = Model()
+    m.box([4.6, 3.4, 6.0], [11.4, 9.4, 10.0], 'sac')                # the sac, rounded by two cross plates
+    m.box([5.6, 2.4, 6.6], [10.4, 10.2, 9.4], 'sac')
+    m.box([3.8, 4.4, 6.6], [12.2, 8.4, 9.4], 'sac')
+    for y in (4.4, 5.8, 7.2):                                        # gill slits, both sides of the front
+        m.box([5.0, y, 10.0], [7.0, y + 0.5, 10.2], 'slit')
+        m.box([9.0, y, 10.0], [11.0, y + 0.5, 10.2], 'slit')
+    m.box([6.9, 9.4, 7.6], [9.1, 11.0, 9.8], 'brass')               # the neck, out of the sac's top
+    m.box([6.6, 9.8, 7.3], [9.4, 10.5, 10.1], 'trim')               # its band, in the rank's colour
+    m.box([7.1, 10.6, 9.0], [8.9, 12.2, 11.2], 'brass')             # bent forward to the mouth
+    m.box([5.4, 11.2, 11.0], [10.6, 13.6, 11.8], 'brass')           # the mouthpiece's flange
+    m.box([6.2, 11.8, 11.8], [9.8, 13.0, 12.1], 'leather')          # its bite pad
+    m.box([7.5, 10.4, 11.2], [8.5, 11.2, 11.6], 'gem')              # a stone under the mouth
+    m.box([2.2, 11.8, 10.6], [5.4, 12.8, 11.4], 'leather')          # the straps, round to the back of the head
+    m.box([10.6, 11.8, 10.6], [13.8, 12.8, 11.4], 'leather')
+    m.box([2.2, 11.8, 5.6], [3.0, 12.8, 10.6], 'leather')
+    m.box([13.0, 11.8, 5.6], [13.8, 12.8, 10.6], 'leather')
+    m.box([1.9, 11.5, 7.4], [3.2, 13.1, 8.6], 'brass')              # buckles
+    m.box([12.8, 11.5, 7.4], [14.1, 13.1, 8.6], 'brass')
+    d = object_display(0.95)
+    d['gui'] = {'rotation': [15, -30, 0], 'translation': [0, -0.5, 0], 'scale': [0.95, 0.95, 0.95]}
+    return m.json(d)
+
 COMPASS_FRAMES = 16
 
 def compass_with_frames():
@@ -875,7 +921,7 @@ MODELS = {
     'mace': mace, 'polearm': polearm, 'staff': staff, 'claws': claws,
     'pickaxe': pickaxe, 'shovel': shovel, 'hatchet': hatchet, 'hoe': hoe, 'awl': awl,
     'ring': ring, 'amulet': amulet, 'charm': charm,
-    'key': key, 'lantern': lantern,
+    'key': key, 'lantern': lantern, 'rebreather': rebreather,
 }
 
 def write(name, model):

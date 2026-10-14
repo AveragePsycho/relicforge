@@ -42,7 +42,9 @@ public enum ArtifactKind {
     /** rf322, utility: raised, it shows disguised mimics, creatures through walls and wild rune traps nearby. */
     LANTERN(ArtifactCategory.UTILITY, "mainhand"),
     /** rf322, utility: points at the nearest Blight Hive, Hold or Backrooms seep. */
-    COMPASS(ArtifactCategory.UTILITY, "mainhand");
+    COMPASS(ArtifactCategory.UTILITY, "mainhand"),
+    /** Abyss step 3, utility: grown from Sunken Facsimile gills; used under water it gives back a breath, held it slows drowning. */
+    REBREATHER(ArtifactCategory.UTILITY, "mainhand");
 
     public final ArtifactCategory category;
     public final String slot;
