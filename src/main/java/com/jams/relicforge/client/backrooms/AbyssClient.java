@@ -43,6 +43,8 @@ public final class AbyssClient {
 
     /** The open water's colour: near black, a little green-blue (the biome's water fog colour, 0x061418). */
     static final float[] DEEP = {0.024f, 0.078f, 0.094f};
+    /** The specks suspended in its water (vanilla's are violet): silt the green-grey of the water, a little lighter than it. */
+    public static final float[] SPECKS = {0.22f, 0.34f, 0.33f};
     /** With Night Vision (or a conduit's), a little more of the water shows, never the bright teal vanilla would give. */
     static final float[] DEEP_SEEN = {0.05f, 0.15f, 0.18f};
 

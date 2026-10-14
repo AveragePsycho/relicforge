@@ -21,6 +21,7 @@ import com.jams.relicforge.core.facsimile.LimbRig;
 import com.jams.relicforge.core.facsimile.MeleeReach;
 import com.jams.relicforge.core.facsimile.BodyGenerator;
 import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.facsimile.SeaForm;
 import com.jams.relicforge.core.facsimile.BodyPool;
 import com.jams.relicforge.core.facsimile.BodyStats;
 import com.jams.relicforge.core.facsimile.BodyTraits;
@@ -294,6 +295,7 @@ public class Facsimile extends Monster {
             }
         });
         goalSelector.addGoal(0, new HoldStillGoal());
+        goalSelector.addGoal(1, new SunkenForms.LurkGoal(this));   // (an angler, in the Abyss)
         goalSelector.addGoal(1, new FollowOwnerGoal());
         goalSelector.addGoal(2, new StalkGoal());
         goalSelector.addGoal(2, combat().goal());
@@ -305,10 +307,12 @@ public class Facsimile extends Monster {
                 return !traits().winged() && !traits().fish() && !(traits().aquatic() && isInWater()) && super.canUse();
             }
         });
+        goalSelector.addGoal(4, new SunkenForms.SchoolGoal(this));
+        goalSelector.addGoal(4, new SunkenForms.PerchGoal(this));
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.RandomSwimmingGoal(this, 1.0, 40) {
             @Override
             public boolean canUse() {
-                return traits().aquatic() && isInWater() && super.canUse();
+                return traits().aquatic() && isInWater() && perched <= 0 && super.canUse();
             }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16f));
@@ -396,12 +400,110 @@ public class Facsimile extends Monster {
     /** Rolls a new body from a seed (a mutant rolls a boss's; the sunken and winged kinds grow their gills or wings). */
     protected BodyGenome rollBody(BodyPool pool, long seed) {
         String variant = variant();
-        if (variant.equals("aquatic")) return BodyGenerator.sea(pool, seed, seaRoom);
+        if (variant.equals("aquatic")) return BodyGenerator.sea(pool, seed, seaRoom, seaForm, abyssBorn);
         return variant.isEmpty() ? BodyGenerator.generate(pool, seed) : BodyGenerator.generate(pool, seed, BodyGenerator.variantGrowths(variant, seed));
     }
 
     /** How much water (blocks, top to bottom) a Sunken Facsimile has where it's being rolled: the big ones need deep water. */
     private double seaRoom = 99;
+
+    // --- the Abyss's own (Abyss step 3: core.facsimile.SeaForm, SunkenForms) ---------------------------------
+
+    /** What it is grown as (a fish, a bell, a fry, a crab, an angler) and whether it was born in the Abyss (they grow bigger). */
+    private SeaForm seaForm = SeaForm.FISH;
+    private boolean abyssBorn;
+    /** A fry's school: its leader's id (the leader's own, for the leader). */
+    @Nullable
+    private UUID school;
+    /** A crawler hanging on a wall: ticks left. */
+    private int perched;
+    /** Who a bell last stung, and when (by entity id). */
+    private final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap stung = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+    /** Client: how lit a bell is, 0 to 1 (it lights up once it has seen you). */
+    private float bellLight, bellLightO;
+
+    /** Sets what a Sunken Facsimile grows into, before it's spawned (the Abyss's spawner). */
+    public void growAs(SeaForm form, boolean abyss) {
+        seaForm = form;
+        abyssBorn = abyss;
+    }
+
+    /** What kind of Sunken Facsimile it is. A bell and a crab show it in their bodies, so the client knows them too. */
+    public SeaForm seaForm() {
+        SeaForm shown = SeaForm.ofBody(genome());
+        return shown != SeaForm.FISH ? shown : seaForm;
+    }
+
+    @Nullable
+    UUID school() {
+        return school;
+    }
+
+    public void joinSchool(UUID leader) {
+        school = leader;
+    }
+
+    int perched() {
+        return perched;
+    }
+
+    void perch(int ticks) {
+        perched = ticks;
+    }
+
+    int stungAt(Entity e) {
+        return stung.getOrDefault(e.getId(), Integer.MIN_VALUE / 2);
+    }
+
+    void markStung(Entity e) {
+        if (stung.size() > 32) stung.clear();
+        stung.put(e.getId(), tickCount);
+    }
+
+    long genomeSeed() {
+        BodyGenome g = genome();
+        return g == null ? 0 : g.seed();
+    }
+
+    /** Client: how lit a bell is this frame, 0 to 1. */
+    public float bellLight(float partial) {
+        return Mth.lerp(partial, bellLightO, bellLight);
+    }
+
+    /** Client, every tick: a bell brightens once it has seen you and dims again after; an angler's lure gives off a glow. */
+    private void tickSeaClient() {
+        SeaForm form = seaForm();
+        bellLightO = bellLight;
+        if (form == SeaForm.BELL) {
+            boolean seen = entityData.get(TARGET) >= 0 && deathTime <= 0;
+            bellLight = Mth.clamp(bellLight + (seen ? 0.08f : -0.02f), 0, 1);
+            if (bellLight > 0.3f && getRandom().nextInt(6) == 0) {
+                double w = getBbWidth() * 0.6;
+                level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW, getX() + (getRandom().nextDouble() - 0.5) * w,
+                        getY() + getBbHeight() * getRandom().nextDouble(), getZ() + (getRandom().nextDouble() - 0.5) * w, 0, 0.01, 0);
+            }
+        } else if (tickCount % 5 == 0 && hasLure() && deathTime <= 0) {
+            // (Near enough where the lure hangs: ahead of its head and above it.)
+            BodyAssembly.Assembled b = body();
+            double s = b == null ? 1 : b.scale();
+            Vec3 ahead = Vec3.directionFromRotation(getXRot(), yBodyRot).scale(0.55 * s);
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW, getX() + ahead.x, getEyeY() + 0.45 * s + ahead.y, getZ() + ahead.z, 0, 0, 0);
+        }
+    }
+
+    @Nullable
+    private BodyGenome lureFor;
+    private boolean lure;
+
+    /** Whether its body carries a lure (an angler's, and any other fish that grew one). */
+    private boolean hasLure() {
+        BodyGenome g = genome();
+        if (g != lureFor) {
+            lureFor = g;
+            lure = g != null && g.growths().stream().anyMatch(gr -> gr.part().equals("lure"));
+        }
+        return lure;
+    }
 
     /** The water column through {@code pos}, counted up to 40 blocks. */
     private static double waterRoom(ServerLevelAccessor level, BlockPos pos) {
@@ -579,6 +681,7 @@ public class Facsimile extends Monster {
                 seaRoom = seaRoom / 2;
                 ensureBody(level.getRandom());
             }
+            if (seaForm == SeaForm.FRY) setHealth(getMaxHealth());
             arm(level.getLevel(), level.getRandom());
         }
         // Deep down, very rarely, what spawns is something much worse (it takes this one's place next tick).
@@ -594,6 +697,9 @@ public class Facsimile extends Monster {
         super.addAdditionalSaveData(tag);
         tag.putString("Body", entityData.get(BODY));
         if (clinging()) tag.putBoolean("Clinging", true);
+        if (seaForm != SeaForm.FISH) tag.putString("SeaForm", seaForm.id());
+        if (abyssBorn) tag.putBoolean("AbyssBorn", true);
+        if (school != null) tag.putUUID("School", school);
         tag.putBoolean("Committed", hold != null ? hold.committed() : savedCommitted);
         tag.putBoolean("UnseenBroken", hold != null ? hold.unseenBroken() : savedUnseenBroken);
         entityData.get(FACE).ifPresent(id -> tag.putUUID("Face", id));
@@ -626,6 +732,9 @@ public class Facsimile extends Monster {
             body();
             refreshDimensions();
         }
+        seaForm = SeaForm.of(tag.getString("SeaForm"));
+        abyssBorn = tag.getBoolean("AbyssBorn");
+        school = tag.hasUUID("School") ? tag.getUUID("School") : null;
         savedCommitted = tag.getBoolean("Committed");
         savedUnseenBroken = tag.getBoolean("UnseenBroken");
         entityData.set(FACE, tag.hasUUID("Face") ? java.util.Optional.of(tag.getUUID("Face")) : java.util.Optional.empty());
@@ -732,6 +841,7 @@ public class Facsimile extends Monster {
             tickFooting();
             tickClearance();
             tickLean();
+            if (traits().aquatic()) tickSeaClient();
         } else {
             sounds().tick();
             climber().tickWall();
@@ -1161,6 +1271,10 @@ public class Facsimile extends Monster {
         }
         combat().tick();
         tickMobility();
+        if (traits().aquatic()) {
+            SunkenForms.tick(this);
+            if (perched > 0 && (--perched <= 0 || getTarget() != null || !isInWater())) perched = 0;
+        }
         tickSqueeze();
         faceWhileFighting();
         if (minion) tickMinion();
@@ -1556,7 +1670,13 @@ public class Facsimile extends Monster {
             stopOwnWalking();
             input = Vec3.ZERO;
         }
-        if (isEffectiveAi() && isInWater() && traits().fish()) {
+        if (isEffectiveAi() && isInWater() && seaForm() == SeaForm.BELL) {
+            SunkenForms.bellTravel(this, input);   // on the beat of its bell
+        } else if (isEffectiveAi() && isInWater() && perched > 0 && SunkenForms.touching(this)) {
+            setDeltaMovement(Vec3.ZERO);   // a crab hanging on, still
+        } else if (isEffectiveAi() && isInWater() && seaForm() == SeaForm.CRAWLER && (climbing() || getTarget() == null)) {
+            super.travel(input);   // crawling: Minecraft's own climbing works in the water too
+        } else if (isEffectiveAi() && isInWater() && traits().fish()) {
             // A fish always swims, hard: under its own power (the swim control steers).
             moveRelative((float) traits().fishThrust(), input);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
@@ -2650,13 +2770,17 @@ public class Facsimile extends Monster {
         playSound(state.getSoundType(level(), pos, this).getStepSound(), 0.12f, 0.8f + getRandom().nextFloat() * 0.3f);
     }
 
-    /** Sunken: in the dark, in water at least a few blocks under the surface (the sea, rivers). */
+    /** Sunken: in the dark, deep in the ocean (Abyss step 3: no longer rivers or the shallows). */
+    /** How far under the sea's surface a Sunken Facsimile spawns in the overworld, at least. */
+    public static final int SUNKEN_DEPTH = 10;
+
     public static boolean checkSunkenSpawnRules(EntityType<Facsimile> type, ServerLevelAccessor level, MobSpawnType reason,
                                                 BlockPos pos, RandomSource random) {
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return false;
         if (reason == MobSpawnType.SPAWNER || reason == MobSpawnType.SPAWN_EGG) return true;
         if (!level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER) || !level.getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER)) return false;
-        return pos.getY() < level.getSeaLevel() - 4 && Monster.isDarkEnoughToSpawn(level, pos, random);
+        // (Abyss step 3, Q100A: only deep down in the ocean now, and rarer; the Abyss is where they come from.)
+        return pos.getY() < level.getSeaLevel() - SUNKEN_DEPTH && Monster.isDarkEnoughToSpawn(level, pos, random);
     }
 
     /** Winged: high up, under the open sky (the peaks and the badlands), in the dark. */

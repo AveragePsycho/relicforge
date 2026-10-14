@@ -1,0 +1,7 @@
+{
+ "weight": 10,
+ "requires_any": [
+  "crab_body"
+ ],
+ "mode": "scuttle"
+}

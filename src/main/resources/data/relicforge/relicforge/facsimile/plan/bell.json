@@ -1,0 +1,37 @@
+{
+ "weight": 10,
+ "provides": [
+  "family:bell",
+  "bell_body",
+  "aquatic"
+ ],
+ "requires_any": [
+  "bell_form"
+ ],
+ "stats": {
+  "health": -2,
+  "speed": -0.03
+ },
+ "affinity": [
+  "element:water",
+  "element:lightning",
+  "damage_over_time"
+ ],
+ "plan": {
+  "pitch": 0,
+  "family": "bell",
+  "chain": "line",
+  "segments": [
+   1,
+   1
+  ],
+  "limbs": {
+   "shoulder": {
+    "kind": "none"
+   },
+   "hip": {
+    "kind": "none"
+   }
+  }
+ }
+}

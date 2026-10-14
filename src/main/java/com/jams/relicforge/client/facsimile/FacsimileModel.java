@@ -327,7 +327,9 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                     if (special) playerCube(vc, cm, n, cube, p.stretch(), light, overlay);
                 } else if (!special || (!wearing && cube.mat().equals("player_head"))) {
                     // (Bare, a borrowed head is skin; its hat layer only ever comes with a face.)
-                    cube(skinMaterial, vc, cm, n, cube, p.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + i * 977L + c * 131L);
+                    // (A glowing material, a lure's bulb or a bell's stinging cells, is drawn full-bright: it shines in the dark.)
+                    int lit = cube.mat().equals("glow") ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light;
+                    cube(skinMaterial, vc, cm, n, cube, p.stretch(), lit, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + i * 977L + c * 131L);
                 }
                 c++;
             }

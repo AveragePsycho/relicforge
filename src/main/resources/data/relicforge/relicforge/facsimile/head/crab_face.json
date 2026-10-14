@@ -1,0 +1,173 @@
+{
+ "weight": 10,
+ "provides": [
+  "face",
+  "jaws"
+ ],
+ "requires_any": [
+  "crab_body"
+ ],
+ "affinity": [
+  "confuse",
+  "element:psychic"
+ ],
+ "attacks": [
+  "devour"
+ ],
+ "bones": [
+  {
+   "name": "head",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      -3.4,
+      -3
+     ],
+     "to": [
+      4,
+      2.2,
+      1.5
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "face_human"
+     }
+    }
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [
+    0,
+    -3.4,
+    0
+   ],
+   "role": "jaw",
+   "cubes": [
+    {
+     "from": [
+      -3.4,
+      -1.6,
+      -2.8
+     ],
+     "to": [
+      3.4,
+      0,
+      1.2
+     ],
+     "mat": "skin",
+     "faces": {
+      "up": "gum"
+     }
+    },
+    {
+     "from": [
+      -3.2,
+      0,
+      -2.7
+     ],
+     "to": [
+      3.2,
+      0.6,
+      -2.3
+     ],
+     "mat": "teeth"
+    }
+   ]
+  },
+  {
+   "name": "stalk_l",
+   "parent": "head",
+   "pivot": [
+    -2.4,
+    2.2,
+    -1
+   ],
+   "rot": [
+    -10,
+    0,
+    14
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      4.5,
+      0.4
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -0.9,
+      4.5,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      6.3,
+      0.9
+     ],
+     "mat": "eye"
+    }
+   ]
+  },
+  {
+   "name": "stalk_r",
+   "parent": "head",
+   "pivot": [
+    2.4,
+    2.2,
+    -1
+   ],
+   "rot": [
+    -10,
+    0,
+    -14
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      4.5,
+      0.4
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -0.9,
+      4.5,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      6.3,
+      0.9
+     ],
+     "mat": "eye"
+    }
+   ]
+  }
+ ]
+}

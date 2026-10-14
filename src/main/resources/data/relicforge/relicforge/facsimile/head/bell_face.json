@@ -1,0 +1,139 @@
+{
+ "weight": 10,
+ "provides": [
+  "face"
+ ],
+ "requires_any": [
+  "bell_body"
+ ],
+ "affinity": [
+  "confuse",
+  "element:psychic"
+ ],
+ "attacks": [
+  "devour"
+ ],
+ "bones": [
+  {
+   "name": "neck",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "neck",
+   "stretch": [
+    1.0,
+    1.5
+   ],
+   "cubes": [
+    {
+     "from": [
+      -1.4,
+      0,
+      -1.4
+     ],
+     "to": [
+      1.4,
+      4,
+      1.4
+     ],
+     "mat": "membrane"
+    },
+    {
+     "from": [
+      -0.9,
+      0,
+      -1.6
+     ],
+     "to": [
+      0.9,
+      4,
+      -1.3
+     ],
+     "mat": "gum"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0,
+    4,
+    0
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -3.4
+     ],
+     "to": [
+      3.6,
+      7,
+      3.4
+     ],
+     "mat": "skin",
+     "faces": {
+      "south": "face_human",
+      "up": "skin_pallid"
+     }
+    },
+    {
+     "from": [
+      -3.0,
+      7,
+      -2.8
+     ],
+     "to": [
+      3.0,
+      8,
+      2.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "hair",
+   "parent": "head",
+   "pivot": [
+    0,
+    8,
+    0.4
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -2.6,
+      0,
+      -2.2
+     ],
+     "to": [
+      2.6,
+      4.5,
+      -1.6
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -2.2,
+      0,
+      0.6
+     ],
+     "to": [
+      2.0,
+      5.5,
+      1.2
+     ],
+     "mat": "dark"
+    }
+   ]
+  }
+ ]
+}

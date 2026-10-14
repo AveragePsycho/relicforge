@@ -56,6 +56,15 @@ public final class BackroomsEvents {
             return;
         }
         if (!Backrooms.accidents()) return;
+        // Drowning deep in the ocean, now and then you come to somewhere else, still under water (Abyss step 3, Q98A).
+        if (source.is(DamageTypes.DROWN) && player.getHealth() - event.getAmount() <= 4 && Backrooms.drownsIntoAbyss(player)
+                && player.getRandom().nextDouble() < Backrooms.noclip() * Backrooms.DROWN_SHARE) {
+            if (Backrooms.drop(player, Backrooms.Cause.NOCLIP, BackroomsLevels.ABYSS)) {
+                player.setAirSupply(player.getMaxAirSupply());
+                event.setCanceled(true);
+            }
+            return;
+        }
         double chance = source.is(DamageTypes.IN_WALL) ? Backrooms.noclip()
                 : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.voidChance() : 0;
         if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
@@ -72,7 +81,7 @@ public final class BackroomsEvents {
         if (!Backrooms.accidents() || player.getRandom().nextDouble() >= Backrooms.dragOnKill()) return;
         player.setHealth(Math.max(2, player.getMaxHealth() * 0.3f));
         player.clearFire();
-        if (Backrooms.drop(player, Backrooms.Cause.DRAGGED)) event.setCanceled(true);
+        if (Backrooms.drop(player, Backrooms.Cause.DRAGGED, Backrooms.homeOf(f))) event.setCanceled(true);
         else player.setHealth(0);
     }
 
@@ -121,9 +130,12 @@ public final class BackroomsEvents {
         LevelPlan layout = BackroomsLevels.plan(level);
         if (layout == null) return;
         carry(level, layout, epochs(level));
-        // Nothing walks the Abyss: what lives there swims (Abyss step 3).
-        if (layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) return;
         if (level.getGameTime() % SPAWN_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        // Nothing walks the Abyss: what lives there swims (Abyss step 3).
+        if (layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) {
+            AbyssSpawns.tick(level);
+            return;
+        }
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
             // Dark where the lights have died: more of them.

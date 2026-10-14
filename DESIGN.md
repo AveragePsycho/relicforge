@@ -2234,6 +2234,19 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   outside; or an anchor chain, links eighteen blocks tall falling forever with lamps hung off them, and once a loop an
   anchor with lamps under its stock. Furniture, lamps and fittings can stand in water now (waterlogged), so nothing
   under water holds a dry pocket to breathe in.
+  Step 3 (rf367) moves the Sunken Facsimiles in. In the Abyss they're kept round each player as the Lobby keeps its
+  Facsimiles (two, three in the dark), out of sight in open water above, below and all round, and big ones far more
+  often. Half are fish and eels; the rest are the Abyss's own: bells (jellyfish with someone's arms and legs trailing
+  under them among stinging tendrils and a face hanging upside down in the middle; they drift on the beat of the bell,
+  sting what touches them and light up once they've seen you), schools of fry (four to eight small fish with one face
+  each that swim as one and bite harder in the dark), crawlers (crabs with pincers that climb walls and chains and hang
+  on them) and anglers (that hang back at the edge of their lure's light and only come for you once you're close).
+  Glow squid are the only other life. Water mimics hide in the open water as a buoy, a small upside-down boat, a lamp
+  or a chair on a cable, or an air pocket under a hull that is really water (its bubbles sink). In the overworld,
+  Sunken Facsimiles now spawn only deep in the ocean, half as often; one that drags or kills you takes you to the Abyss,
+  and drowning deep in deep ocean can now and then noclip you there. The Rebreather, a utility artifact made of
+  Facsimile gills, gives back air under water and halves how fast you lose it while held. The Abyss's water fog is
+  kept dark (rf366: vanilla's water vision had brightened it to teal), and the specks drifting in it are silt-grey, not violet.
 
 ## Relic panels (built in rf83)
 

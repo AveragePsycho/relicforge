@@ -129,6 +129,10 @@ public final class BodyAnimator {
             fish(body, in, out);
             return out;
         }
+        if (body.family().equals("bell")) {
+            bell(body, in, out);
+            return out;
+        }
 
         String gait = in.gait();
         String family = body.family();
@@ -566,6 +570,67 @@ public final class BodyAnimator {
                         case "limp" -> {
                             o[0] += Math.sin(w - 2.0 - i * 0.3) * (water ? 14 : 4) + (water ? 0 : 20);
                             o[2] += Math.cos(age * 0.07 + i) * 6;
+                            twitch(o, age, in.seed(), i);
+                        }
+                        case "twitch" -> twitch(o, age, in.seed(), i);
+                        default -> {}
+                    }
+                }
+                default -> {}
+            }
+        }
+    }
+
+    /** A bell's beat, 0 (open) to 1 (drawn in tight): a quick squeeze, then a slow opening (Abyss step 3). */
+    public static double bellBeat(double age, long seed) {
+        double phase = (age * BELL_RATE + (seed & 15) * 0.4) % (Math.PI * 2);
+        // (The first third of each beat it pulls in; the rest it opens out again, slowly.)
+        double t = phase / (Math.PI * 2);
+        return t < 0.3 ? Math.sin(t / 0.3 * Math.PI / 2) : Math.cos((t - 0.3) / 0.7 * Math.PI / 2);
+    }
+
+    /** How fast a bell beats, radians a tick (a big one slower, by its tempo). */
+    public static final double BELL_RATE = 0.11;
+
+    /**
+     * A bell (a jellyfish): its rim drawn in and opened out again with each beat, the beat rippling down what hangs from
+     * it, tendrils and what's left of the people it took trailing and drifting; the face under it turning slowly.
+     */
+    private static void bell(BodyAssembly.Assembled body, Input in, double[][] out) {
+        List<BodyAssembly.Placed> bones = body.bones();
+        double age = in.age() * tempo(body.scale());
+        double beat = bellBeat(age, in.seed());
+        boolean water = in.swimming();
+        for (int i = 0; i < bones.size(); i++) {
+            BodyAssembly.Placed b = bones.get(i);
+            double[] o = out[i];
+            switch (b.kind()) {
+                case TORSO -> {
+                    if (b.role().equals("rim")) {
+                        o[0] += water ? 16 - 34 * beat : -20;   // (out of the water it slumps)
+                    } else if (b.parent() < 0) {
+                        o[0] += Math.sin(age * 0.05 + (in.seed() & 7)) * 4;
+                        o[2] += Math.cos(age * 0.04) * 4;
+                        if (!water) o[2] += 70;   // beached, on its side
+                    }
+                }
+                case HEAD, NECK -> {
+                    if (i == body.head()) o[1] += Math.sin(age * 0.03) * 25 - in.headYaw() * 0.3;
+                    else if (b.role().equals("sway")) o[0] += Math.sin(age * 0.09 + i) * 10;
+                    o[0] += Math.sin(age * 0.05 + i * 0.3) * 5 + beat * 6;
+                }
+                case GROWTH -> {
+                    // Everything hanging from it trails: the beat's pull reaches further down the further down it is.
+                    double lag = beat * 14 * (water ? 1 : 0.2);
+                    switch (b.role()) {
+                        case "sway" -> {
+                            o[0] += Math.sin(age * 0.08 + i * 0.6) * 9 + lag;
+                            o[2] += Math.cos(age * 0.06 + i * 0.9) * 8;
+                        }
+                        case "grasp" -> o[0] += (Math.sin(age * 0.07 + i * 1.7) * 0.5 + 0.5) * 50;
+                        case "limp", "dorsal" -> {
+                            o[0] += Math.sin(age * 0.06 + i) * 10 + lag;
+                            o[2] += Math.cos(age * 0.05 + i) * 6;
                             twitch(o, age, in.seed(), i);
                         }
                         case "twitch" -> twitch(o, age, in.seed(), i);

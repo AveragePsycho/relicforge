@@ -25,4 +25,9 @@ public interface Surroundings {
 
     /** Whether there's open sky straight above it. */
     boolean sky(int x, int y, int z);
+
+    /** Whether it's open water (water with nothing in it you'd bump into): where the Abyss's mimics hide (Abyss step 3). */
+    default boolean water(int x, int y, int z) {
+        return false;
+    }
 }

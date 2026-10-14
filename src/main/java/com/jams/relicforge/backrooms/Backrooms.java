@@ -128,7 +128,23 @@ public final class Backrooms {
     public static boolean tryDrag(ServerPlayer player, net.minecraft.world.entity.Mob by) {
         if (by instanceof com.jams.relicforge.entity.Facsimile f && f.isThrall()) return false;
         if (!accidents() || player.getRandom().nextDouble() >= dragOnGrab()) return false;
-        return drop(player, Cause.DRAGGED);
+        return drop(player, Cause.DRAGGED, homeOf(by));
+    }
+
+    /** Where a Facsimile drags you: home. The Lobby, or for a Sunken one, the Abyss it comes from (Abyss step 3, Q98A). */
+    public static BackroomsLevels.Def homeOf(@Nullable net.minecraft.world.entity.Entity by) {
+        return by instanceof com.jams.relicforge.entity.Facsimile f && f.variant().equals("aquatic") ? BackroomsLevels.ABYSS : BackroomsLevels.LOBBY;
+    }
+
+    /** Drowning in deep ocean, below this far under the sea's surface, can noclip you into the Abyss (at this share of noclip()). */
+    public static final int DROWN_DEPTH = 12;
+    public static final double DROWN_SHARE = 0.25;
+
+    /** Whether drowning here could take you into the Abyss: deep ocean, deep down. */
+    public static boolean drownsIntoAbyss(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        return level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD) && player.getY() < level.getSeaLevel() - DROWN_DEPTH
+                && level.getBiome(player.blockPosition()).is(net.minecraft.tags.BiomeTags.IS_DEEP_OCEAN);
     }
 
     /**

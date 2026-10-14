@@ -75,7 +75,7 @@ public class MimicFacsimile extends Facsimile {
     private static final EntityDataAccessor<String> CAMO = SynchedEntityData.defineId(MimicFacsimile.class, EntityDataSerializers.STRING);
 
     /** What it can pretend to be: every form the picker knows (ore, door, pillar, wall, chair, barrel, tree). */
-    public static final Set<Disguise.Form> FORMS = EnumSet.allOf(Disguise.Form.class);
+    public static final Set<Disguise.Form> FORMS = Disguise.LAND;
     /** It comes out when its prey is this close (blocks, to its edge), or this close with its back turned. */
     public static final double NEAR = 2.5, BEHIND = 5;
     /** Ticks the unfolding takes. */
@@ -130,10 +130,30 @@ public class MimicFacsimile extends Facsimile {
 
     // --- what it is -------------------------------------------------------------------------------
 
-    /** An ordinary body, kept to the ground, without the quirks that freeze it in the open. */
+    /** One of the Abyss's (Abyss step 3): it hides in open water as what hangs there, and is a fish underneath. */
+    private boolean sea;
+
+    /** Makes it one of the Abyss's water mimics, before it's spawned. */
+    public void growAtSea() {
+        sea = true;
+    }
+
+    public boolean atSea() {
+        return sea;
+    }
+
+    @Override
+    public String variant() {
+        return sea ? "aquatic" : super.variant();
+    }
+
+    /** How deep the water a water mimic's fish is grown for (no megalodon folds itself into a buoy). */
+    static final double SEA_ROOM = 7;
+
+    /** An ordinary body, kept to the ground, without the quirks that freeze it in the open (or a fish's, at sea). */
     @Override
     protected BodyGenome rollBody(BodyPool pool, long seed) {
-        BodyGenome g = BodyGenerator.generate(pool, seed);
+        BodyGenome g = sea ? BodyGenerator.sea(pool, seed, SEA_ROOM) : BodyGenerator.generate(pool, seed);
         for (int i = 1; i < 8 && BodyTraits.of(pool, g).winged(); i++) g = BodyGenerator.generate(pool, seed + i);
         List<String> quirks = g.quirks().stream().filter(q -> !NO_QUIRKS.contains(q)).toList();
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
@@ -262,10 +282,11 @@ public class MimicFacsimile extends Facsimile {
         super.aiStep();
         if (level().isClientSide()) {
             tickCamo();
+            tickPocketClient();
             return;
         }
         if (!isAlive()) return;
-        if (!shownDisguise() && --camoLook <= 0) {
+        if (!sea && !shownDisguise() && --camoLook <= 0) {
             camoLook = 20;
             String c = Disguise.camo(new LevelSurroundings(level(), blockPosition()));
             if (!c.equals(entityData.get(CAMO))) entityData.set(CAMO, c);
@@ -290,7 +311,8 @@ public class MimicFacsimile extends Facsimile {
             return;
         }
         // Whatever it sits on mined out from under it: it can't hang there like a block, so it comes out (and drops).
-        if (--floorCheck <= 0) {
+        // (Out in the water, nothing holds it up: it hangs there as what it's pretending to be does.)
+        if (!d.form().water() && --floorCheck <= 0) {
             floorCheck = 10;
             BlockPos below = home.below();
             boolean solid = !level().getBlockState(below).getCollisionShape(level(), below).isEmpty();
@@ -332,7 +354,7 @@ public class MimicFacsimile extends Facsimile {
             settleTicks++;
             Vec3 c = Vec3.atBottomCenterOf(settleAt);
             double dx = getX() - c.x, dz = getZ() - c.z;
-            if (blockPosition().getY() == settleAt.getY() && dx * dx + dz * dz < 0.36 && onGround()) {
+            if (blockPosition().getY() == settleAt.getY() && dx * dx + dz * dz < 0.36 && (onGround() || sea && isInWater())) {
                 if (fits(settleAt, settleTo)) settle(settleAt, settleTo);
                 settleAt = null;
             } else if (settleTicks > SETTLE_TIMEOUT || getNavigation().isDone() && settleTicks > 20) {
@@ -342,7 +364,7 @@ public class MimicFacsimile extends Facsimile {
             }
             return;
         }
-        if (calm < CALM || --nextLook > 0 || !onGround()) return;
+        if (calm < CALM || --nextLook > 0 || !(onGround() || sea && isInWater())) return;
         nextLook = LOOK_EVERY;
         if (watchedByAnyone()) return;
         Optional<Disguise> pick = pick(level(), blockPosition(), getRandom().nextLong());
@@ -494,6 +516,7 @@ public class MimicFacsimile extends Facsimile {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (sea) tag.putBoolean("Sea", true);
         // (Saved part way out, it comes back out.)
         if (disguised() && home != null) {
             tag.putString("Disguise", entityData.get(DISGUISE));
@@ -503,6 +526,7 @@ public class MimicFacsimile extends Facsimile {
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        sea = tag.getBoolean("Sea");
         super.readAdditionalSaveData(tag);
         if (tag.contains("Disguise") && tag.contains("Home")) {
             home = BlockPos.of(tag.getLong("Home"));
@@ -532,13 +556,28 @@ public class MimicFacsimile extends Facsimile {
         return false;
     }
 
-    /** Whether every block of the disguise would sit in empty space at {@code at}. */
+    /** Whether every block of the disguise would sit in empty space at {@code at} (open water, for a water one). */
     private boolean fits(BlockPos at, Disguise d) {
         for (Disguise.Shown b : d.blocks()) {
             BlockPos p = at.offset(b.x(), b.y(), b.z());
-            if (!empty(level(), p)) return false;
+            if (d.form().water() ? !openWater(level(), p) : !empty(level(), p)) return false;
         }
         return true;
+    }
+
+    static boolean openWater(BlockGetter level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        return s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && s.getCollisionShape(level, p).isEmpty();
+    }
+
+    /**
+     * Client: an air pocket's tell. Bubbles come off it as off a real one, but they don't rise: they sink, or hang there.
+     */
+    private void tickPocketClient() {
+        Disguise d = disguised() ? disguise() : null;
+        if (d == null || d.form() != Disguise.Form.AIR_POCKET || tickCount % 4 != 0) return;
+        double x = getX() + (getRandom().nextDouble() - 0.5) * 1.6, z = getZ() + (getRandom().nextDouble() - 0.5) * 1.6;
+        level().addParticle(net.minecraft.core.particles.ParticleTypes.BUBBLE, x, getY() - 1.1 - getRandom().nextDouble() * 0.4, z, 0, -0.07, 0);
     }
 
     /** The disguise it takes from {@code at}: only its forms, only of blocks that exist here, and only where it can get out again. */
@@ -546,8 +585,9 @@ public class MimicFacsimile extends Facsimile {
         // A nook is one block: it hides in one only if it can squeeze its torso out of it again.
         com.jams.relicforge.core.facsimile.Squeeze q = squeeze();
         boolean nooks = q != null && q.fits(0.98, 0.98);
-        return Disguise.pick(new LevelSurroundings(level, at), seed, FORMS,
-                d -> (nooks || d.form() != Disguise.Form.ORE_VEIN) && d.blocks().stream().allMatch(b -> state(b.state()).isPresent()));
+        return Disguise.pick(new LevelSurroundings(level, at), seed, sea ? Disguise.WATER : FORMS,
+                d -> (nooks || d.form() != Disguise.Form.ORE_VEIN)
+                        && d.blocks().stream().allMatch(b -> b.state().equals(Disguise.POCKET) || state(b.state()).isPresent()));
     }
 
     private static final Map<String, Optional<BlockState>> STATES = new ConcurrentHashMap<>();
@@ -612,6 +652,12 @@ public class MimicFacsimile extends Facsimile {
                 case "stairs" -> s.is(BlockTags.STAIRS);
                 default -> false;
             };
+        }
+
+        @Override
+        public boolean water(int x, int y, int z) {
+            get(x, y, z);
+            return openWater(level, p);
         }
 
         @Override

@@ -89,40 +89,73 @@ public final class BodyGenerator {
      * wound...); then up to three more growths; a size from {@link Size}, as deep water allows.
      */
     public static BodyGenome sea(BodyPool pool, long seed, double room) {
+        return sea(pool, seed, room, SeaForm.FISH, false);
+    }
+
+    /** How often each {@link Size} turns up in the Abyss, where the water is always wide and deep: the big ones far more often. */
+    private static final int[] ABYSS_SIZE_WEIGHTS = {6, 30, 38, 26};
+    /** A fry's scale: smaller than any other Sunken Facsimile. */
+    public static final double FRY_MIN = 0.5, FRY_MAX = 0.75;
+
+    /**
+     * A Sunken Facsimile grown as {@code form} (Abyss step 3, see {@link SeaForm}); {@code abyss}: grown in the Abyss, where
+     * sizes skew big. A fish is grown exactly as {@link #sea(BodyPool, long, double)} always grew one. A bell gets stinging
+     * tendrils round its rim (and its remnants trail under it); a crab two pincers, two legs and more legs down its flanks;
+     * a fry a face for a head and nothing more than its fins and tail; an angler the angler's head and its lure.
+     */
+    public static BodyGenome sea(BodyPool pool, long seed, double room, SeaForm form, boolean abyss) {
         SeededRandom rng = new SeededRandom(seed ^ 0x5EA5EA5EAL);
         Set<String> tags = new HashSet<>();
         tags.add("sea");
-        BodyPart plan = pick(pool, BodyPart.Slot.PLAN, tags, rng, null);
+        if (form == SeaForm.BELL) tags.add("bell_form");
+        if (form == SeaForm.CRAWLER) tags.add("crab_form");
+        BodyPart plan = forced(pool, BodyPart.Slot.PLAN, form.plan(), tags, rng);
         BodyPart torso = pick(pool, BodyPart.Slot.TORSO, tags, rng, null);
         int[] range = plan.plan().segments();
         int segments = range[0] + (range[1] > range[0] ? rng.nextInt(range[1] - range[0] + 1) : 0);
-        BodyPart head = pick(pool, BodyPart.Slot.HEAD, tags, rng, null);
+        BodyPart head = form == SeaForm.ANGLER ? forced(pool, BodyPart.Slot.HEAD, "angler", tags, rng)
+                : form == SeaForm.FRY ? faceHead(pool, tags, rng) : pick(pool, BodyPart.Slot.HEAD, tags, rng, null);
+        String armL = null, armR = null, legL = null, legR = null;
+        if (form == SeaForm.CRAWLER) {
+            armL = armR = pick(pool, BodyPart.Slot.ARM, tags, rng, null).id();
+            legL = legR = pick(pool, BodyPart.Slot.LEG, tags, rng, null).id();
+        }
 
         List<BodyGenome.Growth> growths = new ArrayList<>();
         List<String[]> free = freeSockets(pool, torso, head, segments);
-        // Its fins: a pair, or (more often than not) two that don't match, or one torn away to a stump.
-        BodyPart pec = pickGrowth(pool, tags, rng, "pec_l");
-        if (pec != null) {
-            BodyPart right = pec;
-            double r = rng.nextDouble();
-            if (r >= PECS_MATCH + PECS_DIFFER) right = pool.get(BodyPart.Slot.GROWTH, "stump").filter(g -> g.fits(tags)).orElse(pec);
-            else if (r >= PECS_MATCH) right = pickGrowth(pool, tags, rng, "pec_l");
-            if (right == null) right = pec;
-            boolean flip = rng.chance(0.5);   // (whichever side)
-            growths.add(new BodyGenome.Growth((flip ? right : pec).id(), 0, "pec_l"));
-            growths.add(new BodyGenome.Growth((flip ? pec : right).id(), 0, "pec_r"));
-            tags.addAll(pec.provides());
-            tags.addAll(right.provides());
+        boolean finned = form == SeaForm.FISH || form == SeaForm.FRY || form == SeaForm.ANGLER;
+        if (finned) {
+            // Its fins: a pair, or (more often than not) two that don't match, or one torn away to a stump.
+            BodyPart pec = pickGrowth(pool, tags, rng, "pec_l");
+            if (pec != null) {
+                BodyPart right = pec;
+                double r = rng.nextDouble();
+                if (r >= PECS_MATCH + PECS_DIFFER) right = pool.get(BodyPart.Slot.GROWTH, "stump").filter(g -> g.fits(tags)).orElse(pec);
+                else if (r >= PECS_MATCH) right = pickGrowth(pool, tags, rng, "pec_l");
+                if (right == null) right = pec;
+                boolean flip = rng.chance(0.5);   // (whichever side)
+                growths.add(new BodyGenome.Growth((flip ? right : pec).id(), 0, "pec_l"));
+                growths.add(new BodyGenome.Growth((flip ? pec : right).id(), 0, "pec_r"));
+                tags.addAll(pec.provides());
+                tags.addAll(right.provides());
+            }
+            BodyPart tail = pickGrowth(pool, tags, rng, "fluke");
+            if (tail != null) {
+                growths.add(new BodyGenome.Growth(tail.id(), segments - 1, "fluke"));
+                tags.addAll(tail.provides());
+            }
+            free.removeIf(s -> s[1].equals("pec_l") || s[1].equals("pec_r") || s[1].equals("fluke"));
         }
-        BodyPart tail = pickGrowth(pool, tags, rng, "fluke");
-        if (tail != null) {
-            growths.add(new BodyGenome.Growth(tail.id(), segments - 1, "fluke"));
-            tags.addAll(tail.provides());
-        }
-        free.removeIf(s -> s[1].equals("pec_l") || s[1].equals("pec_r") || s[1].equals("fluke"));
-        // What's left of the people it took: always one, often two, now and then three.
+        // A bell's rim is hung with stinging tendrils all the way round; a crab has more legs down its flanks; an
+        // angler has its lure.
+        if (form == SeaForm.BELL) fill(pool, tags, free, growths, "stinging_tendrils", "rim_a", "rim_b", "rim_c", "rim_d");
+        if (form == SeaForm.CRAWLER) fill(pool, tags, free, growths, "crab_legs", "side_l", "side_r");
+        if (form == SeaForm.ANGLER) fill(pool, tags, free, growths, "lure", "crown");
+        // What's left of the people it took: always one, often two, now and then three (a bell, always two: it trails them).
         int remnants = 1 + (rng.chance(0.55) ? 1 : 0) + (rng.chance(0.2) ? 1 : 0);
         int wanted = rng.pickWeighted(List.of(0, 1, 2, 3), c -> SEA_GROWTH_WEIGHTS[c]);
+        if (form == SeaForm.BELL) remnants = Math.max(2, remnants);
+        if (form == SeaForm.FRY) remnants = wanted = 0;   // (one face each: its head)
         for (int i = 0; i < remnants + wanted && !free.isEmpty(); i++) {
             boolean remnant = i < remnants;
             List<BodyPart> options = new ArrayList<>();
@@ -141,7 +174,8 @@ public final class BodyGenerator {
         }
 
         BodyPart skin = pick(pool, BodyPart.Slot.SKIN, tags, rng, null);
-        BodyPart gait = pick(pool, BodyPart.Slot.GAIT, tags, rng, null);
+        BodyPart gait = form == SeaForm.CRAWLER ? forced(pool, BodyPart.Slot.GAIT, "sea_scuttle", tags, rng)
+                : form == SeaForm.BELL ? forced(pool, BodyPart.Slot.GAIT, "sway", tags, rng) : pick(pool, BodyPart.Slot.GAIT, tags, rng, null);
         List<String> quirks = new ArrayList<>();
         BodyPart q1 = pick(pool, BodyPart.Slot.QUIRK, tags, rng, null);
         quirks.add(q1.mode());
@@ -151,13 +185,52 @@ public final class BodyGenerator {
         }
         List<Integer> tints = skin.skin().tints();
         int tint = tints.get(rng.nextInt(tints.size()));
-        boolean eel = plan.provides().contains("eel_body");
-        List<Size> sizes = new ArrayList<>();
-        for (Size z : Size.values()) if (z.room <= room && !(eel && z == Size.MEGALODON)) sizes.add(z);
-        Size size = rng.pickWeighted(sizes, z -> z.weight);
-        double scale = rng.nextDouble(size.min, size.max);
-        return new BodyGenome(seed, plan.id(), torso.id(), segments, head.id(), null, null, null, null, List.copyOf(growths),
+        double scale;
+        if (form == SeaForm.FRY) {
+            scale = rng.nextDouble(FRY_MIN, FRY_MAX);
+        } else {
+            // An eel never grows to a megalodon, nor does a bell or a crab.
+            boolean capped = plan.provides().contains("eel_body") || form == SeaForm.BELL || form == SeaForm.CRAWLER;
+            List<Size> sizes = new ArrayList<>();
+            for (Size z : Size.values()) if (z.room <= room && !(capped && z == Size.MEGALODON)) sizes.add(z);
+            Size size = rng.pickWeighted(sizes, z -> abyss ? ABYSS_SIZE_WEIGHTS[z.ordinal()] : z.weight);
+            scale = rng.nextDouble(size.min, size.max);
+        }
+        return new BodyGenome(seed, plan.id(), torso.id(), segments, head.id(), armL, armR, legL, legR, List.copyOf(growths),
                 skin.id(), gait.mode(), List.copyOf(quirks), scale, tint);
+    }
+
+    /** The part by id if there is one ({@code id} null: picked as usual); its tags taken on either way. */
+    private static BodyPart forced(BodyPool pool, BodyPart.Slot slot, String id, Set<String> tags, SeededRandom rng) {
+        BodyPart p = id == null ? null : pool.get(slot, id).orElse(null);
+        if (p == null) return pick(pool, slot, tags, rng, null);
+        tags.addAll(p.provides());
+        tags.add(slot.id() + ":" + p.id());
+        return p;
+    }
+
+    /** A head that is someone's face (a fry's: one face each). */
+    private static BodyPart faceHead(BodyPool pool, Set<String> tags, SeededRandom rng) {
+        List<BodyPart> options = new ArrayList<>();
+        for (BodyPart h : pool.parts(BodyPart.Slot.HEAD)) if (h.weight() > 0 && h.fits(tags) && h.provides().contains("face")) options.add(h);
+        if (options.isEmpty()) return pick(pool, BodyPart.Slot.HEAD, tags, rng, null);
+        BodyPart h = rng.pickWeighted(options, BodyPart::weight);
+        tags.addAll(h.provides());
+        tags.add(BodyPart.Slot.HEAD.id() + ":" + h.id());
+        return h;
+    }
+
+    /** {@code id} in every one of these sockets that is free (a right-hand one mirrored, as everywhere). */
+    private static void fill(BodyPool pool, Set<String> tags, List<String[]> free, List<BodyGenome.Growth> growths, String id, String... sockets) {
+        BodyPart g = pool.get(BodyPart.Slot.GROWTH, id).filter(p -> p.fits(tags)).orElse(null);
+        if (g == null) return;
+        for (String socket : sockets) {
+            String[] spot = free.stream().filter(s -> s[1].equals(socket)).findFirst().orElse(null);
+            if (spot == null) continue;
+            free.remove(spot);
+            growths.add(new BodyGenome.Growth(g.id(), Integer.parseInt(spot[0]), spot[1]));
+        }
+        tags.addAll(g.provides());
     }
 
     /** A growth for a socket the sea generator fills itself (the fins' or the tail's), weighted; null if none fits. */

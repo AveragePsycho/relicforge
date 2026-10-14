@@ -43,7 +43,9 @@ final class FacsimileClimbing {
     void tickWall() {
         if (cooldown > 0) cooldown--;
         boolean was = f.flag(Facsimile.CLIMBING);
-        boolean on = f.canClimb() && !clinging && cooldown <= 0 && !f.isInWater() && !f.isPassenger() && f.isAlive()
+        // (A crab climbs under the water too: Abyss step 3.)
+        boolean on = f.canClimb() && !clinging && cooldown <= 0
+                && (!f.isInWater() || f.seaForm() == com.jams.relicforge.core.facsimile.SeaForm.CRAWLER) && !f.isPassenger() && f.isAlive()
                 && against() && (f.horizontalCollision || (was && !f.onGround()))
                 // (Not up the wall when its way is through a gap in it: it gets down and goes in.)
                 && !(f.onGround() && f.gapAhead());

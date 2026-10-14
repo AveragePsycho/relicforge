@@ -7414,3 +7414,54 @@ player's "water vision" builds (full after ~30 s under) until its brightest chan
 water fog (0x061418) became teal. `client/backrooms/AbyssClient.fogColour` (ComputeFogColor, HIGH priority so relic skies
 still tint after it) now pins the fog to that dark colour in the Abyss; Night Vision or Conduit Power lift it a little
 (0.05, 0.15, 0.18). Not playtested.
+
+## rf367: the Abyss, step 3: Sunken Facsimiles move in
+
+Design: `/mnt/project-files/backrooms/abyss/abyss-design.md` section 3 (Q98A, Q100A). Renders in
+`backrooms/abyss/step3/` (bells, crawlers, fry_anglers), drawn offline from the real body code by the new
+`tools/sea_preview/render.sh out.png [yaw] [pitch] form:seed[:age] ...`. Not playtested.
+
+- **Forms** (`core/facsimile/SeaForm`: FISH, BELL, FRY, CRAWLER, ANGLER). `BodyGenerator.sea(pool, seed, room, form, abyss)`;
+  the old 3-arg `sea` is FISH/not-abyss and rolls exactly as before (test-guarded). `abyss` swaps the size weights for
+  `ABYSS_SIZE_WEIGHTS` {6,30,38,26}. New sea parts, gated by tags only the generator adds (`bell_form`, `crab_form`):
+  plan `bell` (family "bell", pitch 0) + torso `bell_dome` (4 `rim` flap bones, sockets rim_a..d) + head `bell_face`
+  (upside-down face on a stalk) + growth `stinging_tendrils`; plan `sea_crawler` (family crawler) + torso `crab_shell`,
+  arm `pincer`, leg `crab_leg`, growth `crab_legs`, head `crab_face`, gait `sea_scuttle`. Fry: fish plan, a "face" head,
+  only fins and tail, scale 0.5-0.75. Angler: the angler head plus `lure` on its crown. Bells and crabs never reach
+  megalodon. `BodyAnimator.bell` (rim beat `bellBeat`, trailing growths); `BodyStats` grows bells like fish.
+- **Behaviour** (`entity/SunkenForms`; Facsimile fields `seaForm`/`abyssBorn`/`school`/`perched`, NBT SeaForm,
+  AbyssBorn, School): bells move on their beat (`bellTravel`), sting what touches them (60% attack + poison 4 s, once a
+  second per victim; a thrall only its target) and light up once they have a target (client `bellLight`, renderer
+  block light, GLOW particles); fry `SchoolGoal` keep station on the leader, take its target, +60% attack in block
+  light < 5; crawlers climb in water (`FacsimileClimbing.tickWall` allows water for them; vanilla water travel does the
+  climbing) and `PerchGoal` hangs them on walls/chains when idle; anglers `LurkGoal` wait 6-12 blocks off and lunge
+  at 6 (or once hurt). `seaForm()` reads bell/crab from the body so the client knows them. Glow material is now drawn
+  full-bright on every body (lures, photophores, stinging cells); anglers' lures give off GLOW particles.
+- **Spawning** (`backrooms/AbyssSpawns`, called from `BackroomsEvents.onLevelTick` instead of the old early return):
+  every 200 ticks per player, keep 2 (3 in the dark) Sunken within 48 (a fry counts 1/4), 18-36 blocks off in any
+  direction (up to 20 above/below, wrapped into the loop), out of sight or past the fog; crabs only beside something
+  solid; fry as a school of 4-8. Up to 3 glow squid near each player. With no water mimic within 48, 1 in 3 ticks hides
+  one. The biome still spawns nothing itself.
+- **Water mimics** (`Disguise.Form` BUOY, LIFEBOAT, LAMP, HANGING_CHAIR, AIR_POCKET; `Disguise.LAND`/`WATER`;
+  `Surroundings.water`): sites need open water round them; blocks are abyss_prop states (buoy bands, hull, gunwale,
+  cable, bulb) and an office chair. AIR_POCKET: a 3x3 hull over a gunwale ring with `Disguise.POCKET` in the middle
+  (not a hitbox: `body()` keeps only the column at y >= 0), drawn as a water surface (`MimicDisguiseRender.pocket`);
+  it's water, so no air; its bubbles sink (`MimicFacsimile.tickPocketClient`). `MimicFacsimile.growAtSea()` (NBT Sea):
+  variant "aquatic", a fish body (room 7), water forms only, no floor check, settles while in water, no camo.
+- **Overworld**: `Backrooms.homeOf(by)`: a Sunken Facsimile's grab or killing blow drags you to the Abyss. Drowning
+  (health would drop to 4 or less) below sea level - 12 in `#is_deep_ocean`: chance `noclip() * 0.25` to drop into the
+  Abyss with full air (`accidents()` gated). Sunken spawns: river modifier deleted, ocean weight 4 -> 2, only below
+  sea level - 10 (`Facsimile.SUNKEN_DEPTH`).
+- **Rebreather** (built in a worktree, merged): `ArtifactKind.REBREATHER`, base `gill_rebreather` (charges 3, recharge
+  90 s, air 140, capped at 300), only from `facsimile_gill` (`ArtifactMaterial.GILLS`; gills make no other utility
+  piece). Use under water: gives back its air (a charge); full air or on land: a message, no charge. Held under water:
+  +1 air every other tick (drowning halved). Affix `utility_deep_lungs` (+20-40% air). Loot via
+  `relicforge_chest_loot/default.json`: underwater ruins (small 6%, big 7%), buried and shipwreck treasure (7%). Code in
+  `artifact/utility/Rebreather`, maths in `core/artifact/RebreatherRules`; model/textures from
+  `tools/gen_artifact_models.py`; guide column in `UtilityDemo`. Note: `ExportShippedData` deletes the hand-made
+  `burn/`, `byproduct/`, `process/` and `works_focus/` data folders (its keep list is stale): restore them with git
+  after running it.
+- **Water specks** (Jams: pink): vanilla's `minecraft:underwater` particles are violet (0.4, 0.4, 0.7); the provider is
+  re-registered in `ClientRegistration.registerParticles` to wrap vanilla's and recolour them `AbyssClient.SPECKS` in the Abyss.
+- **Test**: `/relicforge backrooms go abyss`, `/relicforge backrooms sunken <fish|bell|fry|crawler|angler>`,
+  `/relicforge backrooms watermimic`. Tests: `AbyssFormsTest`, `UtilityArtifactTest`, `ChestLootTest`.

@@ -179,6 +179,19 @@ public final class ClientRegistration {
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         for (var type : ModParticles.ALL) event.registerSpriteSet(type.get(), LodestoneWorldParticleType.Factory::new);
+        // The specks suspended in water: vanilla's, but in the Abyss the colour of its dark water instead of their usual
+        // violet (which read pink against the dark fog; Jams, Abyss step 3).
+        event.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.UNDERWATER, sprites -> {
+            var vanilla = new net.minecraft.client.particle.SuspendedParticle.UnderwaterProvider(sprites);
+            return (type, level, x, y, z, dx, dy, dz) -> {
+                net.minecraft.client.particle.Particle p = vanilla.createParticle(type, level, x, y, z, dx, dy, dz);
+                if (p != null && com.jams.relicforge.client.backrooms.AbyssClient.here(level)) {
+                    float[] c = com.jams.relicforge.client.backrooms.AbyssClient.SPECKS;
+                    p.setColor(c[0], c[1], c[2]);
+                }
+                return p;
+            };
+        });
     }
 
     @SubscribeEvent

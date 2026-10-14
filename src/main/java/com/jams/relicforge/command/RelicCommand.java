@@ -54,6 +54,8 @@ import java.util.Set;
  *   /relicforge backrooms piece <id>       jump to the nearest set piece of that kind (inside the Backrooms)
  *   /relicforge backrooms shuffle          a big shift now in the level you're in
  *   /relicforge backrooms bosshelp         rf293: the Department Head test commands (go, lair, boss info|move|stage|kill|clear, kit, noise)
+ *   /relicforge backrooms sunken <form>     Abyss step 3: a fish|bell|fry|crawler|angler of the Abyss in front of you (fry: a school)
+ *   /relicforge backrooms watermimic       Abyss step 3: a water mimic hidden in front of you (buoy, boat, lamp, chair, air pocket)
  *   /relicforge artifact [rarity] [kind|any] [material|any] [quality]   roll an artifact into your inventory
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -312,6 +314,13 @@ public final class RelicCommand {
                         // rf293: test commands for the Department Heads, their lairs and loot (bosshelp lists them)
                         .then(Commands.literal("bosshelp").executes(RelicCommand::backroomsBossHelp))
                         .then(Commands.literal("drain").executes(RelicCommand::backroomsDrain))
+                        // Abyss step 3: one of the Abyss's Sunken Facsimiles (a school, for fry) in front of you, or a water mimic
+                        .then(Commands.literal("sunken")
+                                .then(Commands.argument("form", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(
+                                                com.jams.relicforge.core.facsimile.SeaForm.values()).map(f -> f.id()), b))
+                                        .executes(c -> backroomsSunken(c, StringArgumentType.getString(c, "form")))))
+                        .then(Commands.literal("watermimic").executes(RelicCommand::backroomsWaterMimic))
                         .then(Commands.literal("go")
                                 .then(Commands.argument("level", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1379,6 +1388,34 @@ public final class RelicCommand {
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal("Over a deep-end drain at " + drain.toShortString()), false);
+        return 1;
+    }
+
+    private static int backroomsSunken(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var form = com.jams.relicforge.core.facsimile.SeaForm.of(id);
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(player.getEyePosition().add(player.getLookAngle().scale(6)));
+        var sl = player.serverLevel();
+        boolean ok = form == com.jams.relicforge.core.facsimile.SeaForm.FRY ? com.jams.relicforge.backrooms.AbyssSpawns.testSchool(sl, at)
+                : com.jams.relicforge.backrooms.AbyssSpawns.one(sl, at, form, null) != null;
+        if (!ok) {
+            c.getSource().sendFailure(Component.literal("No room for a " + form.id() + " there (it needs open water)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("A " + form.id() + " at " + at.toShortString()), false);
+        return 1;
+    }
+
+    private static int backroomsWaterMimic(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(player.getEyePosition().add(player.getLookAngle().scale(6)));
+        var m = com.jams.relicforge.backrooms.AbyssSpawns.waterMimic(player.serverLevel(), at);
+        if (m == null) {
+            c.getSource().sendFailure(Component.literal("No water disguise fits round " + at.toShortString() + " (it needs open water)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("A water mimic hides as " + m.disguise().form().name().toLowerCase(java.util.Locale.ROOT)
+                + " at " + m.blockPosition().toShortString()), false);
         return 1;
     }
 

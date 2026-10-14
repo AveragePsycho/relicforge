@@ -50,8 +50,41 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         /** A barrel by a built wall (flipped: stood on its lid). */
         STORAGE,
         /** A young tree among trees, of their wood and leaves. */
-        TREE
+        TREE,
+        // The Abyss's (Abyss step 3): out in open water, hung from nothing, as everything there is.
+        /** A buoy in its red and white bands, a length of chain hanging under it. */
+        BUOY(true),
+        /** A small boat floating upside down, its hull closed underneath. */
+        LIFEBOAT(true),
+        /** A lamp on a cable, lit, hanging in the dark. */
+        LAMP(true),
+        /** An office chair hanging on a cable, turning slowly. */
+        HANGING_CHAIR(true),
+        /** The worst one: a hull with a pocket of air under it. Put your head in it: it's water. Its bubbles don't rise. */
+        AIR_POCKET(true);
+
+        private final boolean water;
+
+        Form() {
+            this(false);
+        }
+
+        Form(boolean water) {
+            this.water = water;
+        }
+
+        /** One of the Abyss's: it hides in open water, not on a floor. */
+        public boolean water() {
+            return water;
+        }
     }
+
+    /** The forms a mimic takes on land, and in the water. */
+    public static final Set<Form> LAND = EnumSet.of(Form.PILLAR, Form.WALL, Form.DOOR, Form.ORE_VEIN, Form.CHAIR, Form.STORAGE, Form.TREE),
+            WATER = EnumSet.of(Form.BUOY, Form.LIFEBOAT, Form.LAMP, Form.HANGING_CHAIR, Form.AIR_POCKET);
+
+    /** A shown cell that isn't a block: the air of an air pocket (drawn as the water's surface over it; really water). */
+    public static final String POCKET = "relicforge:air_pocket";
 
     public enum Flaw {
         /** Swells and settles, a pixel each way, while nobody is looking at it. */
@@ -67,10 +100,10 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
     /** How far it looks: blocks out to each side, and down and up. */
     public static final int REACH = 6, DOWN = 3, UP = 3;
 
-    /** The cells it fills as a hitbox: everything but a tree's leaves. */
+    /** The cells it fills as a hitbox: everything but a tree's leaves, and the water mimics' column (never an air pocket). */
     public List<Shown> body() {
-        if (form != Form.TREE) return blocks;
-        return blocks.stream().filter(b -> b.x == 0 && b.z == 0).toList();
+        if (form != Form.TREE && !form.water()) return blocks;
+        return blocks.stream().filter(b -> b.x == 0 && b.z == 0 && b.y >= 0 && !b.state.equals(POCKET)).toList();
     }
 
     /** How tall it stands, in blocks (its body's top). */
@@ -157,7 +190,7 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
      * fitting spots, and towards nearer ones; the same surroundings and seed always give the same.
      */
     public static Optional<Disguise> pick(Surroundings w, long seed) {
-        return pick(w, seed, EnumSet.allOf(Form.class), d -> true);
+        return pick(w, seed, LAND, d -> true);
     }
 
     /** The same, choosing only among {@code forms}, and only disguises {@code ok} accepts (the blocks exist, say). */
@@ -179,10 +212,12 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         for (int y = -DOWN; y <= UP; y++) {
             for (int z = -REACH; z <= REACH; z++) {
                 for (int x = -REACH; x <= REACH; x++) {
-                    if (!w.empty(x, y, z) || !w.solid(x, y - 1, z)) continue;
+                    boolean land = w.empty(x, y, z) && w.solid(x, y - 1, z), water = !land && w.water(x, y, z);
+                    if (!land && !water) continue;
                     double near = 1.0 / (1 + (Math.abs(x) + Math.abs(z) + Math.abs(y)) / 6.0);
                     SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.combine(Seeds.combine(x, y), z)));
                     for (Form f : Form.values()) {
+                        if (f.water() != water) continue;
                         Disguise d = site(f, w, seen, x, y, z, r.fork(f.name()));
                         if (d != null && d.score > 0) out.add(new Disguise(d.form, d.x, d.y, d.z, d.blocks, d.facing, d.flaw, d.score * near));
                     }
@@ -217,7 +252,82 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
             case ORE_VEIN -> ore(w, s, x, y, z, r);
             case CHAIR, STORAGE -> seat(f, w, s, x, y, z, r);
             case TREE -> tree(w, s, x, y, z, r);
+            case BUOY -> buoy(w, x, y, z, r);
+            case LIFEBOAT -> boat(Form.LIFEBOAT, w, x, y, z, r);
+            case AIR_POCKET -> boat(Form.AIR_POCKET, w, x, y, z, r);
+            case LAMP, HANGING_CHAIR -> hung(f, w, x, y, z, r);
         };
+    }
+
+    // ---------------------------------------------------------------- the Abyss's
+
+    static final String PROP = "relicforge:abyss_prop[variant=";
+    static final String CHAIN = PROP + "0,waterlogged=true]", HULL = PROP + "1,waterlogged=false]", GUNWALE = PROP + "2,waterlogged=true]",
+            RED = PROP + "3,waterlogged=false]", WHITE = PROP + "4,waterlogged=false]", CABLE = PROP + "6,waterlogged=true]",
+            BULB = PROP + "7,waterlogged=true]";
+
+    /** Water all through the box (relative corners, inclusive). */
+    private static boolean water(Surroundings w, int x0, int y0, int z0, int x1, int y1, int z1) {
+        for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) if (!w.water(x, y, z)) return false;
+        return true;
+    }
+
+    /** Things nearby it might hang among (chains, cables, hulls): a water mimic likes company too. */
+    private static int company(Surroundings w, int x, int y, int z) {
+        int n = 0;
+        for (int dy = -3; dy <= 3; dy++) for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) {
+            if (w.block(x + dx, y + dy, z + dz).equals("relicforge:abyss_prop")) n++;
+        }
+        return Math.min(n, 12);
+    }
+
+    /** In open water, a block clear all round: a buoy (its bands in the wrong order, flipped), a chain hanging under it. */
+    private static Disguise buoy(Surroundings w, int x, int y, int z, SeededRandom r) {
+        if (!water(w, x - 1, y - 2, z - 1, x + 1, y + 3, z + 1)) return null;
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+        String a = flaw == Flaw.FLIPPED ? WHITE : RED, b = flaw == Flaw.FLIPPED ? RED : WHITE;
+        List<Shown> out = List.of(new Shown(0, -2, 0, CHAIN), new Shown(0, -1, 0, CHAIN), new Shown(0, 0, 0, a), new Shown(0, 1, 0, b),
+                new Shown(0, 2, 0, a));
+        return new Disguise(Form.BUOY, x, y, z, out, "north", flaw, 1.0 + company(w, x, y, z) * 0.1);
+    }
+
+    /**
+     * A small boat upside down (the mimic in the middle of its hull): three by three of hull with its gunwale round under it.
+     * A lifeboat's underneath is hull (flipped: it floats the right way up, gunwale on top); an air pocket's is open in the
+     * middle, a pocket of "air" under the hull.
+     */
+    private static Disguise boat(Form f, Surroundings w, int x, int y, int z, SeededRandom r) {
+        if (!water(w, x - 2, y - 3, z - 2, x + 2, y + 1, z + 2)) return null;
+        Flaw flaw = f == Form.AIR_POCKET ? Flaw.BREATHES : flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+        int rim = flaw == Flaw.FLIPPED ? 1 : -1;
+        List<Shown> out = new ArrayList<>();
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            out.add(new Shown(dx, 0, dz, HULL));
+            boolean middle = dx == 0 && dz == 0;
+            out.add(new Shown(dx, rim, dz, middle ? (f == Form.AIR_POCKET ? POCKET : HULL) : GUNWALE));
+        }
+        double score = (f == Form.AIR_POCKET ? 1.3 : 1.1) + company(w, x, y, z) * 0.1;
+        return new Disguise(f, x, y, z, out, DIR[r.nextInt(4)], flaw, score);
+    }
+
+    /** Something hung on a cable from nothing: a lamp (lit, or one that should be dead but shines), or a chair that turns to you. */
+    private static Disguise hung(Form f, Surroundings w, int x, int y, int z, SeededRandom r) {
+        if (!water(w, x - 1, y - 1, z - 1, x + 1, y + 4, z + 1)) return null;
+        String facing = DIR[r.nextInt(4)];
+        List<Shown> out = new ArrayList<>();
+        Flaw flaw;
+        if (f == Form.LAMP) {
+            flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH);
+            // (Mismatched, its cable is a chain halfway down.)
+            out.add(new Shown(0, 0, 0, BULB));
+            for (int i = 1; i <= 3; i++) out.add(new Shown(0, i, 0, flaw == Flaw.MISMATCH && i == 2 ? CHAIN : CABLE));
+        } else {
+            flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS);
+            out.add(new Shown(0, 0, 0, "relicforge:office_chair[facing=" + facing + ",waterlogged=true]"));
+            for (int i = 1; i <= 3; i++) out.add(new Shown(0, i, 0, CABLE));
+        }
+        double score = (f == Form.LAMP ? 1.5 : 0.9) + company(w, x, y, z) * 0.1;
+        return new Disguise(f, x, y, z, out, facing, flaw, score);
     }
 
     /** Floor to a ceiling 2 to 4 up, open on at least three sides all the way: where a pillar could stand. */

@@ -1,0 +1,44 @@
+{
+ "weight": 10,
+ "provides": [
+  "family:crawler",
+  "crab_body",
+  "aquatic"
+ ],
+ "requires_any": [
+  "crab_form"
+ ],
+ "stats": {
+  "armor": 3,
+  "speed": -0.01
+ },
+ "affinity": [
+  "element:water",
+  "shield",
+  "pull"
+ ],
+ "plan": {
+  "pitch": 84,
+  "family": "crawler",
+  "limbs": {
+   "shoulder": {
+    "kind": "arm",
+    "upright": true,
+    "rot": [
+     -20,
+     30,
+     -10
+    ]
+   },
+   "hip": {
+    "kind": "leg",
+    "upright": true,
+    "rot": [
+     0,
+     10,
+     -38
+    ]
+   }
+  }
+ }
+}

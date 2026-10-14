@@ -38,6 +38,10 @@ final class MimicDisguiseRender {
         float swell = breathe ? 1 + 0.03f * (0.5f + 0.5f * Mth.sin(age * 0.07f)) : 1;
         float t = reveal / CRACK;
         for (Disguise.Shown b : d.blocks()) {
+            if (b.state().equals(Disguise.POCKET)) {
+                if (t <= 0) pocket(m, base.offset(b.x(), b.y(), b.z()), b, age, pose, buffers);
+                continue;
+            }
             BlockState state = MimicFacsimile.state(b.state()).orElse(null);
             if (state == null) continue;
             int light = LevelRenderer.getLightColor(m.level(), base.offset(b.x(), b.y(), b.z()));
@@ -60,5 +64,37 @@ final class MimicDisguiseRender {
             blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
             pose.popPose();
         }
+    }
+
+    /**
+     * An air pocket's "air" (Abyss step 3): the water's surface across the bottom of the cell, seen from below and above,
+     * wavering as a real one does, so it looks like a pocket of air under the hull. It is water all the same.
+     */
+    private static void pocket(MimicFacsimile m, BlockPos at, Disguise.Shown b, float age, PoseStack pose, MultiBufferSource buffers) {
+        net.minecraft.client.renderer.texture.TextureAtlasSprite sp = Minecraft.getInstance().getModelManager()
+                .getAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
+                .getSprite(new net.minecraft.resources.ResourceLocation("minecraft", "block/water_still"));
+        int colour = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(m.level(), at);
+        float r = ((colour >> 16) & 255) / 255f, g = ((colour >> 8) & 255) / 255f, bl = (colour & 255) / 255f;
+        int light = LevelRenderer.getLightColor(m.level(), at);
+        com.mojang.blaze3d.vertex.VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(
+                net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS));
+        pose.pushPose();
+        float y = b.y() + 0.02f + 0.03f * Mth.sin(age * 0.15f);
+        pose.translate(b.x() - 0.5, y, b.z() - 0.5);
+        org.joml.Matrix4f mat = pose.last().pose();
+        org.joml.Matrix3f n = pose.last().normal();
+        float u0 = sp.getU0(), u1 = sp.getU1(), v0 = sp.getV0(), v1 = sp.getV1();
+        // Underneath (what you see swimming up to it), then the top side.
+        float[][] down = {{0, 0}, {1, 0}, {1, 1}, {0, 1}}, up = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+        for (int side = 0; side < 2; side++) {
+            float[][] q = side == 0 ? down : up;
+            float ny = side == 0 ? -1 : 1;
+            for (float[] c : q) {
+                vc.vertex(mat, c[0], 0, c[1]).color(r, g, bl, 0.75f).uv(c[0] == 0 ? u0 : u1, c[1] == 0 ? v0 : v1)
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, 0, ny, 0).endVertex();
+            }
+        }
+        pose.popPose();
     }
 }

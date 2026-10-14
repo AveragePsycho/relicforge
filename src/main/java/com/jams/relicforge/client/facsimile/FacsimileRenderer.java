@@ -95,6 +95,14 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
         pose.translate(0, -mid, 0);
     }
 
+    /** A bell lights up once it has seen you (Abyss step 3): its whole body glowing from within, brightening and dimming. */
+    @Override
+    protected int getBlockLightLevel(Facsimile entity, net.minecraft.core.BlockPos pos) {
+        int base = super.getBlockLightLevel(entity, pos);
+        float lit = entity.bellLight(1f);
+        return lit <= 0 ? base : Math.max(base, Math.round(lit * 15));
+    }
+
     @Override
     public ResourceLocation getTextureLocation(Facsimile entity) {
         return TEXTURE;

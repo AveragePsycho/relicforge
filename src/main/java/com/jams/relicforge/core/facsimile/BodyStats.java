@@ -34,8 +34,8 @@ public record BodyStats(double health, double speed, double armor, double attack
             attacks.addAll(p.attacks());
         }
         double size = g.scale();
-        if (body.family().equals("fish")) {
-            // (Its health grows a little slower than its bulk: a common one is bigger than a person.)
+        if (body.family().equals("fish") || body.family().equals("bell")) {
+            // (A bell grows as a fish does.) (Its health grows a little slower than its bulk: a common one is bigger than a person.)
             health *= Math.pow(size, 1.6);
             // A fish's numbers grow with it much further: a megalodon is a boss in all but name. Its hitbox is
             // the box round most of its length (its tail sweeps out of it), and its bite is its whole weight.
