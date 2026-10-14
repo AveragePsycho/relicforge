@@ -55,6 +55,15 @@ public final class AbyssEvents {
 
     // ---- the way in: the deep end's drain ----------------------------------------------------------------------
 
+    /** Abyss step 5: whoever the Leviathan has swallowed can't just climb out (it spits them out, or they hit their way out). */
+    @SubscribeEvent
+    public static void onDismount(net.minecraftforge.event.entity.EntityMountEvent event) {
+        if (event.isDismounting() && event.getEntityBeingMounted() instanceof com.jams.relicforge.entity.Leviathan lv && lv.isAlive()
+                && !lv.isRemoved() && event.getEntityMounting().isAlive() && !lv.lets(event.getEntityMounting())) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.isSpectator()) return;
@@ -267,7 +276,7 @@ public final class AbyssEvents {
         ventBubbles(level);
         List<Entity> moving = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
-            if (e instanceof Player || e.isPassenger() || !e.isAlive()) continue;
+            if (e instanceof Player || e instanceof com.jams.relicforge.entity.Leviathan || e instanceof net.minecraftforge.entity.PartEntity<?> || e.isPassenger() || !e.isAlive()) continue;
             if (AbyssLevel.wrap(e.getY()) != 0) moving.add(e);
         }
         for (Entity e : moving) {

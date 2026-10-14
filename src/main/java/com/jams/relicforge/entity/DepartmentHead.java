@@ -81,7 +81,7 @@ import java.util.UUID;
  *
  * <p>Step 1 has one: the Lobby's Custodian, in the Unfinished Room ({@code backrooms.BossLairs} wakes it).
  */
-public class DepartmentHead extends MutantFacsimile {
+public class DepartmentHead extends MutantFacsimile implements com.jams.relicforge.backrooms.LairBoss {
 
     /** Ticks between room moves (each level's are in entity.boss.RoomMoves): somewhere between these, shorter by a quarter each stage. */
     static final int GAP_MIN = 140, GAP_MAX = 220;
@@ -202,7 +202,7 @@ public class DepartmentHead extends MutantFacsimile {
             // rf282: a spawn egg or /summon in a Backrooms level with a Department Head of its own calls up that one.
             if (!levelSet && world.getLevel() != null) {
                 com.jams.relicforge.backrooms.BackroomsLevels.Def def = com.jams.relicforge.backrooms.BackroomsLevels.of(world.getLevel());
-                if (def != null && BossSheet.of(def.id()) != null) level = def.id();
+                if (def != null && BossSheet.of(def.id()) != null && BossSheet.of(def.id()) != BossSheet.ABYSS) level = def.id();   // (the Abyss's is the Leviathan)
             }
             levelSet = true;
             seed = world.getRandom().nextLong();
@@ -222,6 +222,7 @@ public class DepartmentHead extends MutantFacsimile {
         return new int[] {at.getX() - 12, floor, at.getZ() - 12, at.getX() + 12, floor + 8, at.getZ() + 12};
     }
 
+    @Override
     public Component title() {
         return Component.translatable("entity.relicforge.department_head." + sheet().role(), number);
     }
@@ -463,6 +464,7 @@ public class DepartmentHead extends MutantFacsimile {
     }
 
     /** Polish package 10: whether {@code e} is in its room, or within {@code margin} blocks of it (always, with no room). */
+    @Override
     public boolean inRoom(net.minecraft.world.entity.Entity e, double margin) {
         int[] a = arena;
         if (a == null) return true;

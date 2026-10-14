@@ -53,7 +53,9 @@ public final class AbyssLevel implements LevelPlan {
         /** Step 4: filter screens and the long things that take a row of cells (the Aquarium tunnel, drowned escalators). */
         SCREEN, AQUARIUM, ESCALATOR,
         /** Step 4: things in a cell. */
-        WHALE_FALL, POOL, VENT
+        WHALE_FALL, POOL, VENT,
+        /** Step 5: the Leviathan's lair, a whole layer of its region. */
+        SUMP
     }
 
     /** What a region's middle column of cells holds, right round the loop (step 2): nothing, the Riser, an anchor chain. */
@@ -185,6 +187,14 @@ public final class AbyssLevel implements LevelPlan {
                 int cy = (screen.y() / LAYER + k) % LAYERS;
                 taken[cell(alongZ ? 1 : c, alongZ ? c : 1, cy)] = true;
             }
+        }
+        // Step 5: the Sump takes a whole layer of its region, and the middle column with it.
+        Thing sump = sump(rx, rz, epoch);
+        if (sump != null) {
+            out.add(sump);
+            column = null;
+            int cy = sump.y() / LAYER;
+            for (int cx = 0; cx < CELLS; cx++) for (int cz = 0; cz < CELLS; cz++) taken[cell(cx, cz, cy)] = true;
         }
         if (column != null) {
             for (int cy = 0; cy < LAYERS; cy++) taken[cell(1, 1, cy)] = true;
@@ -336,6 +346,7 @@ public final class AbyssLevel implements LevelPlan {
             case WHALE_FALL -> new int[] {CELL - 2, FALL_TALL, CELL - 2};
             case POOL -> new int[] {POOL_L, POOL_TALL, POOL_L};
             case VENT -> new int[] {5, 2, 5};
+            case SUMP -> new int[] {SUMP_W, SUMP_TALL, SUMP_W};
         };
     }
 
@@ -422,6 +433,7 @@ public final class AbyssLevel implements LevelPlan {
             case WHALE_FALL -> whaleFall(t, e);
             case POOL -> pool(t, e);
             case VENT -> vent(t, e);
+            case SUMP -> sump(t, sunk(e));
         }
     }
 
@@ -1227,6 +1239,146 @@ public final class AbyssLevel implements LevelPlan {
         e.set(2, 1, 4, poolLamp(Tile.S));
         e.set(0, 1, 2, poolLamp(Tile.W));
         e.set(4, 1, 2, poolLamp(Tile.E));
+    }
+
+    // ---- step 5: the Sump --------------------------------------------------------------------------------------
+
+    /** One region in each {@link #SUMP_GROUP} by {@link #SUMP_GROUP} block of regions has a Sump, at this share of its epochs. */
+    static final int SUMP_GROUP = 3;
+    static final double SUMP_OPEN = 0.85;
+    /**
+     * The funnel's radius at its grate and at its rim, how tall it stands over the grate, how deep the impeller's housing
+     * goes under it, and the box all of it takes (with its rim walk and lamps).
+     */
+    public static final int SUMP_LOW = 4, SUMP_TOP = 17, FUNNEL_TALL = 28, HOUSING = 7;
+    static final int SUMP_W = 2 * (SUMP_TOP + 4) + 1, SUMP_TALL = HOUSING + FUNNEL_TALL + 3;
+    /** Valves round the funnel's wall (they slow the impeller, as the Foreman's bleed its gauges), and the height they're at. */
+    public static final int SUMP_VALVES = 4, VALVE_UP = 12;
+    private static final long SUMP_SALT = Seeds.ofString("abyss_sump");
+
+    /**
+     * The Sump in region (rx, rz) at an epoch, or null: the Leviathan's lair (design 5), a funnel of the building's
+     * concrete down to a grate over the impeller that keeps the water moving. One region in each group of nine has one,
+     * in one layer (never one a filter screen crosses).
+     */
+    public Thing sump(int rx, int rz, int epoch) {
+        if (!LevelPlan.lairRegion(seed, rx, rz, epoch, SUMP_GROUP, SUMP_OPEN)) return null;
+        SeededRandom r = new SeededRandom(Seeds.combine(Seeds.combine(seed, SUMP_SALT), Seeds.combine(Seeds.combine(rx, rz), epoch)));
+        Thing screen = screen(rx, rz);
+        List<Integer> layers = new ArrayList<>();
+        for (int cy = 0; cy < LAYERS; cy++) {
+            boolean crossed = false;
+            if (screen != null) for (int k = 0; k < SCREEN_LAYERS; k++) crossed |= (screen.y() / LAYER + k) % LAYERS == cy;
+            if (!crossed) layers.add(cy);
+        }
+        if (layers.isEmpty()) return null;
+        int cy = layers.get(r.nextInt(layers.size()));
+        int x = rx * SPAN + 2 + r.nextInt(SPAN - 4 - SUMP_W + 1), z = rz * SPAN + 2 + r.nextInt(SPAN - 4 - SUMP_W + 1);
+        int y = cy * LAYER + 2 + r.nextInt(LAYER - 4 - SUMP_TALL + 1);
+        return new Thing(Kind.SUMP, x, y, z, 0, 0, r.nextLong());
+    }
+
+    /** The Sump's lair box, as a Department Head's arena: the region it's in, right round the loop (it hunts all of it). */
+    @Override
+    public int[] lairArena(int rx, int rz, int epoch) {
+        if (sump(rx, rz, epoch) == null) return null;
+        return new int[] {rx * SPAN, 0, rz * SPAN, rx * SPAN + SPAN - 1, HEIGHT - 1, rz * SPAN + SPAN - 1};
+    }
+
+    /** The funnel's radius {@code h} blocks over its grate. */
+    public static double funnelRadius(double h) {
+        return SUMP_LOW + (SUMP_TOP - SUMP_LOW) * Math.max(0, Math.min(1, h / FUNNEL_TALL));
+    }
+
+    /** The middle of a Sump's grate (its x, z middle; y the grate's own block), loop y. */
+    public static int[] grate(Thing sump) {
+        int c = SUMP_W / 2;
+        return new int[] {sump.x() + c, sump.y() + HOUSING, sump.z() + c};
+    }
+
+    /** The funnel's box, world x0, y0, z0, x1, y1, z1 inclusive (the housing to its rim walk), loop y. */
+    public static int[] funnelBox(Thing sump) {
+        return new int[] {sump.x(), sump.y(), sump.z(), sump.x() + SUMP_W - 1, sump.y() + SUMP_TALL - 1, sump.z() + SUMP_W - 1};
+    }
+
+    /**
+     * The Sump: under a grate, the impeller in its housing (iron blades on a hub); over it the funnel, its wall of the
+     * building's shell banded every six blocks and opening out to a walk round its rim, lamps on the rim and round the
+     * wall halfway up, and valves on the wall (they slow the impeller). Everything in it is under water.
+     */
+    static void sump(Thing t, Emit e) {
+        int c = SUMP_W / 2;
+        // The impeller's housing: a drum under the grate, its blades on a hub.
+        for (int dx = -c; dx <= c; dx++) for (int dz = -c; dz <= c; dz++) {
+            double d = Math.hypot(dx, dz);
+            if (d <= SUMP_LOW + 2.4) e.set(c + dx, 0, c + dz, SHELL);
+            for (int y = 1; y < HOUSING; y++) if (d > SUMP_LOW + 1.0 && d <= SUMP_LOW + 2.4) e.set(c + dx, y, c + dz, y == 3 ? BAND : SHELL);
+            if (d <= SUMP_LOW + 1.0) e.set(c + dx, HOUSING, c + dz, GRATE);
+        }
+        for (int y = 1; y < HOUSING; y++) e.set(c, y, c, IRON);
+        for (int k = 1; k <= SUMP_LOW; k++) {
+            e.set(c + k, 3, c, IRON);
+            e.set(c - k, 3, c, IRON);
+            e.set(c, 3, c + k, IRON);
+            e.set(c, 3, c - k, IRON);
+            if (k <= SUMP_LOW - 1) {
+                e.set(c + k, 4, c + k, IRON);
+                e.set(c - k, 4, c - k, IRON);
+                e.set(c + k, 4, c - k, IRON);
+                e.set(c - k, 4, c + k, IRON);
+            }
+        }
+        // The funnel.
+        for (int h = 0; h <= FUNNEL_TALL; h++) {
+            double rr = funnelRadius(h);
+            int y = HOUSING + h;
+            for (int dx = -c; dx <= c; dx++) for (int dz = -c; dz <= c; dz++) {
+                double d = Math.hypot(dx, dz);
+                if (d >= rr + 0.5 && d < rr + 2.0) e.set(c + dx, y, c + dz, h > 0 && h % 6 == 0 ? BAND : SHELL);
+                // Its rim walk, three wide, round the top.
+                if (h == FUNNEL_TALL && d >= rr + 0.5 && d < rr + 3.6) e.set(c + dx, y, c + dz, DECK);
+            }
+        }
+        int top = HOUSING + FUNNEL_TALL;
+        // Lamps round the rim, and round the wall halfway up.
+        for (int k = 0; k < 12; k++) {
+            double a = k * Math.PI / 6;
+            double rr = funnelRadius(FUNNEL_TALL) + 2.5;
+            e.set(c + (int) Math.round(Math.cos(a) * rr), top + 1, c + (int) Math.round(Math.sin(a) * rr), LAMP);
+        }
+        for (int mid : new int[] {6, 18}) {
+            for (int k = 0; k < 8; k++) {
+                double a = (k + (mid == 6 ? 0 : 0.5)) * Math.PI / 4, rr = funnelRadius(mid) - 0.2;
+                e.set(c + (int) Math.round(Math.cos(a) * rr), HOUSING + mid, c + (int) Math.round(Math.sin(a) * rr), LAMP);
+            }
+        }
+        // Lamps in the housing's wall, lighting the blades from under the grate.
+        e.set(c + SUMP_LOW + 1, 2, c, poolLamp(Tile.W));
+        e.set(c - SUMP_LOW - 1, 2, c, poolLamp(Tile.E));
+        e.set(c, 2, c + SUMP_LOW + 1, poolLamp(Tile.N));
+        e.set(c, 2, c - SUMP_LOW - 1, poolLamp(Tile.S));
+        // Its valves, on the wall at the four points, facing in.
+        int vr = (int) Math.floor(funnelRadius(VALVE_UP) + 0.5) - 0, vy = HOUSING + VALVE_UP;
+        e.set(c + vr, vy, c, Tile.of(Tile.VALVE, Tile.W));
+        e.set(c - vr, vy, c, Tile.of(Tile.VALVE, Tile.E));
+        e.set(c, vy, c + vr, Tile.of(Tile.VALVE, Tile.N));
+        e.set(c, vy, c - vr, Tile.of(Tile.VALVE, Tile.S));
+    }
+
+    /** Where a Sump's valves are, world x, y (loop), z each. */
+    public static int[][] valves(Thing sump) {
+        int c = SUMP_W / 2, vr = (int) Math.floor(funnelRadius(VALVE_UP) + 0.5), vy = sump.y() + HOUSING + VALVE_UP;
+        return new int[][] {{sump.x() + c + vr, vy, sump.z() + c}, {sump.x() + c - vr, vy, sump.z() + c},
+                {sump.x() + c, vy, sump.z() + c + vr}, {sump.x() + c, vy, sump.z() + c - vr}};
+    }
+
+    /** Whether (x, z) and loop height y is inside a Sump's funnel (the water it pulls on), and how far from its axis; or -1. */
+    public static double inFunnel(Thing sump, double x, double y, double z) {
+        int[] g = grate(sump);
+        double h = Math.floorMod((int) Math.floor(y) - g[1], PERIOD);
+        if (h > FUNNEL_TALL + 6) return -1;
+        double d = Math.hypot(x - (g[0] + 0.5), z - (g[2] + 0.5));
+        return d <= funnelRadius(h) + 1 ? d : -1;
     }
 
     /** Whether (x, y, z) is in a vent's current (its column over the grating), and how far from its middle: or -1. */

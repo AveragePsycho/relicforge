@@ -57,7 +57,7 @@ public final class BossLairs extends SavedData {
         }
 
         /** Notes where its boss stands; whether that's a new chunk (worth saving). */
-        boolean at(DepartmentHead h) {
+        boolean at(net.minecraft.world.entity.Entity h) {
             BlockPos was = lastPos == Long.MIN_VALUE ? null : BlockPos.of(lastPos);
             lastPos = h.blockPosition().asLong();
             return was == null || (was.getX() >> 4) != (h.getBlockX() >> 4) || (was.getZ() >> 4) != (h.getBlockZ() >> 4);
@@ -125,7 +125,7 @@ public final class BossLairs extends SavedData {
         if (l != null && l.boss != null) {
             // It lives: if it's here, it's already coming. If it's gone (lost, or its chunk never saved it), it comes again,
             // but only once it has been missing for a while on end: entities load after the blocks do.
-            if (level.getEntity(l.boss) instanceof DepartmentHead h && h.isAlive()) {
+            if (level.getEntity(l.boss) instanceof net.minecraft.world.entity.Mob h && h instanceof LairBoss && h.isAlive()) {
                 l.missingSince = -1;
                 l.at(h);
                 if (h.getTarget() == null) h.setTarget(player);
@@ -154,10 +154,20 @@ public final class BossLairs extends SavedData {
             l = new Lair(rx, rz, epoch);
             lairs.put(k, l);
         }
-        Vec3 at = farSide(level, arena, player);
         long seed = Seeds.combine(level.getSeed(), Seeds.combine(Seeds.ofString("department_head/" + sheet.level()), k));
-        DepartmentHead h = DepartmentHead.summon(level, at, sheet, seed, arena.clone(), new int[] {rx, rz, epoch}, player);
-        if (h == null) return;
+        Vec3 at;
+        net.minecraft.world.entity.Mob h;
+        if (sheet == BossSheet.ABYSS) {
+            // Abyss step 5: the Leviathan isn't in its room: it comes out of the fog at whoever came near its Sump.
+            com.jams.relicforge.entity.Leviathan lv = com.jams.relicforge.entity.Leviathan.summon(level, sheet, seed, new int[] {rx, rz, epoch}, player);
+            if (lv == null) return;
+            h = lv;
+            at = lv.position();
+        } else {
+            at = farSide(level, arena, player);
+            h = DepartmentHead.summon(level, at, sheet, seed, arena.clone(), new int[] {rx, rz, epoch}, player);
+            if (h == null) return;
+        }
         l.boss = h.getUUID();
         l.seen = level.getGameTime();
         l.missingSince = -1;
@@ -270,8 +280,8 @@ public final class BossLairs extends SavedData {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return "Not on Peaceful (a Department Head can't rise)";
         d.enter(level, sheet, a, rx, rz, epoch, player);
         l = d.lairs.get(key(rx, rz, epoch));
-        if (l != null && l.boss != null && level.getEntity(l.boss) instanceof DepartmentHead h) {
-            return "Awake: " + h.title().getString() + " at " + h.blockPosition().toShortString()
+        if (l != null && l.boss != null && level.getEntity(l.boss) instanceof net.minecraft.world.entity.Mob h && h instanceof LairBoss b) {
+            return "Awake: " + b.title().getString() + " at " + h.blockPosition().toShortString()
                     + (player.isCreative() ? " (it won't fight you in creative: /gamemode survival)" : "");
         }
         return "Its boss is about but not loaded, or missing (it comes again after 10 s missing): try again";
@@ -289,7 +299,7 @@ public final class BossLairs extends SavedData {
     // --- its boss ---------------------------------------------------------------------------------
 
     /** The boss checking in (every second): its lair knows it still lives. */
-    public static void seen(ServerLevel level, int[] lair, DepartmentHead h) {
+    public static void seen(ServerLevel level, int[] lair, net.minecraft.world.entity.Mob h) {
         BossLairs d = get(level);
         if (d == null) return;
         Lair l = d.lairs.get(key(lair[0], lair[1], lair[2]));
@@ -324,7 +334,7 @@ public final class BossLairs extends SavedData {
      * Polish package 10: a Department Head has fallen. Everyone in its room (or near it) hears the department close, a
      * chime and the lights powering down, each at their own ear, and reads it: "... is closed for refurbishment."
      */
-    public static void defeated(ServerLevel level, DepartmentHead h) {
+    public static <T extends net.minecraft.world.entity.Mob & LairBoss> void defeated(ServerLevel level, T h) {
         Component line = Component.translatable("message.relicforge.backrooms.boss.defeated", h.title()).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !h.inRoom(p, 8) && p.distanceToSqr(h) > 48 * 48) continue;

@@ -1,0 +1,168 @@
+{
+ "weight": 0,
+ "provides": [
+  "leviathan",
+  "lure",
+  "glowing"
+ ],
+ "requires_any": [
+  "leviathan"
+ ],
+ "affinity": [
+  "pull",
+  "element:radiance"
+ ],
+ "attach": [
+  "crown",
+  "back",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "stalk0",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -15,
+    0,
+    0
+   ],
+   "role": "cord",
+   "cubes": [
+    {
+     "from": [
+      -1.0,
+      0,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      10,
+      1.0
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "stalk1",
+   "parent": "stalk0",
+   "pivot": [
+    0,
+    10,
+    0
+   ],
+   "rot": [
+    -30,
+    0,
+    0
+   ],
+   "role": "cord",
+   "cubes": [
+    {
+     "from": [
+      -0.8,
+      0,
+      -0.8
+     ],
+     "to": [
+      0.8,
+      10,
+      0.8
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "stalk2",
+   "parent": "stalk1",
+   "pivot": [
+    0,
+    10,
+    0
+   ],
+   "rot": [
+    -40,
+    0,
+    0
+   ],
+   "role": "cord",
+   "cubes": [
+    {
+     "from": [
+      -0.7,
+      0,
+      -0.7
+     ],
+     "to": [
+      0.7,
+      8,
+      0.7
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "sign",
+   "parent": "stalk2",
+   "pivot": [
+    0,
+    8,
+    0
+   ],
+   "rot": [
+    85,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -1.4,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/abyss_chain"
+    },
+    {
+     "from": [
+      -4.2,
+      -6.2,
+      -0.7
+     ],
+     "to": [
+      4.2,
+      -1.4,
+      0.7
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal",
+     "tex_faces": {
+      "north": "relicforge:block/parkade_exit",
+      "south": "relicforge:block/parkade_exit"
+     },
+     "fit": [
+      "north",
+      "south"
+     ],
+     "glow": [
+      "north",
+      "south"
+     ]
+    }
+   ]
+  }
+ ]
+}

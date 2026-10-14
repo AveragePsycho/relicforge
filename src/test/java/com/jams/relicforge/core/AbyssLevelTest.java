@@ -192,7 +192,7 @@ class AbyssLevelTest {
         java.util.Random r = new java.util.Random(4);
         for (AbyssLevel.Kind k : new AbyssLevel.Kind[] {null, AbyssLevel.Kind.RISER, AbyssLevel.Kind.ANCHOR, AbyssLevel.Kind.SUNKEN,
                 AbyssLevel.Kind.CABLES, AbyssLevel.Kind.PUMP_HALL, AbyssLevel.Kind.SCREEN, AbyssLevel.Kind.AQUARIUM,
-                AbyssLevel.Kind.ESCALATOR, AbyssLevel.Kind.WHALE_FALL, AbyssLevel.Kind.POOL, AbyssLevel.Kind.VENT}) {
+                AbyssLevel.Kind.ESCALATOR, AbyssLevel.Kind.WHALE_FALL, AbyssLevel.Kind.POOL, AbyssLevel.Kind.VENT, AbyssLevel.Kind.SUMP}) {
             int[] at = k == null ? new int[] {1, 1} : find(l, k);
             int[] t = region(l, at[0], at[1], Epochs.NONE);
             for (int i = 0; i < 400; i++) {

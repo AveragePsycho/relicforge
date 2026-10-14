@@ -2696,6 +2696,85 @@ part("quirk", "stalker", 25, mode="stalker", excludes=["sea", "winged"])
 part("quirk", "mirror", 10, mode="mirror", excludes=["sea"])
 
 # ---------------------------------------------------------------------------------------------
+# Abyss step 5: the Leviathan (core.backrooms.boss.LeviathanBody). An eel plan sixteen to twenty-four links long, each
+# link a Sunken torso grown huge, with the building lodged in it. None of these is rolled for any other body (weight 0,
+# and they need the "leviathan" tag no other body has).
+LEVIATHAN = "leviathan"
+
+
+def leviathan_link():
+    """One link of the Leviathan: a deep tube a little longer than its joints (so a bend shows no gap), banded with
+    muscle, a fin ribbon down its back and bony plates over it. Root at the tail end, +Y towards the head."""
+    cubes = [slab(5.2, -4.8, 5.4, -0.8, 12.8),
+             cube((-0.3, 0, 5.4), (0.3, 12, 7.6), "fin_ray"),
+             cube((-4.4, 1.2, 5.3), (4.4, 5.2, 6.3), "bone"), cube((-4.4, 7.0, 5.3), (4.4, 11.0, 6.3), "bone")]
+    cubes += [cube((-5.5, y, -4.3), (5.5, y + 1.4, 4.9), "muscle") for y in (2.6, 8.4)]
+    bones = [bone("link", cubes, stretch=(1.0, 1.0), role="torso")]
+    sockets = {"neck": sock("link", (0, 12, 0.3)), "tail": sock("link", (0, 0, 0.3)), "fluke": sock("link", (0, 12, 0.3)),
+               "throat": sock("link", (0, 10.5, 0.3)),
+               "pec_l": sock("link", (-5.2, 9.5, -1.2), SIDE_L), "side_l": sock("link", (-5.2, 6, 0.4), SIDE_L),
+               "side2_l": sock("link", (-5.2, 2.6, 0.9), SIDE_L),
+               "back": sock("link", (0, 8.6, 6.3), BACK_F), "back2": sock("link", (0, 3.2, 6.3), BACK_F),
+               "belly": sock("link", (0, 6, -4.8), BELLY_F)}
+    for k in ("pec", "side", "side2"):
+        sockets[k + "_r"] = mirror_socket(sockets[k + "_l"])
+    part("torso", "leviathan_link", 0, sea=True, requires_any=[LEVIATHAN], stats={"health": 6, "armor": 2},
+         affinity=["chain", "element:water"], bones=bones, sockets=sockets)
+
+
+leviathan_link()
+
+EXIT = B("parkade_exit")
+# The lure: a lit EXIT sign on a long stalk curled forward over its head. In the dark it is the first thing you see.
+# (On the crown or the back: +Y up out of it, -Z towards the head.)
+part("fixture", "exit_lure", 0, requires_any=[LEVIATHAN], provides=[LEVIATHAN, "lure", "glowing"], affinity=["pull", "element:radiance"],
+     attach=["crown", "back", "nape"],
+     bones=[bone("stalk0", [cube((-1.0, 0, -1.0), (1.0, 10, 1.0), "muscle")], rot=(-15, 0, 0), role="cord"),
+            bone("stalk1", [cube((-0.8, 0, -0.8), (0.8, 10, 0.8), "muscle")], parent="stalk0", pivot=(0, 10, 0), rot=(-30, 0, 0), role="cord"),
+            bone("stalk2", [cube((-0.7, 0, -0.7), (0.7, 8, 0.7), "muscle")], parent="stalk1", pivot=(0, 10, 0), rot=(-40, 0, 0), role="cord"),
+            bone("sign", [cube((-0.3, -1.4, -0.3), (0.3, 0, 0.3), "dark", tex=B("abyss_chain")),
+                          cube((-4.2, -6.2, -0.7), (4.2, -1.4, 0.7), "dark", tex=B("pipe_metal"),
+                               tex_faces={"north": EXIT, "south": EXIT}, fit=["north", "south"], glow=["north", "south"])],
+                 parent="stalk2", pivot=(0, 8, 0), rot=(85, 0, 0), role="sway")])
+
+# A lift car lodged in its throat, doors towards its mouth, its lamp still on. (On the throat: +Y towards the head.)
+part("fixture", "throat_lift", 0, requires_any=[LEVIATHAN], provides=[LEVIATHAN, "lift"], stats={"armor": 2},
+     affinity=["pull", "element:metal"], attach=["throat"],
+     bones=[bone("car", [cube((-3.6, -7, -3.4), (3.6, 0, 3.8), "dark", tex=B("riser_lift"),
+                              tex_faces={"up": B("elevator_door_leaf")}, fit=["up"]),
+                         cube((-1.2, -6.6, 3.8), (1.2, -4.4, 4.2), "dark", tex=B("abyss_lamp"), glow=True)],
+                 role="growth")])
+
+# A torn dorsal fin with a hotel chandelier hooked through it, swinging off the side, still lit.
+chand = [cube((-0.3, -4, -0.3), (0.3, 0, 0.3), "dark", tex=BRASS), cube((-3.2, -4.6, -3.2), (3.2, -4.0, 3.2), "dark", tex=BRASS)]
+for k in range(8):
+    a = k * math.pi / 4
+    x, z = 2.8 * math.cos(a), 2.8 * math.sin(a)
+    chand.append(cube((x - 0.45, -6.2, z - 0.45), (x + 0.45, -4.6, z + 0.45), "glow", tex=B("hotel_crystal_on"), glow=True))
+chand.append(cube((-0.8, -7.4, -0.8), (0.8, -4.6, 0.8), "glow", tex=B("hotel_crystal_on"), glow=True))
+part("fixture", "fin_chandelier", 0, requires_any=[LEVIATHAN], provides=[LEVIATHAN, "chandelier", "lights"],
+     affinity=["flare", "element:radiance"], attach=["back", "back2"],
+     bones=[bone("fin", fin_plate([(0, -3.5, 3.5), (4, -2.5, 3.8), (8, -1, 2.6), (10.5, 0.6, 1.4)], mat="skin"), role="dorsal"),
+            bone("hook", [cube((-0.5, -0.5, -1.6), (0.5, 0.5, 1.6), "dark", tex=BRASS)], parent="fin", pivot=(0, 7, 0), role="growth"),
+            bone("chandelier", chand, parent="hook", pivot=(0.6, 0, 0), rot=(0, 0, 95), role="sway")])
+
+# A filter screen grown into its flank like a gill, its mesh silted, a pipe frame round it.
+part("fixture", "screen_gill", 0, requires_any=[LEVIATHAN], provides=[LEVIATHAN, "gilled"], stats={"armor": 1},
+     affinity=["drain_stamina", "element:water"], attach=["side_l", "side_r", "side2_l", "side2_r"],
+     bones=[bone("screen", [cube((-3.2, -0.4, -4.4), (3.2, 0.5, 4.4), "dark", tex=B("filter_screen")),
+                            cube((-3.6, -0.2, -4.8), (-3.2, 0.9, 4.8), "dark", tex=B("pipe_metal")),
+                            cube((3.2, -0.2, -4.8), (3.6, 0.9, 4.8), "dark", tex=B("pipe_metal")),
+                            cube((-3.2, -0.2, -4.8), (3.2, 0.9, -4.4), "dark", tex=B("pipe_metal")),
+                            cube((-3.2, -0.2, 4.4), (3.2, 0.9, 4.8), "dark", tex=B("pipe_metal"))], role="growth")])
+
+# Pipes down its spine in their brackets, the way they ran along the building's ceilings.
+pipes = [cube((-2.6, 0.2, -6.5), (-0.9, 1.9, 6.5), "dark", tex=B("pipe_metal")),
+         cube((0.9, 0.2, -6.5), (2.6, 1.9, 6.5), "dark", tex=B("pipe_metal"))]
+pipes += [cube((-3.2, -0.2, z - 0.45), (3.2, 2.5, z + 0.45), "dark", tex=B("pipe_bracket")) for z in (-4.5, 0, 4.5)]
+part("fixture", "spine_pipes", 0, requires_any=[LEVIATHAN], provides=[LEVIATHAN, "pipes"], stats={"armor": 1},
+     affinity=["element:metal"], attach=["back", "back2"], bones=[bone("pipes", pipes, role="growth")])
+
+# ---------------------------------------------------------------------------------------------
 # the atlas
 
 ATLAS = 512
@@ -3194,6 +3273,8 @@ public final class FacsimileAtlas {{
 
 
 def main():
+    # (Abyss step 3's sea-form parts, bell/crab, are hand-written JSON beside these: after a run, git checkout the
+    # facsimile data folder's deletions to keep them.)
     if os.path.isdir(DATA):
         shutil.rmtree(DATA)
     for slot, pid, p in PARTS:

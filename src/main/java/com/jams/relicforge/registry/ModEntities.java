@@ -105,6 +105,15 @@ public final class ModEntities {
                     .clientTrackingRange(12)
                     .build(RelicForge.id("annex_construct").toString()));
 
+    /** The Leviathan (Abyss step 5): the Abyss's Department Head; its real reach is its links' hitboxes, this box is its head. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.Leviathan>> LEVIATHAN = ENTITIES.register("leviathan",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.Leviathan>of(com.jams.relicforge.entity.Leviathan::new, MobCategory.MONSTER)
+                    .sized(4f, 4f)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(1) // every tick: its links follow its head, and its hitboxes with them
+                    .build(RelicForge.id("leviathan").toString()));
+
     /** A Blight Hegemon (part 3, step 2): its real reach is its posed parts; this box is only its middle. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightHegemon>> BLIGHT_HEGEMON = ENTITIES.register("blight_hegemon",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightHegemon>of(com.jams.relicforge.entity.BlightHegemon::new, MobCategory.MONSTER)
@@ -225,6 +234,7 @@ public final class ModEntities {
             event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
             event.put(DEPARTMENT_HEAD.get(), com.jams.relicforge.entity.DepartmentHead.createAttributes().build());
+            event.put(LEVIATHAN.get(), com.jams.relicforge.entity.Leviathan.createAttributes().build());
             event.put(BLIGHT_SOVEREIGN.get(), com.jams.relicforge.entity.BlightSovereign.createAttributes().build());
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
             event.put(ANNEX_CONSTRUCT.get(), com.jams.relicforge.entity.AnnexConstruct.createAttributes().build());

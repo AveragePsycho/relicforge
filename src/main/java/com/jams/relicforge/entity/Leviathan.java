@@ -1,0 +1,1615 @@
+package com.jams.relicforge.entity;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.backrooms.AbyssEvents;
+import com.jams.relicforge.backrooms.AirBladderBlock;
+import com.jams.relicforge.backrooms.BackroomsLevels;
+import com.jams.relicforge.backrooms.BossLairs;
+import com.jams.relicforge.backrooms.LairBoss;
+import com.jams.relicforge.core.backrooms.AbyssLevel;
+import com.jams.relicforge.core.backrooms.Epochs;
+import com.jams.relicforge.core.backrooms.Tile;
+import com.jams.relicforge.core.backrooms.boss.BossSheet;
+import com.jams.relicforge.core.backrooms.boss.BossSheet.LeviathanMoves;
+import com.jams.relicforge.core.backrooms.boss.LeviathanBody;
+import com.jams.relicforge.core.backrooms.boss.LeviathanChain;
+import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.effect.LentBlocks;
+import com.jams.relicforge.item.BossKeepsakeItem;
+import com.jams.relicforge.item.RelicItem;
+import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.item.RelicShardItem;
+import com.jams.relicforge.registry.ModEffects;
+import com.jams.relicforge.registry.ModEntities;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+import net.minecraftforge.entity.PartEntity;
+import net.minecraftforge.network.NetworkHooks;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The Leviathan (Abyss step 5, backrooms/abyss/abyss-design.md section 5): the Premises keeps its water clean, and this
+ * is what does it. A Sunken Facsimile that never stopped growing, an eel a hundred blocks of parts long
+ * ({@link LeviathanBody}) with the building lodged in it and a lit EXIT sign for a lure.
+ *
+ * <p>It's built on the Department Heads' machinery (Q101 A): a lair ({@link BossLairs}: the Sump's region wakes it), its
+ * level's relics with the Abyss's provenance, a name badge, the Ledger's Unmade page. But it isn't bound to its room. It
+ * hunts in open water first ({@link #CIRCLE}: out past the fog, the lure seen and lost; then a lunge out of the fog, a
+ * coil that tightens round you, a dive into the fog that comes back from the other end of the loop, a call that bursts
+ * your air); at two thirds it breaks off and goes home to the Sump, sounding its call; there the impeller pulls you
+ * down to it (the funnel's valves slow it), it bites out the lamps and tears the funnel open; at a third it starts
+ * swallowing (Q102 A): caught in its jaws you're inside it, held, losing air and health, and every blow you land in
+ * there counts double. Do enough and it spits you out stunned; don't, and it digests you. Allies hitting its head make
+ * it spit you out too.
+ *
+ * <p>Its links trail its head along its path ({@link LeviathanChain}, on both sides: the client's is what's drawn and
+ * aimed at), each with a hitbox ({@link LeviathanPart}). Its back links are armoured from above; its belly and head are
+ * soft. In the loop it crosses the fold lines as a whole (Q103 A).
+ */
+public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpawnData {
+    private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(Leviathan.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Byte> ACT = SynchedEntityData.defineId(Leviathan.class, EntityDataSerializers.BYTE);
+    /** The one it has swallowed (an entity id), or -1. Synced: the client puts them inside it and hides them (rf159's lesson). */
+    private static final EntityDataAccessor<Integer> HELD = SynchedEntityData.defineId(Leviathan.class, EntityDataSerializers.INT);
+
+    // --- what it's doing (synced as ACT; the client opens its mouth, flickers its lure by it) ---------------------
+    public static final byte ROAM = 0, CIRCLE = 1, LUNGE_TELL = 2, LUNGE = 3, COIL = 4, DIVE = 5, CALL_TELL = 6, RETREAT = 7,
+            SUMP = 8, SUCTION = 9, LIGHTS_OUT = 10, TEAR = 11, SWALLOWING = 12;
+
+    // --- numbers (design 5, "defaults to tune") ------------------------------------------------------------------
+    /** How far from its Sump's middle it hunts (blocks, across). Past it it lets you go. */
+    public static final double HUNT = 110;
+    /** How far out it circles you (past the fog), and how far everyone must be for it to be out of sight. */
+    public static final double CIRCLE_R = 42, OUT_OF_SIGHT = 50;
+    /** Its speeds, blocks a tick. */
+    static final double CRUISE = 0.32, CIRCLING = 0.45, LUNGING = 1.15, COILING = 0.8, DIVING = 0.85, HOMING = 0.7;
+    /** Its turn, radians a tick, cruising and lunging. */
+    static final double TURN = 0.07, TURN_LUNGE = 0.018, TURN_TELL = 0.14;
+    /** Ticks between its moves, at least and at most (a quarter less each stage). */
+    static final int GAP_MIN = 70, GAP_MAX = 130;
+    static final int LUNGE_TELL_TICKS = 26, CALL_TELL_TICKS = 40, COIL_TICKS = 72, SUCTION_TICKS = 140, TEAR_TICKS = 30,
+            LIGHTS_TICKS = 30;
+    static final int DIVE_COOLDOWN = 500, CALL_COOLDOWN = 700, COIL_COOLDOWN = 260;
+    /** A coil's radius as it starts and as it closes. */
+    static final double COIL_FROM = 10, COIL_TO = 3.2;
+    /** What its moves do (before difficulty): a lunge's bite and its body's ram, a closed coil's crush, a bite in the Sump. */
+    static final float BITE = 12, RAM = 7, CRUSH = 16;
+    /** The call bursts air bladders this far from each of you, and floods its own air pockets this near. */
+    static final double BLADDER_REACH = 24, POCKET_REACH = 6;
+    /** The impeller's pull (blocks a tick a tick), and how much each valve turned takes off it. */
+    static final double SUCTION_PULL = 0.055, VALVE_EASE = 0.22;
+    /** Swallowed: ticks before it digests you, damage and air each second inside, and the share of its health that frees you. */
+    static final int DIGEST_TICKS = 220, HOLD_AIR = 40;
+    static final float HOLD_DAMAGE = 2, DIGEST = 60;
+    static final double SPIT_INSIDE = 0.06, SPIT_OUTSIDE = 0.05;
+    /** Its stages: at two thirds it goes home, at a third it swallows. */
+    static final double HOME_AT = 2 / 3.0, SWALLOW_AT = 1 / 3.0;
+    /** Reset after nobody's been in its hunting ground this long; let a target go after this long out of it. */
+    static final int RESET_AFTER = 200, KITE_TICKS = 80;
+    /** How long what it bites out of the Sump stays bitten out (ticks), and the air pockets it floods. */
+    static final int LENT_TICKS = 12000, FLOOD_TICKS = 3600;
+    static final double SHARE = 0.15;
+    public static final int MATERIAL_DROP = 2;
+
+    // --- its body, both sides ------------------------------------------------------------------------------------
+    @Nullable
+    private BodyGenome genome;
+    private String parsedFrom = "";
+    @Nullable
+    private LeviathanChain chain;
+    /** The client's chain as it was last tick (for drawing between ticks). */
+    @Nullable
+    private double[] chainO;
+    private LeviathanPart[] parts = new LeviathanPart[0];
+    /** The spawn packet's chain, until the client's body is ready for it. */
+    @Nullable
+    private double[] pendingChain;
+    /** How far its head has swum, blocks (the client's swim wave runs on it). */
+    private double swum, swumO;
+    /** How far its jaw hangs open, 0 to 1 (the client's: wide on a lunge's tell and its suction, shut when it holds someone). */
+    private float mouth, mouthO;
+
+    // --- server ------------------------------------------------------------------------------------------------
+    private long seed;
+    private int number = 1;
+    private int stage;
+    private Vec3 heading = new Vec3(0, 0, 1);
+    private byte act = ROAM;
+    private int actTicks, gap = 60;
+    private long nextDive, nextCall, nextCoil;
+    @Nullable
+    private Vec3 aim, coilCenter, home;
+    private double coilAngle;
+    private int diveSign = -1;
+    /** Its Sump: the middle of its grate (world), the funnel's box, its valves, those turned this stage. */
+    @Nullable
+    private int[] grate, funnel;
+    private final List<BlockPos> valves = new ArrayList<>();
+    private final Set<Long> turned = new HashSet<>();
+    private boolean lightsOut, tornThisStage;
+    /** Its lair's region and epoch, or null (called up some other way). */
+    @Nullable
+    private int[] lair;
+    private final Map<UUID, Float> damage = new HashMap<>();
+    private float inside, outside;
+    private int heldTicks;
+    private int emptyFor, kiteFor;
+    private final ServerBossEvent bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_6);
+    private final Map<Integer, Long> bitten = new HashMap<>();
+
+    public Leviathan(EntityType<? extends Leviathan> type, Level level) {
+        super(type, level);
+        noPhysics = true;
+        setNoGravity(true);
+        setPersistenceRequired();
+        xpReward = 120;
+        bar.setDarkenScreen(true);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, BossSheet.ABYSS.health())
+                .add(Attributes.ARMOR, 6)
+                .add(Attributes.ATTACK_DAMAGE, BITE)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+                .add(Attributes.FOLLOW_RANGE, 128);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(BODY, "");
+        entityData.define(ACT, ROAM);
+        entityData.define(HELD, -1);
+    }
+
+    @Override
+    protected void registerGoals() {
+        // It hunts by its own brain (aiStep).
+    }
+
+    // --- calling it up --------------------------------------------------------------------------------------------
+
+    /**
+     * Calls it up for a lair ({@code lair}: region and epoch, or null) out of sight of {@code target}: forty-odd blocks
+     * off in the fog, already coming round. Rolled from {@code seed} (the lair's, so a lair always holds the same one).
+     */
+    @Nullable
+    public static Leviathan summon(ServerLevel sl, BossSheet sheet, long seed, @Nullable int[] lair, @Nullable Player target) {
+        Leviathan lv = ModEntities.LEVIATHAN.get().create(sl);
+        if (lv == null) return null;
+        BodyPool pool = RelicContent.bodies();
+        if (!pool.complete()) return null;
+        lv.seed = seed;
+        lv.number = sheet.titleNumber(seed);
+        lv.lair = lair;
+        lv.setBody(LeviathanBody.roll(pool, seed));
+        Vec3 near = target != null ? target.position() : Vec3.ZERO;
+        lv.findSump(sl, lair, near);
+        Vec3 at;
+        Vec3 dir;
+        if (target != null) {
+            double a = sl.getRandom().nextDouble() * Math.PI * 2;
+            at = target.position().add(Math.cos(a) * 44, 4, Math.sin(a) * 44);
+            dir = new Vec3(-Math.sin(a), 0, Math.cos(a));   // already circling
+        } else {
+            at = lv.home != null ? lv.home : near;
+            dir = new Vec3(1, 0, 0);
+        }
+        lv.moveTo(at.x, at.y, at.z, 0, 0);
+        lv.heading = dir;
+        lv.chain().lay(at.x, at.y, at.z, dir.x, dir.y, dir.z);
+        lv.placeParts();
+        lv.setCustomName(lv.title());
+        lv.act(target != null ? CIRCLE : ROAM);
+        sl.addFreshEntity(lv);
+        if (target != null) lv.setTarget(target);
+        return lv;
+    }
+
+    /** Its Sump: the lair's own, or the nearest one to {@code near}; its home is just over the grate. */
+    private void findSump(ServerLevel sl, @Nullable int[] lair, Vec3 near) {
+        if (!(BackroomsLevels.plan(sl) instanceof AbyssLevel plan)) return;
+        Epochs epochs = BackroomsLevels.epochs(plan.id());
+        AbyssLevel.Thing sump = null;
+        if (lair != null) sump = plan.sump(lair[0], lair[1], lair[2]);
+        if (sump == null) {
+            int rx0 = plan.regionOf((int) Math.floor(near.x)), rz0 = plan.regionOf((int) Math.floor(near.z));
+            double best = Double.MAX_VALUE;
+            for (int rx = rx0 - 4; rx <= rx0 + 4; rx++)
+                for (int rz = rz0 - 4; rz <= rz0 + 4; rz++) {
+                    AbyssLevel.Thing s = plan.sump(rx, rz, epochs.epoch(rx, rz));
+                    if (s == null) continue;
+                    double d = Math.hypot(s.x() - near.x, s.z() - near.z);
+                    if (d < best) {
+                        best = d;
+                        sump = s;
+                    }
+                }
+        }
+        if (sump == null) return;
+        int[] g = AbyssLevel.grate(sump);
+        int lift = between(g[1]) - g[1];
+        grate = new int[] {g[0], g[1] + lift, g[2]};
+        int[] b = AbyssLevel.funnelBox(sump);
+        funnel = new int[] {b[0], b[1] + lift, b[2], b[3], b[4] + lift, b[5]};
+        valves.clear();
+        for (int[] v : AbyssLevel.valves(sump)) valves.add(new BlockPos(v[0], v[1] + lift, v[2]));
+        home = new Vec3(grate[0] + 0.5, grate[1] + 6, grate[2] + 0.5);
+    }
+
+    /** The copy of loop height {@code y} between the fold lines. */
+    static int between(int y) {
+        int v = Math.floorMod(y, AbyssLevel.PERIOD);
+        return v < AbyssLevel.LOW ? v + AbyssLevel.PERIOD : v;
+    }
+
+    // --- its body ---------------------------------------------------------------------------------------------
+
+    void setBody(BodyGenome g) {
+        entityData.set(BODY, g.toJson());
+        genome = g;
+        parsedFrom = entityData.get(BODY);
+        chain = null;
+    }
+
+    @Nullable
+    public BodyGenome genome() {
+        String json = entityData.get(BODY);
+        if (!json.equals(parsedFrom)) {
+            parsedFrom = json;
+            try {
+                genome = json.isEmpty() ? null : BodyGenome.fromJson(json);
+            } catch (RuntimeException e) {
+                genome = null;
+            }
+            chain = null;
+        }
+        return genome;
+    }
+
+    public int links() {
+        BodyGenome g = genome();
+        return g == null ? LeviathanBody.MIN_LINKS : Math.max(2, g.segments());
+    }
+
+    /** Its chain of link middles (made, laid behind it, when its body is first known). */
+    public LeviathanChain chain() {
+        genome();
+        if (chain == null || chain.size() != links()) {
+            chain = new LeviathanChain(LeviathanBody.gaps(links()));
+            chain.lay(getX(), getY(), getZ(), heading.x, heading.y, heading.z);
+            if (pendingChain != null && chain.load(pendingChain)) pendingChain = null;
+            chainO = chain.save();
+            makeParts();
+        }
+        return chain;
+    }
+
+    /** The chain as it was last tick, for drawing between ticks (the client's). */
+    public double[] chainBefore() {
+        chain();
+        return chainO;
+    }
+
+    public float swum(float partial) {
+        return (float) (swumO + (swum - swumO) * partial);
+    }
+
+    public float mouth(float partial) {
+        return mouthO + (mouth - mouthO) * partial;
+    }
+
+    private void makeParts() {
+        int n = links();
+        LeviathanPart[] made = new LeviathanPart[n + 1];
+        for (int i = 0; i < n; i++) made[i] = new LeviathanPart(this, i);
+        made[n] = new LeviathanPart(this, LeviathanPart.HEAD);
+        parts = made;
+        int id = getId();
+        for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        chain();
+        return parts;
+    }
+
+    /** Where its head is (the middle of its skull, ahead of its first link). */
+    public Vec3 headAt() {
+        LeviathanChain c = chain();
+        double[] f = c.facing(0);
+        double k = LeviathanBody.blocksPerPx(0, links()) * 7 * LeviathanBody.HEAD_GROW;
+        return new Vec3(c.x(0) + f[0] * k, c.y(0) + f[1] * k, c.z(0) + f[2] * k);
+    }
+
+    /** Lays its hitboxes over its links as they are now. */
+    private void placeParts() {
+        LeviathanChain c = chain();
+        int n = links();
+        for (int i = 0; i < n && i < parts.length - 1; i++) {
+            double r = LeviathanBody.reach(i, n);
+            parts[i].place(new AABB(c.x(i) - r, c.y(i) - r, c.z(i) - r, c.x(i) + r, c.y(i) + r, c.z(i) + r));
+        }
+        Vec3 h = headAt();
+        double r = LeviathanBody.reach(0, n) * 1.25;
+        parts[parts.length - 1].place(new AABB(h.x - r, h.y - r, h.z - r, h.x + r, h.y + r, h.z + r));
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double d) {
+        return d < 192 * 192;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        LeviathanChain c = chain();
+        double x0 = getX(), y0 = getY(), z0 = getZ(), x1 = x0, y1 = y0, z1 = z0;
+        for (int i = 0; i < c.size(); i++) {
+            x0 = Math.min(x0, c.x(i));
+            y0 = Math.min(y0, c.y(i));
+            z0 = Math.min(z0, c.z(i));
+            x1 = Math.max(x1, c.x(i));
+            y1 = Math.max(y1, c.y(i));
+            z1 = Math.max(z1, c.z(i));
+        }
+        return new AABB(x0, y0, z0, x1, y1, z1).inflate(LeviathanBody.reach(0, links()) * 3 + 6);
+    }
+
+    // --- what kind of thing it is -----------------------------------------------------------------------------
+
+    @Override
+    public MobType getMobType() {
+        return MobType.WATER;
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void pushEntities() {
+    }
+
+    @Override
+    public boolean isPickable() {
+        return false;   // its parts are what you hit
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean shouldDespawnInPeaceful() {
+        return false;
+    }
+
+    @Override
+    public boolean canChangeDimensions() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed(Player player) {
+        return false;
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        // It swims by its own brain: aiStep moves it.
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    @Override
+    public void writeSpawnData(FriendlyByteBuf buf) {
+        double[] c = chain().save();
+        buf.writeVarInt(c.length);
+        for (double v : c) buf.writeFloat((float) v);
+    }
+
+    @Override
+    public void readSpawnData(FriendlyByteBuf buf) {
+        int n = buf.readVarInt();
+        double[] c = new double[n];
+        for (int i = 0; i < n; i++) c[i] = buf.readFloat();
+        pendingChain = c;
+        chain = null;
+    }
+
+    // --- the room machinery (LairBoss) ------------------------------------------------------------------------
+
+    @Override
+    public Component title() {
+        return Component.translatable("entity.relicforge.leviathan.title", number);
+    }
+
+    public String titleText() {
+        return String.format(java.util.Locale.ROOT, BossSheet.ABYSS.title(), number);
+    }
+
+    /** Its hunting ground: within {@link #HUNT} of its Sump's middle (any height: the loop has none), or of it with no Sump. */
+    @Override
+    public boolean inRoom(Entity e, double margin) {
+        double cx = grate != null ? grate[0] + 0.5 : home != null ? home.x : getX();
+        double cz = grate != null ? grate[2] + 0.5 : home != null ? home.z : getZ();
+        return Math.hypot(e.getX() - cx, e.getZ() - cz) <= HUNT + margin;
+    }
+
+    /** Whether {@code e} is in its Sump's funnel (or just over its rim). */
+    public boolean inFunnel(Entity e) {
+        if (funnel == null) return false;
+        return e.getX() >= funnel[0] - 2 && e.getX() <= funnel[3] + 3 && e.getZ() >= funnel[2] - 2 && e.getZ() <= funnel[5] + 3
+                && e.getY() >= funnel[1] - 1 && e.getY() <= funnel[4] + 8;
+    }
+
+    public int stage() {
+        return stage;
+    }
+
+    public byte act() {
+        return level().isClientSide ? entityData.get(ACT) : act;
+    }
+
+    @Nullable
+    public int[] lair() {
+        return lair;
+    }
+
+    @Nullable
+    public Entity held() {
+        int id = entityData.get(HELD);
+        return id < 0 ? null : level().getEntity(id);
+    }
+
+    /** Whether {@code e} is inside a Leviathan (it's drawn there, so it isn't drawn). */
+    public static boolean swallowed(Entity e) {
+        return e.getVehicle() instanceof Leviathan lv && lv.entityData.get(HELD) == e.getId();
+    }
+
+    private void act(byte a) {
+        act = a;
+        actTicks = 0;
+        entityData.set(ACT, a);
+    }
+
+    // --- the tick ---------------------------------------------------------------------------------------------
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) clientTick();
+    }
+
+    private void clientTick() {
+        if (genome() == null) return;
+        LeviathanChain c = chain();
+        chainO = c.save();
+        swumO = swum;
+        // A jump (round the loop, or back out of the fog somewhere else): all of it goes, as on the server.
+        double dx = getX() - c.x(0), dy = getY() - c.y(0), dz = getZ() - c.z(0);
+        if (dx * dx + dy * dy + dz * dz > 36) {
+            c.shift(dx, dy, dz);
+            for (int i = 0; i < chainO.length; i += 3) {
+                chainO[i] += dx;
+                chainO[i + 1] += dy;
+                chainO[i + 2] += dz;
+            }
+        } else {
+            swum += Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+        c.follow(getX(), getY(), getZ());
+        placeParts();
+        mouthO = mouth;
+        byte a = entityData.get(ACT);
+        float want = a == LUNGE_TELL || a == SUCTION ? 1f : a == LUNGE ? 0.8f : a == CALL_TELL ? 0.6f : a == SWALLOWING ? 0f
+                : 0.12f + 0.08f * (float) Math.sin(tickCount * 0.05);
+        mouth += (want - mouth) * (want > mouth ? 0.25f : 0.12f);
+        // The lure's glow and the bubbles off it.
+        if (tickCount % 3 == 0) {
+            Vec3 h = headAt();
+            level().addParticle(ParticleTypes.BUBBLE, h.x + (random.nextDouble() - 0.5) * 3, h.y + (random.nextDouble() - 0.5) * 3,
+                    h.z + (random.nextDouble() - 0.5) * 3, 0, 0.05, 0);
+        }
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (genome() == null) {
+            BodyPool pool = RelicContent.bodies();
+            if (pool.complete()) setBody(LeviathanBody.roll(pool, seed == 0 ? (seed = random.nextLong()) : seed));
+            return;
+        }
+        setDeltaMovement(Vec3.ZERO);
+        if (tickCount % 10 == 0) bar(sl);
+        if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
+        if (tickCount % 20 == 0 && watchEmpty(sl)) return;
+        if (tickCount % 20 == 0) acquire(sl);
+        LivingEntity target = getTarget();
+        if (target != null && (!target.isAlive() || target instanceof Player p && (p.isCreative() || p.isSpectator()))) setTarget(target = null);
+        if (target != null && !inRoom(target, 6)) {
+            if (++kiteFor >= KITE_TICKS) {
+                setTarget(target = null);
+                kiteFor = 0;
+            }
+        } else {
+            kiteFor = 0;
+        }
+        stages(sl);
+        actTicks++;
+        tickAct(sl, target);
+        // Round the loop as a whole.
+        if (AbyssEvents.abyss(level())) {
+            int w = AbyssLevel.wrap(getY());
+            if (w != 0) {
+                setPos(getX(), getY() + w, getZ());
+                chain().shift(0, w, 0);
+            }
+        }
+        LeviathanChain c = chain();
+        c.follow(getX(), getY(), getZ());
+        placeParts();
+        contact(sl);
+        tickHeld(sl);
+        if (tickCount % 140 == 0 && act != SWALLOWING) sound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 3f, 0.45f);
+    }
+
+    /** Someone to hunt: whoever it's fighting, else the nearest of you in its hunting ground. */
+    private void acquire(ServerLevel sl) {
+        LivingEntity t = getTarget();
+        if (t != null && t.isAlive() && inRoom(t, 6)) return;
+        Player best = null;
+        double bestD = Double.MAX_VALUE;
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isAlive() || p.isCreative() || p.isSpectator() || !inRoom(p, 0)) continue;
+            double d = p.distanceToSqr(this);
+            if (d < bestD) {
+                bestD = d;
+                best = p;
+            }
+        }
+        if (best != null && sl.getDifficulty() != Difficulty.PEACEFUL) setTarget(best);
+    }
+
+    /** Health past a line: home at two thirds, swallowing at a third. */
+    private void stages(ServerLevel sl) {
+        float share = getHealth() / Math.max(1f, getMaxHealth());
+        if (stage == 0 && share <= HOME_AT) {
+            stage = 1;
+            turned.clear();
+            lightsOut = false;
+            tornThisStage = false;
+            release(sl, false);
+            act(RETREAT);
+            roar(sl);
+            tell(sl, "message.relicforge.leviathan.home");
+        } else if (stage == 1 && share <= SWALLOW_AT) {
+            stage = 2;
+            turned.clear();
+            tornThisStage = false;
+            roar(sl);
+            tell(sl, "message.relicforge.leviathan.swallow");
+            if (act != RETREAT) act(TEAR);
+        }
+    }
+
+    // --- the moves ---------------------------------------------------------------------------------------------
+
+    private void tickAct(ServerLevel sl, @Nullable LivingEntity target) {
+        switch (act) {
+            case ROAM -> {
+                if (target != null) {
+                    act(stage == 0 ? CIRCLE : SUMP);
+                    return;
+                }
+                if (stage > 0 && home != null) {
+                    swimSump(sl, false);
+                    return;
+                }
+                Vec3 c = home != null ? home : position();
+                double a = tickCount * 0.006 + seed % 7;
+                swimToward(c.add(Math.cos(a) * 30, 6 * Math.sin(tickCount * 0.01), Math.sin(a) * 30), TURN, CRUISE);
+            }
+            case CIRCLE -> {
+                if (target == null) {
+                    act(ROAM);
+                    return;
+                }
+                if (stage > 0) {
+                    act(SUMP);
+                    return;
+                }
+                Vec3 t = target.position();
+                double a = Math.atan2(getZ() - t.z, getX() - t.x) + 0.45;
+                swimToward(t.add(Math.cos(a) * CIRCLE_R, 5 * Math.sin(tickCount * 0.025), Math.sin(a) * CIRCLE_R), TURN, CIRCLING);
+                if (--gap <= 0) pick(sl, target);
+            }
+            case LUNGE_TELL -> {
+                if (target == null) {
+                    act(stage > 0 ? SUMP : ROAM);
+                    return;
+                }
+                if (actTicks == 1) {
+                    sound(SoundEvents.ELDER_GUARDIAN_CURSE, 3f, 0.4f);
+                    sound(SoundEvents.WARDEN_ROAR, 2f, 0.5f);
+                }
+                swimToward(target.getEyePosition(), TURN_TELL, 0.15);
+                if (actTicks >= LUNGE_TELL_TICKS) {
+                    aim = target.getEyePosition().add(target.getDeltaMovement().scale(8));
+                    act(LUNGE);
+                }
+            }
+            case LUNGE -> {
+                Vec3 to = target != null ? target.getEyePosition() : aim;
+                if (to == null) to = position().add(heading.scale(10));
+                Vec3 run = heading;
+                swimToward(to, TURN_LUNGE, LUNGING);
+                double far = aim == null ? 0 : loopDelta(position(), aim).length();
+                if (actTicks > 90 || run.dot(heading) < 0.2 || far > 70 && actTicks > 20 || blockedAhead(4)) {
+                    nextGap();
+                    act(stage > 0 ? SUMP : CIRCLE);
+                }
+            }
+            case COIL -> tickCoil(sl, target);
+            case DIVE -> tickDive(sl, target);
+            case CALL_TELL -> {
+                swimToward(position().add(heading.scale(10)).add(0, 1, 0), TURN, 0.12);
+                if (actTicks == 1) sound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 4f, 0.3f);
+                if (actTicks >= CALL_TELL_TICKS) {
+                    call(sl);
+                    nextGap();
+                    act(stage > 0 ? SUMP : CIRCLE);
+                }
+            }
+            case RETREAT -> {
+                if (home == null) {
+                    act(target != null ? CIRCLE : ROAM);
+                    return;
+                }
+                swimToward(home, TURN * 1.5, HOMING);
+                if (actTicks % 100 == 1) call(sl);
+                if (loopDelta(position(), home).length() < 8) {
+                    act(stage >= 2 ? TEAR : SUMP);
+                    gap = 40;
+                }
+            }
+            case SUMP -> {
+                swimSump(sl, true);
+                if (target != null && --gap <= 0) pick(sl, target);
+            }
+            case SUCTION -> tickSuction(sl, target);
+            case LIGHTS_OUT -> {
+                swimSump(sl, true);
+                if (actTicks == LIGHTS_TICKS) {
+                    lightsOut(sl);
+                    nextGap();
+                    act(SUMP);
+                }
+            }
+            case TEAR -> {
+                swimSump(sl, true);
+                if (actTicks == 1) sound(SoundEvents.RAVAGER_ROAR, 3f, 0.4f);
+                if (actTicks == TEAR_TICKS) {
+                    tear(sl);
+                    nextGap();
+                    act(SUMP);
+                }
+            }
+            case SWALLOWING -> {
+                swimSump(sl, home != null && stage > 0);
+                if (held() == null) act(stage > 0 ? SUMP : CIRCLE);
+            }
+            default -> act(ROAM);
+        }
+    }
+
+    /** Picks its next move against {@code target}, from what its stage has. */
+    private void pick(ServerLevel sl, LivingEntity target) {
+        long now = sl.getGameTime();
+        List<String> moves = new ArrayList<>();
+        double d = loopDelta(position(), target.position()).length();
+        if (stage == 0) {
+            moves.add(LeviathanMoves.LUNGE);
+            if (now >= nextCoil && d < 70) moves.add(LeviathanMoves.COIL);
+            if (now >= nextDive) moves.add(LeviathanMoves.DIVE);
+            if (now >= nextCall) moves.add(LeviathanMoves.CALL);
+        } else {
+            moves.add(LeviathanMoves.LUNGE);
+            if (inFunnel(target) || loopDelta(target.position(), home == null ? position() : home).length() < 30) moves.add(LeviathanMoves.SUCTION);
+            if (!lightsOut) moves.add(LeviathanMoves.LIGHTS_OUT);
+            if (!tornThisStage) moves.add(LeviathanMoves.TEAR);
+            if (now >= nextCall) moves.add(LeviathanMoves.CALL);
+        }
+        start(sl, moves.get(random.nextInt(moves.size())), target);
+    }
+
+    /** Starts {@code move} now (its tell first); false if it can't. For /relicforge backrooms leviathan move too. */
+    public boolean start(ServerLevel sl, String move, @Nullable LivingEntity target) {
+        if (target != null) setTarget(target);
+        long now = sl.getGameTime();
+        switch (move) {
+            case LeviathanMoves.LUNGE, LeviathanMoves.SWALLOW -> act(LUNGE_TELL);
+            case LeviathanMoves.COIL -> {
+                nextCoil = now + COIL_COOLDOWN;
+                coilCenter = null;
+                act(COIL);
+            }
+            case LeviathanMoves.DIVE -> {
+                nextDive = now + DIVE_COOLDOWN;
+                diveSign = random.nextBoolean() ? -1 : 1;
+                act(DIVE);
+            }
+            case LeviathanMoves.CALL -> {
+                nextCall = now + CALL_COOLDOWN;
+                act(CALL_TELL);
+            }
+            case LeviathanMoves.SUCTION -> act(SUCTION);
+            case LeviathanMoves.LIGHTS_OUT -> act(LIGHTS_OUT);
+            case LeviathanMoves.TEAR -> act(TEAR);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void nextGap() {
+        int g = GAP_MIN + random.nextInt(GAP_MAX - GAP_MIN + 1);
+        gap = (int) (g * (1 - 0.25 * stage));
+    }
+
+    /**
+     * The coil: straight at you, then round you in a ring of its own body, tighter and tighter. Swim out through the gap
+     * before it closes: once it has, whoever's still inside is crushed.
+     */
+    private void tickCoil(ServerLevel sl, @Nullable LivingEntity target) {
+        if (target == null) {
+            act(stage > 0 ? SUMP : ROAM);
+            return;
+        }
+        if (coilCenter == null) {
+            swimToward(target.position(), TURN * 2, COILING * 1.2);
+            if (loopDelta(position(), target.position()).length() < COIL_FROM + 2 || actTicks > 120) {
+                coilCenter = target.position();
+                Vec3 off = loopDelta(coilCenter, position());
+                coilAngle = Math.atan2(off.z, off.x);
+                actTicks = 0;
+                sound(SoundEvents.ELDER_GUARDIAN_HURT, 3f, 0.4f);
+            }
+            return;
+        }
+        // The ring drifts after you a little, so it can't be swum out of by just going.
+        coilCenter = coilCenter.add(loopDelta(coilCenter, target.position()).scale(0.04));
+        double t = Math.min(1, actTicks / (double) COIL_TICKS);
+        double r = COIL_FROM + (COIL_TO - COIL_FROM) * t;
+        coilAngle += COILING / r;
+        Vec3 p = coilCenter.add(Math.cos(coilAngle) * r, Math.sin(actTicks * 0.2) * 0.4, Math.sin(coilAngle) * r);
+        Vec3 step = p.subtract(position());
+        if (step.lengthSqr() > 1e-6) heading = step.normalize();
+        setPos(p.x, p.y, p.z);
+        if (actTicks >= COIL_TICKS) {
+            Vec3 off = loopDelta(coilCenter, target.position());
+            if (Math.hypot(off.x, off.z) < r + 2.4 && Math.abs(off.y) < 4) {
+                target.hurt(damageSources().mobAttack(this), CRUSH * scale());
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), this);
+                sound(SoundEvents.ANVIL_LAND, 2f, 0.5f);
+                sound(SoundEvents.PLAYER_HURT_DROWN, 2f, 0.6f);
+            }
+            nextGap();
+            act(stage > 0 ? SUMP : CIRCLE);
+        }
+    }
+
+    /**
+     * The dive through the seam (Q103 A): off into the fog, down (or up), gone; once nobody can see any of it, it's moved
+     * as a whole to just past the far end of the loop from you, and comes at you from there.
+     */
+    private void tickDive(ServerLevel sl, @Nullable LivingEntity target) {
+        if (target == null) {
+            act(ROAM);
+            return;
+        }
+        swimToward(position().add(heading.x * 2, diveSign * 10, heading.z * 2), TURN * 2, DIVING);
+        if (actTicks < 40 || seen(sl)) {
+            if (actTicks > 260) act(CIRCLE);
+            return;
+        }
+        // Out of sight: to the other side of you, head first, its body trailing back the way it went.
+        Vec3 t = target.position();
+        for (int tries = 0; tries < 8; tries++) {
+            double a = random.nextDouble() * Math.PI * 2, h = 4 + random.nextDouble() * 6;
+            Vec3 at = t.add(Math.cos(a) * h, -diveSign * 40, Math.sin(a) * h);
+            if (!open(sl, at)) continue;
+            Vec3 d = at.subtract(position());
+            setPos(at.x, at.y, at.z);
+            chain().shift(d.x, d.y, d.z);
+            aim = target.getEyePosition();
+            sound(SoundEvents.ELDER_GUARDIAN_CURSE, 3f, 0.35f);
+            act(LUNGE_TELL);
+            actTicks = LUNGE_TELL_TICKS - 8;   // (it's already coming)
+            return;
+        }
+        act(CIRCLE);
+    }
+
+    /** The impeller spins up: everything in the funnel is pulled down to the grate, where it waits with its mouth open. */
+    private void tickSuction(ServerLevel sl, @Nullable LivingEntity target) {
+        if (grate == null) {
+            act(SUMP);
+            return;
+        }
+        Vec3 mouth = new Vec3(grate[0] + 0.5, grate[1] + 4, grate[2] + 0.5);
+        swimToward(mouth, TURN * 2, 0.5);
+        if (loopDelta(position(), mouth).length() < 3) heading = heading.add(0, 0.2, 0).normalize();
+        if (actTicks == 1) {
+            sound(SoundEvents.BEACON_ACTIVATE, 3f, 0.4f);
+            sound(SoundEvents.CONDUIT_ACTIVATE, 3f, 0.5f);
+        }
+        if (actTicks % 30 == 0) sound(SoundEvents.BEACON_AMBIENT, 3f, 0.5f);
+        double pull = SUCTION_PULL * Math.max(0.1, 1 - VALVE_EASE * turned.size());
+        AABB box = funnel == null ? getBoundingBox().inflate(20) : new AABB(funnel[0] - 2, funnel[1], funnel[2] - 2, funnel[3] + 3, funnel[4] + 10, funnel[5] + 3);
+        for (Entity e : sl.getEntitiesOfClass(Entity.class, box, e -> e != this && !(e instanceof LeviathanPart) && !e.isPassenger()
+                && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
+            Vec3 to = new Vec3(grate[0] + 0.5, grate[1] + 1.5, grate[2] + 0.5).subtract(e.position());
+            double d = to.length();
+            if (d < 0.5) continue;
+            Vec3 swirl = new Vec3(-to.z, 0, to.x).normalize().scale(0.3);
+            e.setDeltaMovement(e.getDeltaMovement().add(to.scale(1 / d).add(swirl).normalize().scale(pull)));
+            e.hurtMarked = true;
+        }
+        if (actTicks % 2 == 0) {
+            double a = actTicks * 0.3;
+            for (int k = 0; k < 3; k++) {
+                double r = 2 + random.nextDouble() * 10, h = random.nextDouble() * 20;
+                sl.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, grate[0] + 0.5 + Math.cos(a + k * 2) * r, grate[1] + 1 + h,
+                        grate[2] + 0.5 + Math.sin(a + k * 2) * r, 1, 0, 0, 0, 0);
+            }
+        }
+        if (actTicks >= SUCTION_TICKS) {
+            nextGap();
+            act(SUMP);
+        }
+    }
+
+    /** In its Sump: round and round the funnel, low down, its body trailing up and out of it. */
+    private void swimSump(ServerLevel sl, boolean fighting) {
+        if (grate == null) {
+            swimToward(position().add(heading.scale(10)), TURN, CRUISE);
+            return;
+        }
+        double h = 8 + 6 * Math.sin(tickCount * 0.01);
+        double r = AbyssLevel.funnelRadius(h) * 0.6;
+        double a = Math.atan2(getZ() - (grate[2] + 0.5), getX() - (grate[0] + 0.5)) + 0.35;
+        Vec3 p = new Vec3(grate[0] + 0.5 + Math.cos(a) * r, grate[1] + h, grate[2] + 0.5 + Math.sin(a) * r);
+        swimToward(p, TURN * 2.2, fighting ? CIRCLING : CRUISE);
+    }
+
+    // --- moving ------------------------------------------------------------------------------------------------
+
+    /** Turns towards {@code to} (the short way round the loop) by at most {@code turn} and swims on at {@code speed}. */
+    private void swimToward(Vec3 to, double turn, double speed) {
+        Vec3 want = loopDelta(position(), to);
+        if (want.lengthSqr() < 1e-4) want = heading;
+        want = want.normalize();
+        // Something solid ahead (a pump hall, the Riser, a screen): round it, over it or under it.
+        if (act != LUNGE && blockedAhead(9)) {
+            Vec3 best = null;
+            for (Vec3 alt : alternatives(heading)) {
+                if (!blocked(alt, 9)) {
+                    best = alt;
+                    break;
+                }
+            }
+            if (best != null) {
+                want = best;
+                turn *= 2.5;
+            }
+        }
+        heading = turn(heading, want, turn);
+        Vec3 next = position().add(heading.scale(speed));
+        setPos(next.x, next.y, next.z);
+        setYRot((float) Math.toDegrees(Math.atan2(-heading.x, heading.z)));
+        setYHeadRot(getYRot());
+        yBodyRot = getYRot();
+        setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, heading.y)))));
+    }
+
+    /** {@code from} turned towards {@code to} (both unit vectors) by at most {@code max} radians. */
+    static Vec3 turn(Vec3 from, Vec3 to, double max) {
+        double dot = Math.max(-1, Math.min(1, from.dot(to)));
+        double angle = Math.acos(dot);
+        if (angle <= max) return to;
+        Vec3 perp = to.subtract(from.scale(dot));
+        if (perp.lengthSqr() < 1e-8) perp = from.cross(new Vec3(0, 1, 0)).lengthSqr() > 1e-6 ? from.cross(new Vec3(0, 1, 0)) : new Vec3(1, 0, 0);
+        perp = perp.normalize();
+        return from.scale(Math.cos(max)).add(perp.scale(Math.sin(max))).normalize();
+    }
+
+    private static List<Vec3> alternatives(Vec3 h) {
+        Vec3 side = h.cross(new Vec3(0, 1, 0));
+        side = side.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 up = side.cross(h).normalize();
+        List<Vec3> out = new ArrayList<>();
+        for (double k : new double[] {0.6, 1.2, 2.5}) {
+            out.add(h.add(up.scale(k)).normalize());
+            out.add(h.add(side.scale(k)).normalize());
+            out.add(h.subtract(side.scale(k)).normalize());
+            out.add(h.subtract(up.scale(k)).normalize());
+        }
+        return out;
+    }
+
+    private boolean blockedAhead(int reach) {
+        return blocked(heading, reach);
+    }
+
+    /** Whether anything solid (a full block: chains and cables it swims through) is along {@code dir} within {@code reach}. */
+    private boolean blocked(Vec3 dir, int reach) {
+        Vec3 h = headAt();
+        double r = LeviathanBody.reach(0, links()) * 0.7;
+        for (int k = 2; k <= reach; k += 2) {
+            Vec3 p = h.add(dir.scale(k));
+            for (Vec3 o : new Vec3[] {Vec3.ZERO, new Vec3(r, 0, 0), new Vec3(-r, 0, 0), new Vec3(0, r, 0), new Vec3(0, -r, 0)}) {
+                BlockPos b = BlockPos.containing(p.add(o));
+                if (!level().isLoaded(b)) return false;
+                BlockState s = level().getBlockState(b);
+                if (s.isCollisionShapeFullBlock(level(), b)) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean open(ServerLevel sl, Vec3 at) {
+        BlockPos b = BlockPos.containing(at);
+        if (!sl.isLoaded(b)) return false;
+        for (int dx = -2; dx <= 2; dx += 2)
+            for (int dy = -2; dy <= 2; dy += 2)
+                for (int dz = -2; dz <= 2; dz += 2) {
+                    BlockPos p = b.offset(dx, dy, dz);
+                    if (!sl.getFluidState(p).is(FluidTags.WATER) || sl.getBlockState(p).isCollisionShapeFullBlock(sl, p)) return false;
+                }
+        return true;
+    }
+
+    /** {@code to - from}, the short way round the loop in the Abyss. */
+    Vec3 loopDelta(Vec3 from, Vec3 to) {
+        double dy = AbyssEvents.abyss(level()) ? AbyssLevel.dy(from.y, to.y) : to.y - from.y;
+        return new Vec3(to.x - from.x, dy, to.z - from.z);
+    }
+
+    /** Whether any player in its hunting ground can see any of it (within the fog's reach of a link). */
+    private boolean seen(ServerLevel sl) {
+        LeviathanChain c = chain();
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator() || !inRoom(p, 40)) continue;
+            for (int i = 0; i < c.size(); i += 2) {
+                if (loopDelta(p.position(), new Vec3(c.x(i), c.y(i), c.z(i))).length() < OUT_OF_SIGHT) return true;
+            }
+        }
+        return false;
+    }
+
+    // --- hitting things ------------------------------------------------------------------------------------------
+
+    private float scale() {
+        return switch (level().getDifficulty()) {
+            case EASY -> 0.6f;
+            case HARD -> 1.25f;
+            default -> 1f;
+        } * (float) BossSheet.ABYSS.attackScale() / 1.4f;
+    }
+
+    /** Its head bites what it meets lunging (or swallows it, in its last stage); its body rams what it swims through. */
+    private void contact(ServerLevel sl) {
+        boolean biting = act == LUNGE || act == SUCTION || act == SWALLOWING && false;
+        boolean ramming = act == LUNGE || act == COIL || act == DIVE;
+        if (!biting && !ramming) return;
+        long now = sl.getGameTime();
+        LeviathanPart head = parts[parts.length - 1];
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBoxForCulling(),
+                e -> e != this && e.isAlive() && !(e instanceof Leviathan) && !swallowed(e) && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
+            if (bitten.getOrDefault(e.getId(), 0L) > now) continue;
+            if (biting && head.getBoundingBox().inflate(0.6).intersects(e.getBoundingBox())) {
+                bitten.put(e.getId(), now + 20);
+                if (stage >= 2 && e instanceof Player && held() == null) {
+                    swallow(sl, e);
+                } else {
+                    e.hurt(damageSources().mobAttack(this), BITE * scale());
+                    sound(SoundEvents.RAVAGER_ATTACK, 2f, 0.5f);
+                }
+                continue;
+            }
+            if (!ramming) continue;
+            for (int i = 0; i < parts.length - 1; i++) {
+                if (!parts[i].getBoundingBox().intersects(e.getBoundingBox())) continue;
+                bitten.put(e.getId(), now + 15);
+                e.hurt(damageSources().mobAttack(this), RAM * scale());
+                Vec3 push = e.position().subtract(parts[i].getBoundingBox().getCenter());
+                if (push.lengthSqr() > 1e-4) e.setDeltaMovement(e.getDeltaMovement().add(push.normalize().scale(0.8)));
+                e.hurtMarked = true;
+                break;
+            }
+        }
+        if (now % 200 == 0) bitten.values().removeIf(t -> t < now);
+    }
+
+    // --- the swallow (Q102 A) -----------------------------------------------------------------------------------
+
+    private void swallow(ServerLevel sl, LivingEntity e) {
+        if (!e.startRiding(this, true)) {
+            e.hurt(damageSources().mobAttack(this), BITE * scale());
+            return;
+        }
+        entityData.set(HELD, e.getId());
+        heldTicks = 0;
+        inside = 0;
+        outside = 0;
+        act(SWALLOWING);
+        sound(SoundEvents.GENERIC_EAT, 3f, 0.3f);
+        sound(SoundEvents.WARDEN_SONIC_CHARGE, 2f, 0.4f);
+        if (e instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.leviathan.inside").withStyle(ChatFormatting.DARK_RED), true);
+    }
+
+    private void tickHeld(ServerLevel sl) {
+        int id = entityData.get(HELD);
+        if (id < 0) return;
+        Entity e = sl.getEntity(id);
+        if (!(e instanceof LivingEntity v) || !v.isAlive() || v.getVehicle() != this) {
+            entityData.set(HELD, -1);
+            return;
+        }
+        heldTicks++;
+        if (heldTicks % 20 == 0) {
+            v.hurt(damageSources().mobAttack(this), HOLD_DAMAGE * scale());
+            v.setAirSupply(Math.max(-19, v.getAirSupply() - HOLD_AIR));
+            sound(SoundEvents.WARDEN_HEARTBEAT, 2f, 0.5f);
+        }
+        if (inside >= getMaxHealth() * SPIT_INSIDE || outside >= getMaxHealth() * SPIT_OUTSIDE) {
+            release(sl, true);
+        } else if (heldTicks >= DIGEST_TICKS) {
+            v.hurt(damageSources().mobAttack(this), DIGEST * scale());
+            release(sl, true);
+        }
+    }
+
+    /** Lets whoever it has swallowed go: spat out ahead of it, stunned ({@code spit}), or just let out. */
+    private void release(ServerLevel sl, boolean spit) {
+        Entity e = held();
+        entityData.set(HELD, -1);
+        if (e == null) return;
+        e.stopRiding();
+        Vec3 h = headAt().add(heading.scale(LeviathanBody.reach(0, links()) + 2.5));
+        e.teleportTo(h.x, h.y, h.z);
+        e.setDeltaMovement(heading.scale(1.1));
+        e.hurtMarked = true;
+        if (spit && e instanceof LivingEntity v) {
+            v.addEffect(new MobEffectInstance(ModEffects.STUNNED.get(), 40, 0), this);
+            v.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0), this);
+            sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3f, 0.5f);
+            sound(SoundEvents.RAVAGER_STUNNED, 2f, 0.5f);
+        }
+        if (act == SWALLOWING) act(stage > 0 ? SUMP : CIRCLE);
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity e) {
+        return getPassengers().isEmpty();
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
+        return false;
+    }
+
+    /** Whoever it has swallowed is held in its head, their eyes in its skull. */
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        Vec3 h = headAt();
+        move.accept(passenger, h.x, h.y - passenger.getEyeHeight() + 0.2, h.z);
+    }
+
+    @Override
+    public double getPassengersRidingOffset() {
+        return 0;
+    }
+
+    /** Whether it's letting {@code e} get out (it isn't, while it holds them). */
+    public boolean lets(Entity e) {
+        return entityData.get(HELD) != e.getId();
+    }
+
+    // --- the call, the lamps, the funnel ------------------------------------------------------------------------
+
+    /** The call: a sound to the end of its hunting ground that bursts the air bladders round you and floods its own air pockets. */
+    private void call(ServerLevel sl) {
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator() || !inRoom(p, 60)) continue;
+            Vec3 toward = loopDelta(p.position(), position());
+            Vec3 at = p.position().add(toward.lengthSqr() < 1e-4 ? Vec3.ZERO : toward.normalize().scale(Math.min(toward.length(), 14)));
+            long s = sl.getRandom().nextLong();
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvents.ELDER_GUARDIAN_CURSE),
+                    SoundSource.HOSTILE, at.x, at.y, at.z, 3f, 0.3f, s));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvents.WARDEN_ROAR),
+                    SoundSource.HOSTILE, at.x, at.y, at.z, 3f, 0.35f, s + 1));
+            if (p.isCreative() || !inRoom(p, 0)) continue;
+            burst(sl, p.blockPosition());
+        }
+    }
+
+    private void burst(ServerLevel sl, BlockPos at) {
+        int r = (int) BLADDER_REACH;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        LentBlocks lent = LentBlocks.get(sl);
+        AbyssLevel plan = BackroomsLevels.plan(sl) instanceof AbyssLevel a ? a : null;
+        Epochs epochs = plan == null ? null : BackroomsLevels.epochs(plan.id());
+        long due = sl.getGameTime() + FLOOD_TICKS;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dz = -r; dz <= r; dz++) {
+                    m.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
+                    if (!sl.isLoaded(m)) continue;
+                    BlockState s = sl.getBlockState(m);
+                    if (s.getBlock() instanceof AirBladderBlock && s.getValue(AirBladderBlock.FULL)) {
+                        sl.setBlock(m, s.setValue(AirBladderBlock.FULL, false), 3);
+                        sl.sendParticles(ParticleTypes.BUBBLE_POP, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5, 10, 0.4, 0.4, 0.4, 0.05);
+                        sl.playSound(null, m, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1f, 0.6f);
+                        continue;
+                    }
+                    // Its own air pockets near you (the bells' and lifeboats' air the building gave): flooded for a while.
+                    if (plan == null || dx * dx + dy * dy + dz * dz > POCKET_REACH * POCKET_REACH || !s.isAir() || lent.lent(m)) continue;
+                    if (plan.tile(m.getX(), m.getY(), m.getZ(), epochs) != Tile.AIR) continue;
+                    lent.lendQuietly(sl, m.immutable(), Blocks.WATER.defaultBlockState(), due);
+                    if (sl.random.nextInt(4) == 0) sl.sendParticles(ParticleTypes.BUBBLE, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
+                }
+    }
+
+    /** Lights out: it bites the Sump's lamps out, one after another; only its lure is left lit. */
+    private void lightsOut(ServerLevel sl) {
+        lightsOut = true;
+        if (funnel == null) return;
+        LentBlocks lent = LentBlocks.get(sl);
+        long due = sl.getGameTime() + LENT_TICKS;
+        int n = 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = funnel[0]; x <= funnel[3]; x++)
+            for (int y = funnel[1]; y <= funnel[4] + 1; y++)
+                for (int z = funnel[2]; z <= funnel[5]; z++) {
+                    m.set(x, y, z);
+                    if (!sl.isLoaded(m)) continue;
+                    BlockState s = sl.getBlockState(m);
+                    if (s.getLightEmission(sl, m) <= 0 || s.isAir() || !s.getFluidState().isEmpty() && s.getLightEmission(sl, m) <= 0) continue;
+                    BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, s);
+                    sl.sendParticles(bits, x + 0.5, y + 0.5, z + 0.5, 12, 0.3, 0.3, 0.3, 0.1);
+                    lent.lendQuietly(sl, m.immutable(), Blocks.WATER.defaultBlockState(), due);
+                    n++;
+                }
+        if (n > 0) {
+            sound(SoundEvents.GLASS_BREAK, 3f, 0.5f);
+            sound(SoundEvents.RAVAGER_ATTACK, 3f, 0.4f);
+        }
+    }
+
+    /** A stage pull: it tears a piece of the funnel's wall away, opening it on the open water. */
+    private void tear(ServerLevel sl) {
+        tornThisStage = true;
+        if (funnel == null) return;
+        Vec3 h = headAt();
+        List<BlockPos> found = new ArrayList<>();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = funnel[0]; x <= funnel[3]; x++)
+            for (int y = funnel[1]; y <= funnel[4]; y++)
+                for (int z = funnel[2]; z <= funnel[5]; z++) {
+                    m.set(x, y, z);
+                    if (!sl.isLoaded(m)) continue;
+                    BlockState s = sl.getBlockState(m);
+                    if (!s.isCollisionShapeFullBlock(sl, m) || !s.getFluidState().isEmpty()) continue;
+                    if (grate != null && y <= grate[1]) continue;   // (not its housing: the impeller stays)
+                    found.add(m.immutable());
+                }
+        found.sort((u, v) -> Double.compare(u.distToCenterSqr(h), v.distToCenterSqr(h)));
+        LentBlocks lent = LentBlocks.get(sl);
+        long due = sl.getGameTime() + LENT_TICKS;
+        for (int i = 0; i < Math.min(40, found.size()); i++) {
+            BlockPos at = found.get(i);
+            BlockState s = sl.getBlockState(at);
+            lent.lendQuietly(sl, at, Blocks.WATER.defaultBlockState(), due);
+            Vec3 from = Vec3.atCenterOf(at);
+            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, s);
+            for (int k = 0; k <= 6; k++) {
+                Vec3 q = from.lerp(h, k / 6.0);
+                sl.sendParticles(bits, q.x, q.y, q.z, 2, 0.2, 0.2, 0.2, 0);
+            }
+        }
+        if (!found.isEmpty()) sound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 3f, 0.4f);
+    }
+
+    /**
+     * A valve on its Sump's funnel turned by hand (backrooms.BackroomsFixtureBlock): each one, once a stage, eases its
+     * impeller's pull. Whether a Leviathan heard it.
+     */
+    public static boolean valve(ServerLevel sl, BlockPos pos, Player by) {
+        boolean heard = false;
+        for (Leviathan lv : sl.getEntitiesOfClass(Leviathan.class, new AABB(pos).inflate(HUNT), Leviathan::isAlive)) {
+            if (!lv.valves.contains(pos)) continue;
+            heard = true;
+            if (lv.turned.add(pos.asLong())) {
+                sl.playSound(null, pos, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.5f, 0.4f);
+                sl.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0.1);
+                if (by instanceof ServerPlayer p) {
+                    p.displayClientMessage(Component.translatable("message.relicforge.leviathan.valve", lv.turned.size(), lv.valves.size()), true);
+                }
+            }
+        }
+        return heard;
+    }
+
+    // --- being hit ----------------------------------------------------------------------------------------------
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return hurtPart(0, source, amount);
+    }
+
+    /**
+     * A blow on one of its links (or its head, {@link LeviathanPart#HEAD}): its back links' plates take half of what
+     * comes from above; from inside it (swallowed) every blow counts double; a blow on its head while it holds someone
+     * counts towards spitting them out.
+     */
+    boolean hurtPart(int link, DamageSource source, float amount) {
+        if (level().isClientSide || isInvulnerableTo(source)) return false;
+        Entity by = source.getEntity();
+        if (by instanceof Player p && !p.isCreative() && !inRoom(p, 24) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        Entity held = held();
+        boolean fromInside = held != null && by == held;
+        if (fromInside) {
+            amount *= 2;
+        } else if (link >= 2 && by != null && by.getY() > chain().y(Math.min(link, chain().size() - 1)) + 0.5) {
+            amount *= 0.5f;   // its plates
+        }
+        float before = getHealth();
+        boolean hit = super.hurt(source, amount);
+        float dealt = Math.max(0, before - getHealth());
+        if (fromInside) inside += Math.max(dealt, amount * 0.5f);
+        else if (held != null && link == LeviathanPart.HEAD) outside += Math.max(dealt, amount * 0.5f);
+        return hit;
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        sound(SoundEvents.ELDER_GUARDIAN_HURT, 2.5f, 0.45f);
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.ELDER_GUARDIAN_DEATH;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 3f;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.45f;
+    }
+
+    private void sound(SoundEvent s, float volume, float pitch) {
+        Vec3 h = chain == null ? position() : headAt();
+        level().playSound(null, h.x, h.y, h.z, s, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    private void roar(ServerLevel sl) {
+        sound(SoundEvents.WARDEN_ROAR, 4f, 0.4f);
+        sound(SoundEvents.ELDER_GUARDIAN_CURSE, 4f, 0.3f);
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isCreative() && !p.isSpectator() && inRoom(p, 0)) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, false), this);
+        }
+    }
+
+    private void tell(ServerLevel sl, String key) {
+        Component line = Component.translatable(key, title()).withStyle(ChatFormatting.DARK_AQUA);
+        for (ServerPlayer p : sl.players()) if (!p.isSpectator() && inRoom(p, 40)) p.displayClientMessage(line, true);
+    }
+
+    // --- its bar, resets ------------------------------------------------------------------------------------------
+
+    private void bar(ServerLevel sl) {
+        bar.setName(getDisplayName());
+        bar.setProgress(getHealth() / Math.max(1f, getMaxHealth()));
+        LivingEntity target = getTarget();
+        List<ServerPlayer> in = new ArrayList<>();
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isAlive() || p.isSpectator()) continue;
+            if (inRoom(p, 8) && loopDelta(p.position(), position()).length() < 128 || p == target || swallowed(p)) in.add(p);
+        }
+        for (ServerPlayer p : in) if (!bar.getPlayers().contains(p)) bar.addPlayer(p);
+        for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (!in.contains(p)) bar.removePlayer(p);
+    }
+
+    private boolean anyoneIn(ServerLevel sl) {
+        for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && inRoom(p, 8)) return true;
+        return false;
+    }
+
+    /** Every second: whether its hunting ground has stood empty long enough after a fight to reset it. */
+    private boolean watchEmpty(ServerLevel sl) {
+        if (anyoneIn(sl)) {
+            emptyFor = 0;
+            return false;
+        }
+        emptyFor += 20;
+        if (emptyFor < RESET_AFTER || damage.isEmpty() && getHealth() >= stageTop() - 0.5f) return false;
+        setTarget(null);
+        damage.clear();
+        release(sl, false);
+        setHealth(Math.max(getHealth(), stageTop()));
+        act(stage > 0 ? SUMP : ROAM);
+        return true;
+    }
+
+    private float stageTop() {
+        return (float) (getMaxHealth() * (stage == 0 ? 1 : stage == 1 ? HOME_AT : SWALLOW_AT));
+    }
+
+    // --- dying -------------------------------------------------------------------------------------------------
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
+        if (!level().isClientSide && level() instanceof ServerLevel sl) release(sl, false);
+        bar.removeAllPlayers();
+        super.remove(reason);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        boolean was = dead;
+        if (level() instanceof ServerLevel sl) release(sl, true);
+        super.die(source);
+        if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
+        if (level() instanceof ServerLevel sl && !was) {
+            BossLairs.defeated(sl, this);
+            sound(SoundEvents.ELDER_GUARDIAN_DEATH, 4f, 0.35f);
+        }
+        bar.removeAllPlayers();
+    }
+
+    /** rf293-style: killed as if {@code by} dealt it all its remaining health (the real loot). */
+    public void killFor(ServerPlayer by) {
+        if (isDeadOrDying()) return;
+        damage.merge(by.getUUID(), Math.max(1f, getHealth()), Float::sum);
+        setLastHurtByPlayer(by);
+        setHealth(0);
+        die(damageSources().playerAttack(by));
+    }
+
+    /** Starts its next stage now (as its health crossing the line would). */
+    public boolean forceStage() {
+        if (stage >= 2) return false;
+        setHealth((float) Math.min(getHealth(), getMaxHealth() * (stage == 0 ? HOME_AT : SWALLOW_AT) - 1));
+        return true;
+    }
+
+    public String state() {
+        return "stage " + stage + ", act " + act + " (" + actTicks + " ticks), held " + entityData.get(HELD) + ", valves turned "
+                + turned.size() + "/" + valves.size() + (grate == null ? ", no Sump" : ", grate " + grate[0] + " " + grate[1] + " " + grate[2]);
+    }
+
+    /**
+     * Its name badge, two of its material (once there is one), shards, and its relics: whoever hurt it most gets one of
+     * Rare rank with the Abyss's provenance, everyone else who did a fair share their own roll.
+     */
+    @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
+        Vec3 at = headAt();
+        drop(BossKeepsakeItem.badge(title(), "abyss", sl.getServer()), at);
+        com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), 0x2E7D8C, sl.getServer().overworld().getDayTime() / 24000L + 1);
+        net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                new net.minecraft.resources.ResourceLocation(BossSheet.ABYSS.material()));
+        if (material != null && material != net.minecraft.world.item.Items.AIR) drop(new ItemStack(material, MATERIAL_DROP), at);
+        Set<String> affinity = Set.of("element:water", "pull", "chain");
+        drop(RelicShardItem.create(Rarity.RARE, affinity, 3 + random.nextInt(3)), at);
+        float total = 0;
+        for (float d : damage.values()) total += d;
+        if (total <= 0) return;
+        UUID top = null;
+        for (Map.Entry<UUID, Float> e : damage.entrySet()) {
+            if (sl.getPlayerByUUID(e.getKey()) == null) continue;
+            if (top == null || e.getValue() > damage.get(top)) top = e.getKey();
+        }
+        SeededRandom rng = new SeededRandom(random.nextLong());
+        for (Map.Entry<UUID, Float> e : damage.entrySet()) {
+            if (!e.getKey().equals(top) && e.getValue() < total * SHARE) continue;
+            if (!(sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p)) continue;
+            RelicGenome g = RelicContent.generator().generate(BossSheet.ABYSS.relic(), rng.nextLong(), affinity, BossSheet.ABYSS.origin());
+            if (g == null) continue;
+            ItemStack stack = RelicNbt.toStack(g.withLevel(1));
+            RelicItem.setProvenance(stack, titleText());
+            if (!p.getInventory().add(stack)) p.drop(stack, false);
+        }
+    }
+
+    private void drop(ItemStack stack, Vec3 at) {
+        if (stack.isEmpty()) return;
+        net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(level(), at.x, at.y, at.z, stack);
+        item.setDefaultPickUpDelay();
+        level().addFreshEntity(item);
+    }
+
+    // --- saving ------------------------------------------------------------------------------------------------
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Body", entityData.get(BODY));
+        tag.putLong("LevSeed", seed);
+        tag.putInt("LevNumber", number);
+        tag.putInt("LevStage", stage);
+        tag.putByte("LevAct", act);
+        ListTag ch = new ListTag();
+        for (double v : chain().save()) ch.add(net.minecraft.nbt.DoubleTag.valueOf(v));
+        tag.put("Chain", ch);
+        tag.putDouble("HX", heading.x);
+        tag.putDouble("HY", heading.y);
+        tag.putDouble("HZ", heading.z);
+        if (grate != null) tag.putIntArray("Grate", grate);
+        if (funnel != null) tag.putIntArray("Funnel", funnel);
+        tag.putLongArray("Valves", valves.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putLongArray("Turned", turned.stream().mapToLong(Long::longValue).toArray());
+        if (home != null) {
+            tag.putDouble("HomeX", home.x);
+            tag.putDouble("HomeY", home.y);
+            tag.putDouble("HomeZ", home.z);
+        }
+        if (lair != null) tag.putIntArray("Lair", lair);
+        tag.putBoolean("LightsOut", lightsOut);
+        tag.putBoolean("Torn", tornThisStage);
+        CompoundTag dmg = new CompoundTag();
+        for (Map.Entry<UUID, Float> e : damage.entrySet()) dmg.putFloat(e.getKey().toString(), e.getValue());
+        tag.put("Damage", dmg);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        String body = tag.getString("Body");
+        if (!body.isEmpty()) entityData.set(BODY, body);
+        seed = tag.getLong("LevSeed");
+        number = Math.max(1, tag.getInt("LevNumber"));
+        stage = tag.getInt("LevStage");
+        heading = new Vec3(tag.getDouble("HX"), tag.getDouble("HY"), tag.getDouble("HZ"));
+        if (heading.lengthSqr() < 1e-6) heading = new Vec3(0, 0, 1);
+        heading = heading.normalize();
+        ListTag ch = tag.getList("Chain", Tag.TAG_DOUBLE);
+        double[] c = new double[ch.size()];
+        for (int i = 0; i < c.length; i++) c[i] = ch.getDouble(i);
+        pendingChain = c.length > 0 ? c : null;
+        chain = null;
+        grate = tag.contains("Grate") ? tag.getIntArray("Grate") : null;
+        funnel = tag.contains("Funnel") ? tag.getIntArray("Funnel") : null;
+        valves.clear();
+        for (long v : tag.getLongArray("Valves")) valves.add(BlockPos.of(v));
+        turned.clear();
+        for (long v : tag.getLongArray("Turned")) turned.add(v);
+        home = tag.contains("HomeX") ? new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ")) : null;
+        lair = tag.contains("Lair") ? tag.getIntArray("Lair") : null;
+        if (lair != null && lair.length != 3) lair = null;
+        lightsOut = tag.getBoolean("LightsOut");
+        tornThisStage = tag.getBoolean("Torn");
+        damage.clear();
+        CompoundTag dmg = tag.getCompound("Damage");
+        for (String k : dmg.getAllKeys()) {
+            try {
+                damage.put(UUID.fromString(k), dmg.getFloat(k));
+            } catch (IllegalArgumentException ignored) {
+                // not a player id
+            }
+        }
+        act(tag.getByte("LevAct") == SWALLOWING ? SUMP : tag.getByte("LevAct"));
+        if (stage == 0 && act >= RETREAT) act(ROAM);
+        if (hasCustomName()) bar.setName(getDisplayName());
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+    }
+}

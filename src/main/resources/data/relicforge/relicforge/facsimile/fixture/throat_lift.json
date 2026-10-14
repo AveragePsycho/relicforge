@@ -1,0 +1,68 @@
+{
+ "weight": 0,
+ "provides": [
+  "leviathan",
+  "lift"
+ ],
+ "requires_any": [
+  "leviathan"
+ ],
+ "stats": {
+  "armor": 2
+ },
+ "affinity": [
+  "pull",
+  "element:metal"
+ ],
+ "attach": [
+  "throat"
+ ],
+ "bones": [
+  {
+   "name": "car",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      -7,
+      -3.4
+     ],
+     "to": [
+      3.6,
+      0,
+      3.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/riser_lift",
+     "tex_faces": {
+      "up": "relicforge:block/elevator_door_leaf"
+     },
+     "fit": [
+      "up"
+     ]
+    },
+    {
+     "from": [
+      -1.2,
+      -6.6,
+      3.8
+     ],
+     "to": [
+      1.2,
+      -4.4,
+      4.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/abyss_lamp",
+     "glow": true
+    }
+   ]
+  }
+ ]
+}

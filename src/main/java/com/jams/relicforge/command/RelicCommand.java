@@ -364,6 +364,17 @@ public final class RelicCommand {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 com.jams.relicforge.core.backrooms.boss.BossSheet.ALL.keySet(), b))
                                         .executes(c -> backroomsBoss(c, StringArgumentType.getString(c, "level")))))
+                        // Abyss step 5: the Leviathan (its own test set; boss abyss calls one up too)
+                        .then(Commands.literal("leviathan").executes(c -> leviathanSummon(c))
+                                .then(Commands.literal("info").executes(RelicCommand::leviathanInfo))
+                                .then(Commands.literal("move")
+                                        .then(Commands.argument("move", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                        com.jams.relicforge.core.backrooms.boss.BossSheet.LeviathanMoves.ALL, b))
+                                                .executes(c -> leviathanMove(c, StringArgumentType.getString(c, "move")))))
+                                .then(Commands.literal("stage").executes(RelicCommand::leviathanStage))
+                                .then(Commands.literal("kill").executes(RelicCommand::leviathanKill))
+                                .then(Commands.literal("clear").executes(RelicCommand::leviathanClear)))
                         .then(Commands.literal("lost_property")
                                 .then(Commands.argument("floor", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1341,6 +1352,7 @@ public final class RelicCommand {
         var here = com.jams.relicforge.backrooms.BackroomsLevels.of(player.level());
         var sheet = com.jams.relicforge.core.backrooms.boss.BossSheet.of(level != null ? level : here != null ? here.id() : "lobby");
         if (sheet == null) sheet = com.jams.relicforge.core.backrooms.boss.BossSheet.LOBBY;
+        if (sheet == com.jams.relicforge.core.backrooms.boss.BossSheet.ABYSS) return leviathanSummon(c);
         net.minecraft.world.phys.Vec3 at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(6));
         var h = com.jams.relicforge.entity.DepartmentHead.summon(player.serverLevel(), at,
                 sheet, player.getRandom().nextLong(), null, null, player);
@@ -1367,7 +1379,10 @@ public final class RelicCommand {
             "boss clear: remove every Department Head within 128 blocks (and its lessers and puppets)",
             "kit <level> [count]: that level's material x4, Requisition x2, a name badge and its boss relic(s)",
             "noise [0-100]: in the Library, set (or show) your noise meter",
-            "drain: into the Pool Rooms over a hall's deep-end drain (swim down onto it to go into the Abyss)");
+            "drain: into the Pool Rooms over a hall's deep-end drain (swim down onto it to go into the Abyss)",
+            "abyss sump: beside the nearest Sump (the Leviathan's lair) in the Abyss",
+            "leviathan: call up a Leviathan circling you (its Sump the nearest one)",
+            "leviathan info|move <move>|stage|kill|clear: the nearest Leviathan's state, start a move, next stage, kill for you, remove");
 
     private static int backroomsBossHelp(CommandContext<CommandSourceStack> c) {
         for (String line : BOSS_HELP) c.getSource().sendSuccess(() -> Component.literal("/relicforge backrooms " + line), false);
@@ -1634,6 +1649,90 @@ public final class RelicCommand {
         for (var f : brood) if (!f.isRemoved()) f.discard();
         c.getSource().sendSuccess(() -> Component.literal("Removed " + heads.size() + " Department Head(s) and " + brood.size() + " of their lessers/puppets"), false);
         return heads.size();
+    }
+
+    // --- Abyss step 5: the Leviathan's test commands ----------------------------------------------------
+
+    private static int leviathanSummon(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.backrooms.AbyssEvents.abyss(player.level())) {
+            c.getSource().sendFailure(Component.literal("Only in the Abyss: /relicforge backrooms go abyss"));
+            return 0;
+        }
+        var lv = com.jams.relicforge.entity.Leviathan.summon(player.serverLevel(), com.jams.relicforge.core.backrooms.boss.BossSheet.ABYSS,
+                player.getRandom().nextLong(), null, player);
+        if (lv == null) {
+            c.getSource().sendFailure(Component.literal("Couldn't call one up (are the Facsimile parts loaded?)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(lv.title().getString() + ": " + lv.links() + " links, " + lv.state()), false);
+        return 1;
+    }
+
+    /** The nearest living Leviathan within 160 blocks, or null (and a failure said). */
+    private static com.jams.relicforge.entity.Leviathan nearestLeviathan(CommandContext<CommandSourceStack> c, ServerPlayer player) {
+        com.jams.relicforge.entity.Leviathan best = null;
+        for (var h : player.serverLevel().getEntitiesOfClass(com.jams.relicforge.entity.Leviathan.class,
+                player.getBoundingBox().inflate(160), com.jams.relicforge.entity.Leviathan::isAlive)) {
+            if (best == null || h.distanceToSqr(player) < best.distanceToSqr(player)) best = h;
+        }
+        if (best == null) c.getSource().sendFailure(Component.literal("No Leviathan within 160 blocks"));
+        return best;
+    }
+
+    private static int leviathanInfo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var lv = nearestLeviathan(c, player);
+        if (lv == null) return 0;
+        int[] l = lv.lair();
+        String where = l == null ? "free (called up)" : "lair at region " + l[0] + " " + l[1] + " (epoch " + l[2] + ")";
+        String target = lv.getTarget() == null ? "none" : lv.getTarget().getName().getString();
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "%s at %s, %.0f blocks away: health %.0f/%.0f, %d links; %s; %s; target %s",
+                lv.title().getString(), lv.blockPosition().toShortString(), lv.distanceTo(player), lv.getHealth(), lv.getMaxHealth(),
+                lv.links(), lv.state(), where, target)), false);
+        return 1;
+    }
+
+    private static int leviathanMove(CommandContext<CommandSourceStack> c, String move) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var lv = nearestLeviathan(c, player);
+        if (lv == null) return 0;
+        if (!lv.start(player.serverLevel(), move, player)) {
+            c.getSource().sendFailure(Component.literal("No move called " + move + " (" + com.jams.relicforge.core.backrooms.boss.BossSheet.LeviathanMoves.ALL + ")"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(move + ": started" + (player.isCreative() ? " (it may drop you as a target in creative)" : "")), false);
+        return 1;
+    }
+
+    private static int leviathanStage(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var lv = nearestLeviathan(c, player);
+        if (lv == null) return 0;
+        if (!lv.forceStage()) {
+            c.getSource().sendFailure(Component.literal("It's at its last stage (2)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Its health drops past the next line: it changes stage on its next tick"), false);
+        return 1;
+    }
+
+    private static int leviathanKill(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var lv = nearestLeviathan(c, player);
+        if (lv == null) return 0;
+        String title = lv.title().getString();
+        lv.killFor(player);
+        c.getSource().sendSuccess(() -> Component.literal("Killed " + title + " for you"), false);
+        return 1;
+    }
+
+    private static int leviathanClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var all = player.serverLevel().getEntitiesOfClass(com.jams.relicforge.entity.Leviathan.class, player.getBoundingBox().inflate(256));
+        for (var lv : all) lv.discard();
+        c.getSource().sendSuccess(() -> Component.literal("Removed " + all.size() + " Leviathan(s)"), false);
+        return all.size();
     }
 
     private static int backroomsKit(CommandContext<CommandSourceStack> c, String level, int count) throws CommandSyntaxException {

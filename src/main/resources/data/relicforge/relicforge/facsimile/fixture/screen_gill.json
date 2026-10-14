@@ -1,0 +1,106 @@
+{
+ "weight": 0,
+ "provides": [
+  "leviathan",
+  "gilled"
+ ],
+ "requires_any": [
+  "leviathan"
+ ],
+ "stats": {
+  "armor": 1
+ },
+ "affinity": [
+  "drain_stamina",
+  "element:water"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "side2_l",
+  "side2_r"
+ ],
+ "bones": [
+  {
+   "name": "screen",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.2,
+      -0.4,
+      -4.4
+     ],
+     "to": [
+      3.2,
+      0.5,
+      4.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/filter_screen"
+    },
+    {
+     "from": [
+      -3.6,
+      -0.2,
+      -4.8
+     ],
+     "to": [
+      -3.2,
+      0.9,
+      4.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal"
+    },
+    {
+     "from": [
+      3.2,
+      -0.2,
+      -4.8
+     ],
+     "to": [
+      3.6,
+      0.9,
+      4.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal"
+    },
+    {
+     "from": [
+      -3.2,
+      -0.2,
+      -4.8
+     ],
+     "to": [
+      3.2,
+      0.9,
+      -4.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal"
+    },
+    {
+     "from": [
+      -3.2,
+      -0.2,
+      4.4
+     ],
+     "to": [
+      3.2,
+      0.9,
+      4.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal"
+    }
+   ]
+  }
+ ]
+}

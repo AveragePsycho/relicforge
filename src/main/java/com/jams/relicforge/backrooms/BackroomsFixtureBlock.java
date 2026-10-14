@@ -97,7 +97,7 @@ public class BackroomsFixtureBlock extends HorizontalDirectionalBlock implements
         if (kind != Kind.VALVE) return net.minecraft.world.InteractionResult.PASS;
         if (level instanceof net.minecraft.server.level.ServerLevel sl) {
             sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 0.5f);
-            if (!com.jams.relicforge.entity.boss.BoilerRoom.turned(sl, pos, player)) {
+            if (!com.jams.relicforge.entity.boss.BoilerRoom.turned(sl, pos, player) & !com.jams.relicforge.entity.Leviathan.valve(sl, pos, player)) {
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4,
                         0.2, 0.2, 0.2, 0.02);
             }

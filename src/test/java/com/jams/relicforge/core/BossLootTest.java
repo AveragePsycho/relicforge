@@ -45,9 +45,10 @@ class BossLootTest {
 
     @Test
     void everyBossMaterialIsAFixture() {
-        assertEquals(8, BossSheet.ALL.size());
+        assertEquals(9, BossSheet.ALL.size());
         Set<String> seen = new HashSet<>();
         for (BossSheet sheet : BossSheet.ALL.values()) {
+            if (sheet == BossSheet.ABYSS) continue;   // (the Leviathan's material and Requisition come with Abyss step 6)
             ArtifactMaterial m = materialOf(sheet);
             assertTrue(DefaultArtifactPool.FIXTURES.contains(m.id()), m.id());
             assertEquals("relicforge:" + m.id(), sheet.material(), "a Fixture is named after its item");
@@ -137,6 +138,7 @@ class BossLootTest {
         String tabs = read("src/main/java/com/jams/relicforge/registry/ModCreativeTabs.java");
         String lobby = read("src/main/resources/data/relicforge/recipes/requisition_lobby.json");
         for (BossSheet sheet : BossSheet.ALL.values()) {
+            if (sheet == BossSheet.ABYSS) continue;   // (Abyss step 6)
             String lv = sheet.level(), mat = sheet.material().substring("relicforge:".length());
             String recipe = read("src/main/resources/data/relicforge/recipes/requisition_" + lv + ".json");
             assertEquals(lobby.replace("ceiling_tile_scrap", mat).replace("requisition_lobby", "requisition_" + lv), recipe,

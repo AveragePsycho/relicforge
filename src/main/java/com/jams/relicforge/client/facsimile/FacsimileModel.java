@@ -236,7 +236,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
      * body's pixel (the bone's stretch counted, so a stretched bone shows more of it rather than smearing it), tiled
      * every 16. The face's u and v run as in {@link #cube}: the texture's top left where the atlas's would be.
      */
-    private static void blockFace(VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, int f, double stretch, boolean fit,
+    public static void blockFace(VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, int f, double stretch, boolean fit,
                                   TextureAtlasSprite sp, int light, int overlay) {
         float[] lo = {(float) c.from()[0], (float) c.from()[1], (float) c.from()[2]};
         float[] hi = {(float) c.to()[0], (float) c.to()[1], (float) c.to()[2]};

@@ -239,6 +239,25 @@ public record BossSheet(String level, String role, String origin, double health,
                 POP_QUIZ = "pop_quiz";
     }
 
+    /**
+     * Abyss step 5: the Abyss's Leviathan (abyss-design.md section 5). It isn't a Facsimile wearing parts
+     * (core.backrooms.boss.LeviathanBody rolls it), so only its numbers, origin, title and material count here: health
+     * between a Department Head's and a Hegemon's, Rare relics of the Abyss.
+     */
+    public static final BossSheet ABYSS = new BossSheet("abyss", "leviathan", "relicforge:abyss", 720, 1.4, Rarity.RARE, 0,
+            List.of("fixture:exit_lure"), List.of("fixture:exit_lure", "fixture:throat_lift", "fixture:fin_chandelier",
+                    "fixture:screen_gill", "fixture:spine_pipes"), Map.of(), LeviathanMoves.LUNGE, List.of(),
+            "relicforge:leviathan_baleen", "the Leviathan of Intake %s");
+
+    /** The Leviathan's moves (design 5): the hunt's, the Sump's, and the swallow. */
+    public static final class LeviathanMoves {
+        private LeviathanMoves() {}
+
+        public static final String LUNGE = "lunge", COIL = "coil", DIVE = "dive", CALL = "call", SUCTION = "suction",
+                LIGHTS_OUT = "lights_out", TEAR = "tear", SWALLOW = "swallow";
+        public static final java.util.List<String> ALL = java.util.List.of(LUNGE, COIL, DIVE, CALL, SUCTION, LIGHTS_OUT, TEAR, SWALLOW);
+    }
+
     /** Every level's sheet, by level id (rf282: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
             "lobby", LOBBY,
@@ -249,7 +268,8 @@ public record BossSheet(String level, String role, String origin, double health,
             // rf289
             "mall", MALL,
             "library", LIBRARY,   // rf291
-            "school", SCHOOL);   // rf291
+            "school", SCHOOL,   // rf291
+            "abyss", ABYSS);   // Abyss step 5
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {
