@@ -98,7 +98,7 @@ public final class GraftMotion {
     private static Limb rest(Shape s) {
         if (s == null) return new Limb(0, 6, 0, 8);
         return switch (s) {
-            case CLAWS -> new Limb(-12, 9, 6, 28);       // up and ready, talons forward
+            case CLAWS -> new Limb(5, 14, 0, 70);        // (rf339) elbows in, forearms out front, wrists cocked: ready to rake
             case BLADE -> new Limb(-6, 11, -8, 14);      // blades held off the legs, edges out
             case HAMMERFIST -> new Limb(4, 17, 0, 8);    // hanging heavy, wide of the hips
             case WHIPFIST -> new Limb(-4, 7, 0, 12);
@@ -107,6 +107,41 @@ public final class GraftMotion {
             default -> new Limb(0, 6, 0, 8);
         };
     }
+
+    /**
+     * How an arms shape holds its hand (rf339): {wrist, talons}, degrees the hand cocks at the wrist and the talons
+     * curl. Claws hold theirs hooked forward (left straight, their talons stood up and splayed across the chest).
+     */
+    public static double[] hand(Shape s) {
+        return s == Shape.CLAWS ? new double[]{-25, 30} : new double[]{0, 0};
+    }
+
+    // --- first person ---------------------------------------------------------------------------------------------
+
+    /**
+     * Your own grafted arm in first person (rf339, Jams: it hid too much of the view, talons straight up): drawn
+     * {@link #VIEW_SCALE} of its size, its shoulder {@link #VIEW_DROP} pixels down and back of the vanilla arm's, and
+     * held in this pose (the vanilla swing still carries it through a blow) so it comes in low from the corner, clear
+     * of the crosshair, ready to strike.
+     */
+    public static Limb viewPose(Shape s) {
+        if (s == null) return new Limb(-15, 0, 0, 30);
+        return switch (s) {
+            case BLADE -> new Limb(-25, 0, 15, 40);     // held level under the crosshair, edge forward
+            case WHIPFIST -> new Limb(-15, 0, 0, 55);   // forearm folded so the links trail off low
+            default -> new Limb(-15, 0, 0, 30);
+        };
+    }
+
+    /** First person {wrist, talons} ({@link #hand}): hands cocked forward, claws hooked; blades and whips straight on. */
+    public static double[] viewHand(Shape s) {
+        if (s == Shape.BLADE || s == Shape.WHIPFIST) return new double[]{0, 0};
+        return new double[]{35, s == Shape.CLAWS ? 38 : 0};
+    }
+
+    public static final double VIEW_SCALE = 0.62;
+    /** Pixels: down the arm and back, in the arm's own space (as the vanilla first-person arm is placed). */
+    public static final double[] VIEW_DROP = {0, 4, 1.5};
 
     /** Where an arm wants to be: its strike if it's striking ({@code strikeT} 0..1, else negative), else how you move. */
     public static Limb arm(Shape s, boolean left, boolean striker, double strikeT, Input in) {

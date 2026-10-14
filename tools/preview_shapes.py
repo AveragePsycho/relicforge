@@ -64,6 +64,9 @@ PLACES = {
     'shoulder_cap_r': ('arm_r', (-1, -2, 0), (0, 0, 0), True),
 }
 
+# GraftMotion.hand: {wrist, talon curl} degrees, how an arms shape holds its hand cocked to strike (rf339).
+HAND_SET = {'claws': (-25, 30)}
+
 # Shape: (slot, arm, growths, graftWidth, graftLength)
 ROOTS = ['sinew_roots@collar_l', 'sinew_roots@collar_r', 'sinew_roots@blade_l', 'sinew_roots@blade_r']
 HIPS = ['sinew_roots@hip_l', 'sinew_roots@hip_r']
@@ -315,10 +318,15 @@ def wear(scene, world, parts, shapes, tint, skin='skin_biomass', k=1.0, age=0.0,
             grow = knit(bones, k)
             bend = pose['al' if left else 'ar'][3] if 'al' in pose else 8
             extra = {n: list(e) for n, e in curl(bones, grow, age, 11 if left else 13).items()}
+            wrist, talons = HAND_SET.get(arm_shape, (0, 0))
             for b in bones:
                 if b['role'] == 'lower':
                     e = extra.setdefault(b['name'], [0, 0, 0])
                     e[0] += bend
+                elif b['role'] == 'end':
+                    extra.setdefault(b['name'], [0, 0, 0])[0] += wrist
+                elif b['role'] == 'claw' and bones[b['parent']]['role'] == 'end':
+                    extra.setdefault(b['name'], [0, 0, 0])[0] += talons
             f = draw_part(scene, world @ parts[mount] @ root, bones, skin, tint, salt=11 if left else 13, grow=grow,
                           extra=extra)
             lower_frames[left] = (f[[b['name'] for b in bones].index('lower')], w * swell, l * swell)

@@ -366,8 +366,9 @@ public final class ClientShapes {
         m.setupAnim(p, 0, 0, 0, 0, 0);
         boolean left = event.getArm() == HumanoidArm.LEFT;
         (left ? m.leftArm : m.rightArm).xRot = 0;
-        GraftDraw.drawArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), m, e, p.tickCount
-                + Minecraft.getInstance().getFrameTime(), left);
+        float partial = Minecraft.getInstance().getFrameTime();
+        GraftDraw.drawArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), m, e, p.tickCount + partial, left,
+                p.getAttackAnim(partial));
     }
 
     @SubscribeEvent

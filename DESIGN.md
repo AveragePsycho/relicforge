@@ -2458,6 +2458,11 @@ each arms shape has its own blow, the body leans into runs and blows and squashe
 the grafts into the torso. A fourth slot, legs: hindlegs (fast, step up, sprint-jump bound, safer falls), pillars
 (unmovable, no fall damage, long falls land as a shockwave) and clingers (climb walls, hang on, half fall damage).
 
+rf339 view: in first person your grafted arm is drawn smaller and lower (it used to cover the crosshair, talons
+straight up), held cocked to strike (`GraftMotion.viewPose`/`viewHand`); claws hook their talons and flare them open
+through a swing. Claws at rest in third person hold elbows in and wrists cocked, talons hooked forward instead of
+splayed across the chest.
+
 ## Martial arts: Stamina special attacks (built in rf123)
 
 Jams asked for special-attack deliveries to match the caster ones (design and answers 1A-6A&B:

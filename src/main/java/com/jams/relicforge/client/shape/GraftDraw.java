@@ -123,7 +123,8 @@ public final class GraftDraw {
             float k = e.grown(armSlot(e), partial);
             for (boolean left : new boolean[]{true, false}) {
                 ModelPart part = left ? model.leftArm : model.rightArm;
-                lower[left ? 0 : 1] = drawArmGraft(pose, vc, light, part, armPose(e, left, partial), model.body.yRot, e, arm, k, age, left);
+                lower[left ? 0 : 1] = drawArmGraft(pose, vc, light, part, armPose(e, left, partial), model.body.yRot, e, arm, k, age, left,
+                        1, GraftMotion.hand(arm));
             }
         }
         Shape legs = legShape(e);
@@ -140,7 +141,7 @@ public final class GraftDraw {
                 boolean left = !leftHanded;
                 int side = left ? 0 : 1;
                 ModelPart part = left ? model.leftArm : model.rightArm;
-                drawShield(pose, vc, light, part, arm != null ? armPose(e, left, partial) : null, model.body.yRot, lower[side], e, k, left);
+                drawShield(pose, vc, light, part, arm != null ? armPose(e, left, partial) : null, model.body.yRot, lower[side], e, k, left, 1);
             }
             for (String g : s.growths) {
                 int at = g.indexOf('@');
@@ -165,21 +166,38 @@ public final class GraftDraw {
         }
     }
 
-    /** One grafted arm, first person ({@code pose} already set up as the vanilla hand is drawn). */
-    static void drawArm(PoseStack pose, MultiBufferSource buffers, int light, PlayerModel<?> model, ClientShapes.Entry e, float age, boolean left) {
+    /**
+     * One grafted arm, first person ({@code pose} already set up as the vanilla hand is drawn, so the view sways and
+     * swings it): smaller, lower and posed to strike ({@link GraftMotion#viewPose}, rf339), talons flaring open
+     * through a blow ({@code attack}, the swing 0..1).
+     */
+    static void drawArm(PoseStack pose, MultiBufferSource buffers, int light, PlayerModel<?> model, ClientShapes.Entry e, float age, boolean left,
+                        float attack) {
         Shape arm = armShape(e);
         if (arm == null) return;
         VertexConsumer vc = buffers.getBuffer(TYPE);
         ModelPart part = left ? model.leftArm : model.rightArm;
-        // The vanilla hand's pose (the view sways and swings it), with the rig's elbow.
-        Mat4 lower = drawArmGraft(pose, vc, light, part, null, 0, e, arm, e.grown(armSlot(e), 1), age, left);
-        if (e.shown(Shape.Slot.HIDE) == Shape.BONE_SHIELD && left) drawShield(pose, vc, light, part, null, 0, lower, e, e.grown(Shape.Slot.HIDE, 1), true);
+        GraftMotion.Limb limb = GraftMotion.viewPose(arm);
+        double[] hand = GraftMotion.viewHand(arm);
+        hand[1] *= 1 - 0.8 * Mth.sin(attack * Mth.PI);
+        double[] drop = GraftMotion.VIEW_DROP;
+        float scale = (float) GraftMotion.VIEW_SCALE;
+        pose.pushPose();
+        pose.translate(drop[0] / 16, drop[1] / 16, drop[2] / 16);
+        Mat4 lower = drawArmGraft(pose, vc, light, part, limb, 0, e, arm, e.grown(armSlot(e), 1), age, left, scale, hand);
+        if (e.shown(Shape.Slot.HIDE) == Shape.BONE_SHIELD && left) {
+            drawShield(pose, vc, light, part, limb, 0, lower, e, e.grown(Shape.Slot.HIDE, 1), true, scale);
+        }
+        pose.popPose();
     }
 
-    /** Draws a grafted arm on {@code part}; returns its forearm's frame (for a bone shield), or null. */
+    /**
+     * Draws a grafted arm on {@code part}, {@code scale} of its size, its hand held as {@code hand} has it
+     * ({@link GraftMotion#hand}); returns its forearm's frame (for a bone shield), or null.
+     */
     @Nullable
     private static Mat4 drawArmGraft(PoseStack pose, VertexConsumer vc, int light, ModelPart part, @Nullable GraftMotion.Limb limb, float yaw,
-                                     ClientShapes.Entry e, Shape arm, float k, float age, boolean left) {
+                                     ClientShapes.Entry e, Shape arm, float k, float age, boolean left, float scale, double[] hand) {
         if (k <= 0.01f) return null;
         List<Graft.Bone> bones = bones("arm", arm.arm, !left);
         if (bones == null) return null;
@@ -188,11 +206,11 @@ public final class GraftDraw {
         double w = arm.graftWidth * swell * (KNIT_THIN + (1 - KNIT_THIN) * k), l = arm.graftLength * swell;
         pose.pushPose();
         poseLimb(pose, part, limb, left, yaw);
-        pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        pose.scale(scale / 16f, scale / 16f, scale / 16f);
         double[] grow = Graft.knit(bones, k);
         double bend = limb != null ? limb.bend() : e.rig.armL.started() ? e.rig.arm(left, Minecraft.getInstance().getFrameTime()).bend() : 8;
         Mat4[] f = Graft.frames(bones, GraftPlace.root(GraftPlace.shoulder(left), w, l), curl(armMotion(bones, age, left, bend,
-                e.rig.armSpeed(left)), bones, grow, age, left ? 11 : 13), null, grow);
+                e.rig.armSpeed(left), hand), bones, grow, age, left ? 11 : 13), null, grow);
         drawBones(pose, vc, light, bones, f, grow, e.tint, left ? 11 : 13);
         Mat4 lower = null;
         for (int i = 0; i < bones.size(); i++) if (bones.get(i).role().equals("lower")) lower = f[i];
@@ -202,7 +220,7 @@ public final class GraftDraw {
 
     /** The bone shield's plate on the forearm: a grafted arm's, or a plain arm's elbow. */
     private static void drawShield(PoseStack pose, VertexConsumer vc, int light, ModelPart part, @Nullable GraftMotion.Limb limb, float yaw,
-                                   @Nullable Mat4 lower, ClientShapes.Entry e, float k, boolean left) {
+                                   @Nullable Mat4 lower, ClientShapes.Entry e, float k, boolean left, float scale) {
         List<Graft.Bone> bones = bones("arm", Shape.BONE_SHIELD.arm, !left);
         if (bones == null) return;
         Graft.Bone shield = null;
@@ -213,7 +231,7 @@ public final class GraftDraw {
         frame = frame.translate(shield.pivot()[0], shield.pivot()[1], shield.pivot()[2]).scale(k, shield.stretch() * k, k);
         pose.pushPose();
         poseLimb(pose, part, limb, left, yaw);
-        pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        pose.scale(scale / 16f, scale / 16f, scale / 16f);
         Matrix4f cm = new Matrix4f(pose.last().pose()).mul(FacsimileModel.matrix(frame));
         Matrix3f n = new Matrix3f(pose.last().normal()).mul(FacsimileModel.rotation(frame));
         float tr = ((e.tint >> 16) & 255) / 255f, tg = ((e.tint >> 8) & 255) / 255f, tb = (e.tint & 255) / 255f;
@@ -251,9 +269,10 @@ public final class GraftDraw {
 
     /**
      * A grafted arm's own motion within it (rf147): the elbow folds as the rig has it, its claws flex, and a whip's
-     * links trail behind the arm's swing ({@code speed}, degrees a tick) and sway when it's still.
+     * links trail behind the arm's swing ({@code speed}, degrees a tick) and sway when it's still; the hand cocks and the
+     * talons on it curl as {@code hand} ({wrist, talons}) has them (rf339).
      */
-    private static double[][] armMotion(List<Graft.Bone> bones, float age, boolean left, double bend, double speed) {
+    private static double[][] armMotion(List<Graft.Bone> bones, float age, boolean left, double bend, double speed, double[] hand) {
         double[][] extra = new double[bones.size()][];
         int link = 0;
         double trail = Mth.clamp(speed * 0.9, -38, 38);
@@ -265,7 +284,12 @@ public final class GraftDraw {
                     extra[i] = new double[]{a + trail * (1 + link * 0.35), 0, a * 0.4};
                     link++;
                 }
-                case "claw" -> extra[i] = new double[]{Mth.sin(age * 0.07f + i) * 6, 0, 0};
+                case "claw" -> {
+                    int p = b.parent();
+                    double curl = p >= 0 && bones.get(p).role().equals("end") ? hand[1] : 0;
+                    extra[i] = new double[]{Mth.sin(age * 0.07f + i) * 6 + curl, 0, 0};
+                }
+                case "end" -> extra[i] = new double[]{hand[0], 0, 0};
                 // (The forearm folds forward: +X in a graft's own space, whose front is -Z.)
                 case "lower" -> extra[i] = new double[]{bend, 0, 0};
                 default -> {}
