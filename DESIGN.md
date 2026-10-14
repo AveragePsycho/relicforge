@@ -2247,6 +2247,20 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   and drowning deep in deep ocean can now and then noclip you there. The Rebreather, a utility artifact made of
   Facsimile gills, gives back air under water and halves how fast you lose it while held. The Abyss's water fog is
   kept dark (rf366: vanilla's water vision had brightened it to teal), and the specks drifting in it are silt-grey, not violet.
+  Crawlers swim like crabs (rf368): claws folded in, legs paddling; on a wall or the floor they walk.
+  Step 4 (rf369) adds the second batch of structures. Filter screens: grilles three layers high standing across runs
+  of four regions (hundreds of blocks), the same through every shuffle, clogged on one face with furniture of every
+  level, signs and the processing plants' lumps, and now and then a shut Lost Property container of some floor. The
+  Aquarium tunnel: a carpeted glass tube on steel ribs, dry inside, benches and placards facing the glass, a moon pool
+  by each end. Drowned escalators: a scrap of Mall floor heaped with silt, then two lanes of steps down a whole layer
+  into the dark, still running (they carry you down and shed silt). Whale falls: a dead Mutant picked to the bones on
+  a raft of silt, ribs standing up like a frame, lamps on cables over it, heaps of picked parts to sift once (fangs,
+  scales, ribs, flukes, rarely a megalodon jaw), and fry and crabs come to feed when you're near. Sunken pools: a tiled
+  pool room broken off at one end, the diving board pointing out into nothing; about a third have a drain that pulls
+  you back up into the Pool Rooms. Bubble vents: gratings in nothing whose current carries you up most of a layer,
+  with air to breathe in the thick of it. Lifeboats were reshaped (Jams): a pointed orange hull with a white stripe and
+  grey fenders over a pocket only head-high, and solid props now hide the water against them, so the hull no longer
+  looks like running water. Drowned mimics (copies of player bases) were skipped (Jams).
 
 ## Relic panels (built in rf83)
 

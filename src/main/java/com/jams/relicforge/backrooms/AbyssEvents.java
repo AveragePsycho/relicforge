@@ -152,6 +152,106 @@ public final class AbyssEvents {
         ride.level().playSound(null, at, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.6f);
     }
 
+    // ---- step 4: bubble vents, drowned escalators, a sunken pool's drain ----------------------------------------
+
+    /** How hard a vent's current lifts you (blocks a tick, a tick), as fast as it carries you, and how much air it gives a tick. */
+    static final double VENT_LIFT = 0.07, VENT_TOP_SPEED = 0.55;
+    static final int VENT_BREATH = 6;
+    /** How hard a drowned escalator carries you down its flight (blocks a tick, a tick), and as fast as it goes. */
+    static final double ESCALATOR_PUSH = 0.03, ESCALATOR_SPEED = 0.18;
+    /** Vents within this far of a player pour out bubbles they can see. */
+    static final int VENT_SEEN = 40;
+
+    @javax.annotation.Nullable
+    public static AbyssLevel abyssPlan() {
+        return BackroomsLevels.plan(BackroomsLevels.ABYSS.id()) instanceof AbyssLevel a ? a : null;
+    }
+
+    /**
+     * In the Abyss: a sunken pool's drain pulls you down and out, up into the Pool Rooms (the way back); a bubble vent's
+     * current carries you up its column, with air to breathe in the thick of it; a drowned escalator carries you down.
+     */
+    @SubscribeEvent
+    public static void onAbyssTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.isSpectator()) return;
+        if (!(player.level() instanceof ServerLevel level) || !abyss(level)) return;
+        BlockPos feet = player.blockPosition();
+        for (int d = 1; d <= PULL_REACH; d++) {
+            if (!level.getBlockState(feet.below(d)).is(ModBlocks.DEEP_END_DRAIN.get())) continue;
+            if (d == 1 && player.getY() - feet.getY() < 0.2) {
+                backUp(player);
+            } else {
+                Vec3 v = player.getDeltaMovement();
+                player.setDeltaMovement(v.x * 0.9, Math.min(v.y, 0) - PULL, v.z * 0.9);
+                player.hurtMarked = true;
+                if (player.tickCount % 20 == 0) level.playSound(null, feet, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.BLOCKS, 0.6f, 0.6f);
+            }
+            return;
+        }
+        AbyssLevel plan = abyssPlan();
+        if (plan == null) return;
+        var epochs = BackroomsLevels.epochs(BackroomsLevels.ABYSS.id());
+        for (AbyssLevel.Thing t : plan.near(feet.getX(), feet.getZ(), 4, epochs)) {
+            if (t.kind() != AbyssLevel.Kind.VENT) continue;
+            double d = AbyssLevel.inVent(t, player.getX(), player.getY(), player.getZ());
+            if (d < 0) continue;
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x * 0.92, Math.min(VENT_TOP_SPEED, Math.max(v.y, 0) + VENT_LIFT), v.z * 0.92);
+            player.hurtMarked = true;
+            player.resetFallDistance();
+            if (d < AbyssLevel.VENT_AIR) player.setAirSupply(Math.min(player.getMaxAirSupply(), player.getAirSupply() + VENT_BREATH));
+            if (player.tickCount % 15 == 0)
+                level.playSound(null, feet, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 0.7f, 0.8f + level.getRandom().nextFloat() * 0.2f);
+            return;
+        }
+        BlockState on = level.getBlockState(feet);
+        if (!(on.getBlock() instanceof EscalatorBlock)) on = level.getBlockState(feet.below());
+        if (on.getBlock() instanceof EscalatorBlock && on.getValue(net.minecraft.world.level.block.StairBlock.WATERLOGGED)) {
+            // Still running, down: the way you'd climb it is the way it faces.
+            net.minecraft.core.Direction down = on.getValue(net.minecraft.world.level.block.StairBlock.FACING).getOpposite();
+            Vec3 v = player.getDeltaMovement();
+            double along = v.x * down.getStepX() + v.z * down.getStepZ();
+            if (along < ESCALATOR_SPEED) {
+                player.setDeltaMovement(v.add(down.getStepX() * ESCALATOR_PUSH, -0.01, down.getStepZ() * ESCALATOR_PUSH));
+                player.hurtMarked = true;
+            }
+        }
+    }
+
+    /** Down a sunken pool's drain: up into the Pool Rooms (the way back). */
+    static void backUp(ServerPlayer player) {
+        LevelPlan plan = BackroomsLevels.plan(BackroomsLevels.POOL_ROOMS.id());
+        if (plan == null || player.server.getLevel(BackroomsLevels.POOL_ROOMS.key()) == null) return;
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.BLOCKS, 1.0f, 0.5f);
+        Vec3 to = BackroomsLevels.arrival(BackroomsLevels.POOL_ROOMS, plan, player);
+        if (!DimensionTravel.send(player, BackroomsLevels.POOL_ROOMS.key(), to, player.getYRot())) return;
+        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+        player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage.pool_rooms"), true);
+    }
+
+    /** Every other tick: the vents near each player pour bubbles up their columns, where anyone near can see them. */
+    static void ventBubbles(ServerLevel level) {
+        AbyssLevel plan = abyssPlan();
+        if (plan == null || level.getGameTime() % 2 != 0) return;
+        var epochs = BackroomsLevels.epochs(BackroomsLevels.ABYSS.id());
+        Set<Long> done = new java.util.HashSet<>();
+        var random = level.getRandom();
+        for (ServerPlayer player : level.players()) {
+            for (AbyssLevel.Thing t : plan.near(player.getBlockX(), player.getBlockZ(), VENT_SEEN, epochs)) {
+                if (t.kind() != AbyssLevel.Kind.VENT || !done.add(t.seed())) continue;
+                double cx = t.x() + 2.5, cz = t.z() + 2.5;
+                if (Math.hypot(cx - player.getX(), cz - player.getZ()) > VENT_SEEN) continue;
+                // The copy of it nearest the player, round the loop.
+                double base = player.getY() + AbyssLevel.dy(player.getY(), t.y() + 2);
+                for (int i = 0; i < 5; i++) {
+                    double y = base + random.nextDouble() * AbyssLevel.VENT_RISE;
+                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, cx, y, cz, 3, 0.5, 0.4, 0.5, 0.02);
+                }
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, cx, base + 0.3, cz, 6, 0.7, 0.2, 0.7, 0.05);
+            }
+        }
+    }
+
     // ---- the loop, for everything else -----------------------------------------------------------------------
 
     /**
@@ -164,6 +264,7 @@ public final class AbyssEvents {
         Set<BlockPos> pending = PENDING.remove(level);
         if (pending != null) for (BlockPos p : pending) mirror(level, p);
         if (!abyss(level)) return;
+        ventBubbles(level);
         List<Entity> moving = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             if (e instanceof Player || e.isPassenger() || !e.isAlive()) continue;

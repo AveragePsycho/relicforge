@@ -58,6 +58,40 @@ public final class AbyssSpawns {
                 mimic(level, player);
             }
             if (level.getEntitiesOfClass(GlowSquid.class, near.deflate(16)).size() < SQUID && level.getRandom().nextInt(2) == 0) squid(level, player);
+            feed(level, player);
+        }
+    }
+
+    /** How near a whale fall a player comes for its feeders to be there, and how long before it has new ones. */
+    static final double FEED_NEAR = 44;
+    static final long FEED_EVERY = 6000;
+    private static final java.util.Map<Long, Long> FED = new java.util.HashMap<>();
+
+    /**
+     * Abyss step 4: a whale fall has its feeders: coming near one, a school of fry is at the carcass and a crab or two
+     * on it, working at the bones (once in a while, not every time you pass).
+     */
+    static void feed(ServerLevel level, ServerPlayer player) {
+        AbyssLevel plan = AbyssEvents.abyssPlan();
+        if (plan == null) return;
+        var epochs = BackroomsLevels.epochs(BackroomsLevels.ABYSS.id());
+        long now = level.getGameTime();
+        for (AbyssLevel.Thing t : plan.near(player.getBlockX(), player.getBlockZ(), (int) FEED_NEAR, epochs)) {
+            if (t.kind() != AbyssLevel.Kind.WHALE_FALL) continue;
+            double cx = t.x() + 11, cz = t.z() + 11, cy = player.getY() + AbyssLevel.dy(player.getY(), t.y() + 8);
+            if (player.position().distanceTo(new Vec3(cx, cy, cz)) > FEED_NEAR) continue;
+            Long last = FED.get(t.seed());
+            if (last != null && now - last < FEED_EVERY) continue;
+            FED.put(t.seed(), now);
+            if (FED.size() > 256) FED.entrySet().removeIf(e -> now - e.getValue() > FEED_EVERY);
+            BlockPos over = BlockPos.containing(cx, cy, cz);
+            if (!level.isLoaded(over)) continue;
+            RandomSource random = level.getRandom();
+            if (level.getFluidState(over).is(FluidTags.WATER)) school(level, over, random);
+            for (int i = 0, n = 1 + random.nextInt(2); i < n; i++) {
+                BlockPos on = beside(level, over.below(3), random);
+                if (on != null) one(level, on, SeaForm.CRAWLER, null);
+            }
         }
     }
 

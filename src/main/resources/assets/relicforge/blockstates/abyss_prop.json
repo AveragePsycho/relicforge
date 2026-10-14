@@ -65,6 +65,36 @@
     },
     "variant=10,waterlogged=false": {
       "model": "relicforge:block/riser_lift"
+    },
+    "variant=11,waterlogged=true": {
+      "model": "relicforge:block/filter_screen"
+    },
+    "variant=11,waterlogged=false": {
+      "model": "relicforge:block/filter_screen"
+    },
+    "variant=12,waterlogged=true": {
+      "model": "relicforge:block/aquarium_glass"
+    },
+    "variant=12,waterlogged=false": {
+      "model": "relicforge:block/aquarium_glass"
+    },
+    "variant=13,waterlogged=true": {
+      "model": "relicforge:block/whale_heap"
+    },
+    "variant=13,waterlogged=false": {
+      "model": "relicforge:block/whale_heap"
+    },
+    "variant=14,waterlogged=true": {
+      "model": "relicforge:block/whale_heap_picked"
+    },
+    "variant=14,waterlogged=false": {
+      "model": "relicforge:block/whale_heap_picked"
+    },
+    "variant=15,waterlogged=true": {
+      "model": "relicforge:block/bubble_vent"
+    },
+    "variant=15,waterlogged=false": {
+      "model": "relicforge:block/bubble_vent"
     }
   }
 }

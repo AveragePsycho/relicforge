@@ -110,7 +110,7 @@ class AbyssLevelTest {
     void theRisersAndPumpHallsAirIsSealedToo() {
         for (long seed : new long[] {6, 23}) {
             AbyssLevel l = new AbyssLevel(seed);
-            for (AbyssLevel.Kind k : new AbyssLevel.Kind[] {AbyssLevel.Kind.RISER, AbyssLevel.Kind.PUMP_HALL}) {
+            for (AbyssLevel.Kind k : new AbyssLevel.Kind[] {AbyssLevel.Kind.RISER, AbyssLevel.Kind.PUMP_HALL, AbyssLevel.Kind.AQUARIUM}) {
                 int[] r = find(l, k);
                 assertTrue(sealed(region(l, r[0], r[1], Epochs.NONE)) > 200, k + " holds hardly any air");
             }
@@ -191,7 +191,8 @@ class AbyssLevelTest {
         AbyssLevel l = new AbyssLevel(31);
         java.util.Random r = new java.util.Random(4);
         for (AbyssLevel.Kind k : new AbyssLevel.Kind[] {null, AbyssLevel.Kind.RISER, AbyssLevel.Kind.ANCHOR, AbyssLevel.Kind.SUNKEN,
-                AbyssLevel.Kind.CABLES, AbyssLevel.Kind.PUMP_HALL}) {
+                AbyssLevel.Kind.CABLES, AbyssLevel.Kind.PUMP_HALL, AbyssLevel.Kind.SCREEN, AbyssLevel.Kind.AQUARIUM,
+                AbyssLevel.Kind.ESCALATOR, AbyssLevel.Kind.WHALE_FALL, AbyssLevel.Kind.POOL, AbyssLevel.Kind.VENT}) {
             int[] at = k == null ? new int[] {1, 1} : find(l, k);
             int[] t = region(l, at[0], at[1], Epochs.NONE);
             for (int i = 0; i < 400; i++) {
@@ -236,5 +237,117 @@ class AbyssLevelTest {
         for (AbyssLevel.Thing t : l.things(rx, rz, 0))
             if (t.kind() == AbyssLevel.Kind.BELL || t.kind() == AbyssLevel.Kind.LIFEBOAT) n++;
         return n;
+    }
+
+    // ---- step 4 ---------------------------------------------------------------------------------------------
+
+    @Test
+    void filterScreensRunOnThroughTheirNeighboursAndNeverShuffle() {
+        AbyssLevel l = new AbyssLevel(44);
+        int[] r = find(l, AbyssLevel.Kind.SCREEN);
+        AbyssLevel.Thing a = l.things(r[0], r[1], 0).stream().filter(t -> t.kind() == AbyssLevel.Kind.SCREEN).findFirst().orElseThrow();
+        assertEquals(a, l.things(r[0], r[1], 7).stream().filter(t -> t.kind() == AbyssLevel.Kind.SCREEN).findFirst().orElseThrow(),
+                "a screen moved when its region shuffled");
+        boolean alongZ = (a.facing() & 1) == 1;
+        // The run it's part of: SCREEN_RUN regions in a line, each with its piece, all at one height and in line.
+        int run = 0;
+        for (int i = -4; i <= 4; i++) {
+            int rx = alongZ ? r[0] : r[0] + i, rz = alongZ ? r[1] + i : r[1];
+            for (AbyssLevel.Thing t : l.things(rx, rz, 0)) {
+                if (t.kind() != AbyssLevel.Kind.SCREEN || (t.facing() & 1) != a.facing()) continue;
+                assertEquals(a.y(), t.y());
+                assertEquals(alongZ ? a.x() : a.z(), alongZ ? t.x() : t.z());
+                run++;
+            }
+        }
+        assertTrue(run >= 4, "a run of " + run);
+        // No Riser or anchor chain through it, and nothing else in its cells.
+        assertTrue(l.things(r[0], r[1], 0).stream().noneMatch(t -> t.kind() == AbyssLevel.Kind.RISER || t.kind() == AbyssLevel.Kind.ANCHOR));
+    }
+
+    @Test
+    void screensAreCloggedAndNowAndThenHoldALostProperty() {
+        AbyssLevel l = new AbyssLevel(44);
+        int lost = 0, junk = 0, screens = 0;
+        for (int rx = -12; rx <= 12; rx++) for (int rz = -12; rz <= 12; rz++) for (AbyssLevel.Thing t : l.things(rx, rz, 0)) {
+            if (t.kind() != AbyssLevel.Kind.SCREEN) continue;
+            screens++;
+            int[] n = new int[2];
+            l.draw(t, (dx, dy, dz, tile) -> {
+                if (Tile.kind(tile) == Tile.LOST) n[0]++;
+                else if (Tile.isSunk(tile)) n[1]++;
+            });
+            assertTrue(n[0] <= 1);
+            lost += n[0];
+            junk += n[1];
+        }
+        assertTrue(screens > 10, "only " + screens + " screen pieces");
+        assertTrue(lost > 0 && lost < screens, lost + " lost property in " + screens + " screens");
+        assertTrue(junk > screens * 30, "hardly clogged: " + junk);
+    }
+
+    @Test
+    void theWetThingsAreAllUnderWater() {
+        AbyssLevel l = new AbyssLevel(6);
+        for (AbyssLevel.Kind k : new AbyssLevel.Kind[] {AbyssLevel.Kind.ESCALATOR, AbyssLevel.Kind.WHALE_FALL, AbyssLevel.Kind.POOL}) {
+            int[] r = find(l, k);
+            for (AbyssLevel.Thing t : l.things(r[0], r[1], 0)) {
+                if (t.kind() != k) continue;
+                l.draw(t, (dx, dy, dz, tile) -> assertNotEquals(Tile.AIR, tile, k + " holds air"));
+                int[] b = AbyssLevel.box(t);
+                l.draw(t, (dx, dy, dz, tile) -> assertTrue(dx >= 0 && dx < b[0] && dy >= 0 && dy < b[1] && dz >= 0 && dz < b[2],
+                        k + " out of its box at " + dx + " " + dy + " " + dz));
+            }
+        }
+    }
+
+    @Test
+    void somePoolsDrainBackUpToThePoolRooms() {
+        AbyssLevel l = new AbyssLevel(6);
+        int pools = 0, drains = 0;
+        for (int rx = -8; rx <= 8; rx++) for (int rz = -8; rz <= 8; rz++) for (AbyssLevel.Thing t : l.things(rx, rz, 0)) {
+            if (t.kind() != AbyssLevel.Kind.POOL) continue;
+            pools++;
+            boolean[] drain = {false};
+            l.draw(t, (dx, dy, dz, tile) -> drain[0] |= Tile.kind(tile) == Tile.DRAIN);
+            assertEquals((t.facing() & 2) != 0, drain[0]);
+            if (drain[0]) drains++;
+        }
+        assertTrue(drains > 0 && drains < pools, drains + " of " + pools);
+    }
+
+    @Test
+    void aVentsCurrentRisesOverItsGrating() {
+        AbyssLevel l = new AbyssLevel(6);
+        int[] r = find(l, AbyssLevel.Kind.VENT);
+        AbyssLevel.Thing v = l.things(r[0], r[1], 0).stream().filter(t -> t.kind() == AbyssLevel.Kind.VENT).findFirst().orElseThrow();
+        double cx = v.x() + 2.5, cz = v.z() + 2.5;
+        assertEquals(Tile.PROP_VENT, Tile.variant(l.tile(v.x() + 2, v.y() + 1, v.z() + 2, Epochs.NONE)) & 15);
+        assertEquals(0, AbyssLevel.inVent(v, cx, v.y() + 5, cz), 1e-9);
+        assertTrue(AbyssLevel.inVent(v, cx + 0.5, v.y() + 30 + AbyssLevel.PERIOD, cz) >= 0, "round the loop too");
+        assertTrue(AbyssLevel.inVent(v, cx, v.y() - 3, cz) < 0, "under the grating");
+        assertTrue(AbyssLevel.inVent(v, cx, v.y() + AbyssLevel.VENT_RISE + 2, cz) < 0, "past the top of it");
+        assertTrue(AbyssLevel.inVent(v, cx + 4, v.y() + 5, cz) < 0, "beside it");
+        // Its column is open water.
+        for (int y = v.y() + 2; y < v.y() + AbyssLevel.VENT_RISE; y++)
+            assertEquals(Tile.WATER, Tile.kind(l.tile(v.x() + 2, y, v.z() + 2, Epochs.NONE)), "something in the current at " + y);
+    }
+
+    @Test
+    void aLifeboatsAirIsACrampedPocketUnderItsHull() {
+        AbyssLevel l = new AbyssLevel(6);
+        int[] r = find(l, AbyssLevel.Kind.LIFEBOAT);
+        for (AbyssLevel.Thing t : l.things(r[0], r[1], 0)) {
+            if (t.kind() != AbyssLevel.Kind.LIFEBOAT) continue;
+            java.util.Set<Integer> heights = new java.util.HashSet<>();
+            int[] air = {0};
+            l.draw(t, (dx, dy, dz, tile) -> {
+                if (tile != Tile.AIR) return;
+                air[0]++;
+                heights.add(dy);
+            });
+            assertEquals(java.util.Set.of(1), heights, "room for no more than your head");
+            assertTrue(air[0] >= 9 && air[0] <= 12, air[0] + " blocks of air");
+        }
     }
 }

@@ -48,7 +48,13 @@ public final class AbyssLevel implements LevelPlan {
     static final int WATER = Tile.of(Tile.WATER, 0);
 
     /** What a cell can hold. */
-    public enum Kind { BELL, LIFEBOAT, BLADDERS, LAMP, BUOY, PUMP_HALL, SUNKEN, CABLES, CHANDELIERS, RISER, ANCHOR }
+    public enum Kind {
+        BELL, LIFEBOAT, BLADDERS, LAMP, BUOY, PUMP_HALL, SUNKEN, CABLES, CHANDELIERS, RISER, ANCHOR,
+        /** Step 4: filter screens and the long things that take a row of cells (the Aquarium tunnel, drowned escalators). */
+        SCREEN, AQUARIUM, ESCALATOR,
+        /** Step 4: things in a cell. */
+        WHALE_FALL, POOL, VENT
+    }
 
     /** What a region's middle column of cells holds, right round the loop (step 2): nothing, the Riser, an anchor chain. */
     static final double RISER_CHANCE = 0.06, ANCHOR_CHANCE = 0.06;
@@ -167,14 +173,45 @@ public final class AbyssLevel implements LevelPlan {
         SeededRandom g = regionRandom(rx, rz, epoch);
         Kind[] kinds = regionKinds(g);
         Kind column = kinds[0], theme = kinds[1];
+        boolean[] taken = new boolean[CELLS * CELLS * LAYERS];
+        // Step 4: a filter screen across the region (part of one running on through its neighbours) takes the middle row
+        // of cells for its height, and the middle column with them (no Riser or anchor chain through a screen).
+        Thing screen = screen(rx, rz);
+        if (screen != null) {
+            out.add(screen);
+            column = null;
+            boolean alongZ = (screen.facing() & 1) == 1;
+            for (int k = 0; k < SCREEN_LAYERS; k++) for (int c = 0; c < CELLS; c++) {
+                int cy = (screen.y() / LAYER + k) % LAYERS;
+                taken[cell(alongZ ? 1 : c, alongZ ? c : 1, cy)] = true;
+            }
+        }
         if (column != null) {
+            for (int cy = 0; cy < LAYERS; cy++) taken[cell(1, 1, cy)] = true;
             int[] size = size(column);
             int x = rx * SPAN + CELL + 1 + g.nextInt(CELL - 2 - size[0] + 1);
             int z = rz * SPAN + CELL + 1 + g.nextInt(CELL - 2 - size[2] + 1);
             out.add(new Thing(column, x, 0, z, PERIOD, column == Kind.ANCHOR ? g.nextInt(LINKS - 3) : 0, g.nextLong()));
         }
+        // Step 4: now and then a long thing takes a whole row of cells in one layer: the Aquarium tunnel (air, so it thins
+        // out far from the middle as the rest of the air does), a drowned escalator.
+        for (Kind row : new Kind[] {Kind.AQUARIUM, Kind.ESCALATOR}) {
+            double chance = row == Kind.AQUARIUM ? AQUARIUM_CHANCE * air : ESCALATOR_CHANCE;
+            if (!g.chance(chance)) continue;
+            boolean alongZ = g.chance(0.5);
+            int line = g.nextInt(CELLS), cy = g.nextInt(LAYERS);
+            boolean free = true;
+            for (int c = 0; c < CELLS; c++) free &= !taken[cell(alongZ ? line : c, alongZ ? c : line, cy)];
+            if (!free) continue;
+            for (int c = 0; c < CELLS; c++) taken[cell(alongZ ? line : c, alongZ ? c : line, cy)] = true;
+            int[] b = row == Kind.AQUARIUM ? new int[] {AQ_LEN, AQ_TALL, AQ_W} : new int[] {ESC_LEN, ESC_TALL, ESC_W};
+            int along = 1 + g.nextInt(SPAN - 2 - b[0] + 1), across = line * CELL + 1 + g.nextInt(CELL - 2 - b[2] + 1);
+            int y = cy * LAYER + 1 + g.nextInt(LAYER - 2 - b[1] + 1);
+            int x = rx * SPAN + (alongZ ? across : along), z = rz * SPAN + (alongZ ? along : across);
+            out.add(new Thing(row, x, y, z, 0, alongZ ? 1 : 0, g.nextLong()));
+        }
         for (int cx = 0; cx < CELLS; cx++) for (int cz = 0; cz < CELLS; cz++) for (int cy = 0; cy < LAYERS; cy++) {
-            if (column != null && cx == 1 && cz == 1) continue;
+            if (taken[cell(cx, cz, cy)]) continue;
             long s = Seeds.combine(Seeds.combine(seed, Seeds.combine(rx, rz)), Seeds.combine(epoch, (cx * CELLS + cz) * LAYERS + cy));
             SeededRandom r = new SeededRandom(s);
             double roll = r.nextDouble();
@@ -189,6 +226,9 @@ public final class AbyssLevel implements LevelPlan {
             else if ((roll -= 0.045) < 0) kind = Kind.SUNKEN;
             else if ((roll -= 0.05) < 0) kind = Kind.CABLES;
             else if ((roll -= 0.03) < 0) kind = Kind.CHANDELIERS;
+            else if ((roll -= 0.025) < 0) kind = Kind.WHALE_FALL;
+            else if ((roll -= 0.03) < 0) kind = Kind.POOL;
+            else if ((roll -= 0.05) < 0) kind = Kind.VENT;
             else continue;
             int[] size = size(kind);
             int length = switch (kind) {
@@ -199,6 +239,7 @@ public final class AbyssLevel implements LevelPlan {
                 // How many cables or chandeliers: a forest's or a field's cells are thick with them, a lone cell has a few.
                 case CABLES -> kind == theme ? r.nextInt(14, 28) : r.nextInt(3, 7);
                 case CHANDELIERS -> kind == theme ? r.nextInt(2, 5) : 1;
+                case VENT -> VENT_RISE;
                 default -> 0;
             };
             if (kind == Kind.BELL || kind == Kind.BLADDERS || kind == Kind.LAMP || kind == Kind.BUOY)
@@ -212,11 +253,45 @@ public final class AbyssLevel implements LevelPlan {
                 case BELL -> hatch(r);
                 case PUMP_HALL -> pumpHatch(r) | (r.nextInt(2) << 2);
                 case SUNKEN -> r.nextInt(SUNK_FROM.length);
+                // A pool's drain is now and then the way back up to the Pool Rooms (bit 1).
+                case POOL -> r.nextInt(2) | (r.chance(POOL_DRAIN_CHANCE) ? 2 : 0);
                 default -> r.nextInt(4);
             };
             out.add(new Thing(kind, x, y, z, length, facing, r.nextLong()));
         }
         return List.copyOf(out);
+    }
+
+    /** A cell's index in a region's {@code taken} cells. */
+    private static int cell(int cx, int cz, int cy) {
+        return (cx * CELLS + cz) * LAYERS + cy;
+    }
+
+    // ---- step 4: filter screens -----------------------------------------------------------------------------------
+
+    /** How often a run of regions along a line has a screen, how many regions a run is, and how many layers high it stands. */
+    static final double SCREEN_CHANCE = 0.16;
+    static final int SCREEN_RUN = 4, SCREEN_LAYERS = 3, SCREEN_THICK = 3;
+    private static final long SCREEN_SALT = Seeds.ofString("abyss_screen");
+
+    /**
+     * The piece of a filter screen crossing region (rx, rz), or null. Screens stand on lines (along x through a row of
+     * regions, along z through a column of them) in runs of {@link #SCREEN_RUN} regions, so one is hundreds of blocks wide;
+     * they're the same in every epoch (the building's own walls, not things adrift), so a run never breaks where a region
+     * has shuffled. Across the middle of the region; its facing's bit 0 set if it runs along z.
+     */
+    Thing screen(int rx, int rz) {
+        long s = Seeds.combine(seed, SCREEN_SALT);
+        for (int axis = 0; axis < 2; axis++) {
+            int line = axis == 0 ? rz : rx, run = Math.floorDiv(axis == 0 ? rx : rz, SCREEN_RUN);
+            if (hash(s, axis, line, run) >= SCREEN_CHANCE) continue;
+            int y = (int) (hash(s, axis + 2, line, run) * LAYERS) * LAYER;
+            int across = CELL + CELL / 2 - SCREEN_THICK / 2;
+            return axis == 0
+                    ? new Thing(Kind.SCREEN, rx * SPAN, y, rz * SPAN + across, SCREEN_LAYERS * LAYER, 0, Seeds.combine(s, Seeds.combine(rx, rz)))
+                    : new Thing(Kind.SCREEN, rx * SPAN + across, y, rz * SPAN, SCREEN_LAYERS * LAYER, 1, Seeds.combine(s, Seeds.combine(rx, rz)));
+        }
+        return null;
     }
 
     private SeededRandom regionRandom(int rx, int rz, int epoch) {
@@ -247,7 +322,7 @@ public final class AbyssLevel implements LevelPlan {
     static int[] size(Kind kind) {
         return switch (kind) {
             case BELL -> new int[] {7, 8, 7};
-            case LIFEBOAT -> new int[] {7, 4, 7};
+            case LIFEBOAT -> new int[] {7, 4, 7};   // (square, to fit turned either way)
             case BLADDERS, LAMP -> new int[] {3, 1, 3};
             case BUOY -> new int[] {3, 4, 3};
             case PUMP_HALL -> new int[] {17, 9, 17};
@@ -255,6 +330,12 @@ public final class AbyssLevel implements LevelPlan {
             case CABLES, CHANDELIERS -> new int[] {CELL - 2, LAYER - 2, CELL - 2};
             case RISER -> new int[] {18, PERIOD, 13};
             case ANCHOR -> new int[] {19, PERIOD, 19};
+            case SCREEN -> new int[] {SPAN, SCREEN_LAYERS * LAYER, SCREEN_THICK};
+            case AQUARIUM -> new int[] {AQ_LEN, AQ_TALL, AQ_W};
+            case ESCALATOR -> new int[] {ESC_LEN, ESC_TALL, ESC_W};
+            case WHALE_FALL -> new int[] {CELL - 2, FALL_TALL, CELL - 2};
+            case POOL -> new int[] {POOL_L, POOL_TALL, POOL_L};
+            case VENT -> new int[] {5, 2, 5};
         };
     }
 
@@ -266,8 +347,16 @@ public final class AbyssLevel implements LevelPlan {
             case BLADDERS -> new int[] {s[0], length, s[2]};
             case LAMP -> new int[] {s[0], length + 1, s[2]};
             case BUOY -> new int[] {s[0], length + s[1], s[2]};
+            case VENT -> new int[] {s[0], length, s[2]};   // (and its current over it)
             default -> s;
         };
+    }
+
+    /** The box a thing's blocks fill, turned the way it lies (a screen or a long thing running along z). */
+    public static int[] box(Thing t) {
+        int[] e = extent(t.kind(), t.length());
+        boolean turns = t.kind() == Kind.SCREEN || t.kind() == Kind.AQUARIUM || t.kind() == Kind.ESCALATOR;
+        return turns && (t.facing() & 1) == 1 ? new int[] {e[2], e[1], e[0]} : e;
     }
 
     /** Receives a thing's blocks, relative to its corner. */
@@ -296,6 +385,12 @@ public final class AbyssLevel implements LevelPlan {
             case CHANDELIERS -> chandeliers(t, e);
             case RISER -> riser(t, e);
             case ANCHOR -> anchor(t, e);
+            case SCREEN -> filterScreen(t, e);
+            case AQUARIUM -> aquarium(t, e);
+            case ESCALATOR -> escalator(t, e);
+            case WHALE_FALL -> whaleFall(t, e);
+            case POOL -> pool(t, e);
+            case VENT -> vent(t, e);
         }
     }
 
@@ -339,23 +434,38 @@ public final class AbyssLevel implements LevelPlan {
     }
 
     /**
-     * A lifeboat floating upside down, seven long and four wide (turned to run along x or z), with a pocket of air
-     * trapped under its hull: two blocks high, five by two, open to the water underneath. A lamp set in each side.
+     * A lifeboat floating upside down: seven long, pointed at the bow and blunt at the stern, five across at its widest,
+     * its keel along the top and its gunwale round the bottom. Under the hull a pocket of air a block high, just room
+     * for your head between the water and the planking (a cramped place to breathe). A lamp set in each side. Turned to
+     * run along x or z.
      */
     static void lifeboat(Thing t, Emit e) {
         boolean alongZ = (t.facing() & 1) == 1;
         Emit r = alongZ ? (dx, dy, dz, tile) -> e.set(dz, dy, dx, tile) : e;
-        for (int x = 0; x < 7; x++) for (int z = 0; z < 4; z++) {
-            boolean corner = (x == 0 || x == 6) && (z == 0 || z == 3);
-            if (corner) continue;
-            boolean ring = x == 0 || x == 6 || z == 0 || z == 3;
-            if (ring) r.set(x, 0, z, GUNWALE);
-            for (int y = 1; y <= 2; y++) r.set(x, y, z, ring ? HULL : Tile.AIR);
-            r.set(x, 3, z, HULL);
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 5; z++) {
+            if (!boatHull(x, z)) continue;
+            boolean pocket = boatPocket(x, z);
+            if (!pocket) {
+                r.set(x, 0, z, GUNWALE);
+                r.set(x, 1, z, HULL);
+            } else r.set(x, 1, z, Tile.AIR);
+            r.set(x, 2, z, HULL);
         }
+        for (int x = 1; x < 7; x++) r.set(x, 3, 2, GUNWALE);   // the keel
         // A lamp in each side, shining out (the way you find one in the dark).
-        r.set(3, 2, 0, Tile.piece(Tile.POOL_FIXTURE, alongZ ? Tile.W : Tile.N, Tile.POOL_LAMP));
-        r.set(3, 2, 3, Tile.piece(Tile.POOL_FIXTURE, alongZ ? Tile.E : Tile.S, Tile.POOL_LAMP));
+        r.set(3, 1, 0, Tile.piece(Tile.POOL_FIXTURE, alongZ ? Tile.W : Tile.N, Tile.POOL_LAMP));
+        r.set(3, 1, 4, Tile.piece(Tile.POOL_FIXTURE, alongZ ? Tile.E : Tile.S, Tile.POOL_LAMP));
+    }
+
+    /** A lifeboat's outline seen from above: the bow (x 0) a point, the stern (x 6) blunt. */
+    static boolean boatHull(int x, int z) {
+        int half = x == 0 ? 0 : x == 1 || x == 6 ? 1 : 2;
+        return Math.abs(z - 2) <= half;
+    }
+
+    /** Where under the hull there's air. */
+    static boolean boatPocket(int x, int z) {
+        return x >= 2 && x <= 4 && z >= 1 && z <= 3 || (x == 1 || x == 5) && z == 2;
     }
 
     /** A chain from nowhere to nowhere, pale air bladders clinging to it every few blocks. */
@@ -772,6 +882,320 @@ public final class AbyssLevel implements LevelPlan {
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) e.set(x, y, z, IRON);
     }
 
+    // ---- step 4 ---------------------------------------------------------------------------------------------
+
+    /** The Aquarium tunnel: its length, height and width; how often a region has one (times its air). */
+    static final int AQ_LEN = 58, AQ_TALL = 7, AQ_W = 7;
+    static final double AQUARIUM_CHANCE = 0.14;
+    /** A drowned escalator: its length, height (a layer's, less a block each end) and width; how often a region has one. */
+    static final int ESC_LEN = 54, ESC_TALL = LAYER - 2, ESC_W = 4, ESC_LANDING = 6;
+    static final double ESCALATOR_CHANCE = 0.12;
+    static final int FALL_TALL = 14, POOL_L = 19, POOL_TALL = 10;
+    /** How high a bubble vent's current carries you, and how often a sunken pool's drain goes back up to the Pool Rooms. */
+    public static final int VENT_RISE = LAYER - 4;
+    static final double POOL_DRAIN_CHANCE = 0.35;
+
+    static final int SCREEN_GRILLE = Tile.of(Tile.ABYSS_PROP, Tile.PROP_SCREEN), GLASS = Tile.of(Tile.ABYSS_PROP, Tile.PROP_GLASS),
+            HEAP = Tile.of(Tile.ABYSS_PROP, Tile.PROP_HEAP), VENT_GRATE = Tile.of(Tile.ABYSS_PROP, Tile.PROP_VENT),
+            SILT = Tile.of(Tile.SILT, 0), CLADDING = Tile.of(Tile.MALL_WALL, Tile.MALL_CLADDING);
+
+    static int bone(int axis) {
+        return Tile.of(Tile.BONE, axis);
+    }
+
+    /** An emitter that draws along x turned to run along z instead (x and z swapped), and one that sinks everything. */
+    static Emit turned(Emit e, boolean alongZ) {
+        return alongZ ? (dx, dy, dz, tile) -> e.set(dz, dy, dx, tile) : e;
+    }
+
+    static Emit sunk(Emit e) {
+        return (dx, dy, dz, tile) -> e.set(dx, dy, dz, Tile.sunk(tile));
+    }
+
+    /** Facings turned with a thing turned to run along z (x and z swapped). */
+    static int face(boolean alongZ, int d) {
+        return alongZ ? 3 - d : d;
+    }
+
+    /**
+     * A filter screen's piece in one region: a grille three layers high across the whole region (so it meets the next
+     * region's piece), on rusted iron posts every twelve blocks and beams every twenty-four, and clogged on its near face
+     * with what the building lost: furniture of every level, signs, the processing plants' pale lumps, and now and then a
+     * Lost Property container of some floor, still shut.
+     */
+    static void filterScreen(Thing t, Emit e0) {
+        boolean alongZ = (t.facing() & 1) == 1;
+        Emit e = turned(e0, alongZ);
+        Emit wet = sunk(e);
+        long s = t.seed();
+        int h = t.length();
+        for (int x = 0; x < SPAN; x++) for (int y = 0; y < h; y++) {
+            boolean post = Math.floorMod(x - 6, 12) < 2, beam = y % 24 < 2 || y == h - 1;
+            for (int z = 0; z < SCREEN_THICK; z++) if (post || beam) e.set(x, y, z, IRON);
+            if (!post && !beam) e.set(x, y, 1, SCREEN_GRILLE);
+        }
+        // What's caught on it: drifts of it, thicker low down on each panel, against its near face.
+        boolean lost = false;
+        for (int x = 0; x < SPAN; x++) for (int y = 2; y < h - 1; y++) {
+            if (Math.floorMod(x - 6, 12) < 2 || y % 24 < 2) continue;
+            double drift = hash(s, x / 4, y / 4, 1) * 0.7 + hash(s, x / 9, y / 7, 2) * 0.5 - (y % 24) * 0.012;
+            if (drift < 0.72 || hash(s, x, y, 3) < 0.3) continue;
+            double pick = hash(s, x, y, 4);
+            int f = face(alongZ, Tile.N);
+            if (!lost && pick < 0.006 && y % 24 > 2) {
+                // A Lost Property container: some floor's, lost down here; you can still open it.
+                e.set(x, y, 0, Tile.of(Tile.LOST, f | ((int) (hash(s, x, y, 5) * 8) << 2)));
+                lost = true;
+                continue;
+            }
+            int junk = (int) (pick * 12);
+            wet.set(x, y, 0, switch (junk) {
+                case 0 -> Tile.piece(Tile.MALL_DECOR, f, Tile.DECOR_BENCH);
+                case 1 -> Tile.piece(Tile.MALL_DECOR, f, Tile.DECOR_BIN);
+                case 2 -> Tile.of(Tile.CHAIR, f);
+                case 3 -> Tile.piece(Tile.HOTEL_FURNITURE, f, Tile.FURN_ARMCHAIR);
+                case 4 -> Tile.of(Tile.LOCKER, f | ((int) (hash(s, x, y, 6) * 4) << 2));
+                case 5 -> Tile.piece(Tile.PARKADE_FIXTURE, f, Tile.PK_CONE);
+                case 6 -> Tile.piece(Tile.SCHOOL_FIXTURE, f, Tile.SCH_DESK);
+                case 7 -> Tile.of(Tile.BOOKSHELF, 2);
+                case 8 -> Tile.mallSign(alongZ ? Tile.E : Tile.N, (int) (hash(s, x, y, 7) * 5), 0, false);
+                case 9 -> Tile.piece(Tile.LIBRARY_FIXTURE, f, Tile.LIB_CART);
+                default -> Tile.of(Tile.PRODUCT, Tile.GOODS_LUMP);   // pale lumps, from the processing plants
+            });
+        }
+        // Lamps on the posts here and there, so it looms out of the dark before you hit it.
+        for (int x = 6; x < SPAN; x += 12) for (int y = 12; y < h; y += 24) {
+            if (hash(s, x, y, 8) < 0.6) {
+                e.set(x, y, 0, poolLamp(face(alongZ, Tile.N)));
+                e.set(x + 1, y, 2, poolLamp(face(alongZ, Tile.S)));
+            }
+        }
+    }
+
+    /**
+     * The Aquarium tunnel: a glass tube of a corridor, carpeted, dry inside, on steel ribs every six blocks, a bulkhead at
+     * each end and a hatch in the floor by each (a moon pool: the way in, from below). Benches along it facing the glass,
+     * a placard on its stand by each, caged bulbs on the ribs, and lamps set in the ribs outside so it shows in the dark.
+     * The Premises built it for residents to look at the water.
+     */
+    static void aquarium(Thing t, Emit e0) {
+        boolean alongZ = (t.facing() & 1) == 1;
+        Emit e = turned(e0, alongZ);
+        long s = t.seed();
+        for (int x = 0; x < AQ_LEN; x++) {
+            boolean end = x == 0 || x == AQ_LEN - 1, rib = x % 6 == 0;
+            int shell = end ? concrete(s, x, 0, 0) : rib ? CLADDING : GLASS;
+            for (int z = 0; z < AQ_W; z++) for (int y = 0; y < AQ_TALL; y++) {
+                boolean inside = z >= 1 && z <= 5 && y >= 1 && y <= 4 || z >= 2 && z <= 4 && y == 5;
+                boolean skin = !inside && (y == 0 || (z == 0 || z == 6) && y <= 4 || (z == 1 || z == 5) && y == 5 || y == 6 && z >= 2 && z <= 4);
+                if (y == 0) {
+                    // The floor: carpet down the middle, a steel kerb each side; a moon pool by each end.
+                    boolean hatch = (x == 2 || x == 3 || x == AQ_LEN - 3 || x == AQ_LEN - 4) && z >= 2 && z <= 4;
+                    e.set(x, y, z, end ? shell : hatch ? Tile.AIR : z == 0 || z == 6 ? CLADDING : Tile.of(Tile.HOTEL_CARPET, hash(s, x, 0, z) < 0.2 ? 1 : 0));
+                } else if (inside) e.set(x, y, z, end ? shell : Tile.AIR);
+                else if (skin) e.set(x, y, z, shell);
+            }
+        }
+        // Rails round the moon pools.
+        for (int z = 2; z <= 4; z++) {
+            e.set(4, 1, z, Tile.of(Tile.RAILING, face(alongZ, Tile.W)));
+            e.set(AQ_LEN - 5, 1, z, Tile.of(Tile.RAILING, face(alongZ, Tile.E)));
+        }
+        // Along it: benches facing the glass, a placard on a stand beside each, bulbs on the ribs, lamps outside.
+        for (int x = 9, i = 0; x < AQ_LEN - 6; x += 6, i++) {
+            boolean north = (i & 1) == 0;
+            int z = north ? 2 : 4, toGlass = face(alongZ, north ? Tile.N : Tile.S);
+            e.set(x, 1, z, Tile.piece(Tile.MALL_DECOR, toGlass, Tile.DECOR_BENCH));
+            e.set(x + 1, 1, north ? 1 : 5, Tile.piece(Tile.LIBRARY_FIXTURE, toGlass, Tile.LIB_LECTERN));
+        }
+        for (int x = 6; x < AQ_LEN - 1; x += 6) {
+            e.set(x, 4, 1, caged(face(alongZ, Tile.S), lampState(hash(s, x, 4, 1))));
+            e.set(x, 4, 5, caged(face(alongZ, Tile.N), lampState(hash(s, x, 4, 5))));
+            if (x % 12 == 0) {
+                e.set(x, 3, 0, poolLamp(face(alongZ, Tile.N)));
+                e.set(x, 3, 6, poolLamp(face(alongZ, Tile.S)));
+            }
+        }
+    }
+
+    /**
+     * A drowned escalator, still running, carrying silt: a scrap of the Mall's floor at the top with silt heaped on it
+     * and a lamp hung over it, then two lanes of steps going down a whole layer into the dark on their steel truss, the
+     * last of them broken off. Climbing it is walking west (or north, turned), so it runs east (or south), down.
+     */
+    static void escalator(Thing t, Emit e0) {
+        boolean alongZ = (t.facing() & 1) == 1;
+        Emit e = sunk(turned(e0, alongZ));
+        long s = t.seed();
+        int top = ESC_TALL - 9, up = face(alongZ, Tile.W);
+        for (int x = 0; x < ESC_LANDING; x++) for (int z = 0; z < ESC_W; z++) {
+            double h = hash(s, x, 0, z);
+            if (x == 0 && h < 0.5) continue;   // its edge broken
+            e.set(x, top - 1, z, Tile.of(Tile.CONCRETE, 2));
+            e.set(x, top, z, Tile.of(Tile.MALL_TILE, h < 0.3 ? 2 : 0));
+            if (hash(s, x, 1, z) < 0.35) e.set(x, top + 1, z, SILT);
+        }
+        e.set(2, top + 1, 0, Tile.piece(Tile.MALL_DECOR, face(alongZ, Tile.S), Tile.DECOR_WET_FLOOR));
+        for (int y = top + 6; y < ESC_TALL; y++) e.set(2, y, 2, CHAIN);
+        e.set(2, top + 5, 2, LAMP);
+        for (int k = 0; ESC_LANDING + k < ESC_LEN && top - k >= 0; k++) {
+            int x = ESC_LANDING + k, y = top - k;
+            if (top - k < 6 && hash(s, k, 0, 9) < 0.5) break;   // the bottom of it broken off into the dark
+            for (int z = 1; z <= 2; z++) {
+                // Each lane's balustrade on the flight's outside (seen going up, the low lane's is on its right).
+                int rail = (z == 1) != alongZ ? Tile.ESCALATOR_FAR : 0;
+                e.set(x, y, z, Tile.of(Tile.STEEL_STAIR, up | Tile.ESCALATOR | rail));
+                e.set(x, y - 1, z, CLADDING);
+                if (k % 8 == 0) e.set(x, y - 2, z, CLADDING);
+            }
+            e.set(x, y - 1, 0, CLADDING);
+            e.set(x, y - 1, 3, CLADDING);
+            // Lamps set in the skirts every few steps, still lit (it's still running), down into the dark.
+            if (k % 6 == 3) {
+                e.set(x, y - 1, 0, poolLamp(face(alongZ, Tile.N)));
+                e.set(x, y - 1, 3, poolLamp(face(alongZ, Tile.S)));
+            }
+        }
+    }
+
+    /**
+     * A whale fall: a dead Mutant, megalodon-sized, picked to the bones on a raft of silt and broken concrete. Its spine
+     * along the middle, ribs standing up off it like a building's frame, its skull with the jaw dropped open, the tail
+     * vertebrae shrinking away; and in the silt, heaps of the parts the picking left (fangs, scales, flukes, ribs).
+     */
+    static void whaleFall(Thing t, Emit e0) {
+        boolean alongZ = (t.facing() & 1) == 1;
+        Emit e = sunk(turned(e0, alongZ));
+        long s = t.seed();
+        int w = CELL - 2;
+        double cz = (w - 1) / 2.0;
+        // The raft: broken concrete under a mound of silt.
+        for (int x = 0; x < w; x++) for (int z = 0; z < w; z++) {
+            double d = Math.hypot((x - cz) / 10.5, (z - cz) / 6.5);
+            if (d > 1 - 0.25 * hash(s, x, -1, z)) continue;
+            e.set(x, 0, z, Tile.of(Tile.CONCRETE, 2));
+            e.set(x, 1, z, SILT);
+            if (d < 0.6 && hash(s, x, 2, z) < 0.5) e.set(x, 2, z, SILT);
+        }
+        int c = (int) cz;   // the spine's two blocks: c, c + 1
+        // The spine: vertebrae with gaps, along x.
+        for (int x = 3; x <= 16; x++) if (x % 3 != 2) for (int z = c; z <= c + 1; z++) e.set(x, 3, z, bone(1));
+        for (int x = 0; x <= 2; x++) e.set(x, 2, c, bone(1));   // the tail, shrinking away
+        // Ribs: arching up and out from the spine on each side, tall in the middle of the chest.
+        int[][] arch = {{1, 0, 2}, {2, 1, 2}, {3, 2, 2}, {4, 3, 0}, {4, 4, 0}, {4, 5, 0}, {4, 6, 0}, {3, 7, 2}, {3, 8, 0}, {2, 9, 2}};
+        for (int x = 6; x <= 15; x += 2) {
+            int tall = x >= 8 && x <= 12 ? arch.length : arch.length - 3;
+            if (hash(s, x, 0, 3) < 0.15) tall -= 3;   // one snapped short
+            for (int side : new int[] {-1, 1}) for (int i = 0; i < tall; i++) {
+                int z = side < 0 ? c - arch[i][0] : c + 1 + arch[i][0];
+                e.set(x, 3 + arch[i][1], z, bone(arch[i][2] == 0 ? 0 : 2));
+            }
+        }
+        // The skull: a long block of bone at the front, eye sockets hollow, the jaw dropped open under it.
+        for (int x = 17; x <= 20; x++) for (int y = 3; y <= 5; y++) for (int z = c - 2; z <= c + 3; z++) {
+            boolean socket = x == 18 && y == 5 && (z == c - 2 || z == c + 3);
+            if (!socket && !(y == 5 && x == 20 && (z == c - 2 || z == c + 3))) e.set(x, y, z, bone(1));
+        }
+        for (int x = 17; x <= 21; x++) {
+            e.set(x, 2, c - 2, bone(1));
+            e.set(x, 2, c + 3, bone(1));
+        }
+        // Someone's lamps on cables hung over it, from nowhere: what you see it by.
+        for (int i = 0; i < 3; i++) {
+            int x = 5 + i * 6, z = (i & 1) == 0 ? c - 5 : c + 6, y = 7 + (int) (hash(s, i, 8, 9) * 3);
+            if (hash(s, i, 9, 9) < 0.15) continue;
+            e.set(x, y, z, Tile.of(Tile.ABYSS_PROP, Tile.PROP_BULB));
+            for (int up = y + 1; up < FALL_TALL; up++) e.set(x, up, z, CABLE);
+        }
+        // What the picking left: heaps of parts in the silt.
+        int heaps = 1 + (int) (hash(s, 0, 0, 7) * 3);
+        for (int i = 0; i < heaps; i++) {
+            int x = 4 + (int) (hash(s, i, 1, 7) * 14), z = hash(s, i, 2, 7) < 0.5 ? c - 4 : c + 5;
+            e.set(x, 2, z, HEAP);
+        }
+    }
+
+    /**
+     * A sunken pool: a tiled pool room broken off at one end, under water: a pool in the sea. The basin with its lane
+     * stripes and lamps, lane ropes across it, a ladder, the lifeguard's chair, a lounger, a ceiling of lights; and the
+     * diving board at the broken end, pointing out into nothing. Now and then the drain in its floor is the way back up to
+     * the Pool Rooms (facing bit 1). Facing bit 0: turned to run along z.
+     */
+    static void pool(Thing t, Emit e0) {
+        boolean alongZ = (t.facing() & 1) == 1;
+        Emit e = sunk(turned(e0, alongZ));
+        long s = t.seed();
+        final int L = 15, W = 13, DECK = 3, H = 9;
+        for (int x = 0; x < L; x++) for (int z = 0; z < W; z++) {
+            boolean broken = x >= L - 2 && hash(s, x, 0, z) < 0.45 * (x - L + 3);
+            if (broken) continue;
+            boolean basin = x >= 2 && x <= 11 && z >= 2 && z <= 10;
+            if (basin) e.set(x, 0, z, Tile.of(Tile.POOL_TILE, z == 4 || z == 8 ? 4 : 2));
+            else for (int y = 0; y <= DECK; y++) e.set(x, y, z, Tile.of(Tile.POOL_TILE, y == DECK ? (hash(s, x, y, z) < 0.2 ? 3 : 1) : 0));
+            boolean wall = x == 0 || z == 0 || z == W - 1;
+            if (wall) for (int y = DECK + 1; y < H; y++) {
+                if (x >= L - 4 && hash(s, x, y, z) < 0.15 * (x - L + 5) + (y - DECK) * 0.05) continue;   // its far end crumbling
+                e.set(x, y, z, Tile.of(Tile.POOL_TILE, hash(s, x, y, z) < 0.15 ? 3 : 0));
+            }
+            if (x < L - 3 || hash(s, x, H, z) < 0.4) {
+                boolean light = x % 4 == 2 && z % 4 == 2 && !wall;
+                e.set(x, H, z, light ? Tile.of(Tile.POOL_LIGHT, lampState(hash(s, x, H, z))) : Tile.of(Tile.POOL_TILE, 0));
+            }
+        }
+        // In the basin: lane ropes across it at the water line, a ladder down its side, lamps in its walls.
+        for (int x = 2; x <= 11; x++) for (int z : new int[] {4, 8}) e.set(x, DECK, z, Tile.piece(Tile.POOL_FIXTURE, face(alongZ, Tile.E), Tile.POOL_ROPE));
+        for (int y = 1; y <= DECK; y++) e.set(3, y, 2, Tile.of(Tile.POOL_LADDER, face(alongZ, Tile.S)));
+        for (int x : new int[] {5, 9}) {
+            e.set(x, 2, 1, poolLamp(face(alongZ, Tile.S)));
+            e.set(x, 2, W - 2, poolLamp(face(alongZ, Tile.N)));
+        }
+        if ((t.facing() & 2) != 0) e.set(7, 0, 6, Tile.of(Tile.DRAIN, 0));
+        // On the deck: the lifeguard's chair, a lounger, and the diving board pointing out of the broken end into nothing.
+        e.set(7, DECK + 1, 1, Tile.piece(Tile.POOL_FIXTURE, face(alongZ, Tile.S), Tile.POOL_CHAIR));
+        e.set(7, DECK + 2, 1, Tile.piece(Tile.POOL_FIXTURE, face(alongZ, Tile.S), Tile.POOL_CHAIR_TOP));
+        e.set(4, DECK + 1, W - 2, Tile.piece(Tile.LOUNGER, face(alongZ, Tile.E), Tile.LOUNGER_HEAD));
+        e.set(5, DECK + 1, W - 2, Tile.piece(Tile.LOUNGER, face(alongZ, Tile.E), Tile.LOUNGER_FOOT));
+        e.set(12, DECK + 1, 6, Tile.piece(Tile.POOL_FIXTURE, face(alongZ, Tile.E), Tile.POOL_STAND));
+        for (int x = 13; x <= 16; x++) e.set(x, DECK + 1, 6, Tile.piece(Tile.POOL_FIXTURE, face(alongZ, Tile.E), Tile.POOL_BOARD));
+        e.set(17, DECK + 1, 6, Tile.piece(Tile.POOL_FIXTURE, face(alongZ, Tile.E), Tile.POOL_BOARD_TIP));
+    }
+
+    /**
+     * A bubble vent: a grating in nothing on a rusted iron flange, pouring bubbles straight up. The bubbles (and the current
+     * they make, which carries you up {@link #VENT_RISE} blocks, and the air in the thick of them) are the game side's.
+     */
+    static void vent(Thing t, Emit e) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            boolean rim = x == 0 || x == 4 || z == 0 || z == 4;
+            e.set(x, 1, z, rim ? IRON : VENT_GRATE);
+            if (!rim) e.set(x, 0, z, IRON);
+        }
+        // Lamps in the flange's sides, lighting the bubbles from under.
+        e.set(2, 1, 0, poolLamp(Tile.N));
+        e.set(2, 1, 4, poolLamp(Tile.S));
+        e.set(0, 1, 2, poolLamp(Tile.W));
+        e.set(4, 1, 2, poolLamp(Tile.E));
+    }
+
+    /** Whether (x, y, z) is in a vent's current (its column over the grating), and how far from its middle: or -1. */
+    public static double inVent(Thing vent, double x, double y, double z) {
+        double cx = vent.x() + 2.5, cz = vent.z() + 2.5, d = Math.hypot(x - cx, z - cz);
+        if (d > VENT_REACH) return -1;
+        double up = Math.floorMod((int) Math.floor(y) - vent.y() - 2, PERIOD);
+        return up < VENT_RISE - 2 ? d : -1;
+    }
+
+    /** How far out from a vent's middle its current is felt, and how near its middle you breathe. */
+    public static final double VENT_REACH = 2.2, VENT_AIR = 1.0;
+
+    /** The things in the regions within {@code reach} blocks of (x, z). */
+    public List<Thing> near(int x, int z, int reach, Epochs epochs) {
+        List<Thing> out = new ArrayList<>();
+        for (int rx = regionOf(x - reach); rx <= regionOf(x + reach); rx++)
+            for (int rz = regionOf(z - reach); rz <= regionOf(z + reach); rz++) out.addAll(things(rx, rz, epochs.epoch(rx, rz)));
+        return out;
+    }
+
     // ---- drawing ----------------------------------------------------------------------------------------------
 
     @Override
@@ -797,7 +1221,7 @@ public final class AbyssLevel implements LevelPlan {
         int[] got = {WATER};
         int rx = regionOf(x), rz = regionOf(z), ly = Math.floorMod(y, PERIOD);
         for (Thing t : things(rx, rz, epochs.epoch(rx, rz))) {
-            int[] ex = extent(t.kind(), t.length());
+            int[] ex = box(t);
             if (x < t.x() || x >= t.x() + ex[0] || z < t.z() || z >= t.z() + ex[2]) continue;
             if (ex[1] < PERIOD && Math.floorMod(ly - t.y(), PERIOD) >= ex[1]) continue;
             draw(t, (dx, dy, dz, tile) -> {

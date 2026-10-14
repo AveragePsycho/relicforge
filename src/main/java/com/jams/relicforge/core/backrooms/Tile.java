@@ -340,7 +340,13 @@ public final class Tile {
             /** The drain grate at the bottom of a Pool Rooms hall's deep end: it pulls you down into the Abyss. */
             DRAIN = 85,
             /** The Abyss's odds and ends, standing in water; variant one of the {@code PROP_} kinds. */
-            ABYSS_PROP = 86;
+            ABYSS_PROP = 86,
+            /** Abyss step 4: a block of bone (a whale fall's); variant its axis, 0 up, 1 along x, 2 along z. */
+            BONE = 87,
+            /** Silt settled in a heap (mud). */
+            SILT = 88,
+            /** A floor's Lost Property container, lost down here; variant: bits 0-1 the way it faces, bits 2-4 its floor (FloorStock order). */
+            LOST = 89;
 
     /**
      * Abyss props: a chain hanging (waterlogged), a lifeboat's planking and its gunwale slab, a buoy's red and white
@@ -350,12 +356,19 @@ public final class Tile {
             PROP_LAMP = 5,
             /** Abyss step 2: a black cable, a bare bulb on the end of one (lit, or dead), rusted iron (an anchor chain's), the Riser's lift controls. */
             PROP_CABLE = 6, PROP_BULB = 7, PROP_BULB_DEAD = 8, PROP_IRON = 9, PROP_LIFT = 10,
+            /**
+             * Abyss step 4: a filter screen's grille (water through it, you don't get through it), the Aquarium tunnel's
+             * thick glass (dry behind it), a whale fall's heap of picked parts (and the heap once you've picked it over), a
+             * bubble vent's grating.
+             */
+            PROP_SCREEN = 11, PROP_GLASS = 12, PROP_HEAP = 13, PROP_HEAP_PICKED = 14, PROP_VENT = 15,
             /** A prop's variant bit: it hangs in air, not water (the chain in the Riser's lift well). */
             PROP_DRY = 16;
 
     /** Whether an Abyss prop is a whole block (no water in it): the planking, the buoys, the iron, the lift controls. */
     public static boolean propSolid(int variant) {
-        return variant == PROP_HULL || variant == PROP_BUOY_RED || variant == PROP_BUOY_WHITE || variant == PROP_IRON || variant == PROP_LIFT;
+        return variant == PROP_HULL || variant == PROP_BUOY_RED || variant == PROP_BUOY_WHITE || variant == PROP_IRON || variant == PROP_LIFT
+                || variant == PROP_GLASS;
     }
 
     /**

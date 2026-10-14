@@ -229,6 +229,12 @@ public final class BackroomsPalette {
             // A whole-block prop holds no water (a waterlogged one would leak into the air beside it).
             case Tile.ABYSS_PROP -> ModBlocks.ABYSS_PROP.get().defaultBlockState().setValue(AbyssPropBlock.VARIANT, Math.min(AbyssPropBlock.MAX, v & 15))
                     .setValue(AbyssPropBlock.WATERLOGGED, !Tile.propSolid(v & 15) && (v & Tile.PROP_DRY) == 0);
+            // Abyss step 4: a whale fall's bones, silt (mud), a Lost Property container lost in a filter screen.
+            case Tile.BONE -> Blocks.BONE_BLOCK.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS,
+                    v == 1 ? Direction.Axis.X : v == 2 ? Direction.Axis.Z : Direction.Axis.Y);
+            case Tile.SILT -> Blocks.MUD.defaultBlockState();
+            case Tile.LOST -> ModBlocks.LOST_PROPERTY.get().defaultBlockState().setValue(LostPropertyBlock.FLOOR, Math.min(7, (v >> 2) & 7))
+                    .setValue(LostPropertyBlock.FACING, direction(v & 3));
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }
