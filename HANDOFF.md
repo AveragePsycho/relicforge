@@ -7251,3 +7251,15 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   only when it has no links).
 - Guide: `ShapeModels` frame faces wear the same FrameGlyphs in the module colour.
 - Not playtested.
+
+## rf356: Runeworks step 6, example works in the Smith's Guide (Jams 2026-10-14: "Then on with the guide chapter")
+- `core/guide/visual/WorksPlans` (Plan ORE, POWER, BREW, REROLL, FIELD): modules from above as stones carrying their
+  `FrameGlyphs` sigil in their colour (pulsing a beat apart down the line), chests, and grooves between them: channels
+  with each stage's item sliding along, troughs with fluid running, conduits with Mana sparks; a Cistern's level bar,
+  Kiln smoke, fire under Cauldrons, a Bore's shaft dug deeper, a Reaper's cane cut and regrowing; Appraise/Cull tags on
+  ports; a legend of the groove kinds. Hover tips per node (`guide.relicforge.ui.works.plan.<plan>.<node>`). A link
+  with `to` -1 ends at its last bend (the Cull loop joins the intake channel). Pages 13-17 of the runes chapter
+  (captions `runes.plan_*`); no new chapter (tab budget full).
+- `client/guide/GuideIcons`: grit, dust and slurry icons take their source from the Icon detail ("minecraft:iron_ingot").
+- Previews: /mnt/project-files/automation/guide/example-works-pages.png and example-works-ore.gif.
+- Not playtested.

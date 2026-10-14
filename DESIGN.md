@@ -2298,6 +2298,8 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   breathe when idle, pulse out from the keystone when working, go dark without Mana and gutter when it breaks. Every
   module shows its work: items crushed, washed, sifted, swallowed, pressed under a ram head, cast, chilled, stilled,
   swirled, etched in rings of beams, mined and reaped, and a Gather's pickings fly in.
+  Guide (rf356, step 6): the runes chapter ends with five example works drawn as running plans (an ore line, power,
+  a brewing line, a reroll loop, a Bore and a Reaper in the field), examples to copy rather than layouts the game checks.
 
 ## Support powers (built in rf86)
 

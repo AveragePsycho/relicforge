@@ -1,6 +1,7 @@
 package com.jams.relicforge.core.guide;
 
 import com.jams.relicforge.core.guide.visual.AssimilationDemo;
+import com.jams.relicforge.core.guide.visual.WorksPlans;
 import com.jams.relicforge.core.guide.visual.AnnexDeath;
 import com.jams.relicforge.core.guide.visual.AttentionRing;
 import com.jams.relicforge.core.guide.visual.BreachDemo;
@@ -271,7 +272,12 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.THIRD), cap("runes", "shapes_third"))
                 .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"))
                 .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"))
-                .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"));
+                .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"))
+                .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"))
+                .page(() -> new WorksPlans(WorksPlans.Plan.POWER), cap("runes", "plan_power"))
+                .page(() -> new WorksPlans(WorksPlans.Plan.BREW), cap("runes", "plan_brew"))
+                .page(() -> new WorksPlans(WorksPlans.Plan.REROLL), cap("runes", "plan_reroll"))
+                .page(() -> new WorksPlans(WorksPlans.Plan.FIELD), cap("runes", "plan_field"));
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .page(LabMap::new, cap("alchemy", "lab"))

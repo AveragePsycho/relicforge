@@ -76,6 +76,10 @@ final class GuideIcons {
                 default -> {
                 }
             }
+            if (item instanceof com.jams.relicforge.item.GritItem && !d.isEmpty()) {
+                // Grit, dust or slurry of a source ("minecraft:iron_ingot"), tinted as it is in the world.
+                return com.jams.relicforge.item.GritItem.of(item, d, count);
+            }
             if (icon.path().startsWith("artifact_") && !d.isEmpty()) {
                 String[] p = d.split(":");
                 ArtifactKind kind = ArtifactKind.byId(p[0]);

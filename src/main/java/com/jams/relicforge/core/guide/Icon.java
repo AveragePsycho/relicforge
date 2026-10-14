@@ -4,7 +4,7 @@ package com.jams.relicforge.core.guide;
  * An item drawn in the guide. {@code item} is a registry id ("minecraft:iron_ingot", or a bare
  * path for the mod's own); {@code detail} picks a look the game fills in: a shard's or relic's
  * rank ("rare"), a workshop block's tier ("tempered"), an artifact's "kind:material:rank" (and optionally ":base"), a
- * workpiece's heat ("0.8"), an item's damage ("damage:0.7"). {@code note} is a lang key added to
+ * workpiece's heat ("0.8"), an item's damage ("damage:0.7"), grit's or dust's source ("minecraft:iron_ingot"). {@code note} is a lang key added to
  * its hover text, or empty.
  */
 public record Icon(String item, int count, String detail, String note) {
