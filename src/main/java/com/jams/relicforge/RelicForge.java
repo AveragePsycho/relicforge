@@ -65,6 +65,7 @@ public class RelicForge {
         com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
         com.jams.relicforge.dome.DomeWallFeature.FEATURES.register(modBus); // rf333: the dome's wall
         ModNetwork.register();
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> com.jams.relicforge.compat.DistantHorizonsCompat.init()); // rf341
         com.jams.relicforge.rank.SingularMythics.init(); // rf124: the singular-Mythics game rule
         com.jams.relicforge.blight.Blight.init(); // the Blight's spread game rule
         com.jams.relicforge.effect.SkyWorks.init(); // rf218: the sky powers' game rule

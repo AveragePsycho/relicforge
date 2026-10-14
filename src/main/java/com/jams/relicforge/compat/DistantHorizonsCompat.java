@@ -1,0 +1,100 @@
+package com.jams.relicforge.compat;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.config.ServerConfig;
+import com.jams.relicforge.dome.Dome;
+import com.seibel.distanthorizons.api.interfaces.block.IDhApiBlockStateWrapper;
+import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiChunkProcessingEvent;
+import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiEventParam;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.fml.ModList;
+
+/**
+ * Distant Horizons and the dome's wall (rf341). DH builds its far-off terrain (LODs) from chunks it reads off disk or
+ * generates itself, and a chunk only gets its wall, and the nothing beyond it, from the {@code dome_wall} feature or
+ * when a player loads it ({@code DomeWall}'s retrofit). Wherever DH got a chunk some other way (saved before the wall,
+ * or generated without the feature), its LOD showed the land carrying on past the wall. DH lets mods change blocks as
+ * it turns a chunk into an LOD ({@code DhApiChunkProcessingEvent}): everything past the wall is turned to air there,
+ * and so is anything in the wall's own thickness that isn't the wall, so the far wall is whatever the chunk built or,
+ * failing that, the wall the sky paints behind it. Reached only when DH is installed, and bound by reflection.
+ */
+public final class DistantHorizonsCompat {
+    private DistantHorizonsCompat() {}
+
+    public static void init() {
+        if (ModList.get() == null || !ModList.get().isLoaded("distanthorizons")) return;
+        try {
+            Hide.bind();
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            RelicForge.LOGGER.warn("Relicforge: couldn't hook Distant Horizons; its far terrain may show land past the dome's wall", e);
+        }
+    }
+
+    /** Whether the wall is up, and its radius, on whichever side DH is building LODs. */
+    static int radius() {
+        if (Dome.clientWall()) return Dome.clientRadius();
+        // a server here (single player, or DH on a dedicated server) knows; a client of someone else's server goes by its word
+        if (net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() == null) return -1;
+        try {
+            return ServerConfig.domeWall() ? ServerConfig.domeRadius() : -1;
+        } catch (IllegalStateException notLoaded) {
+            return -1;
+        }
+    }
+
+    /** The DH event itself: only loaded once DH is known to be there. */
+    static final class Hide extends DhApiChunkProcessingEvent {
+        private static IDhApiBlockStateWrapper air;
+
+        static void bind() throws ReflectiveOperationException {
+            Class<?> api = Class.forName("com.seibel.distanthorizons.api.DhApi");
+            Object events = api.getField("events").get(null);
+            for (java.lang.reflect.Method m : events.getClass().getMethods()) {
+                if (m.getName().equals("bind") && m.getParameterCount() == 2) {
+                    m.invoke(events, DhApiChunkProcessingEvent.class, new Hide());
+                    RelicForge.LOGGER.info("Relicforge: Distant Horizons hooked, LODs end at the dome's wall");
+                    return;
+                }
+            }
+            throw new NoSuchMethodException("DhApi.events.bind");
+        }
+
+        private static IDhApiBlockStateWrapper air() throws ReflectiveOperationException {
+            if (air == null) {
+                Class<?> delayed = Class.forName("com.seibel.distanthorizons.api.DhApi$Delayed");
+                Object factory = delayed.getField("wrapperFactory").get(null);
+                if (factory == null) return null;
+                air = (IDhApiBlockStateWrapper) factory.getClass().getMethod("getAirBlockStateWrapper").invoke(factory);
+            }
+            return air;
+        }
+
+        @Override
+        public void blockOrBiomeChangedDuringChunkProcessing(DhApiEventParam<EventParam> event) {
+            EventParam p = event.value;
+            if (p == null || p.currentBlock == null || p.currentBlock.isAir()) return;
+            int radius = radius();
+            if (radius <= 0) return;
+            // whole chunks short of the wall's thickness are left alone at once
+            int cx = p.chunkX * 16, cz = p.chunkZ * 16;
+            double far = Dome.r(Math.max(Math.abs(cx), Math.abs(cx + 15)) + 0.5, Math.max(Math.abs(cz), Math.abs(cz + 15)) + 0.5);
+            if (far < radius) return;
+            double r = Dome.column(cx + p.relativeBlockPosX, cz + p.relativeBlockPosZ);
+            if (r < radius) return;
+            if (!"minecraft:overworld".equals(p.levelWrapper == null ? null : p.levelWrapper.getDimensionName())) return;
+            if (r < radius + Dome.THICK && ours(p.currentBlock)) return; // the wall itself, leaks and doors included
+            try {
+                IDhApiBlockStateWrapper a = air();
+                if (a != null) p.setBlockOverride(a);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // DH not ready yet: leave the block
+            }
+        }
+
+        private static boolean ours(IDhApiBlockStateWrapper block) {
+            Object mc = block.getWrappedMcObject();
+            return mc instanceof BlockState s && RelicForge.MODID.equals(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace());
+        }
+    }
+}
