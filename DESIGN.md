@@ -2207,6 +2207,20 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   drop off nothing else (tier 3, modest, each leaning its room's way; one set with no bonus yet, a rule per level later),
   and a Requisition (seven remains, the material, a Rare shard) calls a fresh boss on its level. The Smith's Guide has a
   torn staff notice in the building's voice, a page of who's who, what they leave and the Requisition.
+- **The Abyss** (Abyss step 1; design in project files backrooms/abyss/abyss-design.md, answers 96-110 all A): the
+  Premises' reservoir, its own level (`relicforge:abyss`, 384 tall, `core.backrooms.AbyssLevel`). Water with no surface
+  and no floor: it loops every 288 blocks. Everything is drawn from `y mod 288`, so the bottom 96 blocks and the top 96
+  are the same blocks; swim below y 48 and you come out at y 336, and the other way, as one of the Backrooms' folds
+  (nothing you can see changes, and riders go round with their mounts). Changes you make in either shared band are
+  copied to the other; nothing with contents can be placed there. Creatures near a fold line are drawn again where they
+  show from the other side. Close dark teal fog (36 blocks); Distant Horizons steps aside as in the Annex. In the water:
+  diving bells (a riveted shell over a moon pool, five blocks of air, a bench, bulbs, portholes, lamps round the crown;
+  some have a hatch: most locked, some onto the Pool Rooms, a few the way out), upturned lifeboats with air under the
+  hull and a lamp in each side, chains hung with air bladders (burst one, by hitting or using it, for a third of your
+  air; it refills slowly), lamps on long chains, buoys. Air thins out away from the middle of the level, where you
+  arrive. Way in: the middle of a Pool Rooms hall's deep end is a drain grate that pulls you down when you swim onto it
+  (not in the Lifeguard's lair); you come out under a bell. Regions drift when they shuffle; nothing walks there yet
+  (the Sunken Facsimiles move in at step 3). `/relicforge backrooms go abyss`, `/relicforge backrooms drain`.
 
 ## Relic panels (built in rf83)
 

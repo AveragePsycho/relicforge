@@ -7321,6 +7321,40 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   wear/pattern fade, no flat overlay, full lamp glow) and the haze uses the full 1440 strips. Read at the top of
   `WallPaint.draw`/`band`; part of every wall mesh key, so flipping it rebuilds at once.
 
+## rf363: the Abyss, step 1: the shell (Jams 2026-10-14: answers 96-110 all A; design backrooms/abyss/abyss-design.md)
+- `core.backrooms.AbyssLevel` (a LevelPlan, level `abyss` on the shared `relicforge:backrooms` generator; dimension
+  type `abyss`, 384 tall, ambient 0.1, effects `relicforge:backrooms`; biome `abyss`, no spawns). Fill: water
+  everywhere, then each region's Things (3x3 cells across, 6 layers of 48 up the loop; one thing per cell, inset a
+  block, so a shuffle stays in its region). PERIOD 288, OVERLAP 96, fold lines LOW 48 / HIGH 336; every Thing is
+  drawn at `floorMod(y, PERIOD)` and again +PERIOD when that's under 384, so the bands match block for block.
+- The loop: `foldAt` returns a whole-world Fold of +-PERIOD, so players go round through BackroomsEvents' fold code
+  and nearby things through `carry`; `AbyssEvents.onLevelTick` wraps every other loaded entity (vehicles carry riders;
+  BackroomsEvents skips the dismount in the Abyss). Twins: `AbyssLevel.twin(y)`; `AbyssEvents` copies placed/broken/
+  blasted blocks in either band to the twin next tick and cancels placing block entities there; bladders mirror
+  themselves. Client: `client.backrooms.AbyssClient` draws entities near the far fold line again shifted by PERIOD
+  (AFTER_ENTITIES); `DistantHorizonsClient` steps aside in the Abyss. Fog 36 via the level Def.
+- Things (`AbyssLevel.Kind`): BELL (BOILER shell/band, BOILER_FLOOR deck round a 3x3 moon pool, POOL_FIXTURE portholes
+  and crown lamps, CAGED_LAMP, VALVE, MALL_DECOR bench, a STYLE_BOILER door in the west wall: HATCH_LOCKED/PASSAGE
+  (pairs with a Pool Rooms passage door; BackroomsPassages EXITS abyss -> pool_rooms)/EXIT), LIFEBOAT (upturned,
+  2-high air pocket, POOL_LAMP each side), BLADDERS, LAMP, BUOY. Rates scale by `air(rx, rz)` (1 in the middle down
+  to 0.3 at 1500 blocks out, answer 108A). `shiftable` is false (live shifts would flood bells).
+- New tiles 84 AIR_BLADDER, 85 DRAIN, 86 ABYSS_PROP (PROP_ chain/hull/gunwale/buoy red/white/lamp); blocks
+  `air_bladder` (AirBladderBlock: hit or use to burst, +100 air to everything within 3, random-tick refill 8%, light 7),
+  `deep_end_drain`, `abyss_prop` (AbyssPropBlock, waterlogged, lamp light 15). All unbreakable Backrooms props.
+  Assets: `tools/gen_abyss.py`; sounds `backrooms.abyss_hum`/`abyss_distant` (`gen_backrooms_sounds.py abyss`). Music
+  borrows the Pool Rooms' track for now.
+- Way in: PoolLevel hall deep ends get a 3x3 DRAIN in the middle of the tank floor (not in the lair). `AbyssEvents`
+  pulls swimmers within 3 blocks down and sends one touching it to `AbyssLevel.arrival` (3 under a bell's moon pool
+  within 3 regions of the middle).
+- Test: `/relicforge backrooms go abyss`, `/relicforge backrooms drain` (over a deep-end drain). Preview:
+  `LEVEL=abyss tools/backrooms_preview/render.sh shot ...`; renders in project files backrooms/abyss/step1/.
+- `AbyssLevelTest`: bands match, fold lines, air sealed but from below, arrivals under air, shuffle stays in region,
+  hatches have room in front, air thins.
+- Not playtested. Check in game: the fold crossing looks seamless; creatures near the line draw twice correctly; a
+  ridden Sea Behemoth crossing the line; the drain's pull; bells hold their air (no leaks on block updates).
+- Next: step 2 (Riser, sunken floors, pump halls, cable forest, chandelier fields, anchor chains).
+
+
 ## rf364: relics and artifacts in other mods' chests (Jams 2026-10-14: "loot integrations so our relics and artifacts can spawn in mod added chests"; answers all A)
 Design: `/mnt/project-files/loot/mod-chest-loot-design.md`. Before this, relics and combat artifacts came only from mobs.
 - `loot/ChestLootModifier` (GLM `relicforge:chest_loot`) acts on chest-like rolls: a position, no block/tool/damage, no

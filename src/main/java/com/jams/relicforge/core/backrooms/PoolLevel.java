@@ -382,7 +382,10 @@ public final class PoolLevel extends GridLevel {
             int ceiling = u % 4 == 2 && v % 4 == 2 ? light(ep, x, z, f, st.mood()) : WHITE;
             switch (basin) {
                 case 1 -> { // the deep end: water from the tank's floor up
-                    out.set(x, b + 1, z, poolBottom(u, v, w, d));
+                    // Abyss step 1: the middle of the deep end's floor is a drain, and it goes a long way down. Not in
+                    // the Lifeguard's lair (it would be a way out of the fight).
+                    boolean drain = Math.abs(u - cu) <= 1 && Math.abs(v - (INSET_N + dv - 1) / 2) <= 1 && !lair(rx, rz, ep);
+                    out.set(x, b + 1, z, drain ? Tile.of(Tile.DRAIN, 0) : poolBottom(u, v, w, d));
                     for (int y = b + 2; y <= b + 9; y++) out.set(x, y, z, Tile.of(Tile.WATER, 0));
                     int ladder = ladder(u, v, w, d);
                     if (ladder >= 0) for (int y = b + 2; y <= b + 9; y++) out.set(x, y, z, Tile.of(Tile.POOL_LADDER, ladder | Tile.WET));

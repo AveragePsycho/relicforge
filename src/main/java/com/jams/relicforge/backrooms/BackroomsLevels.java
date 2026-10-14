@@ -59,6 +59,8 @@ public final class BackroomsLevels {
     public static final Def HOTEL = add("hotel", key("hotel"), HotelLevel::new, 30);
     public static final Def SCHOOL = add("school", key("school"), SchoolLevel::new, 34);
     public static final Def LIBRARY = add("library", key("library"), LibraryLevel::new, 28);
+    /** The Abyss (backrooms/abyss/abyss-design.md): the Premises' reservoir, through the Pool Rooms' deep-end drains. */
+    public static final Def ABYSS = add("abyss", key("abyss"), com.jams.relicforge.core.backrooms.AbyssLevel::new, com.jams.relicforge.core.backrooms.AbyssLevel.FOG);
 
     private static Def add(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {
         Def d = new Def(id, key, plan, fog);

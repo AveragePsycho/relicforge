@@ -56,6 +56,7 @@ public class BackroomsPreview {
         case "hotel" -> 30;
         case "school" -> 34;
         case "library" -> 28;
+        case "abyss" -> 36;
         default -> 44;
     };
     static final double[] FOG = rgb(switch (LEVEL) {
@@ -66,6 +67,7 @@ public class BackroomsPreview {
         case "hotel" -> 0x3C2622;
         case "school" -> 0xC6C2A6;
         case "library" -> 0x46382A;
+        case "abyss" -> 0x061418;
         default -> 0xBAB47A;
     });
 
@@ -82,6 +84,7 @@ public class BackroomsPreview {
             case "hotel" -> new HotelLevel(seed);
             case "school" -> new SchoolLevel(seed);
             case "library" -> new LibraryLevel(seed);
+            case "abyss" -> new com.jams.relicforge.core.backrooms.AbyssLevel(seed);
             default -> {
                 BackroomsLayout l = new BackroomsLayout(seed);
                 l.mimics(MIMICS);
@@ -142,7 +145,8 @@ public class BackroomsPreview {
                     Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR,
                     Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN,
                     Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.STOREFRONT,
-                    Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE -> false;
+                    Tile.SCHOOL_FIXTURE, Tile.LIBRARY_FIXTURE, Tile.PARKADE_FIXTURE, Tile.AIR_BLADDER -> false;
+            case Tile.ABYSS_PROP -> Tile.variant(t) != Tile.PROP_CHAIN && Tile.variant(t) != Tile.PROP_GUNWALE && Tile.variant(t) != Tile.PROP_LAMP;
             case Tile.MALL_DECOR -> Tile.piecePart(t) == Tile.DECOR_SKYLIGHT;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
@@ -174,6 +178,8 @@ public class BackroomsPreview {
         if (k == Tile.MALL_SIGN && Tile.signLit(t)) return 9;
         if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(t) == Tile.PK_EXIT) return 8; // the polish pass
         if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(t) == Tile.PK_PAY) return 3;
+        if (k == Tile.ABYSS_PROP && Tile.variant(t) == Tile.PROP_LAMP) return 15; // Abyss step 1
+        if (k == Tile.AIR_BLADDER && Tile.variant(t) == 0) return 7;
         return 0;
     }
 
@@ -189,6 +195,7 @@ public class BackroomsPreview {
         if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_SKYLIGHT) return normal[1] < -0.5;
         if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_DIRECTORY_TOP) return Math.abs(normal[1]) < 0.5;
         if (k == Tile.PARKADE_FIXTURE && Tile.piecePart(code) == Tile.PK_EXIT) return Math.abs(normal[1]) < 0.5;
+        if (k == Tile.ABYSS_PROP && Tile.variant(code) == Tile.PROP_LAMP) return true;
         return false;
     }
 
@@ -233,6 +240,10 @@ public class BackroomsPreview {
         switch (Tile.kind(code)) {
             case Tile.AIR -> { return null; }
             case Tile.WATER -> { return new Object[] {"water", p}; }
+            // Abyss step 1
+            case Tile.AIR_BLADDER -> { p.put("full", "" + (v == 0)); p.put("waterlogged", "true"); return new Object[] {"air_bladder", p}; }
+            case Tile.DRAIN -> { return new Object[] {"deep_end_drain", p}; }
+            case Tile.ABYSS_PROP -> { p.put("variant", "" + v); p.put("waterlogged", "true"); return new Object[] {"abyss_prop", p}; }
             case Tile.CARPET -> { b = "backrooms_carpet"; p.put("damp", "" + Math.min(2, v)); }
             case Tile.CEILING -> { b = "backrooms_ceiling"; p.put("tile", new String[] {"plain", "stained", "missing", "vent"}[Math.min(3, v)]); }
             case Tile.FILLER -> { b = "backrooms_ceiling"; p.put("tile", "plain"); }
@@ -701,7 +712,7 @@ public class BackroomsPreview {
     /** Water in the cell: open water, or furniture or a partition standing in it. */
     static boolean wet(int code) {
         return switch (Tile.kind(code)) {
-            case Tile.WATER -> true;
+            case Tile.WATER, Tile.AIR_BLADDER, Tile.ABYSS_PROP -> true;
             case Tile.DESK, Tile.CHAIR, Tile.MONITOR -> (Tile.variant(code) & Tile.WET) != 0;
             case Tile.PARTITION -> (Tile.variant(code) & Tile.PARTITION_WET) != 0;
             default -> false;

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "relicforge:block/lifeboat_hull",
+    "top": "relicforge:block/lifeboat_hull",
+    "side": "relicforge:block/lifeboat_hull"
+  }
+}

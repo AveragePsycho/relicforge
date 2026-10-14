@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "variant=0,waterlogged=true": {
+      "model": "relicforge:block/abyss_chain"
+    },
+    "variant=0,waterlogged=false": {
+      "model": "relicforge:block/abyss_chain"
+    },
+    "variant=1,waterlogged=true": {
+      "model": "relicforge:block/lifeboat_hull"
+    },
+    "variant=1,waterlogged=false": {
+      "model": "relicforge:block/lifeboat_hull"
+    },
+    "variant=2,waterlogged=true": {
+      "model": "relicforge:block/lifeboat_gunwale"
+    },
+    "variant=2,waterlogged=false": {
+      "model": "relicforge:block/lifeboat_gunwale"
+    },
+    "variant=3,waterlogged=true": {
+      "model": "relicforge:block/buoy_red"
+    },
+    "variant=3,waterlogged=false": {
+      "model": "relicforge:block/buoy_red"
+    },
+    "variant=4,waterlogged=true": {
+      "model": "relicforge:block/buoy_white"
+    },
+    "variant=4,waterlogged=false": {
+      "model": "relicforge:block/buoy_white"
+    },
+    "variant=5,waterlogged=true": {
+      "model": "relicforge:block/abyss_lamp"
+    },
+    "variant=5,waterlogged=false": {
+      "model": "relicforge:block/abyss_lamp"
+    }
+  }
+}

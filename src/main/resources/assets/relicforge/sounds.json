@@ -1,4 +1,15 @@
 {
+  "backrooms.abyss_hum": {
+    "sounds": [{"name": "relicforge:backrooms/abyss_hum", "volume": 0.55}]
+  },
+  "backrooms.abyss_distant": {
+    "subtitle": "subtitles.relicforge.backrooms.abyss_distant",
+    "sounds": [
+      {"name": "relicforge:backrooms/abyss_distant_1", "volume": 0.45},
+      {"name": "relicforge:backrooms/abyss_distant_2", "volume": 0.55},
+      {"name": "relicforge:backrooms/abyss_distant_3", "volume": 0.35}
+    ]
+  },
   "backrooms.arrival": {
     "subtitle": "subtitles.relicforge.backrooms.arrival",
     "sounds": [{"name": "relicforge:backrooms/arrival", "volume": 0.9}]

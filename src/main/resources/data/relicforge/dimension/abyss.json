@@ -1,0 +1,11 @@
+{
+  "type": "relicforge:abyss",
+  "generator": {
+    "type": "relicforge:backrooms",
+    "level": "abyss",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "relicforge:abyss"
+    }
+  }
+}

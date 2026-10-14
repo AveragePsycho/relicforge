@@ -437,6 +437,17 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.EscalatorBlock(() -> MALL_TILE.get().defaultBlockState(),
                     backrooms(MapColor.METAL, SoundType.METAL).noOcclusion()));
 
+    // --- the Abyss (Abyss step 1): air bladders, the Pool Rooms' deep-end drain, the Abyss's props. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.AirBladderBlock> AIR_BLADDER = BLOCKS.register("air_bladder",
+            () -> new com.jams.relicforge.backrooms.AirBladderBlock(backrooms(MapColor.TERRACOTTA_WHITE, SoundType.SLIME_BLOCK).noOcclusion()
+                    .lightLevel(com.jams.relicforge.backrooms.AirBladderBlock::light).randomTicks()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.DeepEndDrainBlock> DEEP_END_DRAIN = BLOCKS.register("deep_end_drain",
+            () -> new com.jams.relicforge.backrooms.DeepEndDrainBlock(backrooms(MapColor.COLOR_GRAY, SoundType.METAL)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.AbyssPropBlock> ABYSS_PROP = BLOCKS.register("abyss_prop",
+            () -> new com.jams.relicforge.backrooms.AbyssPropBlock(backrooms(MapColor.METAL, SoundType.CHAIN).noOcclusion()
+                    .lightLevel(com.jams.relicforge.backrooms.AbyssPropBlock::light)));
+
     // --- rf176: the Pool Rooms' halls. ---
 
     public static final RegistryObject<com.jams.relicforge.backrooms.PoolFixtureBlock> POOL_FIXTURE = BLOCKS.register("pool_fixture",

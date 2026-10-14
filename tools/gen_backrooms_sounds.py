@@ -7,7 +7,8 @@ rf150 adds the deeper levels' hums and far-off noises (the parkade, the boiler r
 rf156 adds the Mall, the Hotel, the School and the Library: python3 tools/gen_backrooms_sounds.py rf156
 rf178 makes the Pool Rooms' hum calm and sad instead of a wash of water: python3 tools/gen_backrooms_sounds.py pool
 Polish 16 reworks the School's and the Library's hums and gives the School, the Library and the Parkade two more
-far-off noises each: python3 tools/gen_backrooms_sounds.py polish16"""
+far-off noises each: python3 tools/gen_backrooms_sounds.py polish16
+Abyss step 1 adds the Abyss's hum and far-off noises: python3 tools/gen_backrooms_sounds.py abyss"""
 import os, subprocess, tempfile, wave
 import numpy as np
 
@@ -472,6 +473,69 @@ def rf156():
     rf156_distant()
 
 
+def abyss_hum():
+    """The Abyss (Abyss step 1): deep water all round. A low pressure-rumble that swells and settles, the slow heavy
+    thump of a pump a very long way off (once every four seconds), and the faint high singing of chains under strain.
+    32 s, looping cleanly like the others."""
+    rng = np.random.default_rng(3170)
+    T = 32
+    n = T * RATE
+    t = np.arange(n) / RATE
+
+    def q(f):
+        return round(f * T) / T
+
+    rumble = noise_loop(rng, n, 90) * (0.7 + 0.3 * np.sin(2 * np.pi * t / 16) ** 2)
+    drone = sum(a * np.sin(2 * np.pi * q(f) * t + rng.uniform(0, 6.3)) for f, a in ((36.0, 0.6), (54.0, 0.35), (72.5, 0.2)))
+    drone *= 0.75 + 0.25 * np.sin(2 * np.pi * t / 8) ** 2
+    pump = np.zeros(n)
+    k = int(0.9 * RATE)
+    u = np.arange(k) / RATE
+    beat = np.sin(2 * np.pi * (34 + 20 * np.exp(-u * 8)) * u) * np.exp(-u * 4.5) * np.minimum(1, u / 0.01)
+    for j in range(0, n, 4 * RATE):
+        end = min(n, j + k)
+        pump[j:end] += beat[:end - j]
+    sing = np.zeros(n)
+    for at, f in ((5.0, 1210.0), (17.5, 980.0), (26.0, 1460.0)):
+        k2 = int(3.5 * RATE)
+        u2 = np.arange(k2) / RATE
+        g = np.sin(2 * np.pi * f * u2 + 0.4 * np.sin(2 * np.pi * 5 * u2)) * np.sin(np.pi * u2 / 3.5) ** 2
+        j = int(at * RATE)
+        end = min(n, j + k2)
+        sing[j:end] += g[:end - j]
+    x = 0.5 * rumble + 0.45 * drone + 0.35 * pump + 0.03 * sing
+    x = looped(fft_reverb(lowpass(x, 900), 4.0, rng, 0.6, 700, 3.0), n)  # heard through water: dull and close
+    save("abyss_hum", x, 0.45)
+
+
+def abyss_distant():
+    rng = np.random.default_rng(3171)
+    # A chain settling somewhere above you: links knocking, muffled.
+    clinks = np.zeros(int(1.6 * RATE))
+    for i in range(7):
+        j = int((0.1 + i * 0.19 + 0.05 * rng.random()) * RATE)
+        k = int(0.12 * RATE)
+        u = np.arange(k) / RATE
+        c = (np.sin(2 * np.pi * 620 * u) + 0.6 * np.sin(2 * np.pi * 1530 * u)) * np.exp(-u * 40) * (0.9 ** i)
+        clinks[j:j + k] += c[:len(clinks) - j]
+    save("abyss_distant_1", fft_reverb(lowpass(clinks, 1400), 3.0, rng, 0.75, 1200, 3.0), 0.45)
+    # A long groan of metal under pressure, falling in pitch.
+    t = np.arange(int(3.0 * RATE)) / RATE
+    f = 90 - 40 * t / 3.0 + 4 * np.sin(2 * np.pi * 2.3 * t)
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    groan = (np.sin(phase) + 0.5 * np.sin(2.01 * phase) + 0.25 * np.sin(3.02 * phase)) * np.sin(np.pi * t / 3.0) ** 0.6
+    save("abyss_distant_2", fft_reverb(lowpass(groan, 500), 3.0, rng, 0.65, 600, 3.0), 0.55)
+    # A ping with nothing sending it: sonar, or something like it.
+    t = np.arange(int(2.5 * RATE)) / RATE
+    ping = np.sin(2 * np.pi * 1180 * t) * np.exp(-t * 3.2) * np.minimum(1, t / 0.003)
+    save("abyss_distant_3", fft_reverb(ping, 4.0, rng, 0.8, 2400, 2.5), 0.35)
+
+
+def abyss():
+    abyss_hum()
+    abyss_distant()
+
+
 if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["levels"]:
@@ -482,6 +546,8 @@ if __name__ == "__main__":
         pool_hum()
     elif sys.argv[1:] == ["polish16"]:
         polish16()
+    elif sys.argv[1:] == ["abyss"]:
+        abyss()
     else:
         hum()
         distant()
