@@ -9,9 +9,11 @@ public abstract class DhApiChunkProcessingEvent {
     public abstract void blockOrBiomeChangedDuringChunkProcessing(DhApiEventParam<EventParam> event);
 
     public static class EventParam {
-        public final IDhApiLevelWrapper levelWrapper = null;
-        public final int chunkX = 0;
-        public final int chunkZ = 0;
+        // Not "final int chunkX = 0": that is a compile-time constant, so javac would bake 0 into every read and the
+        // real field would never be looked at (rf343, why rf341 hid nothing).
+        public IDhApiLevelWrapper levelWrapper;
+        public int chunkX;
+        public int chunkZ;
         public int relativeBlockPosX;
         public int blockPosY;
         public int relativeBlockPosZ;
