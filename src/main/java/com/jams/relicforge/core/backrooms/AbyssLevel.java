@@ -363,6 +363,37 @@ public final class AbyssLevel implements LevelPlan {
     @FunctionalInterface
     public interface Emit {
         void set(int dx, int dy, int dz, int tile);
+
+        /**
+         * A chain or cable hung from (dx, dy, dz): up ({@code dir} 1) or down (-1) round the loop for as long as there's open
+         * water, so it reaches the top (or the bottom) of the Abyss, which is to say it never ends (Jams). Drawn after
+         * everything else; where it meets something it stops.
+         */
+        default void hang(int dx, int dy, int dz, int tile, int dir) {}
+    }
+
+    /**
+     * How far a hung line runs: half the loop. Further and a line hung up from a thing would come round the loop and up
+     * into its own underside; half the loop is far past what the fog lets anyone see, so it still never seems to end.
+     */
+    static final int HANG_REACH = PERIOD / 2;
+
+    /** A hung line, as {@link #fill} and {@link #tile} gather them: where it starts (world x, z; loop y), what, which way. */
+    private record Hang(int x, int y, int z, int tile, int dir) {}
+
+    /** Where a thing's hung lines start. */
+    private static List<Hang> hangs(AbyssLevel l, Thing t) {
+        List<Hang> out = new ArrayList<>();
+        l.draw(t, new Emit() {
+            @Override
+            public void set(int dx, int dy, int dz, int tile) {}
+
+            @Override
+            public void hang(int dx, int dy, int dz, int tile, int dir) {
+                out.add(new Hang(t.x() + dx, Math.floorMod(t.y() + dy, PERIOD), t.z() + dz, tile, dir));
+            }
+        });
+        return out;
     }
 
     static final int SHELL = Tile.of(Tile.BOILER, Tile.BOILER_SHELL), BAND = Tile.of(Tile.BOILER, Tile.BOILER_BAND),
@@ -430,7 +461,7 @@ public final class AbyssLevel implements LevelPlan {
             e.set(0, 1, 3, Tile.door(false, Tile.E, kind, Tile.STYLE_BOILER));
             e.set(0, 2, 3, Tile.door(true, Tile.E, kind, Tile.STYLE_BOILER));
         }
-        for (int y = 8; y < 8 + t.length(); y++) e.set(3, y, 3, CHAIN);
+        e.hang(3, 8, 3, CHAIN, 1);
     }
 
     /**
@@ -471,7 +502,7 @@ public final class AbyssLevel implements LevelPlan {
     /** A chain from nowhere to nowhere, pale air bladders clinging to it every few blocks. */
     static void bladders(Thing t, Emit e) {
         SeededRandom r = new SeededRandom(t.seed());
-        for (int y = 0; y < t.length(); y++) e.set(1, y, 1, CHAIN);
+        e.hang(1, 0, 1, CHAIN, 1);
         for (int y = 2 + r.nextInt(3); y < t.length() - 1; y += 3 + r.nextInt(3)) {
             int side = r.nextInt(4);
             e.set(1 + (side == Tile.E ? 1 : side == Tile.W ? -1 : 0), y, 1 + (side == Tile.S ? 1 : side == Tile.N ? -1 : 0), BLADDER);
@@ -481,14 +512,14 @@ public final class AbyssLevel implements LevelPlan {
     /** A lamp hung on a long chain, a light in the dark you see before anything round it. */
     static void lamp(Thing t, Emit e) {
         e.set(1, 0, 1, LAMP);
-        for (int y = 1; y <= t.length(); y++) e.set(1, y, 1, CHAIN);
+        e.hang(1, 1, 1, CHAIN, 1);
     }
 
     /** A buoy in red and white bands, moored on a chain hanging under it into nothing. */
     static void buoy(Thing t, Emit e) {
         int red = Tile.of(Tile.ABYSS_PROP, Tile.PROP_BUOY_RED), white = Tile.of(Tile.ABYSS_PROP, Tile.PROP_BUOY_WHITE);
         int base = t.length();
-        for (int y = 0; y < base; y++) e.set(1, y, 1, CHAIN);
+        e.hang(1, base - 1, 1, CHAIN, -1);   // its mooring, down to the bottom
         for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) {
             boolean corner = (x != 1) && (z != 1);
             if (corner) continue;
@@ -711,8 +742,8 @@ public final class AbyssLevel implements LevelPlan {
     }
 
     /**
-     * Cables: black cables and chains hanging from nowhere, some the whole height of the cell, the rest stopping short
-     * with a bare bulb on the end, lit or dead. The Abyss's kelp. A cable forest's cells are thick with them.
+     * Cables: black cables and chains hanging from nowhere, up past where anyone can see; some go on down out of sight
+     * too, the rest stop short with a bare bulb on the end, lit or dead. The Abyss's kelp. A cable forest's cells are thick with them.
      */
     static void cables(Thing t, Emit e) {
         SeededRandom r = new SeededRandom(t.seed());
@@ -722,7 +753,9 @@ public final class AbyssLevel implements LevelPlan {
             boolean whole = r.chance(0.4);
             int y0 = whole ? 0 : r.nextInt(4, top - 6);
             int line = r.chance(0.6) ? CABLE : CHAIN;
-            for (int y = y0; y <= top; y++) e.set(x, y, z, line);
+            e.set(x, y0, z, line);
+            e.hang(x, y0 + 1, z, line, 1);
+            if (whole) e.hang(x, y0 - 1, z, line, -1);   // from top to bottom
             if (!whole && line == CABLE) {
                 double b = r.nextDouble();
                 if (b < 0.3) e.set(x, y0, z, Tile.of(Tile.ABYSS_PROP, Tile.PROP_BULB));
@@ -732,29 +765,28 @@ public final class AbyssLevel implements LevelPlan {
     }
 
     /**
-     * Chandeliers: hotel chandeliers on long chains from nowhere, lit (a few flicker, a few are dead); half are grand,
+     * Chandeliers: hotel chandeliers on chains that go up out of sight, lit (a few flicker, a few are dead); half are grand,
      * five hung together, the middle one lowest. The brightest places in the Abyss.
      */
     static void chandeliers(Thing t, Emit e) {
         SeededRandom r = new SeededRandom(t.seed());
-        int top = LAYER - 3;
         for (int i = 0; i < t.length(); i++) {
             int x = r.nextInt(2, CELL - 4), z = r.nextInt(2, CELL - 4), y = r.nextInt(4, 30);
             double h = r.nextDouble();
             int state = h < 0.08 ? Tile.LAMP_DEAD : h < 0.2 ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
-            hang(e, x, y, z, top, state);
+            hang(e, x, y, z, state);
             if (r.chance(0.5)) {
-                hang(e, x + 2, y + 2, z, top, state);
-                hang(e, x - 2, y + 2, z, top, state);
-                hang(e, x, y + 2, z + 2, top, state);
-                hang(e, x, y + 2, z - 2, top, state);
+                hang(e, x + 2, y + 2, z, state);
+                hang(e, x - 2, y + 2, z, state);
+                hang(e, x, y + 2, z + 2, state);
+                hang(e, x, y + 2, z - 2, state);
             }
         }
     }
 
-    private static void hang(Emit e, int x, int y, int z, int top, int state) {
+    private static void hang(Emit e, int x, int y, int z, int state) {
         e.set(x, y, z, Tile.sunk(Tile.of(Tile.CHANDELIER, state | Tile.HUNG)));
-        for (int up = y + 1; up <= top; up++) e.set(x, up, z, CHAIN);
+        e.hang(x, y + 1, z, CHAIN, 1);
     }
 
     /**
@@ -905,11 +937,31 @@ public final class AbyssLevel implements LevelPlan {
 
     /** An emitter that draws along x turned to run along z instead (x and z swapped), and one that sinks everything. */
     static Emit turned(Emit e, boolean alongZ) {
-        return alongZ ? (dx, dy, dz, tile) -> e.set(dz, dy, dx, tile) : e;
+        return !alongZ ? e : new Emit() {
+            @Override
+            public void set(int dx, int dy, int dz, int tile) {
+                e.set(dz, dy, dx, tile);
+            }
+
+            @Override
+            public void hang(int dx, int dy, int dz, int tile, int dir) {
+                e.hang(dz, dy, dx, tile, dir);
+            }
+        };
     }
 
     static Emit sunk(Emit e) {
-        return (dx, dy, dz, tile) -> e.set(dx, dy, dz, Tile.sunk(tile));
+        return new Emit() {
+            @Override
+            public void set(int dx, int dy, int dz, int tile) {
+                e.set(dx, dy, dz, Tile.sunk(tile));
+            }
+
+            @Override
+            public void hang(int dx, int dy, int dz, int tile, int dir) {
+                e.hang(dx, dy, dz, tile, dir);   // (a chain or a cable holds water already)
+            }
+        };
     }
 
     /** Facings turned with a thing turned to run along z (x and z swapped). */
@@ -1036,7 +1088,7 @@ public final class AbyssLevel implements LevelPlan {
             if (hash(s, x, 1, z) < 0.35) e.set(x, top + 1, z, SILT);
         }
         e.set(2, top + 1, 0, Tile.piece(Tile.MALL_DECOR, face(alongZ, Tile.S), Tile.DECOR_WET_FLOOR));
-        for (int y = top + 6; y < ESC_TALL; y++) e.set(2, y, 2, CHAIN);
+        e.hang(2, top + 6, 2, CHAIN, 1);
         e.set(2, top + 5, 2, LAMP);
         for (int k = 0; ESC_LANDING + k < ESC_LEN && top - k >= 0; k++) {
             int x = ESC_LANDING + k, y = top - k;
@@ -1105,7 +1157,7 @@ public final class AbyssLevel implements LevelPlan {
             int x = 5 + i * 6, z = (i & 1) == 0 ? c - 5 : c + 6, y = 7 + (int) (hash(s, i, 8, 9) * 3);
             if (hash(s, i, 9, 9) < 0.15) continue;
             e.set(x, y, z, Tile.of(Tile.ABYSS_PROP, Tile.PROP_BULB));
-            for (int up = y + 1; up < FALL_TALL; up++) e.set(x, up, z, CABLE);
+            e.hang(x, y + 1, z, CABLE, 1);
         }
         // What the picking left: heaps of parts in the silt.
         int heaps = 1 + (int) (hash(s, 0, 0, 7) * 3);
@@ -1200,24 +1252,69 @@ public final class AbyssLevel implements LevelPlan {
 
     @Override
     public void fill(int x0, int z0, int sizeX, int sizeZ, Epochs epochs, Out out) {
-        for (int x = x0; x < x0 + sizeX; x++) for (int z = z0; z < z0 + sizeZ; z++)
-            for (int y = 0; y < HEIGHT; y++) out.set(x, y, z, WATER);
+        int[] buf = new int[sizeX * sizeZ * HEIGHT];
+        java.util.Arrays.fill(buf, WATER);
+        List<Hang> hung = new ArrayList<>();
         for (int rx = regionOf(x0); rx <= regionOf(x0 + sizeX - 1); rx++) {
             for (int rz = regionOf(z0); rz <= regionOf(z0 + sizeZ - 1); rz++) {
                 for (Thing t : things(rx, rz, epochs.epoch(rx, rz))) {
-                    draw(t, (dx, dy, dz, tile) -> {
-                        int x = t.x() + dx, z = t.z() + dz;
-                        if (x < x0 || x >= x0 + sizeX || z < z0 || z >= z0 + sizeZ) return;
-                        for (int y = Math.floorMod(t.y() + dy, PERIOD); y < HEIGHT; y += PERIOD) out.set(x, y, z, tile);
+                    draw(t, new Emit() {
+                        @Override
+                        public void set(int dx, int dy, int dz, int tile) {
+                            int x = t.x() + dx, z = t.z() + dz;
+                            if (x < x0 || x >= x0 + sizeX || z < z0 || z >= z0 + sizeZ) return;
+                            for (int y = Math.floorMod(t.y() + dy, PERIOD); y < HEIGHT; y += PERIOD)
+                                buf[(y * sizeZ + (z - z0)) * sizeX + (x - x0)] = tile;
+                        }
+
+                        @Override
+                        public void hang(int dx, int dy, int dz, int tile, int dir) {
+                            int x = t.x() + dx, z = t.z() + dz;
+                            if (x >= x0 && x < x0 + sizeX && z >= z0 && z < z0 + sizeZ)
+                                hung.add(new Hang(x, Math.floorMod(t.y() + dy, PERIOD), z, tile, dir));
+                        }
                     });
                 }
             }
         }
+        // The hung lines, through open water only (what else was drawn stops them, not each other).
+        int[] hard = hung.isEmpty() ? buf : buf.clone();
+        for (Hang h : hung) {
+            int col = (h.z() - z0) * sizeX + (h.x() - x0);
+            for (int k = 0; k < HANG_REACH; k++) {
+                int ly = Math.floorMod(h.y() + h.dir() * k, PERIOD);
+                if (hard[ly * sizeZ * sizeX + col] != WATER) break;
+                for (int y = ly; y < HEIGHT; y += PERIOD) buf[y * sizeZ * sizeX + col] = h.tile();
+            }
+        }
+        for (int y = 0; y < HEIGHT; y++) for (int z = 0; z < sizeZ; z++) for (int x = 0; x < sizeX; x++)
+            out.set(x0 + x, y, z0 + z, buf[(y * sizeZ + z) * sizeX + x]);
     }
 
     @Override
     public int tile(int x, int y, int z, Epochs epochs) {
         if (y < 0 || y >= HEIGHT) return Tile.FILLER;
+        int got = hardTile(x, y, z, epochs);
+        if (got != WATER) return got;
+        int rx = regionOf(x), rz = regionOf(z), ly = Math.floorMod(y, PERIOD);
+        for (Thing t : things(rx, rz, epochs.epoch(rx, rz))) {
+            for (Hang h : hangs(this, t)) {
+                if (h.x() != x || h.z() != z) continue;
+                for (int k = 0; k < HANG_REACH; k++) {
+                    int l = Math.floorMod(h.y() + h.dir() * k, PERIOD);
+                    if (hardTile(x, l, z, epochs) != WATER) break;
+                    if (l == ly) {
+                        got = h.tile();
+                        break;
+                    }
+                }
+            }
+        }
+        return got;
+    }
+
+    /** What's drawn at a block, but for the hung lines. */
+    private int hardTile(int x, int y, int z, Epochs epochs) {
         int[] got = {WATER};
         int rx = regionOf(x), rz = regionOf(z), ly = Math.floorMod(y, PERIOD);
         for (Thing t : things(rx, rz, epochs.epoch(rx, rz))) {

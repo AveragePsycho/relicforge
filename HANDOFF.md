@@ -7507,3 +7507,15 @@ Not playtested.
 - **Test**: `/relicforge backrooms go abyss`, then `/relicforge backrooms abyss <screen|aquarium|escalator|whale_fall|pool|vent|...>`
   jumps beside the nearest one. Tests: `AbyssLevelTest` (screens run on and don't shuffle, clogged, lost property;
   wet things all under water and in their box; some pools drain; vent current; aquarium air sealed; lifeboat pocket).
+
+## rf370: the Abyss's hung chains and cables never end
+
+Jams: chains for the chain/cable forests, chandeliers and the like should reach all the way to the top or the bottom.
+- `AbyssLevel.Emit.hang(dx, dy, dz, tile, dir)`: a drawer hangs a line from a point, up (1) or down (-1). `fill()` draws
+  everything else first, then runs each line round the loop through open water for up to `HANG_REACH` (half the loop,
+  144 blocks, far past the fog) and stops at the first thing drawn in its way. Half the loop, not all of it, so a line
+  hung up from a thing doesn't come round and up into its own underside (a bell's moon pool).
+- `tile()` = `hardTile()` (the old logic) plus the lines of the region's things. `turned()`/`sunk()` forward `hang`.
+- Hung up: bell, bladders and lamp tethers, chandeliers, the escalator's landing lamp, whale-fall cables, short
+  cables/chains in a forest. Hung down: buoy moorings. Whole forest lines go both ways (so the whole loop).
+- Renders: /mnt/project-files/backrooms/abyss/step5/chandeliers*.png.
