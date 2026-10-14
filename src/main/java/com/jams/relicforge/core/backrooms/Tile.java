@@ -471,9 +471,10 @@ public final class Tile {
     public static final int STAINED = 1, MISSING = 2, VENT = 3;
     /**
      * Wallpaper wear and fixtures (bits 2-4 of a WALL or BASEBOARD variant): an outlet above the baseboard,
-     * an air vent under the ceiling, a water streak (its top block and where it fades), peeling paper.
+     * an air vent under the ceiling, a water streak (its top block and where it fades), a tear in the paper
+     * (rf371: its top block, the blocks it carries on through, its bottom; bits 6-7 are {@link #tear}).
      */
-    public static final int PLAIN = 0, OUTLET = 1, WALL_VENT = 2, STREAK = 3, STREAK_END = 4, PEEL = 5;
+    public static final int PLAIN = 0, OUTLET = 1, WALL_VENT = 2, STREAK = 3, STREAK_END = 4, PEEL = 5, PEEL_MID = 6, PEEL_END = 7;
 
     /** Directions for variants. North is -z, east +x. */
     public static final int N = 0, E = 1, S = 2, W = 3, UP = 4, DOWN = 5;
@@ -495,7 +496,12 @@ public final class Tile {
      * for a wall running north-south (decor on its east and west faces), else on its north and south faces.
      */
     public static int wall(int kind, int pattern, int decor, boolean alongZ) {
-        return of(kind, pattern | (decor << 2) | (alongZ ? 32 : 0));
+        return wall(kind, pattern, decor, alongZ, 0);
+    }
+
+    /** With a tear's look: bit 0 the other face, bit 1 leaning the other way. */
+    public static int wall(int kind, int pattern, int decor, boolean alongZ, int tear) {
+        return of(kind, pattern | (decor << 2) | (alongZ ? 32 : 0) | ((tear & 3) << 6));
     }
 
     /** A wallpaper tile's pattern, decor and axis. */
@@ -509,6 +515,10 @@ public final class Tile {
 
     public static boolean alongZ(int code) {
         return (variant(code) & 32) != 0;
+    }
+
+    public static int tear(int code) {
+        return (variant(code) >> 6) & 3;
     }
 
     /** One half of an office door facing {@code facing} (N, E, S or W), backed by wallpaper {@code pattern}. */

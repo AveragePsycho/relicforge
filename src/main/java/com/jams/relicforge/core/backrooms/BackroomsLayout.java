@@ -655,7 +655,7 @@ public final class BackroomsLayout implements LevelPlan {
         }
         for (int y = b + 1; y < ceiling; y++) {
             int t = Tile.AIR;
-            if (c.solid() != Solid.AIR) t = Tile.wall(y == b + 1 ? Tile.BASEBOARD : Tile.WALL, c.pattern(), wear.wall(y - b, ceiling - b), wear.alongZ);
+            if (c.solid() != Solid.AIR) t = Tile.wall(y == b + 1 ? Tile.BASEBOARD : Tile.WALL, c.pattern(), wear.wall(y - b, ceiling - b), wear.alongZ, wear.tear());
             else if (c.lintel() && y == b + 4) t = Tile.of(Tile.WALL, c.pattern());
             if (c.door() != Door.NONE && (y == b + 1 || y == b + 2)) {
                 t = Tile.door(y == b + 2, c.doorFacing(), c.door() == Door.EXIT, c.pattern(), false);
@@ -692,11 +692,28 @@ public final class BackroomsLayout implements LevelPlan {
     record Wear(int carpet, int ceiling, boolean alongZ, int outlet, int vent, boolean streak, double peel, long salt) {
         /** The wall decor at {@code ly} blocks over the carpet, under a ceiling {@code top} over it. */
         int wall(int ly, int top) {
-            if (ly == 1) return outlet;
-            if (ly == top - 1) return vent != Tile.PLAIN ? vent : streak ? Tile.STREAK : Tile.PLAIN;
+            if (ly == 1 && outlet != Tile.PLAIN) return outlet;
+            if (ly == top - 1 && (vent != Tile.PLAIN || streak)) return vent != Tile.PLAIN ? vent : Tile.STREAK;
             if (streak && ly == top - 2) return Tile.STREAK_END;
-            if (peel > 0 && ly >= 2 && unit(salt + ly) < peel) return Tile.PEEL;
+            // rf371: a tear is one strip down two or three blocks of the wall (it used to be a scrap per block, which
+            // read as patches), clear of the outlet, vent and streak.
+            if (peel > 0 && unit(salt) < peel * 0.5) {
+                int lo = outlet != Tile.PLAIN ? 2 : 1, hi = top - 1 - (vent != Tile.PLAIN ? 1 : streak ? 2 : 0);
+                int room = hi - lo + 1;
+                if (room >= 2) {
+                    int length = Math.min(room, unit(salt + 1) < 0.4 ? 3 : 2);
+                    int start = hi - (int) (unit(salt + 2) * (room - length + 1));
+                    if (ly == start) return Tile.PEEL;
+                    if (ly == start - length + 1) return Tile.PEEL_END;
+                    if (ly < start && ly > start - length + 1) return Tile.PEEL_MID;
+                }
+            }
             return Tile.PLAIN;
+        }
+
+        /** Which face a tear is on and which way it leans (Tile.tear). */
+        int tear() {
+            return (unit(salt + 3) < 0.5 ? 1 : 0) | (unit(salt + 4) < 0.5 ? 2 : 0);
         }
 
         private static double unit(long v) {

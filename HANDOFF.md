@@ -7519,3 +7519,16 @@ Jams: chains for the chain/cable forests, chandeliers and the like should reach 
 - Hung up: bell, bladders and lamp tethers, chandeliers, the escalator's landing lamp, whale-fall cables, short
   cables/chains in a forest. Hung down: buoy moorings. Whole forest lines go both ways (so the whole loop).
 - Renders: /mnt/project-files/backrooms/abyss/step5/chandeliers*.png.
+
+## rf371: wallpaper tears run as one strip, on one face (Jams 2026-10-14: "a more continual tear", "directional")
+
+The Backrooms' peeling paper was a scrap per wall block, rolled per block, on both faces of the wall, so it read as
+patches. Now a tear is one strip down two or three blocks of a plain-hall wall (`BackroomsLayout.Wear.wall`: chance
+`peel * 0.5` per column, clear of the outlet, vent and streak rows): `Tile.PEEL` starts it in a ragged point,
+`PEEL_MID` carries it on, `PEEL_END` stops it where the torn strip still hangs on (a cutout flap tilted 22.5 degrees
+off the wall, its pale back to the room). Its span meets itself at every block edge (`tear_span` in
+`tools/gen_backrooms.py`), so the pieces join at any length. Tile wall bits 6-7 (`Tile.tear`) and the block's new `tear`
+property (0-3): bit 0 the other face, bit 1 leaning the other way; only the torn face shows it, the back is plain paper.
+Gap: drywall with browned paste and scrapes, the paper's edge shadowing its top, a pale torn edge and a browned halo.
+The offline preview now draws element rotations (`Box.rot`) and peel ends as protruding. Previews
+/mnt/project-files/backrooms/wallpaper-tear/. Not playtested.
