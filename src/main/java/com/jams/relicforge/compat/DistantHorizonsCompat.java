@@ -29,6 +29,24 @@ public final class DistantHorizonsCompat {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             RelicForge.LOGGER.warn("Relicforge: couldn't hook Distant Horizons; its far terrain may show land past the dome's wall", e);
         }
+        checkRoughPatch();
+    }
+
+    /**
+     * Says in the log whether {@code DhRoughSurfaceMixin} made it into DH's rough generator: the mixin fails quietly
+     * (DH is optional), so without this a missing patch only shows as land past the wall.
+     */
+    private static void checkRoughPatch() {
+        try {
+            Class<?> rough = Class.forName("com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator");
+            boolean patched = false;
+            for (java.lang.reflect.Method m : rough.getDeclaredMethods()) patched |= m.getName().contains("hidePastWall");
+            if (patched) RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LOD patch applied");
+            else RelicForge.LOGGER.warn("Relicforge: Distant Horizons rough LOD patch NOT applied; rough LODs will show land past the wall (methods: {})",
+                    java.util.Arrays.stream(rough.getDeclaredMethods()).map(java.lang.reflect.Method::getName).toList());
+        } catch (ReflectiveOperationException | LinkageError e) {
+            RelicForge.LOGGER.warn("Relicforge: couldn't find Distant Horizons' rough generator to check the patch: {}", e.toString());
+        }
     }
 
     /** Whether the wall is up, and its radius, on whichever side DH is building LODs. */
@@ -44,7 +62,7 @@ public final class DistantHorizonsCompat {
     }
 
     private static volatile java.lang.reflect.Field roughLevel;
-    private static volatile boolean saidRough;
+    private static volatile boolean saidRough, saidRoughCalled;
 
     /**
      * DH's rough surface generator (far LODs guessed from the terrain noise, {@code DhRoughSurfaceMixin}): empties every
@@ -54,6 +72,10 @@ public final class DistantHorizonsCompat {
                                  com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource source) {
         try {
             int radius = radius();
+            if (!saidRoughCalled) {
+                saidRoughCalled = true;
+                RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LODs reach the patch ({}, wall radius {}, detail {})", dimension(generator), radius, detail);
+            }
             if (radius <= 0 || source == null) return;
             int step = 1 << detail, width = source.getWidthInDataColumns();
             int x0 = chunkMinX * 16, z0 = chunkMinZ * 16, span = width * step;
