@@ -68,47 +68,52 @@ public final class DistantHorizonsCompat {
     }
 
     private static volatile java.lang.reflect.Field roughLevel;
-    private static volatile boolean saidRough, saidRoughCalled;
+    private static volatile boolean saidRough, saidRoughCalled, saidOwn, saidDark;
 
     /**
-     * DH's rough surface generator (far LODs guessed from the terrain noise, {@code DhRoughSurfaceMixin}): empties every
-     * column of {@code source} whose centre is past the wall, keeping its height span so DH sees a plain air column.
+     * DH's rough surface generator (far LODs guessed from the terrain noise, {@code DhRoughSurfaceMixin}), just before
+     * DH takes a finished patch {@code source}:
+     * <ul>
+     * <li>In a dimension Relicforge generates itself (the Annex, the Backrooms levels) the guess is wrong: those
+     * generators have no terrain noise, so DH saw solid ground nowhere and laid a flat floor at the bottom of the world.
+     * Every column is emptied instead, and the real chunks DH builds next fill the LODs in (rf349).</li>
+     * <li>The guess always lights the ground as if under open sky, which in a dimension without skylight (the Annex,
+     * the Nether) made far LODs far brighter than the ground around you; their skylight is put to 0, as DH does for
+     * LODs built from real chunks (rf349).</li>
+     * <li>In the overworld, every column whose centre is past the dome's wall is emptied (rf344).</li>
+     * </ul>
+     * Emptied columns keep their height span so DH sees a plain air column.
      */
-    public static void hideRough(Object generator, int chunkMinX, int chunkMinZ, byte detail,
-                                 com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource source) {
+    public static void fixRough(Object generator, int chunkMinX, int chunkMinZ, byte detail,
+                                com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource source) {
         try {
+            if (source == null) return;
+            net.minecraft.server.level.ServerLevel level = level(generator);
+            String dim = level == null ? null : level.dimension().location().toString();
             int radius = radius();
             if (!saidRoughCalled) {
                 saidRoughCalled = true;
-                RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LODs reach the patch ({}, wall radius {}, detail {})", dimension(generator), radius, detail);
+                RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LODs reach the patch ({}, wall radius {}, detail {})", dim, radius, detail);
             }
-            if (radius <= 0 || source == null) return;
+            if (level == null) return;
+            if (level.getChunkSource().getGenerator().getClass().getName().startsWith("com.jams.relicforge.")) {
+                if (empty(source, (x, z) -> true) > 0 && !saidOwn) {
+                    saidOwn = true;
+                    RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LODs left empty in {} (its generator has no terrain noise)", dim);
+                }
+                return;
+            }
+            if (!level.dimensionType().hasSkyLight() && darken(source) > 0 && !saidDark) {
+                saidDark = true;
+                RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LODs lit without sky in {}", dim);
+            }
+            if (radius <= 0 || !"minecraft:overworld".equals(dim)) return;
             int step = 1 << detail, width = source.getWidthInDataColumns();
             int x0 = chunkMinX * 16, z0 = chunkMinZ * 16, span = width * step;
             // a patch wholly inside the wall is left alone at once
             double far = Dome.r(Math.max(Math.abs(x0), Math.abs(x0 + span)), Math.max(Math.abs(z0), Math.abs(z0 + span)));
             if (far < radius) return;
-            if (!"minecraft:overworld".equals(dimension(generator))) return;
-            IDhApiBlockStateWrapper air = Hide.air();
-            if (air == null) return;
-            int hidden = 0;
-            for (int x = 0; x < width; x++) {
-                for (int z = 0; z < width; z++) {
-                    if (Dome.r(x0 + x * step + step * 0.5, z0 + z * step + step * 0.5) < radius) continue;
-                    var column = source.getApiDataPointColumn(x, z);
-                    if (column == null || column.isEmpty()) continue;
-                    int bottom = Integer.MAX_VALUE, top = Integer.MIN_VALUE;
-                    for (var point : column) {
-                        bottom = Math.min(bottom, point.bottomYBlockPos);
-                        top = Math.max(top, point.topYBlockPos);
-                    }
-                    if (top <= bottom) continue;
-                    var empty = new java.util.ArrayList<com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint>(1);
-                    empty.add(com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint.create((byte) 0, 0, 15, bottom, top, air, column.get(0).biomeWrapper));
-                    source.setApiDataPointColumn(x, z, com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep.SURFACE, empty);
-                    hidden++;
-                }
-            }
+            int hidden = empty(source, (x, z) -> Dome.r(x0 + x * step + step * 0.5, z0 + z * step + step * 0.5) >= radius);
             if (hidden > 0 && !saidRough) {
                 saidRough = true;
                 RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LODs hide land past the wall (first near {}, {})", x0, z0);
@@ -116,21 +121,76 @@ public final class DistantHorizonsCompat {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             if (!saidRough) {
                 saidRough = true;
-                RelicForge.LOGGER.warn("Relicforge: couldn't hide land past the wall in Distant Horizons' rough LODs", e);
+                RelicForge.LOGGER.warn("Relicforge: couldn't adjust Distant Horizons' rough LODs", e);
             }
         }
     }
 
-    /** The dimension a DH rough generator works for, read from its level wrapper. */
-    private static String dimension(Object generator) throws ReflectiveOperationException {
+    private interface Columns {
+        boolean pick(int x, int z);
+    }
+
+    /** Turns the picked columns of {@code source} into one air span each; how many it changed. */
+    private static int empty(com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource source, Columns pick)
+            throws ReflectiveOperationException {
+        IDhApiBlockStateWrapper air = Hide.air();
+        if (air == null) return 0;
+        int width = source.getWidthInDataColumns(), changed = 0;
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < width; z++) {
+                if (!pick.pick(x, z)) continue;
+                var column = source.getApiDataPointColumn(x, z);
+                if (column == null || column.isEmpty()) continue;
+                int bottom = Integer.MAX_VALUE, top = Integer.MIN_VALUE;
+                for (var point : column) {
+                    bottom = Math.min(bottom, point.bottomYBlockPos);
+                    top = Math.max(top, point.topYBlockPos);
+                }
+                if (top <= bottom) continue;
+                var empty = new java.util.ArrayList<com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint>(1);
+                empty.add(com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint.create((byte) 0, 0, 15, bottom, top, air, column.get(0).biomeWrapper));
+                source.setApiDataPointColumn(x, z, com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep.SURFACE, empty);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /** Puts the skylight of every point in {@code source} to 0; how many columns it changed. */
+    private static int darken(com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource source) {
+        int width = source.getWidthInDataColumns(), changed = 0;
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < width; z++) {
+                var column = source.getApiDataPointColumn(x, z);
+                if (column == null || column.isEmpty()) continue;
+                boolean lit = false;
+                for (var point : column) lit |= point.skyLightLevel > 0;
+                if (!lit) continue;
+                var dark = new java.util.ArrayList<com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint>(column.size());
+                for (var p : column) {
+                    dark.add(com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint.create(p.detailLevel, p.blockLightLevel, 0,
+                            p.bottomYBlockPos, p.topYBlockPos, p.blockStateWrapper, p.biomeWrapper));
+                }
+                source.setApiDataPointColumn(x, z, com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep.SURFACE, dark);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /** The level a DH rough generator works for, read from its level wrapper. */
+    private static net.minecraft.server.level.ServerLevel level(Object generator) throws ReflectiveOperationException {
         java.lang.reflect.Field f = roughLevel;
         if (f == null) {
             f = generator.getClass().getDeclaredField("serverLevelWrapper");
             f.setAccessible(true);
             roughLevel = f;
         }
-        Object level = f.get(generator);
-        return level == null ? null : (String) level.getClass().getMethod("getDimensionName").invoke(level);
+        Object wrapper = f.get(generator);
+        if (wrapper == null) return null;
+        java.lang.reflect.Method get = wrapper.getClass().getMethod("getWrappedMcObject");
+        get.setAccessible(true);
+        return get.invoke(wrapper) instanceof net.minecraft.server.level.ServerLevel l ? l : null;
     }
 
     /** The DH event itself: only loaded once DH is known to be there. */

@@ -479,6 +479,17 @@ public final class AnnexFx {
         return d <= 0 ? 1 : (float) Mth.clamp(1 - d / 56, 0, 1);
     }
 
+    /**
+     * Whether the Annex's own fog is drawn in close just now (the Collapse's smother, or the Lightless key risk). Distant
+     * Horizons steps aside then, since it would draw its far terrain plainly behind that fog (rf349).
+     */
+    public static boolean fogClose() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!here(mc.level)) return false;
+        if (lightless) return true;
+        return smothered(mc.gameRenderer.getMainCamera().getPosition(), mc.level.getGameTime() + mc.getFrameTime()) > 0;
+    }
+
     @SubscribeEvent
     public static void fogDistance(ViewportEvent.RenderFog event) {
         Minecraft mc = Minecraft.getInstance();
