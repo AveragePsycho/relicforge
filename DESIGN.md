@@ -2262,6 +2262,17 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   with air to breathe in the thick of it. Lifeboats were reshaped (Jams): a pointed orange hull with a white stripe and
   grey fenders over a pocket only head-high, and solid props now hide the water against them, so the hull no longer
   looks like running water. Drowned mimics (copies of player bases) were skipped (Jams).
+  Step 5 (rf372) is the Leviathan, the Abyss's Department Head: an eel-bodied Sunken Facsimile sixty to ninety blocks
+  long, a link of grown torso at a time thinning to the tail, one of the sea heads at boss size, what's left of people
+  down its flanks and the building lodged in it (a lit EXIT sign on a stalk for a lure, a lift car in its throat, a
+  chandelier hooked through a fin, pipes down its spine, a filter screen grown in like a gill). Its lair is the Sump, a
+  concrete funnel down to a grate over the impeller that keeps the water moving, one in about nine regions. Coming into
+  a Sump's region wakes it, and it hunts you in open water first: circling out past the fog, lunging out of it, coiling
+  round you, diving away to come back from the other end of the loop, and calling, which bursts the air near you. At two
+  thirds it goes home to the Sump, where the impeller pulls you down to the grate (turning the funnel's valves eases
+  it), it bites out the lamps and tears the funnel open. At a third its bite swallows you: you're held inside its head,
+  losing air and health, your blows count double, and enough damage gets you spat out; too slow and it digests you.
+  Its back is armoured from above. Loot is its level's badge and Abyss relics; its own material comes with step 6.
 
 ## Relic panels (built in rf83)
 

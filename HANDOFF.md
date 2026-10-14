@@ -7532,3 +7532,32 @@ property (0-3): bit 0 the other face, bit 1 leaning the other way; only the torn
 Gap: drywall with browned paste and scrapes, the paper's edge shadowing its top, a pale torn edge and a browned halo.
 The offline preview now draws element rotations (`Box.rot`) and peel ends as protruding. Previews
 /mnt/project-files/backrooms/wallpaper-tear/. Not playtested.
+
+## rf372: the Abyss, step 5: the Leviathan and its Sump
+
+Design: /mnt/project-files/backrooms/abyss/abyss-design.md section 5 (answers 101-103 A). Not playtested.
+- **Body** (`core/backrooms/boss/LeviathanBody`): one eel genome, 16-24 `leviathan_link` torsos (weight 0, only for it),
+  thinning to 45% at the tail; a sea head (gulper, lamprey disc, angler, face in maw) drawn `HEAD_GROW` 1.8x; mismatched
+  pecs, a fluke, remnants down the flanks, fins and worse on the back. Fixtures (`tools/gen_facsimile.py`, Leviathan
+  section): `exit_lure` (always; crown or back), `throat_lift`, `fin_chandelier`, `screen_gill`, `spine_pipes`.
+  The generator deletes the hand-written step-3 sea parts: `git checkout -- src/main/resources/data/relicforge/relicforge/facsimile/` after a run.
+- **Chain** (`LeviathanChain`): link middles at fixed gaps, each drawn after the one before (follow the leader). The
+  server's places the `LeviathanPart` hitboxes (back links take half from above, inside hits double); the client's,
+  fed the synced head, is what's drawn. Spawn data carries the chain; a head jump over 6 blocks shifts it whole (loop wrap, dive).
+- **Draw** (`client/backrooms/LeviathanRenderer`): `LeviathanBody.linkFrames` moves each link's bones from the straight
+  rest pose onto its point and facing, plus a swim wave; `jawFrames` drops the jaw (lunge tell, suction). Per-link light.
+- **Sump** (`AbyssLevel.Kind.SUMP`, one region in each 3x3 group, 85% of epochs, in a layer no screen crosses): a
+  concrete funnel down to a grate over an iron impeller, banded walls, rim walk, lamp rings, 4 valves. The lair box
+  (`lairArena`) is the whole region column, so the wake comes from entering the region.
+- **Fight** (`entity/Leviathan`, `BossSheet.ABYSS`, `LeviathanMoves`): circles past the fog, lunge (with a tell),
+  coil, dive (comes back from the far side), call (bursts bladders, floods air pockets for a while). At 2/3 it goes home:
+  suction toward the grate (each valve turned eases it), lights out, tears the funnel open (lent water). At 1/3 a bite
+  swallows: held in its head (`startRiding`, hidden, red overlay), hurt and losing air each second; spat out after
+  enough damage from inside or outside, else digested. Death: badge, Ledger badge, shards, `relicforge:abyss` relics.
+  `BossLairs` takes any `Mob & LairBoss`; `DepartmentHead` is the other one.
+- **Not yet** (step 6): its material (`leviathan_baleen`), Requisition, voice sounds, trophy, guide page. `BossLootTest`
+  and `DepartmentHeadVoiceTest` skip ABYSS until then.
+- **Test**: `/relicforge backrooms go abyss`, `/relicforge backrooms abyss sump`, `/relicforge backrooms leviathan`
+  (calls one up circling you), then `leviathan info|move <lunge|coil|dive|call|suction|lights_out|tear|swallow>|stage|kill|clear`.
+  Tests: `LeviathanTest`. Renders: `tools/leviathan_preview/render.sh out.png [yaw] [pitch] seed[:mouth[:bend]]`;
+  /mnt/project-files/backrooms/abyss/step5/leviathan_*.png, sump_*.png.
