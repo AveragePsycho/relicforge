@@ -7263,3 +7263,13 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - `client/guide/GuideIcons`: grit, dust and slurry icons take their source from the Icon detail ("minecraft:iron_ingot").
 - Previews: /mnt/project-files/automation/guide/example-works-pages.png and example-works-ore.gif.
 - Not playtested.
+
+## rf357: rune arrays tick cheaper (Jams 2026-10-14 Spark profile)
+- Report: /mnt/project-files/performance/spark-2026-10-14.md. Server held 20 TPS; Relicforge was ~8% of tick time,
+  `ArrayRuntime.onLevelTick` the largest share (wild worldgen traps).
+- `ArrayRuntime.onLevelTick` skips whole chunks out of entity-ticking range before listing their faces
+  (`InscriptionData.chunks()`), instead of building every face in the world each tick.
+- Wild arrays: a sleeping one checks `RuneTraps.stillCarved` once a second (staggered by face id); one that could fire
+  still checks every tick. Wild arrays that pick only players (no filters, or enemies/players) scan `level.players()`
+  instead of a `getEntitiesOfClass` box search.
+- Not playtested.

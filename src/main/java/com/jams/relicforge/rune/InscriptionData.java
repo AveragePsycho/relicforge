@@ -75,6 +75,11 @@ public final class InscriptionData extends SavedData {
         return out;
     }
 
+    /** The chunks that hold any faces (a copy, safe to change the data while walking it). */
+    public List<Long> chunks() {
+        return new ArrayList<>(byChunk.keySet());
+    }
+
     public List<Face> all() {
         List<Face> out = new ArrayList<>();
         for (long chunk : byChunk.keySet()) out.addAll(inChunk(chunk));

@@ -31,6 +31,7 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -87,30 +88,43 @@ public final class ArrayRuntime {
         if (data.isEmpty()) return;
         Machines.slides(level, now);
         Map<Long, InscriptionData.Face> live = new HashMap<>();
-        for (InscriptionData.Face f : data.all()) {
-            Inscription ins = f.inscription();
-            if (!level.isPositionEntityTicking(f.pos())) continue;
-            // A pulse of power or a kindling ran out: the field in front goes dark or quiet.
-            if ((ins.pulseUntil != 0 && now >= ins.pulseUntil) || (ins.litUntil != 0 && now >= ins.litUntil)) {
-                if (now >= ins.pulseUntil) ins.pulseUntil = 0;
-                if (now >= ins.litUntil) ins.litUntil = 0;
-                data.setDirty();
-                Machines.front(level, f.pos(), f.face(), ins);
-            }
-            if (!ins.live()) continue;
-            // Works faces (Runeworks) run in WorksRuntime, once a cycle.
-            if (ins.worksRole() != null) continue;
-            // A wild array whose stone went some way no event saw (a Backrooms shift) goes with it.
-            if (ins.wild() && !RuneTraps.stillCarved(level, f.pos(), f.face())) {
-                RuneTraps.forget(level, data, f.pos(), f.face());
-                continue;
-            }
-            if (ins.clock.resting(now) && ins.clock.idle()) continue;
-            live.put(id(f.pos(), f.face()), f);
+        // Whole chunks out of ticking range are skipped before their faces are listed (worldgen traps
+        // pile up all over a world, and most of them sit far from anyone).
+        for (long chunk : data.chunks()) {
+            if (!level.isPositionEntityTicking(new ChunkPos(chunk).getWorldPosition())) continue;
+            for (InscriptionData.Face f : data.inChunk(chunk)) tickFace(level, data, f, now, live);
         }
         if (live.isEmpty()) return;
         Scheduler s = SCHEDULERS.computeIfAbsent(level.dimension(), k -> new Scheduler());
         for (long id : s.pick(live.keySet())) run(level, data, live.get(id), now);
+    }
+
+    /** How often a wild array looks whether its stone is still there (staggered by face). */
+    private static final int CARVED_CHECK_TICKS = 20;
+
+    private static void tickFace(ServerLevel level, InscriptionData data, InscriptionData.Face f, long now,
+            Map<Long, InscriptionData.Face> live) {
+        Inscription ins = f.inscription();
+        // A pulse of power or a kindling ran out: the field in front goes dark or quiet.
+        if ((ins.pulseUntil != 0 && now >= ins.pulseUntil) || (ins.litUntil != 0 && now >= ins.litUntil)) {
+            if (now >= ins.pulseUntil) ins.pulseUntil = 0;
+            if (now >= ins.litUntil) ins.litUntil = 0;
+            data.setDirty();
+            Machines.front(level, f.pos(), f.face(), ins);
+        }
+        if (!ins.live()) return;
+        // Works faces (Runeworks) run in WorksRuntime, once a cycle.
+        if (ins.worksRole() != null) return;
+        long id = id(f.pos(), f.face());
+        boolean idle = ins.clock.resting(now) && ins.clock.idle();
+        // A wild array whose stone went some way no event saw (a Backrooms shift) goes with it. One that
+        // could fire looks every tick; a sleeping one only once a second (staggered), as walls rarely move.
+        if (ins.wild() && (!idle || Math.floorMod(now + id, CARVED_CHECK_TICKS) == 0)
+                && !RuneTraps.stillCarved(level, f.pos(), f.face())) {
+            RuneTraps.forget(level, data, f.pos(), f.face());
+            return;
+        }
+        if (!idle) live.put(id, f);
     }
 
     private static void run(ServerLevel level, InscriptionData data, InscriptionData.Face f, long now) {
@@ -318,7 +332,15 @@ public final class ArrayRuntime {
 
         /** Creatures within reach the array may sense and pick (its WHO filters; never its carver or theirs). */
         List<LivingEntity> near() {
-            if (near == null) near = level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(reach()), this::counts);
+            if (near != null) return near;
+            AABB box = new AABB(at, at).inflate(reach());
+            if (ins.wild() && wildPlayersOnly()) {
+                // Most wild traps only ever pick players: walk the level's few players, not every mob nearby.
+                near = new java.util.ArrayList<>();
+                for (Player pl : level.players()) if (pl.getBoundingBox().intersects(box) && counts(pl)) near.add(pl);
+            } else {
+                near = level.getEntitiesOfClass(LivingEntity.class, box, this::counts);
+            }
             return near;
         }
 
@@ -343,6 +365,11 @@ public final class ArrayRuntime {
                 if (ok) return true;
             }
             return false;
+        }
+
+        private boolean wildPlayersOnly() {
+            for (String f : p.filters()) if (!f.equals("enemies") && !f.equals("players")) return false;
+            return true;
         }
 
         /** A wild array's: players are its enemies (monsters live alongside it), and it picks nothing else unless told. */
