@@ -7407,3 +7407,10 @@ Design: `/mnt/project-files/loot/mod-chest-loot-design.md`. Before this, relics 
   sunken floors' blocks waterlogged (no dry pockets), light from chandelier fields.
 - Next: step 3 (Sunken Facsimiles move in).
 
+## rf366: the Abyss's water stays dark
+
+Jams: the Abyss was too bright (open water showed bright teal). Cause: vanilla scales the underwater fog colour up as the
+player's "water vision" builds (full after ~30 s under) until its brightest channel is 1, so the biome's near-black
+water fog (0x061418) became teal. `client/backrooms/AbyssClient.fogColour` (ComputeFogColor, HIGH priority so relic skies
+still tint after it) now pins the fog to that dark colour in the Abyss; Night Vision or Conduit Power lift it a little
+(0.05, 0.15, 0.18). Not playtested.

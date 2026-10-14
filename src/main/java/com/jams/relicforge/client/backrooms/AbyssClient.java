@@ -41,6 +41,28 @@ public final class AbyssClient {
         return level != null && level.dimension().equals(BackroomsLevels.ABYSS.key());
     }
 
+    /** The open water's colour: near black, a little green-blue (the biome's water fog colour, 0x061418). */
+    static final float[] DEEP = {0.024f, 0.078f, 0.094f};
+    /** With Night Vision (or a conduit's), a little more of the water shows, never the bright teal vanilla would give. */
+    static final float[] DEEP_SEEN = {0.05f, 0.15f, 0.18f};
+
+    /**
+     * Keeps the open water dark (Jams, Abyss step 3). Vanilla scales the underwater fog colour up as your eyes get used to
+     * the water (its "water vision", full after half a minute under) until its brightest channel is full: so the Abyss's
+     * near-black fog turned bright teal. Here it stays the colour it is. (First, so a relic's sky can still tint it.)
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
+    public static void fogColour(net.minecraftforge.client.event.ViewportEvent.ComputeFogColor event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!here(mc.level)) return;
+        boolean sees = mc.player != null && (mc.player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)
+                || mc.player.hasEffect(net.minecraft.world.effect.MobEffects.CONDUIT_POWER));
+        float[] c = sees ? DEEP_SEEN : DEEP;
+        event.setRed(c[0]);
+        event.setGreen(c[1]);
+        event.setBlue(c[2]);
+    }
+
     @SubscribeEvent
     public static void twins(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
