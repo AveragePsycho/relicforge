@@ -2134,7 +2134,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Wear** (rf136, plain halls only): leaks (a stained ceiling tile that drips, water streaks down the wall, the carpet
   damp under it and soaked at the heart), fallen-out ceiling tiles, ceiling and wall vents, outlets above the
   baseboard, paper torn away in a strip down two or three blocks on one face of the wall, the torn strip hanging off
-  its foot (rf370). Dark and cramped regions are the worst kept, open plan the best.
+  its foot (rf371). Dark and cramped regions are the worst kept, open plan the best.
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look and sound:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker, a constant 120 Hz
   ballast hum and, now and then, something far off (a thud, footsteps, a door).

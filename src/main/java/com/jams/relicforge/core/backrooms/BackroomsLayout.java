@@ -695,7 +695,7 @@ public final class BackroomsLayout implements LevelPlan {
             if (ly == 1 && outlet != Tile.PLAIN) return outlet;
             if (ly == top - 1 && (vent != Tile.PLAIN || streak)) return vent != Tile.PLAIN ? vent : Tile.STREAK;
             if (streak && ly == top - 2) return Tile.STREAK_END;
-            // rf370: a tear is one strip down two or three blocks of the wall (it used to be a scrap per block, which
+            // rf371: a tear is one strip down two or three blocks of the wall (it used to be a scrap per block, which
             // read as patches), clear of the outlet, vent and streak.
             if (peel > 0 && unit(salt) < peel * 0.5) {
                 int lo = outlet != Tile.PLAIN ? 2 : 1, hi = top - 1 - (vent != Tile.PLAIN ? 1 : streak ? 2 : 0);

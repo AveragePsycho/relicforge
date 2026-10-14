@@ -424,7 +424,7 @@ public class BackroomsPreview {
     /** One box of a model, in block units 0..1, with a texture and uv per face (null: no face). */
     record Face(BufferedImage tex, double[] uv) {}
 
-    /** rf370: rot is an element's rotation (axis 0-2, angle in radians, origin), null for none. */
+    /** rf371: rot is an element's rotation (axis 0-2, angle in radians, origin), null for none. */
     record Box(double[] from, double[] to, Face[] faces, double[] rot) {
         Box(double[] from, double[] to, Face[] faces) {
             this(from, to, faces, null);

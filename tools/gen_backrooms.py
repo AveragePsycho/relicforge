@@ -699,7 +699,7 @@ def main():
         "tile=vent": {"model": rf + "backrooms_ceiling_vent"}}})
 
     # Wallpaper wear, baked per pattern and trim; the decor on the model's north and south faces, turned for axis z.
-    # rf370: a tear is one strip down two or three blocks (peel starts it, peel_mid carries it on, peel_end stops it
+    # rf371: a tear is one strip down two or three blocks (peel starts it, peel_mid carries it on, peel_end stops it
     # with the torn strip hanging off), on one face only: tear bit 0 turns it to the south face (east for axis z),
     # bit 1 leans it the other way.
     decor_fns = {"outlet": decor_outlet, "vent": decor_vent, "streak": lambda b: decor_streak(b, False),

@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * The Backrooms' walls: one of three wallpapers, plain or with a baseboard along the bottom or the top,
  * and sometimes something on it ({@link #DECOR}: an outlet, an air vent, a water streak, peeling paper)
  * on the two faces across the wall line ({@link #AXIS}: x for a wall running east-west, decor on its
- * north and south faces). A tear (rf370: {@link Decor#PEEL} starts it, PEEL_MID carries it on, PEEL_END stops it)
+ * north and south faces). A tear (rf371: {@link Decor#PEEL} starts it, PEEL_MID carries it on, PEEL_END stops it)
  * runs down two or three blocks on one face only: {@link #TEAR} bit 0 puts it on the other face, bit 1 leans it
  * the other way.
  */

@@ -472,7 +472,7 @@ public final class Tile {
     /**
      * Wallpaper wear and fixtures (bits 2-4 of a WALL or BASEBOARD variant): an outlet above the baseboard,
      * an air vent under the ceiling, a water streak (its top block and where it fades), a tear in the paper
-     * (rf370: its top block, the blocks it carries on through, its bottom; bits 6-7 are {@link #tear}).
+     * (rf371: its top block, the blocks it carries on through, its bottom; bits 6-7 are {@link #tear}).
      */
     public static final int PLAIN = 0, OUTLET = 1, WALL_VENT = 2, STREAK = 3, STREAK_END = 4, PEEL = 5, PEEL_MID = 6, PEEL_END = 7;
 
