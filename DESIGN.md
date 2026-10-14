@@ -2221,7 +2221,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   arrive. Way in: the middle of a Pool Rooms hall's deep end is a drain grate that pulls you down when you swim onto it
   (not in the Lifeguard's lair); you come out under a bell. Regions drift when they shuffle; nothing walks there yet
   (the Sunken Facsimiles move in at step 3). `/relicforge backrooms go abyss`, `/relicforge backrooms drain`.
-  Step 2 (rf364) hangs more in the water. Pump halls: dry brick machine rooms (two pumps with glowing fireboxes,
+  Step 2 (rf365) hangs more in the water. Pump halls: dry brick machine rooms (two pumps with glowing fireboxes,
   flywheels, valves, pipes, bulbs, portholes down both sides, lamps outside), entered through a moon pool in the floor,
   some with a hatch like the bells'. Sunken floors: a slab of the Lobby, the Hotel, the Mall, the School, the Parkade or
   the Library broken off and hanging at a tilt, flooded, with its own walls, furniture and lights, its ceiling half

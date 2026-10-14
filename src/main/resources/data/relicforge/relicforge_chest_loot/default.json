@@ -1,0 +1,446 @@
+{
+  "default_tier": "default",
+  "tiers": {
+    "exclude": {
+      "rank": -1
+    },
+    "common": {
+      "rank": 0,
+      "relic_chance": 0.02,
+      "artifact_chance": 0.025,
+      "shard_chance": 0.1,
+      "rarities": {
+        "common": 60,
+        "uncommon": 32,
+        "rare": 8
+      },
+      "utility_chance": 0.05,
+      "utility": [
+        "lantern",
+        "compass"
+      ]
+    },
+    "default": {
+      "rank": 1,
+      "relic_chance": 0.03,
+      "artifact_chance": 0.035,
+      "shard_chance": 0.15,
+      "rarities": {
+        "common": 50,
+        "uncommon": 38,
+        "rare": 12
+      },
+      "utility_chance": 0.05,
+      "utility": [
+        "lantern",
+        "compass"
+      ]
+    },
+    "dungeon": {
+      "rank": 2,
+      "relic_chance": 0.04,
+      "artifact_chance": 0.045,
+      "shard_chance": 0.2,
+      "rarities": {
+        "common": 40,
+        "uncommon": 45,
+        "rare": 15
+      },
+      "utility_chance": 0.06,
+      "utility": [
+        "key",
+        "lantern"
+      ]
+    },
+    "treasure": {
+      "rank": 3,
+      "relic_chance": 0.07,
+      "artifact_chance": 0.09,
+      "shard_chance": 0.3,
+      "rarities": {
+        "uncommon": 40,
+        "rare": 52,
+        "fabled": 8
+      },
+      "utility_chance": 0.06,
+      "utility": [
+        "key"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "tier": "exclude",
+      "match": [
+        "relicforge:*"
+      ]
+    },
+    {
+      "tier": "exclude",
+      "match": [
+        "minecraft:chests/spawn_bonus_chest",
+        "minecraft:chests/village/*",
+        "minecraft:chests/jungle_temple_dispenser"
+      ]
+    },
+    {
+      "tier": "exclude",
+      "match": [
+        "minecraft:chests/village/village_cartographer"
+      ],
+      "utility": [
+        "compass"
+      ],
+      "utility_chance": 0.07
+    },
+    {
+      "tier": "common",
+      "match": [
+        "minecraft:chests/shipwreck_supply",
+        "minecraft:chests/pillager_outpost"
+      ],
+      "utility": [
+        "lantern"
+      ],
+      "utility_chance": 0.07
+    },
+    {
+      "tier": "common",
+      "match": [
+        "minecraft:chests/shipwreck_map",
+        "minecraft:chests/igloo_chest"
+      ],
+      "utility": [
+        "compass"
+      ],
+      "utility_chance": 0.07
+    },
+    {
+      "tier": "common",
+      "match": [
+        "minecraft:chests/abandoned_mineshaft"
+      ],
+      "utility": [
+        "lantern",
+        "compass"
+      ],
+      "utility_chance": 0.07
+    },
+    {
+      "tier": "common",
+      "match": [
+        "minecraft:chests/underwater_ruin_small",
+        "minecraft:chests/ruined_portal",
+        "minecraft:chests/ancient_city_ice_box"
+      ],
+      "utility": []
+    },
+    {
+      "tier": "dungeon",
+      "match": [
+        "minecraft:chests/simple_dungeon",
+        "minecraft:chests/stronghold_corridor"
+      ],
+      "utility": [
+        "key",
+        "lantern"
+      ],
+      "utility_chance": 0.065
+    },
+    {
+      "tier": "dungeon",
+      "match": [
+        "minecraft:chests/stronghold_crossing",
+        "minecraft:chests/stronghold_library",
+        "minecraft:chests/woodland_mansion"
+      ],
+      "utility": [
+        "key"
+      ],
+      "utility_chance": 0.06
+    },
+    {
+      "tier": "dungeon",
+      "match": [
+        "minecraft:chests/desert_pyramid",
+        "minecraft:chests/jungle_temple"
+      ],
+      "utility": [
+        "compass"
+      ],
+      "utility_chance": 0.07
+    },
+    {
+      "tier": "dungeon",
+      "match": [
+        "minecraft:chests/underwater_ruin_big",
+        "minecraft:chests/buried_treasure",
+        "minecraft:chests/shipwreck_treasure",
+        "minecraft:chests/nether_bridge",
+        "minecraft:chests/bastion_other",
+        "minecraft:chests/bastion_bridge",
+        "minecraft:chests/bastion_hoglin_stable"
+      ],
+      "utility": []
+    },
+    {
+      "tier": "treasure",
+      "match": [
+        "minecraft:chests/ancient_city"
+      ],
+      "utility": [
+        "key",
+        "lantern"
+      ],
+      "utility_chance": 0.065
+    },
+    {
+      "tier": "treasure",
+      "match": [
+        "minecraft:chests/bastion_treasure",
+        "minecraft:chests/end_city_treasure"
+      ]
+    },
+    {
+      "tier": "exclude",
+      "structures": [
+        "#minecraft:village"
+      ]
+    },
+    {
+      "tier": "treasure",
+      "structures": [
+        "minecraft:ancient_city",
+        "minecraft:end_city",
+        "minecraft:bastion_remnant"
+      ]
+    },
+    {
+      "tier": "exclude",
+      "match": [
+        "*:chests/*village*",
+        "*:chests/*town*",
+        "*:chests/*bonus*"
+      ],
+      "priority": 20
+    },
+    {
+      "tier": "treasure",
+      "match": [
+        "*:chests/*treasure*",
+        "*:chests/*vault*",
+        "*:chests/*boss*",
+        "*:chests/*reward*",
+        "*:chests/*hoard*"
+      ],
+      "priority": 10
+    },
+    {
+      "tier": "dungeon",
+      "match": [
+        "*:chests/*dungeon*",
+        "*:chests/*stronghold*",
+        "*:chests/*temple*",
+        "*:chests/*tomb*",
+        "*:chests/*crypt*",
+        "*:chests/*catacomb*",
+        "*:chests/*fortress*",
+        "*:chests/*bastion*",
+        "*:chests/*library*",
+        "*:chests/*mansion*",
+        "*:chests/*castle*",
+        "*:chests/*keep*",
+        "*:chests/*citadel*",
+        "*:chests/*sanctum*"
+      ]
+    },
+    {
+      "tier": "common",
+      "match": [
+        "*:chests/*supply*",
+        "*:chests/*storage*",
+        "*:chests/*barrel*",
+        "*:chests/*food*",
+        "*:chests/*kitchen*",
+        "*:chests/*farm*",
+        "*:chests/*camp*",
+        "*:chests/*mineshaft*",
+        "*:chests/*outpost*",
+        "*:chests/*cabin*"
+      ]
+    },
+    {
+      "tier": "dungeon",
+      "match": [
+        "betterdungeons:*",
+        "betterstrongholds:*",
+        "betterdeserttemples:*",
+        "betterjungletemples:*",
+        "betterfortresses:*",
+        "dungeons_arise:*",
+        "dungeoncrawl:*"
+      ],
+      "priority": 5
+    },
+    {
+      "tier": "common",
+      "match": [
+        "bettermineshafts:*",
+        "betterwitchhuts:*"
+      ],
+      "priority": 5
+    },
+    {
+      "tier": "treasure",
+      "match": [
+        "betteroceanmonuments:*",
+        "cataclysm:*",
+        "bosses_of_mass_destruction:*"
+      ],
+      "priority": 5
+    }
+  ],
+  "keywords": [
+    {
+      "keywords": [
+        "ocean",
+        "shipwreck",
+        "sunken",
+        "underwater",
+        "monument",
+        "coral",
+        "pirate",
+        "reef"
+      ],
+      "affinity": [
+        "element:water"
+      ]
+    },
+    {
+      "keywords": [
+        "nether",
+        "bastion",
+        "fortress",
+        "lava",
+        "volcan",
+        "infernal",
+        "blaze",
+        "magma"
+      ],
+      "affinity": [
+        "element:fire"
+      ]
+    },
+    {
+      "keywords": [
+        "frozen",
+        "igloo",
+        "snow",
+        "glacier",
+        "frost",
+        "ice_",
+        "_ice",
+        "tundra"
+      ],
+      "affinity": [
+        "element:ice"
+      ]
+    },
+    {
+      "keywords": [
+        "desert",
+        "pyramid",
+        "mineshaft",
+        "badlands",
+        "canyon",
+        "dwarf",
+        "quarry"
+      ],
+      "affinity": [
+        "element:earth"
+      ]
+    },
+    {
+      "keywords": [
+        "end_city",
+        "the_end",
+        "void",
+        "ender",
+        "endship"
+      ],
+      "affinity": [
+        "element:void"
+      ]
+    },
+    {
+      "keywords": [
+        "swamp",
+        "witch",
+        "bog",
+        "marsh",
+        "toxic",
+        "jungle",
+        "spider"
+      ],
+      "affinity": [
+        "element:corrosive"
+      ]
+    },
+    {
+      "keywords": [
+        "sky",
+        "cloud",
+        "airship",
+        "floating",
+        "aether"
+      ],
+      "affinity": [
+        "element:wind"
+      ]
+    },
+    {
+      "keywords": [
+        "library",
+        "mansion",
+        "illager",
+        "mage",
+        "wizard",
+        "arcane",
+        "ancient_city"
+      ],
+      "affinity": [
+        "element:psychic"
+      ]
+    },
+    {
+      "keywords": [
+        "crypt",
+        "catacomb",
+        "vampire",
+        "graveyard",
+        "tomb",
+        "blood"
+      ],
+      "affinity": [
+        "element:blood"
+      ]
+    },
+    {
+      "keywords": [
+        "armory",
+        "armoury",
+        "forge",
+        "smith",
+        "foundry",
+        "arsenal"
+      ],
+      "affinity": [
+        "element:metal"
+      ]
+    }
+  ],
+  "dimensions": {
+    "minecraft:the_nether": 1,
+    "minecraft:the_end": 2
+  }
+}

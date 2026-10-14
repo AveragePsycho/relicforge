@@ -33,6 +33,15 @@ public final class ModLootModifiers {
             LOOT_FUNCTIONS.register("roll_sigil", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
                     new com.jams.relicforge.loot.RollSigilFunction.Serializer()));
 
+    /** {@code relicforge:roll_relic} (rf364, loot.RollRelicFunction): a relic, for packs' and mods' own tables. */
+    public static final RegistryObject<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> ROLL_RELIC =
+            LOOT_FUNCTIONS.register("roll_relic", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
+                    new com.jams.relicforge.loot.RollRelicFunction.Serializer()));
+
+    /** rf364: relics, artifacts, shards and utility artifacts in every mod's chests (loot.ChestLootModifier). */
+    public static final RegistryObject<Codec<com.jams.relicforge.loot.ChestLootModifier>> CHEST_LOOT =
+            LOOT_MODIFIERS.register("chest_loot", com.jams.relicforge.loot.ChestLootModifier.CODEC);
+
     /** rf322: utility artifacts in chests and from Department Heads (loot.UtilityLootModifier). */
     public static final RegistryObject<Codec<com.jams.relicforge.loot.UtilityLootModifier>> UTILITY_LOOT =
             LOOT_MODIFIERS.register("utility_loot", com.jams.relicforge.loot.UtilityLootModifier.CODEC);

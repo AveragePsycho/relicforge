@@ -294,6 +294,14 @@ public final class RelicCommand {
                                 .then(Commands.argument("rarity", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
                                         .executes(c -> sigil(c, StringArgumentType.getString(c, "sigil"), StringArgumentType.getString(c, "rarity"))))))
+                // rf364: /relicforge loot test <table> [rolls]: what Relicforge adds to that chest table here
+                .then(Commands.literal("loot").then(Commands.literal("test")
+                        .then(Commands.argument("table", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggestResource(c.getSource().getServer().getLootData()
+                                        .getKeys(net.minecraft.world.level.storage.loot.LootDataType.TABLE), b))
+                                .executes(c -> lootTest(c, 1000))
+                                .then(Commands.argument("rolls", IntegerArgumentType.integer(1, 100000))
+                                        .executes(c -> lootTest(c, IntegerArgumentType.getInteger(c, "rolls")))))))
                 .then(Commands.literal("backrooms")
                         .executes(RelicCommand::backrooms)
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
@@ -1654,6 +1662,35 @@ public final class RelicCommand {
     /** Five minutes between /relicguide copies per player, by server tick. */
     private static final int GUIDE_COOLDOWN = 5 * 60 * 20;
     private static final java.util.Map<java.util.UUID, Integer> GUIDE_GIVEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int lootTest(CommandContext<CommandSourceStack> c, int rolls) throws CommandSyntaxException {
+        CommandSourceStack src = c.getSource();
+        String table = net.minecraft.commands.arguments.ResourceLocationArgument.getId(c, "table").toString();
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(src.getPosition());
+        var resolved = com.jams.relicforge.loot.ChestLootModifier.resolve(src.getLevel(), pos, table);
+        if (resolved.isEmpty()) {
+            src.sendSuccess(() -> Component.literal(table + ": not a chest Relicforge adds to (no rule names it and it isn't under chests/)"), false);
+            return 0;
+        }
+        var r = resolved.get();
+        double mult = com.jams.relicforge.config.ServerConfig.chestLootMultiplier();
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        com.jams.relicforge.core.random.SeededRandom rng = new com.jams.relicforge.core.random.SeededRandom(src.getLevel().getRandom().nextLong());
+        int none = 0;
+        for (int i = 0; i < rolls; i++) {
+            var roll = com.jams.relicforge.core.drop.ChestLoot.roll(r.tier(), rng, mult);
+            if (roll.isPresent()) counts.merge(roll.get().kind().name().toLowerCase(Locale.ROOT) + " " + roll.get().rarity().id(), 1, Integer::sum);
+            else none++;
+            for (String u : com.jams.relicforge.core.drop.ChestLoot.rollUtility(r, rng, mult)) counts.merge("utility " + u, 1, Integer::sum);
+        }
+        int empty = none;
+        src.sendSuccess(() -> Component.literal(table + ": tier " + r.tier().id() + " (" + r.reason() + ")"
+                + (r.affinity().isEmpty() ? "" : ", affinity " + r.affinity())
+                + (com.jams.relicforge.config.ServerConfig.chestLoot() ? "" : " [chestLoot is off in the server config]")), false);
+        src.sendSuccess(() -> Component.literal(rolls + " rolls (x" + mult + "): nothing from relics/artifacts/shards " + empty), false);
+        counts.forEach((k, v) -> src.sendSuccess(() -> Component.literal("  " + k + ": " + v), false));
+        return 1;
+    }
 
     private static int guide(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
