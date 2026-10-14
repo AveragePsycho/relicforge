@@ -177,7 +177,8 @@ def with_z(d, dz):
     out = {}
     for k, v in d.items():
         v = json.loads(json.dumps(v))
-        r = v.setdefault('rotation', [0, 0, 0]); r[2] += dz
+        # Minecraft negates a left-hand transform's y and z turns, so the left hand turns the other way.
+        r = v.setdefault('rotation', [0, 0, 0]); r[2] += -dz if k.endswith('lefthand') else dz
         out[k] = v
     return out
 
