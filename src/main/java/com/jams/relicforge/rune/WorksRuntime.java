@@ -211,7 +211,7 @@ public final class WorksRuntime {
         final WorksTerrain terrain;
         final long now;
         final Map<Cell.Face, Node> byFace = new LinkedHashMap<>();
-        final List<Node> modules = new ArrayList<>(), intakes = new ArrayList<>(), outflows = new ArrayList<>();
+        final List<Node> modules = new ArrayList<>(), intakes = new ArrayList<>(), outflows = new ArrayList<>(), gathers = new ArrayList<>();
         final Set<Cell.Face> channels = new HashSet<>(), conduits = new LinkedHashSet<>(), troughs = new HashSet<>();
         /** Every block of each formed module, to its keystone. */
         final Map<Cell, Node> moduleAt = new HashMap<>();
@@ -268,6 +268,7 @@ public final class WorksRuntime {
                 case CHANNEL -> c.channels.add(n.face);
                 case CONDUIT -> c.conduits.add(n.face);
                 case TROUGH -> c.troughs.add(n.face);
+                case GATHER -> c.gathers.add(n);
             }
         }
         for (Node n : c.modules) shape(c, n);
@@ -277,6 +278,7 @@ public final class WorksRuntime {
             pull(c, n);
             pullFluid(c, n);
         }
+        for (Node n : c.gathers) gather(c, n);
         for (Node n : c.modules) run(c, n);
         for (Node n : c.outflows) {
             push(c, n);
@@ -286,6 +288,31 @@ public final class WorksRuntime {
         anchors(c);
         for (Node n : c.worked) fx(c, n);
         for (Node n : c.cracks) crack(c, n);
+        overlay(c);
+    }
+
+    /** How far the awl overlay reaches. */
+    static final double OVERLAY_REACH = 24;
+
+    /** Players holding an awl see each module near them: what it is and what it's doing (step 5, rf354). */
+    private static void overlay(Cycle c) {
+        if (c.modules.isEmpty()) return;
+        for (net.minecraft.server.level.ServerPlayer p : c.level.players()) {
+            if (!(p.getMainHandItem().getItem() instanceof com.jams.relicforge.artifact.ArtifactAwlItem)
+                    && !(p.getOffhandItem().getItem() instanceof com.jams.relicforge.artifact.ArtifactAwlItem)) continue;
+            List<com.jams.relicforge.network.WorksOverlayPacket.Entry> near = new ArrayList<>();
+            for (Node n : c.modules) {
+                if (near.size() >= com.jams.relicforge.network.WorksOverlayPacket.MAX) break;
+                if (n.pos.distToCenterSqr(p.position()) > OVERLAY_REACH * OVERLAY_REACH || !Rubbings.readable(p, n.ins)) continue;
+                ModuleState m = n.ins.module;
+                if (m == null) continue;
+                double cap = cap(n.ins);
+                near.add(new com.jams.relicforge.network.WorksOverlayPacket.Entry(n.pos.asLong(), (byte) n.dir.get3DDataValue(), n.kind().id,
+                        n.cracked ? "works.relicforge.status.cracked" : m.status, m.perMinute(),
+                        cap <= 0 ? 0 : (int) Math.round(100 * Math.min(1, n.ins.charge / cap))));
+            }
+            if (!near.isEmpty()) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new com.jams.relicforge.network.WorksOverlayPacket(near));
+        }
     }
 
     // --- modules -------------------------------------------------------------------------------------
@@ -310,7 +337,7 @@ public final class WorksRuntime {
     /** A module takes as many ports as its tier allows; the rest (in carving order of their faces) stand idle. */
     private static void capPorts(Cycle c) {
         Map<Node, List<Node>> ports = new HashMap<>();
-        for (List<Node> list : List.of(c.intakes, c.outflows)) {
+        for (List<Node> list : List.of(c.intakes, c.outflows, c.gathers)) {
             for (Node p : list) {
                 Node m = c.module(p.pos);
                 if (m != null) ports.computeIfAbsent(m, k -> new ArrayList<>()).add(p);
@@ -398,6 +425,8 @@ public final class WorksRuntime {
         if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL) fluids(c, n, w);
         if (kind == ModuleKind.ETCHER) etcher(c, n, w);
         else if (kind == ModuleKind.RELIQUARY) reliquary(c, n, w);
+        else if (kind == ModuleKind.BORE) WorksField.bore(c, n, w);
+        else if (kind == ModuleKind.REAPER) WorksField.reaper(c, n, w);
         else if (kind.handlesItems) items(c, n, w, cap);
         if (kind == ModuleKind.CAULDRON) steep(c, n, w);
         // Time doesn't bank while it waits.
@@ -413,7 +442,7 @@ public final class WorksRuntime {
     }
 
     /** One module's cycle so far: what it worked, why it stopped, the last thing it worked (for its particles). */
-    private static final class Work {
+    static final class Work {
         int worked, passes;
         String status;
         ItemStack last = ItemStack.EMPTY;
@@ -1107,6 +1136,99 @@ public final class WorksRuntime {
         if (module == null && own == null) return;
         if (module != null && !module.kind().handlesItems) return;
         if (Works.overflow(n.p) && !(module != null ? module.ins.module.roomOut() <= WorksRules.BUFFER / 4 : full(own))) return;
+        push(c, n, module, own);
+    }
+
+    /**
+     * A Gather (rf354) pulls dropped items from round its face: into the module or container it's carved on, like an
+     * Intake from the world; on any other block, along channels to Intakes (or into a container in front), like an Outflow.
+     */
+    private static void gather(Cycle c, Node n) {
+        if (c.spare.contains(n) || !n.on(c.level, c.now)) return;
+        BlockPos front = n.pos.relative(n.dir);
+        List<net.minecraft.world.entity.item.ItemEntity> found = c.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new AABB(front).inflate(WorksRules.GATHER_REACH), e -> e.isAlive() && !e.getItem().isEmpty() && !e.hasPickUpDelay() && seen(c.level, n, e));
+        if (found.isEmpty()) return;
+        IItemHandler ground = new Dropped(found);
+        Node module = c.module(n.pos);
+        IItemHandler own = module == null ? container(c, n) : null;
+        if (module == null && own == null) {
+            push(c, n, null, ground);
+            return;
+        }
+        if (module != null && !module.kind().handlesItems) return;
+        int left = PORT_ITEMS;
+        for (int slot = 0; slot < ground.getSlots() && left > 0; slot++) {
+            ItemStack can = ground.extractItem(slot, left, true);
+            if (can.isEmpty() || !n.passes(c.level, can)) continue;
+            int take = module != null ? Math.min(can.getCount(), module.ins.module.roomIn() - bound(c, module))
+                    : can.getCount() - ItemHandlerHelper.insertItemStacked(own, can, true).getCount();
+            if (take <= 0) continue;
+            ItemStack got = ground.extractItem(slot, take, false);
+            if (module != null) ModuleState.add(module.ins.module.in, got);
+            else {
+                ItemStack back = ItemHandlerHelper.insertItemStacked(own, got, false);
+                if (!back.isEmpty()) Block.popResource(c.level, front, back);
+            }
+            left -= got.getCount();
+            c.worked.add(n);
+            c.data.setDirty();
+        }
+    }
+
+    /** A Gather reaches only what it can see: nothing through a wall (into the next room, or a neighbour's). */
+    private static boolean seen(ServerLevel level, Node n, net.minecraft.world.entity.item.ItemEntity e) {
+        Vec3 from = ArrayRuntime.faceCentre(n.pos, n.dir).add(n.dir.getStepX() * 0.05, n.dir.getStepY() * 0.05, n.dir.getStepZ() * 0.05);
+        Vec3 to = e.position().add(0, 0.15, 0);
+        var hit = level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, null));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(e.blockPosition());
+    }
+
+    /** Dropped items as a container a Gather takes from (it puts nothing back: what it can't send stays on the ground). */
+    private record Dropped(List<net.minecraft.world.entity.item.ItemEntity> items) implements IItemHandler {
+        @Override
+        public int getSlots() {
+            return items.size();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return items.get(slot).getItem();
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            net.minecraft.world.entity.item.ItemEntity e = items.get(slot);
+            ItemStack has = e.getItem();
+            if (!e.isAlive() || has.isEmpty() || amount <= 0) return ItemStack.EMPTY;
+            int k = Math.min(amount, has.getCount());
+            if (simulate) return has.copyWithCount(k);
+            ItemStack left = has.copy();
+            ItemStack got = left.split(k);
+            if (left.isEmpty()) e.discard();
+            else e.setItem(left);
+            return got;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 64;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return false;
+        }
+    }
+
+    /** What an Outflow or a Gather sends: off {@code module}'s output, or out of {@code own}. */
+    private static void push(Cycle c, Node n, Node module, IItemHandler own) {
         int budget = Math.min(PORT_ITEMS, WorksRules.MAX_TRANSIT - c.leaving.getOrDefault(n.id, 0));
         if (budget <= 0) return;
         ItemStack batch = take(c, n, module, own, budget, true);
@@ -1629,6 +1751,7 @@ public final class WorksRuntime {
             notes.add(Txt.of(bent ? "works.relicforge.note.focus" : "works.relicforge.note.focus_plain", Txt.of(ELEMENT_KEY + element)));
         }
         WorksTerrain terrain = new WorksTerrain(level);
+        if (kind == ModuleKind.BORE) notes.add(Txt.of("works.relicforge.depth", (double) m.depth));
         if (kind == ModuleKind.CAULDRON || kind == ModuleKind.STILL) {
             boolean warm = m.warm || Shapes.heated(shape, terrain) || RelicContent.focusTable().bend(element, kind).heat();
             notes.add(Txt.of(warm ? "works.relicforge.note.warm" : "works.relicforge.note.needs_heat"));

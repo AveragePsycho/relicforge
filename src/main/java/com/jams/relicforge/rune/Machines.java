@@ -224,7 +224,9 @@ final class Machines {
         net.minecraft.world.entity.player.Player hand = level.getPlayerByUUID(owner);
         if (hand == null) hand = net.minecraftforge.common.util.FakePlayerFactory.get(level,
                 new com.mojang.authlib.GameProfile(owner, "[Rune Machine]"));
-        return com.jams.relicforge.cast.Casters.mayEdit(level, hand, pos, into);
+        net.minecraft.world.entity.player.Player actor = hand;
+        // rf354: asking claim mods mustn't count as breaking a carved block (that would lose its carving).
+        return InscriptionService.probe(() -> com.jams.relicforge.cast.Casters.mayEdit(level, actor, pos, into));
     }
 
     // --- items ---------------------------------------------------------------------------------------
@@ -354,7 +356,7 @@ final class Machines {
     }
 
     /** Takes one {@code seed} out of {@code drops} (the crop keeps it to grow again). */
-    private static void keepOne(List<ItemStack> drops, ItemStack seed) {
+    static void keepOne(List<ItemStack> drops, ItemStack seed) {
         for (ItemStack d : drops) {
             if (!d.isEmpty() && ItemStack.isSameItem(d, seed)) {
                 d.shrink(1);

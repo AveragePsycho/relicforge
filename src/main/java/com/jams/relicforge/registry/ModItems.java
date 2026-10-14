@@ -368,4 +368,6 @@ public final class ModItems {
     /** Runeworks step 3: a Millstone's fine dust, and a Cauldron's purified dust (both smelt back to their metal). */
     public static final RegistryObject<Item> DUST = ITEMS.register("dust", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
     public static final RegistryObject<Item> PURE_DUST = ITEMS.register("pure_dust", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
+    /** Runeworks step 5: paper and charcoal, to copy carved faces (a whole module's) and carve them again elsewhere. */
+    public static final RegistryObject<Item> RUBBING = ITEMS.register("rubbing", () -> new com.jams.relicforge.item.RubbingItem(new Item.Properties()));
 }

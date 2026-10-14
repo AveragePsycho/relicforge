@@ -246,7 +246,7 @@ public final class ArrayCompiler {
                     }
                 }
                 case WHO -> {
-                    if (role.port() && com.jams.relicforge.core.rune.works.Works.PORT_WHO.contains(r.type())) {
+                    if (role.sorts() && com.jams.relicforge.core.rune.works.Works.PORT_WHO.contains(r.type())) {
                         if (!who.contains(r.type())) who.add(r.type());
                     } else problems.add(new Problem(i, "works_who", List.of()));
                 }

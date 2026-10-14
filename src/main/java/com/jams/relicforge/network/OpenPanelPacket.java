@@ -7,7 +7,10 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client to server (rf83): open a relic's panel, the selected core slot's or the relic with {@code seed}'s. */
+/**
+ * Client to server (rf83): open a relic's panel, the selected core slot's or the relic with {@code seed}'s; or (rf354)
+ * the works face the player is looking at.
+ */
 public record OpenPanelPacket(boolean selected, long seed) {
     public static void encode(OpenPanelPacket msg, FriendlyByteBuf buf) {
         buf.writeBoolean(msg.selected);
@@ -21,6 +24,8 @@ public record OpenPanelPacket(boolean selected, long seed) {
     public static void handle(OpenPanelPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
         if (player == null) return;
+        // Runeworks step 5: looking at a works face, G opens that face's panel instead.
+        if (msg.selected && com.jams.relicforge.rune.InscriptionService.openLookedAt(player)) return;
         if (msg.selected) RelicPanels.openSelected(player);
         else RelicPanels.open(player, msg.seed);
     }

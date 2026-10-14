@@ -7193,3 +7193,40 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   lets unusable supplies out; pass-through moves only what fits; hand etching pays the bent Mana (`ModuleState.manaScale`);
   Appraise ports hold back fluids, Cull lets them by; a framed Forge Heart isn't fed (it feasts only at the Spatial Core).
 - Guide: fifth shape page (Etcher, Reliquary), Works More table gains the four runes. Tests: `WorksGearTest`.
+
+## rf354: Runeworks step 5, Bore, Reaper, Gather, Rubbings, the G key and the awl overlay (Jams 2026-10-14: "Good, onto step 5")
+- Core: `Works.Role.GATHER` (rune `gather` wwee, a port: `port()`, `sorts()`, filters and Appraise/Cull work on it;
+  `capPorts` counts it). `ModuleKind` BORE (`bore` dwdwwd, tier 1) and REAPER (`reaper` eqwqeq, tier 0). `Shapes.bore`:
+  carved on top of a frame block in a flat ring round an all-air hole 3 then 1 wide (size = width, space = hole cells);
+  `bore_ring` when most of a ring stands round an open hole, else `bore_hole`. `Shapes.reaper`: carved on the outer side
+  of a ring block, the field flooded flat from just behind it over non-frame cells (`MAX_FIELD` 81, more = `reaper_ring`
+  leak). Rates: Bore = width blocks a second, Reaper 0.05 a cell; Mana 2 a block, 0.5 a plot. `Rubbing` (pure): entries
+  as offsets from the keystone, turned clockwise round Y to fit (side keystones turn with the side laid on, top/bottom
+  ones with the player's facing); one face goes on any face. Tests: `WorksFieldTest`.
+- Game: `rune/WorksField` (Bore and Reaper loops, run from `WorksRuntime.run`). Bore: `ModuleState.depth` (saved
+  "Depth") = layers cleared under the hole; digs one block a work unit with a stone/iron/diamond pick by frame tier
+  (`Block.getDrops`), skips air/fluids (looks past up to 16 empty layers a cycle), stops on unbreakable blocks (bedrock,
+  Hold walls) or any block entity (`bore_stuck`), blocks its pick can't harvest (`bore_tough`), `Machines.allowed`
+  (`bore_protected`), unloaded chunks, and the world bottom (`bore_done`). Fed items pass straight through. Reaper: plots
+  are the cells above the field, worked round-robin (`ModuleState.reapAt`, not saved); ripe crops/nether wart/berries
+  (via `Machines.ripe`, one seed kept back), stalks above their base, melons/pumpkins, trees (logs felled 26-way, up
+  to 128, within 6 of the trunk, its own sapling replanted from the drops or the buffer); bare plots get the first
+  plantable (`IPlantable` block item) in its buffer that survives there. Non-plantables pass through.
+  Gather (`WorksRuntime.gather`, after intakes): item entities within 4 of the face's front; into the module (its intake
+  buffer) or container it's carved on, else pushed along channels like an Outflow (`Dropped` handler).
+- Rubbings: `item/RubbingItem` (paper + charcoal, 2), `rune/Rubbings` (tag `RelicforgeRubbing` {Whole, Key, Facing,
+  Faces[{At, Face, Strokes}]}). Use on a carved face = copy it; sneaking at a formed module's keystone = every readable
+  carved face on its frame (up to 64); a blank off a stack becomes the rubbing. A full rubbing on a bare face with an awl in
+  the off hand carves it: skips taken/guarded faces and runes the awl can't cut, holds module and live caps, 2 Mana a
+  stroke from the Spatial Core (free in creative), wears the off-hand awl by the strokes. Not consumed.
+- G key: `OpenPanelPacket` (selected) first tries `InscriptionService.openLookedAt` (block reach raytrace, works face the
+  player can read) before the relic panel. Awl overlay: `WorksOverlayPacket` (protocol 70) each cycle to players holding
+  an awl in either hand, modules within 24 (max 48); `client/rune/ClientWorksOverlay` draws name, status (green working,
+  red stalled/unformed, grey idle), pace and Mana% over each keystone face, fading 2.5 s after the last packet.
+- Guide: sixth shape page (Bore, Reaper), Works More table gains gather/bore/reaper. Bore depth shows on its Works page.
+- Review fixes: felling takes only logs of the base's own kind joined to natural (non-persistent) leaves, so log posts
+  and cabins stay; Gather skips items with a pickup delay and anything it can't see from its face (no reaching through
+  walls); a rubbing never lays over a face holding a focus; `Machines.allowed` asks claim mods inside
+  `InscriptionService.probe` so its Break event never loses a carving (the Bore checks Mana first, too); the Bore's depth
+  belongs to its hole (`ModuleState.boreAt`) and resets when the ring is rebuilt; a layer of solid bedrock is done, stray
+  bedrock is mined round; the Reaper passes items on only into room and won't plant two-block plants.

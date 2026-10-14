@@ -84,9 +84,26 @@ public final class InscriptionService {
         if (s != null) Panels.open(player, s);
     }
 
+    /**
+     * Runeworks step 5: the G key, looking at a works face (a module's keystone, a port, a groove) the player can read,
+     * opens its panel without an awl in hand. Returns whether it did.
+     */
+    public static boolean openLookedAt(ServerPlayer player) {
+        if (!(player.pick(player.getBlockReach(), 1f, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+                || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return false;
+        Inscription ins = InscriptionData.get(player.serverLevel()).get(hit.getBlockPos(), hit.getDirection());
+        if (ins == null || ins.strokes.isEmpty() || ins.worksRole() == null || !Rubbings.readable(player, ins)) return false;
+        openSlate(player, hit.getBlockPos(), hit.getDirection());
+        return true;
+    }
+
     /** The awl in the main hand, as the rune core sees it, or null. */
     public static Awl heldAwl(ServerPlayer player) {
-        ItemStack stack = player.getMainHandItem();
+        return awlOf(player.getMainHandItem());
+    }
+
+    /** An awl item as the rune core sees it, or null if {@code stack} isn't one (step 5: a rubbing reads the off hand's). */
+    public static Awl awlOf(ItemStack stack) {
         if (!(stack.getItem() instanceof ArtifactAwlItem)) return null;
         ArtifactGenome g = ArtifactNbt.fromStack(stack).orElse(null);
         ArtifactProfile p = ArtifactNbt.profile(stack);
@@ -339,7 +356,7 @@ public final class InscriptionService {
         Panels.refresh(player.server, id(level, pos, face));
     }
 
-    private static boolean mayCarve(ServerPlayer player, ServerLevel level, BlockPos pos) {
+    static boolean mayCarve(ServerPlayer player, ServerLevel level, BlockPos pos) {
         if (!player.mayBuild() || !level.mayInteract(player, pos)) return false;
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
@@ -353,6 +370,17 @@ public final class InscriptionService {
     }
 
     private static boolean probing;
+
+    /** Asks {@code check} (which may post a Break event to ask claim mods) without it counting as breaking a carved block (rf354). */
+    static boolean probe(java.util.function.BooleanSupplier check) {
+        boolean was = probing;
+        probing = true;
+        try {
+            return check.getAsBoolean();
+        } finally {
+            probing = was;
+        }
+    }
 
     /** Faces the player has runes cut into, in every level. */
     static int liveCount(ServerPlayer player) {
@@ -401,7 +429,7 @@ public final class InscriptionService {
         return true;
     }
 
-    private static void bar(ServerPlayer player, Component msg) {
+    static void bar(ServerPlayer player, Component msg) {
         player.displayClientMessage(msg.copy().withStyle(ChatFormatting.GRAY), true);
     }
 

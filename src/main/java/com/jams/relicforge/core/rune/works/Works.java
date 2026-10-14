@@ -25,10 +25,17 @@ public final class Works {
         /** A Mana groove. */
         CONDUIT,
         /** A fluid groove. */
-        TROUGH;
+        TROUGH,
+        /** Pulls dropped items in from the world round it (rf354): into the module or container it's carved on, else along channels. */
+        GATHER;
+
+        /** Takes the Who runes a port does (Filter, Appraise, Cull): every port, a Gather among them. */
+        public boolean sorts() {
+            return port();
+        }
 
         public boolean port() {
-            return this == INTAKE || this == OUTFLOW;
+            return this == INTAKE || this == OUTFLOW || this == GATHER;
         }
 
         public boolean groove() {
@@ -46,7 +53,7 @@ public final class Works {
     }
 
     /** The works runes (WHAT types). */
-    public static final List<String> PORTS = List.of("intake", "outflow"), GROOVES = List.of("channel", "conduit", "trough");
+    public static final List<String> PORTS = List.of("intake", "outflow", "gather"), GROOVES = List.of("channel", "conduit", "trough");
     /** The twists a port takes: split (an Outflow's items go round its intakes in turn) and overflow (last resort). */
     public static final List<String> PORT_HOW = List.of("split", "overflow");
     /** Triggers a works face can be gated by (the rest need a creature or a blow). */
@@ -75,6 +82,7 @@ public final class Works {
             case "channel" -> Role.CHANNEL;
             case "conduit" -> Role.CONDUIT;
             case "trough" -> Role.TROUGH;
+            case "gather" -> Role.GATHER;
             default -> null;
         };
     }

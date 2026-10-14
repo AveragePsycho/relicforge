@@ -165,7 +165,8 @@ public final class ClientInscriptions {
             // As the server routes: Outflow, then Channels, then an Intake (an Outflow beside an Intake joins it too).
             if (r == groove || role.port() && r == Works.Role.TROUGH) return true;
             if (role == Works.Role.CHANNEL || role == Works.Role.TROUGH) return r.port();
-            return (role == Works.Role.OUTFLOW && r == Works.Role.INTAKE) || (role == Works.Role.INTAKE && r == Works.Role.OUTFLOW);
+            boolean sends = role == Works.Role.OUTFLOW || role == Works.Role.GATHER, sent = r == Works.Role.OUTFLOW || r == Works.Role.GATHER;
+            return (sends && r == Works.Role.INTAKE) || (role == Works.Role.INTAKE && sent);
         };
         Cell.Face me = WorksTerrain.face(f.pos(), f.dir());
         WorksTerrain terrain = new WorksTerrain(level);

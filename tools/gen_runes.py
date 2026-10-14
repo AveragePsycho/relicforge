@@ -88,6 +88,10 @@ RUNES = {
     # WHAT, Runeworks step 4: gear work
     "etcher":     ("what", "etcher", "dqwqd", "", 1, [], {}),
     "reliquary":  ("what", "reliquary", "awqwa", "", 1, [], {}),
+    # WHAT, Runeworks step 5: the world's work, and the port that picks things up
+    "gather":     ("what", "gather", "wwee", "", 0, [], {}),
+    "bore":       ("what", "bore", "dwdwwd", "", 1, [], {}),
+    "reaper":     ("what", "reaper", "eqwqeq", "", 0, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

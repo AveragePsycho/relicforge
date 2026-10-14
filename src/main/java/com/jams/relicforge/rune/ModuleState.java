@@ -30,6 +30,10 @@ public final class ModuleState {
     boolean warm;
     /** Cycles of steam its keystone has stood (it cracks at WorksRules.CRACK_CYCLES). */
     public int wear;
+    /** A Bore's: how many layers under its hole it has cleared (step 5). */
+    public int depth;
+    /** Which hole {@link #depth} counts down from (its first cell and width packed), so a rebuilt Bore starts again at the top. */
+    public long boreAt;
 
     /** Its shape as last looked over (null until it has been), and how many cycles since. */
     Shapes.Shape shape;
@@ -41,6 +45,8 @@ public final class ModuleState {
     int cycle;
     /** What its Mana costs are multiplied by now, from its focus and neighbours (rf353, for hand etching; not saved). */
     double manaScale = 1;
+    /** Where a Reaper's next look over its field starts (step 5; not saved). */
+    int reapAt;
 
     public static int count(List<ItemStack> stacks) {
         int n = 0;
@@ -102,7 +108,7 @@ public final class ModuleState {
     }
 
     public boolean isEmpty() {
-        return in.isEmpty() && out.isEmpty() && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0;
+        return in.isEmpty() && out.isEmpty() && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0 && depth == 0;
     }
 
     /** Everything it holds, for dropping when it's broken or scraped. */
@@ -138,6 +144,10 @@ public final class ModuleState {
         if (charges != 0) t.putInt("Charges", charges);
         if (!pot.isEmpty()) t.put("Pot", list(pot));
         if (wear != 0) t.putInt("Wear", wear);
+        if (depth != 0) {
+            t.putInt("Depth", depth);
+            t.putLong("BoreAt", boreAt);
+        }
         return t;
     }
 
@@ -152,6 +162,8 @@ public final class ModuleState {
         m.charges = t.getInt("Charges");
         read(t.getList("Pot", Tag.TAG_COMPOUND), m.pot);
         m.wear = t.getInt("Wear");
+        m.depth = t.getInt("Depth");
+        m.boreAt = t.getLong("BoreAt");
         return m;
     }
 

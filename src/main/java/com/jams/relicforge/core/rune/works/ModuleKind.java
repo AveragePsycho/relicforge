@@ -33,7 +33,11 @@ public enum ModuleKind {
     /** An Inscription Table with frame blocks on three or four sides: rune work on gear (temper, recast, scour). */
     ETCHER("etcher", true, false),
     /** Four frame pillars round a block: condensing shards into relics, feeding relics to the relic framed on the block. */
-    RELIQUARY("reliquary", true, false);
+    RELIQUARY("reliquary", true, false),
+    /** A flat frame ring round a hole, carved on top: mines the column under the hole, layer by layer. */
+    BORE("bore", true, false),
+    /** A frame ring round a flat field, carved outside: harvests and replants crops, cane, melons and trees on it. */
+    REAPER("reaper", true, false);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

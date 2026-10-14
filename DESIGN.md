@@ -2288,6 +2288,11 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   each etching half again the last, steered by an element flask, never a rank-up; by hand it offers 2-3 candidates.
   Appraise and Cull ports split gear by a framed mark and a bar, so reroll loops are built from ordinary ports. A
   Reliquary (four pillars round a block) condenses ten shards into a relic and feeds relics to the one framed on it.
+  Step 5 (rf354): a Bore (a flat ring round a hole 1 or 3 wide) mines the column under it with its frame tier's pick
+  until bedrock, protection or a block too hard; a Reaper (a ring round a field of up to 81 cells) harvests and replants
+  crops, cane, cactus, bamboo, melons, pumpkins and whole trees, and plants seeds and saplings fed to it; a Gather port
+  picks dropped items up. Rubbings copy a carved face, or a whole module, to carve again for 2 Mana a stroke. G opens
+  the works face you look at; holding an awl, nearby modules show what they're doing.
 
 ## Support powers (built in rf86)
 

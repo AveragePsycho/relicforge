@@ -23,6 +23,8 @@ public final class Shapes {
     public static final int MIN_FLUE = 3, MAX_FLUE = 6;
     /** The smallest inside of an Anchor, each way. */
     public static final int ANCHOR_INSIDE = 3;
+    /** Most cells a Reaper's field may have (9 by 9). */
+    public static final int MAX_FIELD = 81;
     /** A Reliquary's pillars: at least this tall, and no taller counts; how far each stands from the centre. */
     public static final int MIN_PILLAR = 2, MAX_PILLAR = 4, PILLAR_REACH = 2;
     /** Most blocks a Press's ram may have, and most cells inside a Cauldron's bowl. */
@@ -68,6 +70,8 @@ public final class Shapes {
             case CAULDRON -> cauldron(t, key, face);
             case ETCHER -> etcher(t, key, face);
             case RELIQUARY -> reliquary(t, key, face);
+            case BORE -> bore(t, key, face);
+            case REAPER -> reaper(t, key, face);
         };
     }
 
@@ -348,6 +352,62 @@ public final class Shapes {
             shortest = Math.min(shortest, h);
         }
         return made(ModuleKind.RELIQUARY, blocks, Set.of(centre), shortest, t);
+    }
+
+    // --- Bore ----------------------------------------------------------------------------------------
+
+    /** A flat ring of frame blocks round an open hole 3 or 1 wide, the keystone one of the ring, carved on top. Size: the hole's width. */
+    private static Shape bore(Terrain t, Cell key, Side face) {
+        if (face != Side.UP) return Shape.broken(ModuleKind.BORE, "bore_top");
+        boolean hole = false;
+        for (int w : new int[] {3, 1}) {
+            int h = w / 2, ring = h + 1;
+            for (int cx = -ring; cx <= ring; cx++) {
+                for (int cz = -ring; cz <= ring; cz++) {
+                    // The keystone must sit on the ring round a hole centred at (cx, cz) from it.
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
+                    Cell centre = new Cell(key.x() + cx, key.y(), key.z() + cz);
+                    Set<Cell> space = new LinkedHashSet<>(), blocks = new LinkedHashSet<>();
+                    boolean open = true;
+                    int rim = 0, framed = 0;
+                    for (int dx = -ring; dx <= ring && open; dx++) {
+                        for (int dz = -ring; dz <= ring && open; dz++) {
+                            Cell c = new Cell(centre.x() + dx, centre.y(), centre.z() + dz);
+                            if (Math.max(Math.abs(dx), Math.abs(dz)) <= h) {
+                                if (t.kind(c) != Terrain.Kind.AIR) open = false;
+                                else space.add(c);
+                            } else {
+                                rim++;
+                                if (t.frame(c)) {
+                                    framed++;
+                                    blocks.add(c);
+                                }
+                            }
+                        }
+                    }
+                    if (!open) continue;
+                    if (framed == rim) return made(ModuleKind.BORE, blocks, space, w, t);
+                    // Most of a ring round an open hole: it's the ring that's short.
+                    if (framed * 2 >= rim) hole = true;
+                }
+            }
+        }
+        return Shape.broken(ModuleKind.BORE, hole ? "bore_ring" : "bore_hole");
+    }
+
+    // --- Reaper --------------------------------------------------------------------------------------
+
+    /** A frame ring round a flat field of up to {@link #MAX_FIELD} cells, the keystone one of the ring, carved on its outer side. */
+    private static Shape reaper(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.REAPER, "reaper_side");
+        Cell start = key.step(face.opposite());
+        if (t.frame(start)) return Shape.broken(ModuleKind.REAPER, "reaper_field");
+        Set<Cell> field = flood(start, Side.FLAT, c -> !t.frame(c), MAX_FIELD);
+        if (field == null) return Shape.broken(ModuleKind.REAPER, "reaper_ring");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        blocks.add(key);
+        for (Cell f : field) for (Side s : Side.FLAT) if (!field.contains(f.step(s))) blocks.add(f.step(s));
+        return made(ModuleKind.REAPER, blocks, field, field.size(), t);
     }
 
     /** Whether something hot stands under a Cauldron's floor or a Still's foot. */

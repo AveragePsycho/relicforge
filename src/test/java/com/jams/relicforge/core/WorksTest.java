@@ -321,7 +321,7 @@ class WorksTest {
 
     private static final Awl AWL = new Awl(4, 4, Set.of("lapidary", "wright", "verdant", "grave"));
 
-    private static ArrayCompiler.Result compile(RuneBook book, String... ids) {
+    static ArrayCompiler.Result compile(RuneBook book, String... ids) {
         List<Stroke> out = new ArrayList<>();
         for (int i = 0; i < ids.length; i++) {
             RuneDef r = book.get(ids[i]);

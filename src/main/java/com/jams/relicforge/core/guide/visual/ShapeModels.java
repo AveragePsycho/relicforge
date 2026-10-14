@@ -27,13 +27,15 @@ public final class ShapeModels extends Anim {
             SECOND = List.of(ModuleKind.KILN, ModuleKind.CISTERN, ModuleKind.ANCHOR),
             THIRD = List.of(ModuleKind.MILL, ModuleKind.PRESS, ModuleKind.MOULD),
             FOURTH = List.of(ModuleKind.CHILL, ModuleKind.STILL, ModuleKind.CAULDRON),
-            FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY);
+            FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY),
+            SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
     private static final int TURN = 360, LIFT = 120;
     private static final int STONE = 0xFF8A867E, STONE_EDGE = 0xFF4E4A46, WATER = 0x9A3F76E4, GRATE = 0xFF6B4A2A, ICE = 0xFFA8D8F0,
-            FIRE = 0xFFE8742C, GLOW = 0x40E8742C, COIL = 0xFF5FB8C8, TABLE = 0xFF8A5A30, ALTAR = 0xFF4A3E5A;
+            FIRE = 0xFFE8742C, GLOW = 0x40E8742C, COIL = 0xFF5FB8C8, TABLE = 0xFF8A5A30, ALTAR = 0xFF4A3E5A,
+            ROCK = 0xFF5E5A56, SOIL = 0xFF6A4628, CROP = 0xFF7FB23A;
 
     private final List<Model> models = new ArrayList<>();
 
@@ -72,7 +74,8 @@ public final class ShapeModels extends Anim {
     /**
      * Layers from the bottom up, rows north to south, columns west to east: {@code #} a frame block, {@code K} the
      * keystone (carved on {@code face}), {@code ~} water, {@code g} a trapdoor grate, {@code i} ice, {@code f} a fire,
-     * {@code t} an Inscription Table, {@code a} any other block (a Reliquary's centre), {@code .} or a space nothing.
+     * {@code t} an Inscription Table, {@code a} any other block (a Reliquary's centre), {@code s} stone (under a Bore), {@code d} farmland and {@code c} a crop
+     * (a Reaper's field), {@code .} or a space nothing.
      */
     private record Layout(ModuleKind kind, Side face, int tier, String[][] layers) {}
 
@@ -101,6 +104,10 @@ public final class ShapeModels extends Anim {
             case ETCHER -> new Layout(kind, Side.EAST, 0, new String[][] {{".#.", "#tK", "..."}});
             case RELIQUARY -> new Layout(kind, Side.WEST, 0, new String[][] {
                     {"..#..", ".....", "#.a.K", ".....", "..#.."}, {"..#..", ".....", "#...#", ".....", "..#.."}});
+            case BORE -> new Layout(kind, Side.UP, 0, new String[][] {
+                    {".....", ".sss.", ".sss.", ".sss.", "....."}, {"#####", "#...#", "#...#", "#...#", "##K##"}});
+            case REAPER -> new Layout(kind, Side.SOUTH, 0, new String[][] {
+                    {"#####", "#ddd#", "#ddd#", "#ddd#", "##K##"}, {".....", ".ccc.", ".ccc.", ".ccc.", "....."}});
         };
     }
 
@@ -133,7 +140,7 @@ public final class ShapeModels extends Anim {
                     case '#', 'K' -> Kind.FRAME;
                     case '~' -> Kind.WATER;
                     case 'g' -> Kind.GRATE;
-                    case 'i', 'f', 't', 'a' -> Kind.SOLID;
+                    case 'i', 'f', 't', 'a', 's', 'd' -> Kind.SOLID;
                     default -> Kind.AIR;
                 };
             }
@@ -221,6 +228,9 @@ public final class ShapeModels extends Anim {
                 case 'f' -> new Voxel(c.x(), c.y(), c.z(), FIRE, 0.45, 0, false, null, false);
                 case 't' -> new Voxel(c.x(), c.y(), c.z(), TABLE, 0.85, 0, false, null, false);
                 case 'a' -> new Voxel(c.x(), c.y(), c.z(), ALTAR, 1, 0, false, null, false);
+                case 's' -> new Voxel(c.x(), c.y(), c.z(), ROCK, 1, 0, false, null, false);
+                case 'd' -> new Voxel(c.x(), c.y(), c.z(), SOIL, 0.94, 0, false, null, false);
+                case 'c' -> new Voxel(c.x(), c.y(), c.z(), CROP, 0.6, 0, false, null, false);
                 default -> new Voxel(c.x(), c.y(), c.z(), frame, 1, group, c.equals(key),
                         ch == 'K' ? l.face : null, kind == ModuleKind.STILL && c.y() > 0);
             };

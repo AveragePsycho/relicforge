@@ -52,6 +52,10 @@ public final class WorksRules {
             case ETCHER -> 0.05 * size;
             // Per block of the shortest pillar.
             case RELIQUARY -> 0.1 * size;
+            // A block a second over a 1-wide hole, three over a 3-wide.
+            case BORE -> size;
+            // Per cell of field: a 9 by 9 field reaps four plots a second.
+            case REAPER -> 0.05 * Math.min(Shapes.MAX_FIELD, size);
             case CISTERN, ANCHOR -> 0;
         };
         return base * TIER_SPEED[Math.max(0, Math.min(2, tier))];
@@ -63,13 +67,16 @@ public final class WorksRules {
             case CRUSH -> 1;
             case WASH, SIFT, MILL -> 0.5;
             case PRESS, MOULD, CHILL -> 1;
-            case STILL -> 2;
+            case STILL, BORE -> 2;
+            case REAPER -> 0.5;
             case CAULDRON -> 1.5;
             // An etching's Mana is its own (core.rune.works.Etching.cost); a Reliquary's by what it does.
             case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY -> 0;
         };
     }
 
+    /** How far round its face a Gather reaches for dropped items. */
+    public static final double GATHER_REACH = 4;
     /** Mana a Reliquary spends condensing ten shards into a relic, Common to Mythic, and feeding one relic to another. */
     public static final int[] CONDENSE_MANA = {20, 40, 80, 160, 320};
     public static final double FEED_MANA = 10;

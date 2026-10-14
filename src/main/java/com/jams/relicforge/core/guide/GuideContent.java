@@ -270,7 +270,8 @@ final class GuideContent {
                 .page(() -> new RuneTable(RuneTable.WORKS_MORE), cap("runes", "works_more"))
                 .page(() -> new ShapeModels(ShapeModels.THIRD), cap("runes", "shapes_third"))
                 .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"))
-                .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"));
+                .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"))
+                .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"));
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .page(LabMap::new, cap("alchemy", "lab"))
