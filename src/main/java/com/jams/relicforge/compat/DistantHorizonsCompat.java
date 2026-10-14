@@ -46,6 +46,8 @@ public final class DistantHorizonsCompat {
     /** The DH event itself: only loaded once DH is known to be there. */
     static final class Hide extends DhApiChunkProcessingEvent {
         private static IDhApiBlockStateWrapper air;
+        /** One log line each the first time DH asks and the first time a block is hidden, to tell in a log whether the hook works. */
+        private static volatile boolean saidAsked, saidHid;
 
         static void bind() throws ReflectiveOperationException {
             Class<?> api = Class.forName("com.seibel.distanthorizons.api.DhApi");
@@ -75,6 +77,11 @@ public final class DistantHorizonsCompat {
             EventParam p = event.value;
             if (p == null || p.currentBlock == null || p.currentBlock.isAir()) return;
             int radius = radius();
+            if (!saidAsked) {
+                saidAsked = true;
+                RelicForge.LOGGER.info("Relicforge: Distant Horizons is building LODs ({}, wall radius {})",
+                        p.levelWrapper == null ? "no level" : p.levelWrapper.getDimensionName(), radius);
+            }
             if (radius <= 0) return;
             // whole chunks short of the wall's thickness are left alone at once
             int cx = p.chunkX * 16, cz = p.chunkZ * 16;
@@ -86,9 +93,19 @@ public final class DistantHorizonsCompat {
             if (r < radius + Dome.THICK && ours(p.currentBlock)) return; // the wall itself, leaks and doors included
             try {
                 IDhApiBlockStateWrapper a = air();
-                if (a != null) p.setBlockOverride(a);
+                if (a != null) {
+                    p.setBlockOverride(a);
+                    if (!saidHid) {
+                        saidHid = true;
+                        RelicForge.LOGGER.info("Relicforge: Distant Horizons LODs hide land past the wall (first at {}, {})",
+                                cx + p.relativeBlockPosX, cz + p.relativeBlockPosZ);
+                    }
+                }
             } catch (ReflectiveOperationException | RuntimeException e) {
-                // DH not ready yet: leave the block
+                if (!saidHid) {
+                    saidHid = true;
+                    RelicForge.LOGGER.warn("Relicforge: couldn't hide land past the wall in Distant Horizons' LODs", e);
+                }
             }
         }
 
