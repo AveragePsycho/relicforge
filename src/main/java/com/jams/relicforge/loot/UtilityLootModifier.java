@@ -30,9 +30,9 @@ import java.util.function.Supplier;
 /**
  * Utility artifacts in loot (rf322, Jams's U3/U6 answers): the Staff Key in dungeon, stronghold, mansion and ancient city
  * chests, the Sodium Lantern and Dowsing Compass in other chests, and a Department Head now and then leaving a key made
- * of its own level's fixture (a hotel room key from the Hotel's). Which tables and how often live in
- * {@code data/relicforge/loot_modifiers/utility_*.json}; the tables themselves are matched there by
- * {@code forge:loot_table_id} conditions.
+ * of its own level's fixture (a hotel room key from the Hotel's). Since rf364 chests give them through the chest tiers
+ * ({@link ChestLootModifier}, {@code data/relicforge/relicforge_chest_loot/}), other mods' chests included; this modifier
+ * still serves {@code loot_modifiers/utility_department_heads.json} and any pack's own {@code utility_loot} entries.
  */
 public class UtilityLootModifier extends LootModifier {
     public static final Supplier<Codec<UtilityLootModifier>> CODEC = Suppliers.memoize(() -> RecordCodecBuilder.create(inst ->
@@ -72,24 +72,39 @@ public class UtilityLootModifier extends LootModifier {
         if (random.nextDouble() >= chance) return loot;
         double r = random.nextDouble();
         Rarity rarity = heads ? Rarity.RARE : r < rare ? Rarity.RARE : r < rare + uncommon ? Rarity.UNCOMMON : Rarity.COMMON;
+        make(kind, rarity, material, random.nextLong()).ifPresent(loot::add);
+        return loot;
+    }
+
+    /**
+     * A utility piece for a chest (rf364, loot.ChestLootModifier): a Staff Key at least uncommon and mostly so, a Lantern or
+     * Compass mostly common, the odds the rf322 chest modifiers used.
+     */
+    public static Optional<ItemStack> chestPiece(String kind, RandomSource random) {
+        boolean key = kind.equalsIgnoreCase("key");
+        double uncommon = key ? 0.8 : 0.3, rare = key ? 0.2 : 0.08;
+        double r = random.nextDouble();
+        Rarity rarity = r < rare ? Rarity.RARE : r < rare + uncommon ? Rarity.UNCOMMON : Rarity.COMMON;
+        return make(kind, rarity, null, random.nextLong());
+    }
+
+    private static Optional<ItemStack> make(String kind, Rarity rarity, String material, long seed) {
         ArtifactGenerator.Request req = ArtifactGenerator.Request.of(rarity, ArtifactGenerator.Source.FORGE)
                 .category(ArtifactCategory.UTILITY);
         if (!kind.isEmpty()) {
             try {
                 req = req.kind(ArtifactKind.valueOf(kind.toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException ignored) {
-                return loot;
+                return Optional.empty();
             }
         }
-        long seed = random.nextLong();
         // A Head's own fixture when it makes this kind (not every fixture does), else whatever the kind is made of.
         Optional<ArtifactGenome> g = material != null ? RelicContent.artifactGenerator().generate(seed, req.material(material))
                 : Optional.empty();
         if (g.isEmpty()) g = RelicContent.artifactGenerator().generate(seed, req);
         // A key needs at least uncommon: a common roll that found nothing tries one rank up.
         if (g.isEmpty() && rarity == Rarity.COMMON) g = RelicContent.artifactGenerator().generate(seed, req.rarity(Rarity.UNCOMMON));
-        g.ifPresent(genome -> loot.add(ArtifactNbt.toStack(genome)));
-        return loot;
+        return g.map(ArtifactNbt::toStack);
     }
 
     @Override

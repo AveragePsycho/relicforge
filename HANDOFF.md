@@ -104,6 +104,9 @@ Three dials, from coarse to fine. Nothing here needs a client change.
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
 - `dome.wall` (true) and `dome.wallRadius` (15000): the overworld's real wall (rf333, `dome/`). Off keeps the older sky that travels with you and builds no wall; walls already built stay. Change the radius before anyone travels that far. Stair pillars (rf334, `dome/Pillar`, going down to a Boiler Rooms door in about a third, rf335) and Backrooms leaks (rf335, `dome/Leak`, doorways into their own level) drop players into the Backrooms when Backrooms accidents are on. The band above the build limit is painted concrete (rf335, `dome/BandPaint`), not screens.
+- `loot.chestLoot` (true) and `loot.chestLootMultiplier` (1.0, 0 to 10): relics, artifacts, shards and utility artifacts in
+  every mod's chests (rf364). Lower the multiplier with Lootr-style per-player chests. Which chests and how good they are:
+  the datapack's `relicforge_chest_loot` files (below).
 The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
 doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
@@ -7317,3 +7320,26 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - `ClientConfig.wallLod()` (relicforge-client.toml `wallLod`, default true). Off: `WallPaint.detail` returns 1 (no
   wear/pattern fade, no flat overlay, full lamp glow) and the haze uses the full 1440 strips. Read at the top of
   `WallPaint.draw`/`band`; part of every wall mesh key, so flipping it rebuilds at once.
+
+## rf364: relics and artifacts in other mods' chests (Jams 2026-10-14: "loot integrations so our relics and artifacts can spawn in mod added chests"; answers all A)
+Design: `/mnt/project-files/loot/mod-chest-loot-design.md`. Before this, relics and combat artifacts came only from mobs.
+- `loot/ChestLootModifier` (GLM `relicforge:chest_loot`) acts on chest-like rolls: a position, no block/tool/damage, no
+  non-player entity, path not under entities/blocks/gameplay/archaeology. One roll per chest: at most one relic or
+  artifact, else maybe a shard (1-2), plus each utility kind the chest lists rolled on its own. Lootr rolls per player.
+- Rules and tiers: `core/drop/ChestLoot` reads `data/<ns>/relicforge_chest_loot/*.json` (`loot/ChestLootData`,
+  Relicforge's file first so packs win ties; `"replace": true` takes over). Tiers exclude/common/default/dungeon/treasure;
+  unnamed `chests/` tables take `default`. Match by table pattern (`*` wildcards), structure id or `#structure tag`
+  (looked up at the chest: `#minecraft:village` excluded; ancient city/end city/bastion treasure). Specificity: exact id
+  10000, structure 5000, tag 4000, else fixed letters + `priority`. Keyword rules for any mod (treasure/vault/boss beats
+  dungeon/temple/crypt beats supply/camp; village/town/bonus excluded) plus namespace rules for YUNG's, When Dungeons
+  Arise, Dungeon Crawl, Cataclysm, BoMD. Nether +1 tier, End +2. Name keywords (table path + structure ids) give relic and
+  shard affinity (ocean -> water, nether -> fire, ...); artifacts take none.
+- Odds (2A): dungeon about 1 in 12 for a relic or artifact, treasure about 1 in 6. Fabled only in the treasure tier (8%
+  of its rarity weight, 3A); Mythic is stripped in code from any file (also from `roll_relic`).
+- Utility artifacts (6A): the three rf322 chest modifiers are gone; the same vanilla chests name the same kinds in the
+  rules, and modded chests get the tier's kinds (dungeon key+lantern, common/default lantern+compass, treasure key).
+  `UtilityLootModifier.chestPiece` keeps the old rarity odds; the Department Head key modifier is unchanged.
+- `relicforge:roll_relic` loot function (rarities, affinity) for packs' own tables.
+- Test: `/relicforge loot test <table> [rolls]` prints the tier, why, affinity and roll counts at your position.
+- Tests: `ChestLootTest`. Not playtested; the namespace ids for other mods are from memory, check them with the test
+  command when those mods are installed.

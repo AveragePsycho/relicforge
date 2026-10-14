@@ -94,6 +94,21 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- Loot ----
+    static { BUILDER.comment("Chest loot: relics, artifacts and shards in chests, other mods' chests included.",
+            "Which chests and how good they are live in the datapack's relicforge_chest_loot files.").push("loot"); }
+
+    public static final ForgeConfigSpec.BooleanValue CHEST_LOOT = BUILDER
+            .comment("Chests (vanilla and every mod's) can hold relics, artifacts, shards and utility artifacts. Off: only mobs drop them.")
+            .define("chestLoot", true);
+
+    public static final ForgeConfigSpec.DoubleValue CHEST_LOOT_MULTIPLIER = BUILDER
+            .comment("Multiplier on every chest's odds (0.5 = half as often). Lower it on servers with per-player chests (Lootr),",
+                    "where every player rolls each chest once.")
+            .defineInRange("chestLootMultiplier", 1.0, 0.0, 10.0);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -119,6 +134,10 @@ public final class ServerConfig {
     public static boolean runeworksAnchors() { return get(RUNEWORKS_ANCHORS, true); }
 
     public static double anchorManaPerSecond() { return get(ANCHOR_MANA, 3.0); }
+
+    public static boolean chestLoot() { return get(CHEST_LOOT, true); }
+
+    public static double chestLootMultiplier() { return get(CHEST_LOOT_MULTIPLIER, 1.0); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {
