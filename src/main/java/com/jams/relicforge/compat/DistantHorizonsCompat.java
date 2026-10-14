@@ -43,6 +43,68 @@ public final class DistantHorizonsCompat {
         }
     }
 
+    private static volatile java.lang.reflect.Field roughLevel;
+    private static volatile boolean saidRough;
+
+    /**
+     * DH's rough surface generator (far LODs guessed from the terrain noise, {@code DhRoughSurfaceMixin}): empties every
+     * column of {@code source} whose centre is past the wall, keeping its height span so DH sees a plain air column.
+     */
+    public static void hideRough(Object generator, int chunkMinX, int chunkMinZ, byte detail,
+                                 com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource source) {
+        try {
+            int radius = radius();
+            if (radius <= 0 || source == null) return;
+            int step = 1 << detail, width = source.getWidthInDataColumns();
+            int x0 = chunkMinX * 16, z0 = chunkMinZ * 16, span = width * step;
+            // a patch wholly inside the wall is left alone at once
+            double far = Dome.r(Math.max(Math.abs(x0), Math.abs(x0 + span)), Math.max(Math.abs(z0), Math.abs(z0 + span)));
+            if (far < radius) return;
+            if (!"minecraft:overworld".equals(dimension(generator))) return;
+            IDhApiBlockStateWrapper air = Hide.air();
+            if (air == null) return;
+            int hidden = 0;
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    if (Dome.r(x0 + x * step + step * 0.5, z0 + z * step + step * 0.5) < radius) continue;
+                    var column = source.getApiDataPointColumn(x, z);
+                    if (column == null || column.isEmpty()) continue;
+                    int bottom = Integer.MAX_VALUE, top = Integer.MIN_VALUE;
+                    for (var point : column) {
+                        bottom = Math.min(bottom, point.bottomYBlockPos);
+                        top = Math.max(top, point.topYBlockPos);
+                    }
+                    if (top <= bottom) continue;
+                    var empty = new java.util.ArrayList<com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint>(1);
+                    empty.add(com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint.create((byte) 0, 0, 15, bottom, top, air, column.get(0).biomeWrapper));
+                    source.setApiDataPointColumn(x, z, com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep.SURFACE, empty);
+                    hidden++;
+                }
+            }
+            if (hidden > 0 && !saidRough) {
+                saidRough = true;
+                RelicForge.LOGGER.info("Relicforge: Distant Horizons rough LODs hide land past the wall (first near {}, {})", x0, z0);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            if (!saidRough) {
+                saidRough = true;
+                RelicForge.LOGGER.warn("Relicforge: couldn't hide land past the wall in Distant Horizons' rough LODs", e);
+            }
+        }
+    }
+
+    /** The dimension a DH rough generator works for, read from its level wrapper. */
+    private static String dimension(Object generator) throws ReflectiveOperationException {
+        java.lang.reflect.Field f = roughLevel;
+        if (f == null) {
+            f = generator.getClass().getDeclaredField("serverLevelWrapper");
+            f.setAccessible(true);
+            roughLevel = f;
+        }
+        Object level = f.get(generator);
+        return level == null ? null : (String) level.getClass().getMethod("getDimensionName").invoke(level);
+    }
+
     /** The DH event itself: only loaded once DH is known to be there. */
     static final class Hide extends DhApiChunkProcessingEvent {
         private static IDhApiBlockStateWrapper air;
@@ -62,7 +124,7 @@ public final class DistantHorizonsCompat {
             throw new NoSuchMethodException("DhApi.events.bind");
         }
 
-        private static IDhApiBlockStateWrapper air() throws ReflectiveOperationException {
+        static IDhApiBlockStateWrapper air() throws ReflectiveOperationException {
             if (air == null) {
                 Class<?> delayed = Class.forName("com.seibel.distanthorizons.api.DhApi$Delayed");
                 Object factory = delayed.getField("wrapperFactory").get(null);
