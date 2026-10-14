@@ -2,8 +2,9 @@
 
 // Relicforge's indoor sky under a shader pack (rf338). Oculus masks out a mod's own shaders while the pack draws the
 // world, so the sky is drawn after the pack has finished, over the finished picture: its depth is pinned to the far
-// plane so it only lands where nothing else was drawn (depth test LEQUAL), and, with Distant Horizons, not where an
-// LOD was drawn either (DhDepth). Without a pack this is vanilla's shader with SkyOverlay 0.
+// plane (in the vertex shader since rf360, so hidden pixels are dropped before shading) so it only lands where
+// nothing else was drawn (depth test LEQUAL), and, with Distant Horizons, not where an LOD was drawn either (DhDepth).
+// Without a pack this is vanilla's shader with SkyOverlay 0.
 
 in vec4 vertexColor;
 
@@ -27,5 +28,4 @@ void main() {
     }
     fragColor = color * ColorModulator;
     fragColor.rgb = pow(max(fragColor.rgb, vec3(0.0)), vec3(SkyGamma)) * SkyGain;
-    gl_FragDepth = SkyOverlay > 0.5 ? 1.0 : gl_FragCoord.z;
 }

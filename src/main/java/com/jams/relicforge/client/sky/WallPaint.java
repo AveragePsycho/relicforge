@@ -186,8 +186,34 @@ final class WallPaint {
     private static final CachedMesh FACE_MESH = new CachedMesh(), WEAR_MESH = new CachedMesh(), FIN_MESH = new CachedMesh(),
             GLOW_MESH = new CachedMesh(), BASE_MESH = new CachedMesh();
     private static final CachedMesh BAND_MESH = new CachedMesh(), BAND_HAZE_MESH = new CachedMesh(), FLOOD_MESH = new CachedMesh();
-    /** Key steps: light and colour in 1/256ths, where you stand in 8-block steps (the wall is 15000 blocks off). */
-    private static final double LIGHT_STEP = 1 / 256.0, CAM_STEP = 8;
+    /** Key steps: light and colour in 1/256ths. */
+    private static final double LIGHT_STEP = 1 / 256.0;
+    /**
+     * rf360: the haze only changes smoothly round the circle, so the parts that hold it (and are rebuilt as you move)
+     * are cut into a quarter as many strips as the textured face, whose blocks need the finer ones.
+     */
+    static final int HAZE_AROUND = AROUND / 4;
+
+    static float hazeTh(int j) {
+        return (float) (-Math.PI + Math.PI * 2 * j / HAZE_AROUND);
+    }
+
+    /**
+     * How far you move before the haze is rebuilt (rf360): 8 blocks near the wall, where it changes quickly, 32 out
+     * in the world, thousands of blocks away, where a step that size moves it by a fraction of a percent.
+     */
+    static double camStep(Vec3 cam, float radius) {
+        return radius - Dome.r(cam.x, cam.z) < 1500 ? 8 : 32;
+    }
+
+    /** Where you stand, snapped to {@code step}, and the key for it. */
+    private static Vec3 snap(Vec3 cam, double step) {
+        return new Vec3(Math.round(cam.x / step) * step, Math.round(cam.y / step) * step, Math.round(cam.z / step) * step);
+    }
+
+    private static int[] placeKey(Vec3 at, double step) {
+        return new int[] {(int) step, (int) Math.round(at.x / step), (int) Math.round(at.y / step), (int) Math.round(at.z / step)};
+    }
 
     /** What {@link #hidden} reads, for a mesh key. */
     private static int[] cullKey() {
@@ -223,7 +249,8 @@ final class WallPaint {
         // the strips' shape only changes with the radius and build height
         int[] shape = key(cull, radius / 64.0, apron / 64.0, top / 64.0);
         // where you stand, for the haze, rounded so walking rebuilds it every few blocks, not every frame
-        Vec3 at = new Vec3(Math.round(cam.x / CAM_STEP) * CAM_STEP, cam.y, Math.round(cam.z / CAM_STEP) * CAM_STEP);
+        double step = camStep(cam, radius);
+        Vec3 snapped = snap(cam, step), at = new Vec3(snapped.x, cam.y, snapped.z);
 
         RenderSystem.setShaderTexture(0, FACE);
         FACE_MESH.draw(key(shape, lit, l.sunX, l.day), DefaultVertexFormat.POSITION_TEX_COLOR,
@@ -248,15 +275,15 @@ final class WallPaint {
 
         // the foundations under the apron, then the haze over all of it
         float hazeLen = l.hazeLen * spread;
-        int[] baseKey = with(key(shape, lit, fog[0], fog[1], fog[2], hazeLen / 16.0), (int) Math.round(at.x / CAM_STEP), (int) Math.round(at.z / CAM_STEP));
+        int[] baseKey = with(key(shape, lit, fog[0], fog[1], fog[2], hazeLen / 16.0), placeKey(new Vec3(snapped.x, 0, snapped.z), step));
         BASE_MESH.draw(baseKey, DefaultVertexFormat.POSITION_COLOR, b -> {
-            for (int j = 0; j < AROUND; j++) {
-                float t0 = th(j), t1 = th(j + 1);
+            for (int j = 0; j < HAZE_AROUND; j++) {
+                float t0 = hazeTh(j), t1 = hazeTh(j + 1);
                 if (hidden(t0, t1)) continue;
                 quad(b, IDENTITY, t0, t1, FOOT, apron, scale(base, lit), 1, 1);
             }
-            for (int j = 0; j < AROUND; j++) {
-                float t0 = th(j), t1 = th(j + 1);
+            for (int j = 0; j < HAZE_AROUND; j++) {
+                float t0 = hazeTh(j), t1 = hazeTh(j + 1);
                 if (hidden(t0, t1)) continue;
                 float a0 = haze(at, t0, radius, hazeLen), a1 = haze(at, t1, radius, hazeLen);
                 quad(b, IDENTITY, t0, t1, FOOT, top, fog, a0, a1);
@@ -371,12 +398,12 @@ final class WallPaint {
         cull(eye, radius, anchored);
         float lit = (0.18f + 0.72f * l.day) * (1 - 0.25f * l.rain), y1 = RIM;
         float hazeLen = l.hazeLen * spread;
-        // rf358: kept on the GPU, rebuilt only when the light, the fog or where you stand (in 8-block steps) changes
-        Vec3 at = new Vec3(Math.round(eye.x / CAM_STEP) * CAM_STEP, Math.round(eye.y / CAM_STEP) * CAM_STEP, Math.round(eye.z / CAM_STEP) * CAM_STEP);
+        // rf358: kept on the GPU, rebuilt only when the light, the fog or where you stand (in steps) changes
+        double step = camStep(eye, radius);
+        Vec3 at = snap(eye, step);
         float eyeY = (float) (at.y - FLOOR_Y);
         int[] shape = key(cullKey(), radius / 64.0, y0 / 64.0);
-        int[] place = with(key(shape, fog[0], fog[1], fog[2], hazeLen / 16.0),
-                (int) Math.round(at.x / CAM_STEP), (int) Math.round(at.y / CAM_STEP), (int) Math.round(at.z / CAM_STEP));
+        int[] place = with(key(shape, fog[0], fog[1], fog[2], hazeLen / 16.0), placeKey(at, step));
 
         RenderSystem.setShaderTexture(0, BAND);
         BAND_MESH.draw(key(shape, lit), DefaultVertexFormat.POSITION_TEX_COLOR, b -> {
@@ -395,8 +422,8 @@ final class WallPaint {
 
         // the haze over it, thicker with distance (up it as well as out to it)
         BAND_HAZE_MESH.draw(place, DefaultVertexFormat.POSITION_COLOR, b -> {
-            for (int j = 0; j < AROUND; j++) {
-                float t0 = th(j), t1 = th(j + 1);
+            for (int j = 0; j < HAZE_AROUND; j++) {
+                float t0 = hazeTh(j), t1 = hazeTh(j + 1);
                 if (hidden(t0, t1)) continue;
                 for (int k = 0; k < BAND_ROWS; k++) {
                     float ya = y0 + (y1 - y0) * k / BAND_ROWS, yb = y0 + (y1 - y0) * (k + 1) / BAND_ROWS;

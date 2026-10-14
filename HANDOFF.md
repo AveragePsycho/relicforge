@@ -7293,3 +7293,12 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   handler (ClientInscriptions, ClientWorks, ClientWorksFrames, ClientWorksShow, ClientTurrets, ClientFlights; the only
   ones in the mod) now returns in the shadow pass (`ShaderPacks.inShadowPass()`). New block-stage renderers must too.
 - Not playtested. If it still happens with no shader pack, the cause is elsewhere.
+
+## rf360: painted wall LOD and early depth rejection (Jams 2026-10-14: run on most machines; LODs? culling?)
+- Haze-holding parts (foundations+haze+pillars+leaks, band haze) use `WallPaint.HAZE_AROUND` (360) strips instead of
+  1440; the textured face/wear/glow/band keep 1440 (block grain). These are the parts rebuilt as you move.
+- Rebuild step adapts: 8 blocks within 1500 of the wall, 32 beyond (`camStep`); the base key ignores height.
+- Under a shader pack the sky shaders pin depth in the vertex shader (`gl_Position.z = w` when SkyOverlay) instead of
+  writing gl_FragDepth, so the GPU's early depth test drops sky pixels behind terrain before shading them.
+- Behind-you strips: the GPU clips them before any pixel work; the buffers are static, so CPU culling would only add
+  rebuilds. Not playtested; check the dome under a pack still lands only where nothing else drew.
