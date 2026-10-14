@@ -68,6 +68,12 @@ public final class ClientConfig {
             .comment("Under a shader pack: how bright the skies are drawn, to match the pack's exposure.")
             .defineInRange("shaderSkyBrightness", 1.0, 0.05, 8.0);
 
+    public static final ForgeConfigSpec.BooleanValue WALL_LOD = BUILDER
+            .comment("Level of detail for the painted wall on the horizon (the dome's wall past render distance). On, its cracks",
+                    "and pattern fade with distance and its haze is built coarser, so it reads as flat paint from far off and",
+                    "costs less. Off, every block of its pattern shows at any distance.")
+            .define("wallLod", true);
+
     public static final ForgeConfigSpec.BooleanValue STATIC_GRAIN = BUILDER
             .comment("Accessibility: the Blight's Static draws a flickering grain over the whole screen while a Hive's Crown sees you.",
                     "Turn off to drop the grain (the effect's icon still shows). It also follows screenEffects: 0 turns it off.")
@@ -86,6 +92,15 @@ public final class ClientConfig {
             return INDOOR_SKY_UNDER_SHADERS.get();
         } catch (IllegalStateException notLoadedYet) {
             return false;
+        }
+    }
+
+    /** Whether the painted wall fades its detail with distance (rf362). */
+    public static boolean wallLod() {
+        try {
+            return WALL_LOD.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
         }
     }
 

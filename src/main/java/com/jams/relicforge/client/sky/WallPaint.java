@@ -60,6 +60,7 @@ final class WallPaint {
 
     /** How much detail the paint at angle {@code t} keeps, seen from {@code at}: 1 within near, 0 past far. */
     static float detail(Vec3 at, float t, float radius, float near, float far) {
+        if (!lod) return 1;
         double dx = radius * Math.cos(t) - at.x, dz = radius * Math.sin(t) - at.z;
         float k = clamp((float) ((Math.sqrt(dx * dx + dz * dz) - near) / (far - near)));
         return 1 - k * k * (3 - 2 * k);
@@ -226,9 +227,15 @@ final class WallPaint {
      * are cut into a quarter as many strips as the textured face, whose blocks need the finer ones.
      */
     static final int HAZE_AROUND = AROUND / 4;
+    /** The client config's {@code wallLod} (rf362), read once a frame: off, full detail everywhere and finer haze. */
+    private static boolean lod = true;
+
+    static int hazeAround() {
+        return lod ? HAZE_AROUND : AROUND;
+    }
 
     static float hazeTh(int j) {
-        return (float) (-Math.PI + Math.PI * 2 * j / HAZE_AROUND);
+        return (float) (-Math.PI + Math.PI * 2 * j / hazeAround());
     }
 
     /**
@@ -250,7 +257,7 @@ final class WallPaint {
 
     /** What {@link #hidden} reads, for a mesh key. */
     private static int[] cullKey() {
-        return new int[] {behind ? 1 : 0, behind ? CachedMesh.q(camTh, 1 / 512.0) : 0, CachedMesh.q(hideTh, 1 / 4096.0)};
+        return new int[] {lod ? 1 : 0, behind ? 1 : 0, behind ? CachedMesh.q(camTh, 1 / 512.0) : 0, CachedMesh.q(hideTh, 1 / 4096.0)};
     }
 
     private static final Matrix4f IDENTITY = new Matrix4f();
@@ -270,6 +277,7 @@ final class WallPaint {
     /** Draws the base in the dome's pose; {@code fog} is the colour the land's fog has just now. */
     static void draw(ClientLevel level, Matrix4f pose, Camera camera, Light l, float[] fog) {
         ensureTextures();
+        lod = com.jams.relicforge.client.ClientConfig.wallLod();
         float spread = spread(), radius = Dome.clientRadius();
         float apron = Dome.APRON_Y - FLOOR_Y, top = level.getMaxBuildHeight() - FLOOR_Y;
         Vec3 cam = camera.getPosition();
@@ -334,12 +342,12 @@ final class WallPaint {
         float hazeLen = l.hazeLen * spread;
         int[] baseKey = with(key(shape, lit, fog[0], fog[1], fog[2], hazeLen / 16.0), place);
         BASE_MESH.draw(baseKey, DefaultVertexFormat.POSITION_COLOR, b -> {
-            for (int j = 0; j < HAZE_AROUND; j++) {
+            for (int j = 0; j < hazeAround(); j++) {
                 float t0 = hazeTh(j), t1 = hazeTh(j + 1);
                 if (hidden(t0, t1)) continue;
                 quad(b, IDENTITY, t0, t1, FOOT, apron, scale(base, lit), 1, 1);
             }
-            for (int j = 0; j < HAZE_AROUND; j++) {
+            for (int j = 0; j < hazeAround(); j++) {
                 float t0 = hazeTh(j), t1 = hazeTh(j + 1);
                 if (hidden(t0, t1)) continue;
                 float a0 = haze(at, t0, radius, hazeLen), a1 = haze(at, t1, radius, hazeLen);
@@ -450,6 +458,7 @@ final class WallPaint {
      */
     static void band(Matrix4f pose, Vec3 cam, boolean anchored, float y0, Light l, float[] fog) {
         if (!bandReady()) return;
+        lod = com.jams.relicforge.client.ClientConfig.wallLod();
         float radius = anchored ? Dome.clientRadius() : WALL, spread = anchored ? spread() : 1;
         Vec3 eye = anchored ? cam : new Vec3(0, cam.y, 0);
         cull(eye, radius, anchored);
@@ -479,7 +488,7 @@ final class WallPaint {
 
         // the haze over it, thicker with distance (up it as well as out to it)
         BAND_HAZE_MESH.draw(place, DefaultVertexFormat.POSITION_COLOR, b -> {
-            for (int j = 0; j < HAZE_AROUND; j++) {
+            for (int j = 0; j < hazeAround(); j++) {
                 float t0 = hazeTh(j), t1 = hazeTh(j + 1);
                 if (hidden(t0, t1)) continue;
                 for (int k = 0; k < BAND_ROWS; k++) {

@@ -7312,3 +7312,8 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
 - `IndoorSky.drawBankNear`: the thinning fog bank round you is a CachedMesh now (was 3.6% of frame time).
 - Jams's third client profile (after rf358/359): Relicforge 42% -> 12% of the render thread, the wall paint under 1%.
 - Not playtested; the distances are first guesses to tune.
+
+## rf362: client config `wallLod` (Jams 2026-10-14: an option to turn the LODs on or off)
+- `ClientConfig.wallLod()` (relicforge-client.toml `wallLod`, default true). Off: `WallPaint.detail` returns 1 (no
+  wear/pattern fade, no flat overlay, full lamp glow) and the haze uses the full 1440 strips. Read at the top of
+  `WallPaint.draw`/`band`; part of every wall mesh key, so flipping it rebuilds at once.
