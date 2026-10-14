@@ -54,18 +54,18 @@ public final class ClientConfig {
             .define("indoorSky", true);
 
     public static final ForgeConfigSpec.BooleanValue INDOOR_SKY_UNDER_SHADERS = BUILDER
-            .comment("Draw Relicforge's skies (the indoor dome, the Annex) while a shader pack is on (Oculus or OptiFine). They draw",
-                    "with their own shaders, which packs like Complementary leave alone, so they land in the pack's sky. Untried in game,",
-                    "hence off for now. Off, the pack draws its own sky. The built wall is blocks and shows either way.")
+            .comment("Draw Relicforge's skies (the indoor dome, the Annex) while a shader pack is on (Oculus or OptiFine). They are",
+                    "drawn after the pack has finished, wherever nothing else is, so they skip the pack's sky, sun and clouds.",
+                    "Off, the pack draws its own sky. The built wall is blocks and shows either way.")
             .define("indoorSkyUnderShaders", false);
 
-    public static final ForgeConfigSpec.DoubleValue SHADER_SKY_GAMMA = BUILDER
-            .comment("Under a shader pack: the curve on the indoor sky's colours on their way into the pack (2.2 turns them into the",
-                    "linear light most packs work in). Lower it if the dome looks too dark and contrasty, raise it if washed out.")
-            .defineInRange("shaderSkyGamma", 2.2, 0.5, 4.0);
+    public static final ForgeConfigSpec.DoubleValue SHADER_SKY_CONTRAST = BUILDER
+            .comment("Under a shader pack: a curve on the skies' colours to sit with the pack's look. Above 1 is darker and",
+                    "more contrasty, below 1 lighter and flatter.")
+            .defineInRange("shaderSkyContrast", 1.0, 0.25, 4.0);
 
     public static final ForgeConfigSpec.DoubleValue SHADER_SKY_BRIGHTNESS = BUILDER
-            .comment("Under a shader pack: how bright the indoor sky is drawn, to match the pack's exposure.")
+            .comment("Under a shader pack: how bright the skies are drawn, to match the pack's exposure.")
             .defineInRange("shaderSkyBrightness", 1.0, 0.05, 8.0);
 
     public static final ForgeConfigSpec.BooleanValue STATIC_GRAIN = BUILDER
@@ -89,11 +89,11 @@ public final class ClientConfig {
         }
     }
 
-    public static double shaderSkyGamma() {
+    public static double shaderSkyContrast() {
         try {
-            return SHADER_SKY_GAMMA.get();
+            return SHADER_SKY_CONTRAST.get();
         } catch (IllegalStateException notLoadedYet) {
-            return 2.2;
+            return 1.0;
         }
     }
 

@@ -59,7 +59,8 @@ public final class AnnexSky {
         @Override
         public boolean renderSky(ClientLevel level, int ticks, float partialTick, PoseStack poseStack, Camera camera,
                                  Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
-            draw(partialTick, poseStack, camera);
+            // under a shader pack it is drawn over the finished picture instead (rf338)
+            if (!SkyShaders.afterPack()) draw(partialTick, poseStack, camera);
             return true;
         }
 
@@ -80,7 +81,7 @@ public final class AnnexSky {
 
         RenderSystem.setShader(SkyShaders::color);
         RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
+        SkyShaders.depthOff();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -195,6 +196,19 @@ public final class AnnexSky {
             v(b, pose, x + (float) d0.x * ro, y + (float) d0.y * ro, z + (float) d0.z * ro, r, g, bl, 0.9f);
             v(b, pose, x + (float) d1.x * ro, y + (float) d1.y * ro, z + (float) d1.z * ro, r, g, bl, 0.9f);
             v(b, pose, x + (float) d1.x * ri, y + (float) d1.y * ri, z + (float) d1.z * ri, r, g, bl, 0.9f);
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+    public static final class ForgeEvents {
+        private ForgeEvents() {}
+
+        @SubscribeEvent
+        public static void afterPack(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+            if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (level == null || !(level.effects() instanceof Effects) || !SkyShaders.afterPack()) return;
+            SkyShaders.overlay(event, (stack, camera, partial) -> draw(partial, stack, camera));
         }
     }
 

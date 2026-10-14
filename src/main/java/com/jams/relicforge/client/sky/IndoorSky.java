@@ -312,7 +312,7 @@ public final class IndoorSky {
         Matrix4f pose = pose(stack.last().pose(), camera);
 
         RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
+        SkyShaders.depthOff();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -604,6 +604,13 @@ public final class IndoorSky {
             if (fluid == FogType.POWDER_SNOW || fluid == FogType.LAVA) return false;
             // thick fog and blindness show no sky at all, as in vanilla
             if (isFoggy || blind(camera)) return true;
+            // under a shader pack it is drawn over the finished picture instead (rf338), and the pack's sky stays out
+            if (SkyShaders.afterPack()) return true;
+            drawSky(level, partialTick, poseStack, camera);
+            return true;
+        }
+
+        static void drawSky(ClientLevel level, float partialTick, PoseStack poseStack, Camera camera) {
             boolean swap = anchored();
             if (swap) pushProjection();
             try {
@@ -611,7 +618,6 @@ public final class IndoorSky {
             } finally {
                 if (swap) popProjection();
             }
-            return true;
         }
 
         @Override
@@ -639,6 +645,18 @@ public final class IndoorSky {
         @SubscribeEvent
         public static void loggingOut(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
             Dome.setClient(false, 15000);
+        }
+
+        /** rf338: under a shader pack, the sky goes on after the pack has drawn the world ({@link SkyShaders}). */
+        @SubscribeEvent
+        public static void afterPack(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+            if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+            Minecraft mc = Minecraft.getInstance();
+            ClientLevel level = mc.level;
+            if (!active(level) || !SkyShaders.afterPack()) return;
+            FogType fluid = event.getCamera().getFluidInCamera();
+            if (fluid == FogType.POWDER_SNOW || fluid == FogType.LAVA) return;
+            SkyShaders.overlay(event, (stack, camera, partial) -> Effects.drawSky(level, partial, stack, camera));
         }
 
         /** The fog takes the vault's haze, so the land fades into the same air the wall stands in. */

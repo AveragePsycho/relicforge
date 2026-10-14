@@ -381,7 +381,7 @@ public final class SkyScreens {
         boolean pattern = glitch != null && glitch.pattern(now);
 
         RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
+        SkyShaders.depthOff();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
