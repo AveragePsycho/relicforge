@@ -36,6 +36,11 @@ public interface Terrain {
         return 0;
     }
 
+    /** An Inscription Table: what an Etcher stands round. */
+    default boolean table(Cell c) {
+        return false;
+    }
+
     default boolean frame(Cell c) {
         return kind(c) == Kind.FRAME;
     }

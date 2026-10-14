@@ -94,6 +94,18 @@ public final class Works {
         return p.actions().get(0).num("overflow", 0) > 0;
     }
 
+    /** The Who runes a port takes: Filter (items like those framed), Appraise (gear that hits its mark), Cull (gear that misses it). */
+    public static final List<String> PORT_WHO = List.of("filter", "appraise", "cull");
+
+    /** Whether a port passes only gear that hits (Appraise) or misses (Cull) the mark framed on its block. */
+    public static boolean appraised(Program p) {
+        return p.filters().contains("appraise") || p.filters().contains("cull");
+    }
+
+    public static boolean culled(Program p) {
+        return p.filters().contains("cull");
+    }
+
     /** Whether a port only passes items matching the item frames on its block (Who Filter). */
     public static boolean filtered(Program p) {
         return p.filters().contains("filter");

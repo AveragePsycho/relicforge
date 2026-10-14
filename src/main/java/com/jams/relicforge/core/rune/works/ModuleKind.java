@@ -29,7 +29,11 @@ public enum ModuleKind {
     /** A column of frame blocks coiled with conduits, over heat: distilling brews to their heart. */
     STILL("still", false, true),
     /** A bowl of frame blocks over heat: purifying grit, melting metal, steeping reagents into brews. */
-    CAULDRON("cauldron", true, true);
+    CAULDRON("cauldron", true, true),
+    /** An Inscription Table with frame blocks on three or four sides: rune work on gear (temper, recast, scour). */
+    ETCHER("etcher", true, false),
+    /** Four frame pillars round a block: condensing shards into relics, feeding relics to the relic framed on the block. */
+    RELIQUARY("reliquary", true, false);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

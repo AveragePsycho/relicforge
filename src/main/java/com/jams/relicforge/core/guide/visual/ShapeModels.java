@@ -26,13 +26,14 @@ public final class ShapeModels extends Anim {
     public static final List<ModuleKind> FIRST = List.of(ModuleKind.CRUSH, ModuleKind.WASH, ModuleKind.SIFT),
             SECOND = List.of(ModuleKind.KILN, ModuleKind.CISTERN, ModuleKind.ANCHOR),
             THIRD = List.of(ModuleKind.MILL, ModuleKind.PRESS, ModuleKind.MOULD),
-            FOURTH = List.of(ModuleKind.CHILL, ModuleKind.STILL, ModuleKind.CAULDRON);
+            FOURTH = List.of(ModuleKind.CHILL, ModuleKind.STILL, ModuleKind.CAULDRON),
+            FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
     private static final int TURN = 360, LIFT = 120;
     private static final int STONE = 0xFF8A867E, STONE_EDGE = 0xFF4E4A46, WATER = 0x9A3F76E4, GRATE = 0xFF6B4A2A, ICE = 0xFFA8D8F0,
-            FIRE = 0xFFE8742C, GLOW = 0x40E8742C, COIL = 0xFF5FB8C8;
+            FIRE = 0xFFE8742C, GLOW = 0x40E8742C, COIL = 0xFF5FB8C8, TABLE = 0xFF8A5A30, ALTAR = 0xFF4A3E5A;
 
     private final List<Model> models = new ArrayList<>();
 
@@ -66,12 +67,12 @@ public final class ShapeModels extends Anim {
     }
 
     private record Model(ModuleKind kind, List<Voxel> voxels, Map<Long, Voxel> at, double cx, double cy, double cz, double radius,
-                         double height, String icon) {}
+                         double height, Icon icon) {}
 
     /**
      * Layers from the bottom up, rows north to south, columns west to east: {@code #} a frame block, {@code K} the
      * keystone (carved on {@code face}), {@code ~} water, {@code g} a trapdoor grate, {@code i} ice, {@code f} a fire,
-     * {@code .} or a space nothing.
+     * {@code t} an Inscription Table, {@code a} any other block (a Reliquary's centre), {@code .} or a space nothing.
      */
     private record Layout(ModuleKind kind, Side face, int tier, String[][] layers) {}
 
@@ -97,6 +98,9 @@ public final class ShapeModels extends Anim {
             case CAULDRON -> new Layout(kind, Side.EAST, 0, new String[][] {
                     {".....", ".###.", ".#f#.", ".###.", "....."}, {".....", ".###.", ".###.", ".###.", "....."},
                     {".###.", "#~~~#", "#~~~K", "#~~~#", ".###."}});
+            case ETCHER -> new Layout(kind, Side.EAST, 0, new String[][] {{".#.", "#tK", "..."}});
+            case RELIQUARY -> new Layout(kind, Side.WEST, 0, new String[][] {
+                    {"..#..", ".....", "#.a.K", ".....", "..#.."}, {"..#..", ".....", "#...#", ".....", "..#.."}});
         };
     }
 
@@ -129,7 +133,7 @@ public final class ShapeModels extends Anim {
                     case '#', 'K' -> Kind.FRAME;
                     case '~' -> Kind.WATER;
                     case 'g' -> Kind.GRATE;
-                    case 'i', 'f' -> Kind.SOLID;
+                    case 'i', 'f', 't', 'a' -> Kind.SOLID;
                     default -> Kind.AIR;
                 };
             }
@@ -137,6 +141,12 @@ public final class ShapeModels extends Anim {
             @Override
             public int tier(Cell c) {
                 return kind(c) == Kind.FRAME ? l.tier : -1;
+            }
+
+            @Override
+            public boolean table(Cell c) {
+                Character ch = cells.get(c);
+                return ch != null && ch == 't';
             }
 
             @Override
@@ -209,6 +219,8 @@ public final class ShapeModels extends Anim {
                 case 'g' -> new Voxel(c.x(), c.y(), c.z(), GRATE, 0.2, 0, false, null, false);
                 case 'i' -> new Voxel(c.x(), c.y(), c.z(), ICE, 1, 0, false, null, false);
                 case 'f' -> new Voxel(c.x(), c.y(), c.z(), FIRE, 0.45, 0, false, null, false);
+                case 't' -> new Voxel(c.x(), c.y(), c.z(), TABLE, 0.85, 0, false, null, false);
+                case 'a' -> new Voxel(c.x(), c.y(), c.z(), ALTAR, 1, 0, false, null, false);
                 default -> new Voxel(c.x(), c.y(), c.z(), frame, 1, group, c.equals(key),
                         ch == 'K' ? l.face : null, kind == ModuleKind.STILL && c.y() > 0);
             };
@@ -219,10 +231,12 @@ public final class ShapeModels extends Anim {
             minZ = Math.min(minZ, c.z());
             maxZ = Math.max(maxZ, c.z() + 1);
         }
-        double height = l.layers.length + (lidded ? 2 : 0) + (kind == ModuleKind.MOULD ? 1 : 0);
+        boolean floats = kind == ModuleKind.MOULD || kind == ModuleKind.ETCHER || kind == ModuleKind.RELIQUARY;
+        double height = l.layers.length + (lidded ? 2 : 0) + (floats ? 1 : 0);
         double radius = Math.hypot(maxX - minX, maxZ - minZ) / 2;
         return new Model(kind, voxels, at, (minX + maxX) / 2, height / 2, (minZ + maxZ) / 2, radius, height,
-                kind == ModuleKind.MOULD ? "minecraft:iron_ingot" : null);
+                kind == ModuleKind.MOULD ? Icon.of("minecraft:iron_ingot") : kind == ModuleKind.ETCHER ? Icon.artifact("blade", "iron", "rare")
+                        : kind == ModuleKind.RELIQUARY ? Icon.shard("rare", 10) : null);
     }
 
     private static long pack(int x, int y, int z) {
@@ -298,7 +312,7 @@ public final class ShapeModels extends Anim {
         }
         if (m.icon != null) {
             double bob = Math.sin(t * 0.12) * 1.5;
-            c.icon(Icon.of(m.icon), (int) Math.round(ox - 6), (int) Math.round(oy - (m.height / 2 + 0.2) * COS * s - 6 + bob), 0.75f);
+            c.icon(m.icon, (int) Math.round(ox - 6), (int) Math.round(oy - (m.height / 2 + 0.2) * COS * s - 6 + bob), 0.75f);
         }
     }
 

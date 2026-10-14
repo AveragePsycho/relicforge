@@ -25,7 +25,7 @@ public final class ArtifactNames {
         return text.replace("{Element}", elementWord(e)).replace("{element}", e);
     }
 
-    static String name(SeededRandom r, ArtifactBase base, ArtifactMaterial material, String element,
+    public static String name(SeededRandom r, ArtifactBase base, ArtifactMaterial material, String element,
                        java.util.List<ArtifactGenome.Affix> affixes, ArtifactPool pool) {
         String prefix = "", suffix = "";
         for (ArtifactGenome.Affix a : affixes) {

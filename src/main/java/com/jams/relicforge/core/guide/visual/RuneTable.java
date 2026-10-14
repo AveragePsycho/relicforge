@@ -36,12 +36,12 @@ public final class RuneTable implements Visual {
             {{"crush", "dwdwd"}, {"wash", "eqeqe"}, {"sift", "wawwa"}, {"kiln", "qwqwq"}, {"cistern", "awwwa"}, {"anchor", "adwwda"},
                     {"intake", "wwaa"}, {"outflow", "wwdd"}, {"channel", "www"}, {"conduit", "wwww"}},
             {{"split", "wdaw"}, {"overflow", "qwqe"}}};
-    /** Runeworks step 3's modules and the fluid groove, on a second page. */
+    /** Runeworks step 3's modules and the fluid groove, and step 4's gear work (rf353), on a second page. */
     public static final String[][][] WORKS_MORE = {
             {},
-            {},
+            {{"appraise", "dwqqwd"}, {"cull", "ewaawe"}},
             {{"mill", "eweqe"}, {"press", "ddwdd"}, {"mould", "qwwqw"}, {"chill", "eaee"}, {"still", "wqwqw"}, {"cauldron", "awdwa"},
-                    {"trough", "wwwww"}},
+                    {"trough", "wwwww"}, {"etcher", "dqwqd"}, {"reliquary", "awqwa"}},
             {}};
     private final String[][][] table;
 

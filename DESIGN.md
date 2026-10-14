@@ -2284,6 +2284,10 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   side with synergising foci run 15% faster, clashing ones make steam (faster, twice the Mana, the keystone cracks after
   3000 cycles), and a Kiln with heat warms its neighbours.
   Grit and dusts also smelt in a blast furnace (rf352), and the Smith's Guide shows every module shape as a turning 3D model.
+  Step 4 (rf353): an Etcher (frame blocks round an Inscription Table) tempers, recasts or scours gear for Mana and shards,
+  each etching half again the last, steered by an element flask, never a rank-up; by hand it offers 2-3 candidates.
+  Appraise and Cull ports split gear by a framed mark and a bar, so reroll loops are built from ordinary ports. A
+  Reliquary (four pillars round a block) condenses ten shards into a relic and feeds relics to the one framed on it.
 
 ## Support powers (built in rf86)
 

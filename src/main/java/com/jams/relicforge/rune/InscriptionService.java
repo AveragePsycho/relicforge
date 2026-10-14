@@ -143,8 +143,11 @@ public final class InscriptionService {
                 Inscription ins = InscriptionData.get(level).get(pos, face);
                 var works = ins == null ? null : WorksRuntime.status(level, pos, face, ins);
                 if (works != null) {
+                    // An Etcher (rf353) offers a hand etching of the gear in the player's main hand.
+                    WorksGear.Hand hand = works.kind() == com.jams.relicforge.core.rune.works.ModuleKind.ETCHER ? WorksGear.hand(player, ins) : null;
                     return new Panels.Built(new Panel(id, Txt.of(state.getBlock().getDescriptionId()), 0xB08A5A,
-                            List.of(com.jams.relicforge.core.rune.works.WorksPanel.page(works), page)),
+                            List.of(com.jams.relicforge.core.rune.works.WorksPanel.page(works, hand == null ? null : hand.cost(),
+                                    hand == null ? List.of() : hand.choices()), page)),
                             Map.of(SlatePanel.PAGE, 0, com.jams.relicforge.core.rune.works.WorksPanel.PAGE, 1));
                 }
                 return new Panels.Built(new Panel(id, Txt.of(state.getBlock().getDescriptionId()), 0xB08A5A, List.of(page)),
@@ -153,10 +156,42 @@ public final class InscriptionService {
 
             @Override
             public void apply(int source, PanelAction action, Map<String, String> view) {
+                if (com.jams.relicforge.core.rune.works.WorksPanel.PAGE.equals(action.page())) {
+                    works(player, level, pos, face, action);
+                    return;
+                }
                 SlatePanel.Change c = SlatePanel.apply(state(player, level, pos, face), RelicContent.runes(), action, view);
                 if (c != null) change(player, level, pos, face, c, view);
             }
         };
+    }
+
+    /** A Works page action (rf353): an Etcher's operation or a port's bar picked, or a hand etching made. */
+    private static void works(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face, PanelAction action) {
+        InscriptionData data = InscriptionData.get(level);
+        Inscription ins = data.get(pos, face);
+        // Only the carver sets a works face or etches on its Mana.
+        if (ins == null || !ins.owner.equals(player.getUUID())) return;
+        String w = action.widget();
+        if (w.startsWith(com.jams.relicforge.core.rune.works.WorksPanel.HAND)) {
+            int i;
+            try {
+                i = Integer.parseInt(w.substring(com.jams.relicforge.core.rune.works.WorksPanel.HAND.length()));
+            } catch (NumberFormatException e) {
+                return;
+            }
+            if (WorksGear.handEtch(player, ins, i)) {
+                data.setDirty();
+                level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.3f);
+                sync(level, pos, face);
+            }
+        } else {
+            String value = com.jams.relicforge.core.rune.works.WorksPanel.setting(w, action.value());
+            if (value == null) return;
+            ins.settings.put(w, value);
+            data.setDirty();
+        }
+        Panels.refresh(player.server, id(level, pos, face));
     }
 
     private static SlatePanel.State state(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face) {

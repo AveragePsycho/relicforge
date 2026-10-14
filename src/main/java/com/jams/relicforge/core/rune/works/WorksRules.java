@@ -48,6 +48,10 @@ public final class WorksRules {
             case STILL -> 0.1 * (size - 1);
             // Per cell of bowl.
             case CAULDRON -> 0.1 * Math.min(Shapes.MAX_BOWL, size);
+            // An etching every seven seconds with three sides stood, five with four.
+            case ETCHER -> 0.05 * size;
+            // Per block of the shortest pillar.
+            case RELIQUARY -> 0.1 * size;
             case CISTERN, ANCHOR -> 0;
         };
         return base * TIER_SPEED[Math.max(0, Math.min(2, tier))];
@@ -61,9 +65,14 @@ public final class WorksRules {
             case PRESS, MOULD, CHILL -> 1;
             case STILL -> 2;
             case CAULDRON -> 1.5;
-            case KILN, CISTERN, ANCHOR -> 0;
+            // An etching's Mana is its own (core.rune.works.Etching.cost); a Reliquary's by what it does.
+            case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY -> 0;
         };
     }
+
+    /** Mana a Reliquary spends condensing ten shards into a relic, Common to Mythic, and feeding one relic to another. */
+    public static final int[] CONDENSE_MANA = {20, 40, 80, 160, 320};
+    public static final double FEED_MANA = 10;
 
     /** Mana a Kiln spends smelting one item when it has no fuel's heat. */
     public static final double KILN_MANA_SMELT = 1.5;

@@ -39,6 +39,8 @@ public final class ModuleState {
     /** Items worked in the last minute, a cycle apart (for the panel's rate). */
     final int[] worked = new int[60];
     int cycle;
+    /** What its Mana costs are multiplied by now, from its focus and neighbours (rf353, for hand etching; not saved). */
+    double manaScale = 1;
 
     public static int count(List<ItemStack> stacks) {
         int n = 0;

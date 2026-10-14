@@ -49,6 +49,8 @@ public final class Inscription {
     public boolean ripeSeen;
     /** A module keystone's buffers and heat (Runeworks; null on every other face). */
     public ModuleState module;
+    /** Works settings picked on its Works page (Runeworks, rf353): an Etcher's operation, an Appraise port's bar. */
+    public final java.util.Map<String, String> settings = new java.util.TreeMap<>();
     /** A Split outflow's next turn (Runeworks; not saved). */
     public int turn;
     private ArrayCompiler.Result compiled;
@@ -128,6 +130,11 @@ public final class Inscription {
         if (pulseUntil != 0) t.putLong("PulseUntil", pulseUntil);
         if (litUntil != 0) t.putLong("LitUntil", litUntil);
         if (module != null && !module.isEmpty()) t.put("Works", module.save());
+        if (!settings.isEmpty()) {
+            CompoundTag set = new CompoundTag();
+            settings.forEach(set::putString);
+            t.put("Settings", set);
+        }
         return t;
     }
 
@@ -145,6 +152,8 @@ public final class Inscription {
         i.pulseUntil = t.getLong("PulseUntil");
         i.litUntil = t.getLong("LitUntil");
         if (t.contains("Works")) i.module = ModuleState.load(t.getCompound("Works"));
+        CompoundTag set = t.getCompound("Settings");
+        for (String k : set.getAllKeys()) i.settings.put(k, set.getString(k));
         return i;
     }
 }

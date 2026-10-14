@@ -84,6 +84,14 @@ class WorksTest {
         public int chill(Cell c) {
             return cold.getOrDefault(c, 0);
         }
+
+        /** Inscription Tables, for Etchers (rf353). */
+        final Set<Cell> tables = new java.util.HashSet<>();
+
+        @Override
+        public boolean table(Cell c) {
+            return tables.contains(c);
+        }
     }
 
     private static final Cell O = new Cell(0, 0, 0);

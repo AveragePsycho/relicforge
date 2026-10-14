@@ -117,7 +117,8 @@ final class WorksOps {
             }
             case KILN -> kiln(c, one);
             case CAULDRON -> cauldron(c, one, cost);
-            case CISTERN, ANCHOR, MOULD, STILL -> null;
+            // An Etcher and a Reliquary work gear in their own loops (WorksRuntime.etcher, reliquary).
+            case CISTERN, ANCHOR, MOULD, STILL, ETCHER, RELIQUARY -> null;
         };
     }
 

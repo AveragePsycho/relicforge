@@ -42,6 +42,8 @@ RUNES = {
     "all":        ("who", "all", "aqa", "", 1, [], {}),
     # WHO, Runeworks ports: items like the framed ones
     "filter":     ("who", "filter", "dwqwd", "", 0, [], {}),
+    "appraise":   ("who", "appraise", "dwqqwd", "", 1, [], {}),
+    "cull":       ("who", "cull", "ewaawe", "", 1, [], {}),
     # WHAT
     "emit":       ("what", "emit", "qwq", "", 0, [], {}),
     "bolt":       ("what", "bolt", "wwqww", "", 1, ["projectile"], {}),
@@ -83,6 +85,9 @@ RUNES = {
     "still":      ("what", "still", "wqwqw", "", 1, [], {}),
     "cauldron":   ("what", "cauldron", "awdwa", "", 1, [], {}),
     "trough":     ("what", "trough", "wwwww", "", 0, [], {}),
+    # WHAT, Runeworks step 4: gear work
+    "etcher":     ("what", "etcher", "dqwqd", "", 1, [], {}),
+    "reliquary":  ("what", "reliquary", "awqwa", "", 1, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

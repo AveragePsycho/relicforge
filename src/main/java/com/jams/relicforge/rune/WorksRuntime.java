@@ -75,6 +75,8 @@ public final class WorksRuntime {
     static final int SHOWN = 24;
     /** Where an element's name is in the lang file. */
     private static final String ELEMENT_KEY = "relicforge.element.";
+    /** Works settings (Inscription.settings): an Etcher's operation, an Appraise or Cull port's bar. */
+    static final String OP = "op", BAR = "bar";
     /** Destinations a Split outflow shares one cycle's items between. */
     static final int SPLIT_WAYS = 4;
 
@@ -111,6 +113,8 @@ public final class WorksRuntime {
         final long id;
         Boolean on;
         List<ItemStack> frames;
+        /** An Appraise or Cull port's mark, read off its frames and bar this cycle. */
+        com.jams.relicforge.core.rune.works.Appraisal.Mark mark;
         /** A keystone's this cycle: its focus's element and bend, what its neighbours do to it, whether it's warm. */
         String element;
         FocusTable.Bend bend = FocusTable.Bend.PLAIN;
@@ -139,21 +143,25 @@ public final class WorksRuntime {
             return on;
         }
 
-        /** What a Filter lets through: the items framed on its block (none framed: everything). */
+        /**
+         * What a port lets through: a Filter, items like those framed on its block (none framed: everything); an Appraise,
+         * gear that hits the mark framed there at its bar; a Cull, everything an Appraise would hold back.
+         */
         boolean passes(ServerLevel level, ItemStack stack) {
-            if (!Works.filtered(p)) return true;
-            if (frames == null) {
-                frames = new ArrayList<>();
-                for (ItemFrame f : level.getEntitiesOfClass(ItemFrame.class, new AABB(pos).inflate(1))) {
-                    if (!f.getPos().relative(f.getDirection().getOpposite()).equals(pos) || f.getItem().isEmpty()) continue;
-                    frames.add(f.getItem());
-                }
+            if (Works.appraised(p)) {
+                framed(level);
+                if (mark == null) mark = WorksGear.mark(frames, com.jams.relicforge.core.rune.works.Appraisal.bar(ins.settings.get(BAR)));
+                if (WorksGear.hits(stack, mark) == Works.culled(p)) return false;
             }
-            if (frames.isEmpty()) return true;
+            if (!Works.filtered(p)) return true;
+            framed(level);
+            boolean any = false;
             for (ItemStack f : frames) {
+                if (Works.appraised(p) && WorksGear.gear(f)) continue; // an Appraise mark, not a Filter's item
+                any = true;
                 if (f.hasTag() ? ItemStack.isSameItemSameTags(f, stack) : ItemStack.isSameItem(f, stack)) return true;
             }
-            return false;
+            return !any;
         }
 
         ModuleKind kind() {
@@ -174,6 +182,12 @@ public final class WorksRuntime {
 
         /** What a Filter lets through of fluids: a framed bucket (or tank) passes its own fluid; nothing framed, everything. */
         boolean passes(ServerLevel level, FluidStack fluid) {
+            // A fluid is never gear: an Appraise port holds it back, a Cull port lets it by.
+            if (Works.appraised(p)) return Works.culled(p) && (!Works.filtered(p) || passesFilter(level, fluid));
+            return passesFilter(level, fluid);
+        }
+
+        private boolean passesFilter(ServerLevel level, FluidStack fluid) {
             if (!Works.filtered(p)) return true;
             framed(level);
             if (frames.isEmpty()) return true;
@@ -382,7 +396,9 @@ public final class WorksRuntime {
         Work w = new Work();
         // Fluids first (a Mould casts, a Chiller freezes, a Still distils), then items.
         if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL) fluids(c, n, w);
-        if (kind.handlesItems) items(c, n, w, cap);
+        if (kind == ModuleKind.ETCHER) etcher(c, n, w);
+        else if (kind == ModuleKind.RELIQUARY) reliquary(c, n, w);
+        else if (kind.handlesItems) items(c, n, w, cap);
         if (kind == ModuleKind.CAULDRON) steep(c, n, w);
         // Time doesn't bank while it waits.
         m.progress = Math.min(m.progress, Math.max(1, rate));
@@ -477,6 +493,239 @@ public final class WorksRuntime {
             m.progress -= 1;
             w.worked++;
             w.last = one;
+        }
+    }
+
+    /**
+     * An Etcher's loop (rf353): the first piece of gear in its intake buffer is etched by the operation set on its Works
+     * page, paid for with Mana and the shards (and Lattice Ingots) waiting beside it, steered by a catalyst flask if one
+     * waits too. Anything that's neither gear nor a supply passes through; so does gear there's nothing to do to.
+     */
+    private static void etcher(Cycle c, Node n, Work w) {
+        ModuleState m = n.ins.module;
+        com.jams.relicforge.core.rune.works.Etching.Op op = com.jams.relicforge.core.rune.works.Etching.Op.byId(n.ins.settings.get(OP));
+        m.manaScale = n.cost(1); // what a hand etching pays too
+        while (m.progress >= 1 && !m.in.isEmpty()) {
+            if (m.roomOut() <= 0) {
+                w.status = "works.relicforge.status.blocked";
+                return;
+            }
+            int gi = -1;
+            boolean passed = false;
+            for (int i = 0; i < m.in.size(); i++) {
+                ItemStack s = m.in.get(i);
+                if (WorksGear.gear(s)) {
+                    gi = i;
+                    break;
+                }
+                if (!WorksGear.supply(s)) {
+                    passOut(m, i);
+                    w.passes++;
+                    passed = true;
+                    break;
+                }
+            }
+            if (passed) continue;
+            if (gi < 0) {
+                // Only supplies, and the buffer's full of them with no gear to spend them on: let the oldest go.
+                if (m.roomIn() <= 0) {
+                    passOut(m, 0);
+                    w.passes++;
+                    continue;
+                }
+                return;
+            }
+            ItemStack gear = m.in.get(gi);
+            int ci = -1;
+            for (int i = 0; i < m.in.size() && ci < 0; i++) if (WorksGear.catalyst(m.in.get(i))) ci = i;
+            WorksGear.Plan plan = WorksGear.plan(gear, op, ci < 0 ? com.jams.relicforge.core.rune.works.Etching.Steer.NONE
+                    : WorksGear.steer(m.in.get(ci)), 0);
+            if (plan == null) {
+                // Nothing to do to it (no flaw to scour, nothing else that fits): out it goes as it came.
+                ModuleState.add(m.out, m.in.remove(gi));
+                w.passes++;
+                continue;
+            }
+            var cost = plan.cost();
+            int shards = 0, lattice = 0;
+            for (ItemStack s : m.in) {
+                if (WorksGear.pays(s, cost)) shards += s.getCount();
+                if (s.is(com.jams.relicforge.registry.ModItems.LATTICE_INGOT.get())) lattice += s.getCount();
+            }
+            double mana = n.cost(cost.mana());
+            if (cost.shards() + cost.lattice() + 1 > WorksRules.BUFFER) {
+                // Etched so often its price no longer fits beside it: it goes out as it is.
+                ModuleState.add(m.out, m.in.remove(gi));
+                w.passes++;
+                continue;
+            }
+            if (shards < cost.shards() || lattice < cost.lattice()) {
+                w.status = "works.relicforge.status.supplies";
+                if (m.roomIn() <= 0) {
+                    // A full buffer that can't pay: what this etching can't spend makes room.
+                    int junk = -1;
+                    for (int i = 0; i < m.in.size() && junk < 0; i++) {
+                        ItemStack s = m.in.get(i);
+                        boolean useful = i == gi || i == ci || WorksGear.pays(s, cost)
+                                || cost.lattice() > 0 && s.is(com.jams.relicforge.registry.ModItems.LATTICE_INGOT.get());
+                        if (!useful) junk = i;
+                    }
+                    passOut(m, junk >= 0 ? junk : gi);
+                    w.passes++;
+                    continue;
+                }
+                return;
+            }
+            if (n.ins.charge < mana) {
+                w.status = "works.relicforge.status.no_mana";
+                return;
+            }
+            n.ins.charge -= mana;
+            m.in.remove(gi);
+            if (ci >= 0) {
+                ItemStack cat = m.in.get(ci > gi ? ci - 1 : ci);
+                cat.shrink(1);
+            }
+            int needShards = cost.shards(), needLattice = cost.lattice();
+            for (ItemStack s : m.in) {
+                if (needShards > 0 && WorksGear.pays(s, cost)) {
+                    int k = Math.min(needShards, s.getCount());
+                    s.shrink(k);
+                    needShards -= k;
+                } else if (needLattice > 0 && s.is(com.jams.relicforge.registry.ModItems.LATTICE_INGOT.get())) {
+                    int k = Math.min(needLattice, s.getCount());
+                    s.shrink(k);
+                    needLattice -= k;
+                }
+            }
+            m.in.removeIf(ItemStack::isEmpty);
+            ModuleState.add(m.out, plan.result());
+            m.progress -= 1;
+            w.worked++;
+            w.last = plan.result();
+            w.status = null;
+        }
+    }
+
+    /**
+     * The item frame holding a relic on a Reliquary's centre block, or null. A Forge Heart isn't fed here: it keeps an entry
+     * of what it eats, and only does that at the Spatial Core.
+     */
+    private static ItemFrame framedRelic(ServerLevel level, Shapes.Shape shape) {
+        for (Cell centre : shape.space()) {
+            BlockPos cp = WorksTerrain.pos(centre);
+            for (ItemFrame f : level.getEntitiesOfClass(ItemFrame.class, new AABB(cp).inflate(1))) {
+                if (!f.getPos().relative(f.getDirection().getOpposite()).equals(cp)) continue;
+                var g = WorksGear.relic(f.getItem());
+                if (g.isPresent() && !com.jams.relicforge.core.rank.ForgeHeart.is(g.get())) return f;
+            }
+        }
+        return null;
+    }
+
+    /** Moves stack {@code i} of a module's intake buffer to its out buffer, as much of it as there's room for. */
+    private static void passOut(ModuleState m, int i) {
+        ItemStack s = m.in.get(i);
+        int k = Math.max(1, Math.min(s.getCount(), m.roomOut()));
+        ModuleState.add(m.out, s.split(k));
+        if (s.isEmpty()) m.in.remove(i);
+    }
+
+    /**
+     * A Reliquary's loop (rf353): ten shards of one rank condense into a relic; a relic is fed to the relic framed on its
+     * centre block (sacrifice levelling, as at the Spatial Core), or passes through when nothing's framed there or it's
+     * maxed. Anything else passes through.
+     */
+    private static void reliquary(Cycle c, Node n, Work w) {
+        ModuleState m = n.ins.module;
+        ItemFrame target = null;
+        boolean looked = false;
+        int skips = 0;
+        while (m.progress >= 1 && !m.in.isEmpty()) {
+            if (m.roomOut() <= 0) {
+                w.status = "works.relicforge.status.blocked";
+                return;
+            }
+            ItemStack head = m.in.get(0);
+            if (head.getItem() instanceof com.jams.relicforge.item.RelicShardItem) {
+                var rank = com.jams.relicforge.item.RelicShardItem.rarity(head).orElse(null);
+                int have = 0;
+                for (ItemStack s : m.in) {
+                    if (s.getItem() instanceof com.jams.relicforge.item.RelicShardItem
+                            && com.jams.relicforge.item.RelicShardItem.rarity(s).orElse(null) == rank) have += s.getCount();
+                }
+                if (rank == null) {
+                    ModuleState.add(m.out, m.in.remove(0));
+                    w.passes++;
+                    continue;
+                }
+                if (have < com.jams.relicforge.core.generation.RelicGenerator.SHARDS_PER_RELIC) {
+                    // Waits for ten; other kinds behind it may still be worked.
+                    w.status = "works.relicforge.status.shards";
+                    if (++skips >= m.in.size()) return;
+                    m.in.add(m.in.remove(0));
+                    continue;
+                }
+                double mana = n.cost(WorksRules.CONDENSE_MANA[rank.ordinal()]);
+                if (n.ins.charge < mana) {
+                    w.status = "works.relicforge.status.no_mana";
+                    return;
+                }
+                n.ins.charge -= mana;
+                long base = com.jams.relicforge.core.random.Seeds.combine(com.jams.relicforge.core.random.Seeds.combine(
+                        c.level.getServer().overworld().getSeed(), n.pos.asLong()), c.now * 31 + m.cycle);
+                List<com.jams.relicforge.core.generation.RelicGenerator.Shard> shards = new ArrayList<>();
+                int need = com.jams.relicforge.core.generation.RelicGenerator.SHARDS_PER_RELIC;
+                for (ItemStack s : m.in) {
+                    if (need <= 0 || !(s.getItem() instanceof com.jams.relicforge.item.RelicShardItem)
+                            || com.jams.relicforge.item.RelicShardItem.rarity(s).orElse(null) != rank) continue;
+                    int k = Math.min(need, s.getCount());
+                    var affinity = com.jams.relicforge.item.RelicShardItem.affinity(s);
+                    for (int j = 0; j < k; j++) {
+                        shards.add(new com.jams.relicforge.core.generation.RelicGenerator.Shard(
+                                com.jams.relicforge.core.random.Seeds.combine(base, shards.size()), rank, affinity));
+                    }
+                    s.shrink(k);
+                    need -= k;
+                }
+                m.in.removeIf(ItemStack::isEmpty);
+                ItemStack relic = com.jams.relicforge.item.RelicNbt.toStack(RelicContent.generator().fromShards(shards));
+                ModuleState.add(m.out, relic);
+                m.progress -= 1;
+                w.worked++;
+                w.last = relic;
+                skips = 0;
+                w.status = null;
+                continue;
+            }
+            var fodder = WorksGear.relic(head);
+            if (fodder.isPresent() && !looked) {
+                looked = true;
+                target = framedRelic(c.level, m.shape);
+            }
+            if (fodder.isPresent() && target != null) {
+                ItemStack aim = target.getItem().copy();
+                var plan = com.jams.relicforge.item.Sacrifice.preview(aim, List.of(head));
+                if (plan.isPresent() && plan.get().used() > 0) {
+                    double mana = n.cost(WorksRules.FEED_MANA);
+                    if (n.ins.charge < mana) {
+                        w.status = "works.relicforge.status.no_mana";
+                        return;
+                    }
+                    n.ins.charge -= mana;
+                    com.jams.relicforge.item.RelicNbt.setProgress(aim, com.jams.relicforge.item.RelicNbt.fromStack(aim).orElseThrow(), plan.get().after());
+                    target.setItem(aim);
+                    m.in.remove(0);
+                    m.progress -= 1;
+                    w.worked++;
+                    w.last = head;
+                    skips = 0;
+                    w.status = null;
+                    continue;
+                }
+            }
+            ModuleState.add(m.out, m.in.remove(0));
+            w.passes++;
         }
     }
 
@@ -605,7 +854,7 @@ public final class WorksRuntime {
                 ItemStack glass = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
                 if (WorksFluids.isBrew(t) && bottle) {
                     return WorksFluids.brewOf(t).map(b -> new Casting(WorksRules.FLASK_MB, glass,
-                            com.jams.relicforge.item.FlaskItem.of(b, c.level.getGameTime()), null)).orElse(null);
+                            WorksFluids.stilledFlask(com.jams.relicforge.item.FlaskItem.of(b, c.level.getGameTime()), t), null)).orElse(null);
                 }
                 if (t.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER) && bottle) {
                     return new Casting(WorksRules.FLASK_MB, glass, net.minecraft.world.item.alchemy.PotionUtils.setPotion(
@@ -629,7 +878,7 @@ public final class WorksRuntime {
             }
             case STILL -> {
                 return WorksFluids.brewOf(t).map(b -> new Casting(WorksRules.STILL_MB, null, ItemStack.EMPTY,
-                        WorksFluids.brew(heart(b), WorksRules.STILL_MB / 2))).orElse(null);
+                        WorksFluids.stilled(WorksFluids.brew(heart(b), WorksRules.STILL_MB / 2), WorksFluids.stilled(t) + 1))).orElse(null);
             }
             default -> {
                 return null;
@@ -1353,7 +1602,8 @@ public final class WorksRuntime {
         }
         return new com.jams.relicforge.core.rune.works.WorksPanel.Status(role, kind, status, ok ? shape.size() : 0, ok ? shape.tier() : -1,
                 ins.charge, cap(ins), m == null ? 0 : ModuleState.count(m.in), m == null ? 0 : ModuleState.count(m.out), m == null ? 0 : m.heat,
-                m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes);
+                m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes, Map.copyOf(ins.settings),
+                role.port() && Works.appraised(ins.compiled().program()));
     }
 
     private static com.jams.relicforge.core.rune.works.WorksPanel.Tank tank(FluidStack f, int cap) {

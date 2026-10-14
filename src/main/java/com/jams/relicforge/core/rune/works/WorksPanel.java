@@ -30,14 +30,31 @@ public final class WorksPanel {
      * @param ports    ports its tier allows
      * @param tanks    the fluids it holds
      * @param notes    anything else worth a line: its focus's bend, its neighbours, a Cauldron's purifier, warmth
+     * @param settings what's been picked on the page (rf353): an Etcher's operation, an Appraise or Cull port's bar
+     * @param appraise it's an Appraise or Cull port (its bar is set here)
      */
     public record Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
-                         int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes) {}
+                         int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes, Map<String, String> settings,
+                         boolean appraise) {}
+
+    /** One candidate of a hand etching (rf353): what it would do, and whether the player can pay for it now. */
+    public record Hand(Map<String, Object> text, boolean affordable) {}
+
+    /** Widgets on the page that change something: an Etcher's operation, a port's bar, a hand etching's candidates ("hand:N"). */
+    public static final String OP = "op", BAR = "bar", HAND = "hand:";
 
     /** One tank: what's in it (null when empty), how much and how much it holds (mB), and its colour. */
     public record Tank(Map<String, Object> fluid, int amount, int cap, int colour) {}
 
     public static Page page(Status s) {
+        return page(s, null, List.of());
+    }
+
+    /**
+     * The page, with an Etcher's hand etching when the player holds gear: {@code cost} what it costs (null when they hold
+     * none) and {@code hand} its candidates.
+     */
+    public static Page page(Status s, Map<String, Object> cost, List<Hand> hand) {
         List<Widget> col = new ArrayList<>();
         String what = s.kind() != null ? "works.relicforge.module." + s.kind().id : "works.relicforge.role." + s.role().name().toLowerCase(java.util.Locale.ROOT);
         col.add(Widgets.heading(Txt.of(what)));
@@ -65,11 +82,47 @@ public final class WorksPanel {
                     col.add(Widgets.gauge(label, t.amount(), Math.max(1, t.cap()), t.fluid() == null ? MUTED : t.colour()));
                 }
                 for (Map<String, Object> note : s.notes()) col.add(Widgets.text(Txt.colored(note, MUTED)));
+                if (s.kind() == ModuleKind.ETCHER) etcher(col, s, cost, hand);
             }
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.kind().id), MUTED)));
         } else {
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.role().name().toLowerCase(java.util.Locale.ROOT)), MUTED)));
+            if (s.appraise()) {
+                double bar = Appraisal.bar(s.settings().get(BAR));
+                col.add(Widgets.slider(BAR, Txt.of("works.relicforge.appraise.bar"), Appraisal.MIN_BAR * 100, Appraisal.MAX_BAR * 100,
+                        Appraisal.STEP * 100, Math.round(bar * 100), true));
+                col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.appraise.how"), MUTED)));
+            }
         }
         return new Page(PAGE, Txt.of("works.relicforge.page"), Widgets.column(col));
+    }
+
+    private static void etcher(List<Widget> col, Status s, Map<String, Object> cost, List<Hand> hand) {
+        List<Map<String, Object>> ops = new ArrayList<>();
+        for (Etching.Op o : Etching.Op.values()) ops.add(Widgets.option(o.id(), Txt.of("works.relicforge.etch.op." + o.id())));
+        col.add(Widgets.cycle(OP, Txt.of("works.relicforge.etch.op"), ops, Etching.Op.byId(s.settings().get(OP)).id(), true));
+        if (cost == null) {
+            col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.etch.hold"), MUTED)));
+            return;
+        }
+        col.add(Widgets.text(cost));
+        if (hand.isEmpty()) col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.etch.nothing"), MUTED)));
+        for (int i = 0; i < hand.size(); i++) col.add(Widgets.button(HAND + i, hand.get(i).text(), hand.get(i).affordable()));
+    }
+
+    /**
+     * A setting a page action picks ({@link #OP} or {@link #BAR}), as the value to store, or null when the action isn't
+     * a setting (a hand etching is the game side's).
+     */
+    public static String setting(String widget, String value) {
+        if (OP.equals(widget)) return Etching.Op.byId(value).id();
+        if (BAR.equals(widget)) {
+            try {
+                return String.valueOf(Appraisal.bar(String.valueOf(Double.parseDouble(value) / 100)));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return null;
     }
 }

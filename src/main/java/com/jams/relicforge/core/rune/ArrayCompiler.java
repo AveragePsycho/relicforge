@@ -131,7 +131,7 @@ public final class ArrayCompiler {
                 if (pick != null) problems.add(new Problem(i, "two_picks", List.of()));
                 pick = r.type();
                 if (r.type().equals("all")) max = (int) Math.max(1, Math.min(12, r.num("max", 6)));
-            } else if (r.type().equals("filter")) {
+            } else if (com.jams.relicforge.core.rune.works.Works.PORT_WHO.contains(r.type())) {
                 problems.add(new Problem(i, "filter_port", List.of()));
             } else if (!filters.contains(r.type())) {
                 filters.add(r.type());
@@ -213,7 +213,8 @@ public final class ArrayCompiler {
         }
         com.jams.relicforge.core.rune.works.Works.Role role = com.jams.relicforge.core.rune.works.Works.role(what.type());
         List<Program.Step> triggers = new ArrayList<>();
-        boolean all = false, negateNext = false, filter = false, split = false, overflow = false;
+        boolean all = false, negateNext = false, split = false, overflow = false;
+        List<String> who = new ArrayList<>();
         List<Integer> whenIdx = new ArrayList<>();
         for (int i = 0; i < runes.size(); i++) if (runes.get(i) != null && runes.get(i).clause() == Clause.WHEN) whenIdx.add(i);
         for (int i = 0; i < runes.size(); i++) {
@@ -245,8 +246,9 @@ public final class ArrayCompiler {
                     }
                 }
                 case WHO -> {
-                    if (role.port() && r.type().equals("filter")) filter = true;
-                    else problems.add(new Problem(i, "works_who", List.of()));
+                    if (role.port() && com.jams.relicforge.core.rune.works.Works.PORT_WHO.contains(r.type())) {
+                        if (!who.contains(r.type())) who.add(r.type());
+                    } else problems.add(new Problem(i, "works_who", List.of()));
                 }
                 case HOW -> {
                     if (role == com.jams.relicforge.core.rune.works.Works.Role.OUTFLOW && r.type().equals("split")) split = true;
@@ -264,7 +266,9 @@ public final class ArrayCompiler {
         if (split) params.put("split", 1.0);
         if (overflow) params.put("overflow", 1.0);
         List<Program.Step> actions = List.of(new Program.Step(what.type(), false, params));
-        List<String> filters = filter ? List.of("filter") : List.of();
+        if (who.contains("appraise") && who.contains("cull")) problems.add(new Problem(-1, "appraise_cull", List.of()));
+        if (!problems.isEmpty()) return new Result(runes, null, problems);
+        List<String> filters = List.copyOf(who);
         List<Map<String, Object>> lines = new ArrayList<>();
         Map<String, Object> when = null;
         for (Program.Step t : triggers) {
@@ -273,7 +277,7 @@ public final class ArrayCompiler {
             when = when == null ? one : Txt.of(all ? "rune.relicforge.join.and" : "rune.relicforge.join.or", when, one);
         }
         if (when != null) lines.add(Txt.of("rune.relicforge.line.only_when", when));
-        if (filter) lines.add(Txt.of("rune.relicforge.who.filter"));
+        for (String f : who) lines.add(Txt.of("rune.relicforge.who." + f));
         lines.add(stepText(Clause.WHAT, actions.get(0)));
         if (split) lines.add(Txt.of("rune.relicforge.how.split"));
         if (overflow) lines.add(Txt.of("rune.relicforge.how.overflow"));
@@ -292,7 +296,7 @@ public final class ArrayCompiler {
         }
         return switch (r.clause()) {
             case WHEN -> BodyRunes.BLOCK_WHEN.contains(t) ? "body_when" : null;
-            case WHO -> t.equals("items") || t.equals("filter") ? "body_who" : null;
+            case WHO -> t.equals("items") || com.jams.relicforge.core.rune.works.Works.PORT_WHO.contains(t) ? "body_who" : null;
             case WHAT -> BodyRunes.BLOCK_WHAT.contains(t) ? "body_what" : null;
             case HOW -> null;
         };

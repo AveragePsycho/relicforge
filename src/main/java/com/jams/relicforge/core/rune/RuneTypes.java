@@ -34,6 +34,8 @@ import java.util.Map;
  *   enemies   []   monsters, and players only where PvP is on      monsters []   players []   animals []
  *   undead    []   items [] (item entities, for machines)
  *   filter    []   (ports only) items like those in the item frames hung on the carved block
+ *   appraise  []   (ports only) gear that hits the mark framed on the carved block, at the bar set on its Works page
+ *   cull      []   (ports only) gear that misses that mark (and anything that isn't gear): Appraise's other half
  *   nearest   []   weakest []   strongest []   all [max 6]           how many, and which, it picks
  * WHAT (actions, all of them each firing)
  *   emit      [share 1]       the focus relic's hit (payloads, damage, stacks) lands on each target
@@ -55,7 +57,8 @@ import java.util.Map;
  *   harden    [seconds 4]     (worn and flesh arrays) the bearer takes less harm (Resistance I)
  *   surge     [seconds 3]     (worn and flesh arrays) the bearer runs faster (Speed II)
  *   (Runeworks, core.rune.works.Works: alone on their face, no trigger needed, no charge)
- *   crush, wash, sift, kiln, cistern, anchor, mill, press, mould, chill, still, cauldron   a module's keystone (core.rune.works.ModuleKind)
+ *   crush, wash, sift, kiln, cistern, anchor, mill, press, mould, chill, still, cauldron, etcher, reliquary
+ *                             a module's keystone (core.rune.works.ModuleKind)
  *   intake    []              items come in to the module or container it's carved on
  *   outflow   []              what's in the module or container goes out, to the container in front or along channels
  *   channel   []              an item groove        conduit []   a Mana groove        trough []   a fluid groove
@@ -117,6 +120,8 @@ public final class RuneTypes {
         }
         t("all", Clause.WHO, false, false, 0, "max", 6.0);
         t("filter", Clause.WHO, false, false, 0);
+        t("appraise", Clause.WHO, false, false, 0);
+        t("cull", Clause.WHO, false, false, 0);
 
         t("emit", Clause.WHAT, true, true, 0, "share", 1.0);
         t("bolt", Clause.WHAT, true, true, 0, "share", 1.0);
@@ -140,6 +145,7 @@ public final class RuneTypes {
         t("surge", Clause.WHAT, false, false, 2, "seconds", 3.0);
         // Runeworks (core.rune.works): modules' keystones, ports and grooves.
         for (String w : List.of("crush", "wash", "sift", "kiln", "cistern", "anchor", "mill", "press", "mould", "chill", "still", "cauldron",
+                "etcher", "reliquary",
                 "intake", "outflow", "channel", "conduit", "trough")) {
             t(w, Clause.WHAT, false, false, 0);
         }
@@ -168,7 +174,7 @@ public final class RuneTypes {
     }
 
     /** Selectors that say which kind of thing (the rest say how many and which). */
-    public static final List<String> FILTERS = List.of("enemies", "monsters", "players", "animals", "undead", "items", "filter");
+    public static final List<String> FILTERS = List.of("enemies", "monsters", "players", "animals", "undead", "items", "filter", "appraise", "cull");
     public static final List<String> PICKS = List.of("nearest", "weakest", "strongest", "all");
     /** Triggers about a flask's bearer: a seal's (core.alchemy.SealRunes), never an array's (rf114). */
     public static final List<String> SEAL_ONLY = List.of("wounded", "cast", "burning");

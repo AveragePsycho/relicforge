@@ -23,6 +23,8 @@ public final class Shapes {
     public static final int MIN_FLUE = 3, MAX_FLUE = 6;
     /** The smallest inside of an Anchor, each way. */
     public static final int ANCHOR_INSIDE = 3;
+    /** A Reliquary's pillars: at least this tall, and no taller counts; how far each stands from the centre. */
+    public static final int MIN_PILLAR = 2, MAX_PILLAR = 4, PILLAR_REACH = 2;
     /** Most blocks a Press's ram may have, and most cells inside a Cauldron's bowl. */
     public static final int MAX_RAM = 9, MAX_BOWL = 9;
     /** A Still's column: at least this tall, and no taller counts. */
@@ -64,6 +66,8 @@ public final class Shapes {
             case CHILL -> chiller(t, key);
             case STILL -> still(t, key, face);
             case CAULDRON -> cauldron(t, key, face);
+            case ETCHER -> etcher(t, key, face);
+            case RELIQUARY -> reliquary(t, key, face);
         };
     }
 
@@ -305,6 +309,45 @@ public final class Shapes {
             }
         }
         return made(ModuleKind.CAULDRON, blocks, bowl, bowl.size(), t);
+    }
+
+    // --- Etcher --------------------------------------------------------------------------------------
+
+    /** An Inscription Table behind the keystone, with frame blocks stood on at least three of its four sides (the keystone one). */
+    private static Shape etcher(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.ETCHER, "etcher_side");
+        Cell table = key.step(face.opposite());
+        if (!t.table(table)) return Shape.broken(ModuleKind.ETCHER, "etcher_table");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        for (Side s : Side.FLAT) {
+            Cell c = table.step(s);
+            if (t.frame(c)) blocks.add(c);
+        }
+        if (blocks.size() < 3) return Shape.broken(ModuleKind.ETCHER, "etcher_stand");
+        return made(ModuleKind.ETCHER, blocks, Set.of(table), blocks.size(), t);
+    }
+
+    // --- Reliquary -----------------------------------------------------------------------------------
+
+    /**
+     * Four frame pillars {@link #PILLAR_REACH} from a centre block on its four sides, all from the same level, the keystone
+     * at the foot of one and carved facing the centre. Its size is its shortest pillar.
+     */
+    private static Shape reliquary(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.RELIQUARY, "reliquary_side");
+        Cell centre = key.step(face, PILLAR_REACH);
+        Terrain.Kind ck = t.kind(centre);
+        if (ck != Terrain.Kind.SOLID && ck != Terrain.Kind.FRAME) return Shape.broken(ModuleKind.RELIQUARY, "reliquary_centre");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        int shortest = MAX_PILLAR;
+        for (Side s : Side.FLAT) {
+            Cell foot = centre.step(s, PILLAR_REACH);
+            int h = 0;
+            while (h < MAX_PILLAR && t.frame(foot.step(Side.UP, h))) blocks.add(foot.step(Side.UP, h++));
+            if (h < MIN_PILLAR) return Shape.broken(ModuleKind.RELIQUARY, "reliquary_pillars");
+            shortest = Math.min(shortest, h);
+        }
+        return made(ModuleKind.RELIQUARY, blocks, Set.of(centre), shortest, t);
     }
 
     /** Whether something hot stands under a Cauldron's floor or a Still's foot. */

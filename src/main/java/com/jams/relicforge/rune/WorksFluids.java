@@ -35,6 +35,23 @@ public final class WorksFluids {
         return s;
     }
 
+    /** How many times a brew has been through a Still (rf353: a stilled brew's flask steers an Etcher harder). */
+    public static int stilled(FluidStack s) {
+        return s.getTag() == null ? 0 : s.getTag().getInt(WorksGear.STILLED);
+    }
+
+    public static FluidStack stilled(FluidStack s, int times) {
+        if (times > 0) s.getOrCreateTag().putInt(WorksGear.STILLED, times);
+        return s;
+    }
+
+    /** A flask cast from {@code from}, marked with how many times its brew was stilled. */
+    public static net.minecraft.world.item.ItemStack stilledFlask(net.minecraft.world.item.ItemStack flask, FluidStack from) {
+        int times = stilled(from);
+        if (times > 0) flask.getOrCreateTag().putInt(WorksGear.STILLED, times);
+        return flask;
+    }
+
     public static boolean isMolten(FluidStack s) {
         return !s.isEmpty() && s.getFluid().isSame(ModFluids.MOLTEN_METAL.get());
     }

@@ -7166,3 +7166,30 @@ Design and Jams's answers (U1-U6, all A): `/mnt/project-files/artifacts/utility-
   bands). Hover a model for its rule (`guide.relicforge.ui.works.shape.*`); a size line sits under each
   (`ui.works.size.*`). Layouts are ASCII layers in `ShapeModels.layout`; `GuideTest.everyShapeModelForms` runs each
   through `Shapes.find` (and `heated` for Still/Cauldron), so a shape change that breaks a picture fails the build.
+
+## rf353: Runeworks step 4, the Etcher, Appraise/Cull and the Reliquary (Jams 2026-10-14: "Then on to step 4")
+- Core (`core/rune/works`): `ModuleKind` ETCHER and RELIQUARY (runes `etcher` dqwqd, `reliquary` awqwa, tier 1); Who runes
+  `appraise` (dwqqwd) and `cull` (ewaawe), ports only (`Works.PORT_WHO`, `appraised`, `culled`; both on one port is a
+  problem). `Shapes`: Etcher = an Inscription Table (`Terrain.table`) behind the keystone with frame blocks on 3 or 4 of its
+  sides (size); Reliquary = four frame pillars 2-4 tall two out from a solid centre on each side, keystone a pillar foot
+  carved facing the centre (size = shortest pillar). `Etching`: TEMPER (artifact: weakest base/material/affix roll,
+  rerolled best-of-steer; relic: potency fresh in 0.85-1.15), RECAST (artifact: weakest non-flaw affix swapped for one it
+  doesn't carry, elemental ones weighted by the steer and given its element, piece renamed; relic: one payload/motif/
+  modifier/element, entries of the steer's element weighted, must pass `Coherence`, never delivery/rarity/level/shifts),
+  SCOUR (one flaw, once per piece). Seeded by item seed + op + count + candidate (the catalyst only weighs rolls, so
+  swapping flasks can't shop for candidates). `Etching.cost`: Mana
+  40/80/160/320/640 and 2 shards of the piece's rank, x1.5 per earlier etching; Fabled/Mythic take 8 Rare shards and a
+  Lattice Ingot. `Appraisal`: bar 30-100% (default 80); framed artifact = all its affixes at the bar, framed relic = its
+  entries, framed shard affinity / flask element = element filter, nothing framed = mean affix roll or potency share.
+- Game: `rune/WorksGear` (stack tag `RelicforgeEtch` {Count, Scoured}; catalysts = flasks of an element brew, 2x, 3x
+  stilled once, 4x twice: Stills now mark brew fluid and cast flasks with `RelicforgeStilled`). `WorksRuntime.etcher`/
+  `reliquary` loops (own loops, `WorksOps` returns null for them); Reliquary feeds the relic in an item frame on the
+  centre block via `Sacrifice.preview` + `RelicNbt.setProgress` (no Forge Heart feast, no Lattice touch) and condenses
+  10 same-rank shards with `RelicGenerator.fromShards`. `Inscription.settings` (saved "Settings") holds `op` and `bar`,
+  set from the Works page (`WorksPanel.setting`, routed in `InscriptionService.works`, carver only). Hand etching: an
+  Etcher's Works page lists 2 (3 at Resonant) candidates for the gear in the main hand; picking one pays the module's Mana
+  and the pack's shards/ingot and the off-hand catalyst. No memory-rune minigame for it.
+- Review fixes: an etching whose price can't fit the 64-item buffer passes the piece out; a full buffer that can't pay
+  lets unusable supplies out; pass-through moves only what fits; hand etching pays the bent Mana (`ModuleState.manaScale`);
+  Appraise ports hold back fluids, Cull lets them by; a framed Forge Heart isn't fed (it feasts only at the Spatial Core).
+- Guide: fifth shape page (Etcher, Reliquary), Works More table gains the four runes. Tests: `WorksGearTest`.
