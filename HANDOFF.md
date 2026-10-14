@@ -7465,3 +7465,14 @@ Design: `/mnt/project-files/backrooms/abyss/abyss-design.md` section 3 (Q98A, Q1
   re-registered in `ClientRegistration.registerParticles` to wrap vanilla's and recolour them `AbyssClient.SPECKS` in the Abyss.
 - **Test**: `/relicforge backrooms go abyss`, `/relicforge backrooms sunken <fish|bell|fry|crawler|angler>`,
   `/relicforge backrooms watermimic`. Tests: `AbyssFormsTest`, `UtilityArtifactTest`, `ChestLootTest`.
+
+## rf368: Crawlers swim like crabs
+
+Jams: crawlers swung their arms in ugly ways. Off a wall, a chain or the floor, a crab used the biped swim stroke (both
+arms sweeping round 60 ± 50 degrees) on its pincers and the walking stride on everything else. Now
+`BodyAnimator.crabSwim` (a crab is `BodyAnimator.crab(body)`: a crawler with `claw` arm bones) holds the claws folded
+in before its face with a slow pinch now and then, stops the stride, and paddles the legs and flank legs in a wave from
+front to back (`CRAB_PADDLE`, `CRAB_LAG`; flank-leg bones come in leg/shin pairs down their chain). `FacsimileModel`
+passes "swimming" only when a crab isn't on the ground, climbing or clinging, so on a wall under water it walks.
+GIF: `backrooms/abyss/step4/crab_swim.gif`. Test: `AbyssFormsTest.aSwimmingCrabKeepsItsClawsFoldedAndPaddlesItsLegs`.
+Not playtested.

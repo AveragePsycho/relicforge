@@ -1,5 +1,6 @@
 package com.jams.relicforge.core;
 
+import com.jams.relicforge.core.facsimile.BodyAnimator;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyGenerator;
 import com.jams.relicforge.core.facsimile.BodyGenome;
@@ -111,6 +112,35 @@ class AbyssFormsTest {
         for (SeaForm f : SeaForm.values()) assertEquals(f.abyssWeight() * 10, n.getOrDefault(f, 0), 1, f.toString());
         assertEquals(SeaForm.FISH, SeaForm.of("nonsense"));
         for (SeaForm f : SeaForm.values()) assertEquals(f, SeaForm.of(f.id()));
+    }
+
+    @Test
+    void aSwimmingCrabKeepsItsClawsFoldedAndPaddlesItsLegs() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (long seed = 0; seed < 20; seed++) {
+            BodyGenome g = BodyGenerator.sea(pool, seed, 99, SeaForm.CRAWLER, true);
+            BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
+            double clawMin = 1e9, clawMax = -1e9, legMin = 1e9, legMax = -1e9;
+            for (int age = 0; age < 60; age++) {
+                // Swimming hard (a big stride), which used to fling its claws round with a swimmer's stroke.
+                BodyAnimator.Input in = new BodyAnimator.Input(age * 0.6f, 1f, age, 0, 0, false, false, false, false, 0, seed,
+                        g.gait(), false, 0, false, true, null, com.jams.relicforge.core.facsimile.FacsimileKit.Phase.NONE, 0);
+                double[][] o = BodyAnimator.pose(body, in);
+                for (int i = 0; i < o.length; i++) {
+                    BodyAssembly.Placed b = body.bones().get(i);
+                    if (b.kind() == BodyAssembly.Kind.ARM && b.role().equals("upper")) {
+                        clawMin = Math.min(clawMin, o[i][0]);
+                        clawMax = Math.max(clawMax, o[i][0]);
+                    }
+                    if (b.kind() == BodyAssembly.Kind.GROWTH && b.role().equals("twitch") && (b.chain() & 1) == 0) {
+                        legMin = Math.min(legMin, o[i][0]);
+                        legMax = Math.max(legMax, o[i][0]);
+                    }
+                }
+            }
+            assertTrue(clawMax - clawMin < 15, "claws swing " + (clawMax - clawMin) + " degrees");
+            assertTrue(legMax - legMin > 25, "legs paddle " + (legMax - legMin) + " degrees");
+        }
     }
 
     // ---- water mimics ---------------------------------------------------------------------------------------

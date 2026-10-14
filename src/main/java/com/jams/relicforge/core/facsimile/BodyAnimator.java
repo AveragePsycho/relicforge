@@ -159,6 +159,9 @@ public final class BodyAnimator {
         };
         if (in.holding()) amp = 0;
         if (in.airborne()) amp = 0;   // gliding: legs trailing still, arms held to its sides, not walking on air
+        // A crab off its footing swims as a crab does: its walking stride stops, its legs paddle and its claws fold in.
+        boolean crabSwim = in.swimming() && crab(body);
+        if (crabSwim) amp = 0;
         // A neck turns with the head: a share of the look goes down it, so a long neck sweeps round
         // after you instead of the head swivelling on a stiff post.
         int necks = 0;
@@ -191,7 +194,7 @@ public final class BodyAnimator {
                     double a = amp * (gait.equals("limp") && s < 0 ? 0.35 : 1);
                     if (b.chain() == 0) o[0] += a * Math.cos(phi) * DEG;
                     else if (b.chain() == 1) o[0] -= a * Math.max(0, Math.sin(phi)) * 0.9 * DEG;
-                    if (in.swimming() && b.chain() == 0) o[0] += Math.sin(age * 0.28 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
+                    if (in.swimming() && !crabSwim && b.chain() == 0) o[0] += Math.sin(age * 0.28 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
                     if (flying) flyLeg(o, b, s, beat, fast, power, lies, talons, swooping ? in.phase() : null);
                 }
                 case ARM -> {
@@ -232,7 +235,7 @@ public final class BodyAnimator {
                             }
                         }
                     }
-                    if (in.swimming() && b.chain() == 0) {
+                    if (in.swimming() && !crabSwim && b.chain() == 0) {
                         // A stroke: both arms sweep round together, wrongly slow.
                         double st = Math.sin(age * 0.3);
                         o[0] += 60 + st * 50;
@@ -328,7 +331,8 @@ public final class BodyAnimator {
                     }
                 }
             }
-            if ((b.kind() == BodyAssembly.Kind.ARM || b.kind() == BodyAssembly.Kind.LEG) && b.role().equals("twitch")) {
+            if (crabSwim) crabSwim(o, b, i, age, in);
+            if ((b.kind() == BodyAssembly.Kind.ARM || b.kind() == BodyAssembly.Kind.LEG) && b.role().equals("twitch") && !crabSwim) {
                 twitch(o, age, in.seed(), i);
             }
             // rf122: a whipfist's links sway behind one another, wider towards the tip.
@@ -664,6 +668,65 @@ public final class BodyAnimator {
     }
 
     /** A neck bone of a head part (a long neck's links). */
+    /** Whether a body is a crab (Abyss step 3's Crawlers): a crawler with claws for hands. */
+    static boolean crab(BodyAssembly.Assembled body) {
+        if (!body.family().equals("crawler")) return false;
+        for (BodyAssembly.Placed b : body.bones()) if (b.kind() == BodyAssembly.Kind.ARM && b.role().equals("claw")) return true;
+        return false;
+    }
+
+    /** How fast a swimming crab's legs paddle, radians a tick, and how far round each pair lags the one before. */
+    public static final double CRAB_PADDLE = 0.32, CRAB_LAG = 0.9;
+
+    /**
+     * A crab swimming: its claws folded in close before its face, rising and falling a little with the stroke and pinching
+     * now and then; its legs paddling in a wave from the front pair to the back (each a beat behind the one before), a
+     * short sweep and a fold, the way a swimming crab rows. Replaces the walking and the stroke the other limbs take.
+     */
+    private static void crabSwim(double[] o, BodyAssembly.Placed b, int i, double age, Input in) {
+        double t = age * CRAB_PADDLE + (in.seed() & 7) * 0.3;
+        int s = b.side();
+        switch (b.kind()) {
+            case ARM -> {
+                double bob = Math.sin(t * 0.5) * 5;
+                switch (b.role()) {
+                    case "upper" -> {
+                        o[0] = 0;
+                        o[1] = 0;
+                        o[2] = s * 22 + bob * s;   // drawn in before its face
+                    }
+                    case "lower" -> o[0] = 70 + bob;   // folded back up at the elbow
+                    case "claw" -> {
+                        // A slow working pinch, now and then a snap.
+                        double pinch = Math.max(0, Math.sin(age * 0.07 + i)) * 10 + Math.max(0, Math.sin(age * 0.5 + i * 3)) * 8;
+                        o[2] = 0;
+                        o[2] += (b.pivot()[0] < 0 ? 1 : -1) * pinch;
+                    }
+                    default -> { }
+                }
+            }
+            case LEG -> {
+                double ph = t - b.segment() * CRAB_LAG;
+                if (b.chain() == 0) {
+                    o[0] = Math.sin(ph) * 22;
+                    o[2] = s * (Math.cos(ph) * 10 - 6);
+                } else if (b.chain() == 1) o[0] = Math.max(0, Math.cos(ph)) * 24;
+            }
+            case GROWTH -> {
+                if (!b.role().equals("twitch")) return;
+                // A crab's flank legs (leg0, shin0, leg1...): pairs down its side, each a beat behind the last.
+                // (A flank leg's bones come in pairs down its chain: the leg, then its shin.)
+                boolean shin = (b.chain() & 1) == 1;
+                double ph = t - (b.chain() / 2 + 1) * CRAB_LAG;
+                if (!shin) {
+                    o[0] = Math.sin(ph) * 20;
+                    o[2] = (Math.cos(ph) * 9 - 4) * (s == 0 ? 1 : s);
+                } else o[0] = Math.max(0, Math.cos(ph)) * 22;
+            }
+            default -> { }
+        }
+    }
+
     private static boolean isNeck(BodyAssembly.Placed b) {
         return (b.kind() == BodyAssembly.Kind.HEAD || b.kind() == BodyAssembly.Kind.NECK) && b.role().equals("neck");
     }

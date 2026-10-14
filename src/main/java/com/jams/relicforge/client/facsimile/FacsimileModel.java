@@ -69,7 +69,9 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 entity.rigging() == null || entity.rigging().reach() == null ? 0
                         : entity.rigging().reach().steady(ageInTicks - entity.tickCount),
                 !entity.onGround() && !entity.isInWater() && !entity.isPassenger() && !entity.climbing() && !entity.clinging(),
-                entity.isInWater(),
+                // A crab on a wall, a chain or the floor walks there, under water or not; off them it swims.
+                entity.isInWater() && !(entity.seaForm() == com.jams.relicforge.core.facsimile.SeaForm.CRAWLER
+                        && (entity.onGround() || entity.climbing() || entity.clinging())),
                 entity.move(), entity.movePhase(), entity.moveProgress(ageInTicks - entity.tickCount));
         BodyAnimator.Flight flight = in.airborne() ? entity.flight(ageInTicks - entity.tickCount) : null;
         if (flight != null) in = in.withFlight(flight);
