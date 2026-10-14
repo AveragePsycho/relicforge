@@ -31,16 +31,16 @@ class DomeWallFaceTest {
     }
 
     @Test
-    void brutalistNoDoorsOrWindowsButVents() {
-        int vents = 0;
+    void brutalistNoDoorsWindowsOrVents() {
+        // rf347: the vent banks read as windows from afar, so the face has none
         for (int u = 0; u < WallFace.REPEAT; u++) {
             for (int v = 0; v < TOP; v++) {
                 Part p = WallFace.at(u, v, TOP);
                 assertNotEquals(Part.SLIT, p, "slits are the pillars' only");
-                if (p == Part.LOUVRE) vents++;
+                assertNotEquals(Part.LOUVRE, p, "no vent banks");
+                assertNotEquals(Part.STAIN, p, "no rust under vents");
             }
         }
-        assertTrue(vents > 50, vents + " vent blocks");
     }
 
     @Test
