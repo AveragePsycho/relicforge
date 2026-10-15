@@ -7635,6 +7635,29 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
   volume changes; the biome handler's fade in/out still drives it, the volume is read each tick so a change applies to a
   hum already playing, and it starts even at 0 so turning it back up brings the hum back without leaving the level.
 - Not playtested.
+
+## rf382: mobs scale to nearby players (Jams 2026-10-15: "scale their health and resistances to nearby players along with relics up to uncommon", artifact armour on zombies/skeletons "capping out at uncommon", keep the power fantasy)
+
+Before this, only the Blight read player level (HiveGrowth); bearers scaled by distance/difficulty, everything else was fixed.
+- **Rules** `core/bearer/MobScaling` (+ `MobScalingTest`). A spawning hostile is measured against survival players within 128
+  blocks like a new Hive (`HiveGrowth.meets`, Paragon included), then *trails* them: mob level = floor((met - 1) x 0.75),
+  capped at 44 (what a level 60 player draws; Paragon only widens the gap). Health x(1 + 0.025/level) (x2.1 at top), armour
+  +0.15/level (max 8), toughness +0.05, knockback res +0.004, damage cut 0.3%/level (13%). Mob damage, speed and cast power
+  are untouched, so a level 60 player's mobs take ~2.4x the damage while the player's own damage has grown several times.
+- **Relics:** bearer odds x(1 + level/132); a non-elite's Common may come Uncommon (up to 50%), applied after the elite step
+  so scaling alone never makes a Rare (existing Rare rolls by health/distance are unchanged); +1 relic level per 15 mob
+  levels; caster level + level/4 under the same cap 30 (`BearerRules.loadout/casterLevel` overloads, `CastContext.level`).
+- **Artifact armour:** mobs in tag `relicforge:wears_artifacts` (zombies, husks, drowned, skeletons, strays, wither
+  skeletons, piglins) spawn in 1-4 artifact pieces (Common/Uncommon only) 2% of the time for new players up to 20% at the
+  top, replacing vanilla armour in those slots; 8.5% drop chance per piece; the chunk relic budget (rf374) scales the chance
+  and a dropped piece spends it.
+- **Server side** `bearer/MobLevels`: FinalizeSpawn (NORMAL, before bearers at LOW) stores `relicforge_mob_level` {Level,
+  Pending}; EntityJoinLevel applies modifiers + armour once; LivingHurt applies the cut. Spawn types NATURAL, SPAWNER, PATROL,
+  REINFORCEMENT, JOCKEY only (no eggs/commands/summons/worldgen). Tag `relicforge:no_level_scaling` excludes bosses. A creature
+  the Blight turns sheds the scaling (`Blight.attributes` -> `MobLevels.clear`), since strain already tracks players.
+  Backrooms/Abyss spawns call finalizeSpawn directly and so don't scale (their floors have their own ladders).
+- **Config** (server, spawning): `mobLevelScaling` 0..1 (strength), `mobArtifactArmourMultiplier` 0..5.
+- **Not verified in game:** artifact armour models on zombies/skeletons/piglins, Jade health readouts.
 ## rf383: Mana and Stamina grow with levels (Jams 2026-10-15: base pools and regen were much too high)
 
 - Base pools 100 -> 20; regen Mana 3 -> 0.6 /s, Stamina 8 -> 1.6 /s (`core.stats.StatRules.BASE_*`, used by `ModAttributes`).

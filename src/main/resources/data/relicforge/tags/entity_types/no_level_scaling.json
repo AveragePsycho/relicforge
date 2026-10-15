@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "relicforge:mutant_facsimile",
+    "relicforge:department_head",
+    "minecraft:wither",
+    "minecraft:ender_dragon",
+    "minecraft:warden",
+    "minecraft:elder_guardian"
+  ]
+}

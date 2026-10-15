@@ -222,6 +222,7 @@ public final class Blight {
 
     private static void attributes(LivingEntity e, State s) {
         boolean on = s != null && s.stage() >= Strain.BLIGHTED;
+        if (on) com.jams.relicforge.bearer.MobLevels.clear(e); // rf382: strain already keeps pace with players
         modifier(e, Attributes.MAX_HEALTH, HEALTH, "Blight health", on ? Strain.health(s.strain()) - 1 : 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(e, Attributes.ATTACK_DAMAGE, DAMAGE, "Blight damage", on ? Strain.damage(s.strain()) - 1 : 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(e, Attributes.ARMOR, ARMOUR, "Blight chitin", on ? Strain.armour(s.strain())

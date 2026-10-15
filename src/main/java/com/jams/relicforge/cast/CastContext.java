@@ -49,7 +49,8 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
 
     /**
      * A caster's level, for numbers that grow with it (rf239, core.compose.Scaling): a player's own; for a creature (rf261)
-     * one from the world's difficulty, how far from spawn it is and whether it's an elite (core.bearer.BearerRules#casterLevel).
+     * one from the world's difficulty, how far from spawn it is, whether it's an elite and the players it was scaled to
+     * (rf382) (core.bearer.BearerRules#casterLevel).
      */
     public static int level(LivingEntity caster) {
         if (caster instanceof net.minecraft.world.entity.player.Player p) {
@@ -58,7 +59,8 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
         net.minecraft.core.BlockPos spawn = caster.level().getSharedSpawnPos();
         double distance = Math.sqrt(Math.pow(caster.getX() - spawn.getX(), 2) + Math.pow(caster.getZ() - spawn.getZ(), 2));
         boolean elite = com.jams.relicforge.bearer.RelicBearer.get(caster).map(com.jams.relicforge.bearer.RelicBearer::elite).orElse(false);
-        return com.jams.relicforge.core.bearer.BearerRules.casterLevel(caster.level().getDifficulty().getId(), distance, elite);
+        return com.jams.relicforge.core.bearer.BearerRules.casterLevel(caster.level().getDifficulty().getId(), distance, elite,
+                com.jams.relicforge.bearer.MobLevels.level(caster));
     }
 
     /** Where this cast's relic and caster stand, for numbers that grow (rf239). */

@@ -103,6 +103,11 @@ public final class BearerRules {
      * where they can be (never past Rare: Fabled and Mythic are only ever forged).
      */
     public static Loadout loadout(SeededRandom rng, Settings s, double maxHealth, double distance) {
+        return loadout(rng, s, maxHealth, distance, 0);
+    }
+
+    /** As above, for a mob scaled to the players near it (rf382, {@link MobScaling}): Commons may come Uncommon, levels a little up. */
+    public static Loadout loadout(SeededRandom rng, Settings s, double maxHealth, double distance, int scaled) {
         boolean elite = rng.chance(s.eliteChance());
         int count = elite ? 2 + (rng.chance(0.35) ? 1 : 0) : 1;
         // Distance counts as extra toughness for rarity: 20 HP at 3000 blocks rolls like ~40 HP.
@@ -111,9 +116,10 @@ public final class BearerRules {
         for (int i = 0; i < count; i++) {
             Rarity r = DropTable.rollRarity(rng, effective);
             if (elite && r != Rarity.RARE) r = r.promoted();
+            r = MobScaling.relic(rng, r, scaled); // after the elite's step, so scaling alone never makes a Rare
             picked[i] = r;
         }
-        int level = 1 + (int) Math.min(4, Math.max(0, distance) / 2500) + (elite ? 1 + rng.nextInt(2) : 0);
+        int level = 1 + (int) Math.min(4, Math.max(0, distance) / 2500) + (elite ? 1 + rng.nextInt(2) : 0) + MobScaling.relicLevels(scaled);
         return new Loadout(elite, List.of(picked), Math.min(level, 8));
     }
 
@@ -124,9 +130,14 @@ public final class BearerRules {
      * {@link #MAX_CASTER_LEVEL}, well short of what a player can reach.
      */
     public static int casterLevel(int difficulty, double distance, boolean elite) {
+        return casterLevel(difficulty, distance, elite, 0);
+    }
+
+    /** As above, with the levels a mob scaled to nearby players adds (rf382, {@link MobScaling#casterLevels}); same cap. */
+    public static int casterLevel(int difficulty, double distance, boolean elite, int scaled) {
         int d = Math.max(0, Math.min(3, difficulty));
         int far = (int) (Math.min(6000, Math.max(0, distance)) / 400);
-        return Math.min(MAX_CASTER_LEVEL, 1 + 3 * d + far + (elite ? 5 : 0));
+        return Math.min(MAX_CASTER_LEVEL, 1 + 3 * d + far + (elite ? 5 : 0) + MobScaling.casterLevels(scaled));
     }
 
     public static final int MAX_CASTER_LEVEL = 30;
