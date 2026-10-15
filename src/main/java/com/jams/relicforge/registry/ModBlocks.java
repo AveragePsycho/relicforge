@@ -451,7 +451,7 @@ public final class ModBlocks {
     // --- rf176: the Pool Rooms' halls. ---
 
     public static final RegistryObject<com.jams.relicforge.backrooms.PoolFixtureBlock> POOL_FIXTURE = BLOCKS.register("pool_fixture",
-            () -> new com.jams.relicforge.backrooms.PoolFixtureBlock(backrooms(MapColor.SNOW, SoundType.STONE).noOcclusion()));
+            () -> new com.jams.relicforge.backrooms.PoolFixtureBlock(backrooms(MapColor.SNOW, SoundType.STONE)));
     /** A pool lounger (rf180): its foot, and its head with the back reclined. */
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFurnitureBlock> POOL_LOUNGER = BLOCKS.register("pool_lounger",
             () -> new com.jams.relicforge.backrooms.BackroomsFurnitureBlock(backrooms(MapColor.SNOW, SoundType.METAL).noOcclusion(), null,

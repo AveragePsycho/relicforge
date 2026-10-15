@@ -23,10 +23,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The goods a Boiler Rooms plant makes (rf164), one of the {@code GOODS_} kinds of {@link Tile}: nobody knows what they
  * are or who they are for. On a belt they ride it a block at a time; the band saw halves them as they pass, the press
  * stamps whatever is under it ({@link MachineBlock}), and the hatch at the line's end takes them. Off a belt (stacked
- * finished goods) they sit where they are.
+ * finished goods) they sit where they are. Waterloggable (Jams, after rf373): the Abyss's filter screens are clogged
+ * with them, and a dry one left a pocket of air.
  */
-public class ProductBlock extends Block {
+public class ProductBlock extends Block implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
     public static final IntegerProperty VARIANT = BackroomsVariantBlock.VARIANT;
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WATERLOGGED =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
     /** Ticks a belt takes to carry goods one block. */
     static final int STEP = 20;
 
@@ -41,12 +44,33 @@ public class ProductBlock extends Block {
 
     public ProductBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(VARIANT, 0));
+        registerDefaultState(stateDefinition.any().setValue(VARIANT, 0).setValue(WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(VARIANT);
+        builder.add(VARIANT, WATERLOGGED);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(WATERLOGGED,
+                ctx.getLevel().getFluidState(ctx.getClickedPos()).getType() == net.minecraft.world.level.material.Fluids.WATER);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : super.getFluidState(state);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public BlockState updateShape(BlockState state, Direction dir, BlockState other, net.minecraft.world.level.LevelAccessor level,
+                                  BlockPos pos, BlockPos otherPos) {
+        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER,
+                net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+        return super.updateShape(state, dir, other, level, pos, otherPos);
     }
 
     @Override
@@ -105,7 +129,7 @@ public class ProductBlock extends Block {
                 goods = cut;
             }
             level.removeBlock(pos, false);
-            level.setBlock(next, state.setValue(VARIANT, goods), Block.UPDATE_ALL);
+            level.setBlock(next, state.setValue(VARIANT, goods).setValue(WATERLOGGED, false), Block.UPDATE_ALL);
             return;
         }
         // Held up (goods ahead, someone standing in the way): wait.

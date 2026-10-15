@@ -41,6 +41,17 @@ public class PoolFixtureBlock extends BackroomsFurnitureBlock {
                 Block.box(2, 4, 2, 14, 16, 14)); // pendant lamp
     }
 
+    /**
+     * The wall-set porthole and lamp hide what's against them, as a wall does; nothing else does (Jams, after rf373: with
+     * the block never occluding, water in the Abyss drew its flowing side face over every one set in a wall out there).
+     */
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        int piece = piece(state);
+        return piece == Tile.POOL_PORTHOLE || piece == Tile.POOL_LAMP ? Shapes.block() : Shapes.empty();
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

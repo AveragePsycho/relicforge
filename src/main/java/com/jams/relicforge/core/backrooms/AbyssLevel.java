@@ -494,7 +494,7 @@ public final class AbyssLevel implements LevelPlan {
             } else r.set(x, 1, z, Tile.AIR);
             r.set(x, 2, z, HULL);
         }
-        for (int x = 1; x < 7; x++) r.set(x, 3, 2, GUNWALE);   // the keel
+        for (int x = 1; x < 7; x++) r.set(x, 3, 2, HULL);   // the keel (a gunwale is drawn in its block's top half: it floated)
         // A lamp in each side, shining out (the way you find one in the dark).
         r.set(3, 1, 0, Tile.piece(Tile.POOL_FIXTURE, alongZ ? Tile.W : Tile.N, Tile.POOL_LAMP));
         r.set(3, 1, 4, Tile.piece(Tile.POOL_FIXTURE, alongZ ? Tile.E : Tile.S, Tile.POOL_LAMP));
