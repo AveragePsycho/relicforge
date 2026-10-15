@@ -260,6 +260,10 @@ public final class DefaultArtifactPool {
                 nums("power", 1.3, "durability", 2.2, "tool_durability", 7, "toughness", 2, "mining_speed", 9, "tier", 4),
                 lines(StatLine.of("might", 2, 4), StatLine.of("health_regen", 0.1, 0.25)), "Ichor", "Hivebound");
         // A Hegemon's Kernel (rf230): the core it died on, the one tier 5 material.
+        // Abyss step 6: the Leviathan's jaw, its trophy (the megalodon's, grown past all reason). Only ever off a Leviathan.
+        material(m, "leviathan_jaw", 1, Rarity.RARE, GEAR, Set.of("leviathan"), "water", "facsimile", "relicforge:leviathan_jaw", 0xCFC6A6,
+                nums("power", 1.4, "durability", 2.8, "tool_durability", 10, "toughness", 3, "knockback", 0.15, "mining_speed", 11, "tier", 4),
+                lines(StatLine.of("might", 3, 5), StatLine.of("water_power", 0.05, 0.09)), "Leviathan", "Intake");
         material(m, "hegemon_kernel", 1, Rarity.FABLED, ALL, Set.of("hegemon"), "", "hive", "relicforge:hegemon_kernel", 0x5FB0FF,
                 nums("power", 1.4, "durability", 3.2, "tool_durability", 12, "toughness", 4, "knockback", 0.15, "mining_speed", 12, "tier", 5),
                 lines(StatLine.of("might", 3, 6), StatLine.of("spirit", 3, 6), StatLine.of("health_regen", 0.2, 0.4)), "Kernel", "Unmade");
@@ -312,11 +316,15 @@ public final class DefaultArtifactPool {
         // The Library: a library card. Read up, and it all comes back sooner.
         material(m, "library_card", 1, Rarity.RARE, TRINKET, src, "", "fixtures", "relicforge:library_card", 0xE4D9B8,
                 nums("power", 1.25), lines(StatLine.of("intellect", 1, 3), StatLine.of("cooldown_recovery", 0.03, 0.05)), "Catalogued", "Overdue");
+        // Abyss step 6: the Abyss: a plate of the Leviathan's baleen, the filter it eats through. Gives under pressure.
+        material(m, "leviathan_baleen", 1, Rarity.RARE, ARMOR_TRINKET, src, "", "fixtures", "relicforge:leviathan_baleen", 0x3F3A34,
+                nums("power", 1.25, "durability", 1.8, "toughness", 1),
+                lines(StatLine.of("water_power", 0.04, 0.07), StatLine.of("vitality", 1, 3)), "Baleen", "Filter-Fed");
     }
 
     /** rf292: the Fixtures' material ids, Lobby first, in the levels' order. */
     public static final List<String> FIXTURES = List.of("ceiling_tile_scrap", "headlight_lens", "pressure_gauge", "lane_rope_float", "mannequin_hand",
-            "hotel_room_key", "locker_key", "library_card");
+            "hotel_room_key", "locker_key", "library_card", "leviathan_baleen");
 
     // --- affixes ----------------------------------------------------------------------------
 
@@ -550,6 +558,11 @@ public final class DefaultArtifactPool {
                 List.of(), List.of()));
         // The Library: read up, and it all comes back sooner.
         levels.put("library_card", new ArtifactSet.Bonus(List.of(), mods(ProfileModifier.multiply("cooldown", 0.94, Scope.ALL)), List.of()));
+        // The Abyss: under water you keep your breath, and see a little way into the dark.
+        levels.put("leviathan_baleen", new ArtifactSet.Bonus(List.of(), List.of(),
+                List.of(rule("interval", ordered("seconds", 5, "self", "underwater"),
+                        EffectSpec.of("mob_effect", "effect", "minecraft:water_breathing", "seconds", 7, "amplifier", 0, "target", "self"),
+                        EffectSpec.of("mob_effect", "effect", "minecraft:night_vision", "seconds", 12, "amplifier", 0, "target", "self")))));
         Map<Integer, ArtifactSet.Bonus> staff = new LinkedHashMap<>();
         staff.put(4, bonus(lines(StatLine.fixed("vitality", 4), StatLine.fixed("resolve", 4))));
         staff.put(8, new ArtifactSet.Bonus(lines(StatLine.fixed("toughness", 0.15)), List.of(),

@@ -1,0 +1,14 @@
+{
+  "order": 310,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Crushing", "Fathom-Deep", "Pressurised"],
+  "effects": [
+    {"type": "shred", "seconds": 6, "amplifier": 1},
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 4, "amplifier": 1},
+    {"type": "mob_effect", "effect": "minecraft:mining_fatigue", "seconds": 6, "amplifier": 1}
+  ],
+  "origin": "relicforge:abyss"
+}

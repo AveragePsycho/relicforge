@@ -10,7 +10,8 @@ Writes, deterministically:
     once you hold any of its ingredients (vanilla's pattern).
   - The tree's titles and descriptions into assets/relicforge/lang/en_us.json: missing keys are appended before the
     closing brace, nothing else is touched (the lang file is shared, append-only).
-Vanilla triggers only, so nothing in the mod's code has to fire them.
+Vanilla triggers only, so nothing in the mod's code has to fire them, but for one (rf373): 'recirculated' is
+minecraft:impossible, granted from code (BackroomsEvents, when the Abyss's loop takes a player round).
 """
 import glob
 import json
@@ -26,9 +27,9 @@ KINDS = re.findall(r'^\s+([A-Z_]+)\(ArtifactCategory', open('src/main/java/com/j
 ARTIFACTS = [f'relicforge:artifact_{k.lower()}' for k in KINDS]
 STATIONS = ['relicforge:' + s for s in ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table',
                                         'quench_trough', 'athanor', 'mortar', 'crucible', 'alembic', 'sealing_bench')]
-BACKROOMS = ['relicforge:' + d for d in ('backrooms', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library')]
+BACKROOMS = ['relicforge:' + d for d in ('backrooms', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library', 'abyss')]
 FACSIMILES = ['relicforge:' + f for f in ('facsimile', 'sunken_facsimile', 'winged_facsimile', 'mimic_facsimile')]
-REQUISITIONS = ['relicforge:requisition_' + l for l in ('lobby', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library')]
+REQUISITIONS = ['relicforge:requisition_' + l for l in ('lobby', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library', 'abyss')]
 
 
 def has(*items):
@@ -102,6 +103,14 @@ TREE = {
                         'Defeat a Department Head in its lair.', {'head': kill('relicforge:department_head')}, None, False),
     'requisition': ('department_head', 'relicforge:requisition_lobby', 'task', 'Requisitioned',
                     'Fill in a Requisition with a Department Head\'s material.', *any_of('form', [has(r) for r in REQUISITIONS]), False),
+    # The Abyss (rf373).
+    'abyss': ('backrooms', 'relicforge:leviathan_baleen', 'task', 'Deep End',
+              'Go down the drain in the deep end.', {'abyss': enter('relicforge:abyss')}, None, False),
+    'recirculated': ('abyss', 'minecraft:heart_of_the_sea', 'goal', 'Recirculated',
+                     'Swim out of the bottom of the Abyss and come back past where you started.',
+                     {'loop': {'trigger': 'minecraft:impossible'}}, None, False),
+    'leviathan': ('abyss', 'relicforge:leviathan_jaw', 'challenge', 'Intake',
+                  'Defeat the Leviathan in its Sump.', {'leviathan': kill('relicforge:leviathan')}, None, False),
     # The Blight and the Annex.
     'ichor': ('root', 'relicforge:blight_ichor', 'task', 'Hive Mind',
               'Bleed Hive ichor from a blighted creature.', {'ichor': has('relicforge:blight_ichor')}, None, False),

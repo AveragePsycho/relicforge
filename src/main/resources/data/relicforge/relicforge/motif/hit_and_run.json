@@ -1,5 +1,5 @@
 {
-  "order": 394,
+  "order": 399,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["of Hit and Run", "of the Getaway"],

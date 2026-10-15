@@ -7561,3 +7561,26 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md section 5 (answers 10
   (calls one up circling you), then `leviathan info|move <lunge|coil|dive|call|suction|lights_out|tear|swallow>|stage|kill|clear`.
   Tests: `LeviathanTest`. Renders: `tools/leviathan_preview/render.sh out.png [yaw] [pitch] seed[:mouth[:bend]]`;
   /mnt/project-files/backrooms/abyss/step5/leviathan_*.png, sump_*.png.
+
+## rf373: the Abyss, step 6: loot and story
+
+Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers 104, 109 A). Not playtested.
+- **Relic entries** (`DefaultAxisPool.abyss`, origin `relicforge:abyss`, Rare, only on the Leviathan's relics): `swallow`
+  (a dash with the new `maw` look: a ghost of jaws, and what it hits is carried along), `the_lure` (pull, glowing, mark),
+  `the_coil` (3 chains, vulnerable), `crushing_depth` (shred, slowness, mining fatigue), `sounding` (a drowning gravity
+  well), `recirculated` motif (knockback on hit, Dolphin's Grace to you). Boon `leviathan` (passives; water breathing and
+  night vision while under).
+- **Sea Behemoth** (Q104): a relic carrying the `leviathan` boon or any Abyss entry rises as a small Leviathan
+  (`LeviathanBody.small`, 8 links, `Mutant.mountBody(.., "leviathan")`) and its press is a coil (pull in, hold, slow)
+  instead of the slam.
+- **Loot**: `leviathan_baleen` joins the Fixtures (9 now; underwater perk: water breathing + night vision);
+  `requisition_abyss` (summons the Leviathan wherever you stand in the Abyss); `leviathan_jaw` trophy (GEAR, tier 4,
+  to the top damager); badge colour `FloorStock.ABYSS_COLOUR`; voice `department_head.leviathan.*` (reused sounds).
+  Assets from `tools/gen_abyss_boss_assets.py`.
+- **Story**: Torn Pages `TornPage.abyss` (the Lobby-leak line and the drain author) and `TornPage.reservoir` (the
+  typed notice "RESERVOIR (RECIRCULATING). STAFF ONLY."), the Leviathan on the heads/loot/fixtures guide pages.
+  Advancements `abyss` (Deep End), `recirculated` (minecraft:impossible, granted in `BackroomsEvents` when the loop
+  takes a player round, via `award`), `leviathan` (Intake).
+- `ExportShippedData` now keeps the Runeworks folders (process, burn, byproduct, works_focus); it used to delete them.
+- **Test**: `/relicforge backrooms boss abyss`; Tests: `AbyssLootTest`; guide renders in
+  /mnt/project-files/backrooms/abyss/step6/guide_pages.png.

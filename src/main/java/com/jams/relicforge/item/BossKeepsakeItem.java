@@ -41,8 +41,7 @@ public class BossKeepsakeItem extends Item {
 
     /** Its level's colour (0xRRGGBB), the floor colour its relics show; a blank badge's is the Lobby's yellow. */
     public static int colour(ItemStack stack) {
-        var floor = com.jams.relicforge.core.backrooms.FloorStock.of(level(stack));
-        return floor != null ? floor.colour() : com.jams.relicforge.core.backrooms.FloorStock.LOBBY.colour();
+        return com.jams.relicforge.core.backrooms.FloorStock.colour(level(stack));
     }
 
     /** The model's tint: layer 0 is the badge's stripe. */

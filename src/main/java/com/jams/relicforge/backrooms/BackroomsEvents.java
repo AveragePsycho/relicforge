@@ -115,6 +115,15 @@ public final class BackroomsEvents {
         // client then applies as a shift of wherever it is now, keeping its speed and view): so add the shift here.
         player.connection.teleport(player.getX() + f.dx(), player.getY() + f.dy(), player.getZ() + f.dz(),
                 player.getYRot(), player.getXRot(), EnumSet.allOf(RelativeMovement.class));
+        // rf373: round the Abyss's loop and back past where you started.
+        if (f.dy() != 0 && layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) award(player, "main/recirculated", "loop");
+    }
+
+    /** Grants an advancement criterion fired from code (a minecraft:impossible one), if the advancement is loaded. */
+    static void award(ServerPlayer player, String advancement, String criterion) {
+        net.minecraft.advancements.Advancement a = player.server.getAdvancements()
+                .getAdvancement(new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, advancement));
+        if (a != null) player.getAdvancements().award(a, criterion);
     }
 
     /** No portals out of here: the only ways out are the doors (and dying). */

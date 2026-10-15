@@ -98,6 +98,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LOCKER_KEY.get());
                 output.accept(ModItems.REQUISITION_LIBRARY.get());
                 output.accept(ModItems.LIBRARY_CARD.get());
+                output.accept(ModItems.REQUISITION_ABYSS.get());
+                output.accept(ModItems.LEVIATHAN_BALEEN.get());
+                output.accept(ModItems.LEVIATHAN_JAW.get());
                 for (var egg : SPAWN_EGGS) output.accept(egg.get());
                 if (!parameters.hasPermissions()) return;
                 for (Rarity rarity : Rarity.values()) {

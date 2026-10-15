@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:leviathan_baleen"
+    },
+    "title": {
+      "translate": "advancements.relicforge.abyss.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.abyss.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "abyss": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "relicforge:abyss"
+      }
+    }
+  }
+}

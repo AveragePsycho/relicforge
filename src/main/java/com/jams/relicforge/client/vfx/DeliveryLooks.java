@@ -27,6 +27,8 @@ import static com.jams.relicforge.client.vfx.Fx.upward;
  *   <li>rope (rf282): a lane rope strung from one to the next, sagging, red and white floats with a blue one now and
  *       then, a splash where it catches</li>
  *   <li>door (rf289): a doorway of warm light at each end of a blink, a door shut behind and one opened ahead, a bell</li>
+ *   <li>maw (Abyss step 6): a ghost of the Leviathan's jaws round the end of a dash, rings of teeth snapping shut,
+ *       bubbles back along the way, and a green glint of an EXIT sign ahead</li>
  * </ul>
  */
 final class DeliveryLooks {
@@ -49,8 +51,43 @@ final class DeliveryLooks {
             }
             case "rope" -> rope(f, a, b);
             case "door" -> door(f, a, b);
+            case "maw" -> maw(f, a, b);
             default -> { }
         }
+    }
+
+    /** Abyss step 6: Swallow. Its jaws round where you stop: two rings of teeth pointing in, closing; bubbles behind. */
+    private static void maw(Fx f, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        if (delta.lengthSqr() < 1e-4) return;
+        Vec3 dir = delta.normalize();
+        Vec3[] pp = perpendiculars(dir);
+        Vec3 mouth = to.add(0, 0.9, 0).add(dir.scale(0.8));
+        for (int ring = 0; ring < 2; ring++) {
+            Vec3 c = mouth.add(dir.scale(ring * 0.9));
+            double r = 1.9 - ring * 0.5;
+            int teeth = 12, life = 10 + ring * 6;
+            for (int k = 0; k < teeth; k++) {
+                double a = k * Math.PI * 2 / teeth, b = (k + 1) * Math.PI * 2 / teeth;
+                Vec3 rim = c.add(pp[0].scale(Math.cos(a) * r)).add(pp[1].scale(Math.sin(a) * r));
+                Vec3 next = c.add(pp[0].scale(Math.cos(b) * r)).add(pp[1].scale(Math.sin(b) * r));
+                // The jaw's rim, and a tooth from it pointing in and forward.
+                WorldFx.beam(rim, next, 0.05f, 0xC9D6CF, 0x3E5A55, life, false);
+                Vec3 tip = rim.add(c.subtract(rim).scale(0.45)).add(dir.scale(0.35));
+                WorldFx.beam(rim, tip, 0.07f, 0xF2F0E2, 0xA8A48E, life, false);
+            }
+        }
+        // The lure's glint, ahead and above.
+        Vec3 lure = mouth.add(dir.scale(2.2)).add(0, 1.4, 0);
+        f.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.25f, 0.95f, 0.45f), 2.0f),
+                lure.x, lure.y, lure.z, 0, 0, 0);
+        int n = f.count(20);
+        for (int i = 0; i < n; i++) {
+            Vec3 p = from.add(delta.scale(RANDOM.nextDouble())).add(jitter(0.6), 0.5 + RANDOM.nextDouble() * 1.2, jitter(0.6));
+            f.level.addParticle(net.minecraft.core.particles.ParticleTypes.BUBBLE, p.x, p.y, p.z, 0, 0.05, 0);
+        }
+        f.sound(() -> SoundEvents.EVOKER_FANGS_ATTACK, to, 0.8f, 0.5f);
+        f.sound(() -> SoundEvents.ELDER_GUARDIAN_AMBIENT, from, 0.4f, 1.4f);
     }
 
     /**

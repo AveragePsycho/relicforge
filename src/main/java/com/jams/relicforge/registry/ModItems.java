@@ -152,6 +152,14 @@ public final class ModItems {
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_SCHOOL = ITEMS.register("requisition_school",
             () -> new com.jams.relicforge.item.RequisitionItem("school", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    /** Abyss step 6: the Leviathan's baleen, the Abyss's Requisition, and its jaw (its trophy). */
+    public static final RegistryObject<Item> LEVIATHAN_BALEEN = ITEMS.register("leviathan_baleen",
+            () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_ABYSS = ITEMS.register("requisition_abyss",
+            () -> new com.jams.relicforge.item.RequisitionItem("abyss", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<Item> LEVIATHAN_JAW = ITEMS.register("leviathan_jaw",
+            () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     /** What's left of a Facsimile: the stuff of an effigy. */
     public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",
             () -> new com.jams.relicforge.item.MaterialItem(new Item.Properties()));

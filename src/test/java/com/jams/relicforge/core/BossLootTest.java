@@ -48,7 +48,6 @@ class BossLootTest {
         assertEquals(9, BossSheet.ALL.size());
         Set<String> seen = new HashSet<>();
         for (BossSheet sheet : BossSheet.ALL.values()) {
-            if (sheet == BossSheet.ABYSS) continue;   // (the Leviathan's material and Requisition come with Abyss step 6)
             ArtifactMaterial m = materialOf(sheet);
             assertTrue(DefaultArtifactPool.FIXTURES.contains(m.id()), m.id());
             assertEquals("relicforge:" + m.id(), sheet.material(), "a Fixture is named after its item");
@@ -138,7 +137,6 @@ class BossLootTest {
         String tabs = read("src/main/java/com/jams/relicforge/registry/ModCreativeTabs.java");
         String lobby = read("src/main/resources/data/relicforge/recipes/requisition_lobby.json");
         for (BossSheet sheet : BossSheet.ALL.values()) {
-            if (sheet == BossSheet.ABYSS) continue;   // (Abyss step 6)
             String lv = sheet.level(), mat = sheet.material().substring("relicforge:".length());
             String recipe = read("src/main/resources/data/relicforge/recipes/requisition_" + lv + ".json");
             assertEquals(lobby.replace("ceiling_tile_scrap", mat).replace("requisition_lobby", "requisition_" + lv), recipe,
@@ -162,7 +160,7 @@ class BossLootTest {
             String req = "output.accept(ModItems.REQUISITION_" + lv.toUpperCase(Locale.ROOT) + ".get());";
             String m = "output.accept(ModItems." + mat.toUpperCase(Locale.ROOT) + ".get());";
             assertTrue(tabs.contains(req + "\n                " + m), lv + ": its Requisition then its material in the creative tab");
-            assertNotNull(FloorStock.of(lv), lv + " has a colour for its badge");
+            assertTrue(FloorStock.of(lv) != null || FloorStock.colour(lv) != FloorStock.LOBBY.colour(), lv + " has a colour for its badge");
         }
     }
 

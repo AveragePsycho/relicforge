@@ -1,0 +1,15 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["armor", "trinket"],
+  "sources": ["department_head"],
+  "numbers": {"durability": 1.8, "power": 1.25, "toughness": 1},
+  "leanings": [
+    {"stat": "water_power", "min": 0.04, "max": 0.07},
+    {"stat": "vitality", "min": 1, "max": 3}
+  ],
+  "set": "fixtures",
+  "repair": "relicforge:leviathan_baleen",
+  "tint": "#3F3A34",
+  "words": ["Baleen", "Filter-Fed"]
+}

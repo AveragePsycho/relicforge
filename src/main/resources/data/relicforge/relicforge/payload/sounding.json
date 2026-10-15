@@ -1,0 +1,20 @@
+{
+  "order": 311,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "exotic"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Sounding", "Drowning"],
+  "effects": [
+    {
+      "type": "gravity_well",
+      "radius": 2.5,
+      "seconds": 2,
+      "strength": 1.4,
+      "drown": 80,
+      "target": "point"
+    },
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 2}
+  ],
+  "origin": "relicforge:abyss"
+}

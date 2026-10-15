@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:leviathan_jaw"
+    },
+    "title": {
+      "translate": "advancements.relicforge.leviathan.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.leviathan.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/abyss",
+  "criteria": {
+    "leviathan": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:leviathan"
+        }
+      }
+    }
+  }
+}

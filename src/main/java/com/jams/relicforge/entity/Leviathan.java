@@ -639,7 +639,6 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         placeParts();
         contact(sl);
         tickHeld(sl);
-        if (tickCount % 140 == 0 && act != SWALLOWING) sound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 3f, 0.45f);
     }
 
     /** Someone to hunt: whoever it's fighting, else the nearest of you in its hunting ground. */
@@ -1369,14 +1368,29 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
     }
 
+    /** Its voice (Abyss step 6, ModSounds.headVoice "leviathan"): each cue, and its layer a moment after. */
+    private void voice(String kind, float volume) {
+        if (level().isClientSide() || isSilent()) return;
+        SoundEvent v = com.jams.relicforge.registry.ModSounds.headVoice(BossSheet.ABYSS.role(), kind);
+        SoundEvent layer = com.jams.relicforge.registry.ModSounds.headVoice(BossSheet.ABYSS.role(), kind + "_layer");
+        if (v != null) sound(v, volume, 0.95f + random.nextFloat() * 0.1f);
+        if (layer != null) sound(layer, volume * 0.8f, 0.95f + random.nextFloat() * 0.1f);
+    }
+
     @Override
     protected void playHurtSound(DamageSource source) {
-        sound(SoundEvents.ELDER_GUARDIAN_HURT, 2.5f, 0.45f);
+        voice("hurt", 2.5f);
+    }
+
+    @Override
+    public void playAmbientSound() {
+        voice("ambient", 3f);
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ELDER_GUARDIAN_DEATH;
+        SoundEvent v = com.jams.relicforge.registry.ModSounds.headVoice(BossSheet.ABYSS.role(), "death");
+        return v != null ? v : SoundEvents.ELDER_GUARDIAN_DEATH;
     }
 
     @Override
@@ -1386,7 +1400,12 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
 
     @Override
     public float getVoicePitch() {
-        return 0.45f;
+        return 1f;   // (its voice is pitched down in sounds.json)
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 240;
     }
 
     private void sound(SoundEvent s, float volume, float pitch) {
@@ -1465,7 +1484,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
         if (level() instanceof ServerLevel sl && !was) {
             BossLairs.defeated(sl, this);
-            sound(SoundEvents.ELDER_GUARDIAN_DEATH, 4f, 0.35f);
+            SoundEvent layer = com.jams.relicforge.registry.ModSounds.headVoice(BossSheet.ABYSS.role(), "death_layer");
+            if (layer != null) sound(layer, 4f, 1f);
         }
         bar.removeAllPlayers();
     }
@@ -1492,8 +1512,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     }
 
     /**
-     * Its name badge, two of its material (once there is one), shards, and its relics: whoever hurt it most gets one of
-     * Rare rank with the Abyss's provenance, everyone else who did a fair share their own roll.
+     * Its name badge, two of its baleen, shards, and its relics: whoever hurt it most gets one of Rare rank with the
+     * Abyss's provenance and its jaw (its trophy, Abyss step 6), everyone else who did a fair share their own relic.
      */
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
@@ -1501,7 +1521,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         Vec3 at = headAt();
         drop(BossKeepsakeItem.badge(title(), "abyss", sl.getServer()), at);
-        com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), 0x2E7D8C, sl.getServer().overworld().getDayTime() / 24000L + 1);
+        com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), com.jams.relicforge.core.backrooms.FloorStock.ABYSS_COLOUR, sl.getServer().overworld().getDayTime() / 24000L + 1);
         net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation(BossSheet.ABYSS.material()));
         if (material != null && material != net.minecraft.world.item.Items.AIR) drop(new ItemStack(material, MATERIAL_DROP), at);
@@ -1524,6 +1544,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             ItemStack stack = RelicNbt.toStack(g.withLevel(1));
             RelicItem.setProvenance(stack, titleText());
             if (!p.getInventory().add(stack)) p.drop(stack, false);
+            if (e.getKey().equals(top)) {
+                ItemStack jaw = new ItemStack(com.jams.relicforge.registry.ModItems.LEVIATHAN_JAW.get());
+                if (!p.getInventory().add(jaw)) p.drop(jaw, false);
+            }
         }
     }
 

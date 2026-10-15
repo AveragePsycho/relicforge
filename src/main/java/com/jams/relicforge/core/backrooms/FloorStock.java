@@ -83,6 +83,15 @@ public final class FloorStock {
         return level == null ? null : BY_LEVEL.get(level);
     }
 
+    /** Abyss step 6: the Abyss has no floor stock of its own, but its badge and Ledger row still take a colour (deep water). */
+    public static final int ABYSS_COLOUR = 0x1F6F7A;
+
+    /** The colour a level's name badge and Ledger row show: its floor's, the Abyss's, else the Lobby's yellow. */
+    public static int colour(String level) {
+        Floor f = of(level);
+        return f != null ? f.colour() : "abyss".equals(level) ? ABYSS_COLOUR : LOBBY.colour();
+    }
+
     /** The floor an origin belongs to, its stock's ("relicforge:floor/parkade") or its level's ("relicforge:parkade"); or null. */
     public static Floor ofOrigin(String origin) {
         return origin == null ? null : BY_ORIGIN.get(Provenance.floorOf(origin));

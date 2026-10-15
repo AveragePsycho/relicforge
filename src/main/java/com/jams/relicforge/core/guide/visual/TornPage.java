@@ -10,7 +10,8 @@ import com.jams.relicforge.core.guide.Draw;
  * it had been somewhere with a hum. Now and then the whole page dips, as if the light it's read by flickered.
  * rf158: a few more of them, in other hands, about the places further in ({@link #deeper()}, {@link #shops()},
  * {@link #copies()}). rf292: and a staff notice torn off a corkboard in there, typed, in the building's own voice: its
- * Department Heads ({@link #staff()}, {@link #staffMore()}).
+ * Department Heads ({@link #staff()}, {@link #staffMore()}). rf373 (Abyss step 6): someone who went down the drain
+ * ({@link #abyss()}), and the reservoir's own notice ({@link #reservoir()}).
  */
 public final class TornPage extends Anim {
     private static final int PAPER = 0xFFD8C98E, PAPER_DARK = 0xFFB8A66A, STAIN = 0x30705A20, PENCIL = 0xFF4A4338,
@@ -48,6 +49,18 @@ public final class TornPage extends Anim {
     /** The notice's other half: the four further in. */
     public static TornPage staffMore() {
         return new TornPage(new String[] {"staff_header_more", "staff_floorwalker", "staff_night_manager", "staff_principal", "staff_archivist"},
+                new int[] {4, 4, 4, 4, 4}, new int[5], -1, true);
+    }
+
+    /** Someone who went down the drain in the deep end (rf373): where the Lobby's leaks come from, and the loop. */
+    public static TornPage abyss() {
+        return new TornPage(new String[] {"abyss_carpet", "abyss_drain", "abyss_bottom", "abyss_lamp", "abyss_exit"},
+                new int[] {7, 4, 10, 6, 13}, new int[] {1, 0, 2, 1, 0}, -1);
+    }
+
+    /** The reservoir's notice (rf373), the Abyss as the building puts it. Its one name, the Leviathan, is ticked too. */
+    public static TornPage reservoir() {
+        return new TornPage(new String[] {"reservoir_header", "reservoir_flow", "reservoir_sunken", "reservoir_leviathan", "reservoir_stop"},
                 new int[] {4, 4, 4, 4, 4}, new int[5], -1, true);
     }
 

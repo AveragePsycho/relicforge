@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "title": {
+      "translate": "advancements.relicforge.recirculated.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.recirculated.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/abyss",
+  "criteria": {
+    "loop": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "order": 103,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["dash", "mobility", "physical"],
+  "words": ["Swallow", "Gulp", "Intake"],
+  "settings": {"shape": "dash", "range": 9, "cooldown": 5, "look": "maw"},
+  "origin": "relicforge:abyss"
+}

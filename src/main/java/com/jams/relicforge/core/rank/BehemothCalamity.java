@@ -27,6 +27,11 @@ public final class BehemothCalamity implements CalamityKind {
 
     /** Its body (rf135): anything, always winged, always of the sea. */
     public static final String ANY = "any", SKY = "sky", SEA = "sea";
+    /**
+     * Abyss step 6 (Q104 A): what rises for a relic the Leviathan gave (origin "relicforge:abyss"), whatever its rite says:
+     * a small Leviathan, a sea body that coils round what's near instead of slamming. Never rolled.
+     */
+    public static final String LEVIATHAN = "leviathan";
     private static final Map<String, Integer> SKY_LEAN = Map.of("lightning", 3, "force", 1, "spatial", 1);
     private static final Map<String, Integer> SEA_LEAN = Map.of("water", 3, "ice", 2);
 

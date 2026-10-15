@@ -2273,6 +2273,13 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   it), it bites out the lamps and tears the funnel open. At a third its bite swallows you: you're held inside its head,
   losing air and health, your blows count double, and enough damage gets you spat out; too slow and it digests you.
   Its back is armoured from above. Loot is its level's badge and Abyss relics; its own material comes with step 6.
+  Step 6 (rf373) is its loot and story. Its relics carry the Abyss's own entries: Swallow (a lunge with ghost jaws that
+  carries what it catches), the Lure, the Coil, Crushing Depth, Sounding and the Recirculated motif, and its boon lets
+  you breathe and see under water. A relic with any of them raises a small Leviathan as its sea Behemoth, which coils
+  instead of slamming. It leaves baleen (the ninth Fixture, breath and sight under water), and its jaw to whoever hurt
+  it most; a Requisition calls it up again. The guide gains a Torn Page from someone who went down the drain (the wet in
+  the Lobby's carpet comes up from somewhere) and the reservoir's own staff notice, and three advancements: Deep End,
+  Recirculated (go round the loop) and Intake.
 
 ## Relic panels (built in rf83)
 

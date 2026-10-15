@@ -1,0 +1,17 @@
+{
+  "order": 619,
+  "weight": 3,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Leviathan", "Deep-Born"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 4, "self": "underwater"},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:water_breathing", "seconds": 6, "amplifier": 0, "target": "self"},
+        {"type": "mob_effect", "effect": "minecraft:night_vision", "seconds": 12, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:abyss"
+}

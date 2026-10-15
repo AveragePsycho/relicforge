@@ -54,7 +54,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             "thorns", "meteor", "cataclysm", "swing", "rope", "ram",
             "door",   // rf289
             // rf289: the Mall's
-            "mannequin");
+            "mannequin",
+            // Abyss step 6: the Leviathan's
+            "maw");
     /**
      * rf257: the shapes each look can draw. ring, rain, eruption and cataclysm fit an area or all around you; swing an
      * arc; breath is a cone from the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a
@@ -72,7 +74,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             // rf289: out by one door, in by another (the Hotel's Room Service).
             Map.entry("door", List.of("blink")),
             // rf289: a shop mannequin standing as a sentinel (the Mall's Window Display).
-            Map.entry("mannequin", List.of("sentinel")));
+            Map.entry("mannequin", List.of("sentinel")),
+            // Abyss step 6: a ghost of the Leviathan's jaws round a dash, closing on what it catches (Swallow).
+            Map.entry("maw", List.of("dash")));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */

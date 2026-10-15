@@ -1,0 +1,18 @@
+{
+  "order": 433,
+  "weight": 4,
+  "min_rarity": "rare",
+  "requires_any": ["damage"],
+  "words": ["of the Current", "Recirculated"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "knockback", "strength": 0.9},
+        {"type": "mob_effect", "effect": "minecraft:dolphins_grace", "seconds": 4, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ],
+  "description": "Each hit carries what it strikes off on a current (knocked back), and you swim with Dolphin's Grace for 4 s.",
+  "origin": "relicforge:abyss"
+}

@@ -177,6 +177,8 @@ public final class Mutant {
      */
     public static BodyGenome mountBody(BodyPool pool, long seed, String kind) {
         if (kind.equals("sky")) return body(pool, seed, BodyGenerator.variantGrowths("aerial", seed));
+        // Abyss step 6: a Leviathan relic's Behemoth is a small Leviathan.
+        if (kind.equals("leviathan")) return com.jams.relicforge.core.backrooms.boss.LeviathanBody.small(pool, seed);
         if (!kind.equals("sea")) return body(pool, seed);
         BodyGenome g = BodyGenerator.sea(pool, seed, 99);
         SeededRandom rng = new SeededRandom(seed ^ 0x6D757461L);

@@ -1,5 +1,5 @@
 {
-  "order": 380,
+  "order": 385,
   "weight": 3,
   "requires_any": ["stacks"],
   "words": ["of Unravelling", "of the Fraying"],

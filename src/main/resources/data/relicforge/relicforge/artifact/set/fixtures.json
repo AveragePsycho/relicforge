@@ -122,6 +122,18 @@
       "modifiers": [
         {"stat": "cooldown", "multiply": 0.94}
       ]
+    },
+    "leviathan_baleen": {
+      "rules": [
+        {
+          "when": "interval",
+          "if": {"seconds": 5, "self": "underwater"},
+          "do": [
+            {"type": "mob_effect", "effect": "minecraft:water_breathing", "seconds": 7, "amplifier": 0, "target": "self"},
+            {"type": "mob_effect", "effect": "minecraft:night_vision", "seconds": 12, "amplifier": 0, "target": "self"}
+          ]
+        }
+      ]
     }
   }
 }

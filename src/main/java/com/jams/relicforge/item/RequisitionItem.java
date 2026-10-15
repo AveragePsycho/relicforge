@@ -40,12 +40,21 @@ public class RequisitionItem extends Item {
             tell(player, "item.relicforge.requisition_" + level + ".wrong_level");
             return InteractionResultHolder.fail(stack);
         }
+        BossSheet sheet = BossSheet.of(level);
+        if (sheet == BossSheet.ABYSS) {
+            // Abyss step 6: there's no floor down there; the Leviathan comes for you out of the fog, its Sump the nearest.
+            if (com.jams.relicforge.entity.Leviathan.summon(sl, sheet, sl.getRandom().nextLong(), null, player) == null) {
+                return InteractionResultHolder.fail(stack);
+            }
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            tell(player, "item.relicforge.requisition.used");
+            return InteractionResultHolder.consume(stack);
+        }
         Vec3 at = spot(sl, player);
         if (at == null) {
             tell(player, "item.relicforge.requisition.no_room");
             return InteractionResultHolder.fail(stack);
         }
-        BossSheet sheet = BossSheet.of(level);
         if (DepartmentHead.summon(sl, at, sheet, sl.getRandom().nextLong(), null, null, player) == null) return InteractionResultHolder.fail(stack);
         if (!player.getAbilities().instabuild) stack.shrink(1);
         tell(player, "item.relicforge.requisition.used");

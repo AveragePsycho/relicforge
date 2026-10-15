@@ -1,0 +1,13 @@
+{
+  "order": 309,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Coil", "Constricting"],
+  "effects": [
+    {"type": "chain", "count": 3, "seconds": 4},
+    {"type": "vulnerable", "seconds": 4, "amplifier": 0}
+  ],
+  "origin": "relicforge:abyss"
+}

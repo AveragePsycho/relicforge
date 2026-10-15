@@ -80,6 +80,8 @@ public final class Behemoth {
         ServerLevel level = p.serverLevel();
         p.stopRiding();
         String body = BehemothCalamity.body(c);
+        // Abyss step 6 (Q104 A): a relic the Leviathan gave raises a small Leviathan.
+        if (leviathan(ctx)) body = BehemothCalamity.LEVIATHAN;
         MutantFacsimile beast = MutantFacsimile.behemoth(level, p, body);
         if (beast == null) return false;
         beast.setCustomName(ctx.genome().rank().calamity().none() ? net.minecraft.network.chat.Component.translatable("calamity.relicforge.behemoth")
@@ -106,6 +108,10 @@ public final class Behemoth {
         m.nextSlam = now + BehemothCalamity.SLAM_EVERY;
         if (m.beast.mountFlying()) {
             m.beast.mountDive(p.getLookAngle());
+            return true;
+        }
+        if (m.body.equals(BehemothCalamity.LEVIATHAN)) {
+            coil(m);
             return true;
         }
         float pitch = m.beast.mountSwimming() ? p.getXRot() : 0;
@@ -141,6 +147,38 @@ public final class Behemoth {
         return true;
     }
 
+    /** Whether the relic cast is one the Leviathan gave (it carries an Abyss entry), or carries its boon. */
+    static boolean leviathan(CastContext ctx) {
+        if ("leviathan".equals(ctx.genome().boon())) return true;
+        return com.jams.relicforge.core.axis.Provenance.originsOf(ctx.genome(), com.jams.relicforge.RelicContent.pool())
+                .contains(com.jams.relicforge.core.axis.Provenance.ABYSS);
+    }
+
+    /** How far a small Leviathan's coil reaches round it, and how long what it catches is held. */
+    static final double COIL_RADIUS = 6;
+    static final int COIL_HOLD = 30;
+
+    /**
+     * A small Leviathan's cast (Abyss step 6, instead of a slam): it whips round in a ring of its own body, and what's in
+     * the ring is dragged in against it, held and squeezed (the relic's payloads at its slam).
+     */
+    private static void coil(Mount m) {
+        ServerLevel level = m.ctx.level();
+        Vec3 at = m.beast.position().add(0, m.beast.getBbHeight() * 0.4, 0);
+        m.beast.mountSlam(at, COIL_RADIUS);
+        for (LivingEntity e : Targeting.inArea(m.ctx, at, COIL_RADIUS)) {
+            if (e == m.beast || e == m.rider) continue;
+            PayloadApplier.applyTo(m.ctx.withIntensity(m.slam), e);
+            Vec3 in = at.subtract(e.position());
+            e.setDeltaMovement(in.scale(0.25));
+            e.hurtMarked = true;
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, COIL_HOLD, 3, false, true, true));
+        }
+        Visuals.send(level, VfxPacket.Kind.BEHEMOTH, m.ctx.genome(), at, Vec3.ZERO, (float) COIL_RADIUS, 2);
+        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ELDER_GUARDIAN_HURT, SoundSource.PLAYERS, 1.4f, 0.5f);
+        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.6f, 0.5f);
+    }
+
     private static void slam(Mount m, Vec3 at, double radius, double share) {
         ServerLevel level = m.ctx.level();
         m.beast.mountSlam(at, radius);
@@ -173,17 +211,21 @@ public final class Behemoth {
             if (beast.mountDived()) slam(m, beast.position(), SLAM_RADIUS, m.slam);
             if (!m.mounted) continue;
             long now = p.level().getGameTime();
-            if (m.body.equals(BehemothCalamity.SEA) && now % 20 == 0) {
+            if (sea(m.body) && now % 20 == 0) {
                 p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false, true));
             }
             if (now % 5 == 0) p.displayClientMessage(readout(m, now), true);
         }
     }
 
+    private static boolean sea(String body) {
+        return body.equals(BehemothCalamity.SEA) || body.equals(BehemothCalamity.LEVIATHAN);
+    }
+
     /** The line over the hotbar: its name, the seconds left, and what cast and jump do right now. */
     private static Component readout(Mount m, long now) {
         MutantFacsimile beast = m.beast;
-        String cast = beast.mountFlying() ? "dive" : "slam";
+        String cast = beast.mountFlying() ? "dive" : m.body.equals(BehemothCalamity.LEVIATHAN) ? "coil" : "slam";
         Component castPart = now < m.nextSlam || beast.mountDiving()
                 ? Component.translatable("message.relicforge.behemoth.wait", Component.translatable("message.relicforge.behemoth." + cast),
                         String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, m.nextSlam - now) / 20.0))
@@ -209,7 +251,7 @@ public final class Behemoth {
         }
         // Off one high up, they drift down; off one under water, they keep breathing long enough to come up.
         if (!beast.onGround() && !beast.isInWater()) m.rider.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, true, false, true));
-        if (m.body.equals(BehemothCalamity.SEA)) m.rider.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 200, 0, true, false, true));
+        if (sea(m.body)) m.rider.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 200, 0, true, false, true));
         if (!beast.isRemoved()) beast.discard();
         m.rider.fallDistance = 0;
         CalamityService.ended(m.rider, m.ctx.genome());

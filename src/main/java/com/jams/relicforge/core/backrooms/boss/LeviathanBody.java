@@ -111,6 +111,28 @@ public final class LeviathanBody {
                 List.of(), SCALE, tint, List.copyOf(fixtures));
     }
 
+    /** A small Leviathan's links and scale (Abyss step 6: a Leviathan relic's sea Behemoth, about a Mutant's size). */
+    public static final int SMALL_LINKS = 8;
+    public static final double SMALL_SCALE = 2.3;
+
+    /**
+     * A small Leviathan (Q104 A): its body as {@link #roll} grows it, cut to {@link #SMALL_LINKS} links at
+     * {@link #SMALL_SCALE}, its lure kept (on its crown, or moved onto its first link's back), with what grew past its
+     * last link left off and its fluke on its new last link.
+     */
+    public static BodyGenome small(BodyPool pool, long seed) {
+        BodyGenome g = roll(pool, seed);
+        int n = SMALL_LINKS;
+        List<BodyGenome.Growth> growths = new ArrayList<>(), fixtures = new ArrayList<>();
+        for (BodyGenome.Growth gr : g.growths()) {
+            if (gr.socket().equals("fluke")) growths.add(new BodyGenome.Growth(gr.part(), n - 1, "fluke"));
+            else if (gr.segment() < n) growths.add(gr);
+        }
+        for (BodyGenome.Growth f : g.fixtures()) if (f.segment() < n) fixtures.add(f);
+        return new BodyGenome(g.seed(), g.plan(), g.torso(), n, g.head(), null, null, null, null, List.copyOf(growths), g.skin(), g.gait(),
+                List.of(), SMALL_SCALE, g.tint(), List.copyOf(fixtures));
+    }
+
     private static void put(List<BodyGenome.Growth> out, Set<String> used, String part, int segment, String socket) {
         out.add(new BodyGenome.Growth(part, segment, socket));
         used.add(segment + "/" + socket);

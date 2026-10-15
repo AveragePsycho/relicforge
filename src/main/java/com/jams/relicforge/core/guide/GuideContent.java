@@ -343,20 +343,24 @@ final class GuideContent {
                 .page(TornPage::deeper, cap("facsimiles", "torn_deeper"))
                 .page(TornPage::shops, cap("facsimiles", "torn_shops"))
                 .page(TornPage::copies, cap("facsimiles", "torn_copies"))
+                // rf373 (Abyss step 6): someone who went down the drain in the deep end.
+                .page(TornPage::abyss, cap("facsimiles", "torn_abyss"))
                 // rf292 (Backrooms bosses, step 5): a staff notice from in there, then what the Smith learned of its staff.
                 .page(TornPage::staff, cap("facsimiles", "torn_staff"))
                 .page(TornPage::staffMore, cap("facsimiles", "torn_staff_more"))
+                .page(TornPage::reservoir, cap("facsimiles", "torn_reservoir"))
                 .page(() -> grid("guide.relicforge.ui.heads", 2, 0xFFE8D44D, "guide.relicforge.ui.head.",
-                        List.of("custodian", "attendant", "foreman", "lifeguard", "floorwalker", "night_manager", "principal", "archivist"),
-                        List.of()), cap("facsimiles", "heads"))
+                        List.of("custodian", "attendant", "foreman", "lifeguard", "floorwalker", "night_manager", "principal", "archivist",
+                                "leviathan"), List.of()), cap("facsimiles", "heads"))
                 .page(() -> new DropGrid(List.of(
                         new DropGrid.Row("guide.relicforge.ui.drops.heads", List.of("name_badge", "relic_shard")),
                         new DropGrid.Row("guide.relicforge.ui.drops.fixtures", List.of("ceiling_tile_scrap", "headlight_lens", "pressure_gauge",
-                                "lane_rope_float", "mannequin_hand", "hotel_room_key", "locker_key", "library_card")))), cap("facsimiles", "heads_loot"))
+                                "lane_rope_float", "mannequin_hand", "hotel_room_key", "locker_key", "library_card")),
+                        new DropGrid.Row("guide.relicforge.ui.drops.abyss", List.of("leviathan_baleen", "leviathan_jaw")))), cap("facsimiles", "heads_loot"))
                 // rf324: the Fixtures set (rf321), a perk for each level's fixture worn.
                 .page(() -> entries("guide.relicforge.ui.fixtures", 2, 0xFFE8D44D, "item.relicforge.",
                         List.of("ceiling_tile_scrap", "headlight_lens", "pressure_gauge", "lane_rope_float", "mannequin_hand",
-                                "hotel_room_key", "locker_key", "library_card")), cap("facsimiles", "fixtures"))
+                                "hotel_room_key", "locker_key", "library_card", "leviathan_baleen")), cap("facsimiles", "fixtures"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("requisition_lobby"), "item.relicforge.requisition_lobby",
                         "facsimile_remains", "ceiling_tile_scrap", "facsimile_remains",
                         "facsimile_remains", "relic_shard", "facsimile_remains",

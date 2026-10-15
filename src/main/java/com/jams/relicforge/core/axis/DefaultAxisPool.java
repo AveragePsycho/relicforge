@@ -1227,6 +1227,7 @@ public final class DefaultAxisPool {
         mall(pool);   // rf289
         library(pool);   // rf291
         school(pool);   // rf291
+        abyss(pool);   // Abyss step 6
         return pool;
     }
 
@@ -1542,6 +1543,57 @@ public final class DefaultAxisPool {
                 List.of("of the Pop Quiz", "of the Surprise Test"), List.of(),
                 List.of(MotifRule.of("hit", Map.of("target", "unaware"), fx("hit_power", "multiplier", 2.0))), "")
                 .withOrigin(Provenance.SCHOOL));
+    }
+
+    /**
+     * Abyss step 6: the Leviathan's seven (origin "relicforge:abyss"), Rare at least, only on a relic it gives or one forged
+     * from it. Last, so every earlier entry keeps its order.
+     */
+    private static void abyss(AxisPool pool) {
+        // Swallow: a lunge through the water with a ghost of its jaws round you; what it catches is carried along to where
+        // you stop (the "maw" look).
+        pool.add(new AxisEntry("swallow", AxisType.DELIVERY, 4, Rarity.RARE, tags("dash", "physical", "mobility"), none(), none(),
+                List.of("Swallow", "Gulp", "Intake"))
+                .withSettings(DeliverySpec.of("dash", "maw", "range", 9, "cooldown", 5)).withOrigin(Provenance.ABYSS));
+        // The lure: an EXIT sign's light. What sees it comes to you, and stays lit up and picked out.
+        pool.add(new AxisEntry("the_lure", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Lure", "Exit-Lit", "Beckoning"),
+                List.of(fx("pull", "strength", 1.2),
+                        fx("mob_effect", "effect", "minecraft:glowing", "seconds", 6, "amplifier", 0),
+                        fx("mark", "seconds", 4)), List.of(), "").withOrigin(Provenance.ABYSS));
+        // The coil: chains of it close round what it hits, and the hold squeezes (it takes more while bound).
+        pool.add(new AxisEntry("the_coil", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Coil", "Constricting"),
+                List.of(fx("chain", "count", 3, "seconds", 4),
+                        fx("vulnerable", "seconds", 4, "amplifier", 0)), List.of(), "").withOrigin(Provenance.ABYSS));
+        // Crushing depth: the whole weight of the water on it. Its armour gives, and it moves as if deep down.
+        pool.add(new AxisEntry("crushing_depth", AxisType.PAYLOAD, 5, Rarity.RARE, tags("debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Crushing", "Fathom-Deep", "Pressurised"),
+                List.of(fx("shred", "seconds", 6, "amplifier", 1),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 4, "amplifier", 1),
+                        fx("mob_effect", "effect", "minecraft:mining_fatigue", "seconds", 6, "amplifier", 1)), List.of(), "")
+                .withOrigin(Provenance.ABYSS));
+        // Sounding: dragged down, hard, and its breath torn out of it in the water.
+        pool.add(new AxisEntry("sounding", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "exotic"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Sounding", "Drowning"),
+                List.of(fx("gravity_well", "radius", 2.5, "seconds", 2, "strength", 1.4, "drown", 80, "target", "point"),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 2)), List.of(), "")
+                .withOrigin(Provenance.ABYSS));
+        // Recirculated: every hit carries what it strikes off on a current, and the current carries you.
+        pool.add(new AxisEntry("recirculated", AxisType.MOTIF, 4, Rarity.RARE, none(), tags("damage"), none(),
+                List.of("of the Current", "Recirculated"), List.of(),
+                List.of(MotifRule.of("hit", Map.of(), fx("knockback", "strength", 0.9),
+                        fx("mob_effect", "effect", "minecraft:dolphins_grace", "seconds", 4, "amplifier", 0, "target", "self"))),
+                "Each hit carries what it strikes off on a current (knocked back), and you swim with Dolphin's Grace for 4 s.")
+                .withOrigin(Provenance.ABYSS));
+        // The Leviathan's boon: you breathe and see in the deep a while each time you go under. On a relic whose calamity is
+        // a sea Behemoth, what rises is a small Leviathan, and it coils (rank.Behemoth).
+        pool.add(new AxisEntry("leviathan", AxisType.BOON, 3, Rarity.COMMON, Set.of("boon", "boon:stance"), Set.of(), Set.of(),
+                List.of("Leviathan", "Deep-Born"), List.of(),
+                List.of(MotifRule.of("interval", ordered("seconds", 4, "self", "underwater"),
+                        fx("mob_effect", "effect", "minecraft:water_breathing", "seconds", 6, "amplifier", 0, "target", "self"),
+                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 12, "amplifier", 0, "target", "self"))),
+                "").withOrigin(Provenance.ABYSS));
     }
 
     /**

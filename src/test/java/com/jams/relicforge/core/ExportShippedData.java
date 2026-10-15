@@ -22,9 +22,10 @@ public final class ExportShippedData {
             try (var walk = Files.walk(root)) {
                 // The Facsimile's parts, the runes, the alchemy reagents and the wild rune traps live here too but don't
                 // come from the relic axes (tools/gen_facsimile.py, tools/gen_runes.py, the alchemy data, the trap
-                // files): leave them be.
+                // files), and the Runeworks' processes, burns, byproducts and foci: leave them be.
                 java.util.List<Path> kept = java.util.List.of(root.resolve("facsimile"), root.resolve("rune"), root.resolve("reagent"),
-                        root.resolve("rune_trap"), root.resolve("rune_trap_site"));
+                        root.resolve("rune_trap"), root.resolve("rune_trap_site"), root.resolve("process"), root.resolve("burn"),
+                        root.resolve("byproduct"), root.resolve("works_focus"));
                 for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
                     if (kept.stream().noneMatch(p::startsWith) && !p.equals(root)) Files.delete(p);
                 }

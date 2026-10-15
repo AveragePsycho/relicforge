@@ -55,9 +55,21 @@ public final class Movement {
                 e.hurtMarked = true;
             }
         }
+        // Abyss step 6: Swallow (a dash with the "maw" look) carries what it catches along, to just ahead of where you stop.
+        boolean maw = Targeting.settings(ctx.genome().delivery()).look().equals("maw");
+        if (maw) {
+            Vec3 mouth = to.add(dir.scale(1.2));
+            for (LivingEntity e : hits) {
+                if (EffectPrimitives.boss(e)) continue;
+                Vec3 pull = mouth.subtract(e.position());
+                e.setDeltaMovement(pull.scale(0.35).add(0, 0.1, 0));
+                e.hurtMarked = true;
+            }
+        }
         land(p, to, dir.scale(ram ? 0.7 : 0.35));
         Visuals.dash(ctx, from, to);
         if (ram) Visuals.look(ctx, "ram", from, to, 0, 0);
+        if (maw) Visuals.look(ctx, "maw", from, to, 0, 0);
         return new Targeting.Hit(hits, to, 1.0, true);
     }
 

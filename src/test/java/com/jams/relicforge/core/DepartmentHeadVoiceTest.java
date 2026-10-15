@@ -21,7 +21,6 @@ class DepartmentHeadVoiceTest {
         JsonObject sounds = JsonParser.parseString(Files.readString(ASSETS.resolve("sounds.json"))).getAsJsonObject();
         JsonObject lang = JsonParser.parseString(Files.readString(ASSETS.resolve("lang/en_us.json"))).getAsJsonObject();
         for (BossSheet sheet : BossSheet.ALL.values()) {
-            if (sheet == BossSheet.ABYSS) continue;   // (the Leviathan isn't a Department Head's body: its sounds are the sea's)
             for (String kind : new String[] {"ambient", "hurt", "death"}) {
                 String id = "department_head." + sheet.role() + "." + kind;
                 assertTrue(sounds.has(id), "voice " + id);
