@@ -512,7 +512,9 @@ final class WallPaint {
             FLOOD_MESH.draw(with(key(place, night), 0), DefaultVertexFormat.POSITION_COLOR, b -> {
                 int floods = (int) Math.floor(Math.PI * 2 * radius / BandPaint.FLOOD_EVERY);
                 float[] warm = rgb(0xFFE2B0);
-                float[] rise = {0, 150, 350, 650, 1000};
+                // rf378: the beam used to stop dead at 1000 blocks up, still a third as bright as at its foot, so every
+                // scallop ended in a hard horizontal edge; now it runs on in finer steps and fades out to nothing
+                float[] rise = {0, 100, 220, 360, 520, 700, 900, 1100, 1300};
                 for (int i = 0; i < floods; i++) {
                     float th = (float) (-Math.PI + (i + 0.5) * BandPaint.FLOOD_EVERY / radius);
                     if (hidden(th, th)) continue;
@@ -520,7 +522,7 @@ final class WallPaint {
                     for (int k = 0; k + 1 < rise.length; k++) {
                         float ya = y0 + rise[k], yb = y0 + rise[k + 1];
                         float wa = (14 + 0.42f * rise[k]) / radius, wb = (14 + 0.42f * rise[k + 1]) / radius;
-                        float ia = dim * 1.6f / (1 + rise[k] / 260), ib = dim * 1.6f / (1 + rise[k + 1] / 260);
+                        float ia = dim * floodFall(rise[k], rise[rise.length - 1]), ib = dim * floodFall(rise[k + 1], rise[rise.length - 1]);
                         for (int side = -1; side <= 1; side += 2) {
                             flood(b, IDENTITY, th, ya, 0, ia, warm);
                             flood(b, IDENTITY, th, yb, 0, ib, warm);
@@ -532,6 +534,12 @@ final class WallPaint {
             }, pose, SkyShaders::color);
             RenderSystem.defaultBlendFunc();
         }
+    }
+
+    /** A floodlight's wash {@code r} blocks up from its foot: falling off with height, and gone by {@code top}. */
+    static float floodFall(float r, float top) {
+        float f = 1 - r / top;
+        return 1.6f / (1 + r / 260) * f * f * (3 - 2 * f);
     }
 
     private static void flood(BufferBuilder b, Matrix4f pose, float th, float y, float inset, float a, float[] c) {
