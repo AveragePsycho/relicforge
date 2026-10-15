@@ -7610,3 +7610,18 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
   sway; the controls are a console model (`tools/gen_abyss.py` riser_lift, `AbyssPropBlock.CONSOLE`, panel faces east,
   no occlusion). Preview: /mnt/project-files/backrooms/abyss/step6/riser_console.png.
 - rf376: `CatwalkGrateBlock` is waterloggable (blockstate from `tools/gen_backrooms_levels.py`); the Sump's grate is emitted sunk.
+
+## rf380: Staff Key slipstream (Jams 2026-10-15: key exits shouldn't return you to the door you entered; travel like a slipstream with a temporary exit door, nether-portal style)
+
+- `backrooms/Slipstream`: every block walked in any Backrooms level (per-tick steps up to 4 blocks; folds, passages,
+  shuffles and pearls don't count) adds to a drift saved in the player's persisted data (`RelicforgeSlip`), reset when
+  they come in from outside (`PlayerChangedDimensionEvent`). `land(...)` maps it out: return point + drift x `SCALE` (8),
+  in the return point's dimension, clamped inside the dome wall (radius minus apron, blend and 64) and the world border,
+  then searches 24 blocks round for dry, firm, lava-free ground with room for a door (claims via `Casters.mayEdit`).
+- `StaffKey`: a door the key opens from inside (`Kind.OUT`) now goes out along the slipstream and stands up a paired
+  office door (`Kind.BACK`, wallpaper copied) where you land, facing you. For `PAIR_SECONDS` (60) after the first trip
+  either door leads to the other (party follows, step back in; going back in saves a new way home and restarts the drift),
+  last 5 s smoke, then both close and the stood door puts back what was there. No safe ground near: the old way home.
+  No room/claim for a door: you land without one. Natural EXIT doors are unchanged (back where you came from).
+- Lang: `staff_key.home` says "leads out", new `staff_key.slipstream`; advancement text no longer says "home".
+- Not playtested.

@@ -97,7 +97,7 @@ TREE = {
     'backrooms': ('root', 'relicforge:name_badge', 'task', 'No Clip',
                   'Fall through the world into the Backrooms.', *any_of('level', [enter(d) for d in BACKROOMS]), False),
     'staff_key': ('backrooms', 'relicforge:artifact_key', 'goal', 'Staff Only',
-                  'Get a Staff Key. Turned in a wooden door, it opens onto the Lobby; turned in a locked office door inside, it leads home.',
+                  'Get a Staff Key. Turned in a wooden door, it opens onto the Lobby; turned in a locked office door inside, it leads out.',
                   {'key': has('relicforge:artifact_key')}, None, False),
     'department_head': ('backrooms', 'relicforge:ceiling_tile_scrap', 'goal', 'Management',
                         'Defeat a Department Head in its lair.', {'head': kill('relicforge:department_head')}, None, False),
