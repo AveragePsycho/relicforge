@@ -161,19 +161,19 @@ public final class WorkshopService {
     public static final int RESONANT_SHARDS = 3;
 
     /**
-     * A diamond (with two relic shards from the inventory) tempers a Crude block; a blaze rod
+     * A diamond (with two relic shards from the inventory) tempers a Crude block; a netherite ingot
      * (with 3 Rare shards) makes a Tempered one Resonant. True if the held item was one
      * of those, whether or not the upgrade went through.
      */
     public static boolean tryUpgrade(ServerPlayer player, BlockPos pos, BlockState state) {
         ItemStack held = player.getMainHandItem();
-        boolean diamond = held.is(Items.DIAMOND), blaze = held.is(Items.BLAZE_ROD);
-        if ((!diamond && !blaze) || !state.hasProperty(StationTier.PROPERTY)) return false;
+        boolean diamond = held.is(Items.DIAMOND), netherite = held.is(Items.NETHERITE_INGOT);
+        if ((!diamond && !netherite) || !state.hasProperty(StationTier.PROPERTY)) return false;
         StationTier tier = state.getValue(StationTier.PROPERTY);
         ServerLevel level = player.serverLevel();
-        if (diamond && tier != StationTier.CRUDE || blaze && tier != StationTier.TEMPERED) {
+        if (diamond && tier != StationTier.CRUDE || netherite && tier != StationTier.TEMPERED) {
             tell(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.diamond_tier"
-                    : "message.relicforge.workshop.upgrade.blaze_tier"), ChatFormatting.YELLOW);
+                    : "message.relicforge.workshop.upgrade.netherite_tier"), ChatFormatting.YELLOW);
             return true;
         }
         Predicate<ItemStack> shard = diamond ? s -> RelicShardItem.rarity(s).isPresent()
