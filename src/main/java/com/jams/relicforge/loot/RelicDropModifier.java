@@ -2,6 +2,7 @@ package com.jams.relicforge.loot;
 
 import com.google.common.base.Suppliers;
 import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.drop.ChunkBudget;
 import com.jams.relicforge.core.drop.DropTable;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.item.RelicNbt;
@@ -96,8 +97,14 @@ public class RelicDropModifier extends LootModifier {
         if (entity.getType().is(com.jams.relicforge.bearer.BearerEvents.KEEPS_RELICS)) return loot; // a boss has loot of its own
 
         SeededRandom rng = new SeededRandom(context.getRandom().nextLong());
-        Optional<DropTable.Drop> drop = DropTable.roll(rng, config.settings(), living.getMaxHealth(), context.getLootingModifier());
+        // rf374: a chunk that has given a lot lately (a mob farm) gives less, and each drop spends its budget.
+        double share = ChunkRelicBudget.share(entity);
+        if (share <= 0) return loot;
+        DropTable.Settings s = config.settings();
+        s = new DropTable.Settings(s.relicChance() * share, s.shardChance() * share, s.lootingBonus());
+        Optional<DropTable.Drop> drop = DropTable.roll(rng, s, living.getMaxHealth(), context.getLootingModifier());
         if (drop.isEmpty()) return loot;
+        ChunkRelicBudget.spend(entity, drop.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
 
         Set<String> affinity = affinityOf(entity.getType());
         DropTable.Drop d = drop.get();
