@@ -84,7 +84,21 @@ public final class ClientConfig {
                     "to clear a minimap or another mod's corner display. They already step below your status effect icons on their own.")
             .defineInRange("cornerHudOffset", 0, 0, 256);
 
+    public static final ForgeConfigSpec.DoubleValue BACKROOMS_HUM = BUILDER
+            .comment("Accessibility: volume of the Backrooms' constant hum, the buzz of the fluorescent lights and the room tone under",
+                    "it, on every level (1 = as designed, 0 = silent). Changes take effect at once. Distant noises and music are unaffected.")
+            .defineInRange("backroomsHum", 1.0, 0.0, 1.0);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    /** Multiplier on the Backrooms' hum loops (rf381). */
+    public static float backroomsHum() {
+        try {
+            return BACKROOMS_HUM.get().floatValue();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0f;
+        }
+    }
 
     /** Whether Relicforge's skies (the dome, the Annex) draw through their own shaders under a pack. */
     public static boolean skiesUnderShaders() {

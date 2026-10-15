@@ -50,7 +50,7 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
     /**
      * A caster's level, for numbers that grow with it (rf239, core.compose.Scaling): a player's own; for a creature (rf261)
      * one from the world's difficulty, how far from spawn it is, whether it's an elite and the players it was scaled to
-     * (rf381) (core.bearer.BearerRules#casterLevel).
+     * (rf382) (core.bearer.BearerRules#casterLevel).
      */
     public static int level(LivingEntity caster) {
         if (caster instanceof net.minecraft.world.entity.player.Player p) {

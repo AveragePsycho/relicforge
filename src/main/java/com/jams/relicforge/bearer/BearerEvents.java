@@ -96,7 +96,7 @@ public final class BearerEvents {
                 * cfg.dimensions().getOrDefault(level.dimension().location().toString(), 1.0)
                 * com.jams.relicforge.config.ServerConfig.bearerSpawnMultiplier() // the server admin's dial
                 * com.jams.relicforge.loot.ChunkRelicBudget.share(level, mob.blockPosition()) // rf374: farmed chunks arm fewer
-                * com.jams.relicforge.core.bearer.MobScaling.bearerOdds(MobLevels.level(mob)); // rf381: a little more near stronger players
+                * com.jams.relicforge.core.bearer.MobScaling.bearerOdds(MobLevels.level(mob)); // rf382: a little more near stronger players
         if (multiplier <= 0) return;
         BlockPos spawn = level.getSharedSpawnPos();
         double dx = mob.getX() - spawn.getX(), dz = mob.getZ() - spawn.getZ();

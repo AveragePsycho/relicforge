@@ -5,7 +5,7 @@ import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.relic.Rarity;
 
 /**
- * rf381: hostile mobs grow with the players near where they spawn (Jams 2026-10-15: "scale their health and resistances to
+ * rf382: hostile mobs grow with the players near where they spawn (Jams 2026-10-15: "scale their health and resistances to
  * nearby players along with relics up to uncommon", artifact armour on zombies and skeletons "capping out at uncommon",
  * keeping the power fantasy).
  *

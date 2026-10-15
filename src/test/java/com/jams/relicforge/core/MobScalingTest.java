@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf381: mobs grow with nearby players but always trail them, and never past Uncommon. */
+/** rf382: mobs grow with nearby players but always trail them, and never past Uncommon. */
 class MobScalingTest {
     @Test
     void newPlayersMeetMobsAsTheyWere() {

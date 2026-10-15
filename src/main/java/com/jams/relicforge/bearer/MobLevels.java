@@ -47,7 +47,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * rf381: hostile mobs grow with the players near where they spawn (the numbers, and why they trail the players, are in
+ * rf382: hostile mobs grow with the players near where they spawn (the numbers, and why they trail the players, are in
  * core.bearer.MobScaling). A mob is measured once, as it spawns, before it is armed with relics (so its bearer roll
  * sees its level); the body changes and any artifact armour go on as it joins the world, after vanilla has dressed it.
  * The Blight scales its own creatures to players already, so a creature that turns sheds this ({@link #clear}).

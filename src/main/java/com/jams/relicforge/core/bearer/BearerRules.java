@@ -106,7 +106,7 @@ public final class BearerRules {
         return loadout(rng, s, maxHealth, distance, 0);
     }
 
-    /** As above, for a mob scaled to the players near it (rf381, {@link MobScaling}): Commons may come Uncommon, levels a little up. */
+    /** As above, for a mob scaled to the players near it (rf382, {@link MobScaling}): Commons may come Uncommon, levels a little up. */
     public static Loadout loadout(SeededRandom rng, Settings s, double maxHealth, double distance, int scaled) {
         boolean elite = rng.chance(s.eliteChance());
         int count = elite ? 2 + (rng.chance(0.35) ? 1 : 0) : 1;
@@ -133,7 +133,7 @@ public final class BearerRules {
         return casterLevel(difficulty, distance, elite, 0);
     }
 
-    /** As above, with the levels a mob scaled to nearby players adds (rf381, {@link MobScaling#casterLevels}); same cap. */
+    /** As above, with the levels a mob scaled to nearby players adds (rf382, {@link MobScaling#casterLevels}); same cap. */
     public static int casterLevel(int difficulty, double distance, boolean elite, int scaled) {
         int d = Math.max(0, Math.min(3, difficulty));
         int far = (int) (Math.min(6000, Math.max(0, distance)) / 400);
