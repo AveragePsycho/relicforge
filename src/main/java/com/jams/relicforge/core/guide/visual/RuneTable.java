@@ -29,20 +29,18 @@ public final class RuneTable implements Visual {
                     {"harden", "deed"}, {"surge", "wewe"}},
             {{"amplify", "wawaw"}, {"repeat", "qq"}, {"delay", "eww"}, {"fork", "aw"}, {"lead", "wwqq"}, {"widen", "dwa"},
                     {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}}};
-    /** The Runeworks runes (core.rune.works), on a page of their own. */
+    /**
+     * The Runeworks runes (core.rune.works) on one page (rf377 folded the second page in): modules in the order
+     * the shape pages show them, then the ports and grooves that move things between them.
+     */
     public static final String[][][] WORKS = {
             {{"measure", "eweq"}},
-            {{"filter", "dwqwd"}},
+            {{"filter", "dwqwd"}, {"appraise", "dwqqwd"}, {"cull", "ewaawe"}},
             {{"crush", "dwdwd"}, {"wash", "eqeqe"}, {"sift", "wawwa"}, {"kiln", "qwqwq"}, {"cistern", "awwwa"}, {"anchor", "adwwda"},
-                    {"intake", "wwaa"}, {"outflow", "wwdd"}, {"channel", "www"}, {"conduit", "wwww"}},
+                    {"mill", "eweqe"}, {"press", "ddwdd"}, {"mould", "qwwqw"}, {"chill", "eaee"}, {"still", "wqwqw"}, {"cauldron", "awdwa"},
+                    {"etcher", "dqwqd"}, {"reliquary", "awqwa"}, {"bore", "dwdwwd"}, {"reaper", "eqwqeq"},
+                    {"intake", "wwaa"}, {"outflow", "wwdd"}, {"gather", "wwee"}, {"channel", "www"}, {"trough", "wwwww"}, {"conduit", "wwww"}},
             {{"split", "wdaw"}, {"overflow", "qwqe"}}};
-    /** Runeworks step 3's modules and the fluid groove, step 4's gear work (rf353) and step 5's field modules and Gather (rf354), on a second page. */
-    public static final String[][][] WORKS_MORE = {
-            {},
-            {{"appraise", "dwqqwd"}, {"cull", "ewaawe"}},
-            {{"mill", "eweqe"}, {"press", "ddwdd"}, {"mould", "qwwqw"}, {"chill", "eaee"}, {"still", "wqwqw"}, {"cauldron", "awdwa"},
-                    {"trough", "wwwww"}, {"etcher", "dqwqd"}, {"reliquary", "awqwa"}, {"gather", "wwee"}, {"bore", "dwdwwd"}, {"reaper", "eqwqeq"}},
-            {}};
     private final String[][][] table;
 
     public RuneTable() {
@@ -55,35 +53,49 @@ public final class RuneTable implements Visual {
 
     private static final float ROW = 6.2f, TEXT = 0.6f;
     private static final int CARD_W = 72, CARD_H = 70;
+    /** A clause with more runes than this splits into side-by-side runs, its column wider to match (rf377). */
+    private static final int RUN = 15;
 
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
-        int colW = w / 4;
-        int longest = 0;
-        for (String[][] col : table) longest = Math.max(longest, col.length);
-        // Rows close up when a clause's list grows, so the longest still fits the page.
-        float row = Math.min(ROW, (h - 17f - TEXT * 8) / Math.max(1, longest - 1));
-        int hoverCol = -1, hoverRow = -1;
+        // Each clause's width is shared out by how many runs its list needs, so long lists stay readable.
+        int[] runs = new int[4];
+        int units = 0, longest = 1;
         for (int i = 0; i < 4; i++) {
-            int cx = x + i * colW + 4;
+            runs[i] = Math.max(1, (table[i].length + RUN - 1) / RUN);
+            units += runs[i];
+            longest = Math.max(longest, (table[i].length + runs[i] - 1) / runs[i]);
+        }
+        int unit = w / units;
+        float row = Math.min(ROW, (h - 17f - TEXT * 8) / Math.max(1, longest - 1));
+        int hoverX = 0, hoverY = 0, cx = x + 4;
+        String[] hoverRune = null;
+        int hoverColour = 0;
+        for (int i = 0; i < 4; i++) {
+            int colW = unit * runs[i], perRun = (table[i].length + runs[i] - 1) / runs[i];
             c.text("guide.relicforge.ui.rune." + CLAUSES[i], cx, y + 2, COLOURS[i]);
             c.fill(cx, y + 12, cx + colW - 8, y + 13, Draw.FRAME);
             for (int k = 0; k < table[i].length; k++) {
                 String key = "rune.relicforge.name." + table[i][k][0];
-                float ry = y + 16 + k * row;
-                boolean over = c.hovering(cx - 1, (int) ry - 1, colW - 6, (int) Math.ceil(row));
+                int rx = cx + (k / Math.max(1, perRun)) * unit;
+                float ry = y + 16 + (k % Math.max(1, perRun)) * row;
+                boolean over = c.hovering(rx - 1, (int) ry - 1, unit - 6, (int) Math.ceil(row));
                 if (over) {
-                    hoverCol = i;
-                    hoverRow = k;
-                    c.fill(cx - 2, (int) ry - 1, cx + colW - 8, (int) (ry + row - 1), Draw.alpha(COLOURS[i], 0.25));
+                    hoverRune = table[i][k];
+                    hoverColour = COLOURS[i];
+                    boolean right = rx + unit / 2 < x + w / 2;
+                    hoverX = right ? rx + unit - 6 : rx - CARD_W - 2;
+                    hoverY = (int) ry;
+                    c.fill(rx - 2, (int) ry - 1, rx + unit - 8, (int) (ry + row - 1), Draw.alpha(COLOURS[i], 0.25));
                 }
-                c.scaled(key, cx, ry, TEXT, over ? COLOURS[i] : Draw.TEXT);
+                c.scaled(key, rx, ry, TEXT, over ? COLOURS[i] : Draw.TEXT);
             }
+            cx += colW;
         }
-        if (hoverCol >= 0) {
-            int cardX = hoverCol < 2 ? x + (hoverCol + 1) * colW - 2 : x + hoverCol * colW - CARD_W + 2;
-            int cardY = Math.max(y, Math.min(y + h - CARD_H, (int) (y + 16 + hoverRow * row) - CARD_H / 2));
-            card(c, cardX, cardY, table[hoverCol][hoverRow], COLOURS[hoverCol]);
+        if (hoverRune != null) {
+            int cardX = Math.max(x, Math.min(x + w - CARD_W, hoverX));
+            int cardY = Math.max(y, Math.min(y + h - CARD_H, hoverY - CARD_H / 2));
+            card(c, cardX, cardY, hoverRune, hoverColour);
         }
     }
 

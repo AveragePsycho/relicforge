@@ -259,25 +259,28 @@ final class GuideContent {
                 .page(MartialDemo::new, cap("martial", "arts"))
                 .page(MartialList::new, cap("martial", "list"));
 
+        // rf377: three sections (carving arrays, the Runeworks modules by role, example works with power first).
         book.addChapter("runes", Icon.artifact("awl", "iron", "rare"))
+                .section("guide.relicforge.section.runes.carving")
                 .page(SlateDemo::new, cap("runes", "slate"))
                 .page(ArrayDemo::new, cap("runes", "arrays"))
                 .page(MachineDemo::new, cap("runes", "machines"))
                 .page(BodyDemo::new, cap("runes", "bodies"))
                 .page(RuneTable::new, cap("runes", "list"))
+                .section("guide.relicforge.section.runes.works")
                 .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
                 .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))
                 .page(() -> new ShapeModels(ShapeModels.SECOND), cap("runes", "shapes_second"))
-                .page(() -> new RuneTable(RuneTable.WORKS_MORE), cap("runes", "works_more"))
                 .page(() -> new ShapeModels(ShapeModels.THIRD), cap("runes", "shapes_third"))
                 .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"))
                 .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"))
                 .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"))
-                .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"))
+                .section("guide.relicforge.section.runes.plans")
                 .page(() -> new WorksPlans(WorksPlans.Plan.POWER), cap("runes", "plan_power"))
+                .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"))
+                .page(() -> new WorksPlans(WorksPlans.Plan.FIELD), cap("runes", "plan_field"))
                 .page(() -> new WorksPlans(WorksPlans.Plan.BREW), cap("runes", "plan_brew"))
-                .page(() -> new WorksPlans(WorksPlans.Plan.REROLL), cap("runes", "plan_reroll"))
-                .page(() -> new WorksPlans(WorksPlans.Plan.FIELD), cap("runes", "plan_field"));
+                .page(() -> new WorksPlans(WorksPlans.Plan.REROLL), cap("runes", "plan_reroll"));
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .page(LabMap::new, cap("alchemy", "lab"))

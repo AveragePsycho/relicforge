@@ -114,13 +114,30 @@ public final class GuideView {
         if (y < FOOT_Y - 2 || y > FOOT_Y + 14) return -1;
         if (x >= PAGE_X && x < PAGE_X + 20) return -2;
         if (x >= PAGE_X + PAGE_W - 20 && x < PAGE_X + PAGE_W) return -3;
-        int n = chapters().get(chapter).pages().size(), dx = dotsX(n);
-        for (int i = 0; i < n; i++) if (x >= dx + i * 12 - 2 && x < dx + i * 12 + 9) return i;
+        int[] dots = dots(chapters().get(chapter));
+        for (int i = 0; i < dots.length; i++) if (x >= dots[i] - 2 && x < dots[i] + DOT + 2) return i;
         return -1;
     }
 
-    private int dotsX(int n) {
-        return PAGE_X + PAGE_W / 2 - n * 6;
+    static final int DOT = 7, SECTION_GAP = 6;
+
+    /**
+     * Each page dot's left edge, centred between the arrows: 12 apart, closer when a long chapter needs it,
+     * with a gap where a section starts (rf377).
+     */
+    private static int[] dots(GuideChapter ch) {
+        int n = ch.pages().size(), gaps = 0;
+        for (int i = 0; i < n; i++) if (ch.startsSection(i)) gaps++;
+        int room = PAGE_W - 48 - DOT - gaps * SECTION_GAP;
+        int pitch = n < 2 ? 12 : Math.max(DOT + 1, Math.min(12, room / (n - 1)));
+        int x = PAGE_X + PAGE_W / 2 - (Math.max(0, n - 1) * pitch + DOT + gaps * SECTION_GAP) / 2;
+        int[] out = new int[n];
+        for (int i = 0; i < n; i++) {
+            if (ch.startsSection(i)) x += SECTION_GAP;
+            out[i] = x;
+            x += pitch;
+        }
+        return out;
     }
 
     /** A click; returns whether it turned the book (so the screen plays the page sound). */
@@ -168,7 +185,18 @@ public final class GuideView {
         // The page: a dark inset with a brass edge, the chapter's name, and the picture on its stage.
         Draw.box(c, ox + PAGE_X, oy + 26, PAGE_W, H - 30, PAPER, ForgeFrame.BRASS_DARK);
         GuideChapter ch = chapters().get(chapter);
-        c.text(ch.title(), ox + PAGE_X + 6, oy + 30, Draw.EMBER);
+        int titleW = c.text(ch.title(), ox + PAGE_X + 6, oy + 30, Draw.EMBER);
+        GuideChapter.Section section = ch.sectionOf(page);
+        if (section != null) {
+            // The section beside the chapter title, after a small brass diamond, and the page within it on the right.
+            int sx = ox + PAGE_X + 6 + titleW + 5;
+            c.fill(sx + 1, oy + 33, sx + 2, oy + 36, ForgeFrame.BRASS);
+            c.fill(sx, oy + 34, sx + 3, oy + 35, ForgeFrame.BRASS);
+            String count = "guide.relicforge.section_page";
+            int countW = c.width(count, page - section.first() + 1, section.count());
+            fit(c, section.title(), sx + 8, oy + 30, ox + PAGE_X + PAGE_W - 12 - countW - sx - 8, ForgeFrame.BRASS_LIGHT);
+            c.text(count, ox + PAGE_X + PAGE_W - 6 - countW, oy + 30, Draw.MUTED, page - section.first() + 1, section.count());
+        }
         GuidePage gp = current();
         Draw.box(c, ox + VIS_X, oy + VIS_Y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, STAGE, ForgeFrame.BRASS_DARK);
         if (gp != null && visual != null) {
@@ -179,10 +207,14 @@ public final class GuideView {
             c.paragraph(gp.caption(), ox + VIS_X, oy + CAP_Y, GuideBook.VISUAL_W, Draw.TEXT);
         }
         // Page dots and arrows.
-        int n = ch.pages().size(), dx = dotsX(n), foot = footAt(mx, my);
-        for (int i = 0; i < n; i++) {
+        int[] dots = dots(ch);
+        int foot = footAt(mx, my);
+        for (int i = 0; i < dots.length; i++) {
             int col = i == page ? Draw.EMBER : i == foot ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK;
-            c.fill(ox + dx + i * 12, oy + FOOT_Y + 4, ox + dx + i * 12 + 7, oy + FOOT_Y + 7, col);
+            c.fill(ox + dots[i], oy + FOOT_Y + 4, ox + dots[i] + DOT, oy + FOOT_Y + 7, col);
+            // Hovering a dot in a sectioned chapter names its section.
+            GuideChapter.Section s = ch.sectionOf(i);
+            if (s != null) c.tip(ox + dots[i] - 2, oy + FOOT_Y, DOT + 4, 12, s.title());
         }
         arrowButton(c, ox + PAGE_X + 2, oy + FOOT_Y, "=<", canTurn(-1), foot == -2);
         arrowButton(c, ox + PAGE_X + PAGE_W - 18, oy + FOOT_Y, "=>", canTurn(1), foot == -3);
