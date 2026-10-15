@@ -290,7 +290,7 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.CagedLampBlock> CAGED_LAMP = BLOCKS.register("caged_lamp",
             () -> new com.jams.relicforge.backrooms.CagedLampBlock(backrooms(MapColor.COLOR_YELLOW, SoundType.LANTERN).noOcclusion().noCollission()));
     public static final RegistryObject<com.jams.relicforge.backrooms.BoilerBlock> BOILER = BLOCKS.register("boiler",
-            () -> new com.jams.relicforge.backrooms.BoilerBlock(backrooms(MapColor.COLOR_BLACK, SoundType.METAL).noOcclusion()));
+            () -> new com.jams.relicforge.backrooms.BoilerBlock(backrooms(MapColor.COLOR_BLACK, SoundType.METAL)));
     public static final RegistryObject<com.jams.relicforge.backrooms.SteamVentBlock> STEAM_VENT = BLOCKS.register("steam_vent",
             () -> new com.jams.relicforge.backrooms.SteamVentBlock(backrooms(MapColor.METAL, SoundType.METAL)));
     public static final RegistryObject<net.minecraft.world.level.block.StairBlock> STEEL_STAIRS = BLOCKS.register("steel_stairs",

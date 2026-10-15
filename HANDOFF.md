@@ -7599,3 +7599,13 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
 - Not limited: chest loot, bosses (`keeps_relics`), Mutant table, Blight/Ledger/Annex rewards. Arming outside the
   natural spawn roll (commands, Backrooms floor stock, Blight, Facsimiles) isn't gated, but those bearers' drops are. Config and test command in "For server admins" above.
 - Not playtested.
+
+## rf374-rf375: Abyss playtest fixes (Jams)
+
+- rf374: Boiler Rooms goods (`ProductBlock`) are waterloggable (filter screens left dry pockets); the lifeboat keel is
+  hull (a gunwale is a top-half slab, so it floated); `POOL_FIXTURE` no longer `noOcclusion`, the wall-set porthole and
+  lamp occlude (`PoolFixtureBlock.getOcclusionShape`) so water stops drawing its flowing face over them.
+- rf375: `BOILER` no longer `noOcclusion` (diving bell shells drew the same water face). The Riser: ride sounds are short
+  rider-only cues (the minecart loop stacked), a blindness fade either side of the jump (`AbyssEvents.FADE`), a little
+  sway; the controls are a console model (`tools/gen_abyss.py` riser_lift, `AbyssPropBlock.CONSOLE`, panel faces east,
+  no occlusion). Preview: /mnt/project-files/backrooms/abyss/step6/riser_console.png.

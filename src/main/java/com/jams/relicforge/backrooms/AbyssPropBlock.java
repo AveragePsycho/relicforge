@@ -37,6 +37,9 @@ public class AbyssPropBlock extends Block implements SimpleWaterloggedBlock {
     private static final VoxelShape CABLE = Block.box(7, 0, 7, 9, 16, 9);
     private static final VoxelShape BULB = Shapes.or(Block.box(6, 2, 6, 10, 8, 10), Block.box(7, 8, 7, 9, 16, 9));
     private static final VoxelShape HEAP = Block.box(1, 0, 1, 15, 9, 15), PICKED = Block.box(2, 0, 2, 14, 4, 14);
+    /** The Riser's console: its foot, pedestal and head (its panel faces east, into the car). */
+    private static final VoxelShape CONSOLE = Shapes.or(Block.box(2, 0, 3, 11, 2, 13), Block.box(3, 2, 5, 9, 9, 11),
+            Block.box(1, 9, 3, 12.5, 13, 13), Block.box(0, 9, 7, 3, 11, 9));
     private static final VoxelShape LAMP = Shapes.or(Block.box(5, 1, 5, 11, 8, 11), Block.box(6, 8, 6, 10, 10, 10), Block.box(6.5, 10, 6.5, 9.5, 16, 9.5));
 
     public AbyssPropBlock(Properties properties) {
@@ -74,6 +77,7 @@ public class AbyssPropBlock extends Block implements SimpleWaterloggedBlock {
             case Tile.PROP_BULB, Tile.PROP_BULB_DEAD -> BULB;
             case Tile.PROP_HEAP -> HEAP;
             case Tile.PROP_HEAP_PICKED -> PICKED;
+            case Tile.PROP_LIFT -> CONSOLE;
             default -> Shapes.block();
         };
     }
@@ -118,7 +122,7 @@ public class AbyssPropBlock extends Block implements SimpleWaterloggedBlock {
     @SuppressWarnings("deprecation")
     public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
         int v = state.getValue(VARIANT);
-        return Tile.propSolid(v) && v != Tile.PROP_GLASS ? Shapes.block() : Shapes.empty();
+        return Tile.propSolid(v) && v != Tile.PROP_GLASS && v != Tile.PROP_LIFT ? Shapes.block() : Shapes.empty();
     }
 
     /** The Aquarium's glass shows no seams between its panes. */

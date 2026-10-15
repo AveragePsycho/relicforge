@@ -254,8 +254,32 @@ def main():
                                   {"from": [6.5, 7, 6.5], "to": [9.5, 9, 9.5], "faces": {d: {"texture": "#s", "uv": [6, 0, 9, 2]} for d in all6}},
                                   {"from": [7, 9, 7], "to": [9, 16, 9], "faces": {d: {"texture": "#c", "uv": [7, 0, 9, 7]} for d in ("north", "south", "east", "west")}}]})
     model("anchor_iron", {"parent": "minecraft:block/cube_all", "textures": {"all": "relicforge:block/anchor_iron"}})
-    model("riser_lift", {"parent": "minecraft:block/cube_bottom_top", "textures": {
-        "side": "relicforge:block/riser_lift", "top": "relicforge:block/anchor_iron", "bottom": "relicforge:block/anchor_iron"}})
+    # The Riser's lift controls (Jams, after rf373: a real console, not a cube): a riveted iron pedestal against the shaft's
+    # west wall, its head a sloped panel facing into the car (east) with the dial and the two buttons, a brass lip, a
+    # conduit into the wall, a call lamp on its back and a brake lever by its side.
+    six = ("north", "south", "east", "west", "up", "down")
+
+    def box(lo, hi, t, faces=six, **kw):
+        el = {"from": lo, "to": hi, "faces": {d: {"texture": t} for d in faces}}
+        el.update(kw)
+        return el
+    model("riser_lift", {"parent": "minecraft:block/block", "textures": {
+        "particle": "relicforge:block/anchor_iron", "iron": "relicforge:block/anchor_iron", "panel": "relicforge:block/riser_lift",
+        "brass": "relicforge:block/hotel_brass", "bulb": "relicforge:block/abyss_bulb"},
+        "elements": [
+            box([2, 0, 3], [11, 2, 13], "#iron"),                       # its foot, bolted down
+            box([3, 2, 5], [9, 9, 11], "#iron"),                         # the pedestal
+            box([0, 9, 7], [3, 11, 9], "#iron", ("north", "south", "up", "down", "east")),   # conduit into the wall
+            box([1, 9, 3], [11, 12, 13], "#iron"),                       # the head
+            {"from": [2, 11, 3.5], "to": [12, 12, 12.5], "rotation": {"origin": [7, 11.5, 8], "axis": "z", "angle": -22.5},
+             "faces": {"up": {"texture": "#panel", "rotation": 90}, "east": {"texture": "#brass", "uv": [0, 0, 9, 1]},
+                       "north": {"texture": "#iron", "uv": [0, 0, 10, 1]}, "south": {"texture": "#iron", "uv": [0, 0, 10, 1]},
+                       "down": {"texture": "#iron"}}},
+            box([11, 9, 3], [12.5, 11, 13], "#brass"),                   # the brass lip
+            box([2, 12, 7], [4, 14, 9], "#bulb"),                        # the call lamp
+            box([6, 9.5, 13], [7, 15, 14], "#iron"),                     # the brake lever
+            box([5.5, 15, 12.5], [7.5, 16, 14.5], "#brass"),             # its knob
+        ]})
 
     def sac(name, lo, hi, texture):
         model(name, {"parent": "minecraft:block/block", "ambientocclusion": False,

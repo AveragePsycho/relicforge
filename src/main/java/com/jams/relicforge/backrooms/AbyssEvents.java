@@ -119,6 +119,8 @@ public final class AbyssEvents {
 
     /** How long a ride takes, in ticks, and how far from the controls you can stand and still be in the car. */
     static final int RIDE_TICKS = 50;
+    /** How many ticks before the car arrives the dark comes in (it's gone as long after). */
+    static final int FADE = 16;
     static final double CAR_REACH = 3.5;
 
     private record Ride(ServerLevel level, BlockPos controls, int dir, long arrives) {}
@@ -147,9 +149,21 @@ public final class AbyssEvents {
             return;
         }
         long left = ride.arrives() - ride.level().getGameTime();
-        if (left % 10 == 0 && left > 0)
-            ride.level().playSound(null, ride.controls(), SoundEvents.MINECART_INSIDE, SoundSource.BLOCKS, 0.35f, 0.5f);
-        if (left > 0) return;
+        // The car on its way (Jams, after rf373: the minecart loop stacked on itself): short sounds that end before the
+        // next one starts, the cables ticking past and a low clank now and then, heard by the rider only.
+        if (left > 0) {
+            if (left % 6 == 0) player.playNotifySound(SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.5f, 0.5f + 0.05f * (left % 3));
+            if (left % 20 == 7) player.playNotifySound(SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.3f, 0.5f);
+            // The landing lights going by: a dark moment either side of the jump, so the world doesn't snap round you.
+            if (left == FADE) player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.BLINDNESS, FADE * 2, 0, false, false, false));
+            // Swaying a little as it runs.
+            if (left % 10 == 0) {
+                player.setDeltaMovement(player.getDeltaMovement().add(0, 0.04, 0));
+                player.hurtMarked = true;
+            }
+            return;
+        }
         RIDES.remove(player.getUUID());
         double y = player.getY() + ride.dir() * AbyssLevel.LAYER;
         y += AbyssLevel.wrap(y);
