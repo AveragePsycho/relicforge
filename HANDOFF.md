@@ -7635,3 +7635,13 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
   volume changes; the biome handler's fade in/out still drives it, the volume is read each tick so a change applies to a
   hum already playing, and it starts even at 0 so turning it back up brings the hum back without leaving the level.
 - Not playtested.
+## rf383: Mana and Stamina grow with levels (Jams 2026-10-15: base pools and regen were much too high)
+
+- Base pools 100 -> 20; regen Mana 3 -> 0.6 /s, Stamina 8 -> 1.6 /s (`core.stats.StatRules.BASE_*`, used by `ModAttributes`).
+- Per point: Intellect +4 max Mana (was 3), Might +4 max Stamina (was 2), Spirit +15% Mana regen and Vitality +15%
+  Stamina regen (were 2%). About 20 points in each (a level-30 build) gives 100 pools and 2.4 / 6.4 a second.
+- Old saves keep attribute bases, so `StatEvents.rebase` resets the four bases to their defaults on login.
+- Rubbings cost 1 Mana a stroke (was 2). Mobs' pools (`BearerRules`) unchanged.
+- Left as is and flagged to Jams: relic costs (Rare 15, Fabled 25, Mythic 40 before complexity, so higher rarities
+  need a grown pool), boon Stamina costs (dash 12, double jump 8, flight 5/s), drain payloads (damage x 0.3 empties a
+  20 pool in PvP), flat max-pool gear (of_the_well +10-25, recursion sigil -15), slate pours (20, now the whole pool).

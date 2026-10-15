@@ -39,8 +39,8 @@ public final class SpatialCore {
     private final RelicGenome[] genomes = new RelicGenome[SLOTS];
     private final CastProfile[] profiles = new CastProfile[SLOTS];
 
-    private final ResourcePool mana = new ResourcePool(100);
-    private final ResourcePool stamina = new ResourcePool(100);
+    private final ResourcePool mana = new ResourcePool(com.jams.relicforge.core.stats.StatRules.BASE_MAX_MANA);
+    private final ResourcePool stamina = new ResourcePool(com.jams.relicforge.core.stats.StatRules.BASE_MAX_STAMINA);
     /** Resources written as data (rf238, core.resource): rage, heat, souls, charges. Saved; kept through death only if they keep. */
     private final com.jams.relicforge.core.resource.ResourceStore resources = new com.jams.relicforge.core.resource.ResourceStore();
     /** The pool keys of the data resources the relics in the core use, worked out with the loadout. Not saved. */

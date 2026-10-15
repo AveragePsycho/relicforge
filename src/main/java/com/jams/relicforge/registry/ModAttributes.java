@@ -34,13 +34,13 @@ public final class ModAttributes {
     // Spatial Core resources. Attributes rather than stored numbers so gear, effects and other
     // mods can raise them with ordinary attribute modifiers.
     public static final RegistryObject<Attribute> MAX_MANA = ATTRIBUTES.register("max_mana",
-            () -> new RangedAttribute("attribute.name.relicforge.max_mana", 100.0, 0.0, 100000.0).setSyncable(true));
+            () -> new RangedAttribute("attribute.name.relicforge.max_mana", com.jams.relicforge.core.stats.StatRules.BASE_MAX_MANA, 0.0, 100000.0).setSyncable(true));
     public static final RegistryObject<Attribute> MANA_REGEN = ATTRIBUTES.register("mana_regen",
-            () -> new RangedAttribute("attribute.name.relicforge.mana_regen", 3.0, 0.0, 10000.0).setSyncable(true));
+            () -> new RangedAttribute("attribute.name.relicforge.mana_regen", com.jams.relicforge.core.stats.StatRules.BASE_MANA_REGEN, 0.0, 10000.0).setSyncable(true));
     public static final RegistryObject<Attribute> MAX_STAMINA = ATTRIBUTES.register("max_stamina",
-            () -> new RangedAttribute("attribute.name.relicforge.max_stamina", 100.0, 0.0, 100000.0).setSyncable(true));
+            () -> new RangedAttribute("attribute.name.relicforge.max_stamina", com.jams.relicforge.core.stats.StatRules.BASE_MAX_STAMINA, 0.0, 100000.0).setSyncable(true));
     public static final RegistryObject<Attribute> STAMINA_REGEN = ATTRIBUTES.register("stamina_regen",
-            () -> new RangedAttribute("attribute.name.relicforge.stamina_regen", 8.0, 0.0, 10000.0).setSyncable(true));
+            () -> new RangedAttribute("attribute.name.relicforge.stamina_regen", com.jams.relicforge.core.stats.StatRules.BASE_STAMINA_REGEN, 0.0, 10000.0).setSyncable(true));
 
     /**
      * The six core attributes (depth pass, step 2): level points go here, gear can add to them.

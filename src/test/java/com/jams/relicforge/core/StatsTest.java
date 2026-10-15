@@ -36,8 +36,8 @@ class StatsTest {
         }
         Map<String, Double> ten = StatRules.fromAttributes(Map.of(Attribute.INTELLECT, 10.0, Attribute.MIGHT, 4.0));
         assertEquals(0.15, ten.get(Stats.ELEMENT_POWER), 1e-9);
-        assertEquals(30, ten.get(Stats.MAX_MANA), 1e-9);
-        assertEquals(8, ten.get(Stats.MAX_STAMINA), 1e-9);
+        assertEquals(40, ten.get(Stats.MAX_MANA), 1e-9);
+        assertEquals(16, ten.get(Stats.MAX_STAMINA), 1e-9);
     }
 
     @Test

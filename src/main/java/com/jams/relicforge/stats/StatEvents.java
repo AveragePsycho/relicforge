@@ -73,10 +73,24 @@ public final class StatEvents {
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) rebase(p);
         if (event.getEntity() instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> {
             core.stats().markDirty();
             StatService.sync(p, core);
         });
+    }
+
+    /**
+     * rf383: a player's saved attributes keep the base they were made with, so one from before the rebalance
+     * would still have 100 Mana and Stamina built in. Mana and Stamina bases are never set on purpose (gear,
+     * stats and effects use modifiers), so they go back to the attribute's own default.
+     */
+    static void rebase(ServerPlayer p) {
+        for (var attr : java.util.List.of(com.jams.relicforge.registry.ModAttributes.MAX_MANA, com.jams.relicforge.registry.ModAttributes.MANA_REGEN,
+                com.jams.relicforge.registry.ModAttributes.MAX_STAMINA, com.jams.relicforge.registry.ModAttributes.STAMINA_REGEN)) {
+            net.minecraft.world.entity.ai.attributes.AttributeInstance inst = p.getAttribute(attr.get());
+            if (inst != null && inst.getBaseValue() != attr.get().getDefaultValue()) inst.setBaseValue(attr.get().getDefaultValue());
+        }
     }
 
     @SubscribeEvent

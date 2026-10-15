@@ -13,7 +13,7 @@ public final class Rubbing {
     private Rubbing() {}
 
     /** Mana each stroke costs to carve from a rubbing (from the Spatial Core). */
-    public static final double MANA_PER_STROKE = 2;
+    public static final double MANA_PER_STROKE = 1; // rf383: was 2; a 20 Mana pool carves 20 strokes
     /** Most faces one rubbing holds. */
     public static final int MAX_FACES = 64;
 
