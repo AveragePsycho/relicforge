@@ -63,6 +63,18 @@ public final class ServerConfig {
                     "The bearers datapack's own per-mob and per-dimension odds and its cap still apply.")
             .defineInRange("bearerSpawnMultiplier", 1.0, 0.0, 10.0);
 
+    public static final ForgeConfigSpec.DoubleValue MOB_LEVEL_SCALING = BUILDER
+            .comment("How strongly hostile mobs grow with the Assimilation level of players near where they spawn: more health,",
+                    "armour and a damage cut, relics and artifact armour up to Uncommon. They always trail the players (1 = mobs keep",
+                    "pace with three quarters of a player's growth, stopping at what a level 60 player draws; 0.5 = half that; 0 = off).")
+            .defineInRange("mobLevelScaling", 1.0, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_ARTIFACT_ARMOUR = BUILDER
+            .comment("Multiplier on the chance zombies, skeletons and other armour-wearing mobs spawn in artifact armour",
+                    "(Common or Uncommon only; 2% for new players, up to 20% near high-level ones). 0 turns it off.",
+                    "Which mobs can wear it: the entity tag relicforge:wears_artifacts.")
+            .defineInRange("mobArtifactArmourMultiplier", 1.0, 0.0, 5.0);
+
     static { BUILDER.pop(); }
 
     // ---- The dome ----
@@ -141,6 +153,10 @@ public final class ServerConfig {
     public static double facsimileSpawnRate() { return get(FACSIMILE_SPAWNS, 1.0); }
 
     public static double bearerSpawnMultiplier() { return get(BEARER_SPAWNS, 1.0); }
+
+    public static double mobLevelScaling() { return get(MOB_LEVEL_SCALING, 1.0); }
+
+    public static double mobArtifactArmourMultiplier() { return get(MOB_ARTIFACT_ARMOUR, 1.0); }
 
     public static boolean domeWall() { return get(DOME_WALL, true); }
 

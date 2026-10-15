@@ -1,0 +1,203 @@
+package com.jams.relicforge.bearer;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.artifact.ArtifactItem;
+import com.jams.relicforge.artifact.ArtifactNbt;
+import com.jams.relicforge.config.ServerConfig;
+import com.jams.relicforge.core.artifact.ArtifactGenerator;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.bearer.MobScaling;
+import com.jams.relicforge.core.blight.HiveGrowth;
+import com.jams.relicforge.core.drop.ChunkBudget;
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.loot.ChunkRelicBudget;
+import com.jams.relicforge.stats.StatService;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * rf381: hostile mobs grow with the players near where they spawn (the numbers, and why they trail the players, are in
+ * core.bearer.MobScaling). A mob is measured once, as it spawns, before it is armed with relics (so its bearer roll
+ * sees its level); the body changes and any artifact armour go on as it joins the world, after vanilla has dressed it.
+ * The Blight scales its own creatures to players already, so a creature that turns sheds this ({@link #clear}).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class MobLevels {
+    private MobLevels() {}
+
+    /** Mobs that never scale (bosses with sheets of their own). */
+    public static final TagKey<EntityType<?>> NO_SCALING = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("no_level_scaling"));
+    /** Mobs that can spawn in artifact armour. */
+    public static final TagKey<EntityType<?>> WEARS_ARTIFACTS = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("wears_artifacts"));
+
+    /** In persistent data: {"Level": its level, "Pending": body and armour still to put on, "Armoured": wears artifacts}. */
+    public static final String TAG = "relicforge_mob_level";
+
+    /** Spawns that scale: the world's own, not eggs, commands, summons or worldgen (no players to measure there). */
+    private static final Set<MobSpawnType> SCALED = EnumSet.of(MobSpawnType.NATURAL, MobSpawnType.SPAWNER, MobSpawnType.PATROL,
+            MobSpawnType.REINFORCEMENT, MobSpawnType.JOCKEY);
+
+    private static final UUID HEALTH = UUID.fromString("6d2f3b1a-8c4e-4a7d-9b25-31f0a5e0c381");
+    private static final UUID ARMOUR = UUID.fromString("6d2f3b1a-8c4e-4a7d-9b25-31f0a5e0c382");
+    private static final UUID TOUGHNESS = UUID.fromString("6d2f3b1a-8c4e-4a7d-9b25-31f0a5e0c383");
+    private static final UUID KNOCKBACK = UUID.fromString("6d2f3b1a-8c4e-4a7d-9b25-31f0a5e0c384");
+
+    /** A mob's scaled level (0 for one that never scaled). */
+    public static int level(LivingEntity e) {
+        CompoundTag d = e.getPersistentData();
+        return d.contains(TAG) ? d.getCompound(TAG).getInt("Level") : 0;
+    }
+
+    /** The level mobs spawning at {@code mob}'s spot would take: the players within range, as a Hive meets them. */
+    public static int measure(ServerLevel level, Mob mob) {
+        List<Integer> levels = new ArrayList<>();
+        double r2 = MobScaling.RANGE * MobScaling.RANGE;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || p.isCreative() || p.distanceToSqr(mob) > r2) continue;
+            levels.add(HiveGrowth.level(StatService.xp(p)));
+        }
+        if (levels.isEmpty()) return -1;
+        return MobScaling.level(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray()), ServerConfig.mobLevelScaling());
+    }
+
+    /** Measures a spawning mob (before BearerEvents arms it, at LOW). */
+    @SubscribeEvent(priority = EventPriority.NORMAL)
+    public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
+        if (event.isSpawnCancelled()) return;
+        Mob mob = event.getEntity();
+        if (!(mob instanceof Enemy) || mob.getType().is(NO_SCALING) || !SCALED.contains(event.getSpawnType())) return;
+        ServerLevel level = event.getLevel().getLevel();
+        if (level.getDifficulty() == Difficulty.PEACEFUL || mob.getPersistentData().contains(TAG)) return;
+        int scaled = measure(level, mob);
+        if (scaled < 0) return; // nobody near: as it always was
+        CompoundTag t = new CompoundTag();
+        t.putInt("Level", scaled);
+        t.putBoolean("Pending", true);
+        mob.getPersistentData().put(TAG, t);
+    }
+
+    /** Puts the body changes and any armour on, once, as the measured mob first joins the world. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob)) return;
+        CompoundTag d = mob.getPersistentData();
+        if (!d.contains(TAG) || !d.getCompound(TAG).getBoolean("Pending")) return;
+        CompoundTag t = d.getCompound(TAG);
+        t.remove("Pending");
+        int level = t.getInt("Level");
+        attributes(mob, level);
+        mob.setHealth(mob.getMaxHealth());
+        if (event.getLevel() instanceof ServerLevel sl && dress(sl, mob, level)) t.putBoolean("Armoured", true);
+        d.put(TAG, t);
+    }
+
+    private static void attributes(Mob mob, int level) {
+        modifier(mob, Attributes.MAX_HEALTH, HEALTH, "Scaled to players", MobScaling.health(level) - 1, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        modifier(mob, Attributes.ARMOR, ARMOUR, "Scaled to players", MobScaling.armour(level), AttributeModifier.Operation.ADDITION);
+        modifier(mob, Attributes.ARMOR_TOUGHNESS, TOUGHNESS, "Scaled to players", MobScaling.toughness(level), AttributeModifier.Operation.ADDITION);
+        modifier(mob, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK, "Scaled to players", MobScaling.knockback(level), AttributeModifier.Operation.ADDITION);
+    }
+
+    private static void modifier(LivingEntity e, Attribute attribute, UUID id, String name, double amount, AttributeModifier.Operation op) {
+        AttributeInstance inst = e.getAttribute(attribute);
+        if (inst == null) return;
+        inst.removeModifier(id);
+        if (amount != 0) inst.addPermanentModifier(new AttributeModifier(id, name, amount, op));
+    }
+
+    /** Takes the scaling off (the Blight has taken the creature and scales it its own way). */
+    public static void clear(LivingEntity e) {
+        if (!e.getPersistentData().contains(TAG)) return;
+        CompoundTag t = e.getPersistentData().getCompound(TAG);
+        t.putInt("Level", 0);
+        t.remove("Pending");
+        e.getPersistentData().put(TAG, t); // kept (Armoured still counts its drops), so it is never measured again
+        modifier(e, Attributes.MAX_HEALTH, HEALTH, "", 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        modifier(e, Attributes.ARMOR, ARMOUR, "", 0, AttributeModifier.Operation.ADDITION);
+        modifier(e, Attributes.ARMOR_TOUGHNESS, TOUGHNESS, "", 0, AttributeModifier.Operation.ADDITION);
+        modifier(e, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK, "", 0, AttributeModifier.Operation.ADDITION);
+        if (e.getHealth() > e.getMaxHealth()) e.setHealth(e.getMaxHealth());
+    }
+
+    // --- artifact armour -----------------------------------------------------------------------------------
+
+    private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static final ArtifactKind[] KINDS = {ArtifactKind.HELMET, ArtifactKind.CHESTPLATE, ArtifactKind.LEGGINGS, ArtifactKind.BOOTS};
+
+    /** Maybe dresses an armour-wearing mob in artifact pieces (Common or Uncommon) in place of what vanilla gave it. */
+    private static boolean dress(ServerLevel sl, Mob mob, int level) {
+        if (!mob.getType().is(WEARS_ARTIFACTS)) return false;
+        SeededRandom rng = new SeededRandom(mob.getRandom().nextLong() ^ mob.getUUID().getLeastSignificantBits());
+        double chance = MobScaling.armourChance(level) * ServerConfig.mobArtifactArmourMultiplier()
+                * ChunkRelicBudget.share(sl, mob.blockPosition()); // farmed chunks dress fewer
+        if (!rng.chance(chance)) return false;
+        List<Integer> order = new ArrayList<>(List.of(0, 1, 2, 3));
+        for (int i = order.size() - 1; i > 0; i--) java.util.Collections.swap(order, i, rng.nextInt(i + 1));
+        int pieces = MobScaling.armourPieces(rng, level);
+        boolean any = false;
+        for (int i = 0; i < pieces; i++) {
+            int s = order.get(i);
+            ArtifactGenerator.Request req = ArtifactGenerator.Request.of(MobScaling.armourRarity(rng, level), ArtifactGenerator.Source.BEARER)
+                    .kind(KINDS[s]);
+            var genome = RelicContent.artifactGenerator().generate(rng.nextLong(), req);
+            if (genome.isEmpty()) continue;
+            mob.setItemSlot(SLOTS[s], ArtifactNbt.toStack(genome.get()));
+            mob.setDropChance(SLOTS[s], MobScaling.ARMOUR_DROP);
+            any = true;
+        }
+        return any;
+    }
+
+    // --- in a fight ----------------------------------------------------------------------------------------
+
+    /** The damage cut: a share of every blow shrugged off (not /kill or the void). */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onHurt(LivingHurtEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide() || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        int level = level(e);
+        if (level > 0) event.setAmount((float) (event.getAmount() * (1 - MobScaling.resistance(level))));
+    }
+
+    /** A worn artifact that drops spends the chunk's relic budget like any other artifact drop (rf374). */
+    @SubscribeEvent
+    public static void onDrops(LivingDropsEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide() || !e.getPersistentData().getCompound(TAG).getBoolean("Armoured")) return;
+        for (ItemEntity drop : event.getDrops()) {
+            ItemStack stack = drop.getItem();
+            if (stack.getItem() instanceof ArtifactItem) ChunkRelicBudget.spend(e, ChunkBudget.ARTIFACT);
+        }
+    }
+}
