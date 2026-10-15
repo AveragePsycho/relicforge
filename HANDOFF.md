@@ -7625,3 +7625,13 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
   No room/claim for a door: you land without one. Natural EXIT doors are unchanged (back where you came from).
 - Lang: `staff_key.home` says "leads out", new `staff_key.slipstream`; advancement text no longer says "home".
 - Not playtested.
+
+## rf381: Backrooms hum volume (Jams 2026-10-15: some players are sensitive to the fluorescent lights' sound)
+
+- New client setting `backroomsHum` (relicforge-client.toml, 0 to 1, default 1): scales every Backrooms level's hum loop
+  (`relicforge:backrooms.hum` and `backrooms.<level>_hum`, the lights' buzz and room tone). Distant noises and music
+  are unaffected.
+- `client/backrooms/HumVolume`: on `PlaySoundEvent` the biome's loop is wrapped (`Scaled`/`ScaledTicking`) so only its
+  volume changes; the biome handler's fade in/out still drives it, the volume is read each tick so a change applies to a
+  hum already playing, and it starts even at 0 so turning it back up brings the hum back without leaving the level.
+- Not playtested.
