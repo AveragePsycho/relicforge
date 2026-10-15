@@ -1,0 +1,7 @@
+{
+  "order": 435,
+  "weight": 7,
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of the Herd", "of Pastures"]
+}

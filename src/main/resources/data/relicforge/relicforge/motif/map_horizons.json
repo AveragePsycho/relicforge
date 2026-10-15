@@ -1,0 +1,8 @@
+{
+  "order": 449,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of Horizons", "of the Far Reach"]
+}

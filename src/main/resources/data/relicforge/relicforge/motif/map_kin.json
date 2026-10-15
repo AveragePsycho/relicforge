@@ -1,0 +1,7 @@
+{
+  "order": 436,
+  "weight": 6,
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of Kinship", "of the Fellowship"]
+}

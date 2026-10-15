@@ -1,5 +1,5 @@
 {
-  "order": 460,
+  "order": 476,
   "weight": 4,
   "provides": ["twin:wider"],
   "requires_any": ["area", "zone"],

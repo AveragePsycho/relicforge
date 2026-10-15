@@ -87,9 +87,14 @@ class RoleTest {
                 }
                 if (!g.hasDelivery()) {
                     assertTrue(g.isPassive() && g.roles().size() == 1);
-                    assertTrue(g.payloads().isEmpty() && g.motifs().isEmpty());
+                    // rf386: its only motifs are its boon's own (the minimap's), and a shift may add one of those.
+                    assertTrue(g.payloads().isEmpty());
+                    for (String m : g.motifs()) assertNotNull(com.jams.relicforge.core.nav.MapMotif.byId(m), m + " on a pure passive");
                     for (Mutation m : g.dormant()) {
-                        assertNotEquals(Mutation.Kind.ADD_ENTRY, m.kind(), "a pure passive's shifts strengthen its boon");
+                        if (m.kind() == Mutation.Kind.ADD_ENTRY) {
+                            assertEquals("minimap", g.boon(), "only a minimap's shifts add entries");
+                            assertNotNull(com.jams.relicforge.core.nav.MapMotif.byId(m.entryId()));
+                        }
                         assertNotEquals(Mutation.Kind.EXTRA_TARGET, m.kind());
                     }
                 }

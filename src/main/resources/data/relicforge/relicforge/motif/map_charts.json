@@ -1,0 +1,7 @@
+{
+  "order": 444,
+  "weight": 5,
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of Charts", "of the Surveyor"]
+}

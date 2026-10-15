@@ -55,6 +55,7 @@ public final class ClientSurvey {
     /** Entity id to the client tick its dust is gone. */
     private static final Map<Integer, Long> DUSTED = new HashMap<>();
     private static BlockPos stake;
+    private static BlockPos home;
     private static long ticks;
 
     public static void survey(SurveyPacket m) {
@@ -87,6 +88,19 @@ public final class ClientSurvey {
 
     public static void waymark(WaymarkPacket m) {
         stake = m.set() ? new BlockPos(m.x(), m.y(), m.z()) : null;
+        home = m.home() ? new BlockPos(m.hx(), m.hy(), m.hz()) : null;
+    }
+
+    /** Your waymark stake in this dimension, or null (rf386: the minimap's flag). */
+    @javax.annotation.Nullable
+    public static BlockPos stake() {
+        return stake;
+    }
+
+    /** Home in this dimension (your bed, else the world's spawn in the overworld), or null (rf386: the minimap's hearth). */
+    @javax.annotation.Nullable
+    public static BlockPos home() {
+        return home;
     }
 
     /** A thread is mostly red whatever the relic, with the relic's colour worked in. */
@@ -115,6 +129,7 @@ public final class ClientSurvey {
         if (mc.level == null) {
             clear();
             stake = null;
+            home = null;
             return;
         }
         if (mc.isPaused()) return;

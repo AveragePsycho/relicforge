@@ -1,0 +1,8 @@
+{
+  "order": 446,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of Shadows", "of the Lightless"]
+}

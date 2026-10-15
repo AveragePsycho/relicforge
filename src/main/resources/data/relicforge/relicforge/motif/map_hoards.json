@@ -1,0 +1,7 @@
+{
+  "order": 438,
+  "weight": 5,
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of Hoards", "of Plunder"]
+}

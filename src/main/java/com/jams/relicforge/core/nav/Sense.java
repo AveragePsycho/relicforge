@@ -78,6 +78,21 @@ public enum Sense {
     public static final List<String> ORE_RANK = List.of("ancient_debris", "diamond", "emerald", "gold", "lapis", "redstone",
             "iron", "copper", "quartz", "coal");
 
+    /** An ore's own colour where it reads (diamond blue, gold yellow, redstone red...), else {@code fallback}. */
+    public static int oreColour(String path, int fallback) {
+        if (path.contains("diamond")) return 0x5CDBD5;
+        if (path.contains("emerald")) return 0x17DD62;
+        if (path.contains("gold")) return 0xFCEE4B;
+        if (path.contains("lapis")) return 0x1F4FC4;
+        if (path.contains("redstone")) return 0xE02020;
+        if (path.contains("iron")) return 0xD8AF93;
+        if (path.contains("copper")) return 0xE0743C;
+        if (path.contains("coal")) return 0x2E2E2E;
+        if (path.contains("quartz")) return 0xEDE6DE;
+        if (path.contains("debris")) return 0x6A4A3E;
+        return fallback;
+    }
+
     /** How good an ore block (by its registry path) is: lower is better; -1 if it isn't ore. */
     public static int oreRank(String path) {
         if (!path.contains("ore") && !path.equals("ancient_debris")) return -1;

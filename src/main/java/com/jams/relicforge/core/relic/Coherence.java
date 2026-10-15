@@ -45,7 +45,11 @@ public final class Coherence {
         if (delivered) {
             if (bad == null) bad = check(pool, g, AxisType.MODIFIER, g.modifiers(), tags);
         } else {
-            if (!g.payloads().isEmpty() || !g.motifs().isEmpty()) return "a pure passive with payloads or motifs: " + g;
+            if (!g.payloads().isEmpty()) return "a pure passive with payloads: " + g;
+            for (String m : g.motifs()) {
+                if (!com.jams.relicforge.core.generation.RelicComposer.isBoonMotif(pool.require(AxisType.MOTIF, m))) return "a pure passive with motif " + m + ": " + g;
+            }
+            if (g.motifs().size() > com.jams.relicforge.core.role.Roles.boonMotifSlots(g.rarity())) return "too many boon motifs: " + g;
             com.jams.relicforge.core.role.Boons.Spec spec = com.jams.relicforge.core.role.Boons.get(g.boon()).orElseThrow();
             for (String m : g.modifiers()) {
                 if (!com.jams.relicforge.core.generation.RelicComposer.relevantToBoon(pool.require(AxisType.MODIFIER, m), spec)) return "modifier " + m + " on boon " + g.boon();

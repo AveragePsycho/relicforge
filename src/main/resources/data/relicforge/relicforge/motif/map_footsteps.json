@@ -1,0 +1,7 @@
+{
+  "order": 445,
+  "weight": 6,
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of Footsteps", "of the Wanderer"]
+}

@@ -68,8 +68,19 @@ public final class Roles {
     /** The profile stats a boon reads (core.role.RoleProfile). */
     public static final Set<String> BOON_STATS = Set.of("boon_magnitude", "reserve");
 
-    /** Tag on a relic that is passive and nothing else (no delivery, no payloads, no motifs). */
+    /** Tag on a relic that is passive and nothing else (no delivery, no payloads, and no motifs but its boon's own). */
     public static final String PASSIVE_ONLY = "passive_only";
+
+    /**
+     * What a motif provides to say it belongs to a boon (the minimap's map motifs, core.nav.MapMotif): it needs a tag
+     * that boon provides, and it is the only kind of motif a pure passive rolls, in {@link #boonMotifSlots} slots.
+     */
+    public static final String BOON_MOTIF = "boon_motif";
+
+    /** A pure passive has no payloads, so its boon's motifs take those slots and one more: 2/2/3/5/6 by rank. */
+    public static int boonMotifSlots(com.jams.relicforge.core.relic.Rarity rarity) {
+        return rarity.payloadSlots + rarity.motifSlots + 1;
+    }
 
     /** The roles in their canonical order (primary first is kept; this only sorts the rest). */
     public static List<String> normalise(List<String> roles) {

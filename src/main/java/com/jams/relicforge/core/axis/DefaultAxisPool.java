@@ -1228,7 +1228,22 @@ public final class DefaultAxisPool {
         library(pool);   // rf291
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
+        minimap(pool);   // rf386
         return pool;
+    }
+
+    /**
+     * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
+     * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
+     */
+    private static void minimap(AxisPool pool) {
+        pool.add(new AxisEntry("minimap", AxisType.BOON, 6, Rarity.COMMON,
+                tags("boon", "boon:senses", com.jams.relicforge.core.nav.MapMotif.TAG), none(), none(),
+                List.of("Chart", "Atlas", "Map", "Mappa")));
+        for (com.jams.relicforge.core.nav.MapMotif m : com.jams.relicforge.core.nav.MapMotif.values()) {
+            pool.add(new AxisEntry(m.id, AxisType.MOTIF, m.weight, m.minRarity, tags(Roles.BOON_MOTIF),
+                    tags(com.jams.relicforge.core.nav.MapMotif.TAG), none(), m.phrases));
+        }
     }
 
     /**

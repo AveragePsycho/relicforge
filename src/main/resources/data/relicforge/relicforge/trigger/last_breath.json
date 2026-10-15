@@ -1,5 +1,5 @@
 {
-  "order": 640,
+  "order": 657,
   "weight": 1,
   "min_rarity": "rare",
   "provides": ["trigger:last_breath"],

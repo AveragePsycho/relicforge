@@ -11,6 +11,7 @@ import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.ClewPacket;
 import com.jams.relicforge.network.SurveyPacket;
 import com.jams.relicforge.network.WaymarkPacket;
+import net.minecraftforge.event.entity.player.PlayerSetSpawnEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -338,11 +339,27 @@ public final class Survey {
         return new BlockPos(t.getInt("x"), t.getInt("y"), t.getInt("z"));
     }
 
-    /** Tells the player's client where their stake stands (nothing if it's in another dimension). */
+    /** Tells the player's client where their stake stands (nothing if it's in another dimension), and where home is (rf386). */
     public static void sync(ServerPlayer player) {
+        sync(player, Seek.home(player));
+    }
+
+    private static void sync(ServerPlayer player, BlockPos home) {
         BlockPos at = waymark(player);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                at == null ? WaymarkPacket.NONE : new WaymarkPacket(true, at.getX(), at.getY(), at.getZ()));
+                (at == null ? WaymarkPacket.NONE : new WaymarkPacket(true, at.getX(), at.getY(), at.getZ())).withHome(home));
+    }
+
+    /** rf386: a new bed (or a cleared one) moves the minimap's hearth pin. The event comes before the spawn is set. */
+    @SubscribeEvent
+    public static void onSetSpawn(PlayerSetSpawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        BlockPos home;
+        if (event.getNewSpawn() != null && event.getSpawnLevel().equals(sp.level().dimension())) home = event.getNewSpawn();
+        else if (event.getNewSpawn() == null && sp.level().dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) home = sp.serverLevel().getSharedSpawnPos();
+        else if (event.getNewSpawn() == null) home = null;
+        else home = Seek.home(sp);
+        sync(sp, home);
     }
 
     @SubscribeEvent

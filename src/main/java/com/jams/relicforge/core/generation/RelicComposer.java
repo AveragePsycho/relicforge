@@ -84,20 +84,34 @@ public final class RelicComposer {
         boolean multiTargetable = runningTags.contains("projectile") || runningTags.contains("touch")
                 || runningTags.contains("channel") || runningTags.contains("multi");
 
-        // A pure passive has no motifs or targets to gain: its shifts make the boon stronger or cheaper.
+        // A pure passive has no targets to gain, and no motifs but its boon's own (the minimap's): its shifts make the
+        // boon stronger or cheaper, or add one of those motifs.
         boolean passiveOnly = runningTags.contains(com.jams.relicforge.core.role.Roles.PASSIVE_ONLY);
+        List<AxisEntry> boonMotifs = new ArrayList<>();
+        if (passiveOnly) for (AxisEntry e : pool.entries(AxisType.MOTIF)) if (isBoonMotif(e)) boonMotifs.add(e);
         for (int level : new int[]{Leveling.FIRST_SHIFT, Leveling.SECOND_SHIFT}) {
             SeededRandom r = rng.fork("shift" + level);
             List<Mutation.Kind> kinds = List.of(Mutation.Kind.values());
+            boolean motifToAdd = false;
+            for (AxisEntry e : boonMotifs) if (!runningMotifs.contains(e.id()) && e.fits(rarity, runningTags)) motifToAdd = true;
+            boolean canAdd = passiveOnly ? motifToAdd : true;
             Mutation.Kind kind = r.pickWeighted(kinds, k -> switch (k) {
-                case ADD_ENTRY -> passiveOnly ? 0 : 4;
+                case ADD_ENTRY -> canAdd ? 4 : 0;
                 case POTENCY -> 3;
                 case EFFICIENCY -> 2;
                 case EXTRA_TARGET -> multiTargetable && !passiveOnly ? 2 : 0;
             });
 
             Mutation m = null;
-            if (kind == Mutation.Kind.ADD_ENTRY) {
+            if (kind == Mutation.Kind.ADD_ENTRY && passiveOnly) {
+                List<String> picked = new ArrayList<>(runningMotifs);
+                fill(boonMotifs, rarity, runningTags, picked, runningMotifs.size() + 1, r, weight);
+                if (picked.size() > runningMotifs.size()) {
+                    String id = picked.get(picked.size() - 1);
+                    runningMotifs.add(id);
+                    m = Mutation.addEntry(level, AxisType.MOTIF, id);
+                }
+            } else if (kind == Mutation.Kind.ADD_ENTRY) {
                 boolean tryMotif = rarity.atLeast(Rarity.RARE) && r.chance(0.5);
                 AxisType axis = tryMotif ? AxisType.MOTIF : AxisType.MODIFIER;
                 List<String> existing = tryMotif ? runningMotifs : runningModifiers;
@@ -191,6 +205,24 @@ public final class RelicComposer {
             chosen.add(pick.id());
             tags.addAll(pick.provides());
         }
+    }
+
+    /**
+     * Fills a pure passive's motifs: only those that belong to a boon ({@link com.jams.relicforge.core.role.Roles#BOON_MOTIF},
+     * the minimap's map motifs) and need a tag its boon gave, up to {@link com.jams.relicforge.core.role.Roles#boonMotifSlots}.
+     * A boon with no motifs of its own rolls none, so other passives roll exactly as before.
+     */
+    public void fillBoonMotifs(List<AxisEntry> candidates, Rarity rarity, Set<String> tags, List<String> chosen,
+                               SeededRandom rng, ToIntFunction<AxisEntry> weight) {
+        List<AxisEntry> own = new ArrayList<>();
+        for (AxisEntry e : candidates) if (isBoonMotif(e)) own.add(e);
+        if (own.isEmpty()) return;
+        fill(own, rarity, tags, chosen, com.jams.relicforge.core.role.Roles.boonMotifSlots(rarity), rng, weight);
+    }
+
+    /** Whether a motif belongs to a boon: it says so, and it needs something (the boon's tag) to roll at all. */
+    public static boolean isBoonMotif(AxisEntry motif) {
+        return motif.provides().contains(com.jams.relicforge.core.role.Roles.BOON_MOTIF) && !motif.requiresAny().isEmpty();
     }
 
     /** Whether a modifier changes this boon at all: by the tags it provides, or tweaks to a stat boons read (rf259). */

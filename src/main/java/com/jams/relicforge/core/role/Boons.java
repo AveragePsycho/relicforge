@@ -80,6 +80,8 @@ public final class Boons {
         spec("evasion", Group.STANCE, Usage.ALWAYS, true, 0.14, 0.06, 0.035, 0.25, "share", false);  // chance to slip a hit while moving
         // rf125: Foresight (Fabled): blows show a beat early; a block or parry this many ticks after raising it is perfect.
         spec("foresight", Group.STANCE, Usage.ALWAYS, true, 0.15, 6, 1, 12, "ticks", false);
+        // rf386: the minimap (core.nav.MapMotif, client.nav.ClientMinimap): the radius of land it shows.
+        spec("minimap", Group.SENSES, Usage.ALWAYS, false, 0.06, 32, 12, 80, "blocks", true);
     }
 
     public static Optional<Spec> get(String id) {

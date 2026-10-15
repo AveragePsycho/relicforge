@@ -1,0 +1,7 @@
+{
+  "order": 434,
+  "weight": 8,
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of the Watch", "of Sentries"]
+}

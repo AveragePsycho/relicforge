@@ -41,7 +41,8 @@ class GenerationAndFusionTest {
                 // A pure passive has a boon instead of payloads.
                 if (g.hasDelivery()) assertTrue(g.payloads().size() >= 1 && g.payloads().size() <= r.payloadSlots);
                 else assertTrue(g.payloads().isEmpty() && !g.boon().isEmpty());
-                assertTrue(g.motifs().size() <= r.motifSlots);
+                // rf386: a pure passive's motifs are its boon's own (the minimap's), in their own slots.
+                assertTrue(g.motifs().size() <= (g.hasDelivery() ? r.motifSlots : com.jams.relicforge.core.role.Roles.boonMotifSlots(r)));
                 assertTrue(g.modifiers().size() <= r.modifierSlots);
                 assertEquals(r.elementSlots, g.elements().size());
                 assertEquals(2, g.dormant().size());

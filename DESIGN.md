@@ -2550,6 +2550,30 @@ ball of thread along the walking route to your waymark, and sends a ring of dust
 finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
 thread, pegs, a stake.
 
+**The Minimap (rf386, Jams: "a passive minimap relic along with the suite of motifs that give it granular utility").**
+A passive boon, `minimap` (Common, senses, reserves 6% Mana): a map of the land around you in the top-left corner of
+the screen (top right with the `minimapRight` client setting, any size with `minimapSize`), in the walnut and brass
+frame, with your arrow in the middle and your waymark's flag (on the rim with its distance when far). Its magnitude is
+the radius shown: 32 blocks at Common, +12 a rank, up to 80; range modifiers grow it. Under a roof, or in a dimension
+with one, it is a floor plan of your level, as the survey's map is. The land is sampled from the chunks your client
+already has, so the map never loads anything and costs the server nothing.
+
+Its suite is sixteen motifs only a minimap rolls (`core.nav.MapMotif`, tagged `boon_motif`, needing the boon's
+`minimap` tag). A pure passive has no payloads, so its boon's motifs take those slots and one more (2/2/3/5/6 by
+rank), and its level-up shifts may add one. Fusing two minimaps keeps their motifs first.
+- **Watch**: monsters as red pips, pulsing when they come at you. **Herd**: peaceable creatures, your tamed ones green.
+  **Kinship**: other players as arrows facing their way, named within 24 blocks.
+- **Lodes** (Uncommon): ore within 24 blocks and 12 up or down, a gem pin a vein in the ore's colour. **Hoards**:
+  containers. **Cages** (Uncommon): spawners with the 16-block ring they wake inside.
+- **Fallen**: your last death; **Hearth**: your bed or the world's spawn. Both go to the rim with a distance when far.
+- **Bearings**: a plaque under the map with your coordinates, facing and biome (and chunk, with Charts).
+  **Helm**: the map turns with you. **Charts**: chunk borders. **Footsteps**: your trail of the last five minutes.
+- **Shadows** (Uncommon): ground dark enough for monsters to rise on is hatched red. **Warning** (Uncommon): shots in
+  the air streak across the map, and the rim flashes toward monsters within 12 blocks outside your view.
+- **Contours**: contour lines every 4 blocks and a height tint. **Horizons** (Rare): twice the land, half the detail.
+
+Invisible, vanished and disguised things stay off the map unless your truesight sees them. Mobs never wear it.
+
 ## Metamorph: Prototype-style shapes (built in rf122)
 
 A Rare-and-up toggle relic (delivery `metamorph`, Stamina, touch payloads) that grows Facsimile parts out of your

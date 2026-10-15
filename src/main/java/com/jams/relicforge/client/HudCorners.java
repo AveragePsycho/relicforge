@@ -16,14 +16,18 @@ import net.minecraftforge.client.extensions.common.IClientMobEffectExtensions;
 public final class HudCorners {
     private HudCorners() {}
 
-    /** The top of the first line of text in the top-right corner. */
+    /** The top of the first line of text in the top-right corner (below the Minimap relic's map when it's there, rf386). */
     public static int rightTop(Minecraft mc) {
-        return Math.max(6, effectsBottom(mc) + 6) + ClientConfig.cornerHudOffset();
+        int top = Math.max(6, effectsBottom(mc) + 6) + ClientConfig.cornerHudOffset();
+        int map = com.jams.relicforge.client.nav.ClientMinimap.bottom(true);
+        return map > 0 ? Math.max(top, map + 8) : top;
     }
 
-    /** The top of the first line of text in the top-left corner. */
+    /** The top of the first line of text in the top-left corner (below the Minimap relic's map when it's there, rf386). */
     public static int leftTop() {
-        return 6 + ClientConfig.cornerHudOffset();
+        int top = 6 + ClientConfig.cornerHudOffset();
+        int map = com.jams.relicforge.client.nav.ClientMinimap.bottom(false);
+        return map > 0 ? Math.max(top, map + 8) : top;
     }
 
     /** True while the relic panel has moved to the top-left corner (the window is too narrow beside the hotbar). */
@@ -48,7 +52,7 @@ public final class HudCorners {
      * The bottom of the vanilla status effect icons in the top-right (0 when none show): helpful effects in a row at
      * y 1, harmful ones in a second row at y 27, each 24 tall, as {@code Gui.renderEffects} lays them out.
      */
-    static int effectsBottom(Minecraft mc) {
+    public static int effectsBottom(Minecraft mc) {
         if (mc.player == null) return 0;
         int bottom = 0;
         for (MobEffectInstance fx : mc.player.getActiveEffects()) {

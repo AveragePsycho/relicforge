@@ -1,5 +1,5 @@
 {
-  "order": 489,
+  "order": 505,
   "weight": 10,
   "provides": ["element:ice"],
   "words": ["Frostfang", "Glacial", "Rimebound"]

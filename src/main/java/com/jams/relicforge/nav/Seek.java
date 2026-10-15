@@ -68,18 +68,7 @@ final class Seek {
 
     /** The ore's own colour where it reads (diamond blue, gold yellow, redstone red...), else its block's map colour. */
     private static int oreColour(BlockState s, MapColor mc) {
-        String path = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
-        if (path.contains("diamond")) return 0x5CDBD5;
-        if (path.contains("emerald")) return 0x17DD62;
-        if (path.contains("gold")) return 0xFCEE4B;
-        if (path.contains("lapis")) return 0x1F4FC4;
-        if (path.contains("redstone")) return 0xE02020;
-        if (path.contains("iron")) return 0xD8AF93;
-        if (path.contains("copper")) return 0xE0743C;
-        if (path.contains("coal")) return 0x2E2E2E;
-        if (path.contains("quartz")) return 0xEDE6DE;
-        if (path.contains("debris")) return 0x6A4A3E;
-        return mc == MapColor.NONE ? 0xE0C050 : mc.col;
+        return Sense.oreColour(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(), mc == MapColor.NONE ? 0xE0C050 : mc.col);
     }
 
     /** Chests, barrels and the like within {@code radius}; unopened loot first, then nearest. */

@@ -540,11 +540,22 @@ public final class DemoRelics {
             reactive("reapers", Rarity.UNCOMMON, "reapers", "ground_eruption", p("burst_damage"), e("necrotic")),
             reactive("duellist", Rarity.UNCOMMON, "duellist", "bolt", p("burst_damage"), e("force")),
             reactive("substitution", Rarity.UNCOMMON, "substitution", "ground_eruption", p("burst_damage"), e("void")),
-            reactive("last_breath", Rarity.RARE, "last_breath", "ground_eruption", p("burst_damage"), e("psychic"))
+            reactive("last_breath", Rarity.RARE, "last_breath", "ground_eruption", p("burst_damage"), e("psychic")),
+            // rf386: the minimap, and its sixteen motifs spread over four relics.
+            passive("minimap", Rarity.COMMON, "minimap", mo("map_watch", "map_bearings"), e("psychic")),
+            passive("minimap_prospector", Rarity.RARE, "minimap", mo("map_lodes", "map_hoards", "map_contours"), e("earth")),
+            passive("minimap_nightwatch", Rarity.FABLED, "minimap", mo("map_shadows", "map_cages", "map_warning", "map_herd", "map_horizons"), e("void")),
+            passive("minimap_wayfarer", Rarity.MYTHIC, "minimap", mo("map_helm", "map_kin", "map_fallen", "map_hearth", "map_footsteps", "map_charts"),
+                    e("spatial"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {
-        return new Spec("boon_" + id, r, "", "", none(), none(), none(), elements, null, List.of("passive"), "", boon);
+        return passive(id, r, boon, none(), elements);
+    }
+
+    /** A pure passive with its boon's own motifs (rf386: the minimap's). */
+    private static Spec passive(String id, Rarity r, String boon, List<String> motifs, List<String> elements) {
+        return new Spec("boon_" + id, r, "", "", none(), motifs, none(), elements, null, List.of("passive"), "", boon);
     }
 
     private static Spec reactive(String id, Rarity r, String trigger, String delivery, List<String> payloads, List<String> elements) {

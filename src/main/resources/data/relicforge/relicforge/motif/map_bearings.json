@@ -1,0 +1,7 @@
+{
+  "order": 442,
+  "weight": 8,
+  "provides": ["boon_motif"],
+  "requires_any": ["minimap"],
+  "words": ["of Bearings", "of the Sextant"]
+}

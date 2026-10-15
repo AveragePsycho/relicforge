@@ -89,7 +89,33 @@ public final class ClientConfig {
                     "it, on every level (1 = as designed, 0 = silent). Changes take effect at once. Distant noises and music are unaffected.")
             .defineInRange("backroomsHum", 1.0, 0.0, 1.0);
 
+    public static final ForgeConfigSpec.IntValue MINIMAP_SIZE = BUILDER
+            .comment("Side of the Minimap relic's map on screen, in GUI pixels.")
+            .defineInRange("minimapSize", com.jams.relicforge.core.nav.MinimapRules.SIZE,
+                    com.jams.relicforge.core.nav.MinimapRules.MIN_SIZE, com.jams.relicforge.core.nav.MinimapRules.MAX_SIZE);
+
+    public static final ForgeConfigSpec.BooleanValue MINIMAP_RIGHT = BUILDER
+            .comment("Put the Minimap relic's map in the top-right corner (under your status effect icons) instead of the top left.")
+            .define("minimapRight", false);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    /** The minimap's side on screen (rf386). */
+    public static int minimapSize() {
+        try {
+            return MINIMAP_SIZE.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return com.jams.relicforge.core.nav.MinimapRules.SIZE;
+        }
+    }
+
+    public static boolean minimapRight() {
+        try {
+            return MINIMAP_RIGHT.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return false;
+        }
+    }
 
     /** Multiplier on the Backrooms' hum loops (rf381). */
     public static float backroomsHum() {

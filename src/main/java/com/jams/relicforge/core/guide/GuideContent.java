@@ -229,6 +229,7 @@ final class GuideContent {
                 .page(ResourceStrips::new, cap("relics", "resources"))
                 .page(SkyDemo::new, cap("relics", "sky"))
                 .page(WayDemo::new, cap("relics", "way"))
+                .page(com.jams.relicforge.core.guide.visual.MinimapDemo::new, cap("relics", "minimap"))
                 .page(ShardFuseDemo::new, cap("relics", "fuse"))
                 .page(SacrificeDemo::new, cap("relics", "level"))
                 .page(MetamorphDemo::new, cap("relics", "metamorph"));

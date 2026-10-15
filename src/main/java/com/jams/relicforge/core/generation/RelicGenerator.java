@@ -185,8 +185,9 @@ public final class RelicGenerator {
             composer.fill(pool.entries(AxisType.MOTIF), rarity, tags, motifs, rarity.motifSlots, rng.fork("motif"), weight);
             composer.fill(pool.entries(AxisType.MODIFIER), rarity, tags, modifiers, rarity.modifierSlots, rng.fork("modifier"), weight);
         } else {
-            // A pure passive: no payloads or motifs, and only the modifiers that change a boon.
+            // A pure passive: no payloads, no motifs but its boon's own (the minimap's), and only the modifiers that change a boon.
             tags.add(com.jams.relicforge.core.role.Roles.PASSIVE_ONLY);
+            composer.fillBoonMotifs(pool.entries(AxisType.MOTIF), rarity, tags, motifs, rng.fork("boon_motif"), weight);
             composer.fillPassiveModifiers(pool.entries(AxisType.MODIFIER), rarity, tags, modifiers, rarity.modifierSlots, boon,
                     rng.fork("modifier"), weight);
         }

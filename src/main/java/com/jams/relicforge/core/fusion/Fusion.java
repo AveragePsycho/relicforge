@@ -174,6 +174,15 @@ public final class Fusion {
             Map<String, Integer> counts = count(inputs, RelicGenome::activeModifiers);
             List<AxisEntry> inherited = new ArrayList<>();
             for (String id : counts.keySet()) pool.get(AxisType.MODIFIER, id).ifPresent(inherited::add);
+            // ...and only its boon's own motifs (the minimap's): the inputs' first, then fresh ones.
+            Map<String, Integer> motifCounts = count(inputs, RelicGenome::activeMotifs);
+            List<AxisEntry> inheritedMotifs = new ArrayList<>();
+            for (String id : motifCounts.keySet()) pool.get(AxisType.MOTIF, id).ifPresent(inheritedMotifs::add);
+            List<String> boonMotifs = new ArrayList<>();
+            composer.fillBoonMotifs(inheritedMotifs, rarity, tags, boonMotifs, rng.fork("boon_motif"),
+                    e -> motifCounts.get(e.id()) * motifCounts.get(e.id()) * 10);
+            composer.fillBoonMotifs(pool.entries(AxisType.MOTIF), rarity, tags, boonMotifs, rng.fork("boon_motif_fresh"), freshWeight);
+            motifs = boonMotifs;
             modifiers = new ArrayList<>();
             composer.fillPassiveModifiers(inherited, rarity, tags, modifiers, rarity.modifierSlots, boon, rng.fork("modifier"),
                     e -> counts.get(e.id()) * counts.get(e.id()) * 10);

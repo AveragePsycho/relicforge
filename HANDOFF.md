@@ -7681,3 +7681,27 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
 - Jams: the top tier should still take netherite; only the initial workshop blocks must come before it. rf384's blaze-rod
   Resonant upgrade is reverted (netherite ingot + 3 Rare shards again, with its lang/guide/advancement/floating item).
   The Hearth recipe keeps the gold block in place of the lodestone, so every station can be built before netherite.
+
+## rf386: the Minimap relic and its map motifs (Jams 2026-10-15: "Expand the navigation class of relic to add a passive minimap relic along with the suite of motifs that give it granular utility")
+
+- **Boon** `minimap` (Common, weight 6, senses, 6% Mana reserve; `Boons` magnitude = radius shown, 32 +12/rank, cap 80,
+  radial so range modifiers grow it). Not in `BearerRules.MOB_BOONS`, so mobs re-roll it. DESIGN.md "Navigation" has the player-facing rules.
+- **Boon motifs**, a new kind: motifs that provide `Roles.BOON_MOTIF` and need a tag their boon provides. A pure
+  passive now rolls those (and only those) in `Roles.boonMotifSlots` (payload + motif slots + 1 = 2/2/3/5/6):
+  `RelicComposer.fillBoonMotifs` in the generator and Fusion (inputs' first), and a pure passive's level-up shift may add one
+  (`rollMutations`; other passives roll exactly as before). `Coherence` allows a pure passive only boon motifs, within the slots.
+- **The sixteen map motifs** (`core.nav.MapMotif`, `minimap(pool)` last in DefaultAxisPool): watch, herd, kin, lodes,
+  hoards, cages, fallen, hearth, bearings, helm, charts, footsteps, shadows, warning, contours, horizons (ids `map_*`).
+  Numbers and geometry in `core.nav.MinimapRules` (MinimapTest). `Sense.oreColour` moved to core (Seek uses it).
+- **Client** `client.nav.ClientMinimap`: overlay `minimap` above the hotbar; a 160x160 land texture sampled from loaded
+  client chunks 16 rows a tick (surface with vanilla relief and water depth; a floor-plan slice under a roof or in a
+  ceiling dimension), swapped in per pass, drawn turned/slid under you in a ForgeFrame window. Marks drawn each frame;
+  ore scanned 160 columns a tick, block entities once a second. Hidden/vanished/disguised entities only show to truesight.
+  Client config `minimapSize` (48-160, 80) and `minimapRight`. `HudCorners.leftTop/rightTop` step below the map.
+- **Home sync**: `WaymarkPacket` carries home (bed, else world spawn in the overworld), sent with the waymark and on
+  `PlayerSetSpawnEvent`. PROTOCOL 72. `ClientSurvey.stake()/home()`.
+- Explain lines for every motif, demos `boon_minimap`, `boon_minimap_prospector`, `boon_minimap_nightwatch`,
+  `boon_minimap_wayfarer` (all sixteen motifs between them), guide page Relics > Minimap (`MinimapDemo`).
+- **Check in game:** each demo in the creative tab; the map while walking, turning (Helm) and underground; a waymark
+  far away on the rim; bed/death pins after sleeping and dying; ore pins in a cave; night hatching; arrows streaking;
+  the Ledger tracker stepping under the map with `minimapRight`; frame rate with a 160 px map.

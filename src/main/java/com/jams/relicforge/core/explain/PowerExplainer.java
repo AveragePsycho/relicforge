@@ -132,7 +132,8 @@ public final class PowerExplainer {
         RoleProfile rp = RoleProfile.of(g, pool);
         boonLines(g, rp, out);
         if (!g.hasDelivery()) {
-            // A pure passive: its boon, its price, and the modifiers that change it.
+            // A pure passive: its boon, its price, its boon's own motifs, and the modifiers that change it.
+            mapMotifLines(g, out);
             passiveModifierLines(g, pool, out);
             tweakLines(g, out);
             return out;
@@ -147,6 +148,7 @@ public final class PowerExplainer {
         payloadLines(g, cp, fx, out);
         afflictionLines(g, cp, fx, out);
         motifLines(g, cp, fx, out);
+        mapMotifLines(g, out);
         resourceLines(g, out);
         modifierLines(g, out);
         tweakLines(g, out);
@@ -217,7 +219,7 @@ public final class PowerExplainer {
             case "double_jump", "lantern" -> out.add(Line.of(Section.ROLE, "boon." + b, String.valueOf((int) m)));
             case "glide", "slow_fall", "swiftness", "quarry", "thorns", "bloodthirst", "evasion" -> out.add(Line.of(Section.ROLE, "boon." + b, pct(m)));
             case "bulwark" -> out.add(Line.of(Section.ROLE, "boon.bulwark", pct(m), num(rp.bulwarkArmor(g.rarity()))));
-            case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach", "truesight" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
+            case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach", "truesight", "minimap" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
             case "foresight" -> out.add(Line.of(Section.ROLE, "boon.foresight", secs(5 + m))); // rf125: the perfect window
             case "flight" -> {
                 // rf98: how this relic flies (by element), its cruising speed and the price of a wingbeat.
@@ -1604,6 +1606,20 @@ public final class PowerExplainer {
     }
 
     // --- motifs ------------------------------------------------------------------------------
+
+    /** rf386: what each of the minimap's motifs adds to the map (core.nav.MapMotif), with its numbers. */
+    private static void mapMotifLines(RelicGenome g, List<Line> out) {
+        for (com.jams.relicforge.core.nav.MapMotif m : com.jams.relicforge.core.nav.MapMotif.of(g.activeMotifs())) {
+            switch (m) {
+                case LODES -> out.add(Line.of(Section.MOTIF, "motif." + m.id, num(com.jams.relicforge.core.nav.Sense.ORE_REACH),
+                        num(com.jams.relicforge.core.nav.Sense.ORE_DEPTH)));
+                case CAGES -> out.add(Line.of(Section.MOTIF, "motif." + m.id, num(com.jams.relicforge.core.nav.MinimapRules.SPAWNER_RANGE)));
+                case WARNING -> out.add(Line.of(Section.MOTIF, "motif." + m.id, num(com.jams.relicforge.core.nav.MinimapRules.BEHIND_REACH)));
+                case CONTOURS -> out.add(Line.of(Section.MOTIF, "motif." + m.id, num(com.jams.relicforge.core.nav.MinimapRules.CONTOUR_STEP)));
+                default -> out.add(Line.of(Section.MOTIF, "motif." + m.id));
+            }
+        }
+    }
 
     private static void motifLines(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
         if (fx.secondary() == SecondaryKind.CONVERT) {
