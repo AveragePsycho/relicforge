@@ -6,6 +6,6 @@ set -euo pipefail
 JARS=${JARS:-/mnt/project-files/build-jars/jars}
 CP=$(ls "$JARS"/*.jar | tr '\n' ':')
 OUT=$(mktemp -d)
-find src/main/java src/dhapi/java tools/compile_stubs -name '*.java' > "$OUT/srcs.txt"
+find src/main/java src/dhapi/java src/jadeapi/java tools/compile_stubs -name '*.java' > "$OUT/srcs.txt"
 javac --release 17 -nowarn -proc:none -d "$OUT/classes" -cp "$CP" @"$OUT/srcs.txt"
 echo "compile ok (--release 17)"

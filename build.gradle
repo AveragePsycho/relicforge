@@ -121,6 +121,10 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 // Never packed into the jar: DH's own classes are used at runtime, and only when DH is installed.
 sourceSets { dhapi { java { srcDir 'src/dhapi/java' } } }
 
+// Compile-only stand-ins for the few Jade API types compat/JadeCompat uses (src/jadeapi/README.md). They use Minecraft
+// types, so they compile with the mod's own sources, and the jar task leaves them out: Jade's real classes are used.
+sourceSets.main.java { srcDir 'src/jadeapi/java' }
+
 repositories {
     // Lodestone (rendering and particle library, used for relic visuals)
     maven {
@@ -208,6 +212,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    exclude 'snownee/**'
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,
