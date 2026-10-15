@@ -107,6 +107,21 @@ public final class ServerConfig {
                     "where every player rolls each chest once.")
             .defineInRange("chestLootMultiplier", 1.0, 0.0, 10.0);
 
+    public static final ForgeConfigSpec.BooleanValue CHUNK_BUDGET = BUILDER
+            .comment("Each chunk has a budget for relic loot from creatures, so mob farms can't farm relics. A relic bearer a",
+                    "player kills there costs 1 point, as does every relic or artifact a creature drops there; a shard costs 0.25.",
+                    "Bearer spawns and creature relic, shard and artifact drops in a chunk get rarer as its budget runs down,",
+                    "and it slowly refills. Off: no budget. Chests, bosses and Blight rewards are never limited.")
+            .define("chunkBudget", true);
+
+    public static final ForgeConfigSpec.DoubleValue CHUNK_BUDGET_SIZE = BUILDER
+            .comment("Points in a full chunk budget.")
+            .defineInRange("chunkBudgetSize", 8.0, 1.0, 1000.0);
+
+    public static final ForgeConfigSpec.DoubleValue CHUNK_BUDGET_REGEN = BUILDER
+            .comment("Minutes of game time for a chunk to regain one point (10 = an empty budget of 8 is full again in 80 minutes).")
+            .defineInRange("chunkBudgetMinutesPerPoint", 10.0, 0.0, 10000.0);
+
     static { BUILDER.pop(); }
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
@@ -138,6 +153,12 @@ public final class ServerConfig {
     public static boolean chestLoot() { return get(CHEST_LOOT, true); }
 
     public static double chestLootMultiplier() { return get(CHEST_LOOT_MULTIPLIER, 1.0); }
+
+    public static boolean chunkBudget() { return get(CHUNK_BUDGET, true); }
+
+    public static double chunkBudgetSize() { return get(CHUNK_BUDGET_SIZE, 8.0); }
+
+    public static double chunkBudgetMinutesPerPoint() { return get(CHUNK_BUDGET_REGEN, 10.0); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

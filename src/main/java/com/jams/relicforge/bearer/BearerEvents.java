@@ -94,7 +94,8 @@ public final class BearerEvents {
         Predicate<String> match = BearerData.matcher(mob.getType());
         double multiplier = cfg.entityMultiplier(match)
                 * cfg.dimensions().getOrDefault(level.dimension().location().toString(), 1.0)
-                * com.jams.relicforge.config.ServerConfig.bearerSpawnMultiplier(); // the server admin's dial
+                * com.jams.relicforge.config.ServerConfig.bearerSpawnMultiplier() // the server admin's dial
+                * com.jams.relicforge.loot.ChunkRelicBudget.share(level, mob.blockPosition()); // rf374: farmed chunks arm fewer
         if (multiplier <= 0) return;
         BlockPos spawn = level.getSharedSpawnPos();
         double dx = mob.getX() - spawn.getX(), dz = mob.getZ() - spawn.getZ();
@@ -105,6 +106,7 @@ public final class BearerEvents {
         SeededRandom rng = new SeededRandom(mob.getRandom().nextLong() ^ mob.getUUID().getMostSignificantBits());
         if (!rng.chance(BearerRules.spawnChance(cfg.settings(), at))) return;
         arm(mob, b, rng, cfg.settings(), distance, cfg.affinityOf(match), null);
+        if (b.bears()) com.jams.relicforge.loot.ChunkRelicBudget.markHome(mob);
     }
 
     /**
@@ -231,15 +233,20 @@ public final class BearerEvents {
         });
     }
 
-    /** A player's kill frees the relics: the first usually drops, the others less often. */
+    /**
+     * A player's kill frees the relics: the first usually drops, the others less often. rf374: the
+     * odds shrink with the chunk's relic budget, and the kill spends from it.
+     */
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level) || !event.isRecentlyHit()) return;
         if (mob.getType().is(KEEPS_RELICS)) return; // a boss's relics stay with it
         BearerService.bearer(mob).ifPresent(b -> {
             BearerRules.Settings s = BearerData.config().settings();
+            double share = com.jams.relicforge.loot.ChunkRelicBudget.share(level, mob.blockPosition());
+            com.jams.relicforge.loot.ChunkRelicBudget.bearerKilled(level, mob);
             for (int i = 0; i < b.count(); i++) {
-                double chance = i == 0 ? s.dropChance() : s.extraDropChance();
+                double chance = (i == 0 ? s.dropChance() : s.extraDropChance()) * share;
                 if (mob.getRandom().nextDouble() >= chance) continue;
                 ItemEntity drop = new ItemEntity(level, mob.getX(), mob.getY() + 0.5, mob.getZ(), b.relic(i).copy());
                 drop.setDefaultPickUpDelay();

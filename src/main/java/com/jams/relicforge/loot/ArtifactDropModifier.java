@@ -5,6 +5,7 @@ import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.artifact.ArtifactNbt;
 import com.jams.relicforge.bearer.RelicBearer;
 import com.jams.relicforge.core.artifact.ArtifactGenerator;
+import com.jams.relicforge.core.drop.ChunkBudget;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.entity.MutantFacsimile;
@@ -57,8 +58,10 @@ public class ArtifactDropModifier extends LootModifier {
         if (entity == null || entity instanceof MutantFacsimile) return loot; // the Mutant's table has its own
         RandomSource random = context.getRandom();
         double looting = lootingBonus * context.getLootingModifier();
+        double share = ChunkRelicBudget.share(entity); // rf374: farmed chunks give fewer
         if (entity instanceof Facsimile) {
-            if (random.nextDouble() < facsimileChance + looting) {
+            if (random.nextDouble() < (facsimileChance + looting) * share) {
+                ChunkRelicBudget.spend(entity, ChunkBudget.ARTIFACT);
                 double r = random.nextDouble();
                 Rarity rarity = r < 0.5 ? Rarity.COMMON : r < 0.85 ? Rarity.UNCOMMON : Rarity.RARE;
                 add(loot, random.nextLong(), rarity, ArtifactGenerator.Source.FACSIMILE);
@@ -67,8 +70,9 @@ public class ArtifactDropModifier extends LootModifier {
         }
         RelicBearer b = RelicBearer.get(entity).filter(RelicBearer::bears).orElse(null);
         if (b == null) return loot;
-        double chance = bearerChance + (b.elite() ? eliteBonus : 0) + looting;
+        double chance = (bearerChance + (b.elite() ? eliteBonus : 0) + looting) * share;
         if (random.nextDouble() >= chance) return loot;
+        ChunkRelicBudget.spend(entity, ChunkBudget.ARTIFACT);
         Rarity best = Rarity.COMMON;
         for (int i = 0; i < b.count(); i++) if (b.genome(i).rarity().ordinal() > best.ordinal()) best = b.genome(i).rarity();
         add(loot, random.nextLong(), best, ArtifactGenerator.Source.BEARER);

@@ -107,6 +107,8 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `loot.chestLoot` (true) and `loot.chestLootMultiplier` (1.0, 0 to 10): relics, artifacts, shards and utility artifacts in
   every mod's chests (rf364). Lower the multiplier with Lootr-style per-player chests. Which chests and how good they are:
   the datapack's `relicforge_chest_loot` files (below).
+- `loot.chunkBudget` (true), `loot.chunkBudgetSize` (8 points) and `loot.chunkBudgetMinutesPerPoint` (10): the per-chunk
+  relic budget against mob farms (rf374). `/relicforge loot budget [refill]` shows or refills the chunk you stand in.
 The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
 doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
@@ -7584,3 +7586,16 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
 - `ExportShippedData` now keeps the Runeworks folders (process, burn, byproduct, works_focus); it used to delete them.
 - **Test**: `/relicforge backrooms boss abyss`; Tests: `AbyssLootTest`; guide renders in
   /mnt/project-files/backrooms/abyss/step6/guide_pages.png.
+
+## rf374: chunk relic budget against mob farms (Jams 2026-10-15: "chunks should have a budget for giving relics to mobs that slowly is depleted as players kill mobs with relics in a given chunk")
+- `core/drop/ChunkBudget` (pure rules, `ChunkBudgetTest`): costs (bearer kill 1, relic 1, artifact 1, shard 0.25),
+  linear regrowth over game time, share = budget / size.
+- `loot/ChunkRelicBudget`: per-dimension SavedData `relicforge_chunk_budget`, only chunks that spent something are stored
+  and they drop out once refilled. `share(...)` scales: the bearer spawn roll (`BearerEvents.onFinalizeSpawn`, by the
+  spawn chunk), bearers' relic drops (`onDrops`), `RelicDropModifier` relic/shard chances and `ArtifactDropModifier`
+  (bearers and Facsimiles). A bearer's spawn chunk is saved in its persistent data (`RelicforgeBudgetHome`) so a farm's
+  kill room and its spawning floor both pay. Bearer kills only count with a player hit (relics only drop then); the loot
+  modifiers spend on any drop.
+- Not limited: chest loot, bosses (`keeps_relics`), Mutant table, Blight/Ledger/Annex rewards. Arming outside the
+  natural spawn roll (commands, Backrooms floor stock, Blight, Facsimiles) isn't gated, but those bearers' drops are. Config and test command in "For server admins" above.
+- Not playtested.

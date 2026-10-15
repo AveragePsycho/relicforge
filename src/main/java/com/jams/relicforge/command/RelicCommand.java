@@ -298,7 +298,11 @@ public final class RelicCommand {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
                                         .executes(c -> sigil(c, StringArgumentType.getString(c, "sigil"), StringArgumentType.getString(c, "rarity"))))))
                 // rf364: /relicforge loot test <table> [rolls]: what Relicforge adds to that chest table here
-                .then(Commands.literal("loot").then(Commands.literal("test")
+                .then(Commands.literal("loot")
+                        // rf374: this chunk's relic budget (mob-farm limit), and filling it back up
+                        .then(Commands.literal("budget").executes(RelicCommand::lootBudget)
+                                .then(Commands.literal("refill").executes(RelicCommand::lootBudgetRefill)))
+                        .then(Commands.literal("test")
                         .then(Commands.argument("table", net.minecraft.commands.arguments.ResourceLocationArgument.id())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggestResource(c.getSource().getServer().getLootData()
                                         .getKeys(net.minecraft.world.level.storage.loot.LootDataType.TABLE), b))
@@ -1842,6 +1846,25 @@ public final class RelicCommand {
     /** Five minutes between /relicguide copies per player, by server tick. */
     private static final int GUIDE_COOLDOWN = 5 * 60 * 20;
     private static final java.util.Map<java.util.UUID, Integer> GUIDE_GIVEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int lootBudget(CommandContext<CommandSourceStack> c) {
+        net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(c.getSource().getPosition());
+        double size = com.jams.relicforge.config.ServerConfig.chunkBudgetSize();
+        double budget = com.jams.relicforge.loot.ChunkRelicBudget.budget(level, pos);
+        boolean on = com.jams.relicforge.config.ServerConfig.chunkBudget();
+        c.getSource().sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
+                "Chunk %d, %d relic budget: %.2f / %.0f (odds x%.2f)%s", pos.getX() >> 4, pos.getZ() >> 4, budget, size,
+                com.jams.relicforge.loot.ChunkRelicBudget.share(level, pos), on ? "" : " [off in server config]")), false);
+        return 1;
+    }
+
+    private static int lootBudgetRefill(CommandContext<CommandSourceStack> c) {
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(c.getSource().getPosition());
+        com.jams.relicforge.loot.ChunkRelicBudget.refill(c.getSource().getLevel(), pos);
+        c.getSource().sendSuccess(() -> Component.literal("Chunk relic budget refilled."), false);
+        return 1;
+    }
 
     private static int lootTest(CommandContext<CommandSourceStack> c, int rolls) throws CommandSyntaxException {
         CommandSourceStack src = c.getSource();
