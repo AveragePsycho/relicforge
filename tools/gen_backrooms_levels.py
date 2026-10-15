@@ -1313,7 +1313,7 @@ def main():
         "elements": [el([0, 13, 0], [16, 16, 16], {
             "up": ("grate", None, 1), "down": "grate", "north": ("edge", [0, 0, 16, 3], 1), "south": ("edge", [0, 0, 16, 3], 1),
             "east": ("edge", [0, 0, 16, 3], 1), "west": ("edge", [0, 0, 16, 3], 1)})]})
-    state("catwalk_grate", {"variants": {"": {"model": rf + "catwalk_grate"}}})
+    state("catwalk_grate", {"variants": {f"waterlogged={w}": {"model": rf + "catwalk_grate"} for w in ("false", "true")}})
 
     tex("caged_bulb_on", bulb(True))
     tex("caged_bulb_off", bulb(False))

@@ -7600,7 +7600,7 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
   natural spawn roll (commands, Backrooms floor stock, Blight, Facsimiles) isn't gated, but those bearers' drops are. Config and test command in "For server admins" above.
 - Not playtested.
 
-## rf375: Abyss playtest fixes (Jams)
+## rf375-rf376: Abyss playtest fixes (Jams)
 
 - First commit (dec3af04, labelled rf374 by mistake; rf374 is the relic budget): Boiler Rooms goods (`ProductBlock`) are waterloggable (filter screens left dry pockets); the lifeboat keel is
   hull (a gunwale is a top-half slab, so it floated); `POOL_FIXTURE` no longer `noOcclusion`, the wall-set porthole and
@@ -7609,3 +7609,4 @@ Design: /mnt/project-files/backrooms/abyss/abyss-design.md sections 5-6 (answers
   rider-only cues (the minecart loop stacked), a blindness fade either side of the jump (`AbyssEvents.FADE`), a little
   sway; the controls are a console model (`tools/gen_abyss.py` riser_lift, `AbyssPropBlock.CONSOLE`, panel faces east,
   no occlusion). Preview: /mnt/project-files/backrooms/abyss/step6/riser_console.png.
+- rf376: `CatwalkGrateBlock` is waterloggable (blockstate from `tools/gen_backrooms_levels.py`); the Sump's grate is emitted sunk.

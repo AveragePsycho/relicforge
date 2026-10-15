@@ -1313,7 +1313,7 @@ public final class AbyssLevel implements LevelPlan {
             double d = Math.hypot(dx, dz);
             if (d <= SUMP_LOW + 2.4) e.set(c + dx, 0, c + dz, SHELL);
             for (int y = 1; y < HOUSING; y++) if (d > SUMP_LOW + 1.0 && d <= SUMP_LOW + 2.4) e.set(c + dx, y, c + dz, y == 3 ? BAND : SHELL);
-            if (d <= SUMP_LOW + 1.0) e.set(c + dx, HOUSING, c + dz, GRATE);
+            if (d <= SUMP_LOW + 1.0) e.set(c + dx, HOUSING, c + dz, Tile.sunk(GRATE));
         }
         for (int y = 1; y < HOUSING; y++) e.set(c, y, c, IRON);
         for (int k = 1; k <= SUMP_LOW; k++) {
