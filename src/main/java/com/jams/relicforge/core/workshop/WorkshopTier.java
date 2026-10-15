@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /**
  * How well equipped a workshop is. Every station starts Crude (iron and stone) and is upgraded in
- * place: Tempered with diamond and relic shards, Resonant with netherite and 3 Rare shards. A
+ * place: Tempered with diamond and relic shards, Resonant with a blaze rod and 3 Rare shards. A
  * workshop works at the tier of its weakest block, which sets the top rarity it can make and how
  * forgiving its minigames are.
  */

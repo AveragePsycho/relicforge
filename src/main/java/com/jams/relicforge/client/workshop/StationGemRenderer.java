@@ -20,7 +20,7 @@ import java.util.Set;
 
 /**
  * The tier's item floating over an upgraded Hearth or Resonance Altar: a flat diamond (Tempered) or
- * netherite ingot (Resonant) bobbing above the block, full-bright. Within {@link #FACE_RANGE} blocks it
+ * blaze rod (Resonant) bobbing above the block, full-bright. Within {@link #FACE_RANGE} blocks it
  * turns to face the player; further off it slowly spins. The other stations show an emblem instead
  * (tools/gen_station_tiers.py).
  */
@@ -40,7 +40,7 @@ public class StationGemRenderer<T extends BlockEntity> implements BlockEntityRen
         if (!state.hasProperty(StationTier.PROPERTY) || be.getLevel() == null) return;
         StationTier tier = state.getValue(StationTier.PROPERTY);
         if (tier == StationTier.CRUDE || !FLOATING.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())) return;
-        ItemStack stack = new ItemStack(tier == StationTier.TEMPERED ? Items.DIAMOND : Items.NETHERITE_INGOT);
+        ItemStack stack = new ItemStack(tier == StationTier.TEMPERED ? Items.DIAMOND : Items.BLAZE_ROD);
         float t = (be.getLevel().getGameTime() % 24000L) + partialTick;
         var pos = be.getBlockPos();
         var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

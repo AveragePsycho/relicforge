@@ -120,7 +120,7 @@ final class GuideContent {
                 .page(() -> new CraftGrid(List.of(
                         CraftGrid.shaped(Icon.of("relic_forge"), "block.relicforge.relic_forge",
                                 "minecraft:amethyst_shard", "minecraft:diamond", "minecraft:amethyst_shard",
-                                "minecraft:obsidian", "minecraft:lodestone", "minecraft:obsidian",
+                                "minecraft:obsidian", "minecraft:gold_block", "minecraft:obsidian",
                                 "minecraft:obsidian", "minecraft:obsidian", "minecraft:obsidian"),
                         CraftGrid.shaped(Icon.of("bellows_furnace"), "block.relicforge.bellows_furnace",
                                 "minecraft:iron_ingot", "minecraft:iron_bars", "minecraft:iron_ingot",
@@ -213,7 +213,7 @@ final class GuideContent {
                         step(null, Icon.block("forge_anvil", "tempered"), "workshop.relicforge.tier.tempered",
                                 List.of(Icon.block("forge_anvil", "crude"), Icon.of("minecraft:diamond"), Icon.shard("common", 2))),
                         step(null, Icon.block("forge_anvil", "resonant"), "workshop.relicforge.tier.resonant",
-                                List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:netherite_ingot"), Icon.shard("rare", 3))))),
+                                List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:blaze_rod"), Icon.shard("rare", 3))))),
                         cap("upgrades", "how"))
                 .page(TierTable::new, cap("upgrades", "tiers"))
                 .page(RepairDemo::new, cap("repair", "anvil"));

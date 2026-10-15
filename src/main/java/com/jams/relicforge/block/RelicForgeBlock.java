@@ -37,7 +37,7 @@ import javax.annotation.Nullable;
  * The Hearth (once the forge station; the id stays relic_forge so worlds keep theirs). It starts
  * every forging: load it, and if the workshop around it has what the work needs, it hands back a
  * hot workpiece. All the logic lives in {@link RelicForgeBlockEntity} and {@link WorkshopService}.
- * Like the stations it faces its placer, has a tier, and upgrades with a diamond or netherite.
+ * Like the stations it faces its placer, has a tier, and upgrades with a diamond or a blaze rod.
  */
 public class RelicForgeBlock extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING = HorizontalDirectionalBlock.FACING;

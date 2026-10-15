@@ -28,7 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * One station of the forge workshop (Bellows Furnace, Anvil, Resonance Altar, Inscription Table,
  * Quench Trough). It faces the player who placed it and has a tier. Using it with the workpiece
- * runs its stage; with a diamond or a netherite ingot it upgrades (see {@link WorkshopService}).
+ * runs its stage; with a diamond or a blaze rod it upgrades (see {@link WorkshopService}).
  */
 public class WorkshopStationBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
     private final Station station;

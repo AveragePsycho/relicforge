@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * One station of the alchemy lab (rf113): the Mortar, Crucible, Alembic or Sealing Bench. Like the forge's stations
- * it faces its placer, has a tier, and upgrades with a diamond or netherite; using it with the brew in hand runs its
+ * it faces its placer, has a tier, and upgrades with a diamond or a blaze rod; using it with the brew in hand runs its
  * stage ({@link LabService}).
  */
 public class LabStationBlock extends HorizontalDirectionalBlock {

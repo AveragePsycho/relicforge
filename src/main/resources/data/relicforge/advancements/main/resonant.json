@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "item": "minecraft:netherite_ingot"
+      "item": "minecraft:blaze_rod"
     },
     "title": {
       "translate": "advancements.relicforge.resonant.title"
@@ -47,7 +47,7 @@
             "condition": "minecraft:match_tool",
             "predicate": {
               "items": [
-                "minecraft:netherite_ingot"
+                "minecraft:blaze_rod"
               ]
             }
           }
