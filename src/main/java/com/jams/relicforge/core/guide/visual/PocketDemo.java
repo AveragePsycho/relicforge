@@ -54,17 +54,24 @@ public final class PocketDemo extends Anim {
             c.iconQuiet(Icon.shard((String) LOOSE[i][0], (Integer) LOOSE[i][2]), ox, oy, 1);
         }
 
-        // The rift.
+        // The rift: a round swirl, three arms turning into a dark eye, a soft glow around it.
         int rx = x + 94, ry = y + 70;
+        float spin = time(partial) * 0.12f;
         float pulse = 0.5f + 0.5f * (float) Math.sin(time(partial) * 0.2f);
-        for (int dy = -14; dy <= 14; dy++) {
-            double f = 1 - dy * dy / 200.0;
-            int half = (int) Math.round(7 * Math.sqrt(Math.max(0, f)));
-            c.fill(rx - half - 2, ry + dy, rx + half + 2, ry + dy + 1, Draw.alpha(VIOLET, 0.25 + 0.15 * pulse));
-            c.fill(rx - half, ry + dy, rx + half, ry + dy + 1, 0xFF2A1850);
-            c.fill(rx - Math.max(1, half / 3), ry + dy, rx + Math.max(1, half / 3), ry + dy + 1, VIOLET_LIGHT);
+        Draw.disc(c, rx, ry, 17, Draw.alpha(VIOLET, 0.12 + 0.08 * pulse));
+        Draw.disc(c, rx, ry, 14, 0xFF1C1034);
+        Draw.ring(c, rx, ry, 14, Draw.alpha(VIOLET, 0.8), 1);
+        for (int arm = 0; arm < 3; arm++) {
+            for (float r = 2.5f; r < 13.5f; r += 0.7f) {
+                double ang = arm * Math.PI * 2 / 3 + r * 0.32 - spin;
+                int px = (int) Math.round(rx + Math.cos(ang) * r), py = (int) Math.round(ry + Math.sin(ang) * r);
+                int col = Draw.lerp(VIOLET_LIGHT, VIOLET, r / 13.5);
+                c.fill(px - 1, py - 1, px + 1, py + 1, r < 9 ? col : Draw.alpha(col, 1.2 - r / 13.5));
+            }
         }
-        Draw.arrow(c, rx + 11, ry, 12, VIOLET, time(partial));
+        Draw.disc(c, rx, ry, 2.5, 0xFF0A0614);
+        c.fill(rx - 1, ry - 1, rx + 1, ry + 1, Draw.alpha(0xFFFFFFFF, 0.4 + 0.4 * pulse));
+        Draw.arrow(c, rx + 18, ry, 9, VIOLET, time(partial));
 
         // The ledger: one line per pile; same rank and affinity share a line.
         int lx = x + 126, ly = y + 6, lw = w - 132;
@@ -113,6 +120,6 @@ public final class PocketDemo extends Anim {
         int kx = x + 8, ky = y + h - 20;
         int kw = Draw.key(c, "=I", kx, ky, ((int) (time(partial) / 20)) % 4 == 0);
         c.text("guide.relicforge.ui.pocket.open", kx + kw + 4, ky + 3, Draw.TEXT);
-        c.tip(rx - 10, ry - 14, 20, 28, "guide.relicforge.ui.pocket.rift_tip");
+        c.tip(rx - 14, ry - 14, 28, 28, "guide.relicforge.ui.pocket.rift_tip");
     }
 }
