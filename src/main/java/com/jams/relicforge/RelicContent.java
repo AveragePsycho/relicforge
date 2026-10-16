@@ -96,7 +96,7 @@ public final class RelicContent {
 
     public static java.util.Map<String, com.jams.relicforge.core.research.TitleTheme> titles() { return titles; }
 
-    /** rf401: advancements the Ledger takes note of, by advancement id. */
+    /** rf402: advancements the Ledger takes note of, by advancement id. */
     private static volatile java.util.Map<String, com.jams.relicforge.core.research.DeedRule> deeds = java.util.Map.of();
 
     public static void installDeeds(java.util.Map<String, com.jams.relicforge.core.research.DeedRule> newDeeds) {

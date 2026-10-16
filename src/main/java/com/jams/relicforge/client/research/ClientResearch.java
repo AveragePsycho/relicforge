@@ -142,7 +142,7 @@ public final class ClientResearch {
         return out;
     }
 
-    /** rf401: a title's marks, "+24% fire damage", "-18% damage taken from undead", "+21% Max Health". */
+    /** rf402: a title's marks, "+24% fire damage", "-18% damage taken from undead", "+21% Max Health". */
     static void marks(Title t, TitleTheme theme, List<ResearchPage.Line> out) {
         for (TitleMark.Worn m : TitleMark.of(t, theme)) out.add(new ResearchPage.Line(mark(m).getString(), true));
     }

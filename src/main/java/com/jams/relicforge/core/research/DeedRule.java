@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Research (rf401): an advancement the Ledger takes note of, from {@code relicforge/deed/<id>.json}: earning it is an
+ * Research (rf402): an advancement the Ledger takes note of, from {@code relicforge/deed/<id>.json}: earning it is an
  * {@link Verb#ACHIEVE} deed (or the {@code verb} given), once per player, worth {@code base}, carrying {@code tags} for
  * themes to answer, and written up in the words of the lang key {@code words}.
  * <pre>

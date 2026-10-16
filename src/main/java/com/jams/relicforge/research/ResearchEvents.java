@@ -150,7 +150,7 @@ public final class ResearchEvents {
                 || src.is(DamageTypes.STALAGMITE) || src.is(DamageTypes.FALLING_STALACTITE) || src.is(DamageTypes.IN_WALL))) qs.add(Qualifier.BY_HAZARD);
         if (src.is(DamageTypes.THORNS)) qs.add(Qualifier.REFLECTED);
         if (src.getDirectEntity() instanceof Projectile && p.distanceTo(target) >= 40) qs.add(Qualifier.LONG_SHOT);
-        // rf401: felled with one blow, something worth the name (20 health or more).
+        // rf402: felled with one blow, something worth the name (20 health or more).
         if (f.hits.getOrDefault(p.getUUID(), 0) == 1 && f.byPlayer.size() == 1 && target.getMaxHealth() >= 20
                 && f.byPlayer.getOrDefault(p.getUUID(), 0.0) >= target.getMaxHealth() * 0.9) qs.add(Qualifier.ONE_BLOW);
         // Did they do the work? Half the damage, or the world finished what they started.
@@ -278,7 +278,7 @@ public final class ResearchEvents {
         }
     }
 
-    // --- rf401: death cheated, creatures tamed, advancements -----------------------------------------------------
+    // --- rf402: death cheated, creatures tamed, advancements -----------------------------------------------------
 
     /** A Totem of Undying spent: whatever was about to kill them, beaten. */
     @SubscribeEvent(priority = EventPriority.LOWEST)

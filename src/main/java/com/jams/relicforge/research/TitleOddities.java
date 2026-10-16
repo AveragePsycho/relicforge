@@ -167,7 +167,7 @@ public final class TitleOddities {
         habits(p, level, odd, "always", "night", "day", "edge", "sprint", "walk", "low", "rain", "dark", "sneak", "falling", "water", "fight");
     }
 
-    // --- rf401: effects kept on, things found, experience -----------------------------------------------------------
+    // --- rf402: effects kept on, things found, experience -----------------------------------------------------------
 
     /** An effect quirk's effect, topped up each second while its {@code when} holds (quiet: no particles). */
     private static void effects(ServerPlayer p, List<Oddity> odd) {

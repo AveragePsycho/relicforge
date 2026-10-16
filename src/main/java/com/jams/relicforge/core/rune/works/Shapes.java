@@ -75,6 +75,7 @@ public final class Shapes {
             case BORE -> bore(t, key, face);
             case REAPER -> reaper(t, key, face);
             case CONCORD -> concord(t, key, face);
+            case GATEHOUSE -> gatehouse(t, key, face);
         };
     }
 
@@ -460,6 +461,73 @@ public final class Shapes {
         blocks.add(key);
         for (Cell f : field) for (Side s : Side.FLAT) if (!field.contains(f.step(s))) blocks.add(f.step(s));
         return made(ModuleKind.REAPER, blocks, field, field.size(), t);
+    }
+
+    // --- Gatehouse (grand works, rf401) ----------------------------------------------------------------
+
+    /** A Gatehouse's opening: at least this wide and tall inside, and no more than {@link #MAX_GATE} either way. */
+    public static final int MIN_GATE_W = 3, MIN_GATE_H = 4, MAX_GATE = 9;
+
+    /**
+     * An upright frame round an open rectangle, 3 by 4 to 9 by 9 inside, the keystone on its lintel (its top bar) carved
+     * on the frame's front or back. The opening is its space, front to back along the keystone's side; the four sides of
+     * the frame are its blocks (the corners may be anything). Its size is the opening's cells.
+     */
+    private static Shape gatehouse(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.GATEHOUSE, "gate_face");
+        Side across = gateAcross(face);
+        Cell start = key.step(Side.DOWN);
+        if (t.kind(start) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.GATEHOUSE, "gate_lintel");
+        Set<Cell> opening = flood(start, List.of(Side.UP, Side.DOWN, across, across.opposite()),
+                c -> t.kind(c) == Terrain.Kind.AIR, MAX_GATE * MAX_GATE);
+        if (opening == null) return Shape.broken(ModuleKind.GATEHOUSE, "gate_big");
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
+        for (Cell c : opening) {
+            int u = along(c, across);
+            lo = Math.min(lo, u);
+            hi = Math.max(hi, u);
+            y0 = Math.min(y0, c.y());
+            y1 = Math.max(y1, c.y());
+        }
+        int w = hi - lo + 1, h = y1 - y0 + 1;
+        if (w * h != opening.size() || y1 != key.y() - 1) return Shape.broken(ModuleKind.GATEHOUSE, "gate_square");
+        if (w > MAX_GATE || h > MAX_GATE) return Shape.broken(ModuleKind.GATEHOUSE, "gate_big");
+        if (w < MIN_GATE_W || h < MIN_GATE_H) return Shape.broken(ModuleKind.GATEHOUSE, "gate_small");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        for (Cell c : opening) {
+            for (Side s : List.of(Side.UP, Side.DOWN, across, across.opposite())) {
+                Cell n = c.step(s);
+                if (opening.contains(n)) continue;
+                if (!t.frame(n)) return Shape.broken(ModuleKind.GATEHOUSE, "gate_frame");
+                blocks.add(n);
+            }
+        }
+        return made(ModuleKind.GATEHOUSE, blocks, opening, opening.size(), t);
+    }
+
+    /** The way along a Gatehouse's opening, for a keystone carved on {@code face}: square to it, round the horizontal. */
+    public static Side gateAcross(Side face) {
+        return face == Side.NORTH || face == Side.SOUTH ? Side.EAST : Side.SOUTH;
+    }
+
+    private static int along(Cell c, Side s) {
+        return c.x() * s.dx + c.z() * s.dz;
+    }
+
+    /**
+     * The faces a Gatehouse's ring of conduits is carved on: the top of its lintel and the outsides of its posts (the
+     * sill sits on the ground). Every one must carry a conduit for the gate to open.
+     */
+    public static Set<Cell.Face> gateRing(Shape s, Side face) {
+        Set<Cell.Face> out = new LinkedHashSet<>();
+        if (!s.ok()) return out;
+        Side across = gateAcross(face);
+        for (Cell b : s.blocks()) {
+            if (s.space().contains(b.step(Side.DOWN))) out.add(b.face(Side.UP));
+            else if (s.space().contains(b.step(across.opposite()))) out.add(b.face(across));
+            else if (s.space().contains(b.step(across))) out.add(b.face(across.opposite()));
+        }
+        return out;
     }
 
     /** Whether something hot stands under a Cauldron's floor or a Still's foot. */

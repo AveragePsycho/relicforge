@@ -85,7 +85,7 @@ final class GuideContent {
 
     // rf393: the advancements that write a waiting page into the reader's book (see gen_advancements.py).
     private static final String BACKROOMS = adv("backrooms"), DEPARTMENT_HEAD = adv("department_head"), ABYSS = adv("abyss"),
-            WORKS = adv("works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"), IMPRINT = adv("key_imprint");
+            WORKS = adv("works"), GRAND_WORKS = adv("grand_works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"), IMPRINT = adv("key_imprint");
 
     private static String adv(String id) {
         return "relicforge:main/" + id;
@@ -238,7 +238,11 @@ final class GuideContent {
                         "", "", ""))), cap("runes", "rubbings"))
                 .section("guide.relicforge.section.runes.plans")
                 .page(() -> new WorksPlans(WorksPlans.Plan.POWER), cap("runes", "plan_power"))
-                .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"));
+                .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"))
+                // rf401 (Jams): the grand works are written in only once the reader has built half the ordinary modules.
+                .section("guide.relicforge.section.runes.grand")
+                .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)
+                .page(() -> new ShapeModels(ShapeModels.GRAND_FIRST), cap("runes", "grand_gatehouse"), GRAND_WORKS);
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .section("guide.relicforge.section.alchemy.setup")

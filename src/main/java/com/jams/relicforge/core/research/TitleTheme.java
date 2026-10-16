@@ -22,13 +22,13 @@ import java.util.Set;
  *   "names": ["the Unarmoured", "Bare Bane of {subject}"],
  *   "boons":  [ an artifact affix: {"kind": "stat", "stats": [...]}, {"kind": "gear", "rules": [...]} ... ],
  *   "quirks": [ an artifact affix too, plus "oddity": {"type": "attitude", ...}, and "text": a lang key for what it does ],
- *   "marks":  [ {"mark": "dealt", "of": "vs:undead", "min": 0.06, "max": 0.1}, ... ]   (rf401, {@link TitleMark})
+ *   "marks":  [ {"mark": "dealt", "of": "vs:undead", "min": 0.06, "max": 0.1}, ... ]   (rf402, {@link TitleMark})
  * }
  * </pre>
  * Boons and quirks are written in the artifact effect language (stat lines, relic modifiers, rules). A quirk may be only an
  * oddity ({@link Oddity}), what the language can't say.
  *
- * @param marks   rf401: the title-only multipliers it can carry ({@link TitleMark})
+ * @param marks   rf402: the title-only multipliers it can carry ({@link TitleMark})
  * @param conduct "" for none, else what the boon needs kept to stay awake ({@link Conduct})
  */
 public record TitleTheme(String id, Set<String> match, Set<Verb> verbs, boolean any, int weight, String conduct, List<String> names,

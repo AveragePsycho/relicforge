@@ -47,6 +47,7 @@ public final class FrameGlyphs {
             case BORE -> 0xFFB040;
             case REAPER -> 0x9BE05A;
             case CONCORD -> 0xF2D27A;
+            case GATEHOUSE -> 0x6FE0D8;
         };
     }
 

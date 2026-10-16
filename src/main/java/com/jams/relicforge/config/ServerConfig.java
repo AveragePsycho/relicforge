@@ -187,6 +187,21 @@ public final class ServerConfig {
             .translation("relicforge.configgui.runeworksLimits.maxAnchorsPerPlayer")
             .defineInRange("maxAnchorsPerPlayer", 2, 0, 64);
 
+    public static final ForgeConfigSpec.IntValue MAX_GRAND = BUILDER
+            .comment("Most grand works (Gatehouses and the other endgame Runeworks) one player may have carved at once, across every dimension. 0: no cap.")
+            .translation("relicforge.configgui.runeworksLimits.maxGrandWorksPerPlayer")
+            .defineInRange("maxGrandWorksPerPlayer", 0, 0, 256);
+
+    static { BUILDER.pop(); }
+
+    // --- Grand works (rf401): each can be turned off ---
+    static { BUILDER.comment("Grand works: the endgame Runeworks. Off: the work still forms but does nothing.").push("grandWorks"); }
+
+    public static final ForgeConfigSpec.BooleanValue GATEHOUSES = BUILDER
+            .comment("Gatehouses: paired portal frames that carry players, items, fluid and Mana between them, across dimensions too.")
+            .translation("relicforge.configgui.grandWorks.gatehouses")
+            .define("gatehouses", true);
+
     static { BUILDER.pop(); }
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
@@ -233,6 +248,10 @@ public final class ServerConfig {
 
     public static boolean research() { return get(RESEARCH, true); }
     public static int maxAnchorsPerPlayer() { return get(MAX_ANCHORS, 2); }
+
+    public static int maxGrandWorksPerPlayer() { return get(MAX_GRAND, 0); }
+
+    public static boolean gatehouses() { return get(GATEHOUSES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

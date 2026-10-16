@@ -35,6 +35,9 @@ public final class ModuleState {
     /** Which hole {@link #depth} counts down from (its first cell and width packed), so a rebuilt Bore starts again at the top. */
     public long boreAt;
 
+    /** A grand work's (rf401): woken by its charge (it stays awake while it's carved), and a Gatehouse left open. */
+    public boolean awake, gateOpen;
+
     /** Its shape as last looked over (null until it has been), and how many cycles since. */
     Shapes.Shape shape;
     int sinceShaped;
@@ -110,7 +113,8 @@ public final class ModuleState {
     }
 
     public boolean isEmpty() {
-        return in.isEmpty() && out.isEmpty() && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0 && depth == 0;
+        return in.isEmpty() && out.isEmpty() && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0 && depth == 0
+                && !awake && !gateOpen;
     }
 
     /** Everything it holds, for dropping when it's broken or scraped. */
@@ -150,6 +154,8 @@ public final class ModuleState {
             t.putInt("Depth", depth);
             t.putLong("BoreAt", boreAt);
         }
+        if (awake) t.putBoolean("Awake", true);
+        if (gateOpen) t.putBoolean("GateOpen", true);
         return t;
     }
 
@@ -166,6 +172,8 @@ public final class ModuleState {
         m.wear = t.getInt("Wear");
         m.depth = t.getInt("Depth");
         m.boreAt = t.getLong("BoreAt");
+        m.awake = t.getBoolean("Awake");
+        m.gateOpen = t.getBoolean("GateOpen");
         return m;
     }
 

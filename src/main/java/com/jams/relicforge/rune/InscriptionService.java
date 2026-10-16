@@ -202,6 +202,8 @@ public final class InscriptionService {
                 level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.3f);
                 sync(level, pos, face);
             }
+        } else if (com.jams.relicforge.core.rune.works.WorksPanel.UNLINK.equals(w)) {
+            if (Gatehouses.isGate(ins)) Gatehouses.unlink(level, pos, face, ins);
         } else {
             String value = com.jams.relicforge.core.rune.works.WorksPanel.setting(w, action.value());
             if (value == null) return;
@@ -256,7 +258,12 @@ public final class InscriptionService {
                         ins == null || ins.focus.isEmpty() ? null : focus(ins.focus));
                 var role = com.jams.relicforge.core.rune.works.Works.role(compiled.program());
                 boolean wasModule = ins != null && ins.worksRole() == com.jams.relicforge.core.rune.works.Works.Role.MODULE;
-                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && !wasModule
+                Component grandWhy = grandRefusal(player, compiled.program(), held, wasModule);
+                if (grandWhy != null) {
+                    bar(player, grandWhy);
+                    return;
+                }
+                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && !wasModule && !grand(compiled.program())
                         && moduleCount(player) >= com.jams.relicforge.core.rune.works.Works.MODULES[held.rank()]) {
                     bar(player, Component.translatable("message.relicforge.rune.too_many_modules",
                             com.jams.relicforge.core.rune.works.Works.MODULES[held.rank()]));
@@ -290,8 +297,13 @@ public final class InscriptionService {
                     var rest = com.jams.relicforge.core.rune.ArrayCompiler.compile(ins.strokes.subList(0, ins.strokes.size() - 1),
                             RelicContent.runes(), ins.awl, ins.focus.isEmpty() ? null : focus(ins.focus));
                     int max = com.jams.relicforge.core.rune.works.Works.MODULES[ins.awl.rank()];
+                    Component grandWhy = grandRefusal(player, rest.program(), ins.awl, false);
+                    if (grandWhy != null) {
+                        bar(player, grandWhy);
+                        return;
+                    }
                     if (com.jams.relicforge.core.rune.works.Works.role(rest.program()) == com.jams.relicforge.core.rune.works.Works.Role.MODULE
-                            && moduleCount(player) >= max) {
+                            && !grand(rest.program()) && moduleCount(player) >= max) {
                         bar(player, Component.translatable("message.relicforge.rune.too_many_modules", max));
                         return;
                     }
@@ -405,6 +417,36 @@ public final class InscriptionService {
         int n = 0;
         for (ServerLevel l : player.server.getAllLevels()) n += InscriptionData.get(l).countModules(player.getUUID());
         return n;
+    }
+
+    /** Grand work keystones the player has carved, in every level (rf401). */
+    static int grandCount(ServerPlayer player) {
+        int n = 0;
+        for (ServerLevel l : player.server.getAllLevels()) n += InscriptionData.get(l).countGrand(player.getUUID());
+        return n;
+    }
+
+    /** Whether a program is a grand work's keystone (rf401). */
+    static boolean grand(com.jams.relicforge.core.rune.Program p) {
+        var kind = com.jams.relicforge.core.rune.works.Works.role(p) == com.jams.relicforge.core.rune.works.Works.Role.MODULE
+                ? com.jams.relicforge.core.rune.works.Works.module(p) : null;
+        return kind != null && kind.grand();
+    }
+
+    /**
+     * Why a carving that makes {@code p} a grand work's keystone may not be made, or null: the awl's rank is too low for
+     * it, or its carver has as many grand works as the server allows (rf401).
+     */
+    static Component grandRefusal(ServerPlayer player, com.jams.relicforge.core.rune.Program p, Awl awl, boolean wasModule) {
+        if (!grand(p)) return null;
+        int rank = com.jams.relicforge.core.rune.works.Works.module(p).grandRank;
+        if (awl.rank() < rank) {
+            return Component.translatable("message.relicforge.rune.grand_rank", Component.translatable("rarity.relicforge."
+                    + com.jams.relicforge.core.relic.Rarity.values()[rank].name().toLowerCase(java.util.Locale.ROOT)));
+        }
+        int max = com.jams.relicforge.config.ServerConfig.maxGrandWorksPerPlayer();
+        if (!wasModule && max > 0 && grandCount(player) >= max) return Component.translatable("message.relicforge.rune.too_many_grand", max);
+        return null;
     }
 
     /** Anchor keystones the player has carved, in every level (rf391). */

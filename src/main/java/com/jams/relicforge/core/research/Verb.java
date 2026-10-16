@@ -30,11 +30,11 @@ public enum Verb {
     STREAK,
     /** Went very far from home. */
     WANDER,
-    /** rf401: tamed a kind of creature for the first time. */
+    /** rf402: tamed a kind of creature for the first time. */
     TAME,
-    /** rf401: a Totem of Undying spent: death cheated. */
+    /** rf402: a Totem of Undying spent: death cheated. */
     CHEAT_DEATH,
-    /** rf401: an advancement the Ledger takes note of ({@link DeedRule}); its subject is a lang key for the deed. */
+    /** rf402: an advancement the Ledger takes note of ({@link DeedRule}); its subject is a lang key for the deed. */
     ACHIEVE;
 
     public String id() {

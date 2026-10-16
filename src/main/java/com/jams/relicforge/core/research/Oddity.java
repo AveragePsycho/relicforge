@@ -17,9 +17,9 @@ import java.util.Map;
  *       "rain", "night", "hurt");</li>
  *   <li>{@code notice}: the Ledger's Hunted risk and Facsimiles' curiosity notice you {@code share} more or less (0.25 =
  *       from a quarter further);</li>
- *   <li>rf401 {@code effect}: a mob {@code effect} (at {@code amplifier}) kept on you while {@code when} holds;</li>
- *   <li>rf401 {@code find}: now and then (about once every {@code every} minutes) you find an {@code item} on you;</li>
- *   <li>rf401 {@code xp}: experience you pick up is worth {@code share} more or less.</li>
+ *   <li>rf402 {@code effect}: a mob {@code effect} (at {@code amplifier}) kept on you while {@code when} holds;</li>
+ *   <li>rf402 {@code find}: now and then (about once every {@code every} minutes) you find an {@code item} on you;</li>
+ *   <li>rf402 {@code xp}: experience you pick up is worth {@code share} more or less.</li>
  * </ul>
  * {@code when} words: always, walk, sprint, night, day, fight, low, edge, falling, rain, water, dark, sneak, hurt, land.
  */

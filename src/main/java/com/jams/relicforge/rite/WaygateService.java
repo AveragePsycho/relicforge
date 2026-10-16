@@ -536,7 +536,7 @@ public final class WaygateService {
     }
 
     /** One of the owner's own: a teammate, a pet, a thrall or a dominated creature (the last needs them here). */
-    static boolean friend(UUID ownerId, @Nullable ServerPlayer owner, LivingEntity e) {
+    public static boolean friend(UUID ownerId, @Nullable ServerPlayer owner, LivingEntity e) {
         if (e.getUUID().equals(ownerId)) return true;
         if (e instanceof TamableAnimal pet && ownerId.equals(pet.getOwnerUUID())) return true;
         if (e instanceof com.jams.relicforge.entity.Facsimile f && ownerId.equals(f.thrallOwner())) return true;

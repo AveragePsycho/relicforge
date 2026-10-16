@@ -15,7 +15,7 @@ public final class Writeups {
     }
 
     public static MutableComponent of(Writeup w) {
-        // rf401: an advancement deed's subject is the lang key of its words.
+        // rf402: an advancement deed's subject is the lang key of its words.
         Object subject = w.subject().startsWith("research.relicforge.deed.") ? Component.translatable(w.subject()) : w.subject();
         MutableComponent c = Component.translatable(w.verb().langKey(), subject);
         if (w.qualifiers().isEmpty()) return c;

@@ -297,6 +297,7 @@ public final class WorksRuntime {
         }
         portStatus(c);
         mana(c);
+        GrandWorks.cycle(c);
         anchors(c);
         for (Node n : c.worked) fx(c, n);
         for (Node n : c.cracks) crack(c, n);
@@ -371,6 +372,8 @@ public final class WorksRuntime {
             m.sinceShaped = 0;
             // Formed or broken: clients redraw its moving part.
             if (was == null || was.ok() != m.shape.ok() || was.size() != m.shape.size()) InscriptionService.sync(c.level, n.pos, n.dir);
+            // rf401: forming one counts toward the Smith's Guide's Grand Works pages.
+            if (m.shape.ok() && (was == null || !was.ok())) WorksBuilt.formed(c.level.getServer(), n.ins.owner, n.kind());
         }
         if (!m.shape.ok()) {
             m.status = "works.relicforge.problem." + m.shape.problem();
@@ -462,6 +465,8 @@ public final class WorksRuntime {
         ModuleKind kind = n.kind();
         // Emblems step 3: a Concord works only when a player attunes it; each cycle it says whether it could.
         if (kind == ModuleKind.CONCORD && !n.cracked && m.shape.ok()) Concords.cycle(c.level, n.pos, n.ins);
+        // Grand works (rf401) do their own work (rune.GrandWorks), after Mana has moved.
+        if (kind.grand()) return;
         if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL)) return;
         if (!n.on(c.level, c.now)) {
             m.status = "works.relicforge.status.gated";
@@ -1079,7 +1084,7 @@ public final class WorksRuntime {
     }
 
     /** Tells clients when a keystone's charge has moved enough to show. */
-    private static void syncCharge(Cycle c, Node n, double before) {
+    static void syncCharge(Cycle c, Node n, double before) {
         double cap = Math.max(1, cap(n.ins));
         if (Math.floor(before / cap * 50) != Math.floor(n.ins.charge / cap * 50)) {
             c.data.setDirty();
@@ -1771,12 +1776,23 @@ public final class WorksRuntime {
             Map<Inscription, InscriptionData.Face> where = new HashMap<>();
             Set<Cell> tapped = new HashSet<>();
             for (Cell.Face f : net) tapped.add(f.cell());
+            Set<Inscription> onNet = new HashSet<>();
+            for (Cell cell : tapped) {
+                Node m = c.moduleAt.get(cell);
+                if (m != null) onNet.add(m.ins);
+            }
             for (Cell cell : tapped) {
                 Node m = c.moduleAt.get(cell);
                 if (m != null && !members.containsKey(m.ins)) {
                     ManaFlow.Kind kind = switch (m.kind()) {
                         case KILN -> ManaFlow.Kind.MAKER;
                         case CISTERN -> ManaFlow.Kind.STORE;
+                        // rf401: the far end of an open gate hands on the Mana that came through, as a Cistern would
+                        // (not back onto the network of the gate that opened it).
+                        case GATEHOUSE -> {
+                            Inscription payer = Gatehouses.relayFor(m.ins);
+                            yield payer != null && !onNet.contains(payer) ? ManaFlow.Kind.STORE : ManaFlow.Kind.SPENDER;
+                        }
                         default -> ManaFlow.Kind.SPENDER;
                     };
                     ManaFlow.Member member = new ManaFlow.Member(kind, m.ins.charge, cap(m.ins));
@@ -1962,7 +1978,8 @@ public final class WorksRuntime {
         return new com.jams.relicforge.core.rune.works.WorksPanel.Status(role, kind, status, ok ? shape.size() : 0, ok ? shape.tier() : -1,
                 ins.charge, cap(ins), m == null ? 0 : ModuleState.count(m.in), m == null ? 0 : ModuleState.count(m.out), m == null ? 0 : m.heat,
                 m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes, Map.copyOf(ins.settings),
-                role.port() && Works.appraised(ins.compiled().program()), role == Works.Role.OUTFLOW && Works.split(ins.compiled().program()));
+                role.port() && Works.appraised(ins.compiled().program()), role == Works.Role.OUTFLOW && Works.split(ins.compiled().program()),
+                kind == ModuleKind.GATEHOUSE ? Gatehouses.linkLabels(level, pos, ins) : List.of());
     }
 
     private static com.jams.relicforge.core.rune.works.WorksPanel.Tank tank(FluidStack f, int cap) {
@@ -1999,6 +2016,7 @@ public final class WorksRuntime {
             if (Shapes.water(shape, terrain) > 0) notes.add(Txt.of("works.relicforge.note.bowl_water"));
         }
         if (kind == ModuleKind.STILL) notes.add(Txt.of("works.relicforge.note.coil", (double) shape.size()));
+        if (kind.grand()) GrandWorks.notes(level, pos, face, ins, kind, m, notes);
         if (m.sparePorts > 0) {
             notes.add(Txt.of("works.relicforge.note.spare_ports", (double) m.sparePorts, Txt.of("works.relicforge.tier." + shape.tier()),
                     (double) Works.PORTS_BY_TIER[shape.tier()]));

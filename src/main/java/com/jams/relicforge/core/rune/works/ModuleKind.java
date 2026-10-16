@@ -39,18 +39,43 @@ public enum ModuleKind {
     /** A frame ring round a flat field, carved outside: harvests and replants crops, cane, melons and trees on it. */
     REAPER("reaper", true, false),
     /** A plinth ringed by 3 to 6 frame pillars, a relic framed on each: binds them into an Emblem (the Attunement minigame). */
-    CONCORD("concord", false, false);
+    CONCORD("concord", false, false),
+
+    // --- Grand works (rf401, design automation/grand-runeworks-design.md): endgame works carved at Fabled awl rank and
+    // up, woken by a big charge of Mana, with a core relic or item set in the keystone (core.rune.works.GrandRules).
+
+    /** An upright frame round an opening, paired with another anywhere: a standing portal between them. */
+    GATEHOUSE("gatehouse", true, true, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */
     public final boolean handlesItems;
     /** Takes fluids in or gives them out (along troughs). */
     public final boolean handlesFluids;
+    /** The awl rank its keystone needs (3 Fabled, 4 Mythic); -1 for an ordinary module. */
+    public final int grandRank;
 
     ModuleKind(String id, boolean handlesItems, boolean handlesFluids) {
+        this(id, handlesItems, handlesFluids, -1);
+    }
+
+    ModuleKind(String id, boolean handlesItems, boolean handlesFluids, int grandRank) {
         this.id = id;
         this.handlesItems = handlesItems;
         this.handlesFluids = handlesFluids;
+        this.grandRank = grandRank;
+    }
+
+    /** A grand work (rf401), not an ordinary module. */
+    public boolean grand() {
+        return grandRank >= 0;
+    }
+
+    /** The ordinary modules: the ones whose building opens the Grand Works pages of the Smith's Guide (half of them). */
+    public static java.util.List<ModuleKind> ordinary() {
+        java.util.List<ModuleKind> out = new java.util.ArrayList<>();
+        for (ModuleKind k : values()) if (!k.grand()) out.add(k);
+        return out;
     }
 
     public static ModuleKind byId(String id) {

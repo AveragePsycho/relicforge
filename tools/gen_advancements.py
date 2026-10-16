@@ -12,7 +12,7 @@ Writes, deterministically:
     closing brace, nothing else is touched (the lang file is shared, append-only).
 Vanilla triggers where they reach; the rest are minecraft:impossible, granted from code: 'recirculated' (rf373,
 BackroomsEvents, when the Abyss's loop takes a player round), and since rf393 'runeworks' (InscriptionService, a module's
-keystone carved), 'works' (Tenders, a Work broken), 'hold' (Holds, a player on a Hold floor) and 'the_wall'
+keystone carved), rf401 'grand_works' (rune.WorksBuilt, half the module kinds formed), 'works' (Tenders, a Work broken), 'hold' (Holds, a player on a Hold floor) and 'the_wall'
 (CodeAdvancements, near the dome wall). Some of these also unlock Smith's Guide pages (GuideContent).
 """
 import glob
@@ -101,6 +101,9 @@ TREE = {
                   'Carve a Runeworks module\'s keystone with an awl.', {'module': code()}, None, False),
     'rubbing': ('runeworks', 'minecraft:paper', 'task', 'Brass Rubbing',
                 'Make a Rubbing to copy carved faces.', {'rubbing': has('relicforge:rubbing')}, None, False),
+    # rf401: half the kinds of ordinary module formed (rune.WorksBuilt): writes the Grand Works pages into the guide.
+    'grand_works': ('rubbing', 'minecraft:lodestone', 'goal', 'Master of Works',
+                    'Build half of the kinds of Runeworks module. The Smith\'s Guide learns of the grand works.', {'built': code()}, None, False),
     'athanor': ('hearth', 'relicforge:athanor', 'task', 'Bitter Science',
                 'Build the Athanor, the heart of an alchemy lab.', {'athanor': has('relicforge:athanor')}, None, False),
     # Facsimiles.

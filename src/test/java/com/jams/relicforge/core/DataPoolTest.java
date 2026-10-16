@@ -80,7 +80,7 @@ class DataPoolTest {
                     .filter(f -> !f.startsWith(root.resolve("purpose")))
                     // rf398: title themes come from tools/gen_titles.py
                     .filter(f -> !f.startsWith(root.resolve("title")))
-                    // rf401: advancement deeds too
+                    // rf402: advancement deeds too
                     .filter(f -> !f.startsWith(root.resolve("deed"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }

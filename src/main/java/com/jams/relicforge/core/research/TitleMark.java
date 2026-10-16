@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Research (rf401): a mark, the power only titles carry: a multiplier on one thing, rolled between {@code min} and
+ * Research (rf402): a mark, the power only titles carry: a multiplier on one thing, rolled between {@code min} and
  * {@code max} (as shares: 0.08 is +8%, -0.1 is -10%) at Uncommon and scaled hard by the title's rank ({@link #RANK}).
  * <ul>
  *   <li>{@code dealt}: damage the wearer deals, of a kind ({@link #KINDS}, a damage type id such as

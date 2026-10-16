@@ -149,6 +149,10 @@ public final class RuneTypes {
                 "intake", "outflow", "gather", "channel", "conduit", "trough")) {
             t(w, Clause.WHAT, false, false, 0);
         }
+        // Grand works (rf401): keystones like any module's.
+        for (com.jams.relicforge.core.rune.works.ModuleKind k : com.jams.relicforge.core.rune.works.ModuleKind.values()) {
+            if (k.grand()) t(k.id, Clause.WHAT, false, false, 0);
+        }
 
         t("amplify", Clause.HOW, false, false, 0, "power", 1.5, "cost", 2.0);
         t("repeat", Clause.HOW, false, false, 0, "times", 2.0);

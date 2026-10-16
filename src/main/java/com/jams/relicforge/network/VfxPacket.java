@@ -220,7 +220,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * A data element's hit (rf255, cast.ElementHits): a the creature's feet, b (its width, its height, the cue's index in
          * ElementBook.HIT_CUES or -1), strength its entity id; the packet's one element is the element hitting.
          */
-        ELEMENT_HIT
+        ELEMENT_HIT,
+        /**
+         * A Gatehouse's membrane (rf401, rune.Gatehouses): a standing portal filling a rectangular frame, a its centre, b
+         * one block along its facing, radius and strength its half width and height. Closed with PORTAL_CLOSE.
+         */
+        FRAME_PORTAL
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

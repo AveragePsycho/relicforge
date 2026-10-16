@@ -39,7 +39,7 @@ public enum Qualifier {
     IN_STORM(Group.PLACE, 1.2, "storm"),
     // Manner: how it ended.
     BY_FALL(Group.MANNER, 1.6, "heights"),
-    // rf401: more ways it ended.
+    // rf402: more ways it ended.
     ONE_BLOW(Group.MANNER, 1.4, "executioner"),
     MOUNTED(Group.MANNER, 1.3, "rider"),
     UNSEEN(Group.MANNER, 1.3, "shadow"),

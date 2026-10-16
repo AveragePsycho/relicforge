@@ -47,6 +47,8 @@ public final class Rubbings {
         ServerLevel level = player.serverLevel();
         Inscription there = InscriptionData.get(level).get(pos, face);
         boolean carved = there != null && !there.strokes.isEmpty();
+        // rf401: a rubbing of a Gatehouse's keystone laid on another Gatehouse's pairs the two.
+        if (carved && Gatehouses.pairs(stack) && Gatehouses.isGate(there)) return Gatehouses.pair(player, stack, level, pos, face, there);
         Awl awl = hand == InteractionHand.MAIN_HAND ? InscriptionService.awlOf(player.getOffhandItem()) : null;
         if (full(stack) && awl != null && there == null) {
             lay(player, stack, pos, face, awl);
@@ -101,6 +103,7 @@ public final class Rubbings {
         // A blank off a stack becomes the rubbing; a full one is rubbed over.
         ItemStack out = stack.getCount() > 1 ? stack.split(1) : stack;
         write(out, copy);
+        if (!whole) Gatehouses.rubbed(out, level, pos, face, ins);
         if (out != stack && !player.getInventory().add(out)) player.drop(out, false);
         level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
         InscriptionService.bar(player, Component.translatable(whole ? "message.relicforge.rubbing.took_module" : "message.relicforge.rubbing.took_face",
@@ -132,7 +135,7 @@ public final class Rubbings {
         }
         InscriptionData data = InscriptionData.get(level);
         List<Plan> plans = new ArrayList<>();
-        int skipped = 0, strokes = 0, modules = 0, live = 0, anchors = 0;
+        int skipped = 0, strokes = 0, modules = 0, live = 0, anchors = 0, grands = 0;
         for (Rubbing.Entry e : placed) {
             BlockPos at = pos.offset(e.dx(), e.dy(), e.dz());
             Direction d = WorksTerrain.dir(e.face());
@@ -152,7 +155,14 @@ public final class Rubbings {
             }
             var program = ArrayCompiler.compile(st, RelicContent.runes(), awl, null).program();
             Works.Role role = Works.role(program);
-            if (role == Works.Role.MODULE) modules++;
+            if (InscriptionService.grand(program)) {
+                // rf401: a grand work's keystone needs the awl's rank, and counts toward the server's grand cap, not the module cap.
+                if (awl.rank() < Works.module(program).grandRank) {
+                    skipped++;
+                    continue;
+                }
+                grands++;
+            } else if (role == Works.Role.MODULE) modules++;
             if (InscriptionService.anchor(program)) anchors++;
             if (role == null) live++;
             strokes += st.size();
@@ -165,6 +175,11 @@ public final class Rubbings {
         int maxModules = Works.MODULES[awl.rank()];
         if (modules > 0 && InscriptionService.moduleCount(player) + modules > maxModules) {
             InscriptionService.bar(player, Component.translatable("message.relicforge.rune.too_many_modules", maxModules));
+            return;
+        }
+        int maxGrand = com.jams.relicforge.config.ServerConfig.maxGrandWorksPerPlayer();
+        if (grands > 0 && maxGrand > 0 && InscriptionService.grandCount(player) + grands > maxGrand) {
+            InscriptionService.bar(player, Component.translatable("message.relicforge.rune.too_many_grand", maxGrand));
             return;
         }
         int maxAnchors = InscriptionService.maxAnchors(awl.rank());

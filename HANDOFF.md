@@ -7928,9 +7928,27 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - **K screen**: hovering an emblem in the ring opens a view-only tray of its members beside the window (left side), tooltips on hover; clicks there do nothing.
 - Guide: Concord on the fifth shapes page (ShapeModels.FIFTH, Tempered 4-pillar layout). PROTOCOL 76 (AttunementOpenPacket, AttunementResultPacket). Tests: `ConcordTest`.
 - Next: step 4 radial fan + "Next in emblem" key + Stack HUD sibling row; step 5 polish (guide chapter, advancements, previews). `/relicforge emblem <purpose>` test bind still there.
+
+## rf401: Grand Runeworks step 1, the grand core and the Gatehouse (Jams 2026-10-16: build all twelve in the design's order; guide pages only once a player has built half of the ordinary Runeworks; Fabled awl, Mythic for Lodestar/Kernel Reactor/Breach Engine; no per-player cap unless the server sets one. Design in /mnt/project-files/automation/grand-runeworks-design.md)
+- Core: `ModuleKind.grand()`/`grandRank` (GATEHOUSE rank 3 = Fabled awl), `ModuleKind.ordinary()`; `GrandRules` (keystone
+  cap, wake charge, min frame tier, core relic rarity, Gatehouse costs: open 400, hold 2 + 1 per 1000 blocks x3 across
+  dimensions, 10 per creature, 1 per stack/bucket, links 1/1/3 by tier); `Shapes.gatehouse` (upright frame keyed on the
+  lintel, 3x4 to 9x9 rectangular opening; `gateRing` = lintel tops + post outsides for conduits); `GateMouth` (walk-through
+  mapping, turned and squeezed into the twin).
+- Game side: `GrandWorks` (enabled/tier/core/wake checks each cycle), `Gatehouses` (pair by rubbing one keystone and using
+  the rubbing on another; opens onto its twin with a forced chunk ticket, carries owner/allies, projectiles, items and fluid
+  both ways, relays Mana when only one side pays; FRAME_PORTAL vfx), `WorksBuilt` (per-player formed kinds; awards the
+  code advancement `grand_works` at half of the ordinary kinds, which unlocks the guide's Grand Works section).
+- Config: `runeworksLimits.maxGrandWorksPerPlayer` (0 = no cap), `grandWorks.gatehouses`.
+- Next: step 2, Lodestar Gate + Bearings (may open into the Backrooms, never Holds or the Annex), then the Scrying Orrery.
 - Not playtested.
 
-## rf401: Titles get marks, more themes and deeds (Jams 2026-10-16: "an even larger suite of potential deeds and titles", three quirks per theme with one picked at random, "multiplicative % scalars on specific damage types, armor, health, attributes", titles felt underwhelming at high ranks)
+## rf399: no stall the first time the Ledger opens (Jams 2026-10-16: "opening the ledger for the first time on a world restart causes a massive lag spike")
+- Cause: opening the book ran `LedgerErrands.looked`, a `findNearestMapStructure` (a /locate, loading and even generating chunks) for each of the 10 Delve structures, all at once on the server thread. What it found was kept only in a static map, so every restart (and every new day per 512-block cell) paid it again on the first open.
+- Now `blight/DelveSites` (saved data `relicforge_delve_sites`) holds the found sites with the world, and an open only queues a search; `LedgerErrands.onServerTick` looks for one structure per tick and marks the board stale when a cell is done, so Delves show on the next open. Structures the dimension never places are skipped for free. The static map also leaked between singleplayer worlds; it's gone.
+- Not playtested.
+
+## rf402: Titles get marks, more themes and deeds (Jams 2026-10-16: "an even larger suite of potential deeds and titles", three quirks per theme with one picked at random, "multiplicative % scalars on specific damage types, armor, health, attributes", titles felt underwhelming at high ranks)
 - Marks (`core/research/TitleMark`, game side `research/TitleMarks`): title-only multipliers in a theme's `"marks"`.
   `dealt` (a damage kind or damage type id, or "vs:<creature tag>"), `taken` ("from:<tag>"; floored at 25% of the
   hit), `attribute` (transient MULTIPLY_TOTAL; only attributes with real values, see MARKABLE in gen_titles.py: no luck).
@@ -7944,7 +7962,3 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   New qualifiers WITHERED, FREEZING, BLINDED, IN_STORM, ONE_BLOW, MOUNTED, UNSEEN; new creature tags illager, aquatic,
   facsimile, piglin, ender.
 - Not playtested. Numbers to watch: Mythic marks (up to ~50% one kind of damage, near immunity to one narrow kind).
-## rf399: no stall the first time the Ledger opens (Jams 2026-10-16: "opening the ledger for the first time on a world restart causes a massive lag spike")
-- Cause: opening the book ran `LedgerErrands.looked`, a `findNearestMapStructure` (a /locate, loading and even generating chunks) for each of the 10 Delve structures, all at once on the server thread. What it found was kept only in a static map, so every restart (and every new day per 512-block cell) paid it again on the first open.
-- Now `blight/DelveSites` (saved data `relicforge_delve_sites`) holds the found sites with the world, and an open only queues a search; `LedgerErrands.onServerTick` looks for one structure per tick and marks the board stale when a cell is done, so Delves show on the next open. Structures the dimension never places are skipped for free. The static map also leaked between singleplayer worlds; it's gone.
-- Not playtested.

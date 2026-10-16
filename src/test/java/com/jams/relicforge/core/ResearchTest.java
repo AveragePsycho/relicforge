@@ -287,7 +287,7 @@ class ResearchTest {
         assertNull(com.jams.relicforge.core.research.Writeup.decode("nonsense"));
     }
 
-    /** rf401: every theme rolls one of three quirks and carries marks; marks grow in number and size with rank. */
+    /** rf402: every theme rolls one of three quirks and carries marks; marks grow in number and size with rank. */
     @Test
     void themesHaveThreeQuirksAndMarksThatGrowWithRank() {
         Map<String, TitleTheme> themes = shippedThemes();
@@ -321,7 +321,7 @@ class ResearchTest {
         }
     }
 
-    /** rf401: the advancements the Ledger notes all load, and every tag they carry finds a theme. */
+    /** rf402: the advancements the Ledger notes all load, and every tag they carry finds a theme. */
     @Test
     void shippedDeedsLoadAndFindThemes() {
         List<PoolLoader.RawFile> files = new ArrayList<>();

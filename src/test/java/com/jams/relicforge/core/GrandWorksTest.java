@@ -1,0 +1,138 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.rune.works.Cell;
+import com.jams.relicforge.core.rune.works.GateMouth;
+import com.jams.relicforge.core.rune.works.GrandRules;
+import com.jams.relicforge.core.rune.works.ModuleKind;
+import com.jams.relicforge.core.rune.works.Shapes;
+import com.jams.relicforge.core.rune.works.Side;
+import com.jams.relicforge.core.rune.works.WorksPanel;
+import com.jams.relicforge.core.rune.works.WorksRules;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The grand works (rf401): the Gatehouse's shape and ring, walking through a pair, and the costs. */
+class GrandWorksTest {
+    /** A frame 5 wide and 6 tall in the plane z = 0 (an opening 3 by 4), tier {@code tier}. */
+    static WorksTest.World gate(int tier) {
+        WorksTest.World w = new WorksTest.World();
+        w.box(-2, 0, 0, 2, 5, 0, tier).clear(-1, 1, 0, 1, 4, 0);
+        return w;
+    }
+
+    @Test
+    void aGatehouseIsAnUprightFrameKeyedOnItsLintel() {
+        WorksTest.World w = gate(1);
+        Shapes.Shape s = Shapes.find(ModuleKind.GATEHOUSE, w, new Cell(0, 5, 0), Side.SOUTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(12, s.size(), "a 3 by 4 opening");
+        assertEquals(1, s.tier());
+        // Carved on its back works as well; on top, or on a post, it doesn't.
+        assertTrue(Shapes.find(ModuleKind.GATEHOUSE, w, new Cell(-1, 5, 0), Side.NORTH).ok());
+        assertEquals("gate_face", Shapes.find(ModuleKind.GATEHOUSE, w, new Cell(0, 5, 0), Side.UP).problem());
+        assertEquals("gate_lintel", Shapes.find(ModuleKind.GATEHOUSE, w, new Cell(-2, 2, 0), Side.SOUTH).problem());
+        // The corners may be anything.
+        w.kinds.remove(new Cell(-2, 0, 0));
+        w.kinds.remove(new Cell(2, 5, 0));
+        assertTrue(Shapes.find(ModuleKind.GATEHOUSE, w, new Cell(0, 5, 0), Side.SOUTH).ok());
+        // A gap in a post lets the opening out.
+        w.kinds.remove(new Cell(2, 2, 0));
+        assertEquals("gate_big", Shapes.find(ModuleKind.GATEHOUSE, w, new Cell(0, 5, 0), Side.SOUTH).problem());
+    }
+
+    @Test
+    void aGatehouseOpeningIsBigEnoughAndRectangular() {
+        WorksTest.World low = new WorksTest.World();
+        low.box(-2, 0, 0, 2, 4, 0, 1).clear(-1, 1, 0, 1, 3, 0);
+        assertEquals("gate_small", Shapes.find(ModuleKind.GATEHOUSE, low, new Cell(0, 4, 0), Side.SOUTH).problem());
+        WorksTest.World notched = gate(1);
+        notched.frame(1, 1, 0, 1);
+        assertEquals("gate_square", Shapes.find(ModuleKind.GATEHOUSE, notched, new Cell(0, 5, 0), Side.SOUTH).problem());
+        WorksTest.World wide = new WorksTest.World();
+        wide.box(-6, 0, 0, 6, 5, 0, 2).clear(-5, 1, 0, 5, 4, 0);
+        assertEquals("gate_big", Shapes.find(ModuleKind.GATEHOUSE, wide, new Cell(0, 5, 0), Side.SOUTH).problem());
+        // Facing east or west, it stands in a plane of x.
+        WorksTest.World east = new WorksTest.World();
+        east.box(0, 0, -2, 0, 5, 2, 2).clear(0, 1, -1, 0, 4, 1);
+        Shapes.Shape e = Shapes.find(ModuleKind.GATEHOUSE, east, new Cell(0, 5, 1), Side.EAST);
+        assertTrue(e.ok(), e.problem());
+        assertEquals(2, e.tier());
+    }
+
+    @Test
+    void theRingIsTheLintelsTopAndThePostsOutsides() {
+        Shapes.Shape s = Shapes.find(ModuleKind.GATEHOUSE, gate(1), new Cell(0, 5, 0), Side.SOUTH);
+        var ring = Shapes.gateRing(s, Side.SOUTH);
+        assertEquals(3 + 2 * 4, ring.size(), "the width across the top, the height down each side");
+        assertTrue(ring.contains(new Cell(0, 5, 0).face(Side.UP)));
+        assertTrue(ring.contains(new Cell(2, 2, 0).face(Side.EAST)));
+        assertTrue(ring.contains(new Cell(-2, 2, 0).face(Side.WEST)));
+        assertFalse(ring.contains(new Cell(0, 0, 0).face(Side.DOWN)), "the sill sits on the ground");
+    }
+
+    @Test
+    void walkingThroughComesOutOfTheTwinTurned() {
+        GateMouth a = GateMouth.of(Shapes.find(ModuleKind.GATEHOUSE, gate(1), new Cell(0, 5, 0), Side.SOUTH), Side.SOUTH);
+        assertEquals(0.5, a.cx(), 1e-9);
+        assertEquals(0.5, a.cz(), 1e-9);
+        assertEquals(1, a.y0(), 1e-9);
+        assertEquals(3, a.w());
+        assertEquals(4, a.h());
+        assertTrue(a.inside(0.5, 1, 0.5));
+        assertTrue(a.inside(1.9, 3, 0.8));
+        assertFalse(a.inside(2.2, 1, 0.5), "past the post");
+        assertFalse(a.inside(0.5, 1, 1.2), "in front of the plane");
+
+        // The same gate 100 blocks east, facing east: walking south through a comes out going east from b.
+        GateMouth b = new GateMouth(100.5, 1, 0.5, Side.EAST, 3, 4);
+        assertEquals(-90, a.turn(b), 1e-9);
+        double[] out = a.exit(b, 0.5, 1, 0.5, true, 0.3, 1.8);
+        assertTrue(out[0] > 100.5 + 0.5, "out in front of b");
+        assertEquals(0.5, out[2], 1e-9);
+        // Off to one side of a comes out off to the matching side of b (east of a's middle turns to north of b's).
+        double[] side = a.exit(b, 1.5, 1, 0.5, true, 0.3, 1.8);
+        assertEquals(-0.5, side[2], 1e-9);
+        // Walking in backwards comes out of b's back.
+        assertTrue(a.exit(b, 0.5, 1, 0.5, false, 0.3, 1.8)[0] < 100.5 - 0.5);
+        // A smaller twin squeezes the walker in.
+        GateMouth narrow = new GateMouth(0.5, 1, 50.5, Side.SOUTH, 1, 2);
+        double[] squeezed = a.exit(narrow, 1.9, 3.5, 0.5, true, 0.3, 1.8);
+        assertTrue(Math.abs(squeezed[0] - 0.5) <= 0.2 + 1e-9);
+        assertEquals(1.2, squeezed[1], 1e-9, "as high as it fits");
+    }
+
+    @Test
+    void holdingAGateCostsByDistanceAndMoreAcross() {
+        assertEquals(2, GrandRules.gateHold(0, false), 1e-9);
+        assertEquals(5, GrandRules.gateHold(3000, false), 1e-9);
+        assertEquals(15, GrandRules.gateHold(3000, true), 1e-9);
+        // The Nether counts eight blocks for one.
+        assertEquals(800, GrandRules.apart(100, 64, 0, 8, 0, 64, 0, 1), 1e-9);
+        assertTrue(GrandRules.wake(ModuleKind.GATEHOUSE) <= WorksRules.keystoneCap(ModuleKind.GATEHOUSE, 0, 100),
+                "a keystone holds its own wake");
+        assertEquals(1, GrandRules.GATE_LINKS[1]);
+        assertEquals(3, GrandRules.GATE_LINKS[2]);
+    }
+
+    @Test
+    void grandWorksAreApartFromOrdinaryModules() {
+        assertTrue(ModuleKind.GATEHOUSE.grand());
+        assertEquals(3, ModuleKind.GATEHOUSE.grandRank, "a Fabled awl");
+        assertFalse(ModuleKind.ordinary().contains(ModuleKind.GATEHOUSE));
+        assertEquals(17, ModuleKind.ordinary().size());
+        // Jams: the guide's grand pages wait until half the ordinary kinds have been built.
+        assertFalse(GrandRules.guideOpens(8, 17));
+        assertTrue(GrandRules.guideOpens(9, 17));
+        assertFalse(GrandRules.guideOpens(0, 0));
+    }
+
+    @Test
+    void theGatePickerKeepsToItsPairings() {
+        assertEquals(0, WorksPanel.gatePick(null, 3));
+        assertEquals(2, WorksPanel.gatePick("2", 3));
+        assertEquals(0, WorksPanel.gatePick("3", 3));
+        assertEquals(0, WorksPanel.gatePick("x", 3));
+        assertEquals("2", WorksPanel.setting(WorksPanel.GATE, "2"));
+    }
+}

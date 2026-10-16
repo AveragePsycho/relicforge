@@ -62,7 +62,7 @@ def notice(share):
     return {"type": "notice", "share": share}
 
 
-# rf401: quirks the artifact language can't say, new kinds.
+# rf402: quirks the artifact language can't say, new kinds.
 def effect(eff, when="always", amp=0):
     return {"type": "effect", "effect": eff, "when": when, "amplifier": amp}
 
@@ -76,7 +76,7 @@ def xp(share):
     return {"type": "xp", "share": share}
 
 
-# rf401: marks, the power only titles carry. Rolled between lo and hi at Uncommon, x1.6 Rare, x2.5 Fabled, x3.6 Mythic;
+# rf402: marks, the power only titles carry. Rolled between lo and hi at Uncommon, x1.6 Rare, x2.5 Fabled, x3.6 Mythic;
 # one mark at Uncommon/Rare, two at Fabled, three at Mythic (a First one more).
 def dealt(of, lo, hi):
     return {"mark": "dealt", "of": of, "min": lo, "max": hi}
@@ -438,7 +438,7 @@ THEMES = {
             quirk("Toolsmiths sell to you cheaply; you never wear anything out.", oddity=trade("minecraft:toolsmith", -0.15)),
             quirk("Vexes come for you first.", oddity=attitude("minecraft:vex", "resent")),
         ]),
-    # --- rf401: new themes ---------------------------------------------------------------------------------------
+    # --- rf402: new themes ---------------------------------------------------------------------------------------
     "storm": dict(
         match=["storm"], weight=10,
         names=["Stormcaller", "the Lightning-Kissed", "Who Walks in Thunder", "Thunder's Guest"],
@@ -702,7 +702,7 @@ THEMES = {
 }
 
 
-# rf401: advancements the Ledger takes note of (relicforge/deed/<id>.json). (id, advancement, base, tags, words)
+# rf402: advancements the Ledger takes note of (relicforge/deed/<id>.json). (id, advancement, base, tags, words)
 DEED_OUT = os.path.join(ROOT, "data", "relicforge", "relicforge", "deed")
 DEEDS = [
     ("respawn_dragon", "minecraft:end/respawn_dragon", 60, ["end", "boss"], "Called the Ender Dragon back to be killed again"),

@@ -94,6 +94,8 @@ RUNES = {
     "reaper":     ("what", "reaper", "eqwqeq", "", 0, [], {}),
     # WHAT, Emblems: the Concord binds relics into an emblem
     "concord":    ("what", "concord", "aqwwqa", "", 1, [], {}),
+    # WHAT, grand works (rf401): endgame Runeworks, carved with a Fabled awl or better (the rank is checked when carving)
+    "gatehouse":  ("what", "gatehouse", "wqwwqw", "", 3, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

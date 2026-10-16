@@ -34,7 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Research (rf401): titles' marks ({@link TitleMark}) at work: damage dealt and taken multiplied by kind or by foe, and
+ * Research (rf402): titles' marks ({@link TitleMark}) at work: damage dealt and taken multiplied by kind or by foe, and
  * attributes multiplied (transient modifiers, put back every second, so a broken conduct or a swapped title shows
  * within one).
  */
