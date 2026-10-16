@@ -39,7 +39,7 @@ import java.util.function.Predicate;
  * the most specific matching rule wins (an exact id, then a structure, then the pattern with the most fixed letters, plus
  * the rule's {@code priority}), and a later rule wins a tie, so a datapack overrides the mod. Tables under {@code chests/} that no rule names take the
  * default tier; other tables only count when a rule names them. Mythic never comes from a chest, whatever a file says.
- * A dimension's climb stops at {@code climb_max_rank} (rf395: the Nether's +1 lifted every fortress and bastion chest to
+ * A dimension's climb stops at {@code climb_max_rank} (rf396: the Nether's +1 lifted every fortress and bastion chest to
  * treasure, so Fabled came early); a chest a rule already puts higher keeps its tier. Shards from a chest stop at Rare.
  */
 public final class ChestLoot {

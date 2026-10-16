@@ -7837,7 +7837,21 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   first member, mute a passive member from the radial menu; a reactive emblem fires once per hit; relog keeps the emblem;
   a necromancy relic in an emblem still fills its ossuary.
 
-## rf395: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
+## rf395: rune visuals drawn in their own frame under shader packs (Jams 2026-10-16: carved runes drift off their block now and then with shaders)
+- Read from Oculus 1.8.0 (Jams's jar): while the level renders under a pack, `renderBuffers().bufferSource()` is Oculus's
+  FullyBufferedMultiBufferSource. Its `endBatch(type)` does nothing; it flushes once, as the translucent pass starts, and
+  `endLevelRendering` does not flush. So geometry put there after that point (AFTER_TRANSLUCENT_BLOCKS, AFTER_PARTICLES)
+  sat until the next frame's flush and was drawn with that frame's camera, lagging a frame as you turn: ClientWorksShow's
+  beams and rings, ClientWorksGhosts, Rubble's carving chips. Earlier-stage rune draws waited on whichever flush came
+  next (ClientWorks' full `endBatch()` or Oculus's).
+- `ShaderPacks.levelBuffers()`: under a pack, a buffer source of our own whose `endBatch(type)` draws there and then;
+  without a pack, the shared one as before. Every rune renderer (ClientInscriptions, ClientTurrets, ClientWorks,
+  ClientWorksFrames, ClientWorksGhosts, ClientWorksOverlay, ClientWorksShow, ClientFlights) and Rubble use it. Each
+  must end every render type it used before returning, or that batch waits a frame.
+- The rest of the mod's level-stage VFX (vfx/, form/, blight/, backrooms/ draw into the shared source) have the same
+  frame lag under a pack when they draw after the translucent pass; not changed here. Not playtested.
+
+## rf396: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
 
 - Warden shards (4): shard offers keep a per-player stock across every Warden (`village/WardenTrades`, under the
   player's persisted data, key = what the offer sells and costs). Each offer's max uses is what one player may buy of it

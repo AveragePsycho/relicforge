@@ -1,5 +1,8 @@
 package com.jams.relicforge.client;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraftforge.fml.ModList;
 
 import java.lang.reflect.Field;
@@ -50,6 +53,23 @@ public final class ShaderPacks {
         } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
             return false;
         }
+    }
+
+    private static MultiBufferSource.BufferSource ownBuffers;
+
+    /**
+     * Where a level-stage renderer should put its geometry (rf395). Under a shader pack Oculus swaps the shared buffer
+     * source for its own batching one, whose {@code endBatch(type)} does nothing: what was drawn waits for Oculus's one
+     * flush, at the start of the translucent pass. Anything drawn after that (AFTER_TRANSLUCENT_BLOCKS, AFTER_PARTICLES)
+     * sat there until the next frame and was drawn with that frame's camera, a frame behind as you turn; anything
+     * before it waited on whatever flushed next. Under a pack this hands out a buffer source of our own, so
+     * {@code endBatch(type)} draws right there, in the stage and frame it was meant for. Without a pack it is the shared
+     * one, as before.
+     */
+    public static MultiBufferSource.BufferSource levelBuffers() {
+        if (!inUse()) return Minecraft.getInstance().renderBuffers().bufferSource();
+        if (ownBuffers == null) ownBuffers = MultiBufferSource.immediate(new BufferBuilder(1 << 16));
+        return ownBuffers;
     }
 
     private static void look() {

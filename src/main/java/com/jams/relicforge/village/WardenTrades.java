@@ -48,7 +48,7 @@ public final class WardenTrades {
         t.get(2).add(sell(() -> shards(Rarity.UNCOMMON, 1), 8, 6, 5));
         t.get(2).add(sell(() -> new ItemStack(ModItems.FORGE_FLUX.get(), 4), 5, 12, 5));
         t.get(2).add(buy(ModItems.BLIGHT_ICHOR::get, 4, 1, 16, 5));
-        // Journeyman: rare shards (emeralds alone never buy one: rf395, they take Ichor too) and Facsimile plate.
+        // Journeyman: rare shards (emeralds alone never buy one: rf396, they take Ichor too) and Facsimile plate.
         t.get(3).add(sellFor(() -> shards(Rarity.RARE, 1), 20, () -> new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4), 4, 10));
         t.get(3).add(sell(() -> new ItemStack(ModItems.FACSIMILE_PLATE.get(), 3), 7, 12, 10));
         // Expert: the Mutant's parts, and rare shards for Ichor.
@@ -99,7 +99,7 @@ public final class WardenTrades {
         v.openTradingScreen(p, v.getDisplayName(), v.getVillagerData().getLevel());
     }
 
-    // --- shard stock (rf395) --------------------------------------------------------------------------------
+    // --- shard stock (rf396) --------------------------------------------------------------------------------
 
     /*
      * A Warden restocks like any villager, so an emerald farm and a hall of Wardens would buy shards without end (and the

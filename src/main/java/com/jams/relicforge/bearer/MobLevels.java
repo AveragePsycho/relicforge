@@ -208,7 +208,7 @@ public final class MobLevels {
         if (e.level().isClientSide() || !e.getPersistentData().getCompound(TAG).getBoolean("Armoured")) return;
         for (ItemEntity drop : event.getDrops()) {
             ItemStack stack = drop.getItem();
-            if (stack.getItem() instanceof ArtifactItem) ChunkRelicBudget.spendKill(e, ChunkBudget.ARTIFACT); // the kill's one charge (rf395)
+            if (stack.getItem() instanceof ArtifactItem) ChunkRelicBudget.spendKill(e, ChunkBudget.ARTIFACT); // the kill's one charge (rf396)
         }
     }
 }

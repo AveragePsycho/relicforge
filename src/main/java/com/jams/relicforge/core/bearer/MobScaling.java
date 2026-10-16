@@ -9,7 +9,7 @@ import com.jams.relicforge.core.relic.Rarity;
  * keeping the power fantasy).
  *
  * <p>The power fantasy is the rule behind every number here. Mobs are measured against the players within
- * {@link #RANGE} blocks, weighted toward the nearest ({@link #meets}, rf395: a Hive's highest-level blend made a level 1
+ * {@link #RANGE} blocks, weighted toward the nearest ({@link #meets}, rf396: a Hive's highest-level blend made a level 1
  * beside a level 60 veteran meet level 36 mobs), then they <em>trail</em> that: a mob's level is only {@link #LAG} of the players' levels past the first, and
  * stops at {@link #MAX_LEVEL}, the trail of a level 60 player, so Paragon levels pull players away for good. Only health
  * and how much damage gets through grow; mob damage, speed and casting power stay as they were. A level 60 player meets

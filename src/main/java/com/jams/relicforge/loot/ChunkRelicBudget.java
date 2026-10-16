@@ -33,7 +33,7 @@ public final class ChunkRelicBudget {
 
     /**
      * The share (0 to 1) of the usual odds the chunk at {@code pos} still gives. Off the server thread (a structure's
-     * mobs spawning as worldgen builds the chunk, rf395) the saved data isn't safe to touch, and nothing has been farmed
+     * mobs spawning as worldgen builds the chunk, rf396) the saved data isn't safe to touch, and nothing has been farmed
      * in a chunk still being made, so it gives the full odds.
      */
     public static double share(ServerLevel level, BlockPos pos) {
@@ -47,7 +47,7 @@ public final class ChunkRelicBudget {
     }
 
     /**
-     * rf395: one kill is one charge. Every roll a dying creature makes (its relic or shard, an artifact, worn armour, a
+     * rf396: one kill is one charge. Every roll a dying creature makes (its relic or shard, an artifact, worn armour, a
      * bearer's relics) reads the share its chunk had as the first of them looked, so the kill's own drops don't thin
      * each other's odds.
      */

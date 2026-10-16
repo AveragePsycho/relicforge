@@ -368,7 +368,7 @@ public final class ClientInscriptions {
         if (level == null) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose last = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         float now = level.getGameTime() + event.getPartialTick();
         if (!JOLTS.isEmpty()) {
             java.util.Set<RenderType> used = new java.util.HashSet<>();
