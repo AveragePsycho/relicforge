@@ -130,7 +130,7 @@ public final class Presses {
     static void lapse(ServerPlayer p, SpatialCore core) {
         if (COMBOS.isEmpty() && MARKS.isEmpty()) return; // nobody mid-kit or aiming: no keys to build
         long now = now(p);
-        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+        for (int slot = 0; slot < SpatialCore.SEATS; slot++) {
             Key k = key(p, slot);
             Combo c = COMBOS.get(k);
             if (c != null && now - c.at() > PressRules.COMBO_WINDOW_TICKS) {
@@ -169,7 +169,7 @@ public final class Presses {
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         // rf251: a kit left mid-way waits out its full cooldown, as if its window had lapsed, so relogging doesn't skip it.
         if (event.getEntity() instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> {
-            for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+            for (int slot = 0; slot < SpatialCore.SEATS; slot++) {
                 Combo c = COMBOS.get(key(p, slot));
                 CastProfile profile = core.profile(slot);
                 RelicGenome genome = core.genome(slot);
@@ -185,7 +185,7 @@ public final class Presses {
     public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         // A mark is a spot in the world left behind; holds and kits carry on.
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
-        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) unmark(p, slot);
+        for (int slot = 0; slot < SpatialCore.SEATS; slot++) unmark(p, slot);
     }
 
     /** rf258: tells the player's core HUD where this slot's presses stand (network.PressStatePacket). */

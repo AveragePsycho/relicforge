@@ -43,7 +43,7 @@ public final class Marks {
     /** Touched relics in a player's core. */
     public static int touched(SpatialCore core) {
         int n = 0;
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
             if (g != null && g.rank().hasGraft()) n++;
         }

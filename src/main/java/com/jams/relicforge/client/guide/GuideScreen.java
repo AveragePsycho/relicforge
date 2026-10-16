@@ -15,7 +15,8 @@ import org.lwjgl.glfw.GLFW;
  * page dots and arrows) is {@link GuideView}, drawn through {@link GuiCanvas}; this screen shrinks it
  * to fit small windows, maps the mouse into it, and turns pages on clicks, the arrow keys, Page
  * Up/Down and the mouse wheel. Hovering an item or a cut-short title shows its tooltip. The last
- * chapter and page stay open between readings.
+ * chapter and page stay open between readings. The book shown is the reader's own: pages that wait on an advancement
+ * appear once it's earned ({@link GuideUnlocks}).
  */
 public class GuideScreen extends Screen {
     private GuideView view;
@@ -32,7 +33,7 @@ public class GuideScreen extends Screen {
 
     @Override
     protected void init() {
-        if (view == null) view = new GuideView(GuideBook.get());
+        if (view == null) view = new GuideView(GuideBook.get().shownTo(GuideUnlocks::earned));
         uiScale = Math.min(1f, Math.min((width - 8) / (float) GuideView.W, (height - 8) / (float) GuideView.H));
         int w = (int) Math.ceil(width / uiScale), h = (int) Math.ceil(height / uiScale);
         px = (w - GuideView.W) / 2;

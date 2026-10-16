@@ -28,7 +28,7 @@ public final class DropTable {
 
     public record Drop(Kind kind, Rarity rarity, int count) {}
 
-    /** Shards stop at Rare wherever they come from (rf393): Fabled is forged at a Tempered station, never fused by hand. */
+    /** Shards stop at Rare wherever they come from (rf395): Fabled is forged at a Tempered station, never fused by hand. */
     public static final Rarity SHARD_MAX = Rarity.RARE;
 
     /** A shard's rank: {@code r}, or {@link #SHARD_MAX} for anything above it. */

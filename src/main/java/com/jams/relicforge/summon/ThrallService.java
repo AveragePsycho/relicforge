@@ -217,9 +217,9 @@ public final class ThrallService {
     public static ItemStack relicStack(Player p, long seed) {
         SpatialCore core = SpatialCore.get(p).orElse(null);
         if (core != null) {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
                 RelicGenome g = core.genome(i);
-                if (g != null && g.seed() == seed) return core.getSlot(i);
+                if (g != null && g.seed() == seed) return core.seatStack(i);
             }
         }
         for (InteractionHand hand : InteractionHand.values()) {

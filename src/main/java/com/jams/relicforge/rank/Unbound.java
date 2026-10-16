@@ -65,7 +65,7 @@ public final class Unbound {
                 continue;
             }
             SpatialCore.get(p).ifPresent(core -> {
-                for (int i = 0; i < SpatialCore.SLOTS; i++) if (core.cooldown(i) > 0) core.setCooldown(i, 0);
+                for (int i = 0; i < SpatialCore.SEATS; i++) if (core.cooldown(i) > 0) core.setCooldown(i, 0);
                 for (ResourceKind k : ResourceKind.values()) {
                     double max = SpatialCore.max(p, k);
                     if (core.pool(k).current() < max) core.pool(k).set(max, max);

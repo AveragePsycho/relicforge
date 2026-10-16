@@ -21,7 +21,7 @@ public record CastPacket(int slot, boolean pressed) {
 
     public static void handle(CastPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
-        if (player == null || msg.slot < 0 || msg.slot >= SpatialCore.SLOTS) return;
+        if (player == null || msg.slot < 0 || msg.slot >= SpatialCore.SEATS) return;
         SpatialCore.get(player).ifPresent(core -> {
             if (msg.pressed) CastingService.press(player, core, msg.slot);
             else CastingService.release(player, core, msg.slot);

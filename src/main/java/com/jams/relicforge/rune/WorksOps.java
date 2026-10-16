@@ -44,8 +44,6 @@ final class WorksOps {
 
     /** Purifiers for a Cauldron: one purifies {@link WorksRules#PURIFY_CHARGES} grit (an earth essence shard does too). */
     static final TagKey<Item> PURIFIERS = TagKey.create(Registries.ITEM, new ResourceLocation("relicforge", "works/purifiers"));
-    /** Ores the grit chain leaves be (rf391): they pass a Crushing Wheel untouched, and a Kiln smelts them one for one. */
-    static final TagKey<Item> NO_ORE_CHAIN = TagKey.create(Registries.ITEM, new ResourceLocation("relicforge", "works/no_ore_chain"));
 
     /** What a module brings to working one item: its kind and tier, its focus's bend, whether it's warm, and its state. */
     record Ctx(ServerLevel level, ModuleKind kind, int tier, FocusTable.Bend bend, boolean heated, ModuleState m) {}
@@ -233,8 +231,6 @@ final class WorksOps {
      */
     static String oreMetal(ServerLevel level, ItemStack one) {
         if (!one.is(Tags.Items.RAW_MATERIALS) && !one.is(Tags.Items.ORES)) return null;
-        // rf391: ancient debris (and whatever else the tag names) stays out of the chain: 2.5 netherite a block was too rich.
-        if (one.is(NO_ORE_CHAIN)) return null;
         Optional<SmeltingRecipe> recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SimpleContainer(one), level);
         if (recipe.isEmpty()) return null;
         ItemStack result = recipe.get().assemble(new SimpleContainer(one), level.registryAccess());

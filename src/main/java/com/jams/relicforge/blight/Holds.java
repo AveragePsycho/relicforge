@@ -1459,6 +1459,10 @@ public final class Holds extends SavedData {
                 for (Player p : level.players()) {
                     if (p.isSpectator() || !p.blockPosition().closerThan(f.origin, 96)) continue;
                     f.lastSeen = level.getGameTime();
+                    // Down on the floor itself (not just over it): the Hold advancement, and its guide page (rf393).
+                    if (p instanceof net.minecraft.server.level.ServerPlayer sp && p.getY() < f.origin.getY() + 8 && p.blockPosition().closerThan(f.origin, 48)) {
+                        com.jams.relicforge.advancement.CodeAdvancements.award(sp, "hold");
+                    }
                     if (f.throne) {
                         // Its Sovereign stands once someone comes in past the threshold (once: when it falls, it's done).
                         // Creative players count too: it's how the hall gets tried out.

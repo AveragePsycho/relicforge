@@ -541,6 +541,7 @@ public final class Tenders {
         BlockPos p = event.getPos();
         Hives.Hive h = Hives.of(level).at(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
         if (h != null && !h.works.isEmpty()) notice(level, h, event.getPlayer());
+        if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "works");
         // A shelf of the Index broken open (rf216): some of what it took spills out. (The Index can stand past the
         // territory's edge, so its nearest Hive.)
         if (h == null) h = Hives.of(level).nearest(p);

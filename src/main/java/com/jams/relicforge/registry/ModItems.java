@@ -28,6 +28,10 @@ public final class ModItems {
     public static final RegistryObject<RelicItem> RELIC = ITEMS.register("relic",
             () -> new RelicItem(new Item.Properties().stacksTo(1)));
 
+    /** Emblems: several same-purpose relics, time-locked into one item that takes one Spatial Core slot. */
+    public static final RegistryObject<com.jams.relicforge.item.EmblemItem> EMBLEM = ITEMS.register("emblem",
+            () -> new com.jams.relicforge.item.EmblemItem(new Item.Properties().stacksTo(1)));
+
     /** Shards stack per rarity and creature affinity; ten of a rarity fuse into a relic. */
     public static final RegistryObject<RelicShardItem> RELIC_SHARD = ITEMS.register("relic_shard",
             () -> new RelicShardItem(new Item.Properties()));

@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:hegemon_kernel_shard"
+    },
+    "title": {
+      "translate": "advancements.relicforge.kernel_shard.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.kernel_shard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/sovereign",
+  "criteria": {
+    "shard": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:hegemon_kernel_shard"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
