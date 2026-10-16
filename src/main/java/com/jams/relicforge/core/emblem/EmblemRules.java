@@ -45,6 +45,20 @@ public final class EmblemRules {
         return grade.perMember;
     }
 
+    /**
+     * How lit an emblem's resonance ring is (step 5: the medallion's studs, the fan's hub ring), 0 for two members up to
+     * 1 for a full six.
+     */
+    public static double ringLight(int members) {
+        return Math.max(0, Math.min(1, (members - MIN_MEMBERS) / (double) (Seats.MEMBERS - MIN_MEMBERS)));
+    }
+
+    /** The ring's colour: from a dull glint of the purpose's colour to the colour itself when full (0xRRGGBB). */
+    public static int ringColour(int purposeRgb, int members) {
+        double t = ringLight(members);
+        return com.jams.relicforge.core.ui.ForgeFrame.mix(0x2A2620, purposeRgb & 0xFFFFFF, 0.25 + 0.75 * t) & 0xFFFFFF;
+    }
+
     /** The whole resonance an emblem of {@code members} relics at {@code perMember} lends each of them. */
     public static double resonance(double perMember, int members) {
         return Math.max(0, perMember) * Math.max(0, Math.min(Seats.MEMBERS, members) - 1);

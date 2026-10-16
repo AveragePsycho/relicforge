@@ -29,12 +29,18 @@ public final class RelicItemColors {
     @SubscribeEvent
     public static void register(RegisterColorHandlersEvent.Item event) {
         // Emblems (step 3): the rim in the metal it was cast from, the boss in its purpose's colour, each socket in its
-        // member's rank colour (dark when empty). A blank is all metal.
+        // member's rank colour (dark when empty), the ring studs brighter the fuller it is. A blank is all metal.
         event.register((stack, tint) -> {
             if (tint == 0) return com.jams.relicforge.item.EmblemNbt.metalColour(com.jams.relicforge.item.EmblemNbt.metal(stack));
             var c = com.jams.relicforge.item.EmblemNbt.fromStack(stack).orElse(null);
             if (tint == 1) return c == null ? 0xC8A050 : com.jams.relicforge.RelicContent.purposes().get(c.purpose())
                     .map(com.jams.relicforge.core.emblem.Purpose::colour).orElse(0xC8A050);
+            if (tint == 8) {
+                // The resonance ring (step 5): brighter the fuller the emblem.
+                if (c == null) return 0x2A2620;
+                int rgb = com.jams.relicforge.RelicContent.purposes().get(c.purpose()).map(com.jams.relicforge.core.emblem.Purpose::colour).orElse(0xC8A050);
+                return com.jams.relicforge.core.emblem.EmblemRules.ringColour(rgb, c.members().size());
+            }
             int i = tint - 2;
             if (c == null || i < 0 || i >= c.members().size()) return 0x2A2620;
             return RelicNbt.fromStack(c.members().get(i)).map(g -> {

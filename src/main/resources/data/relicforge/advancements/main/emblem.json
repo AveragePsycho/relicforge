@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:emblem"
+    },
+    "title": {
+      "translate": "advancements.relicforge.emblem.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.emblem.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/runeworks",
+  "criteria": {
+    "bound": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

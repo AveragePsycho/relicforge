@@ -172,6 +172,18 @@ public final class RadialArt {
         }
     }
 
+    /**
+     * An emblem's resonance ring (Emblems step 5) in the gap between the hub and the wedges: the purpose's colour,
+     * {@code light} 0 (two members) to 1 (a full six, which also breathes with {@code pulse}, 0 to 1).
+     */
+    public static void resonance(StackCellArt.Filler g, Layout l, int rgb, double light, double pulse) {
+        int hub = l.hub(), cx = l.cx(), cy = l.cy();
+        double glow = 0.35 + 0.45 * light + (light >= 1 ? 0.2 * pulse : 0);
+        int a = (int) Math.round(255 * Math.max(0, Math.min(1, glow)));
+        runs(g, cx, cy, disc(l.rIn() - 1, hub + 1), a << 24 | (rgb & 0xFFFFFF));
+        if (light >= 1) runs(g, cx, cy, disc(l.rIn() + 3, l.rIn() - 1), (int) (0x30 * (0.5 + 0.5 * pulse)) << 24 | (rgb & 0xFFFFFF));
+    }
+
     // --- rasterising -------------------------------------------------------------------------------
 
     private static final Map<Long, int[]> CACHE = new ConcurrentHashMap<>();
