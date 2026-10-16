@@ -1,0 +1,102 @@
+{
+  "match": [
+    "fire",
+    "nether",
+    "element:fire"
+  ],
+  "weight": 10,
+  "names": [
+    "the Scorched",
+    "Ash-Walker",
+    "Kindled"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "cooldown": 30,
+            "self": "burning"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:fire_resistance",
+              "seconds": 6,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "fire_power",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.15
+          },
+          "do": [
+            {
+              "type": "ignite",
+              "seconds": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:ash",
+        "when": "night"
+      },
+      "text": "title.relicforge.quirk.fire.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:blaze",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.fire.1"
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "self": "wet"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:slowness",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "text": "title.relicforge.quirk.fire.2"
+    }
+  ]
+}

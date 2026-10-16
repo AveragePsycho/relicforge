@@ -1,0 +1,74 @@
+{
+  "any": true,
+  "weight": 2,
+  "names": [
+    "the Noted",
+    "Of Some Repute",
+    "the Remarkable"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "vitality",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "might",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "intellect",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "cooldown_recovery",
+          "min": 0.04,
+          "max": 0.06
+        },
+        {
+          "stat": "stamina_regen",
+          "min": 0.08,
+          "max": 0.12
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "*",
+        "share": -0.05
+      },
+      "text": "title.relicforge.quirk.noted.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "notice",
+        "share": 0.1
+      },
+      "text": "title.relicforge.quirk.noted.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:wax_on",
+        "when": "sprint"
+      },
+      "text": "title.relicforge.quirk.noted.2"
+    }
+  ]
+}

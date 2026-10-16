@@ -1,0 +1,72 @@
+{
+  "match": [
+    "poison",
+    "hunger"
+  ],
+  "weight": 10,
+  "names": [
+    "the Bitter",
+    "Wormwood",
+    "Empty-Bellied"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "status_resist",
+          "min": 0.1,
+          "max": 0.15
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "cooldown": 45
+          },
+          "do": [
+            {
+              "type": "cleanse",
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:witch",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.poison.0"
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "health_regen",
+          "min": -0.1,
+          "max": -0.05
+        }
+      ],
+      "text": "title.relicforge.quirk.poison.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:spore_blossom_air",
+        "when": "walk"
+      },
+      "text": "title.relicforge.quirk.poison.2"
+    }
+  ]
+}

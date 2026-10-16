@@ -1,0 +1,76 @@
+{
+  "match": [
+    "bare_core"
+  ],
+  "weight": 10,
+  "conduct": "bare_core",
+  "names": [
+    "the Unrelicked",
+    "Plain-Handed",
+    "Coreless"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "might",
+          "min": 3,
+          "max": 6
+        },
+        {
+          "stat": "finesse",
+          "min": 3,
+          "max": 6
+        },
+        {
+          "stat": "vitality",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "health_regen",
+          "min": 0.3,
+          "max": 0.5
+        },
+        {
+          "stat": "max_stamina",
+          "min": 6,
+          "max": 10
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "@bearer",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.bare_core.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "notice",
+        "share": 0.25
+      },
+      "text": "title.relicforge.quirk.bare_core.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "notice",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.bare_core.2"
+    }
+  ]
+}

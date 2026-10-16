@@ -1051,6 +1051,11 @@ public final class Breaches extends SavedData {
         }
         records = AnnexRecords.keep(records, new LedgerView.AnnexRecord(r.tier, r.risks, String.join(", ", names), day));
         setDirty();
+        // rf398: a Breach cleared is research for everyone in its party.
+        for (UUID u : r.party) {
+            ServerPlayer q = annex.getServer().getPlayerList().getPlayer(u);
+            if (q != null) com.jams.relicforge.research.Milestones.breach(q, r.tier, Integer.bitCount(r.risks), r.party.size());
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

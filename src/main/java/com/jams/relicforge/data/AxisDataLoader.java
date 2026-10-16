@@ -135,6 +135,10 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         com.jams.relicforge.core.alchemy.ReagentBook.Result reagents = com.jams.relicforge.core.alchemy.ReagentBook.load(files);
         for (String error : reagents.errors()) RelicForge.LOGGER.error("Reagent data error: {}", error);
         RelicContent.installReagents(reagents.book());
+        // Title themes for Research (rf398): relicforge/title/*.json.
+        com.jams.relicforge.core.research.TitleTheme.Result titles = com.jams.relicforge.core.research.TitleTheme.load(files);
+        for (String error : titles.errors()) RelicForge.LOGGER.error("Title theme error: {}", error);
+        RelicContent.installTitles(titles.themes());
         RelicContent.install(result.pool(), result.synergies());
         RelicForge.LOGGER.info("Loaded {} relic axis entries and {} data rites from {}", result.entries(), rites.kinds().size(), from);
         return true;

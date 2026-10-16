@@ -1,0 +1,89 @@
+{
+  "match": [
+    "dark"
+  ],
+  "weight": 10,
+  "names": [
+    "Lightless",
+    "Who Walks Unlit",
+    "the Dimmed"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 12,
+            "light_below": 5
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:night_vision",
+              "seconds": 24,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "crit_chance",
+          "min": 0.04,
+          "max": 0.07
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:bat",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.dark.0"
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "world": [
+              "day",
+              "open_sky"
+            ]
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:weakness",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "text": "title.relicforge.quirk.dark.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:spider",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.dark.2"
+    }
+  ]
+}

@@ -125,5 +125,56 @@ public class LedgerPreview {
                 break;
             }
         }
+            // rf398: the Research and Titles pages, with the words the client would put in.
+        com.jams.relicforge.core.research.Grade G = null;
+        List<com.jams.relicforge.core.research.Finding> fs = List.of(
+                new com.jams.relicforge.core.research.Finding(com.jams.relicforge.core.research.Verb.SLAY, "a Ravager", List.of("unarmoured", "half_heart"),
+                        com.jams.relicforge.core.research.Grade.BREAKTHROUGH, 236, 140, 44, ow, true, "the Bare Answer to Ravagers"),
+                new com.jams.relicforge.core.research.Finding(com.jams.relicforge.core.research.Verb.FALL, "41", List.of(),
+                        com.jams.relicforge.core.research.Grade.FINDING, 38, 38, 43, ow, false, ""),
+                new com.jams.relicforge.core.research.Finding(com.jams.relicforge.core.research.Verb.ESCAPE, "the Backrooms", List.of("solo"),
+                        com.jams.relicforge.core.research.Grade.DISCOVERY, 92, 60, 40, "relicforge:backrooms", false, ""),
+                new com.jams.relicforge.core.research.Finding(com.jams.relicforge.core.research.Verb.SLAY, "a Witch", List.of("on_fire"),
+                        com.jams.relicforge.core.research.Grade.NOTE, 12, 12, 39, ow, false, ""));
+        List<com.jams.relicforge.core.research.Title> ts = List.of(
+                new com.jams.relicforge.core.research.Title("t1", "unarmoured", "the Bare Answer to Ravagers", 0, List.of(0, 2),
+                        com.jams.relicforge.core.relic.Rarity.FABLED, true, "slay|minecraft:ravager|half_heart,unarmoured", "", 44),
+                new com.jams.relicforge.core.research.Title("t2", "heights", "Who Fell Upward", 1, List.of(1),
+                        com.jams.relicforge.core.relic.Rarity.UNCOMMON, false, "fall|fall|", "", 30));
+        Map<String, String> words = new HashMap<>(Map.of("f0", "Slew a Ravager, unarmoured, on half a heart", "f1", "Fell 41 blocks and lived",
+                "f2", "Got out of the Backrooms, alone", "f3", "Slew a Witch, on fire", "p0", "the Overworld", "p2", "the Backrooms",
+                "t:t1", "Slew a Ravager, unarmoured, on half a heart", "c:t1", "Wear no armour", "t:t2", "Fell 41 blocks and lived"));
+        Map<String, List<com.jams.relicforge.core.research.ResearchPage.Line>> lines = Map.of("t1", List.of(
+                new com.jams.relicforge.core.research.ResearchPage.Line("+3 Vitality", true),
+                new com.jams.relicforge.core.research.ResearchPage.Line("+6% Move Speed", true),
+                new com.jams.relicforge.core.research.ResearchPage.Line("Iron golems take you for a stray and follow you about.", false),
+                new com.jams.relicforge.core.research.ResearchPage.Line("Your first FIRST quirk: armorers sell to you dearly.", false)),
+                "t2", List.of(new com.jams.relicforge.core.research.ResearchPage.Line("-30% fall damage", true),
+                        new com.jams.relicforge.core.research.ResearchPage.Line("Pigs follow you when you're up high.", false)));
+        for (boolean awake : new boolean[]{true, false}) {
+            com.jams.relicforge.core.research.ResearchPage rp = new com.jams.relicforge.core.research.ResearchPage(54, 140, 80,
+                    List.of("fire", "dark", "giants"), fs, ts, List.of("t1", "t2"), 2, List.of(0L, 9000L), Map.of("t1", awake, "t2", true),
+                    List.of(new com.jams.relicforge.core.research.ResearchPage.FirstNote("First Bare Answer to Ravagers", "Jams", 44),
+                            new com.jams.relicforge.core.research.ResearchPage.FirstNote("First of the Long Fall", "Mira", 21)), words, lines);
+            LedgerView rv = new LedgerView(d.withResearch(rp));
+            String[][] rs = awake ? new String[][]{{"research", "RESEARCH"}, {"titles", "TITLES"}, {"firsts", "TITLES"}} : new String[][]{{"titles_asleep", "TITLES"}};
+            for (String[] s : rs) {
+                rv.tab(LedgerView.Tab.valueOf(s[1]));
+                if (s[0].equals("firsts")) rv.titleFilter(LedgerView.TitleFilter.FIRSTS);
+                rv.select(0);
+                GuidePreview.Img q = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);
+                q.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
+                rv.draw(q, 1, 1, -100, -100, 0);
+                ImageIO.write(q.img, "png", new File(out, s[0] + ".png"));
+            }
+        }
+        LedgerView ev = new LedgerView(d);
+        for (String t : new String[]{"RESEARCH", "TITLES"}) {
+            ev.tab(LedgerView.Tab.valueOf(t));
+            GuidePreview.Img q = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);
+            q.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
+            ev.draw(q, 1, 1, -100, -100, 0);
+            ImageIO.write(q.img, "png", new File(out, t.toLowerCase() + "_empty.png"));
+        }
     }
 }

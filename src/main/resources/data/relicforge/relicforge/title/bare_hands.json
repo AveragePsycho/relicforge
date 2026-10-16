@@ -1,0 +1,77 @@
+{
+  "match": [
+    "bare_hands"
+  ],
+  "weight": 10,
+  "conduct": "bare_handed",
+  "names": [
+    "the Knuckle",
+    "Fistwise",
+    "{subject}-Puncher"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "melee_damage",
+          "min": 0.15,
+          "max": 0.25
+        },
+        {
+          "stat": "attack_speed",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.25
+          },
+          "do": [
+            {
+              "type": "knockback",
+              "strength": 1.2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:crit",
+        "when": "fight"
+      },
+      "text": "title.relicforge.quirk.bare_hands.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:butcher",
+        "share": -0.15
+      },
+      "text": "title.relicforge.quirk.bare_hands.1"
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "attack_speed",
+          "min": -0.04,
+          "max": -0.02
+        }
+      ],
+      "text": "title.relicforge.quirk.bare_hands.2"
+    }
+  ]
+}

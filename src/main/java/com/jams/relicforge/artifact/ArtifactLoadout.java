@@ -28,7 +28,8 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
 
     /**
      * A piece that counts, and where: "head", "chest", "legs", "feet", "mainhand", or "trinket0".."trinket3"
-     * for the core's slots and "trinket4" on for pieces worn in Curios slots.
+     * for the core's slots and "trinket4" on for pieces worn in Curios slots, or (rf398) "title0".."title2" for worn
+     * titles.
      */
     public record Piece(ArtifactProfile profile, String where) {}
 
@@ -90,6 +91,8 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
             ArtifactProfile p = ArtifactNbt.profile(stack);
             if (p != null) pieces.add(new Piece(p, "trinket" + i));
         }
+        // rf398: worn titles count as pieces too.
+        if (e instanceof net.minecraft.world.entity.player.Player player) pieces.addAll(com.jams.relicforge.research.TitleLoadout.pieces(player));
         if (pieces.isEmpty()) return EMPTY;
 
         Map<String, Integer> sets = new LinkedHashMap<>();

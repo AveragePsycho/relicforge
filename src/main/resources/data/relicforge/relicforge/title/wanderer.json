@@ -1,0 +1,74 @@
+{
+  "match": [
+    "wanderer"
+  ],
+  "weight": 10,
+  "names": [
+    "the Far-Gone",
+    "Wayfarer",
+    "Who Forgot Home"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "move_speed",
+          "min": 0.04,
+          "max": 0.07
+        },
+        {
+          "stat": "max_stamina",
+          "min": 6,
+          "max": 10
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "sprint_start",
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:speed",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:cartographer",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.wanderer.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:llama",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.wanderer.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.note_block.flute",
+        "when": "sprint"
+      },
+      "text": "title.relicforge.quirk.wanderer.2"
+    }
+  ]
+}

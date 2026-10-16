@@ -1,0 +1,82 @@
+{
+  "match": [
+    "animal",
+    "arthropod"
+  ],
+  "weight": 10,
+  "names": [
+    "the Hunter",
+    "Pelt-Taker",
+    "{subject}'s Dread"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:speed",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "finesse",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "crit_damage",
+          "min": 0.1,
+          "max": 0.15
+        },
+        {
+          "stat": "move_speed",
+          "min": 0.02,
+          "max": 0.03
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "@animal",
+        "attitude": "fear"
+      },
+      "text": "title.relicforge.quirk.beasts.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:fox",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.beasts.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:leatherworker",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.beasts.2"
+    }
+  ]
+}

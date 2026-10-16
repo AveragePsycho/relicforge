@@ -16,7 +16,8 @@ public final class ClientLedger {
 
     public static void book(LedgerOpenPacket msg) {
         Minecraft mc = Minecraft.getInstance();
-        var data = LedgerData.book(msg.book());
+        var book = LedgerData.book(msg.book());
+        var data = book.withResearch(com.jams.relicforge.client.research.ClientResearch.words(book.research()));
         if (mc.screen instanceof LedgerScreen s) s.update(data);
         else if (msg.open()) mc.setScreen(new LedgerScreen(data));
     }

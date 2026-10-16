@@ -82,6 +82,15 @@ public final class RelicContent {
 
     public static com.jams.relicforge.core.alchemy.ReagentBook reagents() { return reagents; }
 
+    /** Title themes for Research (rf398): relicforge/title/*.json, on both sides (the client works out worn titles' effects). */
+    private static volatile java.util.Map<String, com.jams.relicforge.core.research.TitleTheme> titles = java.util.Map.of();
+
+    public static void installTitles(java.util.Map<String, com.jams.relicforge.core.research.TitleTheme> newTitles) {
+        titles = java.util.Map.copyOf(newTitles);
+    }
+
+    public static java.util.Map<String, com.jams.relicforge.core.research.TitleTheme> titles() { return titles; }
+
     /** Artifact bases, materials, affixes and sets (depth pass, step 3); the datapack's replace these on load. */
     private static volatile com.jams.relicforge.core.artifact.ArtifactPool artifacts = com.jams.relicforge.core.artifact.DefaultArtifactPool.create();
     private static volatile com.jams.relicforge.core.artifact.ArtifactGenerator artifactGenerator =

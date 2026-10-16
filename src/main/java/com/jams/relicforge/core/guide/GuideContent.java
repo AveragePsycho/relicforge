@@ -411,7 +411,15 @@ final class GuideContent {
                 .page(RenownLadder::new, cap("ledger", "renown"))
                 // rf324: the Warden's shop (rf321), opened by sneak-use.
                 .page(() -> entries("guide.relicforge.ui.warden_shop", 1, Draw.GOOD, "guide.relicforge.ui.warden.",
-                        List.of("novice", "apprentice", "journeyman", "expert", "master")), cap("ledger", "warden"));
+                        List.of("novice", "apprentice", "journeyman", "expert", "master")), cap("ledger", "warden"))
+                // rf398: research (deeds of note paid from a fund by level) and titles.
+                .page(() -> entries("guide.relicforge.ui.research", 1, 0xFF6FA3D8, "research.relicforge.grade.",
+                        List.of("note", "finding", "discovery", "breakthrough", "legend")), cap("ledger", "research"))
+                .page(() -> new DropGrid(List.of(
+                        new DropGrid.Row("guide.relicforge.ui.drops.research", List.of("research_satchel")),
+                        new DropGrid.Row("guide.relicforge.ui.drops.research_slip", List.of("research_slip")))), cap("ledger", "satchels"))
+                .page(() -> entries("guide.relicforge.ui.titles", 2, 0xFFF0B640, "guide.relicforge.ui.titles.",
+                        List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"));
 
         book.addChapter("annex", Icon.of("breach_key"))
                 .page(() -> new CraftGrid(List.of(

@@ -183,6 +183,22 @@ public final class Ledger extends SavedData {
         return books.computeIfAbsent(id, k -> new Book());
     }
 
+    /** rf398: Renown from elsewhere (a Research Slip filed); says so if it brings a new rank, and the titles' slots follow. */
+    public static void earnRenown(ServerPlayer p, int by) {
+        if (by <= 0) return;
+        Ledger l = of(p.server);
+        Book b = l.book(p.getUUID());
+        int was = Renown.rank(b.renown);
+        b.renown += by;
+        l.setDirty();
+        int now = Renown.rank(b.renown);
+        if (now > was) {
+            p.sendSystemMessage(Component.translatable("ledger.relicforge.rank_up", Component.translatable("ledger.relicforge.rank." + Renown.RANKS[now])));
+            com.jams.relicforge.research.Research.titlesChanged(p);
+        }
+        hud(p, l);
+    }
+
     public static int renown(ServerPlayer p) {
         Book b = of(p.server).books.get(p.getUUID());
         return b == null ? 0 : b.renown;
@@ -322,7 +338,8 @@ public final class Ledger extends SavedData {
         for (Board.Offer o : near) if (names.containsKey(o.key())) nm.put(o.key(), names.get(o.key()));
         for (Contract c : b.contracts) if (names.containsKey(c.offer().key())) nm.put(c.offer().key(), names.get(c.offer().key()));
         return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source,
-                com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest(), bs);
+                com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest(), bs,
+                com.jams.relicforge.research.Research.page(p));
     }
 
     /** What the client asked from the book: take a contract, track one, or give one up. */
@@ -354,6 +371,7 @@ public final class Ledger extends SavedData {
                 if (c.offer().dim().equals(dim(p.level().dimension())))
                     com.jams.relicforge.nav.Survey.setWaymark(p, new BlockPos(c.offer().x(), c.offer().y(), c.offer().z()));
             }
+            case WEAR -> com.jams.relicforge.research.Research.wear(p, mods, key);
             case ABANDON -> {
                 Contract c = b.find(key);
                 if (c == null) break;
@@ -425,7 +443,11 @@ public final class Ledger extends SavedData {
         p.sendSystemMessage(Component.translatable("ledger.relicforge.done", Component.translatable(LedgerView.kindKey(c.offer().kind())), pay.renown()));
         p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8f, 1.1f);
         int now = Renown.rank(b.renown);
-        if (now > was) p.sendSystemMessage(Component.translatable("ledger.relicforge.rank_up", Component.translatable("ledger.relicforge.rank." + Renown.RANKS[now])));
+        if (now > was) {
+            p.sendSystemMessage(Component.translatable("ledger.relicforge.rank_up", Component.translatable("ledger.relicforge.rank." + Renown.RANKS[now])));
+            com.jams.relicforge.research.Research.titlesChanged(p); // more title slots
+        }
+        com.jams.relicforge.research.Milestones.contract(p, c, pay);
         if (c.offer().kind() == QuestKind.SURVEY) {
             surveyed.add((c.offer().type() == Board.TargetType.SPIRE ? "spire:" : "hold:") + c.offer().target());
             offersAt = Long.MIN_VALUE;
@@ -521,6 +543,15 @@ public final class Ledger extends SavedData {
             l.setDirty();
         }
         hud(p, l);
+    }
+
+    /** rf398: the contract risks that bite {@code p} where they stand now (Research reads them as qualifiers). */
+    public static java.util.Set<Modifier> risksHere(ServerPlayer p) {
+        Book b = of(p.server).books.get(p.getUUID());
+        java.util.Set<Modifier> out = java.util.EnumSet.noneOf(Modifier.class);
+        if (b == null || b.contracts.isEmpty()) return out;
+        for (Modifier m : Modifier.values()) if (risk(p, b, m)) out.add(m);
+        return out;
     }
 
     /** Whether a risk taken on a contract applies to {@code p} where they stand. */
@@ -627,16 +658,17 @@ public final class Ledger extends SavedData {
     /** Hunted: the nearest of the Hive's creatures is told where you are (in the Backrooms, the nearest Facsimile). */
     private static void hunt(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
+        double r = 40 * com.jams.relicforge.research.TitleOddities.notice(p); // rf398: titles' notice quirks
         if (com.jams.relicforge.backrooms.Backrooms.inside(level)) {
             if (p.isCreative() || p.isSpectator()) return;
             com.jams.relicforge.entity.Facsimile near = null;
-            for (com.jams.relicforge.entity.Facsimile f : level.getEntitiesOfClass(com.jams.relicforge.entity.Facsimile.class, new AABB(p.blockPosition()).inflate(40, 16, 40),
+            for (com.jams.relicforge.entity.Facsimile f : level.getEntitiesOfClass(com.jams.relicforge.entity.Facsimile.class, new AABB(p.blockPosition()).inflate(r, 16, r),
                     f -> f.isAlive() && !f.isThrall() && f.getTarget() == null))
                 if (near == null || f.distanceToSqr(p) < near.distanceToSqr(p)) near = f;
             if (near != null) near.setTarget(p);
             return;
         }
-        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(40, 16, 40), m -> Blight.get(m) != null)) {
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(r, 16, r), m -> Blight.get(m) != null)) {
             Blight.State s = Blight.get(m);
             if (s != null && s.stage() >= Strain.BLIGHTED) {
                 HiveMind.alert(m, s, p);
@@ -688,7 +720,7 @@ public final class Ledger extends SavedData {
         event.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         if (event.getEntity() instanceof ServerPlayer p && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
             v.playSound(SoundEvents.VILLAGER_TRADE, 1f, v.getVoicePitch());
-            if (LedgerErrands.turnIn(p, event.getHand())) return;
+            if (com.jams.relicforge.research.ResearchSlipItem.file(p, event.getHand()) || LedgerErrands.turnIn(p, event.getHand())) return;
             open(p, v.blockPosition(), "ledger.relicforge.source.warden");
         }
     }
@@ -720,6 +752,7 @@ public final class Ledger extends SavedData {
         Ledger l = of(p.server);
         Book b = l.book(p.getUUID());
         b.renown = Math.max(0, b.renown + n);
+        com.jams.relicforge.research.Research.titlesChanged(p);
         l.setDirty();
     }
 

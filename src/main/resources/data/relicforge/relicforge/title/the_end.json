@@ -1,0 +1,81 @@
+{
+  "match": [
+    "end"
+  ],
+  "weight": 10,
+  "names": [
+    "Voidtouched",
+    "End-Walker",
+    "Who Looked Back"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "dodge",
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:slow_falling",
+              "seconds": 3,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "void_power",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "finesse",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "move_speed",
+          "min": 0.03,
+          "max": 0.05
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:enderman",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.the_end.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:portal",
+        "when": "night"
+      },
+      "text": "title.relicforge.quirk.the_end.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:shulker",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.the_end.2"
+    }
+  ]
+}

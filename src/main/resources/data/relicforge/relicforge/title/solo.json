@@ -1,0 +1,75 @@
+{
+  "match": [
+    "solo"
+  ],
+  "weight": 8,
+  "names": [
+    "the Lone",
+    "Friend of Nothing",
+    "Unaccompanied"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "vitality",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "resolve",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 5
+          },
+          "do": [
+            {
+              "type": "heal",
+              "share": 0.03,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:cat",
+        "attitude": "fear"
+      },
+      "text": "title.relicforge.quirk.solo.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:wandering_trader",
+        "share": 0.2
+      },
+      "text": "title.relicforge.quirk.solo.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:ambient.cave",
+        "when": "night"
+      },
+      "text": "title.relicforge.quirk.solo.2"
+    }
+  ]
+}

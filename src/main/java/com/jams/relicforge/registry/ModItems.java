@@ -335,6 +335,11 @@ public final class ModItems {
     public static final RegistryObject<Item> RECALL_FLARE = ITEMS.register("recall_flare",
             () -> new com.jams.relicforge.blight.annex.RecallFlareItem(new Item.Properties().stacksTo(4).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<BlockItem> LEDGER_BOARD = ITEMS.register("ledger_board", () -> new BlockItem(ModBlocks.LEDGER_BOARD.get(), new Item.Properties()));
+    /** Research (rf398): the satchel the Ledger pays research in, and the slip filed at a board for Renown. */
+    public static final RegistryObject<Item> RESEARCH_SATCHEL = ITEMS.register("research_satchel",
+            () -> new com.jams.relicforge.research.ResearchSatchelItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> RESEARCH_SLIP = ITEMS.register("research_slip",
+            () -> new com.jams.relicforge.research.ResearchSlipItem(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<BlockItem> BLIGHT_VENT = ITEMS.register("blight_vent", () -> new BlockItem(ModBlocks.BLIGHT_VENT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_LENS = ITEMS.register("blight_lens", () -> new BlockItem(ModBlocks.BLIGHT_LENS.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_WARD = ITEMS.register("blight_ward", () -> new BlockItem(ModBlocks.BLIGHT_WARD.get(), new Item.Properties()));

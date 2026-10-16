@@ -105,7 +105,9 @@ public class LedgerBoardBlock extends HorizontalDirectionalBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockPos base = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
         // rf234: holding what an errand asks for hands it in instead.
-        if (player instanceof ServerPlayer sp && !com.jams.relicforge.blight.LedgerErrands.turnIn(sp, hand)) Ledger.open(sp, base, "ledger.relicforge.source.board");
+        // rf398: a Research Slip in hand is filed for Renown.
+        if (player instanceof ServerPlayer sp && !com.jams.relicforge.research.ResearchSlipItem.file(sp, hand)
+                && !com.jams.relicforge.blight.LedgerErrands.turnIn(sp, hand)) Ledger.open(sp, base, "ledger.relicforge.source.board");
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

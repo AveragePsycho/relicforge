@@ -156,6 +156,17 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- research (rf398) ---------------------------------------------------------------------------------------
+    static { BUILDER.comment("Research: the Ledger's notes on players' extraordinary deeds, paid as Research Satchels, and titles.").push("research"); }
+
+    public static final ForgeConfigSpec.BooleanValue RESEARCH = BUILDER
+            .comment("Notable deeds are written up, paid from each player's research fund and may earn titles. Off: no new Findings",
+                    "(titles already earned keep working).")
+            .translation("relicforge.configgui.research.research")
+            .define("research", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -195,6 +206,8 @@ public final class ServerConfig {
     public static double chunkBudgetSize() { return get(CHUNK_BUDGET_SIZE, 8.0); }
 
     public static double chunkBudgetMinutesPerPoint() { return get(CHUNK_BUDGET_REGEN, 10.0); }
+
+    public static boolean research() { return get(RESEARCH, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {
