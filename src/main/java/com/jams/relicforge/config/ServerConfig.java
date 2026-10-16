@@ -217,6 +217,10 @@ public final class ServerConfig {
             .comment("Kernel Reactors: a Hegemon Kernel burnt for Mana under pressure; a breach roots the Blight round it.")
             .translation("relicforge.configgui.grandWorks.reactors")
             .define("reactors", true);
+    public static final ForgeConfigSpec.BooleanValue STORMSPIRES = BUILDER
+            .comment("Stormspires: catch lightning for Mana, call storms, clear the sky and turn the day (under the sky powers' rule and cooldowns).")
+            .translation("relicforge.configgui.grandWorks.stormspires")
+            .define("stormspires", true);
 
     static { BUILDER.pop(); }
 
@@ -272,6 +276,7 @@ public final class ServerConfig {
     public static boolean orreries() { return get(ORRERIES, true); }
     public static boolean wellsprings() { return get(WELLSPRINGS, true); }
     public static boolean reactors() { return get(REACTORS, true); }
+    public static boolean stormspires() { return get(STORMSPIRES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

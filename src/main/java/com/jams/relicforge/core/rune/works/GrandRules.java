@@ -16,6 +16,7 @@ public final class GrandRules {
             case ORRERY -> 8000;
             case WELLSPRING -> 15000;
             case REACTOR -> 20000;
+            case SPIRE -> 8000;
             default -> 0;
         };
     }
@@ -28,6 +29,7 @@ public final class GrandRules {
             case ORRERY -> 5000;
             case WELLSPRING -> 10000;
             case REACTOR -> 15000;
+            case SPIRE -> 5000;
             default -> 0;
         };
     }
@@ -40,6 +42,7 @@ public final class GrandRules {
             case ORRERY -> 1;
             case WELLSPRING -> 2;
             case REACTOR -> 2;
+            case SPIRE -> 1;
             default -> 0;
         };
     }
@@ -48,6 +51,7 @@ public final class GrandRules {
     public static int coreRarity(ModuleKind kind) {
         return switch (kind) {
             case GATEHOUSE -> 2;
+            case SPIRE -> 3;
             default -> -1;
         };
     }
@@ -58,6 +62,30 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Stormspire (rf407) ------------------------------------------------------------------------------
+
+    /** Mana a caught strike banks; and what calling a storm, clearing the sky and turning the day cost. */
+    public static final double SPIRE_STRIKE = 300, SPIRE_STORM = 3000, SPIRE_CLEAR = 1000, SPIRE_DAY = 4000;
+    /** A called storm's length, and a cleared sky's (ticks). */
+    public static final int SPIRE_STORM_TICKS = 6000, SPIRE_CLEAR_TICKS = 12000;
+    /** Ticks between strikes it draws in a thunderstorm: this, plus up to as much again. */
+    public static final int SPIRE_STRIKE_GAP = 400;
+    /** Ground stakes: its conduits must reach this far out in each of the four quarters round it. */
+    public static final int SPIRE_STAKE_OUT = 16, SPIRE_STAKES = 4;
+    /** Blocks a strike knocks off the top of an unstaked Spire. */
+    public static final int SPIRE_WRECK = 4;
+
+    /** Which quarter round (0,0) the offset (dx, dz) lies in, or -1 when it's nearer than {@link #SPIRE_STAKE_OUT}. */
+    public static int stakeQuarter(int dx, int dz) {
+        if (dx * dx + dz * dz < SPIRE_STAKE_OUT * SPIRE_STAKE_OUT) return -1;
+        return (dx >= 0 ? 1 : 0) + (dz >= 0 ? 2 : 0);
+    }
+
+    /** Whether a relic of these elements may be a Stormspire's core: a storm one, lightning or wind. */
+    public static boolean stormElement(java.util.List<String> elements) {
+        return elements.contains("lightning") || elements.contains("wind");
     }
 
     // --- Kernel Reactor (rf406) ---------------------------------------------------------------------------

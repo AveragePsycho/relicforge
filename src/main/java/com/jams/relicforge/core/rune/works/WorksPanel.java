@@ -54,6 +54,8 @@ public final class WorksPanel {
     public static final String GATE = "gate", UNLINK = "gate_unlink";
     /** A Scrying Orrery's buttons (rf404): scry (or come back), fix a bearing, sense. */
     public static final String SCRY = "orrery_scry", FIX = "orrery_fix", SENSE = "orrery_sense";
+    /** rf407: a Stormspire's sky calls. */
+    public static final String STORM = "spire_storm", CLEAR = "spire_clear", DAWN = "spire_dawn", DUSK = "spire_dusk";
 
     /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
     public static final int MAX_RATIO = 4;
@@ -113,6 +115,12 @@ public final class WorksPanel {
                     col.add(Widgets.button(SCRY, Txt.of("works.relicforge.orrery.scry"), true));
                     col.add(Widgets.button(FIX, Txt.of("works.relicforge.orrery.fix", (double) Math.round(GrandRules.SCRY_FIX)), true));
                     col.add(Widgets.button(SENSE, Txt.of("works.relicforge.orrery.sense", (double) Math.round(GrandRules.SCRY_SENSE)), true));
+                }
+                if (s.kind() == ModuleKind.SPIRE) {
+                    col.add(Widgets.button(STORM, Txt.of("works.relicforge.spire.storm", (double) Math.round(GrandRules.SPIRE_STORM)), true));
+                    col.add(Widgets.button(CLEAR, Txt.of("works.relicforge.spire.clear", (double) Math.round(GrandRules.SPIRE_CLEAR)), true));
+                    col.add(Widgets.button(DAWN, Txt.of("works.relicforge.spire.dawn", (double) Math.round(GrandRules.SPIRE_DAY)), true));
+                    col.add(Widgets.button(DUSK, Txt.of("works.relicforge.spire.dusk", (double) Math.round(GrandRules.SPIRE_DAY)), true));
                 }
             }
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.kind().id), MUTED)));

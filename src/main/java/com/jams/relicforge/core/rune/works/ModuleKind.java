@@ -66,7 +66,12 @@ public enum ModuleKind {
      * five: burns the Kernel's Blight for a lot of Mana while ice keeps its pressure down; let it reach the top and the
      * shell breaches and the Blight takes root round it (rf406).
      */
-    REACTOR("reactor", true, false, 4);
+    REACTOR("reactor", true, false, 4),
+    /**
+     * A column of frame blocks 24 tall or more under a lightning rod, conduits climbing it and staked out to the ground
+     * round it: catches lightning in a thunderstorm for Mana, and calls storms, clears the sky or turns the day (rf407).
+     */
+    SPIRE("spire", false, false, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

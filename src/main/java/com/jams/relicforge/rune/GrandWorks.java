@@ -41,6 +41,7 @@ final class GrandWorks {
                 case ORRERY -> Orreries.run(c, n);
                 case WELLSPRING -> Wellsprings.run(c, n);
                 case REACTOR -> Reactors.run(c, n);
+                case SPIRE -> Spires.run(c, n);
                 default -> {}
             }
         }
@@ -53,6 +54,7 @@ final class GrandWorks {
             case ORRERY -> Orreries.idle(c, n);
             case WELLSPRING -> Wellsprings.idle(c, n);
             case REACTOR -> Reactors.idle(c, n);
+            case SPIRE -> Spires.idle(c, n);
             default -> {}
         }
     }
@@ -89,6 +91,7 @@ final class GrandWorks {
             case ORRERY -> com.jams.relicforge.config.ServerConfig.orreries();
             case WELLSPRING -> com.jams.relicforge.config.ServerConfig.wellsprings();
             case REACTOR -> com.jams.relicforge.config.ServerConfig.reactors();
+            case SPIRE -> com.jams.relicforge.config.ServerConfig.stormspires();
             default -> true;
         };
     }
@@ -116,5 +119,6 @@ final class GrandWorks {
             notes.add(Txt.of("works.relicforge.note.reactor_core"));
             Reactors.notes(level, ins, m, notes);
         }
+        if (kind == ModuleKind.SPIRE) Spires.notes(level, ins, m, notes);
     }
 }

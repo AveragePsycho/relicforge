@@ -154,7 +154,9 @@ final class Reactors {
         List<Cell> shell = new ArrayList<>();
         for (Cell b : s.blocks()) if (!b.equals(n.face.cell()) && !b.equals(pedestal)) shell.add(b);
         for (int i = 0; i < GrandRules.REACTOR_CRACKS && !shell.isEmpty(); i++) {
-            level.destroyBlock(WorksTerrain.pos(shell.remove(level.random.nextInt(shell.size()))), true);
+            BlockPos crack = WorksTerrain.pos(shell.remove(level.random.nextInt(shell.size())));
+            InscriptionService.lose(level, crack);
+            level.destroyBlock(crack, true);
         }
         n.ins.module.shape = null;
         level.playSound(null, middle, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 3f, 0.5f);

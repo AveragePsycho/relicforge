@@ -8035,3 +8035,21 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   mod, so no hush feed, no corner blocks, and ice is the only coolant (Chillers make it). Four carved conduits stand in
   for "a keystone on each face".
 - Config `grandWorks.reactors`. Guide `GRAND_FIFTH` page. Not playtested.
+
+## rf407: Grand Runeworks step 4c, the Stormspire (design 2.6)
+- `ModuleKind.SPIRE` (Fabled awl, Tempered frame, wake 5,000, cap 8,000, core a Fabled relic, lightning or wind
+  element via `GrandRules.stormElement`). `Shapes.spire` = keystone on a side of the bottom block of a frame column
+  24 to 96 tall (size = height).
+- Game side `Spires`: needs a lightning rod on top of the column and a carved conduit per 2 blocks on the column.
+  Stakes: its conduit networks (`Cycle.nets`, now recorded for SPIRE too) must reach 16+ blocks out in all four
+  quarters (`GrandRules.stakeQuarter`). In an Overworld thunderstorm with sky over the rod, a visual-only bolt hits the
+  rod every 400-800 ticks (`next_strike` setting, cleared when the storm ends) and banks 300 Mana; unstaked, the rod and
+  4 blocks under it break instead (their carvings lost via `InscriptionService.lose`). No strike while any chunk 17
+  blocks round it isn't ticking (stakes there can't be seen). Awake it's a MAKER that keeps 4,000 (`SPIRE_DAY`) so its
+  buttons can be paid for; the rest goes to Cisterns.
+- Page buttons (`WorksPanel.STORM/CLEAR/DAWN/DUSK`, "spire_" widgets -> `Spires.action`): storm 3,000 Mana (5 min
+  thunder), clear 1,000 (10 min), dawn/dusk 4,000 (sweeps on to the next one). They go through new
+  `SkyWorks.grandWeather/grandTime`: same `relicforgeSkyPowers` rule, Overworld only, and the relic sky cooldowns
+  (shared both ways; operators skip them). These calls last (nothing given back) and replace a relic call in progress.
+- Not built: supercharging a module beside it after a strike, strikes forking along ley lines, copper in the build.
+- Config `grandWorks.stormspires`. Guide `GRAND_SIXTH` page. Not playtested.

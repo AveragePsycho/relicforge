@@ -370,4 +370,22 @@ class GrandWorksTest {
         assertEquals(40, GrandRules.reactorOutput(70), 1e-9);
         assertEquals(4, ModuleKind.REACTOR.grandRank, "Mythic awl");
     }
+
+    @Test
+    void aSpireIsATallColumnKeyedAtItsFoot() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(0, 0, 0, 0, 29, 0, 1);
+        Shapes.Shape s = Shapes.find(ModuleKind.SPIRE, w, new Cell(0, 0, 0), Side.EAST);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(30, s.size());
+        assertEquals("spire_side", Shapes.find(ModuleKind.SPIRE, w, new Cell(0, 0, 0), Side.UP).problem());
+        assertEquals("spire_foot", Shapes.find(ModuleKind.SPIRE, w, new Cell(0, 1, 0), Side.EAST).problem());
+        w.kinds.remove(new Cell(0, 20, 0));
+        assertEquals("spire_short", Shapes.find(ModuleKind.SPIRE, w, new Cell(0, 0, 0), Side.EAST).problem());
+        assertEquals(-1, GrandRules.stakeQuarter(10, 10), "too near");
+        assertNotEquals(GrandRules.stakeQuarter(16, 0), GrandRules.stakeQuarter(-16, 0));
+        assertNotEquals(GrandRules.stakeQuarter(-16, 0), GrandRules.stakeQuarter(-16, -1));
+        assertTrue(GrandRules.stormElement(java.util.List.of("fire", "lightning")));
+        assertFalse(GrandRules.stormElement(java.util.List.of("fire")));
+    }
 }

@@ -210,6 +210,8 @@ public final class InscriptionService {
             else if (Lodestars.isLodestar(ins)) Lodestars.forget(level, pos, ins);
         } else if (w.startsWith("orrery_")) {
             if (Orreries.isOrrery(ins)) Orreries.action(player, level, pos, face, ins, w);
+        } else if (w.startsWith("spire_")) {
+            Spires.action(player, level, pos, face, ins, w);
         } else {
             String value = com.jams.relicforge.core.rune.works.WorksPanel.setting(w, action.value());
             if (value == null) return;

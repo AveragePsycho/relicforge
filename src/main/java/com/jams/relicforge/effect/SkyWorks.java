@@ -174,6 +174,51 @@ public final class SkyWorks {
         LivingCue.call(ctx, Math.abs(t.to - now) > 200 ? (phase >= 12000 && phase < 23000 ? Cue.MOON : Cue.SUN) : null);
     }
 
+    // --- grand works (rf407) ---------------------------------------------------------------------
+
+    /**
+     * Why a grand work (a Stormspire) may not change the sky now, or null: the same rule, Overworld and cooldowns as
+     * sky powers (shared with them); its carver's operator rights skip the cooldown as theirs would.
+     */
+    private static String grandAllowed(ServerLevel level, ServerPlayer by, boolean weatherCall) {
+        if (!level.getGameRules().getBoolean(RULE)) return "off";
+        if (level != level.getServer().overworld()) return weatherCall ? "weather" : "time";
+        if (!by.hasPermissions(2) && cooling(level, weatherCall)) return "cooldown";
+        return null;
+    }
+
+    /**
+     * A Stormspire calls a thunderstorm ({@code storm}) or clears the sky for {@code ticks}; it lasts (nothing given
+     * back after). Returns why not (a {@code message.relicforge.sky.*} suffix), or null when it's done.
+     */
+    public static String grandWeather(ServerLevel level, ServerPlayer by, boolean storm, int ticks) {
+        String why = grandAllowed(level, by, true);
+        if (why != null) return why;
+        weatherCalled = level.getGameTime();
+        weather = null;
+        level.setWeatherParameters(storm ? 0 : ticks, storm ? ticks : 0, storm, storm);
+        return null;
+    }
+
+    /** A Stormspire turns the day on to the next {@code phase} (dawn or dusk), sweeping the sun there; or why not. */
+    public static String grandTime(ServerLevel level, ServerPlayer by, int phase) {
+        String why = grandAllowed(level, by, false);
+        if (why != null) return why;
+        timeCalled = level.getGameTime();
+        long now = level.getDayTime();
+        long to = Math.floorDiv(now, (long) SkyRules.DAY) * SkyRules.DAY + phase;
+        if (to <= now) to += SkyRules.DAY;
+        Time t = new Time();
+        t.natural = now;
+        t.since = level.getGameTime();
+        t.from = now;
+        t.to = to;
+        t.holdUntil = -1;
+        t.last = now;
+        time = t;
+        return null;
+    }
+
     // --- running -----------------------------------------------------------------------------------
 
     @SubscribeEvent

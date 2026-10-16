@@ -58,7 +58,7 @@ public final class WorksRules {
             case REAPER -> 0.05 * Math.min(Shapes.MAX_FIELD, size);
             case CISTERN, ANCHOR, CONCORD -> 0;
             // Grand works don't work items through a queue (a Gatehouse passes them on at once).
-            case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR -> 0;
+            case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE -> 0;
         };
         return base * TIER_SPEED[Math.max(0, Math.min(2, tier))];
     }
@@ -74,7 +74,7 @@ public final class WorksRules {
             case CAULDRON -> 1.5;
             // An etching's Mana is its own (core.rune.works.Etching.cost); a Reliquary's by what it does.
             case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY, CONCORD -> 0;
-            case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR -> 0;
+            case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE -> 0;
         };
     }
 
