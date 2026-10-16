@@ -26,9 +26,7 @@ import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -138,6 +136,18 @@ public final class AbyssEvents {
         RIDES.put(player.getUUID(), new Ride(level, controls.immutable(), up ? 1 : -1, level.getGameTime() + RIDE_TICKS));
         level.playSound(null, controls, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.6f);
         level.playSound(null, controls, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8f, 0.4f);
+    }
+
+    /** Logging out mid-ride leaves the car behind (and the server forgets the ride, so nothing is held for the player). */
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        RIDES.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        RIDES.clear();
+        PENDING.clear();
     }
 
     @SubscribeEvent
@@ -253,13 +263,18 @@ public final class AbyssEvents {
         player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage.pool_rooms"), true);
     }
 
-    /** Every other tick: the vents near each player pour bubbles up their columns, where anyone near can see them. */
+    /** How often (ticks) the vents near players pour out bubbles. */
+    static final int VENT_EVERY = 4;
+
+    /**
+     * Every few ticks: the vents near each player pour bubbles up their columns, where anyone near can see them. Two
+     * particle packets a vent (a spread up the column and a boil at its mouth), each vent once however many are near.
+     */
     static void ventBubbles(ServerLevel level) {
         AbyssLevel plan = abyssPlan();
-        if (plan == null || level.getGameTime() % 2 != 0) return;
+        if (plan == null || level.getGameTime() % VENT_EVERY != 0 || level.players().isEmpty()) return;
         var epochs = BackroomsLevels.epochs(BackroomsLevels.ABYSS.id());
         Set<Long> done = new java.util.HashSet<>();
-        var random = level.getRandom();
         for (ServerPlayer player : level.players()) {
             for (AbyssLevel.Thing t : plan.near(player.getBlockX(), player.getBlockZ(), VENT_SEEN, epochs)) {
                 if (t.kind() != AbyssLevel.Kind.VENT || !done.add(t.seed())) continue;
@@ -267,11 +282,9 @@ public final class AbyssEvents {
                 if (Math.hypot(cx - player.getX(), cz - player.getZ()) > VENT_SEEN) continue;
                 // The copy of it nearest the player, round the loop.
                 double base = player.getY() + AbyssLevel.dy(player.getY(), t.y() + 2);
-                for (int i = 0; i < 5; i++) {
-                    double y = base + random.nextDouble() * AbyssLevel.VENT_RISE;
-                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, cx, y, cz, 3, 0.5, 0.4, 0.5, 0.02);
-                }
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, cx, base + 0.3, cz, 6, 0.7, 0.2, 0.7, 0.05);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, cx, base + AbyssLevel.VENT_RISE / 2.0, cz,
+                        24, 0.5, AbyssLevel.VENT_RISE / 4.0, 0.5, 0.02);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, cx, base + 0.3, cz, 10, 0.7, 0.2, 0.7, 0.05);
             }
         }
     }
@@ -289,15 +302,40 @@ public final class AbyssEvents {
         if (pending != null) for (BlockPos p : pending) mirror(level, p);
         if (!abyss(level)) return;
         ventBubbles(level);
-        List<Entity> moving = new ArrayList<>();
-        for (Entity e : level.getAllEntities()) {
-            if (e instanceof Player || e instanceof com.jams.relicforge.entity.Leviathan || e instanceof net.minecraftforge.entity.PartEntity<?> || e.isPassenger() || !e.isAlive()) continue;
-            if (AbyssLevel.wrap(e.getY()) != 0) moving.add(e);
+        if (level.getGameTime() % WRAP_EVERY == 0) wrapAll(level);
+    }
+
+    /** How often (ticks) things past a fold line are carried round: they move slowly in water, and there are 48 blocks past each line. */
+    static final int WRAP_EVERY = 4;
+
+    /**
+     * Carries round whatever is past a fold line near a player. Only the two bands past the lines are searched, around
+     * each player out to the simulation distance (nothing moves in chunks no one is near); the trip is straight up or
+     * down its own chunk column, so where it lands is already loaded.
+     */
+    static void wrapAll(ServerLevel level) {
+        if (level.players().isEmpty()) return;
+        double reach = (level.getServer().getPlayerList().getSimulationDistance() + 1) * 16.0;
+        Set<Entity> moving = new LinkedHashSet<>();
+        for (ServerPlayer player : level.players()) {
+            double x = player.getX(), z = player.getZ();
+            for (net.minecraft.world.phys.AABB band : new net.minecraft.world.phys.AABB[] {
+                    new net.minecraft.world.phys.AABB(x - reach, level.getMinBuildHeight() - 64, z - reach, x + reach, AbyssLevel.LOW, z + reach),
+                    new net.minecraft.world.phys.AABB(x - reach, AbyssLevel.HIGH, z - reach, x + reach, level.getMaxBuildHeight() + 64, z + reach)}) {
+                level.getEntities((Entity) null, band, AbyssEvents::wraps).forEach(moving::add);
+            }
         }
         for (Entity e : moving) {
-            e.teleportTo(e.getX(), e.getY() + AbyssLevel.wrap(e.getY()), e.getZ());
+            double y = e.getY() + AbyssLevel.wrap(e.getY());
+            if (!level.hasChunkAt(BlockPos.containing(e.getX(), y, e.getZ()))) continue;
+            e.teleportTo(e.getX(), y, e.getZ());
             if (e instanceof Mob mob) mob.getNavigation().stop(); // its path was laid on the other side
         }
+    }
+
+    static boolean wraps(Entity e) {
+        return !(e instanceof Player || e instanceof com.jams.relicforge.entity.Leviathan || e instanceof net.minecraftforge.entity.PartEntity<?>)
+                && !e.isPassenger() && e.isAlive() && AbyssLevel.wrap(e.getY()) != 0;
     }
 
     // ---- the shared band: one block, two places ---------------------------------------------------------------

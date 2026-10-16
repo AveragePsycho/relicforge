@@ -192,6 +192,12 @@ public final class MobVoice {
         }
     }
 
+    /** A stopped world's cues go with it (in singleplayer the list would otherwise hold the old world until the next one plays). */
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        LATER.clear();
+    }
+
     // --- playing -----------------------------------------------------------------------------------------------------
 
     /** The cue's subtitle: its carrier, as far-reaching as its loudest layer. */

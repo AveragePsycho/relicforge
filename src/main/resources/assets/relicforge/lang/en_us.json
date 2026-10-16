@@ -6421,5 +6421,16 @@
   "relicforge.configgui.client.backroomsHum": "Backrooms hum volume",
   "relicforge.configgui.client.minimapSize": "Minimap size",
   "relicforge.configgui.client.minimapRight": "Minimap on the right",
-  "relicforge.configgui.abyss.enabled": "Abyss enabled"
+  "relicforge.configgui.abyss.enabled": "Abyss enabled",
+  "biome.relicforge.backrooms": "The Lobby",
+  "biome.relicforge.parkade": "The Parkade",
+  "biome.relicforge.boiler_rooms": "The Boiler Rooms",
+  "biome.relicforge.pool_rooms": "The Pool Rooms",
+  "biome.relicforge.mall": "The Mall",
+  "biome.relicforge.hotel": "The Hotel",
+  "biome.relicforge.school": "The School",
+  "biome.relicforge.library": "The Library",
+  "biome.relicforge.abyss": "The Abyss",
+  "biome.relicforge.annex": "The Annex",
+  "biome.relicforge.pocket": "Folded Space"
 }

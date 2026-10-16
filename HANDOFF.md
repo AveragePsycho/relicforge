@@ -7788,3 +7788,17 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   gravel/sand gives nuggets at 2% / 0.5% / 1% (cobble lines were infinite ore), Millstone 4 bone meal and 2 blaze powder,
   Crushing Wheel 3 and 2; `relicforge:works/no_ore_chain` (ancient debris) stays out of the grit chain. Etcher
   Transplant was left out: Jams chose R4 A (no Transplant). Tests: `WorksHardeningTest`.
+
+## rf392: stability and Abyss upkeep (polish thread A, state-of-the-mod items 7, 19, 23, 30, Abyss vent packets of 32)
+- **Abyss loop** (`backrooms/AbyssEvents.wrapAll`): every 4 ticks (`WRAP_EVERY`), only the two bands past the fold lines
+  (y < `AbyssLevel.LOW`, y >= `HIGH`) around each player out to the simulation distance are searched, instead of
+  `getAllEntities()` every tick. The move is straight up/down the same column; unloaded targets are skipped anyway.
+- **Vent bubbles** (`ventBubbles`): every 4 ticks, 2 particle packets a vent (a gaussian spread up the column, a boil at
+  the mouth), was 6 packets every 2 ticks.
+- **Full air on any Abyss arrival** (`BackroomsEvents.onChangedDimension`): a Facsimile's drag-on-kill no longer lands
+  you at 30% HP with no air.
+- **Cleanup**: Riser rides forgotten on logout; rides, band-mirror queue and `MobVoice.LATER` cleared on `ServerStoppedEvent`.
+- **Biome names**: `biome.relicforge.*` for all 11 biomes (Minimap bearings line, F3, Jade/Xaero). `backrooms` is "The Lobby",
+  `pocket` is "Folded Space".
+- Core tests 1274/1274. **Check in game:** items/mobs sinking past the Abyss's bottom still come out at the top;
+  vent columns still read as columns; get dragged into the Abyss and you have a full air bar.
