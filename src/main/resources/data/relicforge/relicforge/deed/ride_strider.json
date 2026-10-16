@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:nether/ride_strider_in_overworld_lava",
+  "base": 40,
+  "tags": [
+    "rider",
+    "fire"
+  ],
+  "words": "research.relicforge.deed.ride_strider"
+}

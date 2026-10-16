@@ -17,6 +17,9 @@ public enum Qualifier {
     POISONED(Group.BODY, 1.2, "poison"),
     DROWNING(Group.BODY, 1.4, "drowned"),
     STARVING(Group.BODY, 1.2, "hunger"),
+    WITHERED(Group.BODY, 1.3, "wither"),
+    FREEZING(Group.BODY, 1.3, "frost"),
+    BLINDED(Group.BODY, 1.4, "blind"),
     // Kit: what you went in with.
     UNARMOURED(Group.KIT, 2.0, "unarmoured"),
     BARE_HANDED(Group.KIT, 1.8, "bare_hands"),
@@ -33,8 +36,13 @@ public enum Qualifier {
     HIGH_UP(Group.PLACE, 1.2, "heights"),
     DEEP_DOWN(Group.PLACE, 1.2, "deep"),
     FAR_AFIELD(Group.PLACE, 1.2, "wanderer"),
+    IN_STORM(Group.PLACE, 1.2, "storm"),
     // Manner: how it ended.
     BY_FALL(Group.MANNER, 1.6, "heights"),
+    // rf402: more ways it ended.
+    ONE_BLOW(Group.MANNER, 1.4, "executioner"),
+    MOUNTED(Group.MANNER, 1.3, "rider"),
+    UNSEEN(Group.MANNER, 1.3, "shadow"),
     BY_HAZARD(Group.MANNER, 1.6, "hazard"),
     LONG_SHOT(Group.MANNER, 1.5, "marksman"),
     REFLECTED(Group.MANNER, 1.4, "reflect"),

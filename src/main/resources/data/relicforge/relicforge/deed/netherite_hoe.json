@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:husbandry/obtain_netherite_hoe",
+  "base": 40,
+  "tags": [
+    "odd_tool",
+    "smith"
+  ],
+  "words": "research.relicforge.deed.netherite_hoe"
+}

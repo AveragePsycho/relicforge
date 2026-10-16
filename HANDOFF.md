@@ -7918,11 +7918,6 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   creative), `research fund fill|empty`, `research title <theme> [rank]`, `research reset`.
 - Not playtested. Numbers to watch: Grade thresholds, the fund refill, qualifier weights.
 
-## rf399: no stall the first time the Ledger opens (Jams 2026-10-16: "opening the ledger for the first time on a world restart causes a massive lag spike")
-- Cause: opening the book ran `LedgerErrands.looked`, a `findNearestMapStructure` (a /locate, loading and even generating chunks) for each of the 10 Delve structures, all at once on the server thread. What it found was kept only in a static map, so every restart (and every new day per 512-block cell) paid it again on the first open.
-- Now `blight/DelveSites` (saved data `relicforge_delve_sites`) holds the found sites with the world, and an open only queues a search; `LedgerErrands.onServerTick` looks for one structure per tick and marks the board stale when a cell is done, so Delves show on the next open. Structures the dimension never places are skipped for free. The static map also leaked between singleplayer worlds; it's gone.
-- Not playtested.
-
 ## rf400: Emblems, step 3: the Concord, the blank and Attunement (Jams 2026-10-16: answers 10-15 all A; design /mnt/project-files/emblems/emblems-design.md)
 - **Concord** (`ModuleKind.CONCORD`, rune `concord` "aqwwqa", awl tier 1): a plinth frame block carved on top, ringed by 3 to 6 frame pillars two blocks out on its sides or corners, standing from the plinth's level (`Shapes.concord`, `Shapes.concordPillars`, up to 5 tall counts). Tier caps pillars: Crude 3, Tempered 4, Resonant 6 (`concord_tier` problem otherwise). Pure rules in `core/emblem/Concord` (purpose = the one most framed relics serve; seats EMPTY/READY/SHORT/OFF_PURPOSE/NOT_RELIC/DUPLICATE; problems blank/few/purpose/pillar/many/mana). A pillar must be at least as tall as its relic's rank (Common 1 .. Mythic 5). Mana 200 per rank step per relic (`WorksRules.CONCORD_MANA_PER_STEP`; keystone cap 6000), fed by conduit like any spender.
 - **In the world** (`rune/Concords`): the blank in an item frame on the plinth, a relic in an item frame on each pillar's top block (any face). Each works cycle sets the slate status (`works.relicforge.status.concord_*`) and sends red dust over pillars that stop the bind (end rods over ready ones). Right-click the plinth with an empty main hand to start; sneak for practice (nothing spent, made-up rings when nothing is framed).
@@ -7947,6 +7942,26 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Config: `runeworksLimits.maxGrandWorksPerPlayer` (0 = no cap), `grandWorks.gatehouses`.
 - Next: step 2, Lodestar Gate + Bearings (may open into the Backrooms, never Holds or the Annex), then the Scrying Orrery.
 - Not playtested.
+
+## rf399: no stall the first time the Ledger opens (Jams 2026-10-16: "opening the ledger for the first time on a world restart causes a massive lag spike")
+- Cause: opening the book ran `LedgerErrands.looked`, a `findNearestMapStructure` (a /locate, loading and even generating chunks) for each of the 10 Delve structures, all at once on the server thread. What it found was kept only in a static map, so every restart (and every new day per 512-block cell) paid it again on the first open.
+- Now `blight/DelveSites` (saved data `relicforge_delve_sites`) holds the found sites with the world, and an open only queues a search; `LedgerErrands.onServerTick` looks for one structure per tick and marks the board stale when a cell is done, so Delves show on the next open. Structures the dimension never places are skipped for free. The static map also leaked between singleplayer worlds; it's gone.
+- Not playtested.
+
+## rf402: Titles get marks, more themes and deeds (Jams 2026-10-16: "an even larger suite of potential deeds and titles", three quirks per theme with one picked at random, "multiplicative % scalars on specific damage types, armor, health, attributes", titles felt underwhelming at high ranks)
+- Marks (`core/research/TitleMark`, game side `research/TitleMarks`): title-only multipliers in a theme's `"marks"`.
+  `dealt` (a damage kind or damage type id, or "vs:<creature tag>"), `taken` ("from:<tag>"; floored at 25% of the
+  hit), `attribute` (transient MULTIPLY_TOTAL; only attributes with real values, see MARKABLE in gen_titles.py: no luck).
+  Rolls scale by rank x1 / x1.6 / x2.5 / x3.6 (Uncommon..Mythic); count 1/1/2/3, a First +1; a fixed shuffle per title
+  key so growing keeps the old marks. They sleep with the boon. Shown on the Titles page under the boon.
+- 45 themes (19 new: storm, rider, shadow, wither, frost, blind, executioner, tamer, cheat_death, raid, piglin,
+  alchemist, smith, builder, hunter, mimic, sea, explorer, eccentric), each 3 quirks and 3-4 marks.
+- New quirk kinds (`Oddity`): EFFECT (kept topped up, with a when: day/falling/rain/water/dark/sneak/...), FIND (an item
+  now and then), XP (orb share). New deeds: TAME, CHEAT_DEATH (totem), ACHIEVE: `DeedRule` data in
+  `relicforge/deed/*.json` (47 vanilla + Relicforge advancements, written by gen_titles.py with their lang words).
+  New qualifiers WITHERED, FREEZING, BLINDED, IN_STORM, ONE_BLOW, MOUNTED, UNSEEN; new creature tags illager, aquatic,
+  facsimile, piglin, ender.
+- Not playtested. Numbers to watch: Mythic marks (up to ~50% one kind of damage, near immunity to one narrow kind).
 
 ## rf403: Grand Runeworks step 2, the Lodestar Gate and Bearings (Jams G2A: any fixed place; G3: tears may open into the Backrooms, never Holds or the Annex)
 - Core: `ModuleKind.LODESTAR` (Mythic awl, Resonant frame); `Shapes.lodestar` = a Gatehouse frame (opening 5x6+) plus the

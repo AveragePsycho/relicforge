@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:adventure/arbalistic",
+  "base": 70,
+  "tags": [
+    "marksman"
+  ],
+  "words": "research.relicforge.deed.arbalistic"
+}

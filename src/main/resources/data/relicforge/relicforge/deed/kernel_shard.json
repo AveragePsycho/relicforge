@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:main/kernel_shard",
+  "base": 70,
+  "tags": [
+    "blight",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.kernel_shard"
+}

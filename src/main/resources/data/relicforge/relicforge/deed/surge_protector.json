@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/lightning_rod_with_villager_no_fire",
+  "base": 35,
+  "tags": [
+    "storm",
+    "builder"
+  ],
+  "words": "research.relicforge.deed.surge_protector"
+}

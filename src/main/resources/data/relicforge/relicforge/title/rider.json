@@ -1,0 +1,116 @@
+{
+  "match": [
+    "rider"
+  ],
+  "weight": 10,
+  "names": [
+    "Saddle-Born",
+    "the Cavalier",
+    "Who Rode It Down",
+    "the Lancer"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "self": "mounted"
+          },
+          "do": [
+            {
+              "type": "knockback",
+              "strength": 1.4
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "melee_damage",
+          "min": 0.08,
+          "max": 0.12
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "self": "mounted"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:resistance",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:horse",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.rider.0"
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "move_speed",
+          "min": -0.02,
+          "max": -0.01
+        }
+      ],
+      "text": "title.relicforge.quirk.rider.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:carrot",
+        "every": 15
+      },
+      "text": "title.relicforge.quirk.rider.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "melee",
+      "min": 0.06,
+      "max": 0.1
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.knockback_resistance",
+      "min": 0.1,
+      "max": 0.15
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    }
+  ]
+}

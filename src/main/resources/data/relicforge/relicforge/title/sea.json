@@ -1,0 +1,106 @@
+{
+  "match": [
+    "aquatic"
+  ],
+  "weight": 10,
+  "names": [
+    "the Tidebreaker",
+    "Sea-Scourge",
+    "Guardian-Bane",
+    "Salt-Blooded"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "self": "underwater"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:dolphins_grace",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            },
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:conduit_power",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "water_power",
+          "min": 0.08,
+          "max": 0.12
+        },
+        {
+          "stat": "max_stamina",
+          "min": 6,
+          "max": 10
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:dolphin",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.sea.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:guardian",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.sea.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:prismarine_shard",
+        "every": 20
+      },
+      "text": "title.relicforge.quirk.sea.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:aquatic",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "taken",
+      "of": "drown",
+      "min": -0.2,
+      "max": -0.3
+    },
+    {
+      "mark": "taken",
+      "of": "from:aquatic",
+      "min": -0.06,
+      "max": -0.1
+    }
+  ]
+}

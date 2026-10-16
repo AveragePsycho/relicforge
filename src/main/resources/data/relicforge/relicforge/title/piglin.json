@@ -1,0 +1,102 @@
+{
+  "match": [
+    "piglin"
+  ],
+  "weight": 10,
+  "names": [
+    "Gold-Shy",
+    "the Hoglin-Breaker",
+    "Bastion-Breaker",
+    "Who Took the Gold"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.2
+          },
+          "do": [
+            {
+              "type": "ignite",
+              "seconds": 3
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "fire_power",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "armor",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "toughness",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:piglin",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.piglin.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:hoglin",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.piglin.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:gold_nugget",
+        "every": 12
+      },
+      "text": "title.relicforge.quirk.piglin.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:piglin",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "taken",
+      "of": "fire",
+      "min": -0.08,
+      "max": -0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor",
+      "min": 0.06,
+      "max": 0.1
+    }
+  ]
+}

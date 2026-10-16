@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:adventure/play_jukebox_in_meadows",
+  "base": 10,
+  "tags": [
+    "odd"
+  ],
+  "words": "research.relicforge.deed.jukebox_in_meadows"
+}

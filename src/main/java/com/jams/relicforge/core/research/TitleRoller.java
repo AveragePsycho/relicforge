@@ -38,7 +38,14 @@ public final class TitleRoller {
             return held.contains(t.id()) ? Math.max(1, w * HELD_WEIGHT / 4) : w;
         });
         if (theme == null) return null;
-        String name = name(r.fork("name").pick(theme.names()), d.subjectName());
+        // An advancement deed's subject is a lang key: only names without a {subject} fit it.
+        List<String> names = theme.names();
+        if (d.subjectName().startsWith("research.relicforge.deed.")) {
+            List<String> plain = new ArrayList<>();
+            for (String n : names) if (!n.contains("{subject}")) plain.add(n);
+            if (!plain.isEmpty()) names = plain;
+        }
+        String name = name(r.fork("name").pick(names), d.subjectName().startsWith("research.relicforge.deed.") ? "the Deed" : d.subjectName());
         if (first) name = "First " + strip(name);
         int boon = r.fork("boon").nextInt(theme.boons().size());
         List<Integer> quirks = new ArrayList<>();

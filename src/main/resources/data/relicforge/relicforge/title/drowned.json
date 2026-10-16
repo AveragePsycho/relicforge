@@ -1,7 +1,8 @@
 {
   "match": [
     "drowned",
-    "abyss"
+    "abyss",
+    "aquatic"
   ],
   "weight": 10,
   "names": [
@@ -99,6 +100,26 @@
         "share": -0.2
       },
       "text": "title.relicforge.quirk.drowned.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "drown",
+      "min": -0.15,
+      "max": -0.2
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:aquatic",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:max_stamina",
+      "min": 0.06,
+      "max": 0.1
     }
   ]
 }

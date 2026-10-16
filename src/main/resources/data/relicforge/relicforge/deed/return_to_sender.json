@@ -1,0 +1,10 @@
+{
+  "advancement": "minecraft:nether/return_to_sender",
+  "base": 45,
+  "tags": [
+    "reflect",
+    "nether",
+    "marksman"
+  ],
+  "words": "research.relicforge.deed.return_to_sender"
+}

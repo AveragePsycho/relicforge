@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/adventuring_time",
+  "base": 150,
+  "tags": [
+    "explorer",
+    "wanderer"
+  ],
+  "words": "research.relicforge.deed.adventuring_time"
+}

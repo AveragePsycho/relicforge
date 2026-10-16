@@ -1,0 +1,114 @@
+{
+  "match": [
+    "blind"
+  ],
+  "weight": 10,
+  "names": [
+    "the Blindfold",
+    "Who Fought Unseeing",
+    "Dark-Eyed",
+    "Sightless"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "cooldown": 20,
+            "light_below": 5
+          },
+          "do": [
+            {
+              "type": "ward",
+              "share": 0.3,
+              "seconds": 5,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "crit_chance",
+          "min": 0.04,
+          "max": 0.06
+        },
+        {
+          "stat": "resolve",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "effect",
+        "effect": "minecraft:night_vision",
+        "when": "dark",
+        "amplifier": 0
+      },
+      "text": "title.relicforge.quirk.blind.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "notice",
+        "share": -0.15
+      },
+      "text": "title.relicforge.quirk.blind.1"
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "world": [
+              "day",
+              "open_sky"
+            ]
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:weakness",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "text": "title.relicforge.quirk.blind.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "from:monster",
+      "min": -0.05,
+      "max": -0.08
+    },
+    {
+      "mark": "dealt",
+      "of": "melee",
+      "min": 0.06,
+      "max": 0.1
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:resolve",
+      "min": 0.06,
+      "max": 0.09
+    }
+  ]
+}

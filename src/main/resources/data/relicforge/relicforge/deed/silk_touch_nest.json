@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:husbandry/silk_touch_nest",
+  "base": 25,
+  "tags": [
+    "odd"
+  ],
+  "words": "research.relicforge.deed.silk_touch_nest"
+}

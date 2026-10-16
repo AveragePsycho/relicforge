@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:nether/summon_wither",
+  "base": 60,
+  "tags": [
+    "boss",
+    "wither"
+  ],
+  "words": "research.relicforge.deed.summon_wither"
+}

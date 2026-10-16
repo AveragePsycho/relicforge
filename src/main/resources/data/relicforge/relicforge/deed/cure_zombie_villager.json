@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:story/cure_zombie_villager",
+  "base": 40,
+  "tags": [
+    "undead",
+    "alchemist"
+  ],
+  "words": "research.relicforge.deed.cure_zombie_villager"
+}

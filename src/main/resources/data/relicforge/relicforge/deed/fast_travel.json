@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:nether/fast_travel",
+  "base": 30,
+  "tags": [
+    "nether",
+    "wanderer"
+  ],
+  "words": "research.relicforge.deed.fast_travel"
+}

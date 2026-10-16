@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:husbandry/leash_all_frog_variants",
+  "base": 40,
+  "tags": [
+    "tamer",
+    "animal"
+  ],
+  "words": "research.relicforge.deed.leash_all_frogs"
+}

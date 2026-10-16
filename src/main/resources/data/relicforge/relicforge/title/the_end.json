@@ -1,6 +1,7 @@
 {
   "match": [
-    "end"
+    "end",
+    "ender"
   ],
   "weight": 10,
   "names": [
@@ -76,6 +77,26 @@
         "attitude": "resent"
       },
       "text": "title.relicforge.quirk.the_end.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:ender",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "dealt",
+      "of": "relicforge:void",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "taken",
+      "of": "fall",
+      "min": -0.1,
+      "max": -0.15
     }
   ]
 }

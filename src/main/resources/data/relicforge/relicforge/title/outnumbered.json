@@ -81,5 +81,25 @@
       },
       "text": "title.relicforge.quirk.outnumbered.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "from:monster",
+      "min": -0.05,
+      "max": -0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor",
+      "min": 0.06,
+      "max": 0.1
+    },
+    {
+      "mark": "dealt",
+      "of": "melee",
+      "min": 0.05,
+      "max": 0.08
+    }
   ]
 }

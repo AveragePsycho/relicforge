@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:adventure/bullseye",
+  "base": 30,
+  "tags": [
+    "marksman"
+  ],
+  "words": "research.relicforge.deed.bullseye"
+}

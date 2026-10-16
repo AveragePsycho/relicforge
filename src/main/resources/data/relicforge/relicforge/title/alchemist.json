@@ -1,0 +1,99 @@
+{
+  "match": [
+    "alchemist"
+  ],
+  "weight": 10,
+  "names": [
+    "the Alchemist",
+    "Iron-Gut",
+    "Many-Potioned",
+    "the Philter"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "status_resist",
+          "min": 0.12,
+          "max": 0.16
+        },
+        {
+          "stat": "healing_power",
+          "min": 0.08,
+          "max": 0.12
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "intellect",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "cooldown_recovery",
+          "min": 0.04,
+          "max": 0.06
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:witch",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.alchemist.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:cleric",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.alchemist.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:effect",
+        "when": "walk"
+      },
+      "text": "title.relicforge.quirk.alchemist.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "magic",
+      "min": -0.12,
+      "max": -0.18
+    },
+    {
+      "mark": "dealt",
+      "of": "magic",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:max_mana",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:mana_regen",
+      "min": 0.08,
+      "max": 0.12
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:main/down_stairs",
+  "base": 40,
+  "tags": [
+    "backrooms",
+    "deep"
+  ],
+  "words": "research.relicforge.deed.down_stairs"
+}

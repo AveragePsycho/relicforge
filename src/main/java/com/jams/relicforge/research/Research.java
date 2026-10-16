@@ -147,6 +147,7 @@ public final class Research {
     /** A title was earned, grown or swapped: the loadout, the name and the client's copy follow. */
     public static void titlesChanged(ServerPlayer p) {
         TitleOddities.forget(p.getUUID());
+        TitleMarks.forget(p.getUUID());
         SpatialCore.get(p).ifPresent(SpatialCore::markArtifactsDirty);
         sendSelf(p);
         TitleNames.refresh(p);

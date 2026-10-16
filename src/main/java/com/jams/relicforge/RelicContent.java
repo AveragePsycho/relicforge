@@ -96,6 +96,15 @@ public final class RelicContent {
 
     public static java.util.Map<String, com.jams.relicforge.core.research.TitleTheme> titles() { return titles; }
 
+    /** rf402: advancements the Ledger takes note of, by advancement id. */
+    private static volatile java.util.Map<String, com.jams.relicforge.core.research.DeedRule> deeds = java.util.Map.of();
+
+    public static void installDeeds(java.util.Map<String, com.jams.relicforge.core.research.DeedRule> newDeeds) {
+        deeds = java.util.Map.copyOf(newDeeds);
+    }
+
+    public static java.util.Map<String, com.jams.relicforge.core.research.DeedRule> deeds() { return deeds; }
+
     /** Artifact bases, materials, affixes and sets (depth pass, step 3); the datapack's replace these on load. */
     private static volatile com.jams.relicforge.core.artifact.ArtifactPool artifacts = com.jams.relicforge.core.artifact.DefaultArtifactPool.create();
     private static volatile com.jams.relicforge.core.artifact.ArtifactGenerator artifactGenerator =

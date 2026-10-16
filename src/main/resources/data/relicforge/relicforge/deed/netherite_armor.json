@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:nether/netherite_armor",
+  "base": 50,
+  "tags": [
+    "smith"
+  ],
+  "words": "research.relicforge.deed.netherite_armor"
+}

@@ -162,7 +162,51 @@ public final class TitleOddities {
             }
         }
         traces(p, level, odd);
-        habits(p, level, odd, "always", "night", "edge", "sprint", "low");
+        effects(p, odd);
+        finds(p, odd);
+        habits(p, level, odd, "always", "night", "day", "edge", "sprint", "walk", "low", "rain", "dark", "sneak", "falling", "water", "fight");
+    }
+
+    // --- rf402: effects kept on, things found, experience -----------------------------------------------------------
+
+    /** An effect quirk's effect, topped up each second while its {@code when} holds (quiet: no particles). */
+    private static void effects(ServerPlayer p, List<Oddity> odd) {
+        for (Oddity o : odd) {
+            if (o.type() != Oddity.Type.EFFECT || !when(p, o.when().isEmpty() ? "always" : o.when())) continue;
+            ResourceLocation id = ResourceLocation.tryParse(o.effect());
+            net.minecraft.world.effect.MobEffect e = id == null ? null : BuiltInRegistries.MOB_EFFECT.get(id);
+            if (e == null) continue;
+            // Night vision flickers under 10 s (rf387): those get a longer hold.
+            int ticks = e == net.minecraft.world.effect.MobEffects.NIGHT_VISION ? 260 : 50;
+            net.minecraft.world.effect.MobEffectInstance had = p.getEffect(e);
+            if (had != null && (had.getAmplifier() > o.amplifier() || had.getDuration() > ticks - 20)) continue;
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(e, ticks, o.amplifier(), true, false, true));
+        }
+    }
+
+    /** A find quirk: about once every {@code every} minutes, the item turns up on you. */
+    private static void finds(ServerPlayer p, List<Oddity> odd) {
+        for (Oddity o : odd) {
+            if (o.type() != Oddity.Type.FIND || o.every() <= 0 || p.getRandom().nextDouble() >= 1 / (o.every() * 60)) continue;
+            ResourceLocation id = ResourceLocation.tryParse(o.item());
+            net.minecraft.world.item.Item item = id == null ? null : BuiltInRegistries.ITEM.get(id);
+            if (item == null || item == net.minecraft.world.item.Items.AIR) continue;
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("research.relicforge.found", stack.getHoverName())
+                    .withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC), true);
+            net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(p, stack);
+        }
+    }
+
+    /** An xp quirk: experience picked up is worth its share more or less (never below one point). */
+    @SubscribeEvent
+    public static void onXp(net.minecraftforge.event.entity.player.PlayerXpEvent.PickupXp event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        double share = 0;
+        for (Oddity o : of(p)) if (o.type() == Oddity.Type.XP) share += o.share();
+        if (share == 0) return;
+        net.minecraft.world.entity.ExperienceOrb orb = event.getOrb();
+        orb.value = Math.max(1, (int) Math.round(orb.value * (1 + share)));
     }
 
     // --- traces and habits -------------------------------------------------------------------------------------------
@@ -175,6 +219,12 @@ public final class TitleOddities {
             case "night" -> p.level().isNight() && p.level().canSeeSky(p.blockPosition());
             case "fight" -> p.tickCount - p.getLastHurtMobTimestamp() < 60;
             case "low" -> p.getHealth() <= p.getMaxHealth() * 0.3f;
+            case "day" -> p.level().isDay() && p.level().canSeeSky(p.blockPosition());
+            case "falling" -> !p.onGround() && p.fallDistance > 4 && !p.isFallFlying();
+            case "rain" -> p.level().isRainingAt(p.blockPosition());
+            case "water" -> p.isInWater();
+            case "dark" -> p.level().getMaxLocalRawBrightness(p.blockPosition()) < 5;
+            case "sneak" -> p.isShiftKeyDown();
             case "edge" -> p.onGround() && p.level().isEmptyBlock(p.blockPosition().below().relative(p.getDirection()))
                     && p.level().isEmptyBlock(p.blockPosition().below(2).relative(p.getDirection()))
                     && p.level().isEmptyBlock(p.blockPosition().below(3).relative(p.getDirection()));

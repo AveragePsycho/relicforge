@@ -1,0 +1,8 @@
+{
+  "advancement": "relicforge:main/athanor",
+  "base": 40,
+  "tags": [
+    "alchemist"
+  ],
+  "words": "research.relicforge.deed.athanor"
+}

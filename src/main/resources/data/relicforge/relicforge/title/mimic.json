@@ -1,0 +1,94 @@
+{
+  "match": [
+    "facsimile"
+  ],
+  "weight": 10,
+  "names": [
+    "Mimic-Breaker",
+    "Who Saw Through It",
+    "the Unfooled",
+    "Not Quite Right"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.3
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "finesse",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "status_resist",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "notice",
+        "share": -0.25
+      },
+      "text": "title.relicforge.quirk.mimic.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.wood.step",
+        "when": "dark"
+      },
+      "text": "title.relicforge.quirk.mimic.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:paper",
+        "every": 15
+      },
+      "text": "title.relicforge.quirk.mimic.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:facsimile",
+      "min": 0.12,
+      "max": 0.16
+    },
+    {
+      "mark": "taken",
+      "of": "from:facsimile",
+      "min": -0.08,
+      "max": -0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    }
+  ]
+}

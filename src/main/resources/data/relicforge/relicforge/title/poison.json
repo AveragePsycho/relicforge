@@ -68,5 +68,25 @@
       },
       "text": "title.relicforge.quirk.poison.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "magic",
+      "min": -0.1,
+      "max": -0.15
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:spirit",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "dealt",
+      "of": "magic",
+      "min": 0.08,
+      "max": 0.12
+    }
   ]
 }

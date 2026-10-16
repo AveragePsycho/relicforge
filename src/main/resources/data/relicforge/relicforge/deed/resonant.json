@@ -1,0 +1,8 @@
+{
+  "advancement": "relicforge:main/resonant",
+  "base": 50,
+  "tags": [
+    "smith"
+  ],
+  "words": "research.relicforge.deed.resonant"
+}

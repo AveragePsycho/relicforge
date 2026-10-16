@@ -1,0 +1,95 @@
+{
+  "match": [
+    "executioner"
+  ],
+  "weight": 10,
+  "names": [
+    "the Executioner",
+    "One-Stroke",
+    "Headsman of {subject}",
+    "the Clean Cut"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "target_health_below": 0.3
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "crit_damage",
+          "min": 0.15,
+          "max": 0.22
+        },
+        {
+          "stat": "melee_damage",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.bell.use",
+        "when": "fight"
+      },
+      "text": "title.relicforge.quirk.executioner.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "*",
+        "share": 0.08
+      },
+      "text": "title.relicforge.quirk.executioner.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:bone",
+        "every": 15
+      },
+      "text": "title.relicforge.quirk.executioner.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "melee",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_damage",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:boss",
+      "min": 0.06,
+      "max": 0.09
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:end/levitate",
+  "base": 40,
+  "tags": [
+    "end",
+    "heights"
+  ],
+  "words": "research.relicforge.deed.levitate"
+}

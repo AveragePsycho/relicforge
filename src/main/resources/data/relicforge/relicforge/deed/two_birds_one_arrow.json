@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/two_birds_one_arrow",
+  "base": 50,
+  "tags": [
+    "marksman",
+    "odd"
+  ],
+  "words": "research.relicforge.deed.two_birds_one_arrow"
+}

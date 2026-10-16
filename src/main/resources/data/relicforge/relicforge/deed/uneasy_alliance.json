@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:nether/uneasy_alliance",
+  "base": 70,
+  "tags": [
+    "odd",
+    "nether"
+  ],
+  "words": "research.relicforge.deed.uneasy_alliance"
+}

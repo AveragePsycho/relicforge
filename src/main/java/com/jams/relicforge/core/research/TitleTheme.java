@@ -21,17 +21,20 @@ import java.util.Set;
  *   "match": ["unarmoured"], "verbs": ["slay"], "weight": 10, "conduct": "unarmoured",
  *   "names": ["the Unarmoured", "Bare Bane of {subject}"],
  *   "boons":  [ an artifact affix: {"kind": "stat", "stats": [...]}, {"kind": "gear", "rules": [...]} ... ],
- *   "quirks": [ an artifact affix too, plus "oddity": {"type": "attitude", ...}, and "text": a lang key for what it does ]
+ *   "quirks": [ an artifact affix too, plus "oddity": {"type": "attitude", ...}, and "text": a lang key for what it does ],
+ *   "marks":  [ {"mark": "dealt", "of": "vs:undead", "min": 0.06, "max": 0.1}, ... ]   (rf402, {@link TitleMark})
  * }
  * </pre>
  * Boons and quirks are written in the artifact effect language (stat lines, relic modifiers, rules). A quirk may be only an
  * oddity ({@link Oddity}), what the language can't say.
  *
+ * @param marks   rf402: the title-only multipliers it can carry ({@link TitleMark})
  * @param conduct "" for none, else what the boon needs kept to stay awake ({@link Conduct})
  */
 public record TitleTheme(String id, Set<String> match, Set<Verb> verbs, boolean any, int weight, String conduct, List<String> names,
-                         List<ArtifactAffix> boons, List<Quirk> quirks) {
+                         List<ArtifactAffix> boons, List<Quirk> quirks, List<TitleMark> marks) {
     public TitleTheme {
+        marks = List.copyOf(marks);
         match = Set.copyOf(match);
         verbs = Set.copyOf(verbs);
         names = List.copyOf(names);
@@ -104,8 +107,10 @@ public record TitleTheme(String id, Set<String> match, Set<Verb> verbs, boolean 
             quirks.add(new Quirk(ArtifactJson.affix(id + "/quirk" + i++, affix), odd, q.get("text") instanceof String s ? s : ""));
         }
         if (boons.isEmpty() || quirks.isEmpty()) throw new IllegalArgumentException("a theme needs at least one boon and one quirk");
+        List<TitleMark> marks = new ArrayList<>();
+        for (Object o : list(m.get("marks"))) marks.add(TitleMark.read((Map<String, Object>) o));
         int weight = m.get("weight") instanceof Number n ? n.intValue() : 10;
-        return new TitleTheme(id, match, verbs, any, weight, conduct, names, boons, quirks);
+        return new TitleTheme(id, match, verbs, any, weight, conduct, names, boons, quirks, marks);
     }
 
     private static List<?> list(Object v) {

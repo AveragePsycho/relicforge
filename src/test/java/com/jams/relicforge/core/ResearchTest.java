@@ -6,6 +6,7 @@ import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.research.Conduct;
 import com.jams.relicforge.core.research.Deed;
+import com.jams.relicforge.core.research.DeedRule;
 import com.jams.relicforge.core.research.Dossier;
 import com.jams.relicforge.core.research.Fund;
 import com.jams.relicforge.core.research.Grade;
@@ -15,6 +16,7 @@ import com.jams.relicforge.core.research.Qualifier;
 import com.jams.relicforge.core.research.ResearchBag;
 import com.jams.relicforge.core.research.Title;
 import com.jams.relicforge.core.research.TitleProfile;
+import com.jams.relicforge.core.research.TitleMark;
 import com.jams.relicforge.core.research.TitleRoller;
 import com.jams.relicforge.core.research.TitleTheme;
 import com.jams.relicforge.core.research.Verb;
@@ -283,5 +285,60 @@ class ResearchTest {
         assertEquals("slay|a Thing|half_heart,unarmoured", w.encode());
         assertEquals(w, com.jams.relicforge.core.research.Writeup.decode(w.encode()));
         assertNull(com.jams.relicforge.core.research.Writeup.decode("nonsense"));
+    }
+
+    /** rf402: every theme rolls one of three quirks and carries marks; marks grow in number and size with rank. */
+    @Test
+    void themesHaveThreeQuirksAndMarksThatGrowWithRank() {
+        Map<String, TitleTheme> themes = shippedThemes();
+        assertTrue(themes.size() >= 45, "themes: " + themes.size());
+        for (TitleTheme t : themes.values()) {
+            assertEquals(3, t.quirks().size(), t.id());
+            assertTrue(t.marks().size() >= 3, t.id());
+            Title low = new Title("mark-key", t.id(), "the Test", 0, List.of(0), Rarity.UNCOMMON, false, "s", "", 1);
+            Title high = new Title("mark-key", t.id(), "the Test", 0, List.of(0), Rarity.MYTHIC, false, "s", "", 1);
+            Title first = new Title("mark-key", t.id(), "the Test", 0, List.of(0), Rarity.FABLED, true, "s", "", 1);
+            List<TitleMark.Worn> a = TitleMark.of(low, t), b = TitleMark.of(high, t);
+            assertEquals(1, a.size(), t.id());
+            assertEquals(3, b.size(), t.id());
+            assertEquals(3, TitleMark.of(first, t).size(), t.id());
+            // Growing keeps the marks it had and makes them stronger.
+            assertEquals(a.get(0).of(), b.get(0).of(), t.id());
+            assertEquals(a.get(0).share() * 3.6, b.get(0).share(), 1e-9, t.id());
+            for (TitleMark m : t.marks()) {
+                if (m.kind() == TitleMark.Kind.ATTRIBUTE) {
+                    assertTrue(m.of().startsWith("minecraft:generic.") || m.of().startsWith("relicforge:"), m.of());
+                    assertTrue(m.min() > 0 && m.max() <= 0.16, t.id() + " " + m.of());
+                } else if (m.kind() == TitleMark.Kind.DEALT) {
+                    // All damage stays modest; one kind, or one kind of foe, can run higher.
+                    assertTrue(m.min() > 0 && m.max() <= (m.of().equals("any") ? 0.08 : 0.16), t.id() + " " + m.of());
+                } else {
+                    // A narrow kind (wither, fall) may near immunity at Mythic; all damage, or a kind of foe, stays modest.
+                    boolean broad = m.of().equals("any") || m.of().startsWith("from:") || m.of().equals("melee") || m.of().equals("projectile");
+                    assertTrue(m.max() < 0 && m.min() >= (broad ? -0.12 : -0.6), t.id() + " " + m.of());
+                }
+            }
+        }
+    }
+
+    /** rf402: the advancements the Ledger notes all load, and every tag they carry finds a theme. */
+    @Test
+    void shippedDeedsLoadAndFindThemes() {
+        List<PoolLoader.RawFile> files = new ArrayList<>();
+        Path dir = Path.of("src/main/resources/data/relicforge/relicforge/deed");
+        try (var s = Files.list(dir)) {
+            for (Path p : s.toList()) files.add(new PoolLoader.RawFile("relicforge", "deed/" + p.getFileName(), Files.readString(p)));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        DeedRule.Result r = DeedRule.load(files);
+        assertEquals(List.of(), r.errors());
+        assertTrue(r.byAdvancement().size() >= 40, "deeds: " + r.byAdvancement().size());
+        Map<String, TitleTheme> themes = shippedThemes();
+        for (DeedRule d : r.byAdvancement().values()) {
+            assertEquals(Verb.ACHIEVE, d.verb());
+            for (String tag : d.tags())
+                assertTrue(themes.values().stream().anyMatch(t -> t.fit(Set.of(tag), d.verb()) > 0 && !t.any()), d.id() + " " + tag);
+        }
     }
 }

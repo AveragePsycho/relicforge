@@ -75,5 +75,25 @@
       },
       "text": "title.relicforge.quirk.odd_tool.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_damage",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_speed",
+      "min": 0.04,
+      "max": 0.07
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:finesse",
+      "min": 0.05,
+      "max": 0.08
+    }
   ]
 }

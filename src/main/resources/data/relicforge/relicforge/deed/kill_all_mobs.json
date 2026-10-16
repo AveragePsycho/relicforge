@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:adventure/kill_all_mobs",
+  "base": 150,
+  "tags": [
+    "hunter"
+  ],
+  "words": "research.relicforge.deed.kill_all_mobs"
+}

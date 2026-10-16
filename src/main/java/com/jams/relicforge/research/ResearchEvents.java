@@ -85,6 +85,7 @@ public final class ResearchEvents {
         long last;
         final Set<UUID> armoured = new HashSet<>(), handed = new HashSet<>(), relicked = new HashSet<>(), melee = new HashSet<>();
         final Map<UUID, Long> lastHit = new HashMap<>();
+        final Map<UUID, Integer> hits = new HashMap<>();
     }
 
     private static final Map<UUID, Fight> FIGHTS = new HashMap<>();
@@ -118,6 +119,7 @@ public final class ResearchEvents {
         UUID id = p.getUUID();
         f.byPlayer.merge(id, (double) event.getAmount(), Double::sum);
         f.lastHit.put(id, now);
+        f.hits.merge(id, 1, Integer::sum);
         if (armourPieces(p) > 0) f.armoured.add(id);
         if (relicsSlotted(p) > 0) f.relicked.add(id);
         if (event.getSource().getDirectEntity() == p) {
@@ -148,6 +150,9 @@ public final class ResearchEvents {
                 || src.is(DamageTypes.STALAGMITE) || src.is(DamageTypes.FALLING_STALACTITE) || src.is(DamageTypes.IN_WALL))) qs.add(Qualifier.BY_HAZARD);
         if (src.is(DamageTypes.THORNS)) qs.add(Qualifier.REFLECTED);
         if (src.getDirectEntity() instanceof Projectile && p.distanceTo(target) >= 40) qs.add(Qualifier.LONG_SHOT);
+        // rf402: felled with one blow, something worth the name (20 health or more).
+        if (f.hits.getOrDefault(p.getUUID(), 0) == 1 && f.byPlayer.size() == 1 && target.getMaxHealth() >= 20
+                && f.byPlayer.getOrDefault(p.getUUID(), 0.0) >= target.getMaxHealth() * 0.9) qs.add(Qualifier.ONE_BLOW);
         // Did they do the work? Half the damage, or the world finished what they started.
         boolean pushed = (qs.contains(Qualifier.BY_FALL) || qs.contains(Qualifier.BY_HAZARD)) && now - f.lastHit.getOrDefault(p.getUUID(), Long.MIN_VALUE / 2) < 100;
         double legit = f.total <= 0 ? 1 : (mine / f.total >= 0.5 || pushed ? 1 : 0);
@@ -273,6 +278,56 @@ public final class ResearchEvents {
         }
     }
 
+    // --- rf402: death cheated, creatures tamed, advancements -----------------------------------------------------
+
+    /** A Totem of Undying spent: whatever was about to kill them, beaten. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onTotem(net.minecraftforge.event.entity.living.LivingUseTotemEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
+        Entity by = event.getSource().getEntity();
+        Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);
+        Set<String> tags = new LinkedHashSet<>(Set.of("cheat_death", "brink"));
+        double base = 30;
+        String subject = "death", name = "death";
+        int lvl = -1;
+        if (by instanceof LivingEntity l && !(by instanceof Player)) {
+            tags.addAll(subjectTags(l));
+            base += base(l) * 0.5;
+            subject = key(l);
+            name = name(l);
+            lvl = MobLevels.level(l);
+        }
+        snapshot(p, qs, tags, true);
+        Research.observe(p, new Deed(Verb.CHEAT_DEATH, "totem:" + subject, name, base, lvl > 0 ? lvl : -1, Research.level(p), qs, tags, 1,
+                by instanceof Player ? 0 : 1));
+    }
+
+    /** The first of each kind tamed. */
+    @SubscribeEvent
+    public static void onTame(net.minecraftforge.event.entity.living.AnimalTameEvent event) {
+        if (event.isCanceled() || !(event.getTamer() instanceof ServerPlayer p)) return;
+        LivingEntity a = event.getAnimal();
+        String type = net.minecraft.world.entity.EntityType.getKey(a.getType()).toString();
+        if (!once(p, "tame:" + type)) return;
+        Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);
+        Set<String> tags = new LinkedHashSet<>(Set.of("tamer", "animal"));
+        snapshot(p, qs, tags, false);
+        double base = 6 + a.getMaxHealth() / 4;
+        Research.observe(p, new Deed(Verb.TAME, "tame:" + type, name(a), base, -1, Research.level(p), qs, tags, 1, 1));
+    }
+
+    /** An advancement the Ledger takes note of ({@link com.jams.relicforge.core.research.DeedRule}), once each. */
+    @SubscribeEvent
+    public static void onAdvancement(net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        com.jams.relicforge.core.research.DeedRule rule = com.jams.relicforge.RelicContent.deeds().get(event.getAdvancement().getId().toString());
+        if (rule == null || !once(p, "adv:" + rule.id())) return;
+        Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);
+        Set<String> tags = new LinkedHashSet<>(rule.tags());
+        snapshot(p, qs, tags, false);
+        Research.observe(p, new Deed(rule.verb(), "adv:" + rule.id(), rule.words(), rule.base(), -1, Research.level(p), qs, tags, 1, 1));
+    }
+
     /** True the first time a player does a once-ever deed (and remembers it). */
     static boolean once(ServerPlayer p, String key) {
         if (!Research.counts(p)) return false;
@@ -298,7 +353,10 @@ public final class ResearchEvents {
         if (!ownHarm && threatened) qs.addAll(Qualifier.health(p.getHealth() / p.getMaxHealth()));
         if (threatened) {
             if (p.isOnFire()) qs.add(Qualifier.ON_FIRE);
-            if (p.hasEffect(MobEffects.POISON) || p.hasEffect(MobEffects.WITHER)) qs.add(Qualifier.POISONED);
+            if (p.hasEffect(MobEffects.POISON)) qs.add(Qualifier.POISONED);
+            if (p.hasEffect(MobEffects.WITHER)) qs.add(Qualifier.WITHERED);
+            if (p.isFullyFrozen() || p.getTicksFrozen() > 60) qs.add(Qualifier.FREEZING);
+            if (p.hasEffect(MobEffects.BLINDNESS) || p.hasEffect(MobEffects.DARKNESS)) qs.add(Qualifier.BLINDED);
             if (p.isUnderWater() && p.getAirSupply() <= 0) qs.add(Qualifier.DROWNING);
             if (p.getFoodData().getFoodLevel() <= 2) qs.add(Qualifier.STARVING);
         }
@@ -310,6 +368,9 @@ public final class ResearchEvents {
         boolean flying = p.getAbilities().flying || p.isFallFlying() || SpatialCore.get(p).map(SpatialCore::flying).orElse(false);
         if (!p.onGround() && !flying && !p.isInWater() && p.fallDistance > 2) qs.add(Qualifier.MID_AIR);
         if (p.getY() > 250) qs.add(Qualifier.HIGH_UP);
+        if (level.isThundering() && level.canSeeSky(at)) qs.add(Qualifier.IN_STORM);
+        if (p.getVehicle() instanceof LivingEntity) qs.add(Qualifier.MOUNTED);
+        if (p.isInvisible()) qs.add(Qualifier.UNSEEN);
         if (p.getY() < -40) qs.add(Qualifier.DEEP_DOWN);
         if (level.dimension() == Level.OVERWORLD) {
             BlockPos spawn = level.getSharedSpawnPos();
@@ -346,6 +407,13 @@ public final class ResearchEvents {
         Set<String> t = new LinkedHashSet<>();
         if (e.getMobType() == MobType.UNDEAD) t.add("undead");
         if (e.getMobType() == MobType.ARTHROPOD) t.add("arthropod");
+        if (e.getMobType() == MobType.ILLAGER) t.add("illager");
+        if (e.getMobType() == MobType.WATER) t.add("aquatic");
+        if (e instanceof com.jams.relicforge.entity.Facsimile) t.add("facsimile");
+        if (e instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin || e instanceof net.minecraft.world.entity.monster.ZombifiedPiglin
+                || e instanceof net.minecraft.world.entity.monster.hoglin.HoglinBase) t.add("piglin");
+        if (e instanceof net.minecraft.world.entity.monster.EnderMan || e instanceof net.minecraft.world.entity.monster.Endermite
+                || e instanceof net.minecraft.world.entity.monster.Shulker || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) t.add("ender");
         if (e instanceof Animal) t.add("animal");
         if (e instanceof Enemy) t.add("monster");
         if (EffectPrimitives.boss(e)) t.add("boss");

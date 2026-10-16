@@ -98,5 +98,25 @@
       ],
       "text": "title.relicforge.quirk.fire.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "fire",
+      "min": -0.1,
+      "max": -0.15
+    },
+    {
+      "mark": "dealt",
+      "of": "fire",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "dealt",
+      "of": "relicforge:scalding",
+      "min": 0.08,
+      "max": 0.12
+    }
   ]
 }

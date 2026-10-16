@@ -73,5 +73,25 @@
       ],
       "text": "title.relicforge.quirk.bare_hands.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "melee",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_damage",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_speed",
+      "min": 0.04,
+      "max": 0.06
+    }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:adventure/very_very_frightening",
+  "base": 40,
+  "tags": [
+    "storm"
+  ],
+  "words": "research.relicforge.deed.very_very_frightening"
+}
