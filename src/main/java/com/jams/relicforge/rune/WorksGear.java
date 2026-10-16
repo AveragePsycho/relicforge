@@ -57,6 +57,30 @@ public final class WorksGear {
         return s.hasTag() && s.getTag().getCompound(ETCH).getBoolean(SCOURED);
     }
 
+    /**
+     * A piece etched so often its next price (shards and Lattice Ingots) no longer fits in an Etcher's buffer beside it
+     * (rf391): no Etcher will take it again, so an Appraise passes it on and a Cull never sends it back round.
+     */
+    public static boolean tooDear(ItemStack s) {
+        if (count(s) == 0) return false;
+        Optional<com.jams.relicforge.core.relic.Rarity> rarity = artifact(s).map(ArtifactGenome::rarity);
+        if (rarity.isEmpty()) rarity = relic(s).map(RelicGenome::rarity);
+        if (rarity.isEmpty()) return false;
+        Etching.Cost cost = Etching.cost(rarity.get(), count(s));
+        return cost.shards() + cost.lattice() + 1 > com.jams.relicforge.core.rune.works.WorksRules.BUFFER;
+    }
+
+    /**
+     * Gear a Kiln won't burn unless a Filter on its Intakes names it (rf391): a relic someone has named, levelled, fed
+     * or etched. A plain relic is fuel.
+     */
+    static boolean kept(ItemStack s) {
+        Optional<RelicGenome> r = relic(s);
+        if (r.isEmpty()) return false;
+        if (s.hasCustomHoverName() || count(s) > 0 || r.get().level() > 1) return true;
+        return s.hasTag() && s.getTag().getInt(RelicNbt.PROGRESS) > 0;
+    }
+
     /** What an Etcher takes besides the gear: shards and Lattice Ingots to pay with, and catalysts. */
     static boolean supply(ItemStack s) {
         return s.getItem() instanceof RelicShardItem || s.is(ModItems.LATTICE_INGOT.get()) || catalyst(s);

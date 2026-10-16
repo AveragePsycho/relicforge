@@ -132,7 +132,7 @@ public final class Rubbings {
         }
         InscriptionData data = InscriptionData.get(level);
         List<Plan> plans = new ArrayList<>();
-        int skipped = 0, strokes = 0, modules = 0, live = 0;
+        int skipped = 0, strokes = 0, modules = 0, live = 0, anchors = 0;
         for (Rubbing.Entry e : placed) {
             BlockPos at = pos.offset(e.dx(), e.dy(), e.dz());
             Direction d = WorksTerrain.dir(e.face());
@@ -150,8 +150,10 @@ public final class Rubbings {
                 skipped++;
                 continue;
             }
-            Works.Role role = Works.role(ArrayCompiler.compile(st, RelicContent.runes(), awl, null).program());
+            var program = ArrayCompiler.compile(st, RelicContent.runes(), awl, null).program();
+            Works.Role role = Works.role(program);
             if (role == Works.Role.MODULE) modules++;
+            if (InscriptionService.anchor(program)) anchors++;
             if (role == null) live++;
             strokes += st.size();
             plans.add(new Plan(at, d, st, role));
@@ -163,6 +165,11 @@ public final class Rubbings {
         int maxModules = Works.MODULES[awl.rank()];
         if (modules > 0 && InscriptionService.moduleCount(player) + modules > maxModules) {
             InscriptionService.bar(player, Component.translatable("message.relicforge.rune.too_many_modules", maxModules));
+            return;
+        }
+        int maxAnchors = InscriptionService.maxAnchors(awl.rank());
+        if (anchors > 0 && InscriptionService.anchorCount(player) + anchors > maxAnchors) {
+            InscriptionService.bar(player, Component.translatable("message.relicforge.rune.too_many_anchors", maxAnchors));
             return;
         }
         if (live > 0 && InscriptionService.liveCount(player) + live > awl.maxLive()) {

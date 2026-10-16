@@ -80,21 +80,25 @@ public final class WorksRuntime {
     /** Destinations a Split outflow shares one cycle's items between. */
     static final int SPLIT_WAYS = 4;
 
+    /** An Anchor keeping chunks loaded: its block, and whose it is (rf391: Anchors are capped per carver). */
+    private record Held(BlockPos pos, java.util.UUID owner) {}
+
     /** Anchors keeping chunks loaded, per level: keystone id to its block. */
-    private static final Map<ResourceKey<Level>, Map<Long, BlockPos>> ANCHORED = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Map<Long, Held>> ANCHORED = new HashMap<>();
 
     public static void init() {
         // Tickets come back with the world; keep only those whose block still carries an Anchor keystone.
         ForgeChunkManager.setForcedChunkLoadingCallback(RelicForge.MODID, (level, helper) -> {
             InscriptionData data = InscriptionData.get(level);
             for (BlockPos pos : List.copyOf(helper.getBlockTickets().keySet())) {
-                boolean anchor = false;
+                java.util.UUID owner = null;
                 for (Direction d : Direction.values()) {
                     Inscription ins = data.get(pos, d);
-                    if (ins != null && ins.live() && Works.module(ins.compiled().program()) == ModuleKind.ANCHOR) anchor = true;
+                    if (ins != null && ins.live() && Works.module(ins.compiled().program()) == ModuleKind.ANCHOR) owner = ins.owner;
                 }
-                if (anchor && ServerConfig.runeworksAnchors()) {
-                    ANCHORED.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(ArrayRuntime.id(pos, Direction.UP), pos);
+                if (owner != null && ServerConfig.runeworksAnchors()) {
+                    // Held again for now; its first cycle judges it (its Mana, its ring, its carver's cap) and lets go if it must.
+                    ANCHORED.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(ArrayRuntime.id(pos, Direction.UP), new Held(pos, owner));
                 } else {
                     helper.removeAllTickets(pos);
                 }
@@ -151,7 +155,9 @@ public final class WorksRuntime {
             if (Works.appraised(p)) {
                 framed(level);
                 if (mark == null) mark = WorksGear.mark(frames, com.jams.relicforge.core.rune.works.Appraisal.bar(ins.settings.get(BAR)));
-                if (WorksGear.hits(stack, mark) == Works.culled(p)) return false;
+                // rf391: a piece too dear for any Etcher to etch again counts as a hit, so a Cull never sends it back round.
+                boolean hit = WorksGear.hits(stack, mark) || WorksGear.tooDear(stack);
+                if (hit == Works.culled(p)) return false;
             }
             if (!Works.filtered(p)) return true;
             framed(level);
@@ -215,8 +221,12 @@ public final class WorksRuntime {
         final Set<Cell.Face> channels = new HashSet<>(), conduits = new LinkedHashSet<>(), troughs = new HashSet<>();
         /** Every block of each formed module, to its keystone. */
         final Map<Cell, Node> moduleAt = new HashMap<>();
-        /** Ports past their module's cap: carved, but idle. */
+        /** Ports past their module's cap: carved, but idle (the newest carved first, rf391). */
         final Set<Node> spare = new HashSet<>();
+        /** Each formed module's ports, oldest carved first (rf391). */
+        final Map<Node, List<Node>> ports = new HashMap<>();
+        /** Ports that moved something this cycle (rf391, for their pages). */
+        final Set<Node> moved = new HashSet<>();
         final Map<Long, Integer> bound;
         final Map<Long, Integer> leaving;
         final Set<Node> worked = new HashSet<>();
@@ -242,6 +252,14 @@ public final class WorksRuntime {
         Node module(BlockPos pos) {
             return moduleAt.get(WorksTerrain.cell(pos));
         }
+
+        /** Every port this cycle. */
+        List<Node> allPorts() {
+            List<Node> out = new ArrayList<>(intakes);
+            out.addAll(outflows);
+            out.addAll(gathers);
+            return out;
+        }
     }
 
     @SubscribeEvent
@@ -252,26 +270,17 @@ public final class WorksRuntime {
         if (!transit.transits.isEmpty()) arrive(level, transit, now);
         if (now % WorksRules.CYCLE_TICKS != 0) return;
         InscriptionData data = InscriptionData.get(level);
-        Map<Long, BlockPos> anchored = ANCHORED.get(level.dimension());
+        Map<Long, Held> anchored = ANCHORED.get(level.dimension());
         if (data.isEmpty() && (anchored == null || anchored.isEmpty())) return;
         cycle(new Cycle(level, data, transit, now));
     }
 
     private static void cycle(Cycle c) {
-        for (InscriptionData.Face f : c.data.all()) {
-            Works.Role role = f.inscription().worksRole();
-            if (role == null || !c.level.isPositionEntityTicking(f.pos())) continue;
-            Node n = new Node(f, role);
-            c.byFace.put(n.face, n);
-            switch (role) {
-                case MODULE -> c.modules.add(n);
-                case INTAKE -> c.intakes.add(n);
-                case OUTFLOW -> c.outflows.add(n);
-                case CHANNEL -> c.channels.add(n.face);
-                case CONDUIT -> c.conduits.add(n.face);
-                case TROUGH -> c.troughs.add(n.face);
-                case GATHER -> c.gathers.add(n);
-            }
+        // rf391: chunks out of ticking range are skipped before their faces are listed (worldgen traps are carved all
+        // over a world, and most sit far from anyone), as rf357 did for arrays.
+        for (long chunk : c.data.chunks()) {
+            if (!c.level.isPositionEntityTicking(new ChunkPos(chunk).getWorldPosition())) continue;
+            for (InscriptionData.Face f : c.data.inChunk(chunk)) note(c, f);
         }
         for (Node n : c.modules) shape(c, n);
         capPorts(c);
@@ -286,11 +295,46 @@ public final class WorksRuntime {
             push(c, n);
             pushFluid(c, n);
         }
+        portStatus(c);
         mana(c);
         anchors(c);
         for (Node n : c.worked) fx(c, n);
         for (Node n : c.cracks) crack(c, n);
         overlay(c);
+    }
+
+    /** One carved face found this cycle: a works face is taken into it. */
+    private static void note(Cycle c, InscriptionData.Face f) {
+        Works.Role role = f.inscription().worksRole();
+        if (role == null) return;
+        Node n = new Node(f, role);
+        c.byFace.put(n.face, n);
+        switch (role) {
+            case MODULE -> c.modules.add(n);
+            case INTAKE -> c.intakes.add(n);
+            case OUTFLOW -> c.outflows.add(n);
+            case CHANNEL -> c.channels.add(n.face);
+            case CONDUIT -> c.conduits.add(n.face);
+            case TROUGH -> c.troughs.add(n.face);
+            case GATHER -> c.gathers.add(n);
+        }
+    }
+
+    /**
+     * What each port did this cycle, for its Works page (rf391): moving things, idle, waiting on its triggers, standing
+     * idle past its module's cap, or on nothing it can work with (no formed module or container under it).
+     */
+    private static void portStatus(Cycle c) {
+        for (Node n : c.allPorts()) {
+            String st;
+            if (c.spare.contains(n)) st = "works.relicforge.status.port_spare";
+            else if (!n.on(c.level, c.now)) st = "works.relicforge.status.gated";
+            else if (c.moved.contains(n)) st = "works.relicforge.status.port_moving";
+            else if (n.role != Works.Role.GATHER && c.module(n.pos) == null && container(c, n) == null && fluidsAt(c.level, n.pos, n.dir) == null) {
+                st = "works.relicforge.status.port_loose";
+            } else st = "works.relicforge.status.port_idle";
+            n.ins.portStatus = st;
+        }
     }
 
     /** How far the awl overlay reaches. */
@@ -336,19 +380,21 @@ public final class WorksRuntime {
         c.moduleAt.put(n.face.cell(), n);
     }
 
-    /** A module takes as many ports as its tier allows; the rest (in carving order of their faces) stand idle. */
+    /**
+     * A module takes as many ports as its tier allows; the rest stand idle, the newest carved first (rf391: it was their
+     * place in the world before, so which port died looked random). Its page says how many wait.
+     */
     private static void capPorts(Cycle c) {
-        Map<Node, List<Node>> ports = new HashMap<>();
-        for (List<Node> list : List.of(c.intakes, c.outflows, c.gathers)) {
-            for (Node p : list) {
-                Node m = c.module(p.pos);
-                if (m != null) ports.computeIfAbsent(m, k -> new ArrayList<>()).add(p);
-            }
+        for (Node p : c.allPorts()) {
+            Node m = c.module(p.pos);
+            if (m != null) c.ports.computeIfAbsent(m, k -> new ArrayList<>()).add(p);
         }
-        ports.forEach((m, list) -> {
+        for (Node m : c.modules) m.ins.module.sparePorts = 0;
+        c.ports.forEach((m, list) -> {
             int cap = Works.PORTS_BY_TIER[m.ins.module.shape.tier()];
-            list.sort(Comparator.comparingLong(p -> p.id));
+            list.sort(Comparator.<Node>comparingLong(p -> p.ins.order).thenComparingLong(p -> p.id));
             for (int i = cap; i < list.size(); i++) c.spare.add(list.get(i));
+            m.ins.module.sparePorts = Math.max(0, list.size() - cap);
         });
     }
 
@@ -464,6 +510,7 @@ public final class WorksRuntime {
         ModuleKind kind = n.kind();
         WorksOps.Ctx ctx = new WorksOps.Ctx(c.level, kind, m.shape.tier(), n.bend, n.heated, m);
         int skips = 0;
+        Boolean burnsKept = null;
         while (m.progress >= 1) {
             if (m.in.isEmpty()) break;
             if (m.roomOut() <= 0) {
@@ -478,7 +525,9 @@ public final class WorksRuntime {
                 continue;
             }
             ItemStack one = head.copyWithCount(1);
-            WorksOps.Outcome o = WorksOps.work(ctx, one);
+            // rf391: a Kiln lets a named, levelled or etched relic by, unless a Filter on its Intakes has a relic framed.
+            boolean spared = kind == ModuleKind.KILN && WorksGear.kept(head) && !(burnsKept != null ? burnsKept : (burnsKept = burnsKept(c, n)));
+            WorksOps.Outcome o = spared ? null : WorksOps.work(ctx, one);
             if (o == null) {
                 // Nothing it can do: it passes through, and costs no time.
                 ModuleState.add(m.out, ModuleState.takeOne(m.in));
@@ -525,6 +574,16 @@ public final class WorksRuntime {
             w.worked++;
             w.last = one;
         }
+    }
+
+    /** A Kiln burns kept relics too when one of its Intakes is a Filter with a relic framed on it (rf391). */
+    private static boolean burnsKept(Cycle c, Node kiln) {
+        for (Node p : c.ports.getOrDefault(kiln, List.of())) {
+            if (p.role != Works.Role.INTAKE || !Works.filtered(p.p)) continue;
+            p.framed(c.level);
+            for (ItemStack f : p.frames) if (f.getItem() instanceof com.jams.relicforge.item.RelicItem) return true;
+        }
+        return false;
     }
 
     /**
@@ -585,9 +644,10 @@ public final class WorksRuntime {
             }
             double mana = n.cost(cost.mana());
             if (cost.shards() + cost.lattice() + 1 > WorksRules.BUFFER) {
-                // Etched so often its price no longer fits beside it: it goes out as it is.
+                // Etched so often its price no longer fits beside it: it goes out as it is, and an Appraise lets it by (rf391).
                 ModuleState.add(m.out, m.in.remove(gi));
                 w.passes++;
+                w.status = "works.relicforge.status.too_dear";
                 continue;
             }
             if (shards < cost.shards() || lattice < cost.lattice()) {
@@ -1054,6 +1114,7 @@ public final class WorksRuntime {
                 if (!back.isEmpty()) back = ItemHandlerHelper.insertItemStacked(from, back, false);
                 if (!back.isEmpty()) Block.popResource(c.level, n.pos.relative(n.dir), back);
             }
+            if (!got.isEmpty()) c.moved.add(n);
             left -= got.getCount();
             c.data.setDirty();
         }
@@ -1149,7 +1210,8 @@ public final class WorksRuntime {
         if (c.spare.contains(n) || !n.on(c.level, c.now)) return;
         BlockPos front = n.pos.relative(n.dir);
         List<net.minecraft.world.entity.item.ItemEntity> found = c.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                new AABB(front).inflate(WorksRules.GATHER_REACH), e -> e.isAlive() && !e.getItem().isEmpty() && !e.hasPickUpDelay() && seen(c.level, n, e));
+                new AABB(front).inflate(WorksRules.GATHER_REACH), e -> e.isAlive() && !e.getItem().isEmpty() && !e.hasPickUpDelay()
+                        && !e.getPersistentData().getBoolean(DEATH_DROP) && seen(c.level, n, e));
         if (found.isEmpty()) return;
         Node module = c.module(n.pos);
         IItemHandler own = module == null ? container(c, n) : null;
@@ -1175,8 +1237,18 @@ public final class WorksRuntime {
             }
             left -= got.getCount();
             c.worked.add(n);
+            c.moved.add(n);
             c.data.setDirty();
         }
+    }
+
+    /** On an item a player dropped by dying (rf391): a Gather leaves it be, for its owner to come back for. */
+    static final String DEATH_DROP = "relicforge_death_drop";
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onPlayerDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer)) return;
+        for (net.minecraft.world.entity.item.ItemEntity e : event.getDrops()) e.getPersistentData().putBoolean(DEATH_DROP, true);
     }
 
     /** rf355: what a Gather picks up is seen flying in an arc from where it lay to the face. */
@@ -1260,6 +1332,10 @@ public final class WorksRuntime {
                 ItemStack back = into(c.level, c.data, facing.pos, facing.dir, moved);
                 giveBack(c, n, module, own, back);
                 c.worked.add(facing);
+                if (back.getCount() < moved.getCount()) {
+                    c.moved.add(n);
+                    c.moved.add(facing);
+                }
             }
             return;
         }
@@ -1269,6 +1345,7 @@ public final class WorksRuntime {
             if (fits > 0) {
                 ItemStack moved = take(c, n, module, own, fits, false);
                 giveBack(c, n, module, own, ItemHandlerHelper.insertItemStacked(ahead, moved, false));
+                if (!moved.isEmpty()) c.moved.add(n);
             }
             return;
         }
@@ -1286,6 +1363,34 @@ public final class WorksRuntime {
             // Never back into the module it came out of.
             if (module != null && c.module(in.pos) == module) continue;
             (Works.overflow(in.p) ? lasts : firsts).add(in);
+        }
+        int ratio = com.jams.relicforge.core.rune.works.WorksPanel.ratio(n.ins.settings.get(com.jams.relicforge.core.rune.works.WorksPanel.RATIO));
+        if (Works.split(n.p) && ratio > 1 && firsts.size() > 1) {
+            // rf391: a Split set to a ratio. Each of its Intakes gets its share; Overflow ones take what wasn't sent.
+            List<Node> ways = firsts.subList(0, Math.min(SPLIT_WAYS, firsts.size()));
+            int[] want = WorksRules.ratioShares(ways.size(), ratio, batch.getCount(), n.ins.turn);
+            n.ins.turn += batch.getCount();
+            int left = batch.getCount();
+            for (int i = 0; i < ways.size(); i++) {
+                if (want[i] <= 0) continue;
+                Node dest = ways.get(i);
+                int room = room(c, dest, batch.copyWithCount(want[i]));
+                if (room <= 0) continue;
+                ItemStack moved = take(c, n, module, own, room, false);
+                if (moved.isEmpty()) return;
+                send(c, n, dest, routes.get(dest.face), moved);
+                left -= moved.getCount();
+            }
+            for (Node dest : lasts) {
+                if (left <= 0) return;
+                int room = room(c, dest, batch.copyWithCount(left));
+                if (room <= 0) continue;
+                ItemStack moved = take(c, n, module, own, room, false);
+                if (moved.isEmpty()) return;
+                send(c, n, dest, routes.get(dest.face), moved);
+                left -= moved.getCount();
+            }
+            return;
         }
         List<Node> order = new ArrayList<>(firsts);
         if (Works.split(n.p) && order.size() > 1) {
@@ -1351,6 +1456,8 @@ public final class WorksRuntime {
 
     /** {@code stack} sets off along {@code path} for {@code dest}. */
     private static void send(Cycle c, Node from, Node dest, List<Cell.Face> path, ItemStack stack) {
+        c.moved.add(from);
+        c.moved.add(dest);
         long arrive = c.now + (long) WorksRules.HOP_TICKS * Math.max(1, path.size() - 1);
         c.transit.add(new WorksData.Transit(stack, from.pos, from.dir, dest.pos, dest.dir, arrive));
         c.bound.merge(dest.id, stack.getCount(), Integer::sum);
@@ -1362,7 +1469,11 @@ public final class WorksRuntime {
         }
     }
 
-    /** Stacks that reached the end of their channel go in; whatever won't drops at the Intake. */
+    /**
+     * Stacks that reached the end of their channel go in. rf391: whatever won't goes back where it came from (its
+     * module's output, or its container), or waits at the Intake for room while the Intake is still carved; only a stack
+     * with neither end left drops.
+     */
     private static void arrive(ServerLevel level, WorksData transit, long now) {
         List<WorksData.Transit> due = transit.due(now);
         if (due.isEmpty()) return;
@@ -1373,11 +1484,32 @@ public final class WorksRuntime {
                 continue;
             }
             ItemStack left = into(level, data, t.toPos, t.toFace, t.stack.copy());
-            if (!left.isEmpty()) {
-                Vec3 at = ArrayRuntime.faceCentre(t.toPos, t.toFace);
-                Block.popResource(level, BlockPos.containing(at), left);
+            if (left.isEmpty()) continue;
+            left = home(level, data, t.fromPos, t.fromFace, left);
+            if (left.isEmpty()) continue;
+            Inscription to = data.get(t.toPos, t.toFace);
+            if (to != null && to.worksRole() == Works.Role.INTAKE) {
+                transit.add(new WorksData.Transit(left, t.fromPos, t.fromFace, t.toPos, t.toFace, now + WorksRules.CYCLE_TICKS));
+                continue;
             }
+            Vec3 at = ArrayRuntime.faceCentre(t.toPos, t.toFace);
+            Block.popResource(level, BlockPos.containing(at), left);
         }
+    }
+
+    /** A stack its Intake wouldn't take, back to the module or container of the Outflow it left (rf391); returns what wouldn't go. */
+    private static ItemStack home(ServerLevel level, InscriptionData data, BlockPos pos, Direction dir, ItemStack stack) {
+        if (!level.isLoaded(pos)) return stack;
+        Inscription from = data.get(pos, dir);
+        if (from == null || from.worksRole() != Works.Role.OUTFLOW) return stack;
+        Inscription module = moduleOf(level, data, pos);
+        if (module != null) {
+            ModuleState.add(module.module.out, stack);
+            data.setDirty();
+            return ItemStack.EMPTY;
+        }
+        IItemHandler own = Machines.items(level, pos, dir);
+        return own == null ? stack : ItemHandlerHelper.insertItemStacked(own, stack, false);
     }
 
     // --- fluids along troughs ---------------------------------------------------------------------------
@@ -1461,6 +1593,7 @@ public final class WorksRuntime {
         if (got.isEmpty()) return;
         if (module != null) fillModule(module, got, false);
         else own.fill(got, IFluidHandler.FluidAction.EXECUTE);
+        c.moved.add(n);
         c.data.setDirty();
     }
 
@@ -1483,6 +1616,7 @@ public final class WorksRuntime {
         FluidStack got = new FluidStack(can, k);
         if (module != null) fillModule(module, got, false);
         else own.fill(got, IFluidHandler.FluidAction.EXECUTE);
+        c.moved.add(n);
         c.data.setDirty();
     }
 
@@ -1496,6 +1630,7 @@ public final class WorksRuntime {
     }
 
     private static void fluidInto(Cycle c, Node n, FluidStack stack) {
+        if (!stack.isEmpty()) c.moved.add(n);
         Node module = c.module(n.pos);
         if (module != null) fillModule(module, stack, false);
         else {
@@ -1530,6 +1665,7 @@ public final class WorksRuntime {
             if (fits > 0) {
                 FluidStack moved = takeFluid(c, n, module, own, fits);
                 int went = ahead.fill(moved, IFluidHandler.FluidAction.EXECUTE);
+                if (went > 0) c.moved.add(n);
                 if (went < moved.getAmount()) giveBackFluid(module, own, new FluidStack(moved, moved.getAmount() - went));
             }
             return;
@@ -1546,6 +1682,28 @@ public final class WorksRuntime {
             Node in = c.byFace.get(end);
             if (module != null && c.module(in.pos) == module) continue;
             (Works.overflow(in.p) ? lasts : firsts).add(in);
+        }
+        int ratio = com.jams.relicforge.core.rune.works.WorksPanel.ratio(n.ins.settings.get(com.jams.relicforge.core.rune.works.WorksPanel.RATIO));
+        if (Works.split(n.p) && ratio > 1 && firsts.size() > 1) {
+            // rf391: shared by the Split's ratio, as items are; Overflow Intakes take what's left.
+            List<Node> ways = new ArrayList<>(firsts.subList(0, Math.min(SPLIT_WAYS, firsts.size())));
+            int[] want = WorksRules.ratioAmounts(ways.size(), ratio, batch.getAmount(), n.ins.turn++);
+            int left = batch.getAmount();
+            List<Node> all = new ArrayList<>(ways);
+            all.addAll(lasts);
+            for (int i = 0; i < all.size() && left > 0; i++) {
+                Node dest = all.get(i);
+                int ask = i < ways.size() ? Math.min(left, want[i]) : left;
+                if (ask <= 0) continue;
+                int room = fluidRoom(c, dest, new FluidStack(batch, ask));
+                if (room <= 0) continue;
+                FluidStack moved = takeFluid(c, n, module, own, room);
+                if (moved.isEmpty()) return;
+                fluidInto(c, dest, moved);
+                left -= moved.getAmount();
+                showFluid(c, n, routes.get(dest.face), moved);
+            }
+            return;
         }
         List<Node> order = new ArrayList<>(firsts);
         if (Works.split(n.p) && order.size() > 1) {
@@ -1567,13 +1725,16 @@ public final class WorksRuntime {
             if (moved.isEmpty()) break;
             fluidInto(c, dest, moved);
             left -= moved.getAmount();
-            List<Cell.Face> path = routes.get(dest.face);
-            if (c.shown++ < SHOWN) {
-                int ticks = WorksRules.HOP_TICKS * Math.max(1, path.size() - 1);
-                ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> c.level.getChunkAt(n.pos)),
-                        new WorksFluidPacket(new FluidStack(moved, 1), ticks, TransitPacket.flat(Grooves.waypoints(path))));
-            }
+            showFluid(c, n, routes.get(dest.face), moved);
         }
+    }
+
+    /** Fluid sent along a trough is shown to clients running down it. */
+    private static void showFluid(Cycle c, Node n, List<Cell.Face> path, FluidStack moved) {
+        if (c.shown++ >= SHOWN) return;
+        int ticks = WorksRules.HOP_TICKS * Math.max(1, path.size() - 1);
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> c.level.getChunkAt(n.pos)),
+                new WorksFluidPacket(new FluidStack(moved, 1), ticks, TransitPacket.flat(Grooves.waypoints(path))));
     }
 
     /** Fluid a tank wouldn't take after all, back where it came from. */
@@ -1590,6 +1751,7 @@ public final class WorksRuntime {
 
     private static FluidStack takeFluid(Cycle c, Node n, Node module, IFluidHandler own, int max) {
         c.data.setDirty();
+        c.moved.add(n);
         return module != null ? drainModule(module, max, false) : own.drain(max, IFluidHandler.FluidAction.EXECUTE);
     }
 
@@ -1642,19 +1804,29 @@ public final class WorksRuntime {
     // --- Anchors -------------------------------------------------------------------------------------
 
     private static void anchors(Cycle c) {
-        Map<Long, BlockPos> held = ANCHORED.computeIfAbsent(c.level.dimension(), k -> new HashMap<>());
+        Map<Long, Held> held = ANCHORED.computeIfAbsent(c.level.dimension(), k -> new HashMap<>());
         Set<Long> keep = new HashSet<>();
         double cost = ServerConfig.anchorManaPerSecond() * WorksRules.CYCLE_TICKS / 20.0;
-        for (Node n : c.modules) {
-            if (n.kind() != ModuleKind.ANCHOR) continue;
+        List<Node> anchors = new ArrayList<>();
+        for (Node n : c.modules) if (n.kind() == ModuleKind.ANCHOR && n.ins.module.shape.ok()) anchors.add(n);
+        if (anchors.isEmpty() && held.isEmpty()) return;
+        // rf391: each carver may run only so many Anchors, across every level (their awl's rank and the server's cap);
+        // the ones they carved first run first. Those held elsewhere, or here out of reach of this cycle, count.
+        Map<java.util.UUID, Integer> running = new HashMap<>();
+        ANCHORED.forEach((dim, m) -> m.values().forEach(h -> {
+            if (dim != c.level.dimension() || !c.level.isPositionEntityTicking(h.pos())) running.merge(h.owner(), 1, Integer::sum);
+        }));
+        anchors.sort(Comparator.<Node>comparingLong(n -> n.ins.order).thenComparingLong(n -> n.id));
+        for (Node n : anchors) {
             ModuleState m = n.ins.module;
             long key = ArrayRuntime.id(n.pos, Direction.UP);
-            if (!m.shape.ok()) continue;
             int ring = 0;
             for (Cell.Face f : Shapes.outerFaces(m.shape, c.terrain)) if (c.conduits.contains(f)) ring++;
+            int may = Works.anchors(n.ins.awl.rank(), ServerConfig.maxAnchorsPerPlayer());
             if (!ServerConfig.runeworksAnchors()) m.status = "works.relicforge.status.anchors_off";
             else if (ring < WorksRules.ANCHOR_RING) m.status = "works.relicforge.status.ring";
             else if (!n.on(c.level, c.now)) m.status = "works.relicforge.status.gated";
+            else if (running.getOrDefault(n.ins.owner, 0) >= may) m.status = "works.relicforge.status.anchor_cap";
             else if (n.ins.charge < cost) m.status = "works.relicforge.status.no_mana";
             else {
                 double before = n.ins.charge;
@@ -1662,19 +1834,21 @@ public final class WorksRuntime {
                 c.data.setDirty();
                 syncCharge(c, n, before);
                 m.status = "works.relicforge.status.anchoring";
+                running.merge(n.ins.owner, 1, Integer::sum);
                 keep.add(key);
                 if (!held.containsKey(key)) {
-                    held.put(key, n.pos);
+                    held.put(key, new Held(n.pos, n.ins.owner));
                     tickets(c.level, n.pos, true);
                 }
             }
         }
-        // An Anchor that's gone, broken or run dry lets its chunks go. One whose own chunk isn't ticking can't be judged.
-        for (Map.Entry<Long, BlockPos> e : List.copyOf(held.entrySet())) {
+        // An Anchor that's gone, broken, run dry or over its carver's cap lets its chunks go. One whose own chunk isn't
+        // ticking can't be judged.
+        for (Map.Entry<Long, Held> e : List.copyOf(held.entrySet())) {
             if (keep.contains(e.getKey())) continue;
-            if (!c.level.isPositionEntityTicking(e.getValue())) continue;
+            if (!c.level.isPositionEntityTicking(e.getValue().pos())) continue;
             held.remove(e.getKey());
-            tickets(c.level, e.getValue(), false);
+            tickets(c.level, e.getValue().pos(), false);
         }
     }
 
@@ -1711,11 +1885,50 @@ public final class WorksRuntime {
         return own == null ? 0 : ItemHandlerHelper.calcRedstoneFromInventory(own);
     }
 
-    /** A keystone's carving went (broken, blasted, scraped): what its buffers held drops. */
+    /**
+     * A keystone's carving went (broken, blasted, scraped, cracked): what its buffers held drops, and rf391 its fluid
+     * goes back into the world rather than vanishing (a full Cistern held 125 buckets).
+     */
     static void spill(ServerLevel level, BlockPos pos, Inscription ins) {
         if (ins.module == null) return;
-        for (ItemStack s : ins.module.spill()) Block.popResource(level, pos, s);
-        ins.module.heat = 0;
+        ModuleState m = ins.module;
+        FluidStack tank = m.tank.copy(), made = m.made.copy();
+        for (ItemStack s : m.spill()) Block.popResource(level, pos, s);
+        m.heat = 0;
+        pour(level, ins.owner, pos, m.shape, tank);
+        pour(level, ins.owner, pos, m.shape, made);
+    }
+
+    /**
+     * Fluid out of a broken module: molten metal sets into ingots and nuggets; water, lava and any fluid with a block
+     * fill the module's hollow from the bottom up, a bucket a block, where its carver may build (what's left over is
+     * lost); a brew, with nothing to hold it, is lost.
+     */
+    private static void pour(ServerLevel level, java.util.UUID owner, BlockPos pos, Shapes.Shape shape, FluidStack f) {
+        if (f.isEmpty()) return;
+        if (WorksFluids.isMolten(f)) {
+            net.minecraft.world.item.Item metal = WorksFluids.sourceItem(f);
+            if (metal == null) return;
+            int ingots = f.getAmount() / WorksRules.INGOT_MB;
+            for (int k = ingots; k > 0; k -= 64) Block.popResource(level, pos, new ItemStack(metal, Math.min(64, k)));
+            ItemStack nuggets = WorksCrafting.loosen(level, metal);
+            int bits = (f.getAmount() - ingots * WorksRules.INGOT_MB) / WorksRules.NUGGET_MB;
+            if (bits > 0 && nuggets.is(net.minecraftforge.common.Tags.Items.NUGGETS)) Block.popResource(level, pos, nuggets.copyWithCount(bits));
+            return;
+        }
+        if (WorksFluids.isBrew(f) || shape == null || !shape.ok()) return;
+        net.minecraft.world.level.block.state.BlockState source = f.getFluid().defaultFluidState().createLegacyBlock();
+        if (source.isAir() || !f.getFluid().defaultFluidState().isSource()) return;
+        List<Cell> space = new ArrayList<>(shape.space());
+        space.sort(Comparator.comparingInt(Cell::y));
+        int buckets = f.getAmount() / 1000;
+        for (Cell cell : space) {
+            if (buckets <= 0) break;
+            BlockPos at = WorksTerrain.pos(cell);
+            if (!level.isLoaded(at) || !level.getBlockState(at).isAir() || !Machines.allowed(level, owner, at, source)) continue;
+            level.setBlockAndUpdate(at, source);
+            buckets--;
+        }
     }
 
     /** What the slate shows about a works face. */
@@ -1726,7 +1939,7 @@ public final class WorksRuntime {
         ModuleState m = ins.module;
         Shapes.Shape shape = m == null ? null : m.shape;
         if (kind != null && shape == null) shape = Shapes.find(kind, new WorksTerrain(level), WorksTerrain.cell(pos), WorksTerrain.side(face));
-        String status = m == null ? "works.relicforge.status.idle" : m.status;
+        String status = m != null ? m.status : ins.portStatus != null && role.port() ? ins.portStatus : "works.relicforge.status.idle";
         if (shape != null && !shape.ok()) status = "works.relicforge.problem." + shape.problem();
         boolean ok = shape != null && shape.ok();
         List<com.jams.relicforge.core.rune.works.WorksPanel.Tank> tanks = new ArrayList<>();
@@ -1742,7 +1955,7 @@ public final class WorksRuntime {
         return new com.jams.relicforge.core.rune.works.WorksPanel.Status(role, kind, status, ok ? shape.size() : 0, ok ? shape.tier() : -1,
                 ins.charge, cap(ins), m == null ? 0 : ModuleState.count(m.in), m == null ? 0 : ModuleState.count(m.out), m == null ? 0 : m.heat,
                 m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes, Map.copyOf(ins.settings),
-                role.port() && Works.appraised(ins.compiled().program()));
+                role.port() && Works.appraised(ins.compiled().program()), role == Works.Role.OUTFLOW && Works.split(ins.compiled().program()));
     }
 
     private static com.jams.relicforge.core.rune.works.WorksPanel.Tank tank(FluidStack f, int cap) {
@@ -1779,6 +1992,10 @@ public final class WorksRuntime {
             if (Shapes.water(shape, terrain) > 0) notes.add(Txt.of("works.relicforge.note.bowl_water"));
         }
         if (kind == ModuleKind.STILL) notes.add(Txt.of("works.relicforge.note.coil", (double) shape.size()));
+        if (m.sparePorts > 0) {
+            notes.add(Txt.of("works.relicforge.note.spare_ports", (double) m.sparePorts, Txt.of("works.relicforge.tier." + shape.tier()),
+                    (double) Works.PORTS_BY_TIER[shape.tier()]));
+        }
         if (m.wear > 0) {
             notes.add(Txt.of("works.relicforge.note.wear", (double) Math.min(100, Math.round(100.0 * m.wear / WorksRules.CRACK_CYCLES))));
         }
