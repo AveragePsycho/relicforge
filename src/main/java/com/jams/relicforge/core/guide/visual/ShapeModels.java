@@ -40,7 +40,8 @@ public final class ShapeModels extends Anim {
             GRAND_SEVENTH = List.of(ModuleKind.WARD),
             GRAND_EIGHTH = List.of(ModuleKind.QUICKENING),
             GRAND_NINTH = List.of(ModuleKind.GARDEN),
-            GRAND_TENTH = List.of(ModuleKind.DEMESNE);
+            GRAND_TENTH = List.of(ModuleKind.DEMESNE),
+            GRAND_ELEVENTH = List.of(ModuleKind.CHOIR);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -175,6 +176,7 @@ public final class ShapeModels extends Anim {
             case GARDEN -> new Layout(kind, Side.SOUTH, 2, gardenLayers());
             case DEMESNE -> new Layout(kind, Side.SOUTH, 2, new String[][] {
                     {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
+            case CHOIR -> new Layout(kind, Side.UP, 1, choirLayers());
         };
     }
 
@@ -263,6 +265,20 @@ public final class ShapeModels extends Anim {
         for (int y = 0; y < h + 2; y++) {
             boolean solid = y == 0 || y == h + 1;
             layers[y] = new String[] {y == 1 ? "#K#" : "###", solid ? "###" : "#.#", "###"};
+        }
+        return layers;
+    }
+
+    /** A Reliquary Choir (rf413): a 5 by 11 frame floor, its keystone at the south end, four stalls 3 tall along its sides. */
+    private static String[][] choirLayers() {
+        String[][] layers = new String[4][];
+        for (int y = 0; y < 4; y++) {
+            String[] rows = new String[11];
+            for (int z = 0; z < 11; z++) {
+                if (y == 0) rows[z] = z == 10 ? "##K##" : "#####";
+                else rows[z] = z == 3 || z == 7 ? "#...#" : ".....";
+            }
+            layers[y] = rows;
         }
         return layers;
     }

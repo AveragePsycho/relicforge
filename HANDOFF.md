@@ -8132,3 +8132,21 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   own dimensions. A Hall sets the estate's sky only when its own page changes it.
 - Not built: pets and items through the doorway (players only), mobs spawning (biomes have no spawners).
 - Config `grandWorks.demesnes`. Guide `GRAND_TENTH` page. Not playtested.
+
+## rf413: Grand Runeworks step 6b, the Reliquary Choir (design 2.12)
+- `ModuleKind.CHOIR` (Fabled awl, Tempered frame, wake 5,000, cap 8,000, core a Fabled relic of any kind in the
+  keystone). `Shapes.choir` = a full-rectangle nave floor of frame blocks 5-9 wide by 11-25 long, keystone carved UP at
+  a short end; stalls = frame pillars 3+ tall standing on the long edges, 2 to 8 (space = the pillar tops, size =
+  stalls). Not built: the Cistern and floor-conduit organs and the 6-tall headroom (any Mana network feeds it).
+- Game side `Choirs`: each cycle reads one relic per stall (an item frame on any pillar block), pays upkeep
+  0.5/1/2/4/8 Mana/s by rarity, and records a song (centre, radius 32 + 4 per sung stall, owner, relics). Per player,
+  once a second, `Choirs.heard` gathers every song in range whose owner they're an ally of (`Demesnes.ally`) into a
+  `RoleLoadout` (no reserves, no reactives used).
+- `BoonService` merges it: swiftness/stride/reach/bulwark take the stronger of worn and lent; night sight, gills,
+  fireproof, magnetism, lantern and the element riders count if either has them. `TenetService` adds lent auras
+  to `AuraService.refresh`, one per aura effect (none whose effect a worn aura has; strongest lent first), and each
+  song's auras are borne by one listener only (the carver when in range, else the lowest-UUID listener) so fields
+  don't multiply with the crowd. Songs whose keystone vanished expire out of the map. Not lent: data boons (`DataBoonService`), client-side
+  movement boons (glide, cling, flight), vows/bonds/legacies.
+- Config `grandWorks.choirs`. Guide `GRAND_ELEVENTH` page. Also added the missing `note.grand_core.spire` and
+  `.quickening` lang keys. Not playtested.

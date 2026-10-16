@@ -251,7 +251,8 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.GRAND_SEVENTH), cap("runes", "grand_aegis"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_EIGHTH), cap("runes", "grand_quickening"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_NINTH), cap("runes", "grand_garden"), GRAND_WORKS)
-                .page(() -> new ShapeModels(ShapeModels.GRAND_TENTH), cap("runes", "grand_demesne"), GRAND_WORKS);
+                .page(() -> new ShapeModels(ShapeModels.GRAND_TENTH), cap("runes", "grand_demesne"), GRAND_WORKS)
+                .page(() -> new ShapeModels(ShapeModels.GRAND_ELEVENTH), cap("runes", "grand_choir"), GRAND_WORKS);
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .section("guide.relicforge.section.alchemy.setup")

@@ -302,9 +302,13 @@ public final class Demesnes {
      * owner away, those on the owner's team). Operators always.
      */
     public static boolean admits(MinecraftServer server, UUID owner, net.minecraft.world.entity.LivingEntity e) {
+        return ally(server, owner, e) || e instanceof ServerPlayer p && p.hasPermissions(2);
+    }
+
+    /** {@code owner} themselves, their pets and thralls, and their allies (with the owner away, those on the owner's team). */
+    public static boolean ally(MinecraftServer server, UUID owner, net.minecraft.world.entity.LivingEntity e) {
         ServerPlayer o = server.getPlayerList().getPlayer(owner);
         if (com.jams.relicforge.rite.WaygateService.friend(owner, o, e)) return true;
-        if (e instanceof ServerPlayer p && p.hasPermissions(2)) return true;
         if (o != null || e.getTeam() == null) return false;
         String name = server.getProfileCache() == null ? null
                 : server.getProfileCache().get(owner).map(com.mojang.authlib.GameProfile::getName).orElse(null);

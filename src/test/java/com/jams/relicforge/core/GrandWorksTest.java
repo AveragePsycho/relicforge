@@ -505,4 +505,28 @@ class GrandWorksTest {
             assertTrue(Estates.height(Estates.Land.SHALLOWS, seed * 7919, 0, 0, 0, 0) > Estates.SEA, "an island to land on");
         }
     }
+
+    @Test
+    void aChoirIsANaveWithStallsAlongItsSides() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(0, 0, 0, 4, 0, 10, 1);
+        for (int z : new int[] {3, 7}) {
+            w.box(0, 1, z, 0, 3, z, 1);
+            w.box(4, 1, z, 4, 3, z, 1);
+        }
+        Shapes.Shape s = Shapes.find(ModuleKind.CHOIR, w, new Cell(2, 0, 10), Side.UP);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(4, s.size(), "four stalls");
+        assertEquals("choir_altar", Shapes.find(ModuleKind.CHOIR, w, new Cell(2, 0, 5), Side.UP).problem());
+        assertEquals("choir_face", Shapes.find(ModuleKind.CHOIR, w, new Cell(2, 0, 10), Side.SOUTH).problem());
+        w.kinds.remove(new Cell(4, 3, 7));
+        w.kinds.remove(new Cell(0, 3, 7));
+        w.kinds.remove(new Cell(4, 3, 3));
+        assertEquals("choir_stalls", Shapes.find(ModuleKind.CHOIR, w, new Cell(2, 0, 10), Side.UP).problem(), "pillars 2 tall aren't stalls");
+        w.kinds.remove(new Cell(1, 0, 5));
+        assertEquals("choir_floor", Shapes.find(ModuleKind.CHOIR, w, new Cell(2, 0, 10), Side.UP).problem());
+        assertEquals(64, 8 * GrandRules.choirUpkeep(4), 1e-9, "a full Mythic choir");
+        assertEquals(0.5, GrandRules.choirUpkeep(0), 1e-9);
+        assertEquals(64, GrandRules.choirRadius(8), 1e-9);
+    }
 }

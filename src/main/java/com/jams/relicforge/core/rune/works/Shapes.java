@@ -85,6 +85,7 @@ public final class Shapes {
             case QUICKENING -> clock(t, key, face);
             case GARDEN -> garden(t, key, face);
             case DEMESNE -> gatehouse(ModuleKind.DEMESNE, t, key, face, MIN_GATE_W, MIN_GATE_H);
+            case CHOIR -> choir(t, key, face);
         };
     }
 
@@ -732,6 +733,52 @@ public final class Shapes {
             }
         }
         return made(ModuleKind.GARDEN, blocks, inside, n, t);
+    }
+
+    /** A Reliquary Choir's floor: at least 5 by 11, at most 9 by 25; 2 to 8 stalls, each a pillar 3 or more tall. */
+    public static final int CHOIR_W = 5, CHOIR_L = 11, CHOIR_MAX_W = 9, CHOIR_MAX_L = 25, CHOIR_PILLAR = 3, MIN_STALLS = 2, MAX_STALLS = 8;
+
+    /**
+     * A Reliquary Choir (rf413): a nave floor of frame blocks, a full rectangle 5 to 9 wide and 11 to 25 long, its
+     * keystone carved on the top of a floor block at one short end (the altar). Stalls are frame pillars at least
+     * {@link #CHOIR_PILLAR} tall standing on the floor's two long edges, 2 to 8 of them. Its space is the stalls' top
+     * blocks (a relic framed anywhere on a pillar is sung), its size the stalls.
+     */
+    private static Shape choir(Terrain t, Cell key, Side face) {
+        if (face != Side.UP) return Shape.broken(ModuleKind.CHOIR, "choir_face");
+        Set<Cell> floor = flood(key, Side.FLAT, t::frame, CHOIR_MAX_W * CHOIR_MAX_L);
+        if (floor == null) return Shape.broken(ModuleKind.CHOIR, "choir_big");
+        int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+        for (Cell c : floor) {
+            x0 = Math.min(x0, c.x()); z0 = Math.min(z0, c.z());
+            x1 = Math.max(x1, c.x()); z1 = Math.max(z1, c.z());
+        }
+        int dx = x1 - x0 + 1, dz = z1 - z0 + 1;
+        int w = Math.min(dx, dz), l = Math.max(dx, dz);
+        if (dx * dz != floor.size() || w < CHOIR_W || l < CHOIR_L || w > CHOIR_MAX_W || l > CHOIR_MAX_L) {
+            return Shape.broken(ModuleKind.CHOIR, "choir_floor");
+        }
+        boolean alongZ = dz >= dx;
+        if (alongZ ? key.z() != z0 && key.z() != z1 : key.x() != x0 && key.x() != x1) return Shape.broken(ModuleKind.CHOIR, "choir_altar");
+        Set<Cell> blocks = new LinkedHashSet<>(floor);
+        Set<Cell> tops = new LinkedHashSet<>();
+        for (Cell c : floor) {
+            boolean edge = alongZ ? c.x() == x0 || c.x() == x1 : c.z() == z0 || c.z() == z1;
+            if (!edge) continue;
+            List<Cell> pillar = new ArrayList<>();
+            Cell up = c.step(Side.UP);
+            while (pillar.size() < 32 && t.frame(up)) {
+                pillar.add(up);
+                up = up.step(Side.UP);
+            }
+            if (pillar.size() < CHOIR_PILLAR) continue;
+            if (t.frame(up)) return Shape.broken(ModuleKind.CHOIR, "choir_tall");
+            blocks.addAll(pillar);
+            tops.add(pillar.get(pillar.size() - 1));
+        }
+        if (tops.size() < MIN_STALLS) return Shape.broken(ModuleKind.CHOIR, "choir_stalls");
+        if (tops.size() > MAX_STALLS) return Shape.broken(ModuleKind.CHOIR, "choir_many");
+        return made(ModuleKind.CHOIR, blocks, tops, tops.size(), t);
     }
 
     /** A Quickening Engine's pendulum shaft: 12 to 48 tall. */

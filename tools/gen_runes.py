@@ -105,6 +105,7 @@ RUNES = {
     "quickening": ("what", "quickening", "wqqwee", "", 3, [], {}),
     "garden": ("what", "garden", "eweqww", "", 3, [], {}),
     "demesne": ("what", "demesne", "qwewqe", "", 3, [], {}),
+    "choir": ("what", "choir", "ewqqwe", "", 3, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

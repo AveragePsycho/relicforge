@@ -91,7 +91,12 @@ public enum ModuleKind {
      * A Deed Hall: a Resonant doorway frame, a Lattice Ingot framed on its keystone, opening onto its carver's estate in
      * the demesne dimension, grown a chunk at a time by Mana (rf412).
      */
-    DEMESNE("demesne", false, false, 3);
+    DEMESNE("demesne", false, false, 3),
+    /**
+     * A Reliquary Choir: a long frame floor with pillars (stalls) along its sides, a relic framed on each: their
+     * passive boons and auras reach every ally round it as if worn, for an upkeep by rarity (rf413).
+     */
+    CHOIR("choir", false, false, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

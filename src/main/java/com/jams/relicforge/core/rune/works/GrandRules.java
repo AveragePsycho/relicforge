@@ -23,6 +23,7 @@ public final class GrandRules {
             case QUICKENING -> 8000;
             case GARDEN -> 10000;
             case DEMESNE -> 20000;
+            case CHOIR -> 8000;
             default -> 0;
         };
     }
@@ -40,6 +41,7 @@ public final class GrandRules {
             case QUICKENING -> 5000;
             case GARDEN -> 5000;
             case DEMESNE -> 10000;
+            case CHOIR -> 5000;
             default -> 0;
         };
     }
@@ -57,6 +59,7 @@ public final class GrandRules {
             case QUICKENING -> 1;
             case GARDEN -> 2;
             case DEMESNE -> 2;
+            case CHOIR -> 1;
             default -> 0;
         };
     }
@@ -67,6 +70,7 @@ public final class GrandRules {
             case GATEHOUSE -> 2;
             case SPIRE -> 3;
             case QUICKENING -> 3;
+            case CHOIR -> 3;
             default -> -1;
         };
     }
@@ -77,6 +81,18 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Reliquary Choir (rf413) -------------------------------------------------------------------------
+
+    /** Its reach: 32 blocks, and 4 more for each stall with a relic in it. */
+    public static double choirRadius(int sung) {
+        return 32 + 4.0 * Math.max(0, sung);
+    }
+
+    /** Mana a second a stalled relic costs, by rarity (Common 0.5 ... Mythic 8). */
+    public static double choirUpkeep(int rarity) {
+        return 0.5 * (1 << Math.max(0, Math.min(4, rarity)));
     }
 
     // --- Demesne (rf412) ---------------------------------------------------------------------------------

@@ -350,7 +350,9 @@ public final class TenetService {
         Afflictions a = Afflictions.get(e).orElse(null);
         if (a == null) return;
         List<RelicGenome> equipped = SignatureService.equipped(e);
-        if (equipped.isEmpty() && a.vows.isEmpty() && a.tenetWard == 0 && a.tenetMight == 0 && a.tenetSwift == 0 && a.tenetLeaden == 0
+        // Auras a Reliquary Choir lends (rf413): fields round the listener, never added to vows, bonds or legacies.
+        List<RelicGenome> lent = com.jams.relicforge.rune.Choirs.auras(e, equipped);
+        if (equipped.isEmpty() && lent.isEmpty() && a.vows.isEmpty() && a.tenetWard == 0 && a.tenetMight == 0 && a.tenetSwift == 0 && a.tenetLeaden == 0
                 && a.tenetBrittle == 0 && a.tenetScarred == 0) {
             if (e instanceof Player p) SpatialCore.get(p).ifPresent(core -> core.setTenetBook(com.jams.relicforge.core.compose.RuleBook.EMPTY));
             return;
@@ -358,7 +360,12 @@ public final class TenetService {
         long now = e.level().getGameTime();
         if (a.lastAte == 0) a.lastAte = now; // fasting counts from when it was first seen
         updateVows(e, a, equipped, now);
-        AuraService.refresh(e, equipped, now); // rf121
+        if (lent.isEmpty()) AuraService.refresh(e, equipped, now); // rf121
+        else {
+            List<RelicGenome> all = new java.util.ArrayList<>(equipped);
+            all.addAll(lent);
+            AuraService.refresh(e, all, now);
+        }
 
         // Shares the hurt, heal and attribute hooks read.
         double might = 0, ward = 0, brittle = 0, scarred = 0, swift = 0, leaden = 0, frail = 0, vigourHeal = 0, grownHealth = 0;

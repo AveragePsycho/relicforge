@@ -237,6 +237,10 @@ public final class ServerConfig {
             .comment("Demesnes: Deed Halls opening onto each player's own estate in the demesne dimension, grown with Mana.")
             .translation("relicforge.configgui.grandWorks.demesnes")
             .define("demesnes", true);
+    public static final ForgeConfigSpec.BooleanValue CHOIRS = BUILDER
+            .comment("Reliquary Choirs: relics framed on a hall's stalls lend their passive boons and auras to allies round it.")
+            .translation("relicforge.configgui.grandWorks.choirs")
+            .define("choirs", true);
 
     static { BUILDER.pop(); }
 
@@ -297,6 +301,7 @@ public final class ServerConfig {
     public static boolean quickening() { return get(QUICKENING, true); }
     public static boolean lodeGardens() { return get(LODE_GARDENS, true); }
     public static boolean demesnes() { return get(DEMESNES, true); }
+    public static boolean choirs() { return get(CHOIRS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

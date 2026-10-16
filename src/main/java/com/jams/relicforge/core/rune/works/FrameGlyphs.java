@@ -57,6 +57,7 @@ public final class FrameGlyphs {
             case QUICKENING -> 0xE8C070;
             case GARDEN -> 0x7CC47A;
             case DEMESNE -> 0xD9B860;
+            case CHOIR -> 0xE8D9FF;
         };
     }
 

@@ -60,7 +60,9 @@ public final class BoonService {
 
     public static void tick(ServerPlayer player, SpatialCore core) {
         RoleLoadout l = core.loadout();
-        if (core.consumeRolesDirty() || player.tickCount % 20 == 0) applyModifiers(player, core, l);
+        // What Reliquary Choirs lend (rf413): a boon you already wear keeps the stronger of the two.
+        RoleLoadout choir = com.jams.relicforge.rune.Choirs.loadout(player);
+        if (core.consumeRolesDirty() || player.tickCount % 20 == 0) applyModifiers(player, core, l, choir);
         core.trackMovement(player.getX(), player.getZ(), player.tickCount);
 
         com.jams.relicforge.flight.FlightService.tick(player, core);
@@ -84,56 +86,61 @@ public final class BoonService {
         }
 
         if (player.tickCount % 20 == 0) {
-            effect(player, l.has("night_sight"), MobEffects.NIGHT_VISION);
-            effect(player, l.has("gills") || l.rider("water"), MobEffects.WATER_BREATHING);
-            effect(player, l.has("fireproof") || l.rider("fire"), MobEffects.FIRE_RESISTANCE);
+            effect(player, l.has("night_sight") || choir.has("night_sight"), MobEffects.NIGHT_VISION);
+            effect(player, l.has("gills") || l.rider("water") || choir.has("gills") || choir.rider("water"), MobEffects.WATER_BREATHING);
+            effect(player, l.has("fireproof") || l.rider("fire") || choir.has("fireproof") || choir.rider("fire"), MobEffects.FIRE_RESISTANCE);
             if (l.rider("psychic")) markHunters(player);
         }
         DataBoonService.tick(player, core, l); // boons written as data (rf213)
         ElementRiders.tick(player, core, l); // data elements' own riders (rf255)
-        if (l.isEmpty() && l.riders().isEmpty()) {
+        if (l.isEmpty() && l.riders().isEmpty() && choir.isEmpty()) {
             Lantern.clear(player);
             return;
         }
-        if (l.has("magnetism") && player.tickCount % 2 == 0 && !player.isShiftKeyDown() && !player.isSpectator()) {
-            Vec3 pulled = magnetise(player, l.magnitude("magnetism"));
-            if (pulled != null && player.tickCount % 10 == 0) {
+        if ((l.has("magnetism") || choir.has("magnetism")) && player.tickCount % 2 == 0 && !player.isShiftKeyDown() && !player.isSpectator()) {
+            Vec3 pulled = magnetise(player, best(l, choir, "magnetism"));
+            if (pulled != null && player.tickCount % 10 == 0 && l.has("magnetism")) {
                 show(player, core, l.boon("magnetism"), BoonCue.MAGNET, player.position().add(0, 1, 0), pulled, null);
             }
         }
         idle(player, core, l);
         // Ice rider: water freezes under you, as Frost Walker I.
-        if (l.rider("ice") && player.onGround()) {
+        if ((l.rider("ice") || choir.rider("ice")) && player.onGround()) {
             FrostWalkerEnchantment.onEntityMoved(player, player.level(), player.blockPosition(), 1);
         }
-        if (l.has("lantern")) Lantern.follow(player, (int) Math.round(l.magnitude("lantern")));
+        if (l.has("lantern") || choir.has("lantern")) Lantern.follow(player, (int) Math.round(best(l, choir, "lantern")));
         else Lantern.clear(player);
     }
 
     /** Reserves and stat boons, rebuilt whenever the core changes (and once a second, in case another mod cleared them). */
-    private static void applyModifiers(ServerPlayer player, SpatialCore core, RoleLoadout l) {
+    private static void applyModifiers(ServerPlayer player, SpatialCore core, RoleLoadout l, RoleLoadout choir) {
         modifier(player, ModAttributes.MAX_MANA.get(), RESERVE_MANA, "relic reserve",
                 -l.reserve(ResourceKind.MANA), AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(player, ModAttributes.MAX_STAMINA.get(), RESERVE_STAMINA, "relic reserve",
                 -l.reserve(ResourceKind.STAMINA), AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(player, Attributes.MOVEMENT_SPEED, SWIFTNESS, "relic swiftness",
-                l.magnitude("swiftness"), AttributeModifier.Operation.MULTIPLY_BASE);
+                best(l, choir, "swiftness"), AttributeModifier.Operation.MULTIPLY_BASE);
         modifier(player, Attributes.MOVEMENT_SPEED, LIGHTNING_RIDER, "relic lightning",
-                l.rider("lightning") ? LIGHTNING_SPEED : 0, AttributeModifier.Operation.MULTIPLY_BASE);
+                l.rider("lightning") || choir.rider("lightning") ? LIGHTNING_SPEED : 0, AttributeModifier.Operation.MULTIPLY_BASE);
         modifier(player, ForgeMod.STEP_HEIGHT_ADDITION.get(), STRIDE, "relic stride",
-                l.magnitude("stride"), AttributeModifier.Operation.ADDITION);
+                best(l, choir, "stride"), AttributeModifier.Operation.ADDITION);
         modifier(player, ForgeMod.BLOCK_REACH.get(), REACH_BLOCK, "relic reach",
-                l.magnitude("long_reach"), AttributeModifier.Operation.ADDITION);
+                best(l, choir, "long_reach"), AttributeModifier.Operation.ADDITION);
         modifier(player, ForgeMod.ENTITY_REACH.get(), REACH_ENTITY, "relic reach",
-                l.magnitude("long_reach"), AttributeModifier.Operation.ADDITION);
+                best(l, choir, "long_reach"), AttributeModifier.Operation.ADDITION);
         modifier(player, Attributes.KNOCKBACK_RESISTANCE, BULWARK_KNOCKBACK, "relic bulwark",
-                l.magnitude("bulwark"), AttributeModifier.Operation.ADDITION);
+                best(l, choir, "bulwark"), AttributeModifier.Operation.ADDITION);
         modifier(player, Attributes.KNOCKBACK_RESISTANCE, EARTH_RIDER, "relic earth",
-                l.rider("earth") ? EARTH_KNOCKBACK : 0, AttributeModifier.Operation.ADDITION);
+                l.rider("earth") || choir.rider("earth") ? EARTH_KNOCKBACK : 0, AttributeModifier.Operation.ADDITION);
         double armor = 0;
         RoleLoadout.Boon bulwark = l.boon("bulwark");
         if (bulwark != null) {
             RelicGenome g = core.genome(bulwark.slot());
+            if (g != null) armor = Boons.bulwarkArmor(g.rarity());
+        }
+        RoleLoadout.Boon lent = choir.boon("bulwark");
+        if (lent != null && lent.magnitude() > l.magnitude("bulwark")) {
+            RelicGenome g = com.jams.relicforge.rune.Choirs.genome(player, lent.slot());
             if (g != null) armor = Boons.bulwarkArmor(g.rarity());
         }
         modifier(player, Attributes.ARMOR, BULWARK_ARMOR, "relic bulwark", armor, AttributeModifier.Operation.ADDITION);
@@ -146,6 +153,11 @@ public final class BoonService {
                 core.markStateDirty();
             }
         }
+    }
+
+    /** A boon's magnitude, worn or lent by a choir, whichever is stronger (they never stack). */
+    private static double best(RoleLoadout worn, RoleLoadout choir, String boon) {
+        return Math.max(worn.magnitude(boon), choir.magnitude(boon));
     }
 
     /** Sets (or with amount 0 removes) one transient modifier, touching the attribute only when it changes. */
