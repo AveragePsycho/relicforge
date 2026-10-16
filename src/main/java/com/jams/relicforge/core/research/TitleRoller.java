@@ -52,6 +52,16 @@ public final class TitleRoller {
         return new Title(key, theme.id(), name, boon, quirks, g.titleRank, first, d.signature(), deedText, day);
     }
 
+    /**
+     * A title of exactly {@code theme} (the test command's): rolled from a deed that fits it, with the theme's own match
+     * tags and its first verb, so a theme that only answers some deeds still gives one.
+     */
+    public static Title of(TitleTheme theme, Grade g, long seed, String subjectName, int level, String deedText, long day) {
+        Verb verb = theme.verbs().isEmpty() ? Verb.SLAY : theme.verbs().iterator().next();
+        Deed d = new Deed(verb, "test:" + theme.id(), subjectName, g.at, level, level, Set.of(), Set.copyOf(theme.match()), 1, 1);
+        return roll(Map.of(theme.id(), theme), d, g, seed, Set.of(), false, deedText, day);
+    }
+
     private static boolean matchesAny(TitleTheme t, Set<String> tags) {
         for (String m : t.match()) if (tags.contains(m)) return true;
         return false;

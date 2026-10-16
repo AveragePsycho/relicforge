@@ -15,6 +15,7 @@ import com.jams.relicforge.core.research.Qualifier;
 import com.jams.relicforge.core.research.ResearchBag;
 import com.jams.relicforge.core.research.Title;
 import com.jams.relicforge.core.research.TitleProfile;
+import com.jams.relicforge.core.research.TitleRoller;
 import com.jams.relicforge.core.research.TitleTheme;
 import com.jams.relicforge.core.research.Verb;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,19 @@ class ResearchTest {
         TitleTheme.Result r = TitleTheme.load(files);
         assertEquals(List.of(), r.errors());
         return r.themes();
+    }
+
+    /** The test command's titles (/relicforge research title): every shipped theme gives one, at every rank. */
+    @Test
+    void everyThemeGivesATitleOfItself() {
+        for (TitleTheme theme : shippedThemes().values()) {
+            for (Grade g : List.of(Grade.FINDING, Grade.DISCOVERY, Grade.BREAKTHROUGH, Grade.LEGEND)) {
+                Title t = TitleRoller.of(theme, g, 42, "a test subject", 10, "", 1);
+                assertNotNull(t, theme.id() + " at " + g);
+                assertEquals(theme.id(), t.theme());
+                assertEquals(g.titleRank, t.rank());
+            }
+        }
     }
 
     @Test

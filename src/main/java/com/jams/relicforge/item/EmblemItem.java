@@ -67,6 +67,7 @@ public class EmblemItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         EmblemNbt.fromStack(stack).ifPresent(c -> {
             lines.add(Component.translatable("tooltip.relicforge.emblem.purpose", purposeName(c.purpose())).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("tooltip.relicforge.emblem_blank.metal", EmblemBlankItem.metalName(EmblemNbt.metal(stack))).withStyle(ChatFormatting.DARK_GRAY));
             for (ItemStack m : c.members()) {
                 RelicGenome g = RelicNbt.fromStack(m).orElse(null);
                 if (g == null) continue;

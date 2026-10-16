@@ -38,7 +38,7 @@ public final class RuneTable implements Visual {
             {{"filter", "dwqwd"}, {"appraise", "dwqqwd"}, {"cull", "ewaawe"}},
             {{"crush", "dwdwd"}, {"wash", "eqeqe"}, {"sift", "wawwa"}, {"kiln", "qwqwq"}, {"cistern", "awwwa"}, {"anchor", "adwwda"},
                     {"mill", "eweqe"}, {"press", "ddwdd"}, {"mould", "qwwqw"}, {"chill", "eaee"}, {"still", "wqwqw"}, {"cauldron", "awdwa"},
-                    {"etcher", "dqwqd"}, {"reliquary", "awqwa"}, {"bore", "dwdwwd"}, {"reaper", "eqwqeq"},
+                    {"etcher", "dqwqd"}, {"reliquary", "awqwa"}, {"bore", "dwdwwd"}, {"reaper", "eqwqeq"}, {"concord", "aqwwqa"},
                     {"intake", "wwaa"}, {"outflow", "wwdd"}, {"gather", "wwee"}, {"channel", "www"}, {"trough", "wwwww"}, {"conduit", "wwww"}},
             {{"split", "wdaw"}, {"overflow", "qwqe"}}};
     /** The grand works' runes (rf401), on a page that waits until the reader has built half the ordinary modules. */

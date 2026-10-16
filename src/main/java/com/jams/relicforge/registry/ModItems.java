@@ -31,6 +31,9 @@ public final class ModItems {
     /** Emblems: several same-purpose relics, time-locked into one item that takes one Spatial Core slot. */
     public static final RegistryObject<com.jams.relicforge.item.EmblemItem> EMBLEM = ITEMS.register("emblem",
             () -> new com.jams.relicforge.item.EmblemItem(new Item.Properties().stacksTo(1)));
+    /** An emblem's blank (Emblems step 3): cast in a Mould from molten metal, bound at a Concord. */
+    public static final RegistryObject<com.jams.relicforge.item.EmblemBlankItem> EMBLEM_BLANK = ITEMS.register("emblem_blank",
+            () -> new com.jams.relicforge.item.EmblemBlankItem(new Item.Properties().stacksTo(16)));
 
     /** Shards stack per rarity and creature affinity; ten of a rarity fuse into a relic. */
     public static final RegistryObject<RelicShardItem> RELIC_SHARD = ITEMS.register("relic_shard",

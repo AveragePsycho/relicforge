@@ -28,7 +28,7 @@ public final class ShapeModels extends Anim {
             SECOND = List.of(ModuleKind.KILN, ModuleKind.CISTERN, ModuleKind.ANCHOR),
             THIRD = List.of(ModuleKind.MILL, ModuleKind.PRESS, ModuleKind.MOULD),
             FOURTH = List.of(ModuleKind.CHILL, ModuleKind.STILL, ModuleKind.CAULDRON),
-            FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY),
+            FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY, ModuleKind.CONCORD),
             SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER),
             // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
             GRAND_FIRST = List.of(ModuleKind.GATEHOUSE);
@@ -146,6 +146,9 @@ public final class ShapeModels extends Anim {
             case ETCHER -> new Layout(kind, Side.EAST, 0, new String[][] {{".#.", "#tK", "..."}});
             case RELIQUARY -> new Layout(kind, Side.WEST, 0, new String[][] {
                     {"..#..", ".....", "#.a.K", ".....", "..#.."}, {"..#..", ".....", "#...#", ".....", "..#.."}});
+            case CONCORD -> new Layout(kind, Side.UP, 1, new String[][] {
+                    {"..#..", ".....", "#.K.#", ".....", "..#.."}, {".....", ".....", "#...#", ".....", "..#.."},
+                    {".....", ".....", "#....", ".....", "..#.."}, {".....", ".....", "#....", ".....", "....."}});
             case BORE -> new Layout(kind, Side.UP, 0, new String[][] {
                     {".....", ".sss.", ".sss.", ".sss.", "....."}, {"#####", "#...#", "#...#", "#...#", "##K##"}});
             case REAPER -> new Layout(kind, Side.SOUTH, 0, new String[][] {
@@ -391,12 +394,12 @@ public final class ShapeModels extends Anim {
             minZ = Math.min(minZ, c.z());
             maxZ = Math.max(maxZ, c.z() + 1);
         }
-        boolean floats = kind == ModuleKind.MOULD || kind == ModuleKind.ETCHER || kind == ModuleKind.RELIQUARY;
+        boolean floats = kind == ModuleKind.MOULD || kind == ModuleKind.ETCHER || kind == ModuleKind.RELIQUARY || kind == ModuleKind.CONCORD;
         double height = l.layers.length + (lidded ? 2 : 0) + (floats ? 1 : 0);
         double radius = Math.hypot(maxX - minX, maxZ - minZ) / 2;
         return new Model(kind, voxels, at, (minX + maxX) / 2, height / 2, (minZ + maxZ) / 2, radius, height,
                 kind == ModuleKind.MOULD ? Icon.of("minecraft:iron_ingot") : kind == ModuleKind.ETCHER ? Icon.artifact("blade", "iron", "rare")
-                        : kind == ModuleKind.RELIQUARY ? Icon.shard("rare", 10) : null, frame, key, l.tier);
+                        : kind == ModuleKind.RELIQUARY ? Icon.shard("rare", 10) : kind == ModuleKind.CONCORD ? Icon.of("relicforge:emblem_blank") : null, frame, key, l.tier);
     }
 
     private static long pack(int x, int y, int z) {

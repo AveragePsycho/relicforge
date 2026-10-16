@@ -38,6 +38,8 @@ public enum ModuleKind {
     BORE("bore", true, false),
     /** A frame ring round a flat field, carved outside: harvests and replants crops, cane, melons and trees on it. */
     REAPER("reaper", true, false),
+    /** A plinth ringed by 3 to 6 frame pillars, a relic framed on each: binds them into an Emblem (the Attunement minigame). */
+    CONCORD("concord", false, false),
 
     // --- Grand works (rf401, design automation/grand-runeworks-design.md): endgame works carved at Fabled awl rank and
     // up, woken by a big charge of Mana, with a core relic or item set in the keystone (core.rune.works.GrandRules).

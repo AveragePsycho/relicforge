@@ -120,10 +120,10 @@ class GrandWorksTest {
         assertTrue(ModuleKind.GATEHOUSE.grand());
         assertEquals(3, ModuleKind.GATEHOUSE.grandRank, "a Fabled awl");
         assertFalse(ModuleKind.ordinary().contains(ModuleKind.GATEHOUSE));
-        assertEquals(16, ModuleKind.ordinary().size());
+        assertEquals(17, ModuleKind.ordinary().size());
         // Jams: the guide's grand pages wait until half the ordinary kinds have been built.
-        assertFalse(GrandRules.guideOpens(7, 16));
-        assertTrue(GrandRules.guideOpens(8, 16));
+        assertFalse(GrandRules.guideOpens(8, 17));
+        assertTrue(GrandRules.guideOpens(9, 17));
         assertFalse(GrandRules.guideOpens(0, 0));
     }
 

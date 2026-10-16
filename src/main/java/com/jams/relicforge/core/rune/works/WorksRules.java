@@ -56,7 +56,7 @@ public final class WorksRules {
             case BORE -> size;
             // Per cell of field: a 9 by 9 field reaps four plots a second.
             case REAPER -> 0.05 * Math.min(Shapes.MAX_FIELD, size);
-            case CISTERN, ANCHOR -> 0;
+            case CISTERN, ANCHOR, CONCORD -> 0;
             // Grand works don't work items through a queue (a Gatehouse passes them on at once).
             case GATEHOUSE -> 0;
         };
@@ -73,7 +73,7 @@ public final class WorksRules {
             case REAPER -> 0.5;
             case CAULDRON -> 1.5;
             // An etching's Mana is its own (core.rune.works.Etching.cost); a Reliquary's by what it does.
-            case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY -> 0;
+            case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY, CONCORD -> 0;
             case GATEHOUSE -> 0;
         };
     }
@@ -100,8 +100,12 @@ public final class WorksRules {
     /** Mana an ordinary keystone holds, by awl rank (the slate's charge). */
     public static double keystoneCap(ModuleKind kind, int hollow, double slateMax) {
         if (kind.grand()) return Math.max(slateMax, GrandRules.cap(kind));
-        return kind == ModuleKind.CISTERN ? hollow * CISTERN_PER_BLOCK : kind == ModuleKind.ANCHOR ? Math.max(slateMax, 4000) : slateMax;
+        return kind == ModuleKind.CISTERN ? hollow * CISTERN_PER_BLOCK : kind == ModuleKind.ANCHOR ? Math.max(slateMax, 4000)
+                : kind == ModuleKind.CONCORD ? Math.max(slateMax, CONCORD_MANA_PER_STEP * 5 * 6) : slateMax;
     }
+
+    /** Mana a Concord spends binding an Emblem, per rank step of each relic (Common 1 ... Mythic 5): six Mythics take 6,000. */
+    public static final double CONCORD_MANA_PER_STEP = 200;
 
     /** Conduit faces a network carries Mana over without loss; past that each face loses this share of what crosses. */
     public static final int FREE_CONDUITS = 16;
@@ -134,6 +138,8 @@ public final class WorksRules {
     public static final int[] PORT_FLUID = {250, 500, 1000};
     /** Fluid in one ingot, one nugget, one storage block and one flask (mB). */
     public static final int INGOT_MB = 144, NUGGET_MB = 16, BLOCK_MB = 1296, FLASK_MB = 250;
+    /** Fluid an emblem's blank takes: four ingots (Emblems step 3). */
+    public static final int BLANK_MB = 4 * INGOT_MB;
     /** Fluid one freezing takes (mB): a bucket of lava to an obsidian, of water to an ice. */
     public static final int FREEZE_MB = 1000;
     /** A Still takes this much brew to make half as much of its heart, and the heart's toxicity is this share of the brew's. */
