@@ -105,7 +105,19 @@ public final class InscriptionData extends SavedData {
     public int countModules(UUID owner) {
         int n = 0;
         for (Face f : all()) {
-            if (f.inscription().owner.equals(owner) && f.inscription().worksRole() == com.jams.relicforge.core.rune.works.Works.Role.MODULE) n++;
+            if (!f.inscription().owner.equals(owner) || f.inscription().worksRole() != com.jams.relicforge.core.rune.works.Works.Role.MODULE) continue;
+            // rf401: grand works have their own cap (server config), not the awl's module count.
+            if (!com.jams.relicforge.core.rune.works.Works.module(f.inscription().compiled().program()).grand()) n++;
+        }
+        return n;
+    }
+
+    /** Grand work keystones {@code owner} has carved (rf401). */
+    public int countGrand(UUID owner) {
+        int n = 0;
+        for (Face f : all()) {
+            if (!f.inscription().owner.equals(owner) || f.inscription().worksRole() != com.jams.relicforge.core.rune.works.Works.Role.MODULE) continue;
+            if (com.jams.relicforge.core.rune.works.Works.module(f.inscription().compiled().program()).grand()) n++;
         }
         return n;
     }

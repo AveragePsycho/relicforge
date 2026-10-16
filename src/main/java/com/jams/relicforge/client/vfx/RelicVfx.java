@@ -112,6 +112,7 @@ public final class RelicVfx {
             case STORM_CLOUD -> stormCloud(f, a, r);
             case STORM_STRIKE -> stormStrike(f, a, b);
             case PORTAL -> portal(f, a, b, r, s);
+            case FRAME_PORTAL -> framePortal(f, a, b, r, s);
             case PORTAL_CLOSE -> portalClose(f, a, b, r, s);
             case CONJURE_RISE -> conjureRise(f, a, b, (int) r, (int) s);
             case CRUMBLE -> crumble(level, a, (int) s);
@@ -205,6 +206,12 @@ public final class RelicVfx {
     }
 
     /** The portal pinches shut with a flash and throws a few motes out. */
+    /** A Gatehouse's membrane (rf401): the portal squared off to fill its frame, without the drifting motes. */
+    private static void framePortal(Fx f, Vec3 c, Vec3 facing, float halfWidth, float halfHeight) {
+        int deep = ColorMath.mix(f.secondary(), 0x0A0614, 0.55f);
+        WorldFx.portal(c, facing.subtract(c), halfWidth, halfHeight, deep, f.primary(), f.highlight(), 20, true);
+    }
+
     private static void portalClose(Fx f, Vec3 c, Vec3 facing, float halfWidth, float halfHeight) {
         WorldFx.closePortal(c);
         WorldFx.flash(c, Math.max(halfWidth, halfHeight) * 1.1f, f.highlight(), 6);

@@ -94,6 +94,11 @@ public final class WorldFx {
      * hold one open by repeating it; left alone it closes when {@code life} runs out.
      */
     public static void portal(Vec3 center, Vec3 normal, float halfWidth, float halfHeight, int deep, int rim, int core, int life) {
+        portal(center, normal, halfWidth, halfHeight, deep, rim, core, life, false);
+    }
+
+    /** As above; {@code square} fills a rectangle (a Gatehouse's frame, rf401) instead of an oval. */
+    public static void portal(Vec3 center, Vec3 normal, float halfWidth, float halfHeight, int deep, int rim, int core, int life, boolean square) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         long now = level.getGameTime();
@@ -103,7 +108,9 @@ public final class WorldFx {
                 return;
             }
         }
-        add(new Portal(center, normal, halfWidth, halfHeight, deep, rim, core, life));
+        Portal p = new Portal(center, normal, halfWidth, halfHeight, deep, rim, core, life);
+        p.square = square;
+        add(p);
     }
 
     /** Closes the portal at {@code center}, if one is open there: it pinches shut over a few ticks. */
@@ -518,6 +525,8 @@ public final class WorldFx {
          * Only past one of these does it pinch shut: while held it stays fully open, never re-opening.
          */
         float heldUntil, closeStart = -1;
+        /** Squared off to fill a frame (rf401): its rings run round a rounded rectangle, not an oval. */
+        boolean square;
 
         Portal(Vec3 c, Vec3 normal, float hw, float hh, int deep, int rim, int core, int life) {
             super(life + CLOSE_TICKS);
@@ -553,7 +562,13 @@ public final class WorldFx {
         /** A point on the oval: {@code rho} 0 at the centre to 1 on the rim, {@code theta} round it. */
         private Vec3 at(double rho, double theta, float open, double wobble) {
             double r = rho * (1 + wobble);
-            return c.add(side.scale(Math.cos(theta) * hw * r * open)).add(up.scale(Math.sin(theta) * hh * r * open));
+            double cs = Math.cos(theta), sn = Math.sin(theta);
+            if (square) {
+                // A superellipse: almost a rectangle, its corners just rounded.
+                cs = Math.signum(cs) * Math.pow(Math.abs(cs), 0.25);
+                sn = Math.signum(sn) * Math.pow(Math.abs(sn), 0.25);
+            }
+            return c.add(side.scale(cs * hw * r * open)).add(up.scale(sn * hh * r * open));
         }
 
         @Override

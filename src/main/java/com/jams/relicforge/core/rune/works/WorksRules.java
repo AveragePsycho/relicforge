@@ -57,6 +57,8 @@ public final class WorksRules {
             // Per cell of field: a 9 by 9 field reaps four plots a second.
             case REAPER -> 0.05 * Math.min(Shapes.MAX_FIELD, size);
             case CISTERN, ANCHOR -> 0;
+            // Grand works don't work items through a queue (a Gatehouse passes them on at once).
+            case GATEHOUSE -> 0;
         };
         return base * TIER_SPEED[Math.max(0, Math.min(2, tier))];
     }
@@ -72,6 +74,7 @@ public final class WorksRules {
             case CAULDRON -> 1.5;
             // An etching's Mana is its own (core.rune.works.Etching.cost); a Reliquary's by what it does.
             case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY -> 0;
+            case GATEHOUSE -> 0;
         };
     }
 
@@ -96,6 +99,7 @@ public final class WorksRules {
     public static final int CISTERN_FLUID_PER_BLOCK = 1000;
     /** Mana an ordinary keystone holds, by awl rank (the slate's charge). */
     public static double keystoneCap(ModuleKind kind, int hollow, double slateMax) {
+        if (kind.grand()) return Math.max(slateMax, GrandRules.cap(kind));
         return kind == ModuleKind.CISTERN ? hollow * CISTERN_PER_BLOCK : kind == ModuleKind.ANCHOR ? Math.max(slateMax, 4000) : slateMax;
     }
 

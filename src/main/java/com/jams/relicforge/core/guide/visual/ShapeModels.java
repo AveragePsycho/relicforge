@@ -29,7 +29,9 @@ public final class ShapeModels extends Anim {
             THIRD = List.of(ModuleKind.MILL, ModuleKind.PRESS, ModuleKind.MOULD),
             FOURTH = List.of(ModuleKind.CHILL, ModuleKind.STILL, ModuleKind.CAULDRON),
             FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY),
-            SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER);
+            SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER),
+            // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
+            GRAND_FIRST = List.of(ModuleKind.GATEHOUSE);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -148,6 +150,8 @@ public final class ShapeModels extends Anim {
                     {".....", ".sss.", ".sss.", ".sss.", "....."}, {"#####", "#...#", "#...#", "#...#", "##K##"}});
             case REAPER -> new Layout(kind, Side.SOUTH, 0, new String[][] {
                     {"#####", "#ddd#", "#ddd#", "#ddd#", "##K##"}, {".....", ".ccc.", ".ccc.", ".ccc.", "....."}});
+            case GATEHOUSE -> new Layout(kind, Side.SOUTH, 1, new String[][] {
+                    {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
         };
     }
 

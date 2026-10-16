@@ -92,6 +92,8 @@ RUNES = {
     "gather":     ("what", "gather", "wwee", "", 0, [], {}),
     "bore":       ("what", "bore", "dwdwwd", "", 1, [], {}),
     "reaper":     ("what", "reaper", "eqwqeq", "", 0, [], {}),
+    # WHAT, grand works (rf401): endgame Runeworks, carved with a Fabled awl or better (the rank is checked when carving)
+    "gatehouse":  ("what", "gatehouse", "wqwwqw", "", 3, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

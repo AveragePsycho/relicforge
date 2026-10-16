@@ -1,0 +1,80 @@
+package com.jams.relicforge.rune;
+
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rune.works.GrandRules;
+import com.jams.relicforge.core.rune.works.ModuleKind;
+import com.jams.relicforge.core.ui.panel.Txt;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The grand works in the Runeworks cycle (rf401, design automation/grand-runeworks-design.md): what every one of them
+ * checks before it does its own work (the server lets it, its core is set, its frame is strong enough, it's been woken),
+ * then each kind's own work. A grand keystone takes Mana like any module on a conduit network; waking it the first time
+ * spends {@link GrandRules#wake} of it, once.
+ */
+final class GrandWorks {
+    private GrandWorks() {}
+
+    /** Every formed grand work this cycle, after Mana has moved. */
+    static void cycle(WorksRuntime.Cycle c) {
+        for (WorksRuntime.Node n : c.modules) {
+            ModuleKind kind = n.kind();
+            if (!kind.grand() || n.cracked) continue;
+            ModuleState m = n.ins.module;
+            if (m == null || m.shape == null || !m.shape.ok()) {
+                if (kind == ModuleKind.GATEHOUSE) Gatehouses.idle(c, n);
+                continue;
+            }
+            String why = ready(c, n);
+            if (why != null) {
+                m.status = why;
+                if (kind == ModuleKind.GATEHOUSE) Gatehouses.idle(c, n);
+                continue;
+            }
+            if (kind == ModuleKind.GATEHOUSE) Gatehouses.run(c, n);
+        }
+    }
+
+    /** Why a formed grand work can't run yet (a status key), or null when it can. Wakes it when its charge is in. */
+    private static String ready(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        ModuleKind kind = n.kind();
+        ModuleState m = n.ins.module;
+        if (!enabled(kind)) return "works.relicforge.status.grand_off";
+        if (m.shape.tier() < GrandRules.minTier(kind)) return "works.relicforge.status.grand_tier";
+        if (GrandRules.coreRarity(kind) >= 0) {
+            RelicGenome g = n.ins.focusGenome();
+            if (g == null || g.rarity().ordinal() < GrandRules.coreRarity(kind)) return "works.relicforge.status.grand_core";
+        }
+        if (!m.awake) {
+            double need = GrandRules.wake(kind);
+            if (n.ins.charge < need) return "works.relicforge.status.grand_waking";
+            double before = n.ins.charge;
+            n.ins.charge -= need;
+            m.awake = true;
+            c.data.setDirty();
+            c.level.playSound(null, n.pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1f, 0.7f);
+            WorksRuntime.syncCharge(c, n, before);
+        }
+        return null;
+    }
+
+    static boolean enabled(ModuleKind kind) {
+        return switch (kind) {
+            case GATEHOUSE -> com.jams.relicforge.config.ServerConfig.gatehouses();
+            default -> true;
+        };
+    }
+
+    /** The Works page's extra lines for a grand keystone: its wake, and its kind's own. */
+    static void notes(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face,
+                      Inscription ins, ModuleKind kind, ModuleState m, List<Map<String, Object>> notes) {
+        if (!m.awake) notes.add(Txt.of("works.relicforge.note.grand_wake", (double) Math.round(GrandRules.wake(kind))));
+        int rarity = GrandRules.coreRarity(kind);
+        if (rarity >= 0) notes.add(Txt.of("works.relicforge.note.grand_core." + kind.id));
+        if (kind == ModuleKind.GATEHOUSE) Gatehouses.notes(level, pos, face, ins, m, notes);
+    }
+}

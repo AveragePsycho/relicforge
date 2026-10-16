@@ -33,16 +33,25 @@ public final class WorksPanel {
      * @param settings what's been picked on the page (rf353): an Etcher's operation, an Appraise or Cull port's bar
      * @param appraise it's an Appraise or Cull port (its bar is set here)
      * @param split    it's a Split Outflow (its ratio is set here, rf391)
+     * @param links    a Gatehouse's pairings (rf401), one line each, picked by its setting {@link #GATE}
      */
     public record Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
                          int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes, Map<String, String> settings,
-                         boolean appraise, boolean split) {}
+                         boolean appraise, boolean split, List<Map<String, Object>> links) {
+        public Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
+                      int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes, Map<String, String> settings,
+                      boolean appraise, boolean split) {
+            this(role, kind, status, size, tier, charge, cap, in, out, heat, perMinute, ports, tanks, notes, settings, appraise, split, List.of());
+        }
+    }
 
     /** One candidate of a hand etching (rf353): what it would do, and whether the player can pay for it now. */
     public record Hand(Map<String, Object> text, boolean affordable) {}
 
     /** Widgets on the page that change something: an Etcher's operation, a port's bar, a hand etching's candidates ("hand:N"). */
     public static final String OP = "op", BAR = "bar", HAND = "hand:", RATIO = "ratio";
+    /** A Gatehouse's picked pairing (rf401), and the button that unpairs it. */
+    public static final String GATE = "gate", UNLINK = "gate_unlink";
 
     /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
     public static final int MAX_RATIO = 4;
@@ -96,6 +105,7 @@ public final class WorksPanel {
                 }
                 for (Map<String, Object> note : s.notes()) col.add(Widgets.text(Txt.colored(note, MUTED)));
                 if (s.kind() == ModuleKind.ETCHER) etcher(col, s, cost, hand);
+                if (s.kind() == ModuleKind.GATEHOUSE && !s.links().isEmpty()) gate(col, s);
             }
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.kind().id), MUTED)));
         } else {
@@ -119,6 +129,25 @@ public final class WorksPanel {
         return new Page(PAGE, Txt.of("works.relicforge.page"), Widgets.column(col));
     }
 
+    /** A Gatehouse's pairings (rf401): which one it opens onto, and a button to unpair it. */
+    private static void gate(List<Widget> col, Status s) {
+        List<Map<String, Object>> options = new ArrayList<>();
+        for (int i = 0; i < s.links().size(); i++) options.add(Widgets.option(String.valueOf(i), s.links().get(i)));
+        int pick = gatePick(s.settings().get(GATE), s.links().size());
+        col.add(Widgets.cycle(GATE, Txt.of("works.relicforge.gate.pick"), options, String.valueOf(pick), true));
+        col.add(Widgets.button(UNLINK, Txt.of("works.relicforge.gate.unlink"), true));
+    }
+
+    /** The pairing a Gatehouse's setting picks, 0 to {@code links} - 1. */
+    public static int gatePick(String setting, int links) {
+        try {
+            int i = setting == null ? 0 : Integer.parseInt(setting);
+            return i < 0 || i >= links ? 0 : i;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     private static void etcher(List<Widget> col, Status s, Map<String, Object> cost, List<Hand> hand) {
         List<Map<String, Object>> ops = new ArrayList<>();
         for (Etching.Op o : Etching.Op.values()) ops.add(Widgets.option(o.id(), Txt.of("works.relicforge.etch.op." + o.id())));
@@ -139,6 +168,7 @@ public final class WorksPanel {
     public static String setting(String widget, String value) {
         if (OP.equals(widget)) return Etching.Op.byId(value).id();
         if (RATIO.equals(widget)) return String.valueOf(ratio(value));
+        if (GATE.equals(widget)) return String.valueOf(gatePick(value, GrandRules.GATE_LINKS[2]));
         if (BAR.equals(widget)) {
             try {
                 return String.valueOf(Appraisal.bar(String.valueOf(Double.parseDouble(value) / 100)));

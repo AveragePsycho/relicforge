@@ -7917,3 +7917,17 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Test: `/relicforge research` (dossier), `research deed <grade>` (your real circumstances as qualifiers; counts in
   creative), `research fund fill|empty`, `research title <theme> [rank]`, `research reset`.
 - Not playtested. Numbers to watch: Grade thresholds, the fund refill, qualifier weights.
+
+## rf401: Grand Runeworks step 1, the grand core and the Gatehouse (Jams 2026-10-16: build all twelve in the design's order; guide pages only once a player has built half of the ordinary Runeworks; Fabled awl, Mythic for Lodestar/Kernel Reactor/Breach Engine; no per-player cap unless the server sets one. Design in /mnt/project-files/automation/grand-runeworks-design.md)
+- Core: `ModuleKind.grand()`/`grandRank` (GATEHOUSE rank 3 = Fabled awl), `ModuleKind.ordinary()`; `GrandRules` (keystone
+  cap, wake charge, min frame tier, core relic rarity, Gatehouse costs: open 400, hold 2 + 1 per 1000 blocks x3 across
+  dimensions, 10 per creature, 1 per stack/bucket, links 1/1/3 by tier); `Shapes.gatehouse` (upright frame keyed on the
+  lintel, 3x4 to 9x9 rectangular opening; `gateRing` = lintel tops + post outsides for conduits); `GateMouth` (walk-through
+  mapping, turned and squeezed into the twin).
+- Game side: `GrandWorks` (enabled/tier/core/wake checks each cycle), `Gatehouses` (pair by rubbing one keystone and using
+  the rubbing on another; opens onto its twin with a forced chunk ticket, carries owner/allies, projectiles, items and fluid
+  both ways, relays Mana when only one side pays; FRAME_PORTAL vfx), `WorksBuilt` (per-player formed kinds; awards the
+  code advancement `grand_works` at half of the ordinary kinds, which unlocks the guide's Grand Works section).
+- Config: `runeworksLimits.maxGrandWorksPerPlayer` (0 = no cap), `grandWorks.gatehouses`.
+- Next: step 2, Lodestar Gate + Bearings (may open into the Backrooms, never Holds or the Annex), then the Scrying Orrery.
+- Not playtested.
