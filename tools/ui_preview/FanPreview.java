@@ -74,6 +74,7 @@ public class FanPreview {
             c.fill(x - 1, y - 1, x + 1, y + 1, 0xC0C8463C);
         }
         RadialArt.draw(c::fill, fl, ms, hov, fp, f.turn());
+        RadialArt.resonance(c::fill, fl, 0xC8463C, com.jams.relicforge.core.emblem.EmblemRules.ringLight(k), 1);
         for (int j = 0; j < k; j++) {
             int[] q = RadialArt.at(fl, j, k, fl.iconRadius() + RadialArt.PUSH * fp[j], f.turn());
             c.icon(Icon.relic(M_RANK[j]), q[0] - 10, q[1] - 10, 1.25f);

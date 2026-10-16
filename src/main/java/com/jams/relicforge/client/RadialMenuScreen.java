@@ -440,6 +440,9 @@ public class RadialMenuScreen extends Screen {
             g.fill(x - 1, y - 1, x + 1, y + 1, (int) (0xC0 * f) << 24 | (colour & 0xFFFFFF));
         }
         g.drawManaged(() -> RadialArt.draw(g::fill, fl, members, hoveredMember, fanPush, fan.turn()));
+        // The resonance ring round the hub (step 5): brighter the fuller the emblem; a full six breathes.
+        double pulse = 0.5 + 0.5 * Math.sin(net.minecraft.Util.getMillis() / 300.0);
+        g.drawManaged(() -> RadialArt.resonance(g::fill, fl, colour, com.jams.relicforge.core.emblem.EmblemRules.ringLight(k), pulse));
         for (int m = 0; m < k; m++) {
             int[] p = RadialArt.at(fl, m, k, fl.iconRadius() + RadialArt.PUSH * fanPush[m], fan.turn());
             ItemStack stack = ClientCoreState.stack(Seats.seat(fanSlot, m));

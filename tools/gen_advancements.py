@@ -12,7 +12,7 @@ Writes, deterministically:
     closing brace, nothing else is touched (the lang file is shared, append-only).
 Vanilla triggers where they reach; the rest are minecraft:impossible, granted from code: 'recirculated' (rf373,
 BackroomsEvents, when the Abyss's loop takes a player round), and since rf393 'runeworks' (InscriptionService, a module's
-keystone carved), rf401 'grand_works' (rune.WorksBuilt, half the module kinds formed), 'works' (Tenders, a Work broken), 'hold' (Holds, a player on a Hold floor) and 'the_wall'
+keystone carved), rf401 'grand_works' (rune.WorksBuilt, half the module kinds formed), 'emblem' and 'full_emblem' (rune.Concords, a bind made), 'works' (Tenders, a Work broken), 'hold' (Holds, a player on a Hold floor) and 'the_wall'
 (CodeAdvancements, near the dome wall). Some of these also unlock Smith's Guide pages (GuideContent).
 """
 import glob
@@ -101,6 +101,11 @@ TREE = {
                   'Carve a Runeworks module\'s keystone with an awl.', {'module': code()}, None, False),
     'rubbing': ('runeworks', 'minecraft:paper', 'task', 'Brass Rubbing',
                 'Make a Rubbing to copy carved faces.', {'rubbing': has('relicforge:rubbing')}, None, False),
+    # Emblems step 5: the first emblem bound at a Concord, and a full one (rune.Concords).
+    'emblem': ('runeworks', 'relicforge:emblem', 'goal', 'Of One Mind',
+               'Bind relics that share a purpose into an emblem at a Concord.', {'bound': code()}, None, False),
+    'full_emblem': ('emblem', 'relicforge:emblem_blank', 'challenge', 'Six of a Kind',
+                    'Bind six relics into one emblem at a Resonant Concord.', {'six': code()}, None, False),
     # rf401: half the kinds of ordinary module formed (rune.WorksBuilt): writes the Grand Works pages into the guide.
     'grand_works': ('rubbing', 'minecraft:lodestone', 'goal', 'Master of Works',
                     'Build half of the kinds of Runeworks module. The Smith\'s Guide learns of the grand works.', {'built': code()}, None, False),

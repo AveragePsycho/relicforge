@@ -255,6 +255,8 @@ public final class Concords {
         level.playSound(null, p.pos(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2f, 0.6f);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y, at.z, 30, 0.4, 0.4, 0.4, 0.2);
         tell(player, Component.translatable("message.relicforge.concord.bound", emblem.getHoverName(), grade.name(), members.size()), ChatFormatting.GOLD);
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "emblem");
+        if (members.size() >= com.jams.relicforge.core.emblem.Seats.MEMBERS) com.jams.relicforge.advancement.CodeAdvancements.award(player, "full_emblem");
     }
 
     /** A player who logs out mid-bind drops it (nothing spent). */

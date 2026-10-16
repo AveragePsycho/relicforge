@@ -179,6 +179,17 @@ public final class ModCreativeTabs {
                     }
                     output.accept(stack);
                 }
+                // Emblems step 5: a made-up emblem of each purpose, four Rare relics bound at A (as /relicforge emblem demo).
+                var purposes = RelicContent.purposes();
+                for (var purpose : purposes.all()) {
+                    var picked = com.jams.relicforge.core.emblem.DemoEmblems.pick(RelicContent.generator(), purposes, RelicContent.pool(),
+                            purpose.id(), 4, Rarity.RARE, Seeds.combine(0xE3B1E3L, purpose.order()));
+                    if (picked.size() < com.jams.relicforge.core.emblem.EmblemRules.MIN_MEMBERS) continue;
+                    java.util.List<net.minecraft.world.item.ItemStack> members = new java.util.ArrayList<>();
+                    for (var g : picked) members.add(RelicNbt.toStack(g));
+                    output.accept(com.jams.relicforge.item.EmblemNbt.toStack(purpose.id(), com.jams.relicforge.core.emblem.EmblemRules.Grade.A, members,
+                            "minecraft:gold_ingot"));
+                }
             })
             .build());
 

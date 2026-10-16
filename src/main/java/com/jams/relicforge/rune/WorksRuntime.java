@@ -1157,7 +1157,7 @@ public final class WorksRuntime {
 
     /** Whether a module takes this kind of item at all (rf403: a Lodestar Gate only ice, for its rings). */
     private static boolean takes(Node module, ItemStack stack) {
-        if (module.kind() == ModuleKind.BREACH) return false; // it only gives (rf414)
+        if (module.kind() == ModuleKind.BREACH) return false; // it only gives (rf415)
         return module.kind() != ModuleKind.LODESTAR && module.kind() != ModuleKind.REACTOR || Lodestars.isIce(stack);
     }
 

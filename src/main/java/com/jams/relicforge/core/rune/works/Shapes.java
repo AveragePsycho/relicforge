@@ -740,7 +740,7 @@ public final class Shapes {
     public static final int MIN_BREACH = 3, MAX_BREACH = 7;
 
     /**
-     * A Breach Engine (rf414): a square ring of frame blocks (corners too) round an open shaft 3 to 7 across, its
+     * A Breach Engine (rf415): a square ring of frame blocks (corners too) round an open shaft 3 to 7 across, its
      * keystone carved on the top of a ring block. The game side checks the shaft runs down to the bottom of the world.
      * Its space is the shaft's mouth, its size the shaft's width.
      */

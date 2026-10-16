@@ -8151,7 +8151,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Config `grandWorks.choirs`. Guide `GRAND_ELEVENTH` page. Also added the missing `note.grand_core.spire` and
   `.quickening` lang keys. Not playtested.
 
-## rf414: Grand Runeworks step 6c, the Breach Engine (design 2.11; Jams G9A)
+## rf415: Grand Runeworks step 6c, the Breach Engine (design 2.11; Jams G9A)
 - `ModuleKind.BREACH` (Mythic awl, rune `breach`, pattern wqewqe), `rune/BreachEngines.java`, `Shapes.breach`, `GrandRules.breach*`, config `grandWorks.breachEngines`, 3D guide page GRAND_TWELFTH.
 - Shape: a square ring of Resonant frame (corners too) round an air mouth 3-7 across; keystone on the ring's top, side or corner. The game side checks the shaft's middle and four corners run open (air or liquid) to within 8 of the bottom of the world: when it starts and at each draw.
 - Key on the keystone: a Department Head's name badge (its level, or the Abyss for the Leviathan's) or any Hegemon model (the Annex). 15 Mana/s; short of Mana it waits but keeps its timer. A draw every 5 min into its Outflows (`GrandRules.breachDraw`: Facsimile salvage + the level's Fixtures material, Abyss sea parts, Annex ichor/Kernel shards/rare Lattice Ingot).
@@ -8159,3 +8159,9 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Deviations: no Bore/Cistern/Outflow organs required; any Hegemon model opens the Annex. Two keystones on one ring are two engines (not blocked).
 - Not playtested.
 
+## rf414: Emblems, step 5: polish, the guide chapter and a demo command (design /mnt/project-files/emblems/emblems-design.md; Jams asked for a demo emblem command)
+- **Demo emblems** (`core/emblem/DemoEmblems`): rolls relics from a seed until it has enough serving a purpose, all different, mostly cast plus one reactive/passive when there's room. `/relicforge emblem demo [purpose|random] [members 2-6] [grade] [rarity]` (defaults random, 4, A, rare) puts a gold emblem in the core's first free slot, else the inventory. The operator test tab (DEMO) now ends with one A-grade, four-Rare emblem per purpose. Tests: `DemoEmblemsTest`.
+- **Resonance visuals**: `EmblemRules.ringLight/ringColour` (dull at two members, the purpose's colour at six). The medallion model gained twelve emissive ring studs (tint 8, `tools/gen_emblem_models.py`); the radial fan draws a resonance ring round its hub (`RadialArt.resonance`), breathing when full.
+- **Advancements**: `emblem` (Of One Mind, a bind made) and `full_emblem` (Six of a Kind, challenge), code-granted from `rune/Concords` (`tools/gen_advancements.py`; regenerating also refreshed three stale recipe unlocks).
+- **Guide**: new `emblems` chapter after Runes: EmblemPurposes (what fits, hover hints), ConcordDemo (plan view, tier caps, pillar heights), AttunementDemo (the real AttunementGame played by a bot), EmblemFanDemo (EmblemFan placing, then the H key and HUD pips), ResonanceTable (EmblemRules values). GIFs in /mnt/project-files/emblems/step5/.
+- Not playtested. Emblems is complete (steps 1-5); Concert press (design's optional idea) not built.

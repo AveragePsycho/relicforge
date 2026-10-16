@@ -255,6 +255,14 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.GRAND_ELEVENTH), cap("runes", "grand_choir"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_TWELFTH), cap("runes", "grand_breach"), GRAND_WORKS);
 
+        // Emblems step 5: what they are, binding one at a Concord, picking from one, and what they give.
+        book.addChapter("emblems", Icon.of("emblem"))
+                .page(com.jams.relicforge.core.guide.visual.EmblemPurposes::new, cap("emblems", "what"))
+                .page(com.jams.relicforge.core.guide.visual.ConcordDemo::new, cap("emblems", "concord"))
+                .page(com.jams.relicforge.core.guide.visual.AttunementDemo::new, cap("emblems", "attunement"))
+                .page(com.jams.relicforge.core.guide.visual.EmblemFanDemo::new, cap("emblems", "fan"))
+                .page(com.jams.relicforge.core.guide.visual.ResonanceTable::new, cap("emblems", "resonance"));
+
         book.addChapter("alchemy", Icon.brew(0, false))
                 .section("guide.relicforge.section.alchemy.setup")
                 .page(LabMap::new, cap("alchemy", "lab"))

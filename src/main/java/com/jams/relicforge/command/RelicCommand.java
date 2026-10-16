@@ -407,6 +407,25 @@ public final class RelicCommand {
                 // Emblems (test until the Concord exists): bind the core's relics that serve a purpose into one emblem.
                 .then(Commands.literal("emblem")
                         .then(Commands.literal("purposes").executes(RelicCommand::emblemPurposes))
+                        // Step 5 (Jams): a made-up emblem to try, put in the core's first free slot (or your inventory).
+                        .then(Commands.literal("demo")
+                                .executes(c -> emblemDemo(c, "random", 4, "A", "rare"))
+                                .then(Commands.argument("purpose", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("random"),
+                                                RelicContent.purposes().all().stream().map(com.jams.relicforge.core.emblem.Purpose::id)), b))
+                                        .executes(c -> emblemDemo(c, StringArgumentType.getString(c, "purpose"), 4, "A", "rare"))
+                                        .then(Commands.argument("members", IntegerArgumentType.integer(2, 6))
+                                                .executes(c -> emblemDemo(c, StringArgumentType.getString(c, "purpose"), IntegerArgumentType.getInteger(c, "members"), "A", "rare"))
+                                                .then(Commands.argument("grade", StringArgumentType.word())
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(
+                                                                com.jams.relicforge.core.emblem.EmblemRules.Grade.values()).map(Enum::name), b))
+                                                        .executes(c -> emblemDemo(c, StringArgumentType.getString(c, "purpose"), IntegerArgumentType.getInteger(c, "members"),
+                                                                StringArgumentType.getString(c, "grade"), "rare"))
+                                                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Rarity.values())
+                                                                        .map(r -> r.name().toLowerCase(java.util.Locale.ROOT)), b))
+                                                                .executes(c -> emblemDemo(c, StringArgumentType.getString(c, "purpose"), IntegerArgumentType.getInteger(c, "members"),
+                                                                        StringArgumentType.getString(c, "grade"), StringArgumentType.getString(c, "rarity"))))))))
                         .then(Commands.argument("purpose", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(RelicContent.purposes().all().stream()
                                         .map(com.jams.relicforge.core.emblem.Purpose::id), b))
@@ -2037,6 +2056,58 @@ public final class RelicCommand {
         for (int s : slots) core.setSlot(s, ItemStack.EMPTY);
         core.setSlot(slots.get(0), com.jams.relicforge.item.EmblemNbt.toStack(purpose, com.jams.relicforge.core.emblem.EmblemRules.Grade.byName(grade), members));
         c.getSource().sendSuccess(() -> Component.literal("Bound " + members.size() + " relics into a " + purpose + " emblem in slot " + (slots.get(0) + 1)), false);
+        return 1;
+    }
+
+    /**
+     * A made-up emblem (Emblems step 5): {@code members} fresh relics of {@code rarity} that serve {@code purpose} (or a
+     * random purpose), bound at {@code grade} in gold. It goes into the core's first free slot, or the inventory.
+     */
+    private static int emblemDemo(CommandContext<CommandSourceStack> c, String purpose, int members, String grade, String rarity) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var purposes = RelicContent.purposes();
+        if (purpose.equals("random")) {
+            var all = purposes.all();
+            if (all.isEmpty()) {
+                c.getSource().sendFailure(Component.literal("No purposes are loaded"));
+                return 0;
+            }
+            purpose = all.get(player.getRandom().nextInt(all.size())).id();
+        }
+        if (purposes.get(purpose).isEmpty()) {
+            c.getSource().sendFailure(Component.literal("No purpose \"" + purpose + "\" (try /relicforge emblem demo random)"));
+            return 0;
+        }
+        Rarity rank;
+        try {
+            rank = Rarity.valueOf(rarity.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("No rarity \"" + rarity + "\""));
+            return 0;
+        }
+        java.util.List<RelicGenome> picked = com.jams.relicforge.core.emblem.DemoEmblems.pick(RelicContent.generator(), purposes, RelicContent.pool(),
+                purpose, members, rank, player.getRandom().nextLong());
+        if (picked.size() < com.jams.relicforge.core.emblem.EmblemRules.MIN_MEMBERS) {
+            String p = purpose;
+            c.getSource().sendFailure(Component.literal("Couldn't roll enough " + rarity + " relics that serve " + p));
+            return 0;
+        }
+        java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
+        for (RelicGenome g : picked) stacks.add(RelicNbt.toStack(g));
+        ItemStack emblem = com.jams.relicforge.item.EmblemNbt.toStack(purpose, com.jams.relicforge.core.emblem.EmblemRules.Grade.byName(grade), stacks, "minecraft:gold_ingot");
+        Component name = emblem.getHoverName();
+        SpatialCore core = SpatialCore.get(player).orElse(null);
+        int free = -1;
+        if (core != null) for (int s = 0; s < SpatialCore.SLOTS && free < 0; s++) if (core.getSlot(s).isEmpty()) free = s;
+        if (free >= 0) {
+            core.setSlot(free, emblem);
+            int slot = free;
+            c.getSource().sendSuccess(() -> Component.literal("Put ").append(name).append(" (" + picked.size() + " relics) in core slot " + (slot + 1)
+                    + ": rest on it in the radial menu to open its fan"), false);
+        } else {
+            if (!player.getInventory().add(emblem)) player.drop(emblem, false);
+            c.getSource().sendSuccess(() -> Component.literal("Gave you ").append(name).append(" (" + picked.size() + " relics): your core is full"), false);
+        }
         return 1;
     }
 }

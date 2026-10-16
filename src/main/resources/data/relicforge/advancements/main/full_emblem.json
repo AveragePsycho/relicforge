@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:emblem_blank"
+    },
+    "title": {
+      "translate": "advancements.relicforge.full_emblem.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.full_emblem.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/emblem",
+  "criteria": {
+    "six": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
