@@ -7917,3 +7917,8 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Test: `/relicforge research` (dossier), `research deed <grade>` (your real circumstances as qualifiers; counts in
   creative), `research fund fill|empty`, `research title <theme> [rank]`, `research reset`.
 - Not playtested. Numbers to watch: Grade thresholds, the fund refill, qualifier weights.
+
+## rf399: no stall the first time the Ledger opens (Jams 2026-10-16: "opening the ledger for the first time on a world restart causes a massive lag spike")
+- Cause: opening the book ran `LedgerErrands.looked`, a `findNearestMapStructure` (a /locate, loading and even generating chunks) for each of the 10 Delve structures, all at once on the server thread. What it found was kept only in a static map, so every restart (and every new day per 512-block cell) paid it again on the first open.
+- Now `blight/DelveSites` (saved data `relicforge_delve_sites`) holds the found sites with the world, and an open only queues a search; `LedgerErrands.onServerTick` looks for one structure per tick and marks the board stale when a cell is done, so Delves show on the next open. Structures the dimension never places are skipped for free. The static map also leaked between singleplayer worlds; it's gone.
+- Not playtested.
