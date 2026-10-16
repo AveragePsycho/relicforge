@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "73"; // rf398: ResearchPacket; rf386: WaymarkPacket carries home; rf355: WorksFxPacket target and count; runeworks step 5: WorksOverlayPacket; runeworks step 3: WorksFluidPacket; runeworks: TransitPacket, WorksFxPacket, works roles in InscriptionSyncPacket; rf315: BossTellPacket; rf314: BlightStrikePacket second point, RING and LINE kinds; annex step 5: AnnexPacket carries the key risks; rf276: AnnexPacket carries the Purge and Collapse; rf270: InvokeSigilPacket; annex step 3: AnnexPacket; rf258: PressStatePacket, STATUS and HEX stack rows, longer stack names; rf252: FormDevicePacket; rf238: ResourcesPacket; rf228: LedgerOpenPacket, LedgerActionPacket, LedgerHudPacket; rf226: RevivePacket; rf225: RevealPacket, ScryPacket, ImagesPacket; rf223: GuisePacket; rf219: BlightWritingPacket; rf217: BlightHushPacket; blight part 3 step 5: BLUEPRINT and HELIX strike kinds; blight part 3 step 2: the Hegemon entity; blight part 2 step 2: BlightStrikePacket size, BlightFormPacket warden; rf191: inscription runes, practice runs; blight step 5: BlightFormPacket (amalgams, Hive Lords); blight attacks: BlightStrikePacket; blight step 3: BlightAlertPacket; blight step 1: BlightPacket; rf149: armour and flesh awling (BodyRunePacket); rf135: RideJumpPacket says when jump comes up; rf128: twin VFX; rf127: undoing, behemoth, possession, siege, slip VFX and RideJumpPacket; rf126: blight, second sky, doppelganger, familiar VFX and the doppelganger entity; rf125: unbound, pantheon, singularity, fault line, tide, perfect parry VFX; rf124: unleash, calamity and set-piece VFX, usurp; rf123: martial arts (ArtPacket, ART_* VFX kinds); rf122: metamorph shapes; rf119: brand and vow rows on the stack display; rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
+    private static final String PROTOCOL = "75"; // rf398: ResearchPacket; the Sub-space Pocket: OpenPocketPacket, PocketContentsPacket, PocketActionPacket, PickerOpenPacket, PickerConfirmPacket, PocketToastPacket; emblems: CoreStatePacket per seat, SelectSlotPacket seat + whole; rf386: WaymarkPacket carries home; rf355: WorksFxPacket target and count; runeworks step 5: WorksOverlayPacket; runeworks step 3: WorksFluidPacket; runeworks: TransitPacket, WorksFxPacket, works roles in InscriptionSyncPacket; rf315: BossTellPacket; rf314: BlightStrikePacket second point, RING and LINE kinds; annex step 5: AnnexPacket carries the key risks; rf276: AnnexPacket carries the Purge and Collapse; rf270: InvokeSigilPacket; annex step 3: AnnexPacket; rf258: PressStatePacket, STATUS and HEX stack rows, longer stack names; rf252: FormDevicePacket; rf238: ResourcesPacket; rf228: LedgerOpenPacket, LedgerActionPacket, LedgerHudPacket; rf226: RevivePacket; rf225: RevealPacket, ScryPacket, ImagesPacket; rf223: GuisePacket; rf219: BlightWritingPacket; rf217: BlightHushPacket; blight part 3 step 5: BLUEPRINT and HELIX strike kinds; blight part 3 step 2: the Hegemon entity; blight part 2 step 2: BlightStrikePacket size, BlightFormPacket warden; rf191: inscription runes, practice runs; blight step 5: BlightFormPacket (amalgams, Hive Lords); blight attacks: BlightStrikePacket; blight step 3: BlightAlertPacket; blight step 1: BlightPacket; rf149: armour and flesh awling (BodyRunePacket); rf135: RideJumpPacket says when jump comes up; rf128: twin VFX; rf127: undoing, behemoth, possession, siege, slip VFX and RideJumpPacket; rf126: blight, second sky, doppelganger, familiar VFX and the doppelganger entity; rf125: unbound, pantheon, singularity, fault line, tide, perfect parry VFX; rf124: unleash, calamity and set-piece VFX, usurp; rf123: martial arts (ArtPacket, ART_* VFX kinds); rf122: metamorph shapes; rf119: brand and vow rows on the stack display; rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -275,6 +275,26 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(WorksFluidPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(WorksFluidPacket::encode).decoder(WorksFluidPacket::decode)
                 .consumerMainThread(WorksFluidPacket::handle).add();
+        // The Sub-space Pocket (protocol 73).
+        CHANNEL.messageBuilder(OpenPocketPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(OpenPocketPacket::encode).decoder(OpenPocketPacket::decode)
+                .consumerMainThread(OpenPocketPacket::handle).add();
+        CHANNEL.messageBuilder(PocketContentsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PocketContentsPacket::encode).decoder(PocketContentsPacket::decode)
+                .consumerMainThread(PocketContentsPacket::handle).add();
+        CHANNEL.messageBuilder(PocketActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PocketActionPacket::encode).decoder(PocketActionPacket::decode)
+                .consumerMainThread(PocketActionPacket::handle).add();
+        CHANNEL.messageBuilder(PickerOpenPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PickerOpenPacket::encode).decoder(PickerOpenPacket::decode)
+                .consumerMainThread(PickerOpenPacket::handle).add();
+        CHANNEL.messageBuilder(PickerConfirmPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PickerConfirmPacket::encode).decoder(PickerConfirmPacket::decode)
+                .consumerMainThread(PickerConfirmPacket::handle).add();
+        CHANNEL.messageBuilder(PocketToastPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PocketToastPacket::encode).decoder(PocketToastPacket::decode)
+                .consumerMainThread(PocketToastPacket::handle).add();
+        // Research (rf398).
         CHANNEL.messageBuilder(ResearchPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ResearchPacket::encode).decoder(ResearchPacket::decode)
                 .consumerMainThread(ResearchPacket::handle).add();
@@ -288,8 +308,8 @@ public final class ModNetwork {
     }
 
     public static void sendState(ServerPlayer player, SpatialCore core) {
-        int[] cooldowns = new int[SpatialCore.SLOTS];
-        for (int i = 0; i < SpatialCore.SLOTS; i++) cooldowns[i] = core.cooldown(i);
+        int[] cooldowns = new int[SpatialCore.SEATS];
+        for (int i = 0; i < SpatialCore.SEATS; i++) cooldowns[i] = core.cooldown(i);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CoreStatePacket(
                 (float) core.pool(ResourceKind.MANA).current(),
                 (float) core.pool(ResourceKind.STAMINA).current(),

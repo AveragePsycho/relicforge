@@ -4,6 +4,7 @@
 # Output: build/guide_preview/<name>.gif and <name>.png. Needs the jar folder from the real-compile recipe
 # (JARS, default /mnt/project-files/build-jars) and Pillow. Item icons come from tools/guide_preview/icons/<path>[_<detail>].png
 # when present (render them with tools/preview_models.py), else the mod's own item textures, else a labelled stand-in.
+# PREVIEW_OPTS=-Dlocked=true draws a new reader's book (pages that wait on an advancement left out).
 # PREVIEW_OPTS='-Dmouse=x,y;x,y -DmouseEvery=20' walks a pointer over the picture (its own coordinates) for hover demos.
 set -e
 cd "$(dirname "$0")/../.."

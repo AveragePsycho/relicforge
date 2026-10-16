@@ -163,6 +163,30 @@ public class RelicShardItem extends Item {
             if (s == stack) continue;
             need -= takeFrom(s, rarity.get(), need, base, shards);
         }
+        finish(player, server, shards);
+        return stack;
+    }
+
+    /**
+     * Fuses ten shards the player picked in the Sub-space Pocket (P8 A): the same roll as fusing from the hand, but
+     * with exactly the affinities chosen.
+     */
+    public static void fuse(ServerPlayer player, List<ItemStack> chosen) {
+        ServerLevel server = player.serverLevel();
+        long rollIndex = SpatialCore.get(player).map(SpatialCore::nextShardRoll).orElse(0L);
+        long base = Seeds.combine(Seeds.combine(shardSalt(server), player.getUUID().getMostSignificantBits()
+                ^ player.getUUID().getLeastSignificantBits()), rollIndex);
+        List<RelicGenerator.Shard> shards = new ArrayList<>();
+        int need = RelicGenerator.SHARDS_PER_RELIC;
+        for (ItemStack s : chosen) {
+            Optional<Rarity> r = rarity(s);
+            if (r.isPresent()) need -= takeFrom(s.copy(), r.get(), need, base, shards);
+        }
+        if (shards.size() != RelicGenerator.SHARDS_PER_RELIC) return;
+        finish(player, server, shards);
+    }
+
+    private static void finish(ServerPlayer player, ServerLevel server, List<RelicGenerator.Shard> shards) {
         RelicGenome relic = RelicContent.generator().fromShards(shards);
         ItemStack result = RelicNbt.toStack(relic);
         if (!player.getInventory().add(result)) player.drop(result, false);
@@ -173,7 +197,6 @@ public class RelicShardItem extends Item {
         server.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1f, 1.2f);
         player.displayClientMessage(Component.translatable("message.relicforge.shards_fused",
                 Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()))), true);
-        return stack;
     }
 
     /** Moves up to {@code max} shards of {@code rarity} out of {@code s}, each with its own seed. */
@@ -222,7 +245,7 @@ public class RelicShardItem extends Item {
     }
 
     /** "element:fire" reads as "Fire", "lobbed_flask" as "Lobbed Flask". */
-    private static Component affinityName(String tag) {
+    public static Component affinityName(String tag) {
         String id = tag.contains(":") ? tag.substring(tag.indexOf(':') + 1) : tag;
         return Component.translatableWithFallback("affinity.relicforge." + id, RelicItem.pretty(id));
     }

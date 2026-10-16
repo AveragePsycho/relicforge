@@ -55,7 +55,7 @@ public final class ClientWorksOverlay {
         if (age > LASTS) return;
         PoseStack pose = event.getPoseStack();
         Vec3 cam = event.getCamera().getPosition();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         Font font = mc.font;
         for (WorksOverlayPacket.Entry e : showing) {
             Direction face = Direction.from3DDataValue(e.face());

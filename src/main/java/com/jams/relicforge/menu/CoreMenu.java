@@ -131,7 +131,7 @@ public class CoreMenu extends AbstractContainerMenu {
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return isRelic(stack);
+                return SpatialCore.fitsSlot(stack);
             }
         };
     }
@@ -166,7 +166,7 @@ public class CoreMenu extends AbstractContainerMenu {
     // --- plumbing ----------------------------------------------------------------------------
 
     /**
-     * Shift-click: relics from the inventory go onto the pyre, trinkets into their slots; anything
+     * Shift-click: relics from the inventory go onto the pyre, emblems into the core, trinkets into their slots; anything
      * else in the menu goes back to the inventory.
      */
     @Override
@@ -179,6 +179,8 @@ public class CoreMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, INV_FIRST, TRINKET_FIRST, true)) return ItemStack.EMPTY;
         } else if (isRelic(stack) || Sacrifice.touches(stack)) {
             if (!moveItemStackTo(stack, PYRE_FIRST, INV_FIRST, false)) return ItemStack.EMPTY;
+        } else if (SpatialCore.fitsSlot(stack)) {   // an emblem goes into the core (never onto the altar: it's time-locked)
+            if (!moveItemStackTo(stack, 0, SpatialCore.SLOTS, false)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof com.jams.relicforge.artifact.ArtifactTrinketItem
                 || stack.getItem() instanceof com.jams.relicforge.item.BossKeepsakeItem) {   // rf292: a name badge pins on in the charm slot
             if (!moveItemStackTo(stack, TRINKET_FIRST, slots.size(), false)) return ItemStack.EMPTY;

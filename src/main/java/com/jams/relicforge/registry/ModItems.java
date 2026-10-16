@@ -28,6 +28,10 @@ public final class ModItems {
     public static final RegistryObject<RelicItem> RELIC = ITEMS.register("relic",
             () -> new RelicItem(new Item.Properties().stacksTo(1)));
 
+    /** Emblems: several same-purpose relics, time-locked into one item that takes one Spatial Core slot. */
+    public static final RegistryObject<com.jams.relicforge.item.EmblemItem> EMBLEM = ITEMS.register("emblem",
+            () -> new com.jams.relicforge.item.EmblemItem(new Item.Properties().stacksTo(1)));
+
     /** Shards stack per rarity and creature affinity; ten of a rarity fuse into a relic. */
     public static final RegistryObject<RelicShardItem> RELIC_SHARD = ITEMS.register("relic_shard",
             () -> new RelicShardItem(new Item.Properties()));
@@ -316,6 +320,11 @@ public final class ModItems {
                     tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.ward_lantern.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    /** Sub-space Pocket upgrades (pocket.PocketSeamItem): Tempered (2,500 items), then Resonant (5,000). */
+    public static final RegistryObject<Item> POCKET_SEAM = ITEMS.register("pocket_seam",
+            () -> new com.jams.relicforge.pocket.PocketSeamItem(1, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> RESONANT_POCKET_SEAM = ITEMS.register("resonant_pocket_seam",
+            () -> new com.jams.relicforge.pocket.PocketSeamItem(2, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()));
     /** A Lattice Ingot (the Annex, step 7): the Annex's own artifact material, tier 6, found nowhere else. */
     public static final RegistryObject<Item> LATTICE_INGOT = ITEMS.register("lattice_ingot",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()) {

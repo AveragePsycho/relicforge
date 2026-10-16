@@ -82,7 +82,7 @@ public final class Vanish {
     }
 
     private static int slot(SpatialCore core) {
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
             if (g != null && core.isToggled(i) && g.delivery().equals("vanish")) return i;
         }

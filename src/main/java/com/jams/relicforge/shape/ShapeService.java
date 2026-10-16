@@ -230,7 +230,7 @@ public final class ShapeService {
         int slot = -1;
         RelicGenome g = null;
         if (core != null && player.isAlive() && !player.isSpectator()) {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
                 RelicGenome r = core.genome(i);
                 if (r != null && core.isToggled(i) && r.delivery().equals(ShapeRoll.DELIVERY)) {
                     slot = i;
@@ -348,7 +348,7 @@ public final class ShapeService {
     /** Picked {@code id} on the wheel of the metamorph relic in {@code slot}: a shape on or off, or the full body. */
     public static void select(ServerPlayer player, int slot, String id) {
         SpatialCore core = SpatialCore.get(player).orElse(null);
-        if (core == null || slot < 0 || slot >= SpatialCore.SLOTS) return;
+        if (core == null || slot < 0 || slot >= SpatialCore.SEATS) return;
         RelicGenome g = core.genome(slot);
         if (g == null || !g.delivery().equals(ShapeRoll.DELIVERY)) return;
         State s = ACTIVE.get(player.getUUID());
@@ -421,7 +421,7 @@ public final class ShapeService {
         if (devastate) devastator(player, s, core);
         if (core != null) {
             if (core.isToggled(s.slot)) CastingService.switchOff(player, core, s.slot);
-            for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
                 if (core.genome(i) != null) core.setCooldown(i, Math.max(core.cooldown(i), ShapeRules.APEX_BURNOUT));
             }
             core.markStateDirty();

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "relicforge:relic_shard" },
+    { "item": "relicforge:relic_shard" },
+    { "item": "relicforge:relic_shard" },
+    { "item": "relicforge:relic_shard" },
+    { "item": "relicforge:facsimile_sinew" },
+    { "item": "relicforge:facsimile_sinew" },
+    { "item": "relicforge:facsimile_membrane" },
+    { "item": "relicforge:facsimile_membrane" },
+    { "item": "relicforge:facsimile_eye" }
+  ],
+  "result": {
+    "item": "relicforge:pocket_seam"
+  }
+}

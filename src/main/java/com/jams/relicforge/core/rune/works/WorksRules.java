@@ -168,6 +168,41 @@ public final class WorksRules {
         return whole + (rng.nextDouble() < count - whole ? 1 : 0);
     }
 
+    /**
+     * How a Split Outflow at ratio {@code k} (rf391) shares {@code count} items between {@code ways} Intakes, nearest
+     * first: the nearest takes one for every {@code k} each of the others takes. Items go round a fixed pattern from
+     * {@code turn} (the port's count so far), so one or two a cycle still keep the ratio over time.
+     */
+    public static int[] ratioShares(int ways, int k, int count, long turn) {
+        int[] out = new int[Math.max(1, ways)];
+        if (ways <= 1) {
+            out[0] = count;
+            return out;
+        }
+        int period = 1 + k * (ways - 1);
+        for (int i = 0; i < count; i++) {
+            int at = (int) Math.floorMod(turn + i, (long) period);
+            out[at == 0 ? 0 : 1 + (at - 1) % (ways - 1)]++;
+        }
+        return out;
+    }
+
+    /** The same for {@code amount} mB of fluid: shared by weight at once, the odd mB going round by {@code turn}. */
+    public static int[] ratioAmounts(int ways, int k, int amount, long turn) {
+        int[] out = new int[Math.max(1, ways)];
+        if (ways <= 1) {
+            out[0] = amount;
+            return out;
+        }
+        int weight = 1 + k * (ways - 1), given = 0;
+        for (int i = 0; i < ways; i++) {
+            out[i] = (int) ((long) amount * (i == 0 ? 1 : k) / weight);
+            given += out[i];
+        }
+        out[(int) Math.floorMod(turn, (long) ways)] += amount - given;
+        return out;
+    }
+
     /** One possible output of a process. */
     public record Output(String item, int count, double chance) {}
 

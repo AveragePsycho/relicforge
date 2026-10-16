@@ -64,6 +64,11 @@ public final class RelicContent {
     public static void installFocusTable(com.jams.relicforge.core.rune.works.FocusTable t) { focusTable = t; }
     public static com.jams.relicforge.core.rune.works.FocusTable focusTable() { return focusTable; }
 
+    /** Emblems: the purposes an emblem's relics share (relicforge/purpose). */
+    private static volatile com.jams.relicforge.core.emblem.PurposeTable purposes = com.jams.relicforge.core.emblem.PurposeTable.EMPTY;
+    public static void installPurposes(com.jams.relicforge.core.emblem.PurposeTable t) { purposes = t; }
+    public static com.jams.relicforge.core.emblem.PurposeTable purposes() { return purposes; }
+
     /** The traps the world carves for itself, and where (rf148), from relicforge/rune_trap and rune_trap_site. */
     private static volatile com.jams.relicforge.core.rune.TrapData traps = com.jams.relicforge.core.rune.TrapData.EMPTY;
 

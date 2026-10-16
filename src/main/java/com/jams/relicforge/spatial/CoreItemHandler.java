@@ -57,6 +57,6 @@ public class CoreItemHandler implements IItemHandlerModifiable {
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return stack.getItem() instanceof RelicItem && RelicNbt.fromStack(stack).isPresent();
+        return SpatialCore.fitsSlot(stack);
     }
 }

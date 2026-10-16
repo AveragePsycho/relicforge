@@ -74,6 +74,17 @@ public class RelicForgeMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
+    /** Whether the inputs take this (the Pocket's picker offers only what they do). */
+    public boolean acceptsInput(ItemStack stack) {
+        return slots.get(0).mayPlace(stack);
+    }
+
+    /** Puts a stack into the inputs as shift-click would; returns what didn't fit (the Pocket's picker, P10). */
+    public ItemStack insertInputs(ItemStack stack) {
+        moveItemStackTo(stack, 0, RelicForgeBlockEntity.INPUTS, false);
+        return stack;
+    }
+
     public boolean isFor(BlockPos blockPos) {
         return pos.equals(blockPos);
     }

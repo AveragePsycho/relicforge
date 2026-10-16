@@ -97,6 +97,12 @@ public final class RelicCommand {
                 .then(Commands.literal("forgecheck").executes(RelicCommand::forgeCheck))
                 .then(Commands.literal("twin").executes(RelicCommand::twin))
                 .then(Commands.literal("inspect").executes(RelicCommand::inspect))
+                .then(Commands.literal("pocket")
+                        .then(Commands.literal("list").executes(RelicCommand::pocketList))
+                        .then(Commands.literal("clear").executes(RelicCommand::pocketClear))
+                        .then(Commands.literal("fill").executes(RelicCommand::pocketFill))
+                        .then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgumentType.integer(0, 2))
+                                .executes(c -> pocketTier(c, IntegerArgumentType.getInteger(c, "tier"))))))
                 .then(Commands.literal("guide").executes(RelicCommand::guide))
                 .then(Commands.literal("bearer")
                         .executes(c -> bearer(c, null))
@@ -398,11 +404,22 @@ public final class RelicCommand {
                                 .executes(c -> trap(c, StringArgumentType.getString(c, "id"), 2))
                                 .then(Commands.argument("danger", IntegerArgumentType.integer(0, 4))
                                         .executes(c -> trap(c, StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "danger"))))))
+                // Emblems (test until the Concord exists): bind the core's relics that serve a purpose into one emblem.
+                .then(Commands.literal("emblem")
+                        .then(Commands.literal("purposes").executes(RelicCommand::emblemPurposes))
+                        .then(Commands.argument("purpose", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(RelicContent.purposes().all().stream()
+                                        .map(com.jams.relicforge.core.emblem.Purpose::id), b))
+                                .executes(c -> emblem(c, StringArgumentType.getString(c, "purpose"), "B"))
+                                .then(Commands.argument("grade", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(
+                                                com.jams.relicforge.core.emblem.EmblemRules.Grade.values()).map(Enum::name), b))
+                                        .executes(c -> emblem(c, StringArgumentType.getString(c, "purpose"), StringArgumentType.getString(c, "grade"))))))
                 .then(Commands.literal("refill").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     SpatialCore.get(player).ifPresent(core -> {
                         core.refill(player);
-                        for (int i = 0; i < SpatialCore.SLOTS; i++) core.setCooldown(i, 0);
+                        for (int i = 0; i < SpatialCore.SEATS; i++) core.setCooldown(i, 0);
                     });
                     // rf152: calamity rests (Unleash again at once) and a ridden Behemoth's slam and leap too.
                     com.jams.relicforge.rank.CalamityService.clearRests(player);
@@ -1106,6 +1123,69 @@ public final class RelicCommand {
     }
 
     /** Lists every relic affliction on the creature under the crosshair (within 32 blocks). */
+    // --- the Sub-space Pocket -------------------------------------------------------------------
+
+    private static int pocketList(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var pocket = com.jams.relicforge.pocket.Pocket.get(player).orElse(null);
+        if (pocket == null) return 0;
+        var piles = pocket.piles();
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Pocket (tier %d): %d piles, %,d / %,d items",
+                piles.tier(), piles.size(), piles.total(), piles.capacity())), false);
+        java.util.Map<com.jams.relicforge.pocket.Drawer, long[]> by = new java.util.EnumMap<>(com.jams.relicforge.pocket.Drawer.class);
+        for (var p : piles.piles()) {
+            long[] n = by.computeIfAbsent(com.jams.relicforge.pocket.Drawer.of(p.key.view()), d -> new long[2]);
+            n[0]++;
+            n[1] += p.count();
+        }
+        by.forEach((d, n) -> c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "  %s: %d piles, %,d items%s",
+                d.id(), n[0], n[1], pocket.stows(d) ? " (auto-stow)" : "")), false));
+        if (!pocket.remembered().isEmpty()) {
+            c.getSource().sendSuccess(() -> Component.literal("  remembered stations: " + String.join(", ", pocket.remembered())), false);
+        }
+        return piles.size();
+    }
+
+    private static int pocketClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.pocket.Pocket.get(player).ifPresent(com.jams.relicforge.pocket.Pocket::clear);
+        c.getSource().sendSuccess(() -> Component.literal("Emptied the Pocket"), false);
+        return 1;
+    }
+
+    /** Test stock: shards of every rank in mixed affinities (the friction the Pocket is for), and a few relics. */
+    private static int pocketFill(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var pocket = com.jams.relicforge.pocket.Pocket.get(player).orElse(null);
+        if (pocket == null) return 0;
+        String[] affinities = {"element:fire", "element:ice", "element:lightning", "element:poison", "element:void", "zombie", "spider", "lobbed_flask"};
+        java.util.Random r = new java.util.Random(player.getRandom().nextLong());
+        int in = 0;
+        for (Rarity rarity : new Rarity[] {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
+            for (int i = 0; i < 6; i++) {
+                Set<String> aff = new java.util.TreeSet<>();
+                aff.add(affinities[r.nextInt(affinities.length)]);
+                if (r.nextBoolean()) aff.add(affinities[r.nextInt(affinities.length)]);
+                in += pocket.stow(com.jams.relicforge.item.RelicShardItem.create(rarity, aff, 3 + r.nextInt(30)));
+            }
+        }
+        for (Rarity rarity : Rarity.values()) {
+            in += pocket.stow(RelicNbt.toStack(RelicContent.generator().generate(rarity, r.nextLong(), Set.of())));
+        }
+        int total = in;
+        c.getSource().sendSuccess(() -> Component.literal("Stowed " + total + " test items in the Pocket"), false);
+        return total;
+    }
+
+    private static int pocketTier(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var pocket = com.jams.relicforge.pocket.Pocket.get(player).orElse(null);
+        if (pocket == null) return 0;
+        pocket.setTier(tier);
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Pocket set to tier %d (%,d items)", tier, pocket.piles().capacity())), false);
+        return 1;
+    }
+
     private static int inspect(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         net.minecraft.world.entity.LivingEntity target = looked(player);
@@ -1914,6 +1994,49 @@ public final class RelicCommand {
         GUIDE_GIVEN.put(p.getUUID(), now);
         com.jams.relicforge.workshop.WorkshopEvents.giveGuide(p);
         c.getSource().sendSuccess(() -> Component.translatable("message.relicforge.guide.given"), false);
+        return 1;
+    }
+
+    /** Each relic in the core and the purposes it serves. */
+    private static int emblemPurposes(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        SpatialCore core = SpatialCore.get(player).orElse(null);
+        if (core == null) return 0;
+        for (int seat : core.seats()) {
+            com.jams.relicforge.core.relic.RelicGenome g = core.genome(seat);
+            java.util.List<String> ps = RelicContent.purposes().purposesOf(g, RelicContent.pool());
+            String where = (com.jams.relicforge.core.emblem.Seats.slot(seat) + 1) + (core.timeLocked(seat) ? "." + (com.jams.relicforge.core.emblem.Seats.member(seat) + 1) : "");
+            c.getSource().sendSuccess(() -> Component.literal(where + " " + g.name() + ": " + (ps.isEmpty() ? "unaligned" : String.join(", ", ps))), false);
+        }
+        return 1;
+    }
+
+    /**
+     * Binds up to six of the core's plain relics that serve {@code purpose} into an emblem, put in the first of their slots.
+     * A test stand-in for the Concord (Emblems step 3), which will bind them for real.
+     */
+    private static int emblem(CommandContext<CommandSourceStack> c, String purpose, String grade) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        SpatialCore core = SpatialCore.get(player).orElse(null);
+        if (core == null) return 0;
+        java.util.List<Integer> slots = new java.util.ArrayList<>();
+        java.util.List<ItemStack> members = new java.util.ArrayList<>();
+        for (int s = 0; s < SpatialCore.SLOTS && members.size() < com.jams.relicforge.core.emblem.Seats.MEMBERS; s++) {
+            if (core.isEmblem(s)) continue;
+            int seat = com.jams.relicforge.core.emblem.Seats.first(s);
+            com.jams.relicforge.core.relic.RelicGenome g = core.genome(seat);
+            if (g == null || !RelicContent.purposes().serves(g, purpose, RelicContent.pool())) continue;
+            slots.add(s);
+            members.add(core.getSlot(s).copy());
+        }
+        String why = com.jams.relicforge.item.EmblemNbt.refusal(members, purpose);
+        if (why != null) {
+            c.getSource().sendFailure(Component.literal("Can't bind a " + purpose + " emblem (" + why + "): " + members.size() + " relics in the core serve it"));
+            return 0;
+        }
+        for (int s : slots) core.setSlot(s, ItemStack.EMPTY);
+        core.setSlot(slots.get(0), com.jams.relicforge.item.EmblemNbt.toStack(purpose, com.jams.relicforge.core.emblem.EmblemRules.Grade.byName(grade), members));
+        c.getSource().sendSuccess(() -> Component.literal("Bound " + members.size() + " relics into a " + purpose + " emblem in slot " + (slots.get(0) + 1)), false);
         return 1;
     }
 }

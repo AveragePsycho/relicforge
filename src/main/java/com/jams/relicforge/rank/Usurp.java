@@ -81,7 +81,7 @@ public final class Usurp {
             SpatialCore core = SpatialCore.get(victim).orElse(null);
             if (core == null) return null;
             int pick = borrowable(core.genome(core.selected()), core.profile(core.selected())) ? core.selected() : -1;
-            for (int i = 0; pick < 0 && i < SpatialCore.SLOTS; i++) if (borrowable(core.genome(i), core.profile(i))) pick = i;
+            for (int i = 0; pick < 0 && i < SpatialCore.SEATS; i++) if (borrowable(core.genome(i), core.profile(i))) pick = i;
             if (pick < 0) return null;
             core.setCooldown(pick, Math.max(core.cooldown(pick), RankRules.USURP_TICKS));
             core.markStateDirty();
@@ -123,7 +123,8 @@ public final class Usurp {
         ServerLevel level = (ServerLevel) dead.level();
         Vec3 at = killer.position().add(0, 0.5, 0);
         ItemEntity shard = new ItemEntity(level, at.x, at.y, at.z,
-                RelicShardItem.create(b.genome().rarity(), Set.copyOf(b.genome().elements()), 1));
+                RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(b.genome().rarity()), // Rare at most (rf396)
+                        Set.copyOf(b.genome().elements()), 1));
         shard.setDefaultPickUpDelay();
         level.addFreshEntity(shard);
         Visuals.send(level, VfxPacket.Kind.USURP, b.genome(), dead.getBoundingBox().getCenter(), new Vec3(killer.getId(), 1, 0),

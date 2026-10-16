@@ -49,6 +49,10 @@ public final class ModKeys {
     public static final KeyMapping INVOKE = new KeyMapping("key.relicforge.invoke_sigil",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
 
+    /** Open the Sub-space Pocket (I; P is vanilla's social screen). */
+    public static final KeyMapping POCKET = new KeyMapping("key.relicforge.pocket",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(CHARACTER);
@@ -59,5 +63,6 @@ public final class ModKeys {
         event.register(PANEL);
         event.register(UNLEASH);
         event.register(INVOKE);
+        event.register(POCKET);
     }
 }

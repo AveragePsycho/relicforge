@@ -210,6 +210,29 @@ public final class BossCues {
         say("library.heard", l("item.book.put", 1.0, 0.5), l("entity.warden.listening", 0.4, 1.2, 1));
         beat("library.lost", l("item.book.page_turn", 0.6, 0.6));
         beat("library.book_drop", l("item.book.put", 0.5, 0.7));
+
+        // --- the Abyss: the Leviathan (polish: its raw vanilla sounds and their subtitles gave way to these) -------------
+        say("abyss.lunge", l("entity.elder_guardian.curse", 1.0, 0.5), l("entity.warden.roar", 0.7, 0.5, 3), l("block.conduit.activate", 0.5, 0.5, 8));
+        say("abyss.rush", l("entity.player.splash.high_speed", 1.0, 0.5), l("entity.dolphin.swim", 0.8, 0.5), l("entity.ravager.roar", 0.5, 0.6, 2));
+        say("abyss.bite", l("entity.ravager.attack", 1.0, 0.5), l("entity.player.attack.strong", 0.6, 0.5), l("block.anvil.land", 0.3, 0.6, 1));
+        say("abyss.coil", l("entity.elder_guardian.hurt", 0.9, 0.5), l("block.chain.place", 0.7, 0.5, 3), l("entity.guardian.attack", 0.5, 0.5, 8));
+        say("abyss.crush", l("block.anvil.land", 1.0, 0.5), l("entity.player.hurt_drown", 0.8, 0.6, 1), l("block.chain.break", 0.7, 0.5, 2));
+        say("abyss.coil_miss", l("entity.elder_guardian.flop", 1.0, 0.5), l("block.chain.hit", 0.6, 0.5, 2));
+        say("abyss.dive", l("entity.player.splash.high_speed", 0.9, 0.5), l("entity.elder_guardian.ambient", 0.6, 0.5, 4));
+        say("abyss.resurface", l("entity.elder_guardian.curse", 1.0, 0.5), l("ambient.underwater.enter", 0.7, 0.5, 2), l("entity.warden.roar", 0.5, 0.6, 5));
+        say("abyss.call_tell", l("block.beacon.power_select", 0.8, 0.5), l("entity.elder_guardian.ambient", 0.8, 0.5, 6), l("block.conduit.ambient", 0.6, 0.5, 12));
+        say("abyss.burst", l("block.bubble_column.upwards_inside", 1.0, 0.6), l("entity.puffer_fish.blow_out", 0.6, 0.5), l("block.bubble_column.upwards_inside", 0.6, 0.8, 3));
+        say("abyss.suction", l("block.beacon.activate", 1.0, 0.5), l("block.conduit.activate", 0.7, 0.5, 2), l("block.bubble_column.whirlpool_ambient", 0.8, 0.5, 6));
+        beat("abyss.impeller", l("block.bubble_column.whirlpool_inside", 0.8, 0.5), l("block.beacon.ambient", 0.5, 0.5));
+        say("abyss.lights_tell", l("entity.elder_guardian.ambient", 0.8, 0.6), l("block.redstone_torch.burnout", 0.5, 0.6, 6));
+        say("abyss.lights_out", l("block.glass.break", 1.0, 0.5), l("entity.ravager.attack", 0.8, 0.5, 1), l("block.beacon.deactivate", 0.6, 0.5, 3));
+        say("abyss.tear_tell", l("entity.ravager.roar", 0.9, 0.5), l("block.chain.hit", 0.6, 0.5, 6));
+        say("abyss.tear", l("entity.zombie.break_wooden_door", 1.0, 0.5), l("block.deepslate.break", 0.8, 0.5, 1), l("entity.generic.explode", 0.4, 0.7, 2));
+        say("abyss.swallow", l("entity.generic.eat", 1.0, 0.5), l("entity.warden.sonic_charge", 0.7, 0.5, 2), l("ambient.underwater.enter", 0.6, 0.5, 4));
+        beat("abyss.heartbeat", l("entity.warden.heartbeat", 1.0, 0.5));
+        say("abyss.spit", l("entity.player.splash.high_speed", 1.0, 0.5), l("entity.ravager.stunned", 0.7, 0.5, 2));
+        say("abyss.roar", l("entity.warden.roar", 1.0, 0.5), l("entity.elder_guardian.curse", 1.0, 0.5), l("block.bell.resonate", 0.5, 0.5, 6));
+        say("abyss.valve", l("block.iron_door.close", 1.0, 0.5), l("block.bubble_column.upwards_ambient", 0.6, 0.5, 2));
     }
 
     public static Cue get(String id) {

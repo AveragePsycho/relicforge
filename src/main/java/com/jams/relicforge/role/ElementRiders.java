@@ -42,7 +42,7 @@ public final class ElementRiders {
      * an idle duplicate still rides), or -1.
      */
     private static int slot(SpatialCore core, String element) {
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
             if (g != null && !core.isMuted(i) && g.isPassive() && !g.boon().isEmpty() && g.elements().contains(element)) return i;
         }

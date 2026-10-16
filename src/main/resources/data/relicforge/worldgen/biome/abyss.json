@@ -24,7 +24,7 @@
     },
     "music": {
       "sound": {
-        "sound_id": "relicforge:music.pool_rooms"
+        "sound_id": "relicforge:music.abyss"
       },
       "min_delay": 6000,
       "max_delay": 18000,

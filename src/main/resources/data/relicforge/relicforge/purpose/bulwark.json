@@ -1,0 +1,6 @@
+{
+  "order": 3,
+  "colour": "#4C8FD0",
+  "tags": ["defense", "heal", "cleanse", "buff", "support", "boon:stance", "endermask"],
+  "resonance": {"boon_magnitude": 1, "cost": -1}
+}

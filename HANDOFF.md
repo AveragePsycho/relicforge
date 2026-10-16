@@ -7738,3 +7738,182 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
   dropped. `ActionBudgetTest`.
 - **Check in game:** Staff Key out along the slipstream into unexplored land (brief wait, no lag spike) and next to a
   claim; kill the server with a door open, restart, the wooden door is back; ride a horse past the wall with a pearl.
+
+## rf390: the Leviathan brought to the Department Head bar (polish thread B)
+
+- **Logout escape** (`entity/LeviathanEvents`): whoever it holds is let go on logout and server stop, so the boss is
+  no longer saved into their player file as a vehicle.
+- **Part ids**: its constructor reserves ids for its longest body (`MAX_PARTS`, as Facsimile does); links are clamped to it.
+- **The call's scan**: bladders come from the plan's `BLADDERS` things (`AbyssLevel.near`), pockets from a 13-block
+  ball, instead of reading a 49-block cube per player.
+- **Sounds and tells**: every raw vanilla sound is an `abyss.*` cue in `BossCues` (subtitled, played via
+  `Tells.cue`, now public). Two new `BossTellPacket` kinds drawn by `client/backrooms/BossTells`: `BEAM` (the lunge's
+  line, target-following) and `CLOSE` (a closing ring: the coil, the impeller). AURA for call/lights out/tear,
+  IMPACT on bites, crushes, tears and the call. Its lunge now closes to 26 blocks (inside the 36-block fog) before
+  the tell starts.
+- **Own call and music** (`tools/gen_leviathan_sounds.py`): `leviathan.call` (two variants) and `music.abyss`
+  (`abyss_reservoir`, `abyss_sounding`); the Abyss biome no longer borrows the Pool Rooms' music.
+- **Reset after a wipe**: effects and fire cleared, every lamp/wall/pocket it lent given back now (tracked in
+  `lentHere`, saved), lights/tear/valve flags cleared; the same give-back runs on its death.
+- **Reward**: the top share's relic is Fabled from a lair kill (`TOP_RELIC`); a Requisition rematch stays Rare.
+- **Config**: `abyss.enabled` (server). Off: drains don't pull, drowning doesn't noclip into it, Sunken drags go to
+  Level 0; `/relicforge backrooms go abyss` still works.
+- Tests: `LeviathanCuesTest`. **Check in game:** subtitles on, fight it: tells show on Particles Minimal, the lunge
+  line is visible before it comes; log out while swallowed and back in (no second boss); wipe, wait 10 s, lamps back.
+
+## rf391: Runeworks hardening (polish thread D: audit items 3, 6, 10, 20, 21, 22, 31)
+
+From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
+- **Anchors capped (3):** per carver across every level, by the awl the keystone was cut with (`Works.ANCHORS`: none
+  below Rare, 1 Rare/Epic, 2 Mythic) under the new server config `runeworksLimits.maxAnchorsPerPlayer` (default 2).
+  Checked when carving, scraping and laying a Rubbing (`message.relicforge.rune.too_many_anchors`) and every cycle
+  (`WorksRuntime.anchors`: oldest carved run first, the rest idle as `status.anchor_cap` and let their chunks go).
+  `anchorManaPerSecond` default 3 to 6. `ANCHORED` now holds each Anchor's owner (`Held`).
+- **Cheaper cycle (6):** `WorksRuntime.cycle` skips chunks out of ticking range before listing their faces, as rf357 did.
+- **Bore and Reaper (10):** `InscriptionService.lose` after every block they take (focus and buffers drop).
+- **Ports over the cap (20):** `Inscription.order` (carving order, kept by `InscriptionData`, saved as `Order`/`LastOrder`);
+  the newest ports idle first. Ports now show what they did on their Works page (`Inscription.portStatus`: moving, idle,
+  gated, spare, loose) and a module's page says how many ports wait (`note.spare_ports`). The ore plan's text now says the
+  Wash Basin and Cauldron there are Tempered.
+- **Etcher loop (21):** `WorksGear.tooDear`: a piece whose next price no longer fits the buffer counts as a hit for
+  Appraise and Cull, so it leaves the loop; the Etcher shows `status.too_dear`.
+- **Loss (22):** a transit its Intake won't take goes back to its Outflow's module or container, else waits at the Intake
+  while it's carved; only then drops. A broken module's fluid pours into its hollow as source blocks (water, lava, any
+  fluid with a block), molten metal drops as ingots and nuggets; brews are still lost. Kilns let named, levelled, fed or
+  etched relics by (`WorksGear.kept`) unless a Filter Intake on the Kiln has a relic framed. Gathers skip player death
+  drops (tagged `relicforge_death_drop` on `LivingDropsEvent`).
+- **Rough edges (31):** awl ghost outline round unformed keystones (`client/rune/ClientWorksGhosts`, from
+  `ShapeModels.ghost`, turned to the carved side; `ShapeModels.ghostProblems` keeps every turn formable). Split ratios
+  (`WorksPanel.RATIO`, 1:1 to 1:4 on a Split Outflow's page; `WorksRules.ratioShares/ratioAmounts`). Yield cuts (Millstone,
+  Crushing Wheel, ancient debris, sifted nuggets) were made then rolled back the same day: Jams wants rich yields as the
+  incentive to use Runeworks, and Mana is what limits a factory (so cobble-to-ore lines are fine). Etcher
+  Transplant was left out: Jams chose R4 A (no Transplant). Tests: `WorksHardeningTest`.
+
+## rf392: stability and Abyss upkeep (polish thread A, state-of-the-mod items 7, 19, 23, 30, Abyss vent packets of 32)
+- **Abyss loop** (`backrooms/AbyssEvents.wrapAll`): every 4 ticks (`WRAP_EVERY`), only the two bands past the fold lines
+  (y < `AbyssLevel.LOW`, y >= `HIGH`) around each player out to the simulation distance are searched, instead of
+  `getAllEntities()` every tick. The move is straight up/down the same column; unloaded targets are skipped anyway.
+- **Vent bubbles** (`ventBubbles`): every 4 ticks, 2 particle packets a vent (a gaussian spread up the column, a boil at
+  the mouth), was 6 packets every 2 ticks.
+- **Full air on any Abyss arrival** (`BackroomsEvents.onChangedDimension`): a Facsimile's drag-on-kill no longer lands
+  you at 30% HP with no air.
+- **Cleanup**: Riser rides forgotten on logout; rides, band-mirror queue and `MobVoice.LATER` cleared on `ServerStoppedEvent`.
+- **Biome names**: `biome.relicforge.*` for all 11 biomes (Minimap bearings line, F3, Jade/Xaero). `backrooms` is "The Lobby",
+  `pocket` is "Folded Space".
+- Core tests 1274/1274. **Check in game:** items/mobs sinking past the Abyss's bottom still come out at the top;
+  vent columns still read as columns; get dragged into the Abyss and you have a full air bar.
+
+## rf394: Emblems, steps 1-2: purposes and seats (Jams 2026-10-16: "emblems are a combination of synergistic relics that share a similar purpose into a single unit that takes up only one spatial core slot"; answers 1-5A, 6B changed, 7A changed, 8-9A; design /mnt/project-files/emblems/emblems-design.md)
+- **Purposes** (`core.emblem.PurposeTable`, data `relicforge/purpose/<id>.json`: order, colour, tags, resonance): assault,
+  dominion, bulwark, passage, insight, host. A relic scores each by its parts' tags and ids (payload/boon 2, delivery/form 1)
+  and serves its best one, and its second if that scores half as well (`purposesOf`). Relic tooltips show "Purpose: ...".
+  Loaded with the axis data on both sides (`RelicContent.purposes()`); ExportShippedData leaves the folder alone.
+- **Rules** (`core.emblem.EmblemRules`): 2-6 members all serving the purpose (`refusal`), grade D-S sets resonance per member
+  (1/2/3/3.5/4%), resonance = per member x (members - 1), applied as RuleBook multipliers scoped to the members' `relic:<seed>`
+  tags (`book`). Reactive members share one reactive cooldown (`reactiveSiblings`, used by ReactiveService).
+- **Seats** (`core.emblem.Seats`): 10 slots x 6 = 60 fixed seats; a plain relic in slot s is seat s*6, an emblem's members
+  s*6..s*6+5. `SpatialCore` keeps genomes, profiles, cooldowns, toggles, the channel, the selection, reactive/secondary
+  cooldowns and a `long` mute mask per seat; `getSlot/setSlot/firstEmpty` stay per slot. New: `seatStack`, `seatOf(slot)`
+  (an emblem's last-picked member, saved as `LastMember`), `isEmblem`, `emblem`, `timeLocked`, `seats()`, `neighbour(seat, dir,
+  wrap)` (Conduit, Bargain seals; same neighbours as before in a core without emblems), `reactiveSiblings`, `fitsSlot`.
+  Saves carry `SeatFormat` 1; older saves move cooldowns, selection and mutes onto each slot's first seat.
+  The emblem book joins stat + artifact + tenet books. Every `SpatialCore.SLOTS` loop over relics now runs over `SEATS`.
+- **Time-locked:** legacy tallies skip emblem members; nothing else writes a core relic's level. What a member's rite keeps on
+  the item (ossuary remains, panel state) is written back into the emblem by `markAllDirty`/`save` (`keepMemberState`).
+  Bond solitude still counts the ten slots less every other relic held, so binding can't game it.
+- **Item** `relicforge:emblem` (`EmblemItem`, `EmblemNbt`: Purpose, Grade, PerMember, Members as saved stacks); flat
+  placeholder texture until step 3's model. Right-click binds it to a free slot; the K screen takes it in core slots,
+  shift-click sends it there (never to the altar/pyre).
+- **Network:** PROTOCOL 73. CoreStatePacket per seat (60 cooldowns, long masks); SelectSlotPacket(seat, whole) where whole
+  picks the slot's last-used member. Client `ClientCoreState` mirrors seats (`slotStack`, `seatOf`, `select`, `slotActive`)
+  and adds the emblem book to shown numbers.
+- **Interim radial menu:** an emblem wedge shows the emblem and picks its last-used member; the fan (step 4) isn't built.
+- **Test command:** `/relicforge emblem <purpose> [grade]` binds up to six plain core relics serving it into an emblem
+  (stand-in for the Concord, step 3); `/relicforge emblem purposes` lists each core relic's purposes.
+- Tests: `EmblemTest` (shipped purposes load; boons map; <10% of 3000 rolled relics unaligned, every purpose >1%;
+  refusals; resonance math and seed scoping; seat math).
+- **Check in game:** old world loads with selection/cooldowns/mutes intact; bind an emblem with the command, cast its
+  first member, mute a passive member from the radial menu; a reactive emblem fires once per hit; relog keeps the emblem;
+  a necromancy relic in an emblem still fills its ossuary.
+
+## rf395: rune visuals drawn in their own frame under shader packs (Jams 2026-10-16: carved runes drift off their block now and then with shaders)
+- Read from Oculus 1.8.0 (Jams's jar): while the level renders under a pack, `renderBuffers().bufferSource()` is Oculus's
+  FullyBufferedMultiBufferSource. Its `endBatch(type)` does nothing; it flushes once, as the translucent pass starts, and
+  `endLevelRendering` does not flush. So geometry put there after that point (AFTER_TRANSLUCENT_BLOCKS, AFTER_PARTICLES)
+  sat until the next frame's flush and was drawn with that frame's camera, lagging a frame as you turn: ClientWorksShow's
+  beams and rings, ClientWorksGhosts, Rubble's carving chips. Earlier-stage rune draws waited on whichever flush came
+  next (ClientWorks' full `endBatch()` or Oculus's).
+- `ShaderPacks.levelBuffers()`: under a pack, a buffer source of our own whose `endBatch(type)` draws there and then;
+  without a pack, the shared one as before. Every rune renderer (ClientInscriptions, ClientTurrets, ClientWorks,
+  ClientWorksFrames, ClientWorksGhosts, ClientWorksOverlay, ClientWorksShow, ClientFlights) and Rubble use it. Each
+  must end every render type it used before returning, or that batch waits a frame.
+- The rest of the mod's level-stage VFX (vfx/, form/, blight/, backrooms/ draw into the shared source) have the same
+  frame lag under a pack when they draw after the translucent pass; not changed here. Not playtested.
+
+## rf396: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
+
+- Warden shards (4): shard offers keep a per-player stock across every Warden (`village/WardenTrades`, under the
+  player's persisted data, key = what the offer sells and costs). Each offer's max uses is what one player may buy of it
+  in `SHARD_DAYS` (3 game days); vanilla restocks no longer refill it. Uses are set to the player's stock as the shop
+  opens (`stockShards`, every way in runs through `onInteract`) and `TradeWithVillagerEvent` counts each purchase.
+  New Wardens: Common x2 8 uses, Uncommon 6, Rare 1 now costs 20 emeralds + 4 Ichor (4 uses), Expert Rare x2 3 uses.
+  Old Wardens keep their saved offers (incl. the emerald-only Rare) but the per-player stock still caps them.
+  Note: the shop never ran `updateSpecialPrices` (we open the screen directly), so cure/Hero discounts never applied.
+- Skipped forgings and brews (5) pay no XP (`WorkshopService.finish`, `LabService.finish`); the skip button reads "Skip (no XP)".
+- Worldgen spawns (9): `ChunkRelicBudget.share` gives 1 and `spend` does nothing off the server thread.
+- Mob levels (12): `MobScaling.meets(levels, distances)` averages nearby players' levels by 1/d^2 (d at least 8), so the
+  nearest player sets the level; replaces the Hive blend in `MobLevels.measure`.
+- Drop rarity (13): `RelicDropModifier` and bearer loadouts read `MobLevels.baseMaxHealth` (max health without the
+  scaling modifier).
+- Chunk budget (14): `ChunkRelicBudget.killShare` (the share as the kill's first roll read it, cached on the dying
+  entity) and `spendKill` (the kill costs its dearest drop, later charges pay only the difference). Relic/shard/artifact
+  modifiers, worn armour drops and bearer kills all use them; the bearer's home-chunk charge stays separate.
+- Fabled leaks (15): chest loot `climb_max_rank` (2 = dungeon in default.json): a dimension's climb stops there, a rule's
+  own treasure tier stays. Shards stop at Rare everywhere (`DropTable.shardRank`: chests, shattered works, Usurp).
+  Guide `welcome.ranks` text is thread E's.
+- Small ones: Tempering and the Essence quench take the lowest-ranked shards first (`takeLowestShards`); a cast that
+  costs more than the whole pool says "Needs 24 Mana, your max is 20" (`CastingService.tooDear`, `message.relicforge.not_enough.max`).
+- Tests: MobScalingTest.theNearestPlayerSetsTheLevel, DropAndSacrificeTest.shardsStopAtRare, ChestLootTest climb/shard checks.
+
+## rf397: Sub-space Pocket (Jams 2026-10-16: "a relic forge item specific backpack that holds relics, relic shards, artifacts, relic forge materials", shards not stacking across affinities; design and answers P1-P13 in /mnt/project-files/subspace-storage/subspace-pocket-design.md)
+- Core (pure Java, PocketTest): `core/pocket/PocketPiles` (piles with uncapped counts, room counted in items 1,000 /
+  2,500 / 5,000, Kept flags, `autoPick` lowest rank then biggest unkept, `takeAll` all-or-nothing), `PocketFacets` +
+  `PocketQuery` (the search: chips plus typed `@` affinity/element, `#` payload/motif/modifier/role/delivery/form,
+  `+` affix/set/material, `rare+`, `fabled`, `lv5+`, `kept`/`!kept`, plain words match the name or any part).
+- Game side `pocket/`: `Pocket` capability on every player (copied on Clone, so it survives death), `PocketKey` (exact
+  item + tags), `Drawer` (six tabs; `of(stack)` sorts), `Pocketable` (relicforge items that aren't blocks, eggs,
+  conjured or workpieces; tags `relicforge:pocketable` adds, `relicforge:pocket_refused` refuses; Annex haul refused),
+  `PocketEvents` (auto-stow at pickup, LOWEST priority, shards + materials on by default, toast),
+  `PocketSeamItem` (pocket_seam / resonant_pocket_seam, crafted, raise the tier one step).
+- Spending (`PocketSpend`, P7 B / P10 B): nothing leaves the Pocket unless the player chose it. Anvil upgrades short on
+  shards open the pile picker (`PickerOpenPacket` -> `client/pocket/PickerScreen`) and stop; "Remember for this station"
+  lets that station auto-pick next time (says what it took). Flux and the Essence quench only reach in when remembered
+  (`coverQuietly`). The Hearth's tab opens the picker into its inputs; the shard ledger's Fuse picks exactly 10 of a rank
+  and calls `RelicShardItem.fuse`. Pending requests are checked on confirm.
+- Screen `client/pocket/PocketScreen` (`PocketMenu`, only the 36 inventory slots are real; contents synced by
+  `PocketContentsPacket`): rift (carousel + card, Take/Equip/padlock) for relics, emblems, artifacts; cabinet grid toggle
+  whose hovered cell glides the rift; parchment ledger for the rest (sort columns, take 1/10/64). Key I (`ModKeys.POCKET`),
+  tab on the inventory and Core screens (`PocketTab`). Right-click a drawer tab toggles its auto-stow; "..." holds options.
+- `/relicforge pocket list|clear|fill|tier <0-2>`; guide chapter "pocket" (`PocketDemo`); seam models from
+  tools/gen_pocket_seam.py. Network PROTOCOL 74. Not playtested.
+
+## rf398: Research and Titles (Jams 2026-10-16: research achievements "randomized and reactive", a level budget paying loot bags by difficulty; titles as odd lasting passives; all tied to the Ledger. Design and answers R1-R10, all A, in /mnt/project-files/research-titles/research-titles-design.md)
+- Core (pure Java, ResearchTest): `core/research/` — `Deed` (verb, subject, base, levels, `Qualifier`s, tags, party,
+  legitimacy) scored by `Notability` (threat 2^(gap/10), heaviest qualifier full + the rest by square root, `Novelty`
+  halving per repeat, x1.5 on a line of `Inquiry`) into `Grade` NOTE..LEGEND; `Fund` 20 + 4 x level, a third back per
+  day, owes the rest (`Dossier.payOwed`); `ResearchBag` (R5A: Fabled relics only at Breakthrough 15% / Legend, artifacts
+  capped Rare, Mythic never); `TitleTheme` data (`data/relicforge/relicforge/title/*.json`, written by
+  `tools/gen_titles.py`, 26 themes), `TitleRoller`, `TitleProfile` (a title as an artifact CHARM piece), `Conduct`,
+  `Oddity`; `Dossier` per player; `ResearchPage` for the Ledger.
+- Game side `research/`: `ResearchEvents` (SLAY with fight log, STREAK, FALL, SURVIVE, ESCAPE/DESCEND, WANDER),
+  `Milestones` (contracts, Breaches), `Research` (observe, owed pay-outs, cheat grace 60 s, creative never counts),
+  `ResearchSatchelItem` + `ResearchSlipItem` (slip filed at board/Warden for Renown), `TitleLoadout` (worn titles join
+  `ArtifactLoadout` as "title0".."title2"), `TitleNames` (name, chat, tab list), `TitleOddities` (attitudes,
+  trade prices, traces, habits, Hunted reach), `ResearchCommands`.
+- Ledger: Research and Titles tabs (`LedgerView` now 440 wide; WEAR action; preview: tools/ledger_preview/render.sh writes
+  research.png, titles.png, firsts.png). Client: `client/research/ClientResearch` (translates the pages), `ResearchToast`,
+  client setting `showTitles`. Server config `research.research`. Models: tools/gen_research_items.py. Lang:
+  tools/research_lang.py (run after gen_titles.py, which rewrites the quirk lines).
+- Test: `/relicforge research` (dossier), `research deed <grade>` (your real circumstances as qualifiers; counts in
+  creative), `research fund fill|empty`, `research title <theme> [rank]`, `research reset`.
+- Not playtested. Numbers to watch: Grade thresholds, the fund refill, qualifier weights.

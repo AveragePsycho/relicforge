@@ -381,7 +381,7 @@ public final class Strikes {
     /** The executing relic's Stamina comes back and it's ready again. */
     private static void refund(ServerPlayer p, CastContext ctx) {
         SpatialCore.get(p).ifPresent(core -> {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
                 RelicGenome g = core.genome(i);
                 if (g == null || g.seed() != ctx.genome().seed()) continue;
                 core.setCooldown(i, 0);

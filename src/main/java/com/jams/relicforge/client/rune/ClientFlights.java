@@ -108,7 +108,7 @@ public final class ClientFlights {
         Vec3 cam = event.getCamera().getPosition();
         float now = level.getGameTime() + event.getPartialTick();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         for (Flight f : FLIGHTS) {
             float age = now - f.born;
             Vec3 p = f.at(age);

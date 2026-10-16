@@ -1,0 +1,6 @@
+{
+  "order": 6,
+  "colour": "#C87A3C",
+  "tags": ["summon", "construct", "turret", "rite:familiar", "rite:necromancy", "rite:doppelganger", "beastfriend", "beast_bond"],
+  "resonance": {"damage": 1, "cost": -1}
+}

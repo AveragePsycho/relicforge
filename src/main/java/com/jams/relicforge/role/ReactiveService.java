@@ -109,7 +109,7 @@ public final class ReactiveService {
      */
     private static void struckMotifs(ServerPlayer player, SpatialCore core, LivingEntity attacker) {
         com.jams.relicforge.core.axis.AxisPool pool = com.jams.relicforge.RelicContent.pool();
-        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+        for (int slot = 0; slot < SpatialCore.SEATS; slot++) {
             RelicGenome g = core.genome(slot);
             CastProfile profile = core.profile(slot);
             if (g == null || profile == null) continue;
@@ -319,6 +319,8 @@ public final class ReactiveService {
         ResourcePool pool = core.pool(rp.triggerResource());
         if (!pool.trySpend(rp.triggerCost())) return;
         core.setReactiveCooldown(slot, rp.triggerCooldownTicks());
+        // Emblems (Q5): an emblem answers once; its other reactive members wait out the same cooldown.
+        for (int sib : core.reactiveSiblings(slot)) core.setReactiveCooldown(sib, Math.max(core.reactiveCooldown(sib), rp.triggerCooldownTicks()));
         core.markStateDirty();
 
         CastContext ctx = CastContext.of(player, genome, profile, 1.0, false, 0);

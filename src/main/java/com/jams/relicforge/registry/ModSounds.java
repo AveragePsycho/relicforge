@@ -81,6 +81,9 @@ public final class ModSounds {
         return o == null ? null : o.get();
     }
 
+    /** Polish: the Leviathan's own call, heard across its hunting ground (tools/gen_leviathan_sounds.py). */
+    public static final RegistryObject<SoundEvent> LEVIATHAN_CALL = variable("leviathan.call");
+
     /** rf318: falling into the Backrooms (tools/gen_backrooms_arrival.py). */
     public static final RegistryObject<SoundEvent> BACKROOMS_ARRIVAL =
             SOUNDS.register("backrooms.arrival", () -> SoundEvent.createVariableRangeEvent(RelicForge.id("backrooms.arrival")));

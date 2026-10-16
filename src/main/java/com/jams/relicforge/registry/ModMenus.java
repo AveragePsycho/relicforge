@@ -20,6 +20,9 @@ public final class ModMenus {
     public static final RegistryObject<MenuType<CoreMenu>> CORE = MENUS.register("spatial_core",
             () -> IForgeMenuType.create(CoreMenu::new));
 
+    public static final RegistryObject<MenuType<com.jams.relicforge.menu.PocketMenu>> POCKET = MENUS.register("pocket",
+            () -> IForgeMenuType.create(com.jams.relicforge.menu.PocketMenu::new));
+
     public static final RegistryObject<MenuType<com.jams.relicforge.menu.AthanorMenu>> ATHANOR = MENUS.register("athanor",
             () -> IForgeMenuType.create(com.jams.relicforge.menu.AthanorMenu::new));
 }

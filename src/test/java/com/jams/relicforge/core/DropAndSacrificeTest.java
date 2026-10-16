@@ -14,6 +14,14 @@ class DropAndSacrificeTest {
     private static final DropTable.Settings S = DropTable.Settings.DEFAULT;
 
     @Test
+    void shardsStopAtRare() {
+        assertEquals(Rarity.COMMON, DropTable.shardRank(Rarity.COMMON));
+        assertEquals(Rarity.RARE, DropTable.shardRank(Rarity.RARE));
+        assertEquals(Rarity.RARE, DropTable.shardRank(Rarity.FABLED));
+        assertEquals(Rarity.RARE, DropTable.shardRank(Rarity.MYTHIC));
+    }
+
+    @Test
     void dropsNeverFabledOrMythic() {
         SeededRandom rng = new SeededRandom(7);
         for (int i = 0; i < 20000; i++) {

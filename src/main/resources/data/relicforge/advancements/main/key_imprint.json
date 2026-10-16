@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:key_imprint"
+    },
+    "title": {
+      "translate": "advancements.relicforge.key_imprint.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.key_imprint.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/annex",
+  "criteria": {
+    "imprint": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:key_imprint"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

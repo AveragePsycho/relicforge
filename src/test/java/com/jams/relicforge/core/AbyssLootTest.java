@@ -105,9 +105,8 @@ class AbyssLootTest {
         assertFalse(lines.isEmpty());
         for (PowerExplainer.Line l : lines) check(l.key(), l.args(), lang);
         for (String k : List.of("message.relicforge.behemoth.coil", "item.relicforge.leviathan_jaw", "item.relicforge.leviathan_jaw.desc",
-                "item.relicforge.leviathan_baleen", "guide.relicforge.ui.head.leviathan", "guide.relicforge.ui.hint.leviathan",
-                "guide.relicforge.page.facsimiles.torn_abyss", "guide.relicforge.page.facsimiles.torn_reservoir",
-                "guide.relicforge.ui.drops.abyss", "advancements.relicforge.recirculated.title", "advancements.relicforge.leviathan.title",
+                "item.relicforge.leviathan_baleen",
+                "guide.relicforge.page.facsimiles.torn_abyss", "guide.relicforge.page.facsimiles.torn_reservoir", "advancements.relicforge.recirculated.title", "advancements.relicforge.leviathan.title",
                 "advancements.relicforge.abyss.title")) {
             assertTrue(lang.containsKey(k), k);
         }

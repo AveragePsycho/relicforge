@@ -156,7 +156,7 @@ public final class ClientTurrets {
         Set<Long> seen = new HashSet<>();
         float pt = event.getPartialTick(), now = level.getGameTime() + pt;
         Vec3 cam = event.getCamera().getPosition();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer vc = null;
         for (ClientInscriptions.Face f : ClientInscriptions.turrets()) {
             BlockPos pos = f.pos();

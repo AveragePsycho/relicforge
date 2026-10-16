@@ -179,6 +179,10 @@ public final class WorkshopService {
         Predicate<ItemStack> shard = diamond ? s -> RelicShardItem.rarity(s).isPresent()
                 : s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.RARE)).isPresent();
         int need = diamond ? 2 : RESONANT_SHARDS;
+        // Short: the Sub-space Pocket's picker opens, or a remembered upgrade picks for itself (P10 B).
+        var cover = com.jams.relicforge.pocket.PocketSpend.cover(player, diamond ? com.jams.relicforge.pocket.PocketSpend.UPGRADE_TEMPERED
+                : com.jams.relicforge.pocket.PocketSpend.UPGRADE_RESONANT, need);
+        if (cover == com.jams.relicforge.pocket.PocketSpend.Cover.ASKED) return true;
         if (!player.isCreative() && count(player.getInventory(), shard) < need) {
             say(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
                     : "message.relicforge.workshop.upgrade.need_fabled"), ChatFormatting.YELLOW);
@@ -186,7 +190,7 @@ public final class WorkshopService {
         }
         if (!player.isCreative()) {
             held.shrink(1);
-            take(player.getInventory(), shard, need);
+            takeLowestShards(player.getInventory(), shard, need);
         }
         StationTier next = diamond ? StationTier.TEMPERED : StationTier.RESONANT;
         level.setBlock(pos, state.setValue(StationTier.PROPERTY, next), 3);
@@ -331,7 +335,8 @@ public final class WorkshopService {
         // The window: the tier's, widened by a flux (spent now), blaze powder at the furnace, and mastery.
         double window = tier.window;
         List<Component> aids = new ArrayList<>();
-        if (take(player.getInventory(), s -> s.is(ModItems.FORGE_FLUX.get()), 1)) {
+        if (com.jams.relicforge.pocket.PocketSpend.coverQuietly(player, com.jams.relicforge.pocket.PocketSpend.FLUX, 1)
+                && take(player.getInventory(), s -> s.is(ModItems.FORGE_FLUX.get()), 1)) {
             window *= FLUX;
             aids.add(Component.translatable("screen.relicforge.workshop.aid.flux"));
         }
@@ -356,7 +361,9 @@ public final class WorkshopService {
             case QUENCH -> {
                 options.add(Medium.WATER.id());
                 options.add(Medium.OIL.id());
-                if (player.isCreative() || count(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent()) > 0) options.add(Medium.ESSENCE.id());
+                if (player.isCreative() || com.jams.relicforge.pocket.PocketSpend.couldCover(player, com.jams.relicforge.pocket.PocketSpend.ESSENCE, 1)) {
+                    options.add(Medium.ESSENCE.id());
+                }
             }
             default -> {
             }
@@ -605,7 +612,9 @@ public final class WorkshopService {
             case INSCRIBE -> inscribe(player, stack, w, msg);
             case QUENCH -> {
                 Medium m = Medium.byIndex(msg.medium());
-                if (m == Medium.ESSENCE && !player.isCreative() && !take(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1)) m = Medium.WATER;
+                if (m == Medium.ESSENCE && !player.isCreative()
+                        && !(com.jams.relicforge.pocket.PocketSpend.coverQuietly(player, com.jams.relicforge.pocket.PocketSpend.ESSENCE, 1)
+                        && takeLowestShards(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1))) m = Medium.WATER;
                 // The quench was replayed above from the client's dips and lifts and the heat the trough
                 // opened with, so hardness and strain are the server's own.
                 if (m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, p.heat, p.window, msg.dips());
@@ -743,7 +752,8 @@ public final class WorkshopService {
             return;
         }
         player.setItemInHand(hand, result);
-        StatService.award(player, Grading.xp(o.rarity(), o.quality()));
+        // rf396: a skipped forging pays no XP (three iron ingots and a skip were 23 XP, so an iron farm levelled a player).
+        if (!w.skipped) StatService.award(player, Grading.xp(o.rarity(), o.quality()));
         if (!w.skipped) WorkshopEvents.forged(player);
         com.jams.relicforge.blight.LedgerErrands.forged(player, result); // rf234
 
@@ -773,7 +783,7 @@ public final class WorkshopService {
         }
     }
 
-    /** A meltdown or a collapse: the work is gone, and leaves shards behind (half what went in). */
+    /** A meltdown or a collapse: the work is gone, and leaves shards behind (half what went in, Rare at most: rf396). */
     static void shatter(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at) {
         ServerLevel level = player.serverLevel();
         List<ItemStack> inputs = WorkpieceNbt.inputs(stack);
@@ -791,7 +801,7 @@ public final class WorkshopService {
                 Optional<RelicGenome> g = RelicNbt.fromStack(s);
                 if (g.isPresent() && !g.get().rarity().atLeast(lowest)) lowest = g.get().rarity();
             }
-            give(player, RelicShardItem.create(lowest, Set.of(), Grading.shatterShards(n)));
+            give(player, RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(lowest), Set.of(), Grading.shatterShards(n)));
         }
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.8f, 1.3f);
@@ -864,6 +874,19 @@ public final class WorkshopService {
             n -= k;
         }
         inv.setChanged();
+        return true;
+    }
+
+    /** As {@link #take}, but the lowest-ranked shards go first (rf396: tempering ate whatever came first, Fabled included). */
+    private static boolean takeLowestShards(Inventory inv, Predicate<ItemStack> p, int n) {
+        if (count(inv, p) < n) return false;
+        for (Rarity r : Rarity.values()) {
+            if (n <= 0) break;
+            Predicate<ItemStack> ofRank = s -> p.test(s) && RelicShardItem.rarity(s).filter(x -> x == r).isPresent();
+            int k = Math.min(n, count(inv, ofRank));
+            if (k > 0) take(inv, ofRank, k);
+            n -= k;
+        }
         return true;
     }
 

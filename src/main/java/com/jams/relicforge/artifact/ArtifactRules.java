@@ -142,7 +142,7 @@ public final class ArtifactRules {
         if (Primitives.LIVE_WHEN.contains(when)) return; // those ride the relic's own casts (EffectProfile)
         SpatialCore core = SpatialCore.get(player).orElse(null);
         if (core == null) return;
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
             if (g == null || !g.rank().hasGraft()) continue;
             List<MotifRule> rules = com.jams.relicforge.core.rank.Grafts.reactive(g.rank().graft(), g.level());
@@ -157,7 +157,7 @@ public final class ArtifactRules {
     private static int relicFor(SpatialCore core, MotifRule r) {
         int sel = core.selected();
         if (matches(core, sel, r)) return sel;
-        for (int i = 0; i < SpatialCore.SLOTS; i++) if (matches(core, i, r)) return i;
+        for (int i = 0; i < SpatialCore.SEATS; i++) if (matches(core, i, r)) return i;
         return -1;
     }
 

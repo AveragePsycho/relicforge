@@ -136,6 +136,18 @@ public final class ClientInscriptions {
         return out;
     }
 
+    /** Every module keystone known that hasn't formed (rf391: an awl shows the shape it could complete). */
+    static List<Face> unformedModules() {
+        List<Face> out = new ArrayList<>();
+        byte module = Works.Role.MODULE.code();
+        for (Map<Long, EnumMap<Direction, Face>> c : CHUNKS.values()) {
+            for (EnumMap<Direction, Face> faces : c.values()) {
+                for (Face f : faces.values()) if (f.works() == module && f.size() == 0) out.add(f);
+            }
+        }
+        return out;
+    }
+
     /** The face known at {@code pos, dir}, or null. */
     static Face face(BlockPos pos, Direction dir) {
         Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.get(ChunkPos.asLong(pos));
@@ -356,7 +368,7 @@ public final class ClientInscriptions {
         if (level == null) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose last = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         float now = level.getGameTime() + event.getPartialTick();
         if (!JOLTS.isEmpty()) {
             java.util.Set<RenderType> used = new java.util.HashSet<>();

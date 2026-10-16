@@ -50,6 +50,16 @@ public record BossTellPacket(int kind, int source, int target, int slot, Vec3 a,
     public static final int AURA = 13;
     /** A light hanging at {@code a} that's about to come down: a line of light from it to the floor at {@code b}. */
     public static final int DROP = 14;
+    /**
+     * A line through the water from the source (or {@code a}) to {@code target}'s middle (or {@code b}), {@code size}
+     * thick, filling toward them as the move comes: the Leviathan's lunge is coming down it.
+     */
+    public static final int BEAM = 15;
+    /**
+     * A ring round {@code target} (or at {@code a}) at its middle's height, closing from radius {@code size} to {@code arg}
+     * over {@code ticks}: the Leviathan's coil tightening, its Sump's impeller pulling in.
+     */
+    public static final int CLOSE = 16;
 
     public static void encode(BossTellPacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.kind);
