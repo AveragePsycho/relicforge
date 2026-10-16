@@ -10,8 +10,10 @@ Writes, deterministically:
     once you hold any of its ingredients (vanilla's pattern).
   - The tree's titles and descriptions into assets/relicforge/lang/en_us.json: missing keys are appended before the
     closing brace, nothing else is touched (the lang file is shared, append-only).
-Vanilla triggers only, so nothing in the mod's code has to fire them, but for one (rf373): 'recirculated' is
-minecraft:impossible, granted from code (BackroomsEvents, when the Abyss's loop takes a player round).
+Vanilla triggers where they reach; the rest are minecraft:impossible, granted from code: 'recirculated' (rf373,
+BackroomsEvents, when the Abyss's loop takes a player round), and since rf391 'runeworks' (InscriptionService, a module's
+keystone carved), 'works' (Tenders, a Work broken), 'hold' (Holds, a player on a Hold floor) and 'the_wall'
+(CodeAdvancements, near the dome wall). Some of these also unlock Smith's Guide pages (GuideContent).
 """
 import glob
 import json
@@ -34,6 +36,15 @@ REQUISITIONS = ['relicforge:requisition_' + l for l in ('lobby', 'parkade', 'boi
 
 def has(*items):
     return {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': list(items)}]}}
+
+
+def has_nbt(item, nbt):
+    return {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': [item], 'nbt': nbt}]}}
+
+
+def code():
+    """Granted from the mod's code (CodeAdvancements.award), not by a vanilla trigger."""
+    return {'trigger': 'minecraft:impossible'}
 
 
 def kill(entity):
@@ -68,8 +79,11 @@ TREE = {
               {'shard': has('relicforge:relic_shard')}, None, False),
     'hearth': ('shard', 'relicforge:relic_forge', 'task', 'Kindling',
                'Build the Hearth, the Relic Forge itself.', {'hearth': has('relicforge:relic_forge')}, None, False),
-    'relic': ('hearth', 'relicforge:relic', 'goal', 'A Relic of Your Own',
-              'Hold a relic. Socket it in your Spatial Core to use it.', {'relic': has('relicforge:relic')}, None, False),
+    # rf391: the first relic usually comes off a bearer, long before a Hearth, so it hangs off the root.
+    'relic': ('root', 'relicforge:relic', 'goal', 'A Relic of Your Own',
+              'Hold a relic. Open your Spatial Core (K) and socket it to cast it.', {'relic': has('relicforge:relic')}, None, False),
+    'minimap': ('relic', 'minecraft:map', 'task', 'You Are Here',
+                'Hold a Minimap relic.', {'minimap': has_nbt('relicforge:relic', '{Relic:{Boon:"minimap"}}')}, None, False),
     'artifact': ('hearth', 'relicforge:artifact_blade', 'task', 'Smithing',
                  'Forge an artifact at the Hearth: three of a material, and the stations\' minigames.',
                  *any_of('artifact', [has(a) for a in ARTIFACTS]), False),
@@ -82,6 +96,11 @@ TREE = {
     'utility': ('artifact', 'relicforge:artifact_lantern', 'task', 'Tools of the Trade',
                 'Get a utility artifact: a Sodium Lantern, a Dowsing Compass, a Staff Key or a Rebreather. Found in chests, or forged at the anvil.',
                 *any_of('utility', [has(f'relicforge:artifact_{k}') for k in ('lantern', 'compass', 'key', 'rebreather')]), False),
+    # Runeworks (rf391): the first module carved, and a rubbing to copy it with.
+    'runeworks': ('hearth', 'relicforge:artifact_awl', 'task', 'Works in Progress',
+                  'Carve a Runeworks module\'s keystone with an awl.', {'module': code()}, None, False),
+    'rubbing': ('runeworks', 'minecraft:paper', 'task', 'Brass Rubbing',
+                'Make a Rubbing to copy carved faces.', {'rubbing': has('relicforge:rubbing')}, None, False),
     'athanor': ('hearth', 'relicforge:athanor', 'task', 'Bitter Science',
                 'Build the Athanor, the heart of an alchemy lab.', {'athanor': has('relicforge:athanor')}, None, False),
     # Facsimiles.
@@ -111,17 +130,33 @@ TREE = {
                      {'loop': {'trigger': 'minecraft:impossible'}}, None, False),
     'leviathan': ('abyss', 'relicforge:leviathan_jaw', 'challenge', 'Intake',
                   'Defeat the Leviathan in its Sump.', {'leviathan': kill('relicforge:leviathan')}, None, False),
+    # The wall at the edge of the sky (rf391; hidden until found).
+    'the_wall': ('root', 'minecraft:gray_concrete', 'goal', 'Edge of the World',
+                 'Reach the wall at the edge of the sky.', {'wall': code()}, None, True),
+    'down_stairs': ('the_wall', 'minecraft:stone_brick_stairs', 'task', 'Staff Stairwell',
+                    'Take the stairs down.', {'down': {'trigger': 'minecraft:changed_dimension',
+                                                        'conditions': {'from': 'minecraft:overworld', 'to': 'relicforge:boiler_rooms'}}},
+                    None, True),
     # The Blight and the Annex.
     'ichor': ('root', 'relicforge:blight_ichor', 'task', 'Hive Mind',
               'Bleed Hive ichor from a blighted creature.', {'ichor': has('relicforge:blight_ichor')}, None, False),
     'ledger': ('ichor', 'relicforge:ledger_board', 'task', 'On the Books',
                'Build a Ledger Board and take its contracts.', {'board': has('relicforge:ledger_board')}, None, False),
-    'sovereign': ('ichor', 'relicforge:blight_chitin', 'goal', 'Regicide',
+    # rf391: these also write the Blight's and the Annex's later guide pages into the book.
+    'works': ('ichor', 'relicforge:blight_chitin', 'task', 'Demolition',
+              'Break one of a Hive\'s Works.', {'works': code()}, None, False),
+    'hold': ('works', 'relicforge:blight_heart', 'task', 'Undercroft',
+             'Go down into a Hive\'s Hold.', {'hold': code()}, None, False),
+    'sovereign': ('hold', 'relicforge:blight_chitin', 'goal', 'Regicide',
                   'Kill a Blight Sovereign.', {'sovereign': kill('relicforge:blight_sovereign')}, None, False),
+    'kernel_shard': ('sovereign', 'relicforge:hegemon_kernel_shard', 'task', 'Splinter of the Colossus',
+                     'Pick up a Hegemon Kernel Shard.', {'shard': has('relicforge:hegemon_kernel_shard')}, None, False),
     'hegemon': ('sovereign', 'relicforge:hegemon_kernel', 'challenge', 'Unmade',
                 'Kill a Hegemon, a Hive\'s grown colossus.', {'hegemon': kill('relicforge:blight_hegemon')}, None, False),
     'annex': ('hegemon', 'relicforge:breach_key', 'goal', 'Breach',
               'Open a Breach Gate and step into the Annex.', {'annex': enter('relicforge:annex')}, None, False),
+    'key_imprint': ('annex', 'relicforge:key_imprint', 'task', 'Fine Print',
+                    'Get a Key Imprint from the Bargainer.', {'imprint': has('relicforge:key_imprint')}, None, False),
     'lattice': ('annex', 'relicforge:lattice_ingot', 'challenge', 'Lattice',
                 'Bring a Lattice ingot out of the Annex.', {'lattice': has('relicforge:lattice_ingot')}, None, False),
 }

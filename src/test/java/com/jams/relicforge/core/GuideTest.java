@@ -237,12 +237,88 @@ public class GuideTest {
     @Test
     void featuresCanAddPagesAndChapters() {
         GuideBook book = GuideBook.fresh();
-        int before = book.chapter("signatures").pages().size();
-        book.chapter("signatures").page(com.jams.relicforge.core.guide.visual.SignatureDepth::new, "guide.relicforge.page.signatures.depth");
-        assertEquals(before + 1, book.chapter("signatures").pages().size());
+        int before = book.chapter("relics").pages().size();
+        book.chapter("relics").page(com.jams.relicforge.core.guide.visual.SignatureDepth::new, "guide.relicforge.page.signatures.depth");
+        assertEquals(before + 1, book.chapter("relics").pages().size());
         book.addChapter("gear", Icon.of("minecraft:iron_ingot"), "artifacts");
         int at = 0;
         for (int i = 0; i < book.chapters().size(); i++) if (book.chapters().get(i).id.equals("gear")) at = i;
         assertEquals("artifacts", book.chapters().get(at - 1).id);
+    }
+
+    @Test
+    void aNewReadersBookLeavesOutThePagesStillToFind() {
+        GuideBook all = GuideBook.fresh(), none = all.shownTo(id -> false);
+        int locked = 0;
+        for (GuideChapter ch : all.chapters()) for (GuidePage p : ch.pages()) if (p.unlock() != null) locked++;
+        int shown = 0, unwritten = 0;
+        for (GuideChapter ch : none.chapters()) {
+            shown += ch.pages().size();
+            unwritten += ch.unwritten();
+            for (GuidePage p : ch.pages()) assertNull(p.unlock(), ch.id + " shows a page that waits: " + p.caption());
+        }
+        int total = 0;
+        for (GuideChapter ch : all.chapters()) total += ch.pages().size();
+        assertTrue(locked >= 10, "pages that wait on an advancement: " + locked);
+        assertEquals(total - locked, shown);
+        assertEquals(locked, unwritten);
+        // The loose pages start with the one torn page; the Annex keeps its rules open.
+        assertEquals(1, none.chapter("loose").pages().size());
+        assertEquals(4, none.chapter("annex").pages().size());
+        // Earning everything gives the whole book back, sections and all.
+        GuideBook every = all.shownTo(id -> true);
+        assertEquals(all.chapters().size(), every.chapters().size());
+        for (int c = 0; c < all.chapters().size(); c++) {
+            GuideChapter a = all.chapters().get(c), b = every.chapters().get(c);
+            assertEquals(a.pages().size(), b.pages().size());
+            for (int p = 0; p < a.pages().size(); p++) assertEquals(a.sectionOf(p), b.sectionOf(p), a.id + " page " + p);
+        }
+    }
+
+    @Test
+    void sectionsReflowRoundPagesLeftOut() {
+        GuideBook book = GuideBook.fresh();
+        GuideChapter ch = book.addChapter("test", Icon.of("minecraft:paper"))
+                .section("guide.relicforge.section.relics.reading")
+                .page(com.jams.relicforge.core.guide.visual.SignatureDepth::new, "a", "relicforge:main/x")
+                .page(com.jams.relicforge.core.guide.visual.SignatureDepth::new, "b")
+                .section("guide.relicforge.section.relics.ranks")
+                .page(com.jams.relicforge.core.guide.visual.SignatureDepth::new, "c", "relicforge:main/x")
+                .page(com.jams.relicforge.core.guide.visual.SignatureDepth::new, "d", "relicforge:main/x");
+        GuideChapter mine = ch.shownTo(id -> false);
+        assertEquals(1, mine.pages().size());
+        assertEquals("guide.relicforge.section.relics.reading", mine.sectionOf(0).title());
+        assertEquals(1, mine.sectionOf(0).count());
+        assertEquals(3, mine.unwritten());
+    }
+
+    @Test
+    void everyWaitingPageNamesARealAdvancement() throws IOException {
+        for (GuideChapter ch : GuideBook.fresh().chapters()) {
+            for (GuidePage p : ch.pages()) {
+                if (p.unlock() == null) continue;
+                String[] id = p.unlock().split(":");
+                assertTrue(Files.exists(Path.of("src/main/resources/data/" + id[0] + "/advancements/" + id[1] + ".json")),
+                        p.caption() + " waits on " + p.unlock() + ", which doesn't exist");
+            }
+        }
+    }
+
+    @Test
+    void aNewReadersSpreadDrawsInsideThePanel() {
+        GuideBook book = GuideBook.fresh().shownTo(id -> false);
+        Recorder r = new Recorder();
+        r.x0 = -1;
+        r.y0 = -1;
+        r.x1 = GuideView.W + 1;
+        r.y1 = GuideView.H + 1;
+        for (int c = 0; c < book.chapters().size(); c++) {
+            GuideChapter ch = book.chapters().get(c);
+            GuideView v = new GuideView(book, c, ch.pages().size() - 1);
+            r.where = "new reader's " + ch.id;
+            v.draw(r, 0, 0, 50, 50, 0);
+        }
+        assertTrue(r.outside.isEmpty(), "Drawn outside the panel: " + r.outside);
+        assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);
     }
 }

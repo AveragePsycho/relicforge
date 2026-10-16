@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:map"
+    },
+    "title": {
+      "translate": "advancements.relicforge.minimap.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.minimap.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/relic",
+  "criteria": {
+    "minimap": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:relic"
+            ],
+            "nbt": "{Relic:{Boon:\"minimap\"}}"
+          }
+        ]
+      }
+    }
+  }
+}

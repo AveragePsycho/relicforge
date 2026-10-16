@@ -9,11 +9,12 @@ import java.util.List;
  * {@link GuideContent} writes the book; anything else adds to it here, so a new feature documents
  * itself without touching the screen:
  * <pre>
- *   GuideBook.get().chapter("signatures").page(MyDemo::new, "guide.relicforge.page.signatures.my_rule");
+ *   GuideBook.get().chapter("relics").page(MyDemo::new, "guide.relicforge.page.relics.my_rule");
  *   GuideBook.get().addChapter("gear", Icon.of("artifact_blade"), "artifacts").page(...);
  * </pre>
  * Add pages from common setup (or a static block in the feature's own guide class); the book is
- * read every time the guide opens.
+ * read every time the guide opens. A page can wait on an advancement (a third argument to {@code page}); the
+ * screen shows each reader {@link #shownTo} their own copy.
  */
 public final class GuideBook {
     /** The size of every page's picture. */
@@ -66,6 +67,19 @@ public final class GuideBook {
     public GuideChapter find(String id) {
         for (GuideChapter c : chapters) if (c.id.equals(id)) return c;
         return null;
+    }
+
+    /**
+     * The book as one reader has it (rf391): pages that wait on an advancement they haven't earned are left out, and
+     * a chapter with no pages left (the loose pages, before any are found) goes from the tab list.
+     */
+    public GuideBook shownTo(java.util.function.Predicate<String> earned) {
+        GuideBook b = new GuideBook();
+        for (GuideChapter c : chapters) {
+            GuideChapter mine = c.shownTo(earned);
+            if (!mine.pages().isEmpty()) b.chapters.add(mine);
+        }
+        return b;
     }
 
     public List<GuideChapter> chapters() {

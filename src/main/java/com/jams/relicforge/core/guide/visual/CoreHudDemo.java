@@ -12,17 +12,19 @@ import com.jams.relicforge.core.guide.Icon;
  */
 public final class CoreHudDemo extends Anim {
     private static final int ROUND = 160, SLOT = 22, BAR_H = 11, GLYPH = 9, BAR_W = 76;
+    private static final double MANA = com.jams.relicforge.core.stats.StatRules.BASE_MAX_MANA,
+            STAMINA = com.jams.relicforge.core.stats.StatRules.BASE_MAX_STAMINA, CAST = 8;
     private static final String[] MANA_ICON = {"..#..", ".###.", "##.##", "#####", "##.##", ".###.", "..#.."};
     private static final String[] STAMINA_ICON = {"...##", "..##.", ".##..", "#####", "..##.", ".##..", "##..."};
 
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         float r = time(partial) % ROUND;
-        // Mana: a cast at 20 spends 45; it refills. Stamina: a sprint from 70 drains it to 15, then back.
-        double mana = r < 20 ? 120 : Math.min(120, 75 + (r - 30) * 0.9);
-        if (r >= 20 && r < 30) mana = 75;
-        double manaTrail = r >= 20 && r < 55 ? Math.max(mana, 120 - (r - 20) * 1.3) : mana;
-        double stam = r < 70 ? 100 : r < 110 ? 100 - (r - 70) * 2.1 : Math.min(100, 16 + (r - 110) * 1.8);
+        // rf391: the starting pools (StatRules, 20 each since rf383). A cast at 20 spends 8 and it refills; a sprint
+        // from 70 drains Stamina below a fifth, then back.
+        double mana = r < 20 ? MANA : Math.min(MANA, MANA - CAST + Math.max(0, r - 30) * 0.15);
+        double manaTrail = r >= 20 && r < 55 ? Math.max(mana, MANA - (r - 20) * 0.25) : mana;
+        double stam = r < 70 ? STAMINA : r < 110 ? STAMINA - (r - 70) * 0.42 : Math.min(STAMINA, 3.2 + (r - 110) * 0.36);
         boolean toggled = r > 120;
         // Twice size, the way you'd see it up close.
         float s = 2;
@@ -35,12 +37,12 @@ public final class CoreHudDemo extends Anim {
         z.fill(1, 1, 2, SLOT - 1, 0xFFE0B040);
         c.icon(Icon.relic("rare"), px + (int) (3 * s), py + (int) (3 * s), s);
         if (toggled) z.fill(2, -4, 5, -1, 0xFF55FF77);
-        bar(z, SLOT + 2, 0, mana / 120, manaTrail / 120, 0xFF6FB4FF, 0xFF2A5FE0, 0xFFB9D8FF, MANA_ICON, false);
-        bar(z, SLOT + 2, BAR_H, stam / 100, stam / 100, 0xFFFFE07A, 0xFFD9921E, 0xFFFFF0C4, STAMINA_ICON, stam < 20 && (ticks / 5) % 2 == 0);
+        bar(z, SLOT + 2, 0, mana / MANA, manaTrail / MANA, 0xFF6FB4FF, 0xFF2A5FE0, 0xFFB9D8FF, MANA_ICON, false);
+        bar(z, SLOT + 2, BAR_H, stam / STAMINA, stam / STAMINA, 0xFFFFE07A, 0xFFD9921E, 0xFFFFF0C4, STAMINA_ICON, stam < STAMINA / 5 && (ticks / 5) % 2 == 0);
         // The numbers, at normal size so they stay crisp.
         int bx = px + (int) ((SLOT + 2 + GLYPH) * s);
-        Draw.centred(c, "=" + (int) mana + " / 120", bx + (int) (BAR_W * s / 2), py + 6, Draw.WHITE);
-        Draw.centred(c, "=" + (int) stam + " / 100", bx + (int) (BAR_W * s / 2), py + 6 + (int) (BAR_H * s), Draw.WHITE);
+        Draw.centred(c, "=" + (int) mana + " / " + (int) MANA, bx + (int) (BAR_W * s / 2), py + 6, Draw.WHITE);
+        Draw.centred(c, "=" + (int) stam + " / " + (int) STAMINA, bx + (int) (BAR_W * s / 2), py + 6 + (int) (BAR_H * s), Draw.WHITE);
         // Callouts.
         c.text("guide.relicforge.ui.selected", px - 4, py - 22, Draw.EMBER);
         c.text("guide.relicforge.ui.mana", bx, py - 12, 0xFF6FB4FF);

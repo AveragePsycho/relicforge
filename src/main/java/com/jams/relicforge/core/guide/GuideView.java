@@ -7,7 +7,8 @@ import java.util.List;
 /**
  * The open book: which chapter and page are showing, the page's live picture, and the whole spread
  * drawn onto a {@link Canvas}: the chapter tabs down the left (icon and title), the page's picture,
- * its caption, and the page dots and arrows along the bottom. The game's screen only scales it to
+ * its caption, and the page dots and arrows along the bottom. The screen hands it the reader's own copy of the
+ * book ({@link GuideBook#shownTo}); the last page of a chapter with pages still to find says so. The game's screen only scales it to
  * the window and passes input in; tests and previews draw exactly the same thing.
  *
  * <p>Coordinates are the panel's own, {@link #W} by {@link #H}, from its top-left corner.
@@ -205,6 +206,10 @@ public final class GuideView {
             visual.draw(c, ox + VIS_X, oy + VIS_Y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, partial);
             c.unclip();
             c.paragraph(gp.caption(), ox + VIS_X, oy + CAP_Y, GuideBook.VISUAL_W, Draw.TEXT);
+        }
+        // rf391: a chapter with pages still to find says so on its last page.
+        if (ch.unwritten() > 0 && page == ch.pages().size() - 1) {
+            Draw.centred(c, "guide.relicforge.unwritten", ox + PAGE_X + PAGE_W / 2, oy + FOOT_Y - 11, Draw.MUTED);
         }
         // Page dots and arrows.
         int[] dots = dots(ch);
