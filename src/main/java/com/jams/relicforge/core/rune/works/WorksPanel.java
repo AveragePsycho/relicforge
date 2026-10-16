@@ -52,6 +52,8 @@ public final class WorksPanel {
     public static final String OP = "op", BAR = "bar", HAND = "hand:", RATIO = "ratio";
     /** A Gatehouse's picked pairing (rf401), and the button that unpairs it. */
     public static final String GATE = "gate", UNLINK = "gate_unlink";
+    /** A Scrying Orrery's buttons (rf404): scry (or come back), fix a bearing, sense. */
+    public static final String SCRY = "orrery_scry", FIX = "orrery_fix", SENSE = "orrery_sense";
 
     /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
     public static final int MAX_RATIO = 4;
@@ -106,6 +108,12 @@ public final class WorksPanel {
                 for (Map<String, Object> note : s.notes()) col.add(Widgets.text(Txt.colored(note, MUTED)));
                 if (s.kind() == ModuleKind.ETCHER) etcher(col, s, cost, hand);
                 if (s.kind().grand() && !s.links().isEmpty()) gate(col, s);
+                if (s.kind() == ModuleKind.ORRERY) {
+                    // rf404: sitting on its plinth, scry; out of your body, fix a bearing or sense where your sight is.
+                    col.add(Widgets.button(SCRY, Txt.of("works.relicforge.orrery.scry"), true));
+                    col.add(Widgets.button(FIX, Txt.of("works.relicforge.orrery.fix", (double) Math.round(GrandRules.SCRY_FIX)), true));
+                    col.add(Widgets.button(SENSE, Txt.of("works.relicforge.orrery.sense", (double) Math.round(GrandRules.SCRY_SENSE)), true));
+                }
             }
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.kind().id), MUTED)));
         } else {

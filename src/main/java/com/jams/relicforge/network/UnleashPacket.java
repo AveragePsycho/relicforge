@@ -20,7 +20,7 @@ public record UnleashPacket(int slot) {
 
     public static void handle(UnleashPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
-        if (player == null || msg.slot < 0 || msg.slot >= SpatialCore.SEATS) return;
+        if (player == null || player.isSpectator() || msg.slot < 0 || msg.slot >= SpatialCore.SEATS) return;
         SpatialCore.get(player).ifPresent(core -> CalamityService.unleash(player, core, msg.slot));
     }
 }

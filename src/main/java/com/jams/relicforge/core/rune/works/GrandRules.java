@@ -13,6 +13,7 @@ public final class GrandRules {
         return switch (kind) {
             case GATEHOUSE -> 4000;
             case LODESTAR -> 30000;
+            case ORRERY -> 8000;
             default -> 0;
         };
     }
@@ -22,6 +23,7 @@ public final class GrandRules {
         return switch (kind) {
             case GATEHOUSE -> 2000;
             case LODESTAR -> 20000;
+            case ORRERY -> 5000;
             default -> 0;
         };
     }
@@ -31,6 +33,7 @@ public final class GrandRules {
         return switch (kind) {
             case GATEHOUSE -> 1;
             case LODESTAR -> 2;
+            case ORRERY -> 1;
             default -> 0;
         };
     }
@@ -49,6 +52,29 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Scrying Orrery (rf404) -------------------------------------------------------------------------
+
+    /** Mana a second scrying costs: this, plus one per {@link #SCRY_PER_BLOCKS} blocks out from the seat. */
+    public static final double SCRY = 10, SCRY_PER_BLOCKS = 500;
+    /** Mana to fix a bearing where your sight is, and to sense round it. */
+    public static final double SCRY_FIX = 500, SCRY_SENSE = 50;
+    /** Lens pylons: at least this many lenses framed round its ring; each wears out after this many ticks of scrying. */
+    public static final int SCRY_LENSES = 2, SCRY_LENS_TICKS = 12000;
+    /** How much of its dome must be glass. */
+    public static final double SCRY_DOME = 0.9;
+    /** How far round your sight a sensing sweep looks. */
+    public static final double SCRY_SENSE_RADIUS = 48;
+
+    /** How far an Orrery's sight reaches from its seat, by its floor ring's radius: 2,000 at 9 across, 5,000 at 15. */
+    public static double scryReach(int radius) {
+        return 2000 + 1000 * Math.max(0, radius - Shapes.MIN_ORRERY_R);
+    }
+
+    /** Mana a second scrying {@code blocks} out from the seat. */
+    public static double scryCost(double blocks) {
+        return SCRY + Math.max(0, blocks) / SCRY_PER_BLOCKS;
     }
 
     // --- Lodestar Gate (rf403) ---------------------------------------------------------------------------

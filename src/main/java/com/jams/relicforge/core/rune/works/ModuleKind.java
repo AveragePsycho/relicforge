@@ -50,7 +50,12 @@ public enum ModuleKind {
      * A Resonant Gatehouse frame under a Lodestar (three rings of frame blocks round a core block): opens a tear onto any
      * place fixed with a Bearing, no frame needed there (rf403).
      */
-    LODESTAR("lodestar", true, true, 4);
+    LODESTAR("lodestar", true, true, 4),
+    /**
+     * A floor ring of frame blocks round a carved plinth under a glass dome: sit on the plinth and your sight leaves
+     * your body to fly over the land, fix bearings and sense what's underneath (rf404).
+     */
+    ORRERY("orrery", false, false, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

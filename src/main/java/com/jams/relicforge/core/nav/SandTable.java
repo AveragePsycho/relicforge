@@ -25,7 +25,9 @@ public final class SandTable {
     public enum PinKind {
         SELF(0xC8A040), PLAYER(0x4A9BFF), HOSTILE(0xD23A2A), PASSIVE(0xE8E0C8),
         /** rf109 senses: an ore vein (a crystal in the ore's colour), a chest, your grave, your bed. */
-        ORE(0xE0C050), CACHE(0x9A6A2A), GRAVE(0xE8E8E8), HOME(0xC03030);
+        ORE(0xE0C050), CACHE(0x9A6A2A), GRAVE(0xE8E8E8), HOME(0xC03030),
+        /** rf404: a Hive's heart or a Hold, sensed from a Scrying Orrery. */
+        BLIGHT(0x9A3AC8);
 
         public final int colour;
 

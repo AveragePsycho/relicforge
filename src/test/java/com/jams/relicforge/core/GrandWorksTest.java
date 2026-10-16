@@ -194,4 +194,27 @@ class GrandWorksTest {
         assertTrue(Math.abs(out[2] - 0.5) <= 0.15 + 1e-9, "squeezed into its one block");
         assertEquals(100.5 + GateMouth.CLEAR + 0.3, out[0], 1e-9);
     }
+
+    @Test
+    void anOrreryIsAPlinthInAWholeFloorRing() {
+        WorksTest.World w = new WorksTest.World();
+        w.frame(0, 0, 0, 1);
+        for (int[] uv : Shapes.ring(5)) w.frame(uv[0], 0, uv[1], 1);
+        Shapes.Shape s = Shapes.find(ModuleKind.ORRERY, w, new Cell(0, 0, 0), Side.UP);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(5, s.size(), "its ring's radius: 11 across");
+        assertEquals(3000, GrandRules.scryReach(s.size()), 1e-9);
+        assertEquals("orrery_face", Shapes.find(ModuleKind.ORRERY, w, new Cell(0, 0, 0), Side.NORTH).problem());
+        // A gap in the ring, and no smaller ring stands whole inside it.
+        w.kinds.remove(new Cell(5, 0, 0));
+        assertEquals("orrery_ring", Shapes.find(ModuleKind.ORRERY, w, new Cell(0, 0, 0), Side.UP).problem());
+        // The dome sits on the ring and leaves room to stand up on the plinth.
+        var dome = Shapes.orreryDome(new Cell(0, 0, 0), 4);
+        assertFalse(dome.contains(new Cell(0, 1, 0)));
+        assertFalse(dome.contains(new Cell(0, 2, 0)));
+        assertTrue(dome.contains(new Cell(0, 4, 0)), "its crown");
+        assertEquals(2000, GrandRules.scryReach(4), 1e-9);
+        assertEquals(5000, GrandRules.scryReach(7), 1e-9);
+        assertEquals(12, GrandRules.scryCost(1000), 1e-9);
+    }
 }

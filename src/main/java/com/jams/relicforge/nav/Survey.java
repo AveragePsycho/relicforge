@@ -140,6 +140,58 @@ public final class Survey {
         level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.8f, 0.8f);
     }
 
+    /**
+     * A Scrying Orrery's sense (rf404): the same sand table, raised in front of the player's sight wherever it is, with
+     * the ore veins, caches and creatures round it, and {@code extra} pins (Hives and Holds). Coloured {@code colour}.
+     */
+    public static void scry(ServerPlayer player, double radius, int colour, long seed, List<SandTable.Pin> extra) {
+        ServerLevel level = player.serverLevel();
+        double span = SandTable.span(radius);
+        int n = SandTable.CELLS;
+        int[] heights = new int[n * n], colours = new int[n * n];
+        int py = player.getBlockY();
+        boolean slice = level.dimensionType().hasCeiling() || underground(level, player);
+        if (slice) {
+            span = Math.min(span, SurveyRules.SLICE_SPAN);
+            radius = span * n / 2;
+            for (int j = 0; j < n; j++) {
+                for (int i = 0; i < n; i++) {
+                    int x = (int) Math.floor(player.getX() + (i + 0.5 - n / 2.0) * span);
+                    int z = (int) Math.floor(player.getZ() + (j + 0.5 - n / 2.0) * span);
+                    sliceCell(level, x, py, z, heights, colours, j * n + i);
+                }
+            }
+        } else {
+            sampleSurface(level, player.getX(), player.getZ(), py, span, heights, colours);
+        }
+        // Your sight floats: the table hangs in the air a little in front of and under it.
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 at = player.position().add(look.scale(2.2)).add(0, -0.6, 0);
+        List<SandTable.Pin> pins = new ArrayList<>();
+        pins.add(new SandTable.Pin(SandTable.PinKind.SELF, player.getId(), player.getX(), player.getZ()));
+        List<Integer> dusted = new ArrayList<>();
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 48, radius),
+                e -> e.isAlive() && !e.isSpectator() && e != player && !com.jams.relicforge.stealth.Vanish.hidden(e))) {
+            if (pins.size() > 64) break;
+            SandTable.PinKind kind = e instanceof Player ? SandTable.PinKind.PLAYER
+                    : e instanceof Enemy ? SandTable.PinKind.HOSTILE : SandTable.PinKind.PASSIVE;
+            pins.add(new SandTable.Pin(kind, e.getId(), e.getX(), e.getZ()));
+            dusted.add(e.getId());
+        }
+        BlockPos centre = player.blockPosition();
+        for (Seek.Vein v : Seek.veins(level, centre, (int) Math.min(radius, Sense.ORE_SCAN), 24)) {
+            pins.add(new SandTable.Pin(SandTable.PinKind.ORE, -1, v.pos().getX() + 0.5, v.pos().getZ() + 0.5, v.colour()));
+        }
+        for (BlockPos c : Seek.caches(level, centre, (int) radius, 24)) {
+            pins.add(new SandTable.Pin(SandTable.PinKind.CACHE, -1, c.getX() + 0.5, c.getZ() + 0.5));
+        }
+        pins.addAll(extra);
+        SurveyPacket packet = new SurveyPacket(player.getId(), at.x, at.y, at.z, player.getX(), player.getY(), player.getZ(), radius,
+                heights, colours, pins, null, dusted, colour, level.getGameTime() ^ seed, SurveyRules.TABLE_TICKS, false);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 0.7f);
+    }
+
     /** The land's height and colour per column of a surface map centred on cx, cz. */
     static void sampleSurface(ServerLevel level, double cx, double cz, int py, double span, int[] heights, int[] colours) {
         int n = SandTable.CELLS;

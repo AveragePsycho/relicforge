@@ -205,6 +205,10 @@ public final class ServerConfig {
             .comment("Lodestar Gates: tears opened onto any place fixed with a Bearing (never into the Annex, Holds or the pocket).")
             .translation("relicforge.configgui.grandWorks.lodestarGates")
             .define("lodestarGates", true);
+    public static final ForgeConfigSpec.BooleanValue ORRERIES = BUILDER
+            .comment("Scrying Orreries: sight leaves the body and flies over the land within reach, fixing bearings and sensing what's below.")
+            .translation("relicforge.configgui.grandWorks.orreries")
+            .define("orreries", true);
 
     static { BUILDER.pop(); }
 
@@ -257,6 +261,7 @@ public final class ServerConfig {
 
     public static boolean gatehouses() { return get(GATEHOUSES, true); }
     public static boolean lodestarGates() { return get(LODESTAR_GATES, true); }
+    public static boolean orreries() { return get(ORRERIES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

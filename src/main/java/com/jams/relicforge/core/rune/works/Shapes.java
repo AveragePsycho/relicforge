@@ -77,6 +77,7 @@ public final class Shapes {
             case CONCORD -> concord(t, key, face);
             case GATEHOUSE -> gatehouse(ModuleKind.GATEHOUSE, t, key, face, MIN_GATE_W, MIN_GATE_H);
             case LODESTAR -> lodestar(t, key, face);
+            case ORRERY -> orrery(t, key, face);
         };
     }
 
@@ -550,6 +551,53 @@ public final class Shapes {
             for (int[] uv : ring(LODE_RINGS[i])) {
                 out.add(new Cell(core.x() + a.dx * uv[0] + b.dx * uv[1], core.y() + a.dy * uv[0] + b.dy * uv[1],
                         core.z() + a.dz * uv[0] + b.dz * uv[1]));
+            }
+        }
+        return out;
+    }
+
+    /** A Scrying Orrery's floor ring radii (its dome 9 to 15 across). */
+    public static final int MIN_ORRERY_R = 4, MAX_ORRERY_R = 7;
+
+    /**
+     * A Scrying Orrery (rf404): its keystone carved on top of a frame plinth, round it at the same height a whole ring
+     * of frame blocks 9, 11, 13 or 15 across (the biggest whole one counts). Its glass dome, lenses and seat are the
+     * game's to check ({@link #orreryDome}). Its size is the ring's radius.
+     */
+    private static Shape orrery(Terrain t, Cell key, Side face) {
+        if (face != Side.UP) return Shape.broken(ModuleKind.ORRERY, "orrery_face");
+        for (int r = MAX_ORRERY_R; r >= MIN_ORRERY_R; r--) {
+            Set<Cell> blocks = new LinkedHashSet<>();
+            blocks.add(key);
+            boolean whole = true;
+            for (int[] uv : ring(r)) {
+                Cell c = new Cell(key.x() + uv[0], key.y(), key.z() + uv[1]);
+                if (!t.frame(c)) {
+                    whole = false;
+                    break;
+                }
+                blocks.add(c);
+            }
+            if (!whole) continue;
+            Set<Cell> inside = new LinkedHashSet<>();
+            for (int u = -r; u <= r; u++) {
+                for (int v = -r; v <= r; v++) {
+                    if ((u != 0 || v != 0) && Math.sqrt(u * u + v * v) < r - 0.5) inside.add(new Cell(key.x() + u, key.y(), key.z() + v));
+                }
+            }
+            return made(ModuleKind.ORRERY, blocks, inside, r, t);
+        }
+        return Shape.broken(ModuleKind.ORRERY, "orrery_ring");
+    }
+
+    /** An Orrery's glass dome over a floor ring of radius {@code r} round {@code key}: the half shell above the ring. */
+    public static Set<Cell> orreryDome(Cell key, int r) {
+        Set<Cell> out = new LinkedHashSet<>();
+        for (int u = -r - 1; u <= r + 1; u++) {
+            for (int v = -r - 1; v <= r + 1; v++) {
+                for (int y = 1; y <= r + 1; y++) {
+                    if (Math.abs(Math.sqrt(u * u + v * v + y * y) - r) < 0.5) out.add(new Cell(key.x() + u, key.y() + y, key.z() + v));
+                }
             }
         }
         return out;

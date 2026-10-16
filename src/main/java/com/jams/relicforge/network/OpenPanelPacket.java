@@ -24,6 +24,8 @@ public record OpenPanelPacket(boolean selected, long seed) {
     public static void handle(OpenPanelPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
         if (player == null) return;
+        // rf404: scrying, G brings up the Orrery's page wherever your sight is.
+        if (msg.selected && com.jams.relicforge.rune.Orreries.openPanel(player)) return;
         // Runeworks step 5: looking at a works face, G opens that face's panel instead.
         if (msg.selected && com.jams.relicforge.rune.InscriptionService.openLookedAt(player)) return;
         if (msg.selected) RelicPanels.openSelected(player);

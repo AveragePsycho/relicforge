@@ -19,6 +19,6 @@ public record InvokeSigilPacket(boolean worn) {
 
     public static void handle(InvokeSigilPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
-        if (player != null) SigilService.invoke(player, msg.worn);
+        if (player != null && !player.isSpectator()) SigilService.invoke(player, msg.worn);
     }
 }

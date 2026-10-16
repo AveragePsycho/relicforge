@@ -49,6 +49,7 @@ public final class FrameGlyphs {
             case CONCORD -> 0xF2D27A;
             case GATEHOUSE -> 0x6FE0D8;
             case LODESTAR -> 0xB98CFF;
+            case ORRERY -> 0x8FD0F8;
         };
     }
 

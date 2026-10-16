@@ -32,14 +32,16 @@ public final class ShapeModels extends Anim {
             SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER),
             // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
             GRAND_FIRST = List.of(ModuleKind.GATEHOUSE),
-            GRAND_SECOND = List.of(ModuleKind.LODESTAR);
+            GRAND_SECOND = List.of(ModuleKind.LODESTAR),
+            GRAND_THIRD = List.of(ModuleKind.ORRERY);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
     private static final int TURN = 360, LIFT = 120;
     private static final int STONE = 0xFF8A867E, STONE_EDGE = 0xFF4E4A46, WATER = 0x9A3F76E4, GRATE = 0xFF6B4A2A, ICE = 0xFFA8D8F0,
             FIRE = 0xFFE8742C, GLOW = 0x40E8742C, COIL = 0xFF5FB8C8, TABLE = 0xFF8A5A30, ALTAR = 0xFF4A3E5A,
-            ROCK = 0xFF5E5A56, SOIL = 0xFF6A4628, CROP = 0xFF7FB23A;
+            ROCK = 0xFF5E5A56, SOIL = 0xFF6A4628, CROP = 0xFF7FB23A,
+            GLASS = 0x50C8E4F0;
 
     private final List<Model> models = new ArrayList<>();
 
@@ -118,7 +120,7 @@ public final class ShapeModels extends Anim {
      * Layers from the bottom up, rows north to south, columns west to east: {@code #} a frame block, {@code K} the
      * keystone (carved on {@code face}), {@code ~} water, {@code g} a trapdoor grate, {@code i} ice, {@code f} a fire,
      * {@code t} an Inscription Table, {@code a} any other block (a Reliquary's centre), {@code s} stone (under a Bore), {@code d} farmland and {@code c} a crop
-     * (a Reaper's field), {@code .} or a space nothing.
+     * (a Reaper's field), {@code o} glass (an Orrery's dome), {@code .} or a space nothing.
      */
     private record Layout(ModuleKind kind, Side face, int tier, String[][] layers) {}
 
@@ -157,6 +159,7 @@ public final class ShapeModels extends Anim {
             case GATEHOUSE -> new Layout(kind, Side.SOUTH, 1, new String[][] {
                     {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
             case LODESTAR -> new Layout(kind, Side.SOUTH, 2, lodestarLayers());
+            case ORRERY -> new Layout(kind, Side.UP, 1, orreryLayers());
         };
     }
 
@@ -177,6 +180,28 @@ public final class ShapeModels extends Anim {
                     boolean frame = z == mid && x >= mid - 3 && x <= mid + 3 && y <= keyY
                             && (y == 0 || y == keyY || x == mid - 3 || x == mid + 3);
                     row.append(c.equals(key) ? 'K' : frame || rings.contains(c) || c.equals(core) ? '#' : '.');
+                }
+                layers[y][z] = row.toString();
+            }
+        }
+        return layers;
+    }
+
+    /** A Scrying Orrery (rf404): a plinth, a floor ring 9 across round it, and a glass dome over the lot. */
+    private static String[][] orreryLayers() {
+        int r = Shapes.MIN_ORRERY_R, size = 2 * r + 1;
+        Cell key = new Cell(r, 0, r);
+        java.util.Set<Cell> dome = Shapes.orreryDome(key, r);
+        java.util.Set<Cell> ring = new java.util.HashSet<>();
+        for (int[] uv : Shapes.ring(r)) ring.add(new Cell(r + uv[0], 0, r + uv[1]));
+        String[][] layers = new String[r + 1][];
+        for (int y = 0; y <= r; y++) {
+            layers[y] = new String[size];
+            for (int z = 0; z < size; z++) {
+                StringBuilder row = new StringBuilder();
+                for (int x = 0; x < size; x++) {
+                    Cell c = new Cell(x, y, z);
+                    row.append(c.equals(key) ? 'K' : ring.contains(c) ? '#' : dome.contains(c) ? 'o' : '.');
                 }
                 layers[y][z] = row.toString();
             }
@@ -213,7 +238,7 @@ public final class ShapeModels extends Anim {
                     case '#', 'K' -> Kind.FRAME;
                     case '~' -> Kind.WATER;
                     case 'g' -> Kind.GRATE;
-                    case 'i', 'f', 't', 'a', 's', 'd' -> Kind.SOLID;
+                    case 'i', 'f', 't', 'a', 's', 'd', 'o' -> Kind.SOLID;
                     default -> Kind.AIR;
                 };
             }
@@ -410,6 +435,7 @@ public final class ShapeModels extends Anim {
                 case 's' -> new Voxel(c.x(), c.y(), c.z(), ROCK, 1, 0, false, null, false);
                 case 'd' -> new Voxel(c.x(), c.y(), c.z(), SOIL, 0.94, 0, false, null, false);
                 case 'c' -> new Voxel(c.x(), c.y(), c.z(), CROP, 0.6, 0, false, null, false);
+                case 'o' -> new Voxel(c.x(), c.y(), c.z(), GLASS, 1, 0, false, null, false);
                 default -> new Voxel(c.x(), c.y(), c.z(), frame, 1, group, c.equals(key),
                         ch == 'K' ? l.face : null, kind == ModuleKind.STILL && c.y() > 0);
             };

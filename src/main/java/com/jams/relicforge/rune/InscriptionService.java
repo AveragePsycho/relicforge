@@ -144,8 +144,11 @@ public final class InscriptionService {
             return null;
         }
         ServerLevel level = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, dim));
-        if (level == null || level != player.level() || level.getBlockState(pos).isAir()) return null;
-        if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > REACH * REACH) return null;
+        if (level == null || level.getBlockState(pos).isAir()) return null;
+        // rf404: a scrying sight reaches its own Orrery's page from wherever it is.
+        boolean scrying = Orreries.scryingFrom(player, level, pos, face);
+        if (!scrying && level != player.level()) return null;
+        if (!scrying && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > REACH * REACH) return null;
         return new Panels.Subject() {
             @Override
             public String id() {
@@ -205,6 +208,8 @@ public final class InscriptionService {
         } else if (com.jams.relicforge.core.rune.works.WorksPanel.UNLINK.equals(w)) {
             if (Gatehouses.isGate(ins)) Gatehouses.unlink(level, pos, face, ins);
             else if (Lodestars.isLodestar(ins)) Lodestars.forget(level, pos, ins);
+        } else if (w.startsWith("orrery_")) {
+            if (Orreries.isOrrery(ins)) Orreries.action(player, level, pos, face, ins, w);
         } else {
             String value = com.jams.relicforge.core.rune.works.WorksPanel.setting(w, action.value());
             if (value == null) return;

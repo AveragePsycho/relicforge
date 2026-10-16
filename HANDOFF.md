@@ -7979,3 +7979,20 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Config `grandWorks.lodestarGates`. Guide: Lodestar on its own Grand Works shapes page (`ShapeModels.GRAND_SECOND`).
 - Not built from the design: Return Bearings, the rings turning, scrying fixes (come with the Orrery, step 3).
 - Not playtested.
+
+## rf404: Grand Runeworks step 3, the Scrying Orrery (design 2.3; Jams G1A)
+- Core: `ModuleKind.ORRERY` (Fabled awl, Tempered frame); `Shapes.orrery` = keystone carved on top of a frame plinth
+  with a whole floor ring (`Shapes.ring`, radius 4 to 7, 9 to 15 across; size = radius) round it; `Shapes.orreryDome`
+  is the half shell of glass the game checks (`SCRY_DOME` 90%). `GrandRules` SCRY_* (wake 5,000; 10 Mana/s + 1 per 500
+  blocks out; fix 500, sense 50; reach 2,000 at r4 up to 5,000 at r7; lenses at least 2, one breaks per 10 min).
+- Game side `Orreries`: lenses = item frames on ring blocks holding glass panes or ice; core = Lattice Ingot framed on
+  the plinth. The Works page's Scry button (owner standing on the plinth): a Doppelganger husk lies there, the player
+  goes SPECTATOR within reach (clamped each tick; same dimension), Mana a second from the keystone. G (OpenPanelPacket)
+  reopens the page anywhere: Fix (writes a carried blank Bearing at the sight) and Sense (`Survey.scry`, a sand table with
+  veins, caches, creatures and Hive hearts as new `PinKind.BLIGHT`). Ends on a husk hit (damage passes on), logout,
+  stop, dimension change, Mana out, the work failing; a persistent tag `relicforge.scrying` restores mode and place on login.
+- The sight only looks: no casting (spectators can't press), no use/strike/containers, no riding others' cameras, no
+  passing into walls (snapped back to its last open spot) or jumping (spectator teleports), the plinth chunk force-loaded.
+- Config `grandWorks.orreries`. Guide: own Grand Works shapes page (`ShapeModels.GRAND_THIRD`, glass char `o`).
+- Not built: map marking, ley-line sensing (comes with step 4), one ore kind per lens.
+- Not playtested.
