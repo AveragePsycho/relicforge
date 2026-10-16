@@ -11,91 +11,110 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.DoubleValue VFX_DENSITY = BUILDER
             .comment("Multiplier on relic particle counts. Lower it if big fights get heavy; raise it for more spectacle.",
                     "Stacks with the vanilla Particles video setting. Area borders never drop below a readable minimum.")
+            .translation("relicforge.configgui.client.vfxDensity")
             .defineInRange("vfxDensity", 1.0, 0.1, 3.0);
 
     public static final ForgeConfigSpec.BooleanValue PHYSICAL_VFX = BUILDER
             .comment("Relic impacts throw real chunks of the ground that bounce and settle, and heavy hits heave the turf.",
                     "Turn off to keep only the particle debris.")
+            .translation("relicforge.configgui.client.physicalVfx")
             .define("physicalVfx", true);
 
     public static final ForgeConfigSpec.BooleanValue SCREEN_DISTORTION = BUILDER
             .comment("Force blasts and heavy shockwaves bend the air, warping what you see through them.",
                     "Stands down on its own while a shader pack is in use. Turn off if it misbehaves with other screen mods.")
+            .translation("relicforge.configgui.client.screenDistortion")
             .define("screenDistortion", true);
 
     public static final ForgeConfigSpec.DoubleValue SCREEN_EFFECTS = BUILDER
             .comment("Strength of camera shake and screen flashes from relic powers. 0 turns them off.")
+            .translation("relicforge.configgui.client.screenEffects")
             .defineInRange("screenEffects", 1.0, 0.0, 2.0);
 
     public static final ForgeConfigSpec.DoubleValue FORGE_WINDOW = BUILDER
             .comment("Accessibility: widens every forge workshop minigame's timing window and target (1 = as designed, 2 = twice as forgiving).")
+            .translation("relicforge.configgui.client.forgeWindow")
             .defineInRange("forgeWindow", 1.0, 1.0, 2.0);
 
     public static final ForgeConfigSpec.BooleanValue FORGE_SKIP = BUILDER
             .comment("Accessibility: show a Skip button on the forge workshop's minigames. Skipping finishes the work at once with a fixed Plain result.")
+            .translation("relicforge.configgui.client.forgeSkip")
             .define("forgeSkip", false);
 
     public static final ForgeConfigSpec.BooleanValue SHOW_OWN_STACKS = BUILDER
             .comment("Show the blessings and afflictions stacking on you, above the relic panel.")
+            .translation("relicforge.configgui.client.showOwnStacks")
             .define("showOwnStacks", true);
 
     public static final ForgeConfigSpec.BooleanValue SHOW_CREATURE_STACKS = BUILDER
             .comment("Show what is stacking on other creatures over their heads. Look straight at one for the details.")
+            .translation("relicforge.configgui.client.showCreatureStacks")
             .define("showCreatureStacks", true);
 
     public static final ForgeConfigSpec.IntValue CREATURE_STACK_RANGE = BUILDER
             .comment("How far away (blocks) creatures still show their stacks.")
+            .translation("relicforge.configgui.client.creatureStackRange")
             .defineInRange("creatureStackRange", 24, 4, 64);
 
     public static final ForgeConfigSpec.BooleanValue INDOOR_SKY = BUILDER
             .comment("The overworld stands inside a superstructure: a vast dome tiled with screens that pretend to be the sky and get",
                     "it slightly wrong, and the structure's wall rising from fog on the horizon. Purely visual. Turn off for the vanilla sky.",
                     "/skyscreen glitch|repair|refresh shows the screens' slips on demand.")
+            .translation("relicforge.configgui.client.indoorSky")
             .define("indoorSky", true);
 
     public static final ForgeConfigSpec.BooleanValue INDOOR_SKY_UNDER_SHADERS = BUILDER
             .comment("Draw Relicforge's skies (the indoor dome, the Annex) while a shader pack is on (Oculus or OptiFine). They are",
                     "drawn after the pack has finished, wherever nothing else is, so they skip the pack's sky, sun and clouds.",
                     "Off, the pack draws its own sky. The built wall is blocks and shows either way.")
+            .translation("relicforge.configgui.client.indoorSkyUnderShaders")
             .define("indoorSkyUnderShaders", false);
 
     public static final ForgeConfigSpec.DoubleValue SHADER_SKY_CONTRAST = BUILDER
             .comment("Under a shader pack: a curve on the skies' colours to sit with the pack's look. Above 1 is darker and",
                     "more contrasty, below 1 lighter and flatter.")
+            .translation("relicforge.configgui.client.shaderSkyContrast")
             .defineInRange("shaderSkyContrast", 1.0, 0.25, 4.0);
 
     public static final ForgeConfigSpec.DoubleValue SHADER_SKY_BRIGHTNESS = BUILDER
             .comment("Under a shader pack: how bright the skies are drawn, to match the pack's exposure.")
+            .translation("relicforge.configgui.client.shaderSkyBrightness")
             .defineInRange("shaderSkyBrightness", 1.0, 0.05, 8.0);
 
     public static final ForgeConfigSpec.BooleanValue WALL_LOD = BUILDER
             .comment("Level of detail for the painted wall on the horizon (the dome's wall past render distance). On, its cracks",
                     "and pattern fade with distance and its haze is built coarser, so it reads as flat paint from far off and",
                     "costs less. Off, every block of its pattern shows at any distance.")
+            .translation("relicforge.configgui.client.wallLod")
             .define("wallLod", true);
 
     public static final ForgeConfigSpec.BooleanValue STATIC_GRAIN = BUILDER
             .comment("Accessibility: the Blight's Static draws a flickering grain over the whole screen while a Hive's Crown sees you.",
                     "Turn off to drop the grain (the effect's icon still shows). It also follows screenEffects: 0 turns it off.")
+            .translation("relicforge.configgui.client.staticGrain")
             .define("staticGrain", true);
 
     public static final ForgeConfigSpec.IntValue CORNER_HUD_OFFSET = BUILDER
             .comment("Pushes the top-corner plaques (the tracked Ledger contract, the Annex haul) this many pixels down,",
                     "to clear a minimap or another mod's corner display. They already step below your status effect icons on their own.")
+            .translation("relicforge.configgui.client.cornerHudOffset")
             .defineInRange("cornerHudOffset", 0, 0, 256);
 
     public static final ForgeConfigSpec.DoubleValue BACKROOMS_HUM = BUILDER
             .comment("Accessibility: volume of the Backrooms' constant hum, the buzz of the fluorescent lights and the room tone under",
                     "it, on every level (1 = as designed, 0 = silent). Changes take effect at once. Distant noises and music are unaffected.")
+            .translation("relicforge.configgui.client.backroomsHum")
             .defineInRange("backroomsHum", 1.0, 0.0, 1.0);
 
     public static final ForgeConfigSpec.IntValue MINIMAP_SIZE = BUILDER
             .comment("Side of the Minimap relic's map on screen, in GUI pixels.")
+            .translation("relicforge.configgui.client.minimapSize")
             .defineInRange("minimapSize", com.jams.relicforge.core.nav.MinimapRules.SIZE,
                     com.jams.relicforge.core.nav.MinimapRules.MIN_SIZE, com.jams.relicforge.core.nav.MinimapRules.MAX_SIZE);
 
     public static final ForgeConfigSpec.BooleanValue MINIMAP_RIGHT = BUILDER
             .comment("Put the Minimap relic's map in the top-right corner (under your status effect icons) instead of the top left.")
+            .translation("relicforge.configgui.client.minimapRight")
             .define("minimapRight", false);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
