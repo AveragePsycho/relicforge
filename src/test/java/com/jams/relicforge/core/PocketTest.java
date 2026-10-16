@@ -60,6 +60,8 @@ class PocketTest {
         Map<String, Long> picks = p.autoPick(k -> !k.equals("fire"), 3, Map.of("void", 1L, "fire", 2L));
         assertEquals(Map.of("void", 1L, "ice", 2L), picks); // fire doesn't fit, so its pick is dropped
         assertEquals(Map.of("fire", 2L), p.autoPick(k -> true, 2, Map.of("fire", 2L)));
+        // An order goes before size: "void" first here, then the biggest of the rest.
+        assertEquals(Map.of("void", 61L, "fire", 9L), p.autoPick(k -> true, 70, Map.of(), (a, b) -> Boolean.compare(!a.equals("void"), !b.equals("void"))));
         assertEquals(291, p.autoPick(k -> true, 1000, Map.of()).values().stream().mapToLong(Long::longValue).sum()); // short when there isn't enough
     }
 

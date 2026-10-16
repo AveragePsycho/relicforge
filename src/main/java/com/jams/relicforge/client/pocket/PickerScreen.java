@@ -105,13 +105,15 @@ public class PickerScreen extends Screen {
         return need > 0 ? c == need : c > 0;
     }
 
-    /** Biggest unkept piles first, on top of what is already chosen (the same rule a remembered station uses). */
+    /** Lowest-ranked, then biggest, unkept piles first, on top of what is already chosen (the same rule a remembered station uses). */
     private void autoPick() {
         if (need <= 0) return;
         long have = chosen();
         List<Row> order = new ArrayList<>(rows);
         order.removeIf(r -> r.kept);
-        order.sort(Comparator.comparingLong((Row r) -> -r.count));
+        // Lowest-ranked shards first, then the biggest piles: the same order a remembered station uses.
+        order.sort(Comparator.comparingInt((Row r) -> com.jams.relicforge.item.RelicShardItem.rarity(r.stack).map(Enum::ordinal).orElse(0))
+                .thenComparingLong(r -> -r.count));
         for (Row r : order) {
             if (have >= need) break;
             long more = Math.min(r.count - r.chosen, need - have);

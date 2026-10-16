@@ -75,7 +75,9 @@ public final class Pocket {
     }
 
     public Map<PocketKey, Long> autoPick(Predicate<ItemStack> fits, long need, Map<PocketKey, Long> chosen) {
-        return piles.autoPick(k -> fits.test(k.view()), need, chosen);
+        // Lowest-ranked shards go first (as Tempering and the Essence quench take them, rf396), then the biggest piles.
+        return piles.autoPick(k -> fits.test(k.view()), need, chosen,
+                java.util.Comparator.comparingInt(k -> com.jams.relicforge.item.RelicShardItem.rarity(k.view()).map(Enum::ordinal).orElse(0)));
     }
 
     public long spendable(Predicate<ItemStack> fits) {

@@ -7874,3 +7874,25 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Small ones: Tempering and the Essence quench take the lowest-ranked shards first (`takeLowestShards`); a cast that
   costs more than the whole pool says "Needs 24 Mana, your max is 20" (`CastingService.tooDear`, `message.relicforge.not_enough.max`).
 - Tests: MobScalingTest.theNearestPlayerSetsTheLevel, DropAndSacrificeTest.shardsStopAtRare, ChestLootTest climb/shard checks.
+
+## rf397: Sub-space Pocket (Jams 2026-10-16: "a relic forge item specific backpack that holds relics, relic shards, artifacts, relic forge materials", shards not stacking across affinities; design and answers P1-P13 in /mnt/project-files/subspace-storage/subspace-pocket-design.md)
+- Core (pure Java, PocketTest): `core/pocket/PocketPiles` (piles with uncapped counts, room counted in items 1,000 /
+  2,500 / 5,000, Kept flags, `autoPick` lowest rank then biggest unkept, `takeAll` all-or-nothing), `PocketFacets` +
+  `PocketQuery` (the search: chips plus typed `@` affinity/element, `#` payload/motif/modifier/role/delivery/form,
+  `+` affix/set/material, `rare+`, `fabled`, `lv5+`, `kept`/`!kept`, plain words match the name or any part).
+- Game side `pocket/`: `Pocket` capability on every player (copied on Clone, so it survives death), `PocketKey` (exact
+  item + tags), `Drawer` (six tabs; `of(stack)` sorts), `Pocketable` (relicforge items that aren't blocks, eggs,
+  conjured or workpieces; tags `relicforge:pocketable` adds, `relicforge:pocket_refused` refuses; Annex haul refused),
+  `PocketEvents` (auto-stow at pickup, LOWEST priority, shards + materials on by default, toast),
+  `PocketSeamItem` (pocket_seam / resonant_pocket_seam, crafted, raise the tier one step).
+- Spending (`PocketSpend`, P7 B / P10 B): nothing leaves the Pocket unless the player chose it. Anvil upgrades short on
+  shards open the pile picker (`PickerOpenPacket` -> `client/pocket/PickerScreen`) and stop; "Remember for this station"
+  lets that station auto-pick next time (says what it took). Flux and the Essence quench only reach in when remembered
+  (`coverQuietly`). The Hearth's tab opens the picker into its inputs; the shard ledger's Fuse picks exactly 10 of a rank
+  and calls `RelicShardItem.fuse`. Pending requests are checked on confirm.
+- Screen `client/pocket/PocketScreen` (`PocketMenu`, only the 36 inventory slots are real; contents synced by
+  `PocketContentsPacket`): rift (carousel + card, Take/Equip/padlock) for relics, emblems, artifacts; cabinet grid toggle
+  whose hovered cell glides the rift; parchment ledger for the rest (sort columns, take 1/10/64). Key I (`ModKeys.POCKET`),
+  tab on the inventory and Core screens (`PocketTab`). Right-click a drawer tab toggles its auto-stow; "..." holds options.
+- `/relicforge pocket list|clear|fill|tier <0-2>`; guide chapter "pocket" (`PocketDemo`); seam models from
+  tools/gen_pocket_seam.py. Network PROTOCOL 74. Not playtested.

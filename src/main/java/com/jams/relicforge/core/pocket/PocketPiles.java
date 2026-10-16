@@ -122,6 +122,11 @@ public final class PocketPiles<K> {
      * Returns the picks; short if there aren't enough.
      */
     public Map<K, Long> autoPick(Predicate<K> fits, long need, Map<K, Long> chosen) {
+        return autoPick(fits, need, chosen, (a, b) -> 0);
+    }
+
+    /** As {@link #autoPick(Predicate, long, Map)}, taking piles in {@code order} first and the biggest among equals. */
+    public Map<K, Long> autoPick(Predicate<K> fits, long need, Map<K, Long> chosen, Comparator<K> order) {
         Map<K, Long> out = new LinkedHashMap<>();
         long have = 0;
         for (Map.Entry<K, Long> e : chosen.entrySet()) {
@@ -131,10 +136,10 @@ public final class PocketPiles<K> {
                 have += n;
             }
         }
-        List<Pile<K>> order = new ArrayList<>();
-        for (Pile<K> p : piles.values()) if (!p.kept && fits.test(p.key)) order.add(p);
-        order.sort(Comparator.comparingLong((Pile<K> p) -> -p.count));
-        for (Pile<K> p : order) {
+        List<Pile<K>> sorted = new ArrayList<>();
+        for (Pile<K> p : piles.values()) if (!p.kept && fits.test(p.key)) sorted.add(p);
+        sorted.sort(Comparator.comparing((Pile<K> p) -> p.key, order).thenComparingLong(p -> -p.count));
+        for (Pile<K> p : sorted) {
             if (have >= need) break;
             long already = out.getOrDefault(p.key, 0L);
             long more = Math.min(p.count - already, need - have);
