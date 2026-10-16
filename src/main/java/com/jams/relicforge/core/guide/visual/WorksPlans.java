@@ -18,7 +18,7 @@ import java.util.List;
  */
 public final class WorksPlans extends Anim {
     /** Which plan a page shows. */
-    public enum Plan { ORE, POWER, BREW, REROLL, FIELD }
+    public enum Plan { ORE, POWER, BREW, REROLL, FIELD, GRAND }
 
     private enum Carry { ITEM, FLUID, MANA }
 
@@ -106,6 +106,15 @@ public final class WorksPlans extends Anim {
                     module(p, ModuleKind.REAPER, 150, 26, "reaper"),                              // 3
                     module(p, ModuleKind.MILL, 192, 26, "mill"),                                  // 4
                     chest(p, 232, 26, Icon.of("minecraft:sugar"), "sugar"));                     // 5
+            // rf416: a grand site, a Kernel Reactor's Mana run through a Cistern to three grand works.
+            case GRAND -> List.of(
+                    module(p, ModuleKind.REACTOR, 24, 24, "reactor"),                             // 0
+                    chest(p, 24, 88, Icon.of("minecraft:packed_ice"), "ice"),                     // 1
+                    module(p, ModuleKind.CISTERN, 84, 60, "cistern"),                             // 2
+                    module(p, ModuleKind.BREACH, 150, 24, "breach"),                              // 3
+                    chest(p, 216, 24, Icon.of("facsimile_plate"), "salvage"),                     // 4
+                    module(p, ModuleKind.QUICKENING, 150, 88, "quickening"),                      // 5
+                    module(p, ModuleKind.GARDEN, 216, 60, "garden"));                             // 6
         };
     }
 
@@ -149,6 +158,13 @@ public final class WorksPlans extends Anim {
                     items(1, 2, grit("grit")),
                     items(3, 4, Icon.of("minecraft:sugar_cane")),
                     items(4, 5, Icon.of("minecraft:sugar")));
+            case GRAND -> List.of(
+                    items(1, 0, Icon.of("minecraft:packed_ice")),
+                    new Link(0, 2, new int[] {54, 24, 54, 60}, Carry.MANA, null, 0, null),
+                    new Link(2, 3, new int[] {117, 60, 117, 24}, Carry.MANA, null, 0, null),
+                    new Link(2, 5, new int[] {117, 60, 117, 88}, Carry.MANA, null, 0, null),
+                    new Link(2, 6, new int[0], Carry.MANA, null, 0, null),
+                    items(3, 4, Icon.of("facsimile_plate")));
         };
     }
 

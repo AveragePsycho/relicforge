@@ -8165,3 +8165,9 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - **Advancements**: `emblem` (Of One Mind, a bind made) and `full_emblem` (Six of a Kind, challenge), code-granted from `rune/Concords` (`tools/gen_advancements.py`; regenerating also refreshed three stale recipe unlocks).
 - **Guide**: new `emblems` chapter after Runes: EmblemPurposes (what fits, hover hints), ConcordDemo (plan view, tier caps, pillar heights), AttunementDemo (the real AttunementGame played by a bot), EmblemFanDemo (EmblemFan placing, then the H key and HUD pips), ResonanceTable (EmblemRules values). GIFs in /mnt/project-files/emblems/step5/.
 - Not playtested. Emblems is complete (steps 1-5); Concert press (design's optional idea) not built.
+
+## rf416: Grand Runeworks step 7, the guide section's example site (design section 4 step 6)
+- The Runeworks chapter's "Grand works" section (rune table + 12 GRAND_* 3D pages, all behind the `grand_works` advancement) ends with an example site: `WorksPlans.Plan.GRAND`, an ice-cooled Kernel Reactor feeding a Cistern that powers a Breach Engine (salvage out), a Lode Garden and a Quickening Engine. Hover tips under `guide.relicforge.ui.works.plan.grand.*`.
+- Preview: `tools/guide_preview/render.sh runes 28 30 4 grand_plan 3`.
+- With this the Grand Runeworks design is fully built. Not playtested.
+

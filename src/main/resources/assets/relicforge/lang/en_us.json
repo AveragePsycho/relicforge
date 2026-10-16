@@ -7388,5 +7388,15 @@
   "guide.relicforge.ui.emblem.next": "next",
   "guide.relicforge.ui.emblem.relics": "Relics",
   "guide.relicforge.ui.emblem.full": "%s of 6",
-  "guide.relicforge.ui.emblem.locked": "Time-locked"
+  "guide.relicforge.ui.emblem.locked": "Time-locked",
+  "guide.relicforge.page.runes.plan_grand": "A grand site: an ice-cooled Kernel Reactor makes the Mana, a Cistern stores it, and the Quickening Engine speeds the grand works beside it.",
+  "guide.relicforge.ui.works.plan.grand.reactor": "Kernel Reactor: a Hegemon Kernel on its pedestal makes 25 Mana a second while its pressure rises.",
+  "guide.relicforge.ui.works.plan.grand.ice": "Ice in through the Reactor's Intakes holds its pressure down: packed ice cools nine times what ice does.",
+  "guide.relicforge.ui.works.plan.grand.ice.name": "Ice",
+  "guide.relicforge.ui.works.plan.grand.cistern": "Cistern: grand works wake on a big charge, so keep plenty stored.",
+  "guide.relicforge.ui.works.plan.grand.breach": "Breach Engine: 15 Mana a second, and every 5 minutes a beaten level's materials come up its shaft. Watch for incursions round the ring.",
+  "guide.relicforge.ui.works.plan.grand.salvage": "What the Breach Engine draws, out its Outflows.",
+  "guide.relicforge.ui.works.plan.grand.salvage.name": "Salvage",
+  "guide.relicforge.ui.works.plan.grand.quickening": "Quickening Engine: modules, furnaces and crops in its reach work 2 to 8 times as fast, for Mana.",
+  "guide.relicforge.ui.works.plan.grand.garden": "Lode Garden: ore of its seed's kind blooms through the stone inside its vault, faster under the Quickening Engine."
 }
