@@ -1,0 +1,108 @@
+{
+  "match": [
+    "smith"
+  ],
+  "weight": 10,
+  "names": [
+    "Master of the Forge",
+    "the Anvil",
+    "Netherite-Clad",
+    "Hammer-Hand"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "armor",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "toughness",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "stat": "might",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "chance": 0.2
+          },
+          "do": [
+            {
+              "type": "ward",
+              "share": 0.25,
+              "seconds": 5,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:toolsmith",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.smith.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:lava",
+        "when": "sprint"
+      },
+      "text": "title.relicforge.quirk.smith.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:iron_nugget",
+        "every": 10
+      },
+      "text": "title.relicforge.quirk.smith.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor",
+      "min": 0.06,
+      "max": 0.1
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor_toughness",
+      "min": 0.1,
+      "max": 0.15
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_damage",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:might",
+      "min": 0.05,
+      "max": 0.08
+    }
+  ]
+}

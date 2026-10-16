@@ -78,5 +78,25 @@
       },
       "text": "title.relicforge.quirk.untouched.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "any",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:finesse",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    }
   ]
 }

@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/whos_the_pillager_now",
+  "base": 30,
+  "tags": [
+    "illager",
+    "marksman"
+  ],
+  "words": "research.relicforge.deed.whos_the_pillager_now"
+}

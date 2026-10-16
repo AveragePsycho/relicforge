@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:nether/create_full_beacon",
+  "base": 80,
+  "tags": [
+    "builder"
+  ],
+  "words": "research.relicforge.deed.create_full_beacon"
+}

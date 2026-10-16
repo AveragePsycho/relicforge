@@ -68,5 +68,25 @@
       },
       "text": "title.relicforge.quirk.ledger.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "any",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "taken",
+      "of": "any",
+      "min": -0.03,
+      "max": -0.05
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:resolve",
+      "min": 0.06,
+      "max": 0.09
+    }
   ]
 }

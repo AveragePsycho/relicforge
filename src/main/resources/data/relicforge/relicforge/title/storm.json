@@ -1,0 +1,122 @@
+{
+  "match": [
+    "storm"
+  ],
+  "weight": 10,
+  "names": [
+    "Stormcaller",
+    "the Lightning-Kissed",
+    "Who Walks in Thunder",
+    "Thunder's Guest"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.2,
+            "world": "thunder"
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.25
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "lightning_power",
+          "min": 0.08,
+          "max": 0.12
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "world": "rain"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:speed",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            },
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:strength",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:electric_spark",
+        "when": "rain"
+      },
+      "text": "title.relicforge.quirk.storm.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:entity.lightning_bolt.thunder",
+        "when": "rain"
+      },
+      "text": "title.relicforge.quirk.storm.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:copper_ingot",
+        "every": 25
+      },
+      "text": "title.relicforge.quirk.storm.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "lightning",
+      "min": -0.3,
+      "max": -0.45
+    },
+    {
+      "mark": "dealt",
+      "of": "lightning",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "dealt",
+      "of": "relicforge:shock",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    }
+  ]
+}

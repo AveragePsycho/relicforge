@@ -1,0 +1,10 @@
+{
+  "advancement": "relicforge:main/megalodon",
+  "base": 70,
+  "tags": [
+    "aquatic",
+    "abyss",
+    "facsimile"
+  ],
+  "words": "research.relicforge.deed.megalodon"
+}

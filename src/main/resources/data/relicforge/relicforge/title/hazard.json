@@ -75,5 +75,25 @@
       },
       "text": "title.relicforge.quirk.hazard.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "explosion",
+      "min": -0.1,
+      "max": -0.15
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.knockback_resistance",
+      "min": 0.1,
+      "max": 0.15
+    },
+    {
+      "mark": "dealt",
+      "of": "any",
+      "min": 0.04,
+      "max": 0.06
+    }
   ]
 }

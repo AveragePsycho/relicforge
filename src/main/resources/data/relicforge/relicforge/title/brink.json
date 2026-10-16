@@ -86,5 +86,25 @@
       },
       "text": "title.relicforge.quirk.brink.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "any",
+      "min": -0.04,
+      "max": -0.07
+    },
+    {
+      "mark": "dealt",
+      "of": "any",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:vitality",
+      "min": 0.05,
+      "max": 0.08
+    }
   ]
 }

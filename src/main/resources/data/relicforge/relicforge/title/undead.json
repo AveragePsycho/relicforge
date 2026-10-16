@@ -70,5 +70,25 @@
       },
       "text": "title.relicforge.quirk.undead.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:undead",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "taken",
+      "of": "from:undead",
+      "min": -0.06,
+      "max": -0.1
+    },
+    {
+      "mark": "taken",
+      "of": "wither",
+      "min": -0.1,
+      "max": -0.15
+    }
   ]
 }

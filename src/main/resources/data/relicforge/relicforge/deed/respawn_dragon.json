@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:end/respawn_dragon",
+  "base": 60,
+  "tags": [
+    "end",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.respawn_dragon"
+}

@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:nether/explore_nether",
+  "base": 60,
+  "tags": [
+    "explorer",
+    "nether"
+  ],
+  "words": "research.relicforge.deed.explore_nether"
+}

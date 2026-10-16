@@ -1,0 +1,102 @@
+{
+  "match": [
+    "cheat_death"
+  ],
+  "weight": 12,
+  "names": [
+    "Deathless",
+    "Who Paid the Ferryman Twice",
+    "the Owed",
+    "Not Today"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "low_health",
+          "if": {
+            "cooldown": 900
+          },
+          "do": [
+            {
+              "type": "undying",
+              "seconds": 5,
+              "health": 0.3,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "vitality",
+          "min": 4,
+          "max": 6
+        },
+        {
+          "stat": "health_regen",
+          "min": 0.3,
+          "max": 0.5
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:evoker",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.cheat_death.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:totem_of_undying",
+        "when": "fight"
+      },
+      "text": "title.relicforge.quirk.cheat_death.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "xp",
+        "share": 0.1
+      },
+      "text": "title.relicforge.quirk.cheat_death.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    },
+    {
+      "mark": "taken",
+      "of": "any",
+      "min": -0.04,
+      "max": -0.07
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:vitality",
+      "min": 0.06,
+      "max": 0.09
+    },
+    {
+      "mark": "dealt",
+      "of": "any",
+      "min": 0.04,
+      "max": 0.06
+    }
+  ]
+}

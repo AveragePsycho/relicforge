@@ -7917,3 +7917,18 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Test: `/relicforge research` (dossier), `research deed <grade>` (your real circumstances as qualifiers; counts in
   creative), `research fund fill|empty`, `research title <theme> [rank]`, `research reset`.
 - Not playtested. Numbers to watch: Grade thresholds, the fund refill, qualifier weights.
+
+## rf401: Titles get marks, more themes and deeds (Jams 2026-10-16: "an even larger suite of potential deeds and titles", three quirks per theme with one picked at random, "multiplicative % scalars on specific damage types, armor, health, attributes", titles felt underwhelming at high ranks)
+- Marks (`core/research/TitleMark`, game side `research/TitleMarks`): title-only multipliers in a theme's `"marks"`.
+  `dealt` (a damage kind or damage type id, or "vs:<creature tag>"), `taken` ("from:<tag>"; floored at 25% of the
+  hit), `attribute` (transient MULTIPLY_TOTAL; only attributes with real values, see MARKABLE in gen_titles.py: no luck).
+  Rolls scale by rank x1 / x1.6 / x2.5 / x3.6 (Uncommon..Mythic); count 1/1/2/3, a First +1; a fixed shuffle per title
+  key so growing keeps the old marks. They sleep with the boon. Shown on the Titles page under the boon.
+- 45 themes (19 new: storm, rider, shadow, wither, frost, blind, executioner, tamer, cheat_death, raid, piglin,
+  alchemist, smith, builder, hunter, mimic, sea, explorer, eccentric), each 3 quirks and 3-4 marks.
+- New quirk kinds (`Oddity`): EFFECT (kept topped up, with a when: day/falling/rain/water/dark/sneak/...), FIND (an item
+  now and then), XP (orb share). New deeds: TAME, CHEAT_DEATH (totem), ACHIEVE: `DeedRule` data in
+  `relicforge/deed/*.json` (47 vanilla + Relicforge advancements, written by gen_titles.py with their lang words).
+  New qualifiers WITHERED, FREEZING, BLINDED, IN_STORM, ONE_BLOW, MOUNTED, UNSEEN; new creature tags illager, aquatic,
+  facsimile, piglin, ender.
+- Not playtested. Numbers to watch: Mythic marks (up to ~50% one kind of damage, near immunity to one narrow kind).

@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:husbandry/bred_all_animals",
+  "base": 80,
+  "tags": [
+    "tamer",
+    "animal"
+  ],
+  "words": "research.relicforge.deed.bred_all_animals"
+}

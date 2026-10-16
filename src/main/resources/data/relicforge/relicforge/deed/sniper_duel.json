@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:adventure/sniper_duel",
+  "base": 40,
+  "tags": [
+    "marksman"
+  ],
+  "words": "research.relicforge.deed.sniper_duel"
+}

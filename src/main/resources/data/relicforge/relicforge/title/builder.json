@@ -1,0 +1,98 @@
+{
+  "match": [
+    "builder"
+  ],
+  "weight": 8,
+  "names": [
+    "the Beacon-Raiser",
+    "Architect",
+    "Mason of Light",
+    "the Keystone"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "vitality",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "resolve",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:haste",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:mason",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.builder.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.beacon.ambient",
+        "when": "always"
+      },
+      "text": "title.relicforge.quirk.builder.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:iron_golem",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.builder.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:resolve",
+      "min": 0.06,
+      "max": 0.09
+    },
+    {
+      "mark": "taken",
+      "of": "fall",
+      "min": -0.1,
+      "max": -0.15
+    }
+  ]
+}

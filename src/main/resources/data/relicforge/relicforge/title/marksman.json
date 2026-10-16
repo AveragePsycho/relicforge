@@ -85,5 +85,25 @@
       ],
       "text": "title.relicforge.quirk.marksman.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "projectile",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "taken",
+      "of": "projectile",
+      "min": -0.06,
+      "max": -0.1
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:finesse",
+      "min": 0.05,
+      "max": 0.08
+    }
   ]
 }

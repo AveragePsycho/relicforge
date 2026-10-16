@@ -70,5 +70,31 @@
       },
       "text": "title.relicforge.quirk.noted.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_damage",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:max_mana",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:max_stamina",
+      "min": 0.05,
+      "max": 0.08
+    }
   ]
 }

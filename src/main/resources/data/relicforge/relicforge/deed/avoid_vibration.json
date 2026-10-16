@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/avoid_vibration",
+  "base": 30,
+  "tags": [
+    "shadow",
+    "deep"
+  ],
+  "words": "research.relicforge.deed.avoid_vibration"
+}

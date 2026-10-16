@@ -80,5 +80,31 @@
       ],
       "text": "title.relicforge.quirk.unarmoured.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "any",
+      "min": -0.05,
+      "max": -0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    },
+    {
+      "mark": "dealt",
+      "of": "melee",
+      "min": 0.06,
+      "max": 0.09
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    }
   ]
 }

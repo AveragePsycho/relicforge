@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/spyglass_at_dragon",
+  "base": 20,
+  "tags": [
+    "end",
+    "odd"
+  ],
+  "words": "research.relicforge.deed.spyglass_at_dragon"
+}

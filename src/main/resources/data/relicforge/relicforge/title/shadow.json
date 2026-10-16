@@ -1,0 +1,104 @@
+{
+  "match": [
+    "shadow"
+  ],
+  "weight": 10,
+  "names": [
+    "the Unseen",
+    "Shadowstep",
+    "Nobody",
+    "the Quiet Knife"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "self": "sneaking"
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.3
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "crit_damage",
+          "min": 0.12,
+          "max": 0.18
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "crit_chance",
+          "min": 0.05,
+          "max": 0.08
+        },
+        {
+          "stat": "finesse",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "effect",
+        "effect": "minecraft:invisibility",
+        "when": "sneak",
+        "amplifier": 0
+      },
+      "text": "title.relicforge.quirk.shadow.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "effect",
+        "effect": "minecraft:glowing",
+        "when": "day",
+        "amplifier": 0
+      },
+      "text": "title.relicforge.quirk.shadow.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:cat",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.shadow.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "melee",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:finesse",
+      "min": 0.06,
+      "max": 0.09
+    },
+    {
+      "mark": "taken",
+      "of": "from:monster",
+      "min": -0.04,
+      "max": -0.06
+    }
+  ]
+}

@@ -70,5 +70,25 @@
       },
       "text": "title.relicforge.quirk.wanderer.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:max_stamina",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:stamina_regen",
+      "min": 0.08,
+      "max": 0.12
+    }
   ]
 }

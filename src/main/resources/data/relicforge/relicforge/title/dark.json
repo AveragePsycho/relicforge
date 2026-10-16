@@ -85,5 +85,25 @@
       },
       "text": "title.relicforge.quirk.dark.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:monster",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "taken",
+      "of": "from:monster",
+      "min": -0.04,
+      "max": -0.06
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:finesse",
+      "min": 0.05,
+      "max": 0.08
+    }
   ]
 }

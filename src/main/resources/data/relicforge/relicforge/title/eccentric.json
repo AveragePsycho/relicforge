@@ -1,0 +1,96 @@
+{
+  "match": [
+    "odd"
+  ],
+  "weight": 10,
+  "names": [
+    "the Eccentric",
+    "Peculiar",
+    "Strange Company",
+    "the Odd One"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "intellect",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "spirit",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "if": {
+            "chance": 0.5
+          },
+          "do": [
+            {
+              "type": "restore",
+              "resource": "mana",
+              "share": 0.12
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.note_block.harp",
+        "when": "walk"
+      },
+      "text": "title.relicforge.quirk.eccentric.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:bee",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.eccentric.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:feather",
+        "every": 10
+      },
+      "text": "title.relicforge.quirk.eccentric.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "relicforge:intellect",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:max_mana",
+      "min": 0.06,
+      "max": 0.1
+    },
+    {
+      "mark": "dealt",
+      "of": "any",
+      "min": 0.04,
+      "max": 0.06
+    }
+  ]
+}

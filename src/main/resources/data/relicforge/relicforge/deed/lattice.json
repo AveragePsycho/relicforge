@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:main/lattice",
+  "base": 80,
+  "tags": [
+    "smith",
+    "blight"
+  ],
+  "words": "research.relicforge.deed.lattice"
+}

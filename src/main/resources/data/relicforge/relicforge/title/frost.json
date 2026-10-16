@@ -1,0 +1,117 @@
+{
+  "match": [
+    "frost"
+  ],
+  "weight": 10,
+  "names": [
+    "Frostbitten",
+    "the Rime",
+    "Cold-Blooded",
+    "Who Came In From the Snow"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "ice_power",
+          "min": 0.08,
+          "max": 0.12
+        },
+        {
+          "stat": "toughness",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.2
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:slowness",
+              "seconds": 3,
+              "amplifier": 1,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:snowflake",
+        "when": "walk"
+      },
+      "text": "title.relicforge.quirk.frost.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:stray",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.frost.1"
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "dimension": "minecraft:the_nether"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:slowness",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "text": "title.relicforge.quirk.frost.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "freeze",
+      "min": -0.4,
+      "max": -0.6
+    },
+    {
+      "mark": "dealt",
+      "of": "relicforge:cold",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:vitality",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor",
+      "min": 0.06,
+      "max": 0.1
+    }
+  ]
+}

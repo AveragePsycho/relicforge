@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/fall_from_world_height",
+  "base": 80,
+  "tags": [
+    "heights",
+    "brink"
+  ],
+  "words": "research.relicforge.deed.fall_from_world_height"
+}

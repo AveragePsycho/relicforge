@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:adventure/trim_with_all_exclusive_armor_patterns",
+  "base": 60,
+  "tags": [
+    "smith",
+    "explorer"
+  ],
+  "words": "research.relicforge.deed.all_exclusive_trims"
+}

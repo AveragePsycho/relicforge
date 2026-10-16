@@ -1,0 +1,101 @@
+{
+  "match": [
+    "hunter"
+  ],
+  "weight": 8,
+  "names": [
+    "Monster Hunter",
+    "the Collector of Heads",
+    "the Completionist",
+    "Who Has Seen Them All"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "if": {
+            "target": "monster"
+          },
+          "do": [
+            {
+              "type": "heal",
+              "share": 0.08,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "crit_chance",
+          "min": 0.05,
+          "max": 0.08
+        },
+        {
+          "stat": "crit_damage",
+          "min": 0.1,
+          "max": 0.15
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "#minecraft:skeletons",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.hunter.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "xp",
+        "share": 0.15
+      },
+      "text": "title.relicforge.quirk.hunter.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:bone_meal",
+        "every": 12
+      },
+      "text": "title.relicforge.quirk.hunter.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:monster",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "taken",
+      "of": "from:monster",
+      "min": -0.05,
+      "max": -0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.attack_damage",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:animal",
+      "min": 0.08,
+      "max": 0.12
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:main/the_wall",
+  "base": 60,
+  "tags": [
+    "explorer",
+    "heights"
+  ],
+  "words": "research.relicforge.deed.the_wall"
+}

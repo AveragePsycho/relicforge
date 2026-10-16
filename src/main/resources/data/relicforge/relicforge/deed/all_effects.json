@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:nether/all_effects",
+  "base": 150,
+  "tags": [
+    "alchemist",
+    "poison"
+  ],
+  "words": "research.relicforge.deed.all_effects"
+}

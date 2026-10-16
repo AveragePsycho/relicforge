@@ -1,0 +1,101 @@
+{
+  "match": [
+    "wither"
+  ],
+  "weight": 10,
+  "names": [
+    "Wither-Proof",
+    "the Ashen",
+    "Blackened",
+    "Who Rotted and Rose"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "status_resist",
+          "min": 0.1,
+          "max": 0.14
+        },
+        {
+          "stat": "necrotic_power",
+          "min": 0.08,
+          "max": 0.12
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "cooldown": 30
+          },
+          "do": [
+            {
+              "type": "cleanse",
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:wither_skeleton",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.wither.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:smoke",
+        "when": "night"
+      },
+      "text": "title.relicforge.quirk.wither.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:coal",
+        "every": 15
+      },
+      "text": "title.relicforge.quirk.wither.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "wither",
+      "min": -0.25,
+      "max": -0.35
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:undead",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "dealt",
+      "of": "relicforge:necrotic",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    }
+  ]
+}

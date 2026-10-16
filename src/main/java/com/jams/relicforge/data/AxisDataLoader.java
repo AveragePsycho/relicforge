@@ -143,6 +143,10 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         com.jams.relicforge.core.research.TitleTheme.Result titles = com.jams.relicforge.core.research.TitleTheme.load(files);
         for (String error : titles.errors()) RelicForge.LOGGER.error("Title theme error: {}", error);
         RelicContent.installTitles(titles.themes());
+        // Advancements the Ledger takes note of (rf401): relicforge/deed/*.json.
+        com.jams.relicforge.core.research.DeedRule.Result deeds = com.jams.relicforge.core.research.DeedRule.load(files);
+        for (String error : deeds.errors()) RelicForge.LOGGER.error("Research deed error: {}", error);
+        RelicContent.installDeeds(deeds.byAdvancement());
         RelicContent.install(result.pool(), result.synergies());
         RelicForge.LOGGER.info("Loaded {} relic axis entries and {} data rites from {}", result.entries(), rites.kinds().size(), from);
         return true;

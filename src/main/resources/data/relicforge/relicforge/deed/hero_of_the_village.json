@@ -1,0 +1,10 @@
+{
+  "advancement": "minecraft:adventure/hero_of_the_village",
+  "base": 90,
+  "tags": [
+    "raid",
+    "illager",
+    "outnumbered"
+  ],
+  "words": "research.relicforge.deed.hero_of_the_village"
+}

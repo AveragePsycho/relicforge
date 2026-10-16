@@ -10,10 +10,14 @@ import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.research.Conduct;
 import com.jams.relicforge.core.research.Finding;
 import com.jams.relicforge.core.research.ResearchPage;
+import com.jams.relicforge.core.research.TitleMark;
 import com.jams.relicforge.core.research.TitleProfile;
 import com.jams.relicforge.core.research.TitleTheme;
 import com.jams.relicforge.core.research.Writeup;
 import net.minecraft.ChatFormatting;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraftforge.registries.ForgeRegistries;
 import com.jams.relicforge.core.research.Grade;
 import com.jams.relicforge.core.research.Title;
 import com.jams.relicforge.research.ResearchData;
@@ -132,8 +136,43 @@ public final class ClientResearch {
             for (MotifRule rule : r.rules())
                 ArtifactTooltip.rule(rule, p.relic(), r.affix().kind() == ArtifactAffix.Kind.RELIC, ChatFormatting.GOLD, tip);
             for (Component c : tip) for (String l : wrap((boon ? "" : "  ") + c.getString())) out.add(new ResearchPage.Line(l, boon));
+            if (i == 0) marks(t, theme, out);
         }
+        if (p.affixes().isEmpty()) marks(t, theme, out);
         return out;
+    }
+
+    /** rf401: a title's marks, "+24% fire damage", "-18% damage taken from undead", "+21% Max Health". */
+    static void marks(Title t, TitleTheme theme, List<ResearchPage.Line> out) {
+        for (TitleMark.Worn m : TitleMark.of(t, theme)) out.add(new ResearchPage.Line(mark(m).getString(), true));
+    }
+
+    public static Component mark(TitleMark.Worn m) {
+        long pct = Math.round(m.share() * 100);
+        String amount = (pct >= 0 ? "+" : "") + pct + "%";
+        String of = m.of();
+        return switch (m.kind()) {
+            case ATTRIBUTE -> {
+                ResourceLocation id = ResourceLocation.tryParse(of);
+                Attribute a = id == null ? null : ForgeRegistries.ATTRIBUTES.getValue(id);
+                yield Component.translatable("title.relicforge.mark.attribute", amount,
+                        a == null ? Component.literal(of) : Component.translatable(a.getDescriptionId()));
+            }
+            case DEALT -> of.startsWith("vs:") ? Component.translatable("title.relicforge.mark.dealt_vs", amount, foe(of.substring(3)))
+                    : Component.translatable("title.relicforge.mark.dealt", amount, damageKind(of));
+            case TAKEN -> of.startsWith("from:") ? Component.translatable("title.relicforge.mark.taken_from", amount, foe(of.substring(5)))
+                    : Component.translatable("title.relicforge.mark.taken", amount, damageKind(of));
+        };
+    }
+
+    private static Component damageKind(String of) {
+        if (TitleMark.KINDS.contains(of)) return Component.translatable("title.relicforge.mark.kind." + of);
+        ResourceLocation id = ResourceLocation.tryParse(of);
+        return Component.literal(id == null ? of : id.getPath().replace('_', ' '));
+    }
+
+    private static Component foe(String tag) {
+        return Component.translatableWithFallback("title.relicforge.mark.foe." + tag.replace(':', '.'), tag.replace('_', ' '));
     }
 
     private static List<String> wrap(String text) {

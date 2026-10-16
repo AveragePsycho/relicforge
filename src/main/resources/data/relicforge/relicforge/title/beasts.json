@@ -78,5 +78,25 @@
       },
       "text": "title.relicforge.quirk.beasts.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:animal",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:arthropod",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    }
   ]
 }

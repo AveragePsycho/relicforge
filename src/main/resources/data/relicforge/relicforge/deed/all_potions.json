@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:nether/all_potions",
+  "base": 80,
+  "tags": [
+    "alchemist"
+  ],
+  "words": "research.relicforge.deed.all_potions"
+}

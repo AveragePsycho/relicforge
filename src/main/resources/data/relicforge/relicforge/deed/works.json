@@ -1,0 +1,8 @@
+{
+  "advancement": "relicforge:main/works",
+  "base": 40,
+  "tags": [
+    "blight"
+  ],
+  "words": "research.relicforge.deed.works"
+}

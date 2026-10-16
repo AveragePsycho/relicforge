@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:husbandry/complete_catalogue",
+  "base": 80,
+  "tags": [
+    "tamer",
+    "animal"
+  ],
+  "words": "research.relicforge.deed.complete_catalogue"
+}

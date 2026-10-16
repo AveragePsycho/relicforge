@@ -1,0 +1,102 @@
+{
+  "match": [
+    "raid",
+    "illager"
+  ],
+  "weight": 10,
+  "names": [
+    "Village-Warden",
+    "Bane of Raiders",
+    "Hero of the Hamlet",
+    "the Bell-Ringer"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "target": "illager"
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "foes_within": 3
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:resistance",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "*",
+        "share": -0.08
+      },
+      "text": "title.relicforge.quirk.raid.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:ravager",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.raid.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:emerald",
+        "every": 40
+      },
+      "text": "title.relicforge.quirk.raid.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:illager",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "taken",
+      "of": "from:illager",
+      "min": -0.06,
+      "max": -0.1
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor",
+      "min": 0.06,
+      "max": 0.1
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:husbandry/balanced_diet",
+  "base": 80,
+  "tags": [
+    "hunger",
+    "odd"
+  ],
+  "words": "research.relicforge.deed.balanced_diet"
+}

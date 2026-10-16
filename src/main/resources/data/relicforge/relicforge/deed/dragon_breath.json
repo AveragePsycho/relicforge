@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:end/dragon_breath",
+  "base": 25,
+  "tags": [
+    "end",
+    "alchemist"
+  ],
+  "words": "research.relicforge.deed.dragon_breath"
+}

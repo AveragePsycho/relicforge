@@ -79,5 +79,25 @@
       },
       "text": "title.relicforge.quirk.heights.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "fall",
+      "min": -0.15,
+      "max": -0.22
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:monster",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    }
   ]
 }

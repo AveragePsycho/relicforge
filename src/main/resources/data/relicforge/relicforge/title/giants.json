@@ -74,5 +74,25 @@
       },
       "text": "title.relicforge.quirk.giants.2"
     }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:boss",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "taken",
+      "of": "from:boss",
+      "min": -0.05,
+      "max": -0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    }
   ]
 }

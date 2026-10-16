@@ -1,0 +1,8 @@
+{
+  "advancement": "minecraft:husbandry/kill_axolotl_target",
+  "base": 25,
+  "tags": [
+    "aquatic"
+  ],
+  "words": "research.relicforge.deed.kill_axolotl_target"
+}

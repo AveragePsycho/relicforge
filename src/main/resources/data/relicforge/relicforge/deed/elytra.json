@@ -1,0 +1,9 @@
+{
+  "advancement": "minecraft:end/elytra",
+  "base": 50,
+  "tags": [
+    "end",
+    "heights"
+  ],
+  "words": "research.relicforge.deed.elytra"
+}
