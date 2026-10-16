@@ -11,7 +11,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The advancements no vanilla trigger can see (rf391; their criteria are minecraft:impossible, see
+ * The advancements no vanilla trigger can see (rf392; their criteria are minecraft:impossible, see
  * tools/gen_advancements.py): a Runeworks module carved, a Hive's Work broken, a Hold entered, and the dome wall
  * reached. Some of them write later Smith's Guide pages into the book.
  */

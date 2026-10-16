@@ -143,7 +143,7 @@ public class GuidePreview {
         String out = a[4];
         int S = a.length > 5 ? Integer.parseInt(a[5]) : 2;
         GuideBook book = GuideBook.fresh();
-        // -Dlocked=true shows a new reader's book (rf391): every page that waits on an advancement left out.
+        // -Dlocked=true shows a new reader's book (rf392): every page that waits on an advancement left out.
         if (Boolean.getBoolean("locked")) book = book.shownTo(id -> false);
         GuideChapter ch = book.chapters().stream().filter(c -> c.id.equals(chapter)).findFirst().orElseThrow();
         GuidePage p = ch.pages().get(page);

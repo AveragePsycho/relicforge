@@ -207,7 +207,7 @@ public final class GuideView {
             c.unclip();
             c.paragraph(gp.caption(), ox + VIS_X, oy + CAP_Y, GuideBook.VISUAL_W, Draw.TEXT);
         }
-        // rf391: a chapter with pages still to find says so on its last page.
+        // rf392: a chapter with pages still to find says so on its last page.
         if (ch.unwritten() > 0 && page == ch.pages().size() - 1) {
             Draw.centred(c, "guide.relicforge.unwritten", ox + PAGE_X + PAGE_W / 2, oy + FOOT_Y - 11, Draw.MUTED);
         }

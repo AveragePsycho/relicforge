@@ -1459,7 +1459,7 @@ public final class Holds extends SavedData {
                 for (Player p : level.players()) {
                     if (p.isSpectator() || !p.blockPosition().closerThan(f.origin, 96)) continue;
                     f.lastSeen = level.getGameTime();
-                    // Down on the floor itself (not just over it): the Hold advancement, and its guide page (rf391).
+                    // Down on the floor itself (not just over it): the Hold advancement, and its guide page (rf392).
                     if (p instanceof net.minecraft.server.level.ServerPlayer sp && p.getY() < f.origin.getY() + 8 && p.blockPosition().closerThan(f.origin, 48)) {
                         com.jams.relicforge.advancement.CodeAdvancements.award(sp, "hold");
                     }
