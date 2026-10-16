@@ -579,7 +579,7 @@ public final class DomainService {
     private static void burnNow(ServerPlayer p, Rite rite) {
         int ticks = (int) Math.round(rite.num("burnout", 40) * 20);
         SpatialCore.get(p).ifPresent(core -> {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) core.setCooldown(i, Math.max(core.cooldown(i), ticks));
+            for (int i = 0; i < SpatialCore.SEATS; i++) core.setCooldown(i, Math.max(core.cooldown(i), ticks));
             if (!p.isRemoved()) tell(p, Component.translatable("message.relicforge.rite.domain.burnout", ticks / 20));
         });
     }

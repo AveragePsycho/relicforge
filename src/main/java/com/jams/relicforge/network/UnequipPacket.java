@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Right-click in the radial menu: move a relic from the core back to the inventory. */
+/** Right-click in the radial menu: move a relic or a whole emblem (by slot) from the core back to the inventory. */
 public record UnequipPacket(int slot) {
     public static void encode(UnequipPacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.slot);

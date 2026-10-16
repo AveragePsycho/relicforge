@@ -51,7 +51,7 @@ public final class CastingService {
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) {
-            actionBar(player, Component.translatable("message.relicforge.empty_slot", slot + 1));
+            actionBar(player, Component.translatable("message.relicforge.empty_slot", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1));
             return;
         }
         if (!genome.isActive()) {
@@ -61,7 +61,7 @@ public final class CastingService {
         }
         // rf124: a bargained neighbour's price (core.rank.Bargains.SEALED).
         if (com.jams.relicforge.rank.BargainService.sealed(core, slot)) {
-            actionBar(player, Component.translatable("message.relicforge.bargain.sealed", slot + 1).withStyle(ChatFormatting.DARK_RED));
+            actionBar(player, Component.translatable("message.relicforge.bargain.sealed", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1).withStyle(ChatFormatting.DARK_RED));
             return;
         }
         if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
@@ -358,7 +358,7 @@ public final class CastingService {
 
     /** A timed press: the hold registers with a click and gathering sparks, and goes off by itself if kept down. */
     private static void tickHolds(ServerPlayer player, SpatialCore core) {
-        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+        for (int slot = 0; slot < SpatialCore.SEATS; slot++) {
             Presses.Hold h = Presses.holding(player, slot);
             if (h == null) continue;
             RelicGenome genome = core.genome(slot);
@@ -503,7 +503,7 @@ public final class CastingService {
         tickHolds(player, core);
         Resources.tick(player, core); // rf238: rage, heat, souls, charges
 
-        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+        for (int slot = 0; slot < SpatialCore.SEATS; slot++) {
             boolean active = core.isToggled(slot) || core.channeling() == slot;
             if (!active) continue;
             RelicGenome genome = core.genome(slot);
@@ -559,10 +559,10 @@ public final class CastingService {
         int h = Float.floatToIntBits((float) core.pool(ResourceKind.MANA).current());
         h = 31 * h + Float.floatToIntBits((float) core.pool(ResourceKind.STAMINA).current());
         h = 31 * h + core.selected();
-        for (int i = 0; i < SpatialCore.SLOTS; i++) h = 31 * h + core.cooldown(i);
-        h = 31 * h + core.toggledMask();
+        for (int i = 0; i < SpatialCore.SEATS; i++) h = 31 * h + core.cooldown(i);
+        h = 31 * h + Long.hashCode(core.toggledMask());
         h = 31 * h + core.channeling();
-        return 31 * h + core.mutedMask();
+        return 31 * h + Long.hashCode(core.mutedMask());
     }
 
     /** Charging sparks while an overcharge builds; fires on its own if the key is held too long. */

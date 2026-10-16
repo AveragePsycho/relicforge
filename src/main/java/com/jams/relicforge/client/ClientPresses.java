@@ -25,11 +25,11 @@ import org.joml.Vector4f;
 public final class ClientPresses {
     private ClientPresses() {}
 
-    private static final PressStatePacket[] SLOTS = new PressStatePacket[SpatialCore.SLOTS];
+    private static final PressStatePacket[] SLOTS = new PressStatePacket[SpatialCore.SEATS];
     /** How long each slot's mark had left when it was set, for its timer. */
-    private static final long[] MARK_TOTAL = new long[SpatialCore.SLOTS];
+    private static final long[] MARK_TOTAL = new long[SpatialCore.SEATS];
     /** Where each waiting mark is on screen this frame (x, y), or null behind the camera or with none. */
-    private static final float[][] MARK_SPOTS = new float[SpatialCore.SLOTS][];
+    private static final float[][] MARK_SPOTS = new float[SpatialCore.SEATS][];
 
     public static void accept(PressStatePacket msg) {
         int slot = msg.slot();

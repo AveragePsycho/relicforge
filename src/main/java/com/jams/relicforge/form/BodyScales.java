@@ -130,7 +130,7 @@ public final class BodyScales {
             s *= com.jams.relicforge.shape.ShapeService.scale(p); // rf122: the full body stands as tall as its Facsimile
             SpatialCore core = SpatialCore.get(p).orElse(null);
             if (core != null) {
-                for (int i = 0; i < SpatialCore.SLOTS; i++) {
+                for (int i = 0; i < SpatialCore.SEATS; i++) {
                     RelicGenome g = core.genome(i);
                     if (g == null || !core.isToggled(i) || !g.delivery().equals("resize")) continue;
                     int tier = g.rarity().ordinal();

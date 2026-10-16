@@ -14,7 +14,7 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "relicforge:main/hearth",
+  "parent": "relicforge:main/root",
   "criteria": {
     "relic": {
       "trigger": "minecraft:inventory_changed",

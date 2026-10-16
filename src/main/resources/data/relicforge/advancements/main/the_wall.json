@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:gray_concrete"
+    },
+    "title": {
+      "translate": "advancements.relicforge.the_wall.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.the_wall.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "parent": "relicforge:main/root",
+  "criteria": {
+    "wall": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

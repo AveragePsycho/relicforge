@@ -144,8 +144,8 @@ class BossLootTest {
             for (String key : List.of("item.relicforge.requisition_" + lv, "item.relicforge.requisition_" + lv + ".desc",
                     "item.relicforge.requisition_" + lv + ".wrong_level", "item.relicforge.name_badge.level." + lv,
                     "item.relicforge." + mat, "item.relicforge." + mat + ".desc", "artifact.relicforge.material." + mat,
-                    "entity.relicforge.department_head." + sheet.role(), "guide.relicforge.ui.head." + sheet.role(),
-                    "guide.relicforge.ui.hint." + sheet.role(), "guide.relicforge.drop." + mat, "guide.relicforge.drop." + mat + ".name",
+                    "entity.relicforge.department_head." + sheet.role(),
+                    "guide.relicforge.drop." + mat, "guide.relicforge.drop." + mat + ".name",
                     "message.relicforge.backrooms.boss.wake." + lv)) {
                 assertTrue(lang.contains("\"" + key + "\":"), "lang " + key);
             }

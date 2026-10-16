@@ -281,6 +281,7 @@ public final class InscriptionService {
                 player.getMainHandItem().hurtAndBreak(draft.size(), player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.8f);
                 sync(level, pos, face);
+                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE) com.jams.relicforge.advancement.CodeAdvancements.award(player, "runeworks");
             }
             case SlatePanel.SCRAPE -> {
                 if (ins == null || ins.strokes.isEmpty() || !mayCarve(player, level, pos)) return;

@@ -66,10 +66,10 @@ public final class Doppelgangers {
         RelicBearer.get(d).ifPresent(b -> {
             b.markRolled();
             SpatialCore.get(p).ifPresent(core -> {
-                for (int i = 0; i < SpatialCore.SLOTS; i++) {
+                for (int i = 0; i < SpatialCore.SEATS; i++) {
                     RelicGenome g = core.genome(i);
                     if (g == null || g.seed() == ctx.genome().seed() || !g.hasDelivery() || DoppelgangerRite.ID.equals(g.delivery())) continue;
-                    if (!g.isPassive() && !g.isReactive()) b.add(core.getSlot(i).copy());
+                    if (!g.isPassive() && !g.isReactive()) b.add(core.seatStack(i).copy());
                 }
             });
             BearerEvents.armed(d, b);
@@ -88,7 +88,7 @@ public final class Doppelgangers {
             var o = d.owner();
             if (o instanceof ServerPlayer p) {
                 look = SpatialCore.get(p).map(c -> {
-                    for (int i = 0; i < SpatialCore.SLOTS; i++) {
+                    for (int i = 0; i < SpatialCore.SEATS; i++) {
                         RelicGenome g = c.genome(i);
                         if (g != null && DoppelgangerRite.ID.equals(g.delivery())) return g;
                     }

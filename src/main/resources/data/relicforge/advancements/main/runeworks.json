@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:artifact_awl"
+    },
+    "title": {
+      "translate": "advancements.relicforge.runeworks.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.runeworks.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "module": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -7,27 +7,27 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Server to client: resources, selection, cooldowns and active sustained effects. */
-public record CoreStatePacket(float mana, float stamina, int selected, int[] cooldowns, int toggledMask, int channeling, int mutedMask) {
+/** Server to client: resources, selection, cooldowns and active sustained effects, all per seat (Emblems). */
+public record CoreStatePacket(float mana, float stamina, int selected, int[] cooldowns, long toggledMask, int channeling, long mutedMask) {
     public static void encode(CoreStatePacket msg, FriendlyByteBuf buf) {
         buf.writeFloat(msg.mana);
         buf.writeFloat(msg.stamina);
         buf.writeByte(msg.selected);
-        for (int i = 0; i < SpatialCore.SLOTS; i++) buf.writeVarInt(msg.cooldowns[i]);
-        buf.writeVarInt(msg.toggledMask);
+        for (int i = 0; i < SpatialCore.SEATS; i++) buf.writeVarInt(msg.cooldowns[i]);
+        buf.writeVarLong(msg.toggledMask);
         buf.writeByte(msg.channeling);
-        buf.writeVarInt(msg.mutedMask);
+        buf.writeVarLong(msg.mutedMask);
     }
 
     public static CoreStatePacket decode(FriendlyByteBuf buf) {
         float mana = buf.readFloat();
         float stamina = buf.readFloat();
         int selected = buf.readByte();
-        int[] cooldowns = new int[SpatialCore.SLOTS];
-        for (int i = 0; i < SpatialCore.SLOTS; i++) cooldowns[i] = buf.readVarInt();
-        int mask = buf.readVarInt();
+        int[] cooldowns = new int[SpatialCore.SEATS];
+        for (int i = 0; i < SpatialCore.SEATS; i++) cooldowns[i] = buf.readVarInt();
+        long mask = buf.readVarLong();
         int channeling = buf.readByte();
-        int muted = buf.readVarInt();
+        long muted = buf.readVarLong();
         return new CoreStatePacket(mana, stamina, selected, cooldowns, mask, channeling, muted);
     }
 

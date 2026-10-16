@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:stone_brick_stairs"
+    },
+    "title": {
+      "translate": "advancements.relicforge.down_stairs.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.down_stairs.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "parent": "relicforge:main/the_wall",
+  "criteria": {
+    "down": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "from": "minecraft:overworld",
+        "to": "relicforge:boiler_rooms"
+      }
+    }
+  }
+}

@@ -81,7 +81,7 @@ public final class Usurp {
             SpatialCore core = SpatialCore.get(victim).orElse(null);
             if (core == null) return null;
             int pick = borrowable(core.genome(core.selected()), core.profile(core.selected())) ? core.selected() : -1;
-            for (int i = 0; pick < 0 && i < SpatialCore.SLOTS; i++) if (borrowable(core.genome(i), core.profile(i))) pick = i;
+            for (int i = 0; pick < 0 && i < SpatialCore.SEATS; i++) if (borrowable(core.genome(i), core.profile(i))) pick = i;
             if (pick < 0) return null;
             core.setCooldown(pick, Math.max(core.cooldown(pick), RankRules.USURP_TICKS));
             core.markStateDirty();

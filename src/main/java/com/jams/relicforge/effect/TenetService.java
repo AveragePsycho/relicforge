@@ -227,7 +227,7 @@ public final class TenetService {
         Tenet own = TenetBook.awake(cast);
         if (own.is(Tenet.LEGACY) && own.str("deed").equals("caster")) tally(player, core, slot, 1);
         List<RelicGenome> equipped = SignatureService.equipped(player);
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
             if (g == null || i == slot || core.isMuted(i)) continue;
             Tenet t = TenetBook.awake(g);
@@ -261,11 +261,12 @@ public final class TenetService {
         return tag == null ? 0 : tag.getDouble(TALLY);
     }
 
-    /** Adds deeds to the legacy of the relic in a player's core slot, and says when it grows a step. */
+    /** Adds deeds to the legacy of the relic in a player's core seat, and says when it grows a step. */
     private static void tally(Player player, SpatialCore core, int slot, double amount) {
-        ItemStack stack = core.getSlot(slot);
+        ItemStack stack = core.seatStack(slot);
         RelicGenome g = core.genome(slot);
-        if (stack.isEmpty() || g == null || amount <= 0) return;
+        // Emblems: a bound relic is time-locked, so its legacy stops counting.
+        if (stack.isEmpty() || g == null || amount <= 0 || core.timeLocked(slot)) return;
         Tenet t = TenetBook.awake(g);
         double before = tally(stack), after = before + amount;
         stack.getOrCreateTag().putDouble(TALLY, after);
@@ -280,7 +281,7 @@ public final class TenetService {
     /** Deeds of one kind, for every equipped legacy that tallies them. */
     private static void tallyAll(Player player, String deed, double amount) {
         SpatialCore.get(player).ifPresent(core -> {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
                 RelicGenome g = core.genome(i);
                 if (g == null || core.isMuted(i)) continue;
                 Tenet t = TenetBook.awake(g);
@@ -479,14 +480,15 @@ public final class TenetService {
     /** The profile changes the player's tenets make now. */
     private static com.jams.relicforge.core.compose.RuleBook book(SpatialCore core, Afflictions a, long now) {
         List<TenetBook.Held> held = new ArrayList<>();
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
             if (g == null || core.isMuted(i)) continue;
             Afflictions.Vow v = a.vows.get(g.seed());
             boolean vowHeld = v != null && v.held;
             boolean ardent = vowHeld && now - v.heldSince >= Tenets.ARDENT_SECONDS * 20L;
-            held.add(new TenetBook.Held(g, tally(core.getSlot(i)), vowHeld, ardent));
+            held.add(new TenetBook.Held(g, tally(core.seatStack(i)), vowHeld, ardent));
         }
+        // Solitude counts the ten slots less every other relic held, emblem members each (Emblems): binding can't dodge it.
         return TenetBook.of(held, SpatialCore.SLOTS);
     }
 
@@ -519,9 +521,9 @@ public final class TenetService {
         Map<Long, Double> out = new java.util.HashMap<>();
         if (e instanceof Player p) {
             SpatialCore.get(p).ifPresent(core -> {
-                for (int i = 0; i < SpatialCore.SLOTS; i++) {
+                for (int i = 0; i < SpatialCore.SEATS; i++) {
                     RelicGenome g = core.genome(i);
-                    if (g != null) out.put(g.seed(), tally(core.getSlot(i)));
+                    if (g != null) out.put(g.seed(), tally(core.seatStack(i)));
                 }
             });
         }

@@ -95,10 +95,10 @@ public final class TwinBond {
 
     /** {@code slot} was just cast as an instant: its twin in the same core echoes it. */
     public static void resonate(ServerPlayer player, SpatialCore core, int slot) {
-        long bond = bond(core.getSlot(slot));
+        long bond = bond(core.seatStack(slot));
         if (bond == 0) return;
-        for (int j = 0; j < SpatialCore.SLOTS; j++) {
-            if (j == slot || bond(core.getSlot(j)) != bond || !Conduit.ready(player, core, j)) continue;
+        for (int j = 0; j < SpatialCore.SEATS; j++) {
+            if (j == slot || bond(core.seatStack(j)) != bond || !Conduit.ready(player, core, j)) continue;
             RelicGenome g = core.genome(j);
             CastProfile profile = core.profile(j);
             core.setCooldown(j, profile.cooldownTicks());
@@ -142,8 +142,8 @@ public final class TwinBond {
         Map<Long, List<ServerPlayer>> holders = new HashMap<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             SpatialCore.get(p).ifPresent(core -> {
-                for (int i = 0; i < SpatialCore.SLOTS; i++) {
-                    long b = bond(core.getSlot(i));
+                for (int i = 0; i < SpatialCore.SEATS; i++) {
+                    long b = bond(core.seatStack(i));
                     if (b == 0) continue;
                     List<ServerPlayer> list = holders.computeIfAbsent(b, k -> new ArrayList<>());
                     if (!list.contains(p)) list.add(p);
@@ -162,7 +162,7 @@ public final class TwinBond {
     @Nullable
     private static RelicGenome genomeOf(ServerPlayer p) {
         return SpatialCore.get(p).map(core -> {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) if (bond(core.getSlot(i)) != 0 && core.genome(i) != null) return core.genome(i);
+            for (int i = 0; i < SpatialCore.SEATS; i++) if (bond(core.seatStack(i)) != 0 && core.genome(i) != null) return core.genome(i);
             return null;
         }).orElse(null);
     }
@@ -189,7 +189,7 @@ public final class TwinBond {
 
     /** The Unleash key on a twin (a Fabled one has no calamity): swap places, or look through their eyes. True if handled. */
     public static boolean unleash(ServerPlayer p, SpatialCore core, int slot) {
-        if (bond(core.getSlot(slot)) == 0) return false;
+        if (bond(core.seatStack(slot)) == 0) return false;
         ServerPlayer q = partner(p);
         if (q == null) {
             CalamityService.bar(p, Component.translatable("message.relicforge.twin.alone"), ChatFormatting.GRAY);

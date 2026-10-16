@@ -1,0 +1,6 @@
+{
+  "order": 2,
+  "colour": "#8A55C8",
+  "tags": ["control", "debuff", "nullify", "quicksand", "duel", "usurp", "terrain", "earthwork", "horde_mask"],
+  "resonance": {"stack_duration": 1, "radius": 1}
+}

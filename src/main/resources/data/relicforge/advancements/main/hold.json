@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:blight_heart"
+    },
+    "title": {
+      "translate": "advancements.relicforge.hold.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.hold.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/works",
+  "criteria": {
+    "hold": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
