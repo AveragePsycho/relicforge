@@ -75,7 +75,9 @@ class DataPoolTest {
                     .filter(f -> !f.startsWith(root.resolve("rune_trap")) && !f.startsWith(root.resolve("rune_trap_site")))
                     // Runeworks processing data (rf350) is checked by WorksTest.
                     .filter(f -> !f.startsWith(root.resolve("process")) && !f.startsWith(root.resolve("byproduct")) && !f.startsWith(root.resolve("burn"))
-                            && !f.startsWith(root.resolve("works_focus"))).count();
+                            && !f.startsWith(root.resolve("works_focus")))
+                    // Emblem purposes are checked by EmblemTest.
+                    .filter(f -> !f.startsWith(root.resolve("purpose"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }
     }

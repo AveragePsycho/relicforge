@@ -258,7 +258,7 @@ public final class SignatureService {
         List<RelicGenome> out = new ArrayList<>();
         if (e instanceof Player p) {
             SpatialCore.get(p).ifPresent(core -> {
-                for (int i = 0; i < SpatialCore.SLOTS; i++) {
+                for (int i = 0; i < SpatialCore.SEATS; i++) {
                     RelicGenome g = core.genome(i);
                     if (g != null && !core.isMuted(i)) out.add(g);
                 }

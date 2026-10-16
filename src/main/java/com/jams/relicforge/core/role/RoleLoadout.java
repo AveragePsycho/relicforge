@@ -50,21 +50,21 @@ public record RoleLoadout(Map<String, Boon> boons, Map<ResourceKind, Double> res
     }
 
     /**
-     * As above, leaving out the slots set in {@code mutedMask} (bit i for slot i): a muted reactive
+     * As above, leaving out the slots set in {@code mutedMask} (bit i for seat i: a slot before emblems, see core.emblem.Seats): a muted reactive
      * doesn't fire, and a passive switched off gives no boon, rider or reserve.
      */
-    public static RoleLoadout of(RelicGenome[] slots, AxisPool pool, int mutedMask) {
+    public static RoleLoadout of(RelicGenome[] slots, AxisPool pool, long mutedMask) {
         return of(slots, pool, mutedMask, com.jams.relicforge.core.compose.RuleBook.EMPTY);
     }
 
     /** As above, with a rule book's modifiers (the wearer's stats, artifacts) applied to each relic's profile. */
-    public static RoleLoadout of(RelicGenome[] slots, AxisPool pool, int mutedMask, com.jams.relicforge.core.compose.RuleBook book) {
+    public static RoleLoadout of(RelicGenome[] slots, AxisPool pool, long mutedMask, com.jams.relicforge.core.compose.RuleBook book) {
         Map<String, Boon> boons = new LinkedHashMap<>();
         Set<String> riders = new LinkedHashSet<>();
         List<Reactive> reactives = new ArrayList<>();
         for (int i = 0; i < slots.length; i++) {
             RelicGenome g = slots[i];
-            if (g == null || (mutedMask & (1 << i)) != 0) continue;
+            if (g == null || (mutedMask & (1L << i)) != 0) continue;
             if (g.isPassive() && !g.boon().isEmpty()) {
                 RoleProfile rp = RoleProfile.of(g, pool, book);
                 Boon b = new Boon(i, rp, g.elements());

@@ -99,7 +99,7 @@ public final class CoreHudOverlay {
         ClientPresses.drawSlot(g, x, y, SLOT, slot, partialTick, now);
         ClientPresses.drawMarks(g, slot, partialTick, now);
 
-        int active = Integer.bitCount(ClientCoreState.toggledMask) + (ClientCoreState.channeling >= 0 ? 1 : 0);
+        int active = Long.bitCount(ClientCoreState.toggledMask) + (ClientCoreState.channeling >= 0 ? 1 : 0);
         for (int i = 0; i < active; i++) g.fill(x + 2 + i * 4, y - 4, x + 5 + i * 4, y - 1, 0xFF55FF77);
 
         int bx = x + SLOT + 2;

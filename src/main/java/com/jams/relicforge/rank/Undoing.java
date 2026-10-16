@@ -229,7 +229,7 @@ public final class Undoing {
         for (Log log : LOGS.values()) log.watchers.clear();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             boolean holds = SpatialCore.get(p).map(core -> {
-                for (int i = 0; i < SpatialCore.SLOTS; i++) {
+                for (int i = 0; i < SpatialCore.SEATS; i++) {
                     RelicGenome g = core.genome(i);
                     if (g != null && g.rank().hasCalamity() && UndoingCalamity.ID.equals(g.rank().calamity().kind())) return true;
                 }

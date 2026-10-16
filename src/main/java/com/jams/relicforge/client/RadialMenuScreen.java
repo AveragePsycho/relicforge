@@ -152,10 +152,11 @@ public class RadialMenuScreen extends Screen {
         int slot = slotAt(mouseX, mouseY);
         if (slot < 0) return super.mouseClicked(mouseX, mouseY, button);
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-            if (ClientCoreState.stack(slot).isEmpty()) return true;
-            RelicGenome g = ClientCoreState.genome(slot);
+            if (ClientCoreState.slotStack(slot).isEmpty()) return true;
+            int seat = ClientCoreState.seatOf(slot);
+            RelicGenome g = ClientCoreState.genome(seat);
             boolean mutable = g != null && (g.isReactive() || g.isPassive());
-            if (mutable && !hasShiftDown()) ModNetwork.CHANNEL.sendToServer(new MutePacket(slot));
+            if (mutable && !hasShiftDown()) ModNetwork.CHANNEL.sendToServer(new MutePacket(seat));
             else ModNetwork.CHANNEL.sendToServer(new UnequipPacket(slot));
             UiSounds.click(0.8f);
             return true;
@@ -168,8 +169,8 @@ public class RadialMenuScreen extends Screen {
         if (closing) return;
         closing = true;
         if (slot >= 0 && slot < SpatialCore.SLOTS) {
-            ClientCoreState.selected = slot; // optimistic; the server confirms in its next state packet
-            ModNetwork.CHANNEL.sendToServer(new SelectSlotPacket(slot));
+            ClientCoreState.select(ClientCoreState.seatOf(slot)); // optimistic; the server confirms in its next state packet
+            ModNetwork.CHANNEL.sendToServer(new SelectSlotPacket(com.jams.relicforge.core.emblem.Seats.first(slot), true));
             UiSounds.click(1.0f);
         }
         onClose();
@@ -211,7 +212,7 @@ public class RadialMenuScreen extends Screen {
 
         for (int i = 0; i < n; i++) {
             int[] p = RadialArt.at(l, i, n, l.iconRadius() + RadialArt.PUSH * push[i]);
-            ItemStack stack = ClientCoreState.stack(i);
+            ItemStack stack = ClientCoreState.slotStack(i);
             if (!stack.isEmpty()) {
                 g.renderItem(stack, p[0] - 8, p[1] - 8);
                 if (slots[i].muted()) {
@@ -225,7 +226,7 @@ public class RadialMenuScreen extends Screen {
         }
 
         // The hub shows the pointed-at relic (or the selected one) large.
-        int info = hovered >= 0 ? hovered : ClientCoreState.selected;
+        int info = hovered >= 0 ? ClientCoreState.seatOf(hovered) : ClientCoreState.selected;
         ItemStack shown = ClientCoreState.stack(info);
         g.pose().pushPose();
         if (!shown.isEmpty()) {
@@ -234,7 +235,7 @@ public class RadialMenuScreen extends Screen {
             g.pose().scale(s, s, 1);
             g.renderItem(shown, 0, 0);
         } else {
-            String num = String.valueOf((info + 1) % 10);
+            String num = String.valueOf((com.jams.relicforge.core.emblem.Seats.slot(info) + 1) % 10);
             g.pose().translate(cx - font.width(num) + 1, cy - 8, 0);
             g.pose().scale(2, 2, 1);
             g.drawString(font, num, 0, 0, 0xFF5A4E44, false);
@@ -246,10 +247,12 @@ public class RadialMenuScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private static RadialArt.Slot slot(int i) {
-        ItemStack stack = ClientCoreState.stack(i);
-        boolean active = ClientCoreState.isToggled(i) || ClientCoreState.channeling == i;
-        boolean selected = i == ClientCoreState.selected;
+    /** Wedge {@code slot}: an emblem's wedge shows the member it would pick (Emblems). */
+    private static RadialArt.Slot slot(int slot) {
+        int i = ClientCoreState.seatOf(slot);
+        ItemStack stack = ClientCoreState.slotStack(slot);
+        boolean active = ClientCoreState.slotActive(slot);
+        boolean selected = slot == ClientCoreState.selectedSlot();
         if (stack.isEmpty()) return new RadialArt.Slot(false, 0xFFFFFF, selected, false, false, 0);
         RelicGenome genome = ClientCoreState.genome(i);
         Integer rgb = genome == null ? null : RelicItem.color(genome.rarity()).getColor();
@@ -266,7 +269,7 @@ public class RadialMenuScreen extends Screen {
         List<Component> lines = new ArrayList<>();
         int accent = ForgeFrame.BRASS_DARK & 0xFFFFFF;
         if (genome == null || profile == null) {
-            lines.add(Component.translatable("screen.relicforge.empty_slot", slot + 1).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("screen.relicforge.empty_slot", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1).withStyle(ChatFormatting.GRAY));
         } else {
             ChatFormatting rank = RelicItem.color(genome.rarity());
             if (rank.getColor() != null) accent = rank.getColor();

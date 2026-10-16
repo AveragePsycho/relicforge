@@ -132,9 +132,22 @@ public class RelicItem extends Item {
                                 ChatFormatting.DARK_AQUA);
                     }
                     floorLines(stack, g, level, from.isEmpty(), tooltip);
+                    purposeLine(g, tooltip);
                     explain(g, tooltip);
                 },
                 () -> tooltip.add(Component.translatable("tooltip.relicforge.blank").withStyle(ChatFormatting.DARK_GRAY)));
+    }
+
+    /** Emblems: the purposes it serves, so a player can see which emblem it could join. */
+    static void purposeLine(RelicGenome g, List<Component> tooltip) {
+        List<String> ps = com.jams.relicforge.RelicContent.purposes().purposesOf(g, com.jams.relicforge.RelicContent.pool());
+        if (ps.isEmpty()) return;
+        net.minecraft.network.chat.MutableComponent names = Component.empty();
+        for (int i = 0; i < ps.size(); i++) {
+            if (i > 0) names.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
+            names.append(EmblemItem.purposeName(ps.get(i)));
+        }
+        tooltip.add(Component.translatable("tooltip.relicforge.purpose", names).withStyle(ChatFormatting.GRAY));
     }
 
     /** The stack tag marking a relic as taken from a floor's Lost Property (rf281). */

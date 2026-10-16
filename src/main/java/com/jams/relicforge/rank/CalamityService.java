@@ -68,7 +68,7 @@ public final class CalamityService {
         RelicGenome g = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (g == null || profile == null) {
-            bar(player, Component.translatable("message.relicforge.empty_slot", slot + 1), ChatFormatting.GRAY);
+            bar(player, Component.translatable("message.relicforge.empty_slot", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1), ChatFormatting.GRAY);
             return;
         }
         Rite calamity = g.rank().calamity();
@@ -140,7 +140,7 @@ public final class CalamityService {
         RUNNING.remove(player.getUUID());
         int ticks = RankRules.burnoutSeconds(g) * 20;
         RelicScheduler.later(1, () -> SpatialCore.get(player).ifPresent(core -> {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) core.setCooldown(i, Math.max(core.cooldown(i), ticks));
+            for (int i = 0; i < SpatialCore.SEATS; i++) core.setCooldown(i, Math.max(core.cooldown(i), ticks));
             if (!player.isRemoved()) {
                 bar(player, Component.translatable("message.relicforge.calamity.burnout", ticks / 20), ChatFormatting.DARK_RED);
                 RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.FIRE_EXTINGUISH,

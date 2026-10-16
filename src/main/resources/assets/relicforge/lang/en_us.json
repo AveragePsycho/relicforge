@@ -6432,5 +6432,17 @@
   "biome.relicforge.library": "The Library",
   "biome.relicforge.abyss": "The Abyss",
   "biome.relicforge.annex": "The Annex",
-  "biome.relicforge.pocket": "Folded Space"
+  "biome.relicforge.pocket": "Folded Space",
+  "item.relicforge.emblem": "Emblem",
+  "item.relicforge.emblem.named": "%s Emblem",
+  "tooltip.relicforge.emblem.purpose": "Purpose: %s",
+  "tooltip.relicforge.emblem.resonance": "Resonance +%s%% (bound at grade %s)",
+  "tooltip.relicforge.emblem.locked": "Time-locked: its relics stay exactly as they were bound",
+  "purpose.relicforge.assault": "Assault",
+  "purpose.relicforge.dominion": "Dominion",
+  "purpose.relicforge.bulwark": "Bulwark",
+  "purpose.relicforge.passage": "Passage",
+  "purpose.relicforge.insight": "Insight",
+  "purpose.relicforge.host": "Host",
+  "tooltip.relicforge.purpose": "Purpose: %s"
 }

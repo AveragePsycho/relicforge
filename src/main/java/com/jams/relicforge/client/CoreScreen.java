@@ -346,9 +346,9 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         for (Slot slot : menu.slots) {
             int sx = x + slot.x, sy = y + slot.y;
             if (slot.index < SpatialCore.SLOTS) {
-                boolean selected = slot.index == ClientCoreState.selected;
+                boolean selected = slot.index == ClientCoreState.selectedSlot();
                 if (selected) ForgeFrame.outline(g::fill, sx - 3, sy - 3, 22, 22, 0x60E8C860);
-                slotFrame(g, sx, sy, selected ? SELECTED : ClientCoreState.isToggled(slot.index) ? TOGGLED : ForgeFrame.BRASS_DARK);
+                slotFrame(g, sx, sy, selected ? SELECTED : ClientCoreState.slotActive(slot.index) ? TOGGLED : ForgeFrame.BRASS_DARK);
             } else if (slot.index == CoreMenu.ALTAR) {
                 altarFrame(g, sx, sy);
             } else if (slot.index < CoreMenu.INV_FIRST) {
