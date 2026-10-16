@@ -117,7 +117,7 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.DoubleValue ANCHOR_MANA = BUILDER
             .comment("Mana an Anchor spends each second it keeps its chunks loaded (a common shard burns for 20).")
             .translation("relicforge.configgui.runeworks.anchorManaPerSecond")
-            .defineInRange("anchorManaPerSecond", 3.0, 0.0, 1000.0);
+            .defineInRange("anchorManaPerSecond", 6.0, 0.0, 1000.0);
 
     static { BUILDER.pop(); }
 
@@ -156,6 +156,28 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- The Abyss (polish: its own switch, as the Annex has; it used to ride backrooms.entry) ----
+    static { BUILDER.comment("The Abyss: the drowned level under the Pool Rooms, home of the Sunken Facsimiles and the Leviathan.").push("abyss"); }
+
+    public static final ForgeConfigSpec.BooleanValue ABYSS = BUILDER
+            .comment("Players can reach the Abyss: through the Pool Rooms' deep-end drains, by drowning deep in the ocean, or dragged",
+                    "down by a Sunken Facsimile. Off shuts every way in but /relicforge backrooms go abyss (a Sunken Facsimile drags",
+                    "players to Level 0 instead); anyone already inside can still leave.")
+            .translation("relicforge.configgui.abyss.enabled")
+            .define("enabled", true);
+
+    static { BUILDER.pop(); }
+
+    // --- Runeworks limits (rf391, polish thread D) ---
+    static { BUILDER.comment("Runeworks limits: how many chunk-loading Anchors each player may run.").push("runeworksLimits"); }
+
+    public static final ForgeConfigSpec.IntValue MAX_ANCHORS = BUILDER
+            .comment("Most Anchors one player may run at once, across every dimension. Their awl caps them too: none below a Rare awl, 1 at Rare and Epic, 2 at Mythic.")
+            .translation("relicforge.configgui.runeworksLimits.maxAnchorsPerPlayer")
+            .defineInRange("maxAnchorsPerPlayer", 2, 0, 64);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -169,6 +191,8 @@ public final class ServerConfig {
     public static double dragOnGrabChance() { return get(DRAG_ON_GRAB_CHANCE, 0.06); }
 
     public static boolean annex() { return get(ANNEX, true); }
+
+    public static boolean abyss() { return get(ABYSS, true); }
 
     public static double facsimileSpawnRate() { return get(FACSIMILE_SPAWNS, 1.0); }
 
@@ -184,7 +208,7 @@ public final class ServerConfig {
 
     public static boolean runeworksAnchors() { return get(RUNEWORKS_ANCHORS, true); }
 
-    public static double anchorManaPerSecond() { return get(ANCHOR_MANA, 3.0); }
+    public static double anchorManaPerSecond() { return get(ANCHOR_MANA, 6.0); }
 
     public static boolean chestLoot() { return get(CHEST_LOOT, true); }
 
@@ -195,6 +219,8 @@ public final class ServerConfig {
     public static double chunkBudgetSize() { return get(CHUNK_BUDGET_SIZE, 8.0); }
 
     public static double chunkBudgetMinutesPerPoint() { return get(CHUNK_BUDGET_REGEN, 10.0); }
+
+    public static int maxAnchorsPerPlayer() { return get(MAX_ANCHORS, 2); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

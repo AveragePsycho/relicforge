@@ -26,6 +26,10 @@ import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.item.RelicShardItem;
 import com.jams.relicforge.registry.ModEffects;
 import com.jams.relicforge.registry.ModEntities;
+import com.jams.relicforge.registry.ModSounds;
+import com.jams.relicforge.network.BossTellPacket;
+import com.jams.relicforge.network.ModNetwork;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -123,6 +127,11 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     static final int LUNGE_TELL_TICKS = 26, CALL_TELL_TICKS = 40, COIL_TICKS = 72, SUCTION_TICKS = 140, TEAR_TICKS = 30,
             LIGHTS_TICKS = 30;
     static final int DIVE_COOLDOWN = 500, CALL_COOLDOWN = 700, COIL_COOLDOWN = 260;
+    /** A lunge's tell starts this near you, well inside the Abyss's fog (36); it spends at most this long coming in. */
+    static final double TELL_RANGE = 26;
+    static final int CLOSE_IN_TICKS = 60;
+    /** Back from the dive, the tell it gives you (it's already coming). */
+    static final int RESURFACE_TELL = 14;
     /** A coil's radius as it starts and as it closes. */
     static final double COIL_FROM = 10, COIL_TO = 3.2;
     /** What its moves do (before difficulty): a lunge's bite and its body's ram, a closed coil's crush, a bite in the Sump. */
@@ -143,6 +152,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     static final int LENT_TICKS = 12000, FLOOD_TICKS = 3600;
     static final double SHARE = 0.15;
     public static final int MATERIAL_DROP = 2;
+    /** What the top share takes from a lair kill. */
+    public static final Rarity TOP_RELIC = Rarity.FABLED;
 
     // --- its body, both sides ------------------------------------------------------------------------------------
     @Nullable
@@ -174,6 +185,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     private Vec3 aim, coilCenter, home;
     private double coilAngle;
     private int diveSign = -1;
+    /** Whether its lunge's tell has begun (it first comes in out of the fog). */
+    private boolean telling;
     /** Its Sump: the middle of its grate (world), the funnel's box, its valves, those turned this stage. */
     @Nullable
     private int[] grate, funnel;
@@ -189,6 +202,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     private int emptyFor, kiteFor;
     private final ServerBossEvent bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_6);
     private final Map<Integer, Long> bitten = new HashMap<>();
+    /** Every block it has lent (bitten out, torn away, flooded), as BlockPos longs, and when each goes back by itself. */
+    private final Map<Long, Long> lentHere = new HashMap<>();
 
     public Leviathan(EntityType<? extends Leviathan> type, Level level) {
         super(type, level);
@@ -197,7 +212,13 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         setPersistenceRequired();
         xpReward = 120;
         bar.setDarkenScreen(true);
+        // Its parts' ids follow its own (as Facsimile's do): enough kept back for its longest body, so they never land
+        // on the next entities made (polish: a hit on a clashing id struck the wrong thing, or kicked the player).
+        setId(ENTITY_COUNTER.getAndAdd(MAX_PARTS + 1) + 1);
     }
+
+    /** The most hitboxes a body can have: a box for each link and one for its head. */
+    static final int MAX_PARTS = LeviathanBody.MAX_LINKS + 1;
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
@@ -323,7 +344,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
 
     public int links() {
         BodyGenome g = genome();
-        return g == null ? LeviathanBody.MIN_LINKS : Math.max(2, g.segments());
+        return g == null ? LeviathanBody.MIN_LINKS : Math.max(2, Math.min(LeviathanBody.MAX_LINKS, g.segments()));   // (its ids: MAX_PARTS)
     }
 
     /** Its chain of link middles (made, laid behind it, when its body is first known). */
@@ -554,8 +575,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     }
 
     private void act(byte a) {
+        if (act == LUNGE_TELL && a != LUNGE_TELL || act == COIL && a != COIL) clearTell(SLOT_MOVE);
         act = a;
         actTicks = 0;
+        telling = false;
         entityData.set(ACT, a);
     }
 
@@ -716,14 +739,20 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                     act(stage > 0 ? SUMP : ROAM);
                     return;
                 }
-                if (actTicks == 1) {
-                    sound(SoundEvents.ELDER_GUARDIAN_CURSE, 3f, 0.4f);
-                    sound(SoundEvents.WARDEN_ROAR, 2f, 0.5f);
+                // Out of the fog first (it circles past it), so the tell is seen: its lure flares and a line runs to you.
+                if (!telling) {
+                    if (loopDelta(position(), target.position()).length() > TELL_RANGE && actTicks < CLOSE_IN_TICKS) {
+                        swimToward(target.getEyePosition(), TURN * 1.5, CIRCLING * 1.3);
+                        return;
+                    }
+                    tellLunge(target, LUNGE_TELL_TICKS);
+                    actTicks = 0;
                 }
                 swimToward(target.getEyePosition(), TURN_TELL, 0.15);
                 if (actTicks >= LUNGE_TELL_TICKS) {
                     aim = target.getEyePosition().add(target.getDeltaMovement().scale(8));
                     act(LUNGE);
+                    cue("abyss.rush", 1.5f);
                 }
             }
             case LUNGE -> {
@@ -741,7 +770,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             case DIVE -> tickDive(sl, target);
             case CALL_TELL -> {
                 swimToward(position().add(heading.scale(10)).add(0, 1, 0), TURN, 0.12);
-                if (actTicks == 1) sound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 4f, 0.3f);
+                if (actTicks == 1) {
+                    cue("abyss.call_tell", 2f);
+                    shape(BossTellPacket.AURA, -1, SLOT_MOVE, position(), position(), CALL_COLOUR, CALL_TELL_TICKS, 9, 0);
+                }
                 if (actTicks >= CALL_TELL_TICKS) {
                     call(sl);
                     nextGap();
@@ -767,6 +799,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             case SUCTION -> tickSuction(sl, target);
             case LIGHTS_OUT -> {
                 swimSump(sl, true);
+                if (actTicks == 1) {
+                    cue("abyss.lights_tell", 1.5f);
+                    shape(BossTellPacket.AURA, -1, SLOT_MOVE, position(), position(), LURE, LIGHTS_TICKS, 7, 0);
+                }
                 if (actTicks == LIGHTS_TICKS) {
                     lightsOut(sl);
                     nextGap();
@@ -775,7 +811,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             }
             case TEAR -> {
                 swimSump(sl, true);
-                if (actTicks == 1) sound(SoundEvents.RAVAGER_ROAR, 3f, 0.4f);
+                if (actTicks == 1) {
+                    cue("abyss.tear_tell", 1.5f);
+                    shape(BossTellPacket.AURA, -1, SLOT_MOVE, position(), position(), DANGER, TEAR_TICKS, 7, 0);
+                }
                 if (actTicks == TEAR_TICKS) {
                     tear(sl);
                     nextGap();
@@ -840,6 +879,41 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         return true;
     }
 
+    // --- its tells and cues (polish: to the Department Heads' bar, entity.boss.Tells) --------------------------------
+
+    /** Its shapes' slots (BossTellPacket): the move being told. */
+    static final int SLOT_MOVE = 1;
+    /** Its lure's cyan, the call's deep blue, and a warning's red. */
+    static final int LURE = 0x5FE8D8, CALL_COLOUR = 0x3A6CFF, DANGER = 0xE04A2A;
+
+    /** A lunge is coming: its lure flares, and a line from its head runs to {@code target} till it goes. */
+    private void tellLunge(LivingEntity target, int ticks) {
+        telling = true;
+        cue("abyss.lunge", 2f);
+        shape(BossTellPacket.BEAM, target.getId(), SLOT_MOVE, position(), target.getEyePosition(), LURE, ticks + 6, 1.4, 0);
+    }
+
+    /** One of its shapes, to everyone tracking it. */
+    private void shape(int kind, int target, int slot, Vec3 a, Vec3 b, int colour, int ticks, double size, double arg) {
+        if (level().isClientSide) return;
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> this),
+                new BossTellPacket(kind, getId(), target, slot, a, b, colour, ticks, (float) size, (float) arg));
+    }
+
+    private void clearTell(int slot) {
+        if (level().isClientSide || !isAddedToWorld()) return;
+        shape(BossTellPacket.RING, -1, slot, position(), position(), 0, 0, 0, 0);
+    }
+
+    /** A cue (core.backrooms.boss.BossCues "abyss.*") at its head, its layers {@code loud} times as loud. */
+    private void cue(String id, float loud) {
+        if (level() instanceof ServerLevel sl && !isSilent()) cue(sl, chain == null ? position() : headAt(), id, loud);
+    }
+
+    private void cue(ServerLevel sl, Vec3 at, String id, float loud) {
+        com.jams.relicforge.entity.boss.Tells.cue(sl, at, id, loud, 1f);
+    }
+
     private void nextGap() {
         int g = GAP_MIN + random.nextInt(GAP_MAX - GAP_MIN + 1);
         gap = (int) (g * (1 - 0.25 * stage));
@@ -861,7 +935,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                 Vec3 off = loopDelta(coilCenter, position());
                 coilAngle = Math.atan2(off.z, off.x);
                 actTicks = 0;
-                sound(SoundEvents.ELDER_GUARDIAN_HURT, 3f, 0.4f);
+                cue("abyss.coil", 1.5f);
+                shape(BossTellPacket.CLOSE, target.getId(), SLOT_MOVE, coilCenter, coilCenter, DANGER, COIL_TICKS, COIL_FROM, COIL_TO + 2.4);
             }
             return;
         }
@@ -879,8 +954,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             if (Math.hypot(off.x, off.z) < r + 2.4 && Math.abs(off.y) < 4) {
                 target.hurt(damageSources().mobAttack(this), CRUSH * scale());
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), this);
-                sound(SoundEvents.ANVIL_LAND, 2f, 0.5f);
-                sound(SoundEvents.PLAYER_HURT_DROWN, 2f, 0.6f);
+                cue(sl, target.position(), "abyss.crush", 1.5f);
+                shape(BossTellPacket.IMPACT, -1, 0, target.position(), target.position(), DANGER, 1, 4, 0.7);
+            } else {
+                cue(sl, coilCenter, "abyss.coil_miss", 1.2f);
             }
             nextGap();
             act(stage > 0 ? SUMP : CIRCLE);
@@ -897,6 +974,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             return;
         }
         swimToward(position().add(heading.x * 2, diveSign * 10, heading.z * 2), TURN * 2, DIVING);
+        if (actTicks == 1) cue("abyss.dive", 1.5f);
         if (actTicks < 40 || seen(sl)) {
             if (actTicks > 260) act(CIRCLE);
             return;
@@ -911,9 +989,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             setPos(at.x, at.y, at.z);
             chain().shift(d.x, d.y, d.z);
             aim = target.getEyePosition();
-            sound(SoundEvents.ELDER_GUARDIAN_CURSE, 3f, 0.35f);
             act(LUNGE_TELL);
-            actTicks = LUNGE_TELL_TICKS - 8;   // (it's already coming)
+            cue("abyss.resurface", 2f);
+            tellLunge(target, RESURFACE_TELL);
+            actTicks = LUNGE_TELL_TICKS - RESURFACE_TELL;   // (it's already coming)
             return;
         }
         act(CIRCLE);
@@ -929,10 +1008,12 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         swimToward(mouth, TURN * 2, 0.5);
         if (loopDelta(position(), mouth).length() < 3) heading = heading.add(0, 0.2, 0).normalize();
         if (actTicks == 1) {
-            sound(SoundEvents.BEACON_ACTIVATE, 3f, 0.4f);
-            sound(SoundEvents.CONDUIT_ACTIVATE, 3f, 0.5f);
+            cue(sl, Vec3.atCenterOf(new BlockPos(grate[0], grate[1] + 2, grate[2])), "abyss.suction", 2f);
+            double reach = funnel == null ? 14 : Math.max(funnel[3] - funnel[0], funnel[5] - funnel[2]) / 2.0;
+            Vec3 g = new Vec3(grate[0] + 0.5, grate[1] + 1.1, grate[2] + 0.5);
+            shape(BossTellPacket.CLOSE, -1, SLOT_MOVE, g, g, DANGER, SUCTION_TICKS, reach, 1.5);
         }
-        if (actTicks % 30 == 0) sound(SoundEvents.BEACON_AMBIENT, 3f, 0.5f);
+        if (actTicks % 30 == 0) cue(sl, Vec3.atCenterOf(new BlockPos(grate[0], grate[1] + 2, grate[2])), "abyss.impeller", 1.5f);
         double pull = SUCTION_PULL * Math.max(0.1, 1 - VALVE_EASE * turned.size());
         AABB box = funnel == null ? getBoundingBox().inflate(20) : new AABB(funnel[0] - 2, funnel[1], funnel[2] - 2, funnel[3] + 3, funnel[4] + 10, funnel[5] + 3);
         for (Entity e : sl.getEntitiesOfClass(Entity.class, box, e -> e != this && !(e instanceof LeviathanPart) && !e.isPassenger()
@@ -1102,7 +1183,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                     swallow(sl, e);
                 } else {
                     e.hurt(damageSources().mobAttack(this), BITE * scale());
-                    sound(SoundEvents.RAVAGER_ATTACK, 2f, 0.5f);
+                    cue("abyss.bite", 1.2f);
+                    shape(BossTellPacket.IMPACT, -1, 0, e.position(), e.position(), DANGER, 1, 2.5, 0.5);
                 }
                 continue;
             }
@@ -1132,8 +1214,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         inside = 0;
         outside = 0;
         act(SWALLOWING);
-        sound(SoundEvents.GENERIC_EAT, 3f, 0.3f);
-        sound(SoundEvents.WARDEN_SONIC_CHARGE, 2f, 0.4f);
+        cue("abyss.swallow", 1.5f);
         if (e instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.leviathan.inside").withStyle(ChatFormatting.DARK_RED), true);
     }
 
@@ -1149,13 +1230,24 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (heldTicks % 20 == 0) {
             v.hurt(damageSources().mobAttack(this), HOLD_DAMAGE * scale());
             v.setAirSupply(Math.max(-19, v.getAirSupply() - HOLD_AIR));
-            sound(SoundEvents.WARDEN_HEARTBEAT, 2f, 0.5f);
+            cue("abyss.heartbeat", 1f);
         }
         if (inside >= getMaxHealth() * SPIT_INSIDE || outside >= getMaxHealth() * SPIT_OUTSIDE) {
             release(sl, true);
         } else if (heldTicks >= DIGEST_TICKS) {
             v.hurt(damageSources().mobAttack(this), DIGEST * scale());
             release(sl, true);
+        }
+    }
+
+    /**
+     * Lets {@code e} go if it holds them (LeviathanEvents: they're logging out, or the server is stopping). Otherwise the
+     * game saves the boss into the player's file as their vehicle and it leaves the world with them.
+     */
+    public static void letGo(Entity e) {
+        if (e.getVehicle() instanceof Leviathan lv && lv.level() instanceof ServerLevel sl) {
+            if (lv.entityData.get(HELD) == e.getId()) lv.release(sl, false);
+            else e.stopRiding();
         }
     }
 
@@ -1172,8 +1264,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (spit && e instanceof LivingEntity v) {
             v.addEffect(new MobEffectInstance(ModEffects.STUNNED.get(), 40, 0), this);
             v.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0), this);
-            sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3f, 0.5f);
-            sound(SoundEvents.RAVAGER_STUNNED, 2f, 0.5f);
+            cue("abyss.spit", 1.5f);
         }
         if (act == SWALLOWING) act(stage > 0 ? SUMP : CIRCLE);
     }
@@ -1213,41 +1304,88 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             if (p.isSpectator() || !inRoom(p, 60)) continue;
             Vec3 toward = loopDelta(p.position(), position());
             Vec3 at = p.position().add(toward.lengthSqr() < 1e-4 ? Vec3.ZERO : toward.normalize().scale(Math.min(toward.length(), 14)));
-            long s = sl.getRandom().nextLong();
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvents.ELDER_GUARDIAN_CURSE),
-                    SoundSource.HOSTILE, at.x, at.y, at.z, 3f, 0.3f, s));
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvents.WARDEN_ROAR),
-                    SoundSource.HOSTILE, at.x, at.y, at.z, 3f, 0.35f, s + 1));
+            // Its own call (tools/gen_leviathan_sounds.py), played to each of you from a little way toward it, so it
+            // carries to the end of its hunting ground and still says which way it is.
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(ModSounds.LEVIATHAN_CALL.getHolder().orElseThrow(),
+                    SoundSource.HOSTILE, at.x, at.y, at.z, 4f, 0.95f + sl.getRandom().nextFloat() * 0.1f, sl.getRandom().nextLong()));
             if (p.isCreative() || !inRoom(p, 0)) continue;
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new BossTellPacket(BossTellPacket.IMPACT, -1, -1, 0, p.position(), p.position(),
+                    CALL_COLOUR, 1, (float) (BLADDER_REACH * 0.5), 0.35f));
             burst(sl, p.blockPosition());
         }
     }
 
+    /**
+     * Bursts the air bladders within {@link #BLADDER_REACH} of {@code at} and floods its own air pockets nearer than
+     * {@link #POCKET_REACH}. The bladders are found from the level's plan (only its hung bladder chains carry them), not
+     * by reading every block in reach: that was ~118,000 block reads per player, every call.
+     */
     private void burst(ServerLevel sl, BlockPos at) {
+        if (!(BackroomsLevels.plan(sl) instanceof AbyssLevel plan)) return;
+        Epochs epochs = BackroomsLevels.epochs(plan.id());
         int r = (int) BLADDER_REACH;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int burst = 0;
+        for (AbyssLevel.Thing t : plan.near(at.getX(), at.getZ(), r, epochs)) {
+            if (t.kind() != AbyssLevel.Kind.BLADDERS) continue;
+            if (Math.abs(t.x() + 1 - at.getX()) > r + 1 || Math.abs(t.z() + 1 - at.getZ()) > r + 1) continue;
+            for (int dy = 0; dy < t.length(); dy++) {
+                for (int y = Math.floorMod(t.y() + dy, AbyssLevel.PERIOD); y < AbyssLevel.HEIGHT; y += AbyssLevel.PERIOD) {
+                    if (Math.abs(y - at.getY()) > r) continue;
+                    for (int dx = 0; dx < 3; dx++)
+                        for (int dz = 0; dz < 3; dz++) {
+                            m.set(t.x() + dx, y, t.z() + dz);
+                            if (!sl.isLoaded(m)) continue;
+                            BlockState s = sl.getBlockState(m);
+                            if (!(s.getBlock() instanceof AirBladderBlock) || !s.getValue(AirBladderBlock.FULL)) continue;
+                            sl.setBlock(m, s.setValue(AirBladderBlock.FULL, false), 3);
+                            sl.sendParticles(ParticleTypes.BUBBLE_POP, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5, 10, 0.4, 0.4, 0.4, 0.05);
+                            burst++;
+                        }
+                }
+            }
+        }
+        if (burst > 0) com.jams.relicforge.entity.boss.Tells.cue(sl, Vec3.atCenterOf(at), "abyss.burst", 0.7f, 1f);
+        // Its own air pockets near you (the bells' and lifeboats' air the building gave): flooded for a while.
+        int p = (int) POCKET_REACH;
         LentBlocks lent = LentBlocks.get(sl);
-        AbyssLevel plan = BackroomsLevels.plan(sl) instanceof AbyssLevel a ? a : null;
-        Epochs epochs = plan == null ? null : BackroomsLevels.epochs(plan.id());
         long due = sl.getGameTime() + FLOOD_TICKS;
-        for (int dx = -r; dx <= r; dx++)
-            for (int dy = -r; dy <= r; dy++)
-                for (int dz = -r; dz <= r; dz++) {
+        for (int dx = -p; dx <= p; dx++)
+            for (int dy = -p; dy <= p; dy++)
+                for (int dz = -p; dz <= p; dz++) {
+                    if (dx * dx + dy * dy + dz * dz > POCKET_REACH * POCKET_REACH) continue;
                     m.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
-                    if (!sl.isLoaded(m)) continue;
-                    BlockState s = sl.getBlockState(m);
-                    if (s.getBlock() instanceof AirBladderBlock && s.getValue(AirBladderBlock.FULL)) {
-                        sl.setBlock(m, s.setValue(AirBladderBlock.FULL, false), 3);
-                        sl.sendParticles(ParticleTypes.BUBBLE_POP, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5, 10, 0.4, 0.4, 0.4, 0.05);
-                        sl.playSound(null, m, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1f, 0.6f);
-                        continue;
-                    }
-                    // Its own air pockets near you (the bells' and lifeboats' air the building gave): flooded for a while.
-                    if (plan == null || dx * dx + dy * dy + dz * dz > POCKET_REACH * POCKET_REACH || !s.isAir() || lent.lent(m)) continue;
+                    if (!sl.isLoaded(m) || !sl.getBlockState(m).isAir() || lent.lent(m)) continue;
                     if (plan.tile(m.getX(), m.getY(), m.getZ(), epochs) != Tile.AIR) continue;
-                    lent.lendQuietly(sl, m.immutable(), Blocks.WATER.defaultBlockState(), due);
+                    lend(sl, lent, m.immutable(), due);
                     if (sl.random.nextInt(4) == 0) sl.sendParticles(ParticleTypes.BUBBLE, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
                 }
+    }
+
+    /** Floods {@code pos} till {@code due}, remembering it so a reset or its death gives it back at once. */
+    private void lend(ServerLevel sl, LentBlocks lent, BlockPos pos, long due) {
+        lent.lendQuietly(sl, pos, Blocks.WATER.defaultBlockState(), due);
+        if (lentHere.size() < 4096) lentHere.put(pos.asLong(), due);
+    }
+
+    /** Gives back what it bit out, tore away and flooded (a reset, or its death). */
+    private void giveBack(ServerLevel sl) {
+        if (lentHere.isEmpty()) return;
+        LentBlocks lent = LentBlocks.get(sl);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        long now = sl.getGameTime();
+        java.util.Iterator<Map.Entry<Long, Long>> it = lentHere.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Long, Long> e = it.next();
+            m.set(e.getKey());
+            if (e.getValue() <= now) {   // (already gone back by itself: whatever's lent there now isn't its)
+                it.remove();
+                continue;
+            }
+            if (!sl.isLoaded(m)) continue;   // (it goes back by itself when it's due)
+            lent.giveBackNow(sl, m);
+            it.remove();
+        }
     }
 
     /** Lights out: it bites the Sump's lamps out, one after another; only its lure is left lit. */
@@ -1267,12 +1405,11 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                     if (s.getLightEmission(sl, m) <= 0 || s.isAir() || !s.getFluidState().isEmpty() && s.getLightEmission(sl, m) <= 0) continue;
                     BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, s);
                     sl.sendParticles(bits, x + 0.5, y + 0.5, z + 0.5, 12, 0.3, 0.3, 0.3, 0.1);
-                    lent.lendQuietly(sl, m.immutable(), Blocks.WATER.defaultBlockState(), due);
+                    lend(sl, lent, m.immutable(), due);
                     n++;
                 }
         if (n > 0) {
-            sound(SoundEvents.GLASS_BREAK, 3f, 0.5f);
-            sound(SoundEvents.RAVAGER_ATTACK, 3f, 0.4f);
+            cue("abyss.lights_out", 1.5f);
         }
     }
 
@@ -1299,7 +1436,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         for (int i = 0; i < Math.min(40, found.size()); i++) {
             BlockPos at = found.get(i);
             BlockState s = sl.getBlockState(at);
-            lent.lendQuietly(sl, at, Blocks.WATER.defaultBlockState(), due);
+            lend(sl, lent, at, due);
             Vec3 from = Vec3.atCenterOf(at);
             BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, s);
             for (int k = 0; k <= 6; k++) {
@@ -1307,7 +1444,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                 sl.sendParticles(bits, q.x, q.y, q.z, 2, 0.2, 0.2, 0.2, 0);
             }
         }
-        if (!found.isEmpty()) sound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 3f, 0.4f);
+        if (!found.isEmpty()) {
+            cue("abyss.tear", 1.5f);
+            shape(BossTellPacket.IMPACT, -1, 0, Vec3.atCenterOf(found.get(0)), Vec3.atCenterOf(found.get(0)), DANGER, 1, 6, 0.6);
+        }
     }
 
     /**
@@ -1320,7 +1460,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             if (!lv.valves.contains(pos)) continue;
             heard = true;
             if (lv.turned.add(pos.asLong())) {
-                sl.playSound(null, pos, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.5f, 0.4f);
+                com.jams.relicforge.entity.boss.Tells.cue(sl, Vec3.atCenterOf(pos), "abyss.valve", 0.8f, 1f);
                 sl.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0.1);
                 if (by instanceof ServerPlayer p) {
                     p.displayClientMessage(Component.translatable("message.relicforge.leviathan.valve", lv.turned.size(), lv.valves.size()), true);
@@ -1414,8 +1554,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     }
 
     private void roar(ServerLevel sl) {
-        sound(SoundEvents.WARDEN_ROAR, 4f, 0.4f);
-        sound(SoundEvents.ELDER_GUARDIAN_CURSE, 4f, 0.3f);
+        cue("abyss.roar", 2f);
         for (ServerPlayer p : sl.players()) {
             if (!p.isCreative() && !p.isSpectator() && inRoom(p, 0)) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, false), this);
         }
@@ -1453,13 +1592,33 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             return false;
         }
         emptyFor += 20;
-        if (emptyFor < RESET_AFTER || damage.isEmpty() && getHealth() >= stageTop() - 0.5f) return false;
+        if (emptyFor < RESET_AFTER || damage.isEmpty() && getHealth() >= stageTop() - 0.5f && !lightsOut
+                && !tornThisStage && turned.isEmpty()) return false;
+        reset(sl);
+        return true;
+    }
+
+    /**
+     * Everyone who fought it fell or left: as a Department Head does, it settles back to the top of the stage it's on and
+     * forgets who hurt it, what's on it wears off, and its Sump is put back (lamps, torn walls and flooded air returned
+     * now, not in ten minutes; its valves free to turn again), so the next attempt meets the fight from the start of that stage.
+     */
+    private void reset(ServerLevel sl) {
         setTarget(null);
         damage.clear();
+        kiteFor = 0;
         release(sl, false);
+        removeAllEffects();
+        clearFire();
+        giveBack(sl);
+        lightsOut = false;
+        tornThisStage = false;
+        turned.clear();
+        bitten.clear();
         setHealth(Math.max(getHealth(), stageTop()));
+        bar.setProgress(getHealth() / Math.max(1f, getMaxHealth()));
+        clearTell(SLOT_MOVE);
         act(stage > 0 ? SUMP : ROAM);
-        return true;
     }
 
     private float stageTop() {
@@ -1482,6 +1641,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (level() instanceof ServerLevel sl) release(sl, true);
         super.die(source);
         if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
+        if (level() instanceof ServerLevel sl) giveBack(sl);
         if (level() instanceof ServerLevel sl && !was) {
             BossLairs.defeated(sl, this);
             SoundEvent layer = com.jams.relicforge.registry.ModSounds.headVoice(BossSheet.ABYSS.role(), "death_layer");
@@ -1512,8 +1672,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     }
 
     /**
-     * Its name badge, two of its baleen, shards, and its relics: whoever hurt it most gets one of Rare rank with the
-     * Abyss's provenance and its jaw (its trophy, Abyss step 6), everyone else who did a fair share their own relic.
+     * Its name badge, two of its baleen, shards, and its relics: whoever hurt it most gets one with the Abyss's
+     * provenance and its jaw (its trophy, Abyss step 6), everyone else who did a fair share their own Rare relic.
+     * The deepest Department Head pays above the rest (polish): met in its own Sump, the top share's relic is Fabled
+     * ({@link #TOP_RELIC}); a Requisition's rematch stays Rare, so baleen can't be farmed into Fabled relics.
      */
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
@@ -1539,7 +1701,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         for (Map.Entry<UUID, Float> e : damage.entrySet()) {
             if (!e.getKey().equals(top) && e.getValue() < total * SHARE) continue;
             if (!(sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p)) continue;
-            RelicGenome g = RelicContent.generator().generate(BossSheet.ABYSS.relic(), rng.nextLong(), affinity, BossSheet.ABYSS.origin());
+            Rarity rank = e.getKey().equals(top) && lair != null ? TOP_RELIC : BossSheet.ABYSS.relic();
+            RelicGenome g = RelicContent.generator().generate(rank, rng.nextLong(), affinity, BossSheet.ABYSS.origin());
             if (g == null) continue;
             ItemStack stack = RelicNbt.toStack(g.withLevel(1));
             RelicItem.setProvenance(stack, titleText());
@@ -1586,6 +1749,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (lair != null) tag.putIntArray("Lair", lair);
         tag.putBoolean("LightsOut", lightsOut);
         tag.putBoolean("Torn", tornThisStage);
+        tag.putLongArray("Lent", lentHere.keySet().stream().mapToLong(Long::longValue).toArray());
+        tag.putLongArray("LentDue", lentHere.values().stream().mapToLong(Long::longValue).toArray());
         CompoundTag dmg = new CompoundTag();
         for (Map.Entry<UUID, Float> e : damage.entrySet()) dmg.putFloat(e.getKey().toString(), e.getValue());
         tag.put("Damage", dmg);
@@ -1618,6 +1783,9 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (lair != null && lair.length != 3) lair = null;
         lightsOut = tag.getBoolean("LightsOut");
         tornThisStage = tag.getBoolean("Torn");
+        lentHere.clear();
+        long[] lentAt = tag.getLongArray("Lent"), lentDue = tag.getLongArray("LentDue");
+        for (int i = 0; i < Math.min(lentAt.length, lentDue.length); i++) lentHere.put(lentAt[i], lentDue[i]);
         damage.clear();
         CompoundTag dmg = tag.getCompound("Damage");
         for (String k : dmg.getAllKeys()) {

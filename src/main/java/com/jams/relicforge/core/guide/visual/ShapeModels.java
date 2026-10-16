@@ -235,6 +235,112 @@ public final class ShapeModels extends Anim {
         throw new IllegalStateException("no keystone in " + l.kind);
     }
 
+    /** One block of a ghost outline (rf391): where it goes from the keystone, and what goes there (a layout mark: '#' a frame block). */
+    public record Ghost(int dx, int dy, int dz, char what) {}
+
+    /**
+     * The ghost an awl shows round an unformed keystone (rf391, designed in the Runeworks plan's section 3): the book's
+     * smallest shape for {@code kind}, turned to face the way the keystone is carved, as offsets from it (the keystone
+     * itself left out). Empty when the book carves that keystone another way (on top, say, where this one's on a side).
+     */
+    public static List<Ghost> ghost(ModuleKind kind, Side carved) {
+        Layout l = layout(kind);
+        int turns = turns(l.face, carved);
+        if (turns < 0) return List.of();
+        Cell key = keystone(l);
+        List<Ghost> out = new ArrayList<>();
+        cells(l).forEach((c, ch) -> {
+            if (ch == 'K') return;
+            int dx = c.x() - key.x(), dz = c.z() - key.z();
+            for (int i = 0; i < turns; i++) {
+                int t = dx;
+                dx = -dz;
+                dz = t;
+            }
+            out.add(new Ghost(dx, c.y() - key.y(), dz, ch));
+        });
+        out.sort(java.util.Comparator.comparingInt(Ghost::dy).thenComparingInt(Ghost::dz).thenComparingInt(Ghost::dx));
+        return out;
+    }
+
+    /** Quarter turns (north to east) that bring side {@code from} round to {@code to}, or -1 when no turn about the upright does. */
+    static int turns(Side from, Side to) {
+        if (from.vertical() || to.vertical()) return from == to ? 0 : -1;
+        Side s = from;
+        for (int i = 0; i < 4; i++) {
+            if (s == to) return i;
+            s = switch (s) {
+                case NORTH -> Side.EAST;
+                case EAST -> Side.SOUTH;
+                case SOUTH -> Side.WEST;
+                default -> Side.NORTH;
+            };
+        }
+        return -1;
+    }
+
+    /** Why a turned ghost wouldn't form if built, empty when every one does (the tests hold the ghosts to the works core too). */
+    public static List<String> ghostProblems() {
+        List<String> out = new ArrayList<>();
+        for (ModuleKind k : ModuleKind.values()) {
+            Layout l = layout(k);
+            Map<Cell, Character> base = cells(l);
+            Terrain plain = terrain(l);
+            for (Side side : Side.values()) {
+                List<Ghost> g = ghost(k, side);
+                if (g.isEmpty()) continue;
+                Map<Cell, Character> cells = new HashMap<>();
+                cells.put(new Cell(0, 0, 0), 'K');
+                for (Ghost one : g) cells.put(new Cell(one.dx(), one.dy(), one.dz()), one.what());
+                Terrain t = new Terrain() {
+                    @Override
+                    public Kind kind(Cell c) {
+                        return plain.kind(back(c));
+                    }
+
+                    @Override
+                    public int tier(Cell c) {
+                        return plain.tier(back(c));
+                    }
+
+                    @Override
+                    public boolean table(Cell c) {
+                        return plain.table(back(c));
+                    }
+
+                    @Override
+                    public boolean heat(Cell c) {
+                        return plain.heat(back(c));
+                    }
+
+                    @Override
+                    public int chill(Cell c) {
+                        return plain.chill(back(c));
+                    }
+
+                    /** Where a cell of the turned ghost was in the book's layout (or somewhere empty). */
+                    private Cell back(Cell c) {
+                        Character ch = cells.get(c);
+                        if (ch == null) return new Cell(-1000, -1000, -1000);
+                        // Undo the turn: three more quarter turns bring it back.
+                        int dx = c.x(), dz = c.z();
+                        for (int i = 0; i < (4 - turns(l.face, side)) % 4; i++) {
+                            int tmp = dx;
+                            dx = -dz;
+                            dz = tmp;
+                        }
+                        Cell key = keystone(l);
+                        Cell was = new Cell(key.x() + dx, key.y() + c.y(), key.z() + dz);
+                        return base.containsKey(was) ? was : new Cell(-1000, -1000, -1000);
+                    }
+                };
+                Shapes.Shape s = Shapes.find(k, t, new Cell(0, 0, 0), side);
+                if (!s.ok()) out.add(k.id + " on " + side.id() + ": " + s.problem());
+            }
+        }
+        return out;
+    }
+
     /** Why each shown shape wouldn't form, empty when they all do: the tests hold the book to the works core. */
     public static List<String> problems() {
         List<String> out = new ArrayList<>();

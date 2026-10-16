@@ -187,6 +187,18 @@ public final class BossTells {
             }
         }
 
+        /** A ring of radius r facing the camera, {@code w} wide. */
+        void circle(Vec3 c, double r, float w, int rgb, float alpha) {
+            int n = Math.max(12, (int) (r * 8));
+            Vec3 l = new Vec3(left.x(), left.y(), left.z()), u = new Vec3(up.x(), up.y(), up.z());
+            for (int i = 0; i < n; i++) {
+                double a0 = i * Math.PI * 2 / n, a1 = (i + 1) * Math.PI * 2 / n;
+                Vec3 d0 = l.scale(Math.cos(a0)).add(u.scale(Math.sin(a0))), d1 = l.scale(Math.cos(a1)).add(u.scale(Math.sin(a1)));
+                double in = Math.max(0, r - w / 2), out = r + w / 2;
+                quad(c.add(d0.scale(in)), c.add(d0.scale(out)), c.add(d1.scale(out)), c.add(d1.scale(in)), rgb, alpha);
+            }
+        }
+
         /** A camera-facing square of half-size r, turned by {@code spin} (radians) about the view. */
         void billboard(Vec3 c, float r, float spin, int rgb, float alpha) {
             float cs = Mth.cos(spin) * r, sn = Mth.sin(spin) * r;
@@ -247,6 +259,8 @@ public final class BossTells {
                 }
                 case BossTellPacket.AURA -> aura(pen, p, src, age, f, pt);
                 case BossTellPacket.DROP -> drop(pen, p, age, f);
+                case BossTellPacket.BEAM -> beam(pen, p, src, tgt, age, f, pt);
+                case BossTellPacket.CLOSE -> close(pen, p, tgt, age, f, pt);
                 default -> {}
             }
         }
@@ -544,6 +558,51 @@ public final class BossTells {
         }
         ring(pen, new BossTellPacket(BossTellPacket.RING, -1, -1, 0, p.b(), p.b(), p.colour(), p.ticks(), p.size(), 0), null, age, f, 0);
         pen.billboard(top, 0.5f + 0.2f * f, age * 0.1f, col, 0.5f * k);
+    }
+
+    /** A line through the water from the source to its target, filling toward them, chevrons rushing down it. */
+    private static void beam(Pen pen, BossTellPacket p, Entity src, Entity to, float age, float f, float pt) {
+        Vec3 a = src != null ? src.getPosition(pt) : p.a();
+        Vec3 b = to != null && to.isAlive() ? to.getPosition(pt).add(0, to.getBbHeight() * 0.6, 0) : p.b();
+        Vec3 d = b.subtract(a);
+        double len = d.length();
+        if (len < 1e-3) return;
+        Vec3 along = d.scale(1 / len);
+        Vec3 side = along.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        float k = pulse(age, f);
+        int col = hot(p.colour(), f);
+        float w = Math.max(0.3f, p.size());
+        pen.bar(a, b, w * 2, p.colour(), 0.05f + 0.1f * f);
+        pen.bar(a, a.add(along.scale(len * f)), w * 0.5f, col, 0.4f * k);
+        double step = 2.4, shift = (age * (0.25 + 0.5 * f)) % step;
+        for (double s = shift; s < len - 0.8; s += step) {
+            Vec3 m = a.add(along.scale(s)), tip = m.add(along.scale(0.9));
+            pen.bar(m.add(side.scale(w)), tip, 0.12f, col, 0.6f * k);
+            pen.bar(m.subtract(side.scale(w)), tip, 0.12f, col, 0.6f * k);
+        }
+        // Where it ends: a ring round them, tightening as it comes.
+        pen.circle(b, w * (1.6f - 0.6f * f), 0.12f, col, 0.85f * k);
+    }
+
+    /** A ring round its target closing in, and the line it closes to: be outside that line when it does. */
+    private static void close(Pen pen, BossTellPacket p, Entity on, float age, float f, float pt) {
+        Vec3 c = on != null && on.isAlive() ? on.getPosition(pt).add(0, on.getBbHeight() * 0.5, 0) : p.a();
+        double r = Mth.lerp(f, p.size(), p.arg());
+        float k = pulse(age, f);
+        int col = hot(p.colour(), f);
+        pen.ring(c, Math.max(0.3, p.arg()), 0.1f, p.colour(), 0.35f + 0.3f * f);
+        pen.ring(c, r, 0.22f, col, 0.85f * k);
+        pen.ring(c.add(0, 1, 0), r, 0.1f, col, 0.45f * k);
+        pen.ring(c.subtract(0, 1, 0), r, 0.1f, col, 0.45f * k);
+        // Streaks running in from the ring.
+        for (int i = 0; i < 8; i++) {
+            double ang = i * Math.PI / 4 + age * 0.04;
+            double ph = (age * 0.06 + i * 0.13) % 1.0;
+            Vec3 u = c.add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+            pen.bar(u, u.lerp(c, 0.15 + 0.2 * ph), 0.08f, col, 0.5f * k);
+        }
     }
 
     private static int brighter(int c, float t) {
