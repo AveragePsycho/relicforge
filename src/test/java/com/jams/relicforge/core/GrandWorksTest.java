@@ -1,6 +1,7 @@
 package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.rune.works.Cell;
+import com.jams.relicforge.core.rune.works.Estates;
 import com.jams.relicforge.core.rune.works.GateMouth;
 import com.jams.relicforge.core.axis.SynergyTable;
 import com.jams.relicforge.core.rune.works.GrandRules;
@@ -443,5 +444,65 @@ class GrandWorksTest {
         assertEquals(600, GrandRules.gardenCost("diamond"));
         assertEquals(GrandRules.GARDEN_MODDED, GrandRules.gardenCost("silver"));
         assertEquals(27 * GrandRules.GARDEN_GROWTH / 2, GrandRules.gardenRate(27, false), 1e-12, "half unfed");
+    }
+
+    @Test
+    void aDeedHallIsAGatehouseDoorway() {
+        WorksTest.World w = gate(2);
+        Shapes.Shape s = Shapes.find(ModuleKind.DEMESNE, w, new Cell(0, 5, 0), Side.SOUTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(ModuleKind.DEMESNE, s.kind());
+        assertEquals(2, GrandRules.minTier(ModuleKind.DEMESNE), "Resonant");
+        assertEquals(9000, GrandRules.demesneChunk(9), 1e-9);
+        assertEquals(6000, GrandRules.demesneDayTime("noon"));
+        assertEquals(-1, GrandRules.demesneDayTime("follow"));
+        assertEquals("follow", GrandRules.demesneSky("hail", GrandRules.DEMESNE_WEATHERS));
+        assertEquals("81", WorksPanel.setting(WorksPanel.DEMESNE_SIZE, "500"));
+        assertEquals("storm", WorksPanel.setting(WorksPanel.DEMESNE_WEATHER, "storm"));
+    }
+
+    @Test
+    void estatesGrowInASpiralOnTheirOwnSquares() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < Estates.MOST; i++) {
+            int[] o = Estates.spiral(i);
+            assertEquals(i, Estates.spiralIndex(o[0], o[1]), "spiral " + i);
+            assertTrue(Math.abs(o[0]) <= 4 && Math.abs(o[1]) <= 4, "9 by 9 at most");
+            assertTrue(seen.add(o[0] + "," + o[1]), "each chunk once");
+            if (i > 0) {
+                int[] p = Estates.spiral(i - 1);
+                assertTrue(Math.abs(p[0] - o[0]) <= 1 && Math.abs(p[1] - o[1]) <= 1, "each next to the last");
+            }
+        }
+        assertTrue(Estates.grown(9, 1, 1) && !Estates.grown(9, 2, 0), "nine chunks is the 3 by 3");
+        for (int index : new int[] {0, 1, 63, 64, 200}) {
+            int[] c = Estates.centre(index);
+            assertEquals(index, Estates.indexAt(c[0], c[1]));
+            assertEquals(index, Estates.indexAt(c[0] + 4, c[1] - 4), "the whole 9 by 9 is its square");
+        }
+        assertEquals(-1, Estates.indexAt(-20, 0));
+    }
+
+    @Test
+    void anEstatesLandComesFromItsFocusAndIsTheSameEveryTime() {
+        assertEquals(Estates.Land.FOREST, Estates.Land.of(java.util.List.of("verdant")));
+        assertEquals(Estates.Land.HILLS, Estates.Land.of(java.util.List.of("psychic", "earth")));
+        assertEquals(Estates.Land.MEADOW, Estates.Land.of(java.util.List.of()));
+        for (Estates.Land land : Estates.Land.values()) {
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+            for (int x = -40; x < 40; x += 3) {
+                for (int z = -40; z < 40; z += 3) {
+                    int h = Estates.height(land, 42L, x, z, 0, 0);
+                    assertEquals(h, Estates.height(land, 42L, x, z, 0, 0));
+                    lo = Math.min(lo, h);
+                    hi = Math.max(hi, h);
+                }
+            }
+            assertTrue(lo >= land.base - land.roll - 1 && hi <= land.base + land.roll + 14, land + " " + lo + ".." + hi);
+            assertTrue(hi > lo, land + " rolls");
+        }
+        for (long seed = 0; seed < 200; seed++) {
+            assertTrue(Estates.height(Estates.Land.SHALLOWS, seed * 7919, 0, 0, 0, 0) > Estates.SEA, "an island to land on");
+        }
     }
 }

@@ -45,6 +45,7 @@ final class GrandWorks {
                 case WARD -> Wards.run(c, n);
                 case QUICKENING -> Quickening.run(c, n);
                 case GARDEN -> Gardens.run(c, n);
+                case DEMESNE -> Demesnes.run(c, n);
                 default -> {}
             }
         }
@@ -61,6 +62,7 @@ final class GrandWorks {
             case WARD -> Wards.idle(c, n);
             case QUICKENING -> Quickening.idle(c, n);
             case GARDEN -> {}
+            case DEMESNE -> Demesnes.idle(c, n);
             default -> {}
         }
     }
@@ -101,6 +103,7 @@ final class GrandWorks {
             case WARD -> com.jams.relicforge.config.ServerConfig.wards();
             case QUICKENING -> com.jams.relicforge.config.ServerConfig.quickening();
             case GARDEN -> com.jams.relicforge.config.ServerConfig.lodeGardens();
+            case DEMESNE -> com.jams.relicforge.config.ServerConfig.demesnes();
             default -> true;
         };
     }
@@ -132,5 +135,6 @@ final class GrandWorks {
         if (kind == ModuleKind.WARD) Wards.notes(level, pos, face, ins, m, notes);
         if (kind == ModuleKind.QUICKENING) Quickening.notes(level, pos, ins, m, notes);
         if (kind == ModuleKind.GARDEN) Gardens.notes(level, pos, ins, m, notes);
+        if (kind == ModuleKind.DEMESNE) Demesnes.notes(level, pos, ins, m, notes);
     }
 }

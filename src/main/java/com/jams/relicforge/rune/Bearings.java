@@ -26,6 +26,7 @@ public final class Bearings {
     public static String closedDimension(ResourceKey<Level> dim) {
         if (dim.equals(Breaches.ANNEX)) return "annex";
         if (dim.equals(ModDimensions.POCKET)) return "pocket";
+        if (dim.equals(ModDimensions.DEMESNE)) return "demesne";
         return null;
     }
 

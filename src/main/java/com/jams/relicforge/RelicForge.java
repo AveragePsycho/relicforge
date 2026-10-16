@@ -76,6 +76,7 @@ public class RelicForge {
         com.jams.relicforge.backrooms.Backrooms.init(); // the Backrooms generator and keeper
         com.jams.relicforge.blight.annex.Breaches.init(); // the Annex's generator and keeper (part 5)
         com.jams.relicforge.rune.WorksRuntime.init(); // Runeworks: Anchors' chunk tickets
+        com.jams.relicforge.rune.Demesnes.init(); // rf412: the demesne dimension's keeper
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         context.registerConfig(ModConfig.Type.SERVER, com.jams.relicforge.config.ServerConfig.SPEC); // per world: Backrooms, Annex, spawning
     }

@@ -233,6 +233,10 @@ public final class ServerConfig {
             .comment("Lode Gardens: sealed stone vaults where ore of a framed seed's kind grows back for Mana.")
             .translation("relicforge.configgui.grandWorks.lodeGardens")
             .define("lodeGardens", true);
+    public static final ForgeConfigSpec.BooleanValue DEMESNES = BUILDER
+            .comment("Demesnes: Deed Halls opening onto each player's own estate in the demesne dimension, grown with Mana.")
+            .translation("relicforge.configgui.grandWorks.demesnes")
+            .define("demesnes", true);
 
     static { BUILDER.pop(); }
 
@@ -292,6 +296,7 @@ public final class ServerConfig {
     public static boolean wards() { return get(WARDS, true); }
     public static boolean quickening() { return get(QUICKENING, true); }
     public static boolean lodeGardens() { return get(LODE_GARDENS, true); }
+    public static boolean demesnes() { return get(DEMESNES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

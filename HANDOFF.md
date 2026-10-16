@@ -8098,3 +8098,29 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   debris 2,000, modded 100 flat, not by tier) and sips 50 mB of the brew. Full or starved keeps at most one ore banked.
 - Not built: modded cost by tier, growing into air (players refill with stone).
 - Config `grandWorks.lodeGardens`. Guide `GRAND_NINTH` page. Not playtested.
+
+## rf412: Grand Runeworks step 6a, the Demesne (design 2.8; Jams G4A, G10A)
+- `ModuleKind.DEMESNE` = the Deed Hall (Fabled awl, Resonant frame, wake 10,000 = the first chunk, cap 20,000). Its
+  shape is the Gatehouse doorway (`Shapes.gatehouse` with kind DEMESNE). Core: a Lattice Ingot framed on the keystone
+  block. Not built: the Reliquary ring of 4 pillars (the land comes from the keystone's focus relic instead).
+- Own dimension `relicforge:demesne` (flat, no layers, biome `demesne_mist`; type with skylight, overworld sky, beds
+  work). `core/rune/works/Estates`: one square of 32 chunks per player (rows of 64), the estate grows from its middle
+  chunk in a square spiral up to 81 (9x9); `Land` = meadow/forest(verdant)/tundra(ice)/basalt(fire)/shallows(water)/
+  hills(earth), each its own biome `demesne_<id>` with no spawns; heights from seeded value noise.
+- `rune/DemesneData` (Overworld saved data `relicforge_demesnes`): per owner index, seed, land, chunks paid, chunks
+  built, clearing, fund, pending regrow, time, weather.
+- `rune/Demesnes`: while the estate has chunks to pay for (page slider `demesne_size`, 1-81) or a regrow waiting, all
+  the Hall's charge goes into the estate's fund; chunk k costs 1,000 x k. Land is written on the server tick, 32
+  columns a tick, one chunk at a time across all estates (a regrowing one first) (setBlock flags 2|16), then trees/plants via vanilla
+  configured features, then the chunk's biome (`fillBiomesFromNoise` + `ClientboundChunksBiomesPacket`).
+  Regrow (page button, press twice within 10 s) costs 20,000, remakes the land as the focus now calls for, clears every
+  grown chunk to the sky and sets visitors on the new landing.
+- The doorway carries players (owner and allies via `WaygateService.friend`) to the landing (middle of the estate) and
+  sets their return point in front of the Hall; a rift 5 blocks north of the landing takes them back
+  (`DimensionTravel.returnHome`). Past the built chunks a mist pushes them back (teleports if 2+ chunks out). Time and
+  weather are faked per player each tick (server time/weather stay the world's). Bearings don't hold in the demesne.
+- Who may be in an estate (`Demesnes.admits`): its owner, their pets and allies (owner offline: the owner's scoreboard
+  team), operators; anyone else is sent home, and Gatehouses refuse to carry them into one. Halls don't work inside our
+  own dimensions. A Hall sets the estate's sky only when its own page changes it.
+- Not built: pets and items through the doorway (players only), mobs spawning (biomes have no spawners).
+- Config `grandWorks.demesnes`. Guide `GRAND_TENTH` page. Not playtested.

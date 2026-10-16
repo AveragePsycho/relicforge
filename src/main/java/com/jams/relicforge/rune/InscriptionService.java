@@ -212,6 +212,8 @@ public final class InscriptionService {
             if (Orreries.isOrrery(ins)) Orreries.action(player, level, pos, face, ins, w);
         } else if (w.startsWith("spire_")) {
             Spires.action(player, level, pos, face, ins, w);
+        } else if (com.jams.relicforge.core.rune.works.WorksPanel.DEMESNE_REGROW.equals(w)) {
+            Demesnes.action(player, level, pos, face, ins, w);
         } else {
             String value = com.jams.relicforge.core.rune.works.WorksPanel.setting(w, action.value());
             if (value == null) return;

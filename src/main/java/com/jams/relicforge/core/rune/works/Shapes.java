@@ -84,6 +84,7 @@ public final class Shapes {
             case WARD -> column(ModuleKind.WARD, t, key, face, MIN_WARD);
             case QUICKENING -> clock(t, key, face);
             case GARDEN -> garden(t, key, face);
+            case DEMESNE -> gatehouse(ModuleKind.DEMESNE, t, key, face, MIN_GATE_W, MIN_GATE_H);
         };
     }
 

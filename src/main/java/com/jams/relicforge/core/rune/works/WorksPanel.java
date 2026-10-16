@@ -60,6 +60,9 @@ public final class WorksPanel {
     public static final String WARD_RADIUS = "ward_radius", WARD = "ward_";
     /** rf409: a Quickening Engine's radius and rate. */
     public static final String QUICK_RADIUS = "quick_radius", QUICK_RATE = "quick_rate";
+    /** A Deed Hall's page (rf412): how many chunks its estate grows to, its sky, and regrowing its land. */
+    public static final String DEMESNE_SIZE = "demesne_size", DEMESNE_TIME = "demesne_time", DEMESNE_WEATHER = "demesne_weather",
+            DEMESNE_REGROW = "demesne_regrow";
 
     /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
     public static final int MAX_RATIO = 4;
@@ -125,6 +128,19 @@ public final class WorksPanel {
                             GrandRules.QUICK_STEP, GrandRules.quickRadius(number(s.settings().get(QUICK_RADIUS), GrandRules.QUICK_MIN_R)), true));
                     col.add(Widgets.slider(QUICK_RATE, Txt.of("works.relicforge.quick.rate"), GrandRules.QUICK_MIN_RATE, GrandRules.QUICK_MAX_RATE,
                             1, GrandRules.quickRate(number(s.settings().get(QUICK_RATE), GrandRules.QUICK_MIN_RATE)), true));
+                }
+                if (s.kind() == ModuleKind.DEMESNE) {
+                    col.add(Widgets.slider(DEMESNE_SIZE, Txt.of("works.relicforge.demesne.size"), 1, Estates.MOST, 1,
+                            demesneSize(s.settings().get(DEMESNE_SIZE)), true));
+                    List<Map<String, Object>> times = new ArrayList<>();
+                    for (String t : GrandRules.DEMESNE_TIMES) times.add(Widgets.option(t, Txt.of("works.relicforge.demesne.time." + t)));
+                    col.add(Widgets.cycle(DEMESNE_TIME, Txt.of("works.relicforge.demesne.time"), times,
+                            GrandRules.demesneSky(s.settings().get(DEMESNE_TIME), GrandRules.DEMESNE_TIMES), true));
+                    List<Map<String, Object>> weathers = new ArrayList<>();
+                    for (String w : GrandRules.DEMESNE_WEATHERS) weathers.add(Widgets.option(w, Txt.of("works.relicforge.demesne.weather." + w)));
+                    col.add(Widgets.cycle(DEMESNE_WEATHER, Txt.of("works.relicforge.demesne.weather"), weathers,
+                            GrandRules.demesneSky(s.settings().get(DEMESNE_WEATHER), GrandRules.DEMESNE_WEATHERS), true));
+                    col.add(Widgets.button(DEMESNE_REGROW, Txt.of("works.relicforge.demesne.regrow", (double) Math.round(GrandRules.DEMESNE_REGROW)), true));
                 }
                 if (s.kind() == ModuleKind.WARD) {
                     col.add(Widgets.slider(WARD_RADIUS, Txt.of("works.relicforge.ward.radius"), GrandRules.WARD_MIN_R, GrandRules.WARD_MAX_R,
@@ -195,6 +211,11 @@ public final class WorksPanel {
         for (int i = 0; i < hand.size(); i++) col.add(Widgets.button(HAND + i, hand.get(i).text(), hand.get(i).affordable()));
     }
 
+    /** How many chunks a Deed Hall grows its estate to: 1 to {@link Estates#MOST}. */
+    public static int demesneSize(String value) {
+        return (int) Math.max(1, Math.min(Estates.MOST, Math.round(number(value, 1))));
+    }
+
     /** A number from a setting, or {@code fallback}. */
     public static double number(String value, double fallback) {
         if (value == null) return fallback;
@@ -214,6 +235,9 @@ public final class WorksPanel {
         if (RATIO.equals(widget)) return String.valueOf(ratio(value));
         if (QUICK_RADIUS.equals(widget)) return String.valueOf(GrandRules.quickRadius(number(value, GrandRules.QUICK_MIN_R)));
         if (QUICK_RATE.equals(widget)) return String.valueOf(GrandRules.quickRate(number(value, GrandRules.QUICK_MIN_RATE)));
+        if (DEMESNE_SIZE.equals(widget)) return String.valueOf(demesneSize(value));
+        if (DEMESNE_TIME.equals(widget)) return GrandRules.demesneSky(value, GrandRules.DEMESNE_TIMES);
+        if (DEMESNE_WEATHER.equals(widget)) return GrandRules.demesneSky(value, GrandRules.DEMESNE_WEATHERS);
         if (WARD_RADIUS.equals(widget)) return String.valueOf(GrandRules.wardRadius(number(value, GrandRules.WARD_MIN_R)));
         if (widget.startsWith(WARD) && GrandRules.WARD_EFFECTS.contains(widget.substring(WARD.length()))) return String.valueOf("true".equals(value));
         if (GATE.equals(widget)) return String.valueOf(gatePick(value, Math.max(GrandRules.GATE_LINKS[2], GrandRules.LODE_BEARINGS)));

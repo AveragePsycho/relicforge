@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.rune.works;
 
+import java.util.List;
+
 /**
  * The numbers of the grand works (rf401, design automation/grand-runeworks-design.md). A grand work is a module like
  * any other, carved at Fabled awl rank or better, with three costs, all Mana: a charge that wakes it the first time,
@@ -20,6 +22,7 @@ public final class GrandRules {
             case WARD -> 8000;
             case QUICKENING -> 8000;
             case GARDEN -> 10000;
+            case DEMESNE -> 20000;
             default -> 0;
         };
     }
@@ -36,6 +39,7 @@ public final class GrandRules {
             case WARD -> 5000;
             case QUICKENING -> 5000;
             case GARDEN -> 5000;
+            case DEMESNE -> 10000;
             default -> 0;
         };
     }
@@ -52,6 +56,7 @@ public final class GrandRules {
             case WARD -> 1;
             case QUICKENING -> 1;
             case GARDEN -> 2;
+            case DEMESNE -> 2;
             default -> 0;
         };
     }
@@ -72,6 +77,36 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Demesne (rf412) ---------------------------------------------------------------------------------
+
+    /** Mana to regrow an estate's land (as a new kind of land, or afresh). */
+    public static final double DEMESNE_REGROW = 20000;
+
+    /** Mana an estate's {@code k}th chunk costs (its first is its wake): 1,000 x k. */
+    public static double demesneChunk(int k) {
+        return 1000.0 * k;
+    }
+
+    /** An estate's sky: its times of day and weathers ("follow" keeps the world's). */
+    public static final List<String> DEMESNE_TIMES = List.of("follow", "dawn", "noon", "dusk", "night"),
+            DEMESNE_WEATHERS = List.of("follow", "clear", "rain", "storm");
+
+    /** The day time a fixed time of day shows, or -1 to follow the world's. */
+    public static long demesneDayTime(String time) {
+        return switch (time == null ? "" : time) {
+            case "dawn" -> 0;
+            case "noon" -> 6000;
+            case "dusk" -> 12500;
+            case "night" -> 18000;
+            default -> -1;
+        };
+    }
+
+    /** A time or weather setting, kept to the known ones. */
+    public static String demesneSky(String value, List<String> known) {
+        return value != null && known.contains(value) ? value : known.get(0);
     }
 
     // --- Lode Garden (rf410) -----------------------------------------------------------------------------

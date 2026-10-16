@@ -1,0 +1,13 @@
+{
+  "type": "relicforge:demesne",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "relicforge:demesne_mist",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
+    }
+  }
+}

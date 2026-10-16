@@ -568,7 +568,15 @@ public final class Gatehouses {
             return p.getOwner() instanceof LivingEntity l && mayPass(o, owner, l);
         }
         if (!(e instanceof LivingEntity l) || com.jams.relicforge.cast.EffectPrimitives.boss(l)) return false;
-        return com.jams.relicforge.rite.WaygateService.friend(o.owner, owner, l);
+        if (!com.jams.relicforge.rite.WaygateService.friend(o.owner, owner, l)) return false;
+        // Into (or out of) someone's estate, only those the estate admits (rf412).
+        MinecraftServer server = l.getServer();
+        if (server == null) return true;
+        for (End end : List.of(o.from, o.to)) {
+            ServerLevel lv = server.getLevel(end.dim());
+            if (lv != null && !Demesnes.admitsAt(lv, end.pos(), l)) return false;
+        }
+        return true;
     }
 
     /** Moves {@code e} to {@code dest} in {@code to}, moving and facing as given. Null if it couldn't go. */

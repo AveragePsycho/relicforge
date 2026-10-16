@@ -25,4 +25,7 @@ public final class ModDimensions {
 
     /** Where folded space goes: an empty void, one realm per grid cell (core.realm.RealmGrid). */
     public static final ResourceKey<Level> POCKET = ResourceKey.create(Registries.DIMENSION, RelicForge.id("pocket"));
+
+    /** Every player's own estate, one square each (rune.Demesnes, rf412). */
+    public static final ResourceKey<Level> DEMESNE = ResourceKey.create(Registries.DIMENSION, RelicForge.id("demesne"));
 }

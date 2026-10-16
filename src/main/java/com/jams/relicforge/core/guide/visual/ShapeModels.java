@@ -39,7 +39,8 @@ public final class ShapeModels extends Anim {
             GRAND_SIXTH = List.of(ModuleKind.SPIRE),
             GRAND_SEVENTH = List.of(ModuleKind.WARD),
             GRAND_EIGHTH = List.of(ModuleKind.QUICKENING),
-            GRAND_NINTH = List.of(ModuleKind.GARDEN);
+            GRAND_NINTH = List.of(ModuleKind.GARDEN),
+            GRAND_TENTH = List.of(ModuleKind.DEMESNE);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -172,6 +173,8 @@ public final class ShapeModels extends Anim {
             case WARD -> new Layout(kind, Side.SOUTH, 1, wardLayers());
             case QUICKENING -> new Layout(kind, Side.SOUTH, 1, clockLayers());
             case GARDEN -> new Layout(kind, Side.SOUTH, 2, gardenLayers());
+            case DEMESNE -> new Layout(kind, Side.SOUTH, 2, new String[][] {
+                    {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
         };
     }
 
