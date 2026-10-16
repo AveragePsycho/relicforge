@@ -460,6 +460,8 @@ public final class WorksRuntime {
         m.cycle++;
         m.worked[m.cycle % m.worked.length] = 0;
         ModuleKind kind = n.kind();
+        // Emblems step 3: a Concord works only when a player attunes it; each cycle it says whether it could.
+        if (kind == ModuleKind.CONCORD && !n.cracked && m.shape.ok()) Concords.cycle(c.level, n.pos, n.ins);
         if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL)) return;
         if (!n.on(c.level, c.now)) {
             m.status = "works.relicforge.status.gated";
@@ -929,6 +931,11 @@ public final class WorksRuntime {
                     net.minecraft.world.item.Item metal = WorksFluids.sourceItem(t);
                     if (metal == null) return null;
                     if (shape.is(net.minecraftforge.common.Tags.Items.INGOTS)) return new Casting(WorksRules.INGOT_MB, null, new ItemStack(metal), null);
+                    // Emblems step 3: a relic, blank or emblem framed is the pattern for an emblem's blank, four ingots of the metal.
+                    if (com.jams.relicforge.item.EmblemBlankItem.pattern(shape)) {
+                        var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(metal);
+                        return id == null ? null : new Casting(WorksRules.BLANK_MB, null, com.jams.relicforge.item.EmblemBlankItem.of(id.toString()), null);
+                    }
                     if (shape.is(net.minecraftforge.common.Tags.Items.NUGGETS)) {
                         ItemStack nuggets = WorksCrafting.loosen(c.level, metal);
                         return nuggets.is(net.minecraftforge.common.Tags.Items.NUGGETS)

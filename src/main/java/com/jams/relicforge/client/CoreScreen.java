@@ -79,6 +79,10 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
 
     private final long seed = System.identityHashCode(this);
 
+    /** The emblem whose members the tray shows (Emblems step 3): the last emblem hovered in the ring, until another slot is. */
+    private com.jams.relicforge.item.EmblemNbt.Contents tray;
+    private static final int TRAY_CELL = 20;
+
     public CoreScreen(CoreMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = CoreMenu.WIDTH;
@@ -270,6 +274,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (animating()) return true; // hands off while the offerings are in flight
+        if (tray != null && in(mouseX, mouseY, trayBox())) return true; // view only: time-locked
         if (button == 0 && in(mouseX, mouseY, sacrificeButton())) {
             if (canSacrifice()) {
                 play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
@@ -314,6 +319,11 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         drawBurst(g, now);
 
         if (animating()) return;
+        ItemStack member = drawTray(g, mouseX, mouseY);
+        if (!member.isEmpty()) {
+            g.renderTooltip(font, member, mouseX, mouseY);
+            return;
+        }
         renderTooltip(g, mouseX, mouseY);
         int unused = unusedOfferings();
         if (in(mouseX, mouseY, sacrificeButton()) && unused > 0) {
@@ -370,6 +380,45 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         boolean busy = animating();
         plate(g, sac, Component.translatable("screen.relicforge.core.sacrifice"), canSacrifice(), !busy && in(mouseX, mouseY, sac));
         plate(g, sheet, Component.translatable("screen.relicforge.character.open"), !busy, !busy && in(mouseX, mouseY, sheet));
+    }
+
+    /** Where the emblem tray sits: a column off the window's left side (inside it on a narrow screen). */
+    private int[] trayBox() {
+        int n = tray == null ? 0 : tray.members().size();
+        int h = 18 + n * TRAY_CELL, x = leftPos >= TRAY_CELL + 12 ? leftPos - TRAY_CELL - 8 : leftPos + 4;
+        return new int[] {x, topPos + 22, TRAY_CELL + 4, h};
+    }
+
+    /**
+     * The emblem tray (Emblems step 3): hovering an emblem in the ring opens its members in a column beside the window,
+     * in fan order, each in its rank's colour. View only: emblems are time-locked. Returns the member under the mouse.
+     */
+    private ItemStack drawTray(GuiGraphics g, int mouseX, int mouseY) {
+        if (hoveredSlot != null && hoveredSlot.index < SpatialCore.SLOTS) {
+            tray = com.jams.relicforge.item.EmblemNbt.fromStack(hoveredSlot.getItem()).orElse(null);
+        }
+        if (tray == null || tray.members().isEmpty()) return ItemStack.EMPTY;
+        int[] b = trayBox();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        ForgeFrame.window(g::fill, b[0], b[1], b[2], b[3], tray.purpose().hashCode());
+        int colour = com.jams.relicforge.RelicContent.purposes().get(tray.purpose()).map(com.jams.relicforge.core.emblem.Purpose::colour).orElse(0xC8A050);
+        disc(g, b[0] + b[2] / 2, b[1] + 8, 4, 0xFF000000 | colour);
+        ItemStack hovered = ItemStack.EMPTY;
+        for (int i = 0; i < tray.members().size(); i++) {
+            ItemStack m = tray.members().get(i);
+            int sx = b[0] + 4, sy = b[1] + 16 + i * TRAY_CELL;
+            int edge = RelicNbt.fromStack(m).map(gm -> {
+                Integer rgb = RelicItem.color(gm.rarity()).getColor();
+                return 0xFF000000 | (rgb == null ? 0xFFFFFF : rgb);
+            }).orElse(ForgeFrame.BRASS_DARK);
+            boolean over = mouseX >= sx - 1 && mouseX < sx + 17 && mouseY >= sy - 1 && mouseY < sy + 17;
+            slotFrame(g, sx, sy, over ? 0xFFFFFFFF : edge);
+            g.renderItem(m, sx, sy);
+            if (over) hovered = m;
+        }
+        g.pose().popPose();
+        return hovered;
     }
 
     /** A slot sunk into the wood: a coloured rim, a dark well with a shadowed top, a lit lip below. */

@@ -18,10 +18,7 @@ import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.entity.MutantFacsimile;
 import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.rune.InscriptionData;
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -43,7 +40,6 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -67,10 +63,6 @@ public final class LedgerErrands {
     static final long DELVE_STANDS = 24000;
     static final int DELVE_CELL = 512, DELVE_MAX = 30;
 
-    private record Sites(long at, List<Board.Offer> offers) {}
-
-    /** Structures found near where books were opened, by dimension and cell (not saved: found again on demand). */
-    private static final Map<String, Sites> SITES = new LinkedHashMap<>();
 
     // --- the board -------------------------------------------------------------------------------------------------
 
@@ -81,9 +73,10 @@ public final class LedgerErrands {
         List<Board.Offer> add = new ArrayList<>(Errands.daily(day, over.getSeed()));
         for (ServerLevel level : server.getAllLevels()) traps(level, add);
         long now = over.getGameTime();
-        SITES.values().removeIf(s -> now - s.at() > DELVE_STANDS);
+        DelveSites sites = DelveSites.of(server);
+        if (sites.cells.values().removeIf(s -> now - s.at() > DELVE_STANDS || now < s.at())) sites.setDirty();
         Set<String> seen = new HashSet<>();
-        for (Sites s : SITES.values()) for (Board.Offer o : s.offers()) if (seen.add(o.key())) add.add(o);
+        for (DelveSites.Cell s : sites.cells.values()) for (Board.Offer o : s.offers()) if (seen.add(o.key())) add.add(o);
         for (Board.Offer o : add) names.put(o.key(), Errands.name(o));
         out.addAll(add);
     }
@@ -123,35 +116,28 @@ public final class LedgerErrands {
         return best;
     }
 
-    /** The book opened at {@code at}: find the structures a Delve could ask for near it, once a day per stretch of land. */
+    /**
+     * The book opened at {@code at}: find the structures a Delve could ask for near it, once a day per stretch of land.
+     * Only queued here (rf399): the search runs a structure per tick in {@link #onServerTick}, as it stalled the server.
+     */
     static void looked(ServerPlayer p, BlockPos at) {
         ServerLevel level = p.serverLevel();
         if (BackroomsLevels.is(level) || level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return;
         String d = dim(level.dimension());
         String cell = d + "@" + Math.floorDiv(at.getX(), DELVE_CELL) + "," + Math.floorDiv(at.getZ(), DELVE_CELL);
         long now = p.server.overworld().getGameTime();
-        Sites had = SITES.get(cell);
-        if (had != null && now - had.at() <= DELVE_STANDS) return;
-        var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        List<Board.Offer> found = new ArrayList<>();
-        for (String id : Errands.STRUCTURES.keySet()) {
-            Optional<Holder.Reference<Structure>> h = reg.getHolder(ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(id)));
-            if (h.isEmpty()) continue;
-            Pair<BlockPos, Holder<Structure>> hit;
-            try {
-                hit = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(h.get()), at, DELVE_CHUNKS, false);
-            } catch (RuntimeException e) {
-                continue;
-            }
-            if (hit == null) continue;
-            BlockPos s = hit.getFirst();
-            found.add(Errands.delve(id, d, s.getX(), s.getY(), s.getZ()));
-        }
-        // The nearest three.
-        found.sort(Comparator.comparingDouble(o -> o.distance(d, at.getX(), at.getZ())));
-        SITES.put(cell, new Sites(now, found.size() > 3 ? List.copyOf(found.subList(0, 3)) : List.copyOf(found)));
-        while (SITES.size() > DELVE_MAX) SITES.remove(SITES.keySet().iterator().next());
-        Ledger.of(p.server).stale();
+        DelveSites sites = DelveSites.of(p.server);
+        DelveSites.Cell had = sites.cells.get(cell);
+        if (had != null && now - had.at() <= DELVE_STANDS && now >= had.at()) return;
+        sites.queue(cell, level.dimension(), at);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || event.getServer() == null) return;
+        MinecraftServer server = event.getServer();
+        // The nearest three places found, for the board.
+        if (DelveSites.of(server).step(server, server.overworld().getGameTime(), DELVE_CHUNKS, 3, DELVE_MAX)) Ledger.of(server).stale();
     }
 
     // --- credit ----------------------------------------------------------------------------------------------------

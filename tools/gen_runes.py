@@ -92,6 +92,8 @@ RUNES = {
     "gather":     ("what", "gather", "wwee", "", 0, [], {}),
     "bore":       ("what", "bore", "dwdwwd", "", 1, [], {}),
     "reaper":     ("what", "reaper", "eqwqeq", "", 0, [], {}),
+    # WHAT, Emblems: the Concord binds relics into an emblem
+    "concord":    ("what", "concord", "aqwwqa", "", 1, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),
