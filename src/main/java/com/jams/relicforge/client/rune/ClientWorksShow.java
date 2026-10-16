@@ -108,7 +108,7 @@ public final class ClientWorksShow {
         }
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         for (Show s : SHOWS.values()) {
             if (s.pos.distToCenterSqr(cam) > RANGE * RANGE) continue;
             float t = Math.max(0, Math.min(1, (now - s.born) / LASTS));

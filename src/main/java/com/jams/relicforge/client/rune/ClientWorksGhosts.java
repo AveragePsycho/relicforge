@@ -65,7 +65,7 @@ public final class ClientWorksGhosts {
         if (near.isEmpty()) return;
         near.sort(Comparator.comparingDouble(f -> f.pos().distToCenterSqr(cam)));
         PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         // A slow breath, so the outline reads as a hint rather than a block.
         float pulse = 0.55f + 0.25f * (float) Math.sin((level.getGameTime() + event.getPartialTick()) / 12.0);
