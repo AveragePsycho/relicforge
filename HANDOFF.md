@@ -7718,3 +7718,28 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
   DefaultArtifactPool leviathan_baleen) give the same 15-16 s, so the data-matches-code tests pass and a re-export keeps it.
 - **Check in game:** a radiance passive, Goggles underwater, Reading Glasses while sneaking: steady sight; taking
   Night Sight off still ends its night vision at once.
+
+## rf390: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
+
+- Warden shards (4): shard offers keep a per-player stock across every Warden (`village/WardenTrades`, under the
+  player's persisted data, key = what the offer sells and costs). Each offer's max uses is what one player may buy of it
+  in `SHARD_DAYS` (3 game days); vanilla restocks no longer refill it. Uses are set to the player's stock as the shop
+  opens (`stockShards`, every way in runs through `onInteract`) and `TradeWithVillagerEvent` counts each purchase.
+  New Wardens: Common x2 8 uses, Uncommon 6, Rare 1 now costs 20 emeralds + 4 Ichor (4 uses), Expert Rare x2 3 uses.
+  Old Wardens keep their saved offers (incl. the emerald-only Rare) but the per-player stock still caps them.
+  Note: the shop never ran `updateSpecialPrices` (we open the screen directly), so cure/Hero discounts never applied.
+- Skipped forgings and brews (5) pay no XP (`WorkshopService.finish`, `LabService.finish`); the skip button reads "Skip (no XP)".
+- Worldgen spawns (9): `ChunkRelicBudget.share` gives 1 and `spend` does nothing off the server thread.
+- Mob levels (12): `MobScaling.meets(levels, distances)` averages nearby players' levels by 1/d^2 (d at least 8), so the
+  nearest player sets the level; replaces the Hive blend in `MobLevels.measure`.
+- Drop rarity (13): `RelicDropModifier` and bearer loadouts read `MobLevels.baseMaxHealth` (max health without the
+  scaling modifier).
+- Chunk budget (14): `ChunkRelicBudget.killShare` (the share as the kill's first roll read it, cached on the dying
+  entity) and `spendKill` (the kill costs its dearest drop, later charges pay only the difference). Relic/shard/artifact
+  modifiers, worn armour drops and bearer kills all use them; the bearer's home-chunk charge stays separate.
+- Fabled leaks (15): chest loot `climb_max_rank` (2 = dungeon in default.json): a dimension's climb stops there, a rule's
+  own treasure tier stays. Shards stop at Rare everywhere (`DropTable.shardRank`: chests, shattered works, Usurp).
+  Guide `welcome.ranks` text is thread E's.
+- Small ones: Tempering and the Essence quench take the lowest-ranked shards first (`takeLowestShards`); a cast that
+  costs more than the whole pool says "Needs 24 Mana, your max is 20" (`CastingService.tooDear`, `message.relicforge.not_enough.max`).
+- Tests: MobScalingTest.theNearestPlayerSetsTheLevel, DropAndSacrificeTest.shardsStopAtRare, ChestLootTest climb/shard checks.

@@ -20,6 +20,20 @@ class MobScalingTest {
     }
 
     @Test
+    void theNearestPlayerSetsTheLevel() {
+        // rf390: a new player beside a veteran across town meets mobs near their own level, not the veteran's.
+        int met = MobScaling.meets(new int[]{1, 60}, new double[]{24, 100});
+        assertTrue(met <= 5, "a level 1 at 24 blocks with a level 60 at 100 meets about their own level, was " + met);
+        assertTrue(MobScaling.level(met) <= 3);
+        int side = MobScaling.meets(new int[]{1, 60}, new double[]{30, 30});
+        assertTrue(side == 30 || side == 31, "side by side meet halfway, was " + side);
+        assertEquals(40, MobScaling.meets(new int[]{40}, new double[]{60}));
+        assertEquals(1, MobScaling.meets(new int[]{}, new double[]{}));
+        int far = MobScaling.meets(new int[]{60, 1}, new double[]{24, 100});
+        assertTrue(far >= 56 && far <= 60, "the veteran's own spawns stay theirs, was " + far);
+    }
+
+    @Test
     void mobsTrailPlayersAndStopAtLevelSixty() {
         for (int met = 2; met <= 200; met++) assertTrue(MobScaling.level(met) < met, "trails at " + met);
         assertEquals(MobScaling.MAX_LEVEL, MobScaling.level(60));

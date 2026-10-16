@@ -1687,7 +1687,7 @@
   "screen.relicforge.hearth.ready": "Ready to forge",
   "screen.relicforge.hearth.missing": "Missing stations (listed above)",
   "screen.relicforge.hearth.needs_tier": "Needs a %s workshop",
-  "screen.relicforge.workshop.skip": "Skip (Plain)",
+  "screen.relicforge.workshop.skip": "Skip (no XP)",
   "screen.relicforge.workshop.hint.heat": "Click or Space to pump. Keep the heat in the drifting band (the white-hot core counts extra) and never past the red line. Embers warn of a flare: pump less before it hits.",
   "screen.relicforge.workshop.hint.shape": "Strike as the marker crosses the glowing mark: left click or Space for a light mark, right click or H for a heavy (red) one. A perfect streak of three or more makes the anvil ring.",
   "screen.relicforge.workshop.hint.resonance": "Turn rings (drag, scroll, A/D; pick with a click or 1-5) so every notch points up. Rings are coupled: a turn drags its partners along and pushes clashing rings back. Enter seals.",
@@ -6497,5 +6497,6 @@
   "minimap.relicforge.facing.7": "NW",
   "guide.relicforge.page.relics.minimap": "Minimap relics are passive: a map of the land around you sits in a corner of the screen, with your waymark's flag on it. Each motif adds one thing to the map.",
   "guide.relicforge.ui.minimap.motifs": "Motifs",
-  "guide.relicforge.ui.minimap.hover": "Hover a motif for what it adds"
+  "guide.relicforge.ui.minimap.hover": "Hover a motif for what it adds",
+  "message.relicforge.not_enough.max": "Needs %s %s, your max is %s"
 }

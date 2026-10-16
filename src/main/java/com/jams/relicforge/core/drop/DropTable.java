@@ -28,6 +28,14 @@ public final class DropTable {
 
     public record Drop(Kind kind, Rarity rarity, int count) {}
 
+    /** Shards stop at Rare wherever they come from (rf390): Fabled is forged at a Tempered station, never fused by hand. */
+    public static final Rarity SHARD_MAX = Rarity.RARE;
+
+    /** A shard's rank: {@code r}, or {@link #SHARD_MAX} for anything above it. */
+    public static Rarity shardRank(Rarity r) {
+        return r.atLeast(SHARD_MAX) ? SHARD_MAX : r;
+    }
+
     public static final double MAX_RELIC_CHANCE = 0.5;
     public static final double MAX_SHARD_CHANCE = 0.9;
 

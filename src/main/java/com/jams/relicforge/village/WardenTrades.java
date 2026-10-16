@@ -41,19 +41,19 @@ public final class WardenTrades {
         if (event.getType() != ModVillagers.LEDGER_WARDEN.get()) return;
         var t = event.getTrades();
         // Novice: common shards, and it takes Facsimile remains off your hands.
-        t.get(1).add(sell(() -> shards(Rarity.COMMON, 2), 5, 12, 2));
+        t.get(1).add(sell(() -> shards(Rarity.COMMON, 2), 5, 8, 2));
         t.get(1).add(buy(ModItems.FACSIMILE_REMAINS::get, 6, 1, 16, 2));
         t.get(1).add(sell(() -> new ItemStack(ModItems.LEDGER_BOARD.get()), 8, 4, 2));
         // Apprentice: uncommon shards, forge flux, and Ichor taken as pay.
-        t.get(2).add(sell(() -> shards(Rarity.UNCOMMON, 1), 8, 12, 5));
+        t.get(2).add(sell(() -> shards(Rarity.UNCOMMON, 1), 8, 6, 5));
         t.get(2).add(sell(() -> new ItemStack(ModItems.FORGE_FLUX.get(), 4), 5, 12, 5));
         t.get(2).add(buy(ModItems.BLIGHT_ICHOR::get, 4, 1, 16, 5));
-        // Journeyman: rare shards and Facsimile plate.
-        t.get(3).add(sell(() -> shards(Rarity.RARE, 1), 20, 8, 10));
+        // Journeyman: rare shards (emeralds alone never buy one: rf390, they take Ichor too) and Facsimile plate.
+        t.get(3).add(sellFor(() -> shards(Rarity.RARE, 1), 20, () -> new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4), 4, 10));
         t.get(3).add(sell(() -> new ItemStack(ModItems.FACSIMILE_PLATE.get(), 3), 7, 12, 10));
         // Expert: the Mutant's parts, and rare shards for Ichor.
         t.get(4).add(sell(() -> new ItemStack(ModItems.MUTANT_CARAPACE.get()), 24, 4, 15));
-        t.get(4).add(sellFor(() -> shards(Rarity.RARE, 2), 24, () -> new ItemStack(ModItems.BLIGHT_ICHOR.get(), 8), 6, 15));
+        t.get(4).add(sellFor(() -> shards(Rarity.RARE, 2), 24, () -> new ItemStack(ModItems.BLIGHT_ICHOR.get(), 8), 3, 15));
         // Master: the heart, rarely.
         t.get(5).add(sell(() -> new ItemStack(ModItems.MUTANT_HEART.get()), 32, 2, 30));
         // rf322 (Jams's U6): a Staff Key, one at a time, rolled fresh each time the Warden restocks its shelf.
@@ -94,7 +94,72 @@ public final class WardenTrades {
             p.displayClientMessage(Component.translatable("message.relicforge.warden.no_trades"), true);
             return;
         }
+        stockShards(p, v);
         v.setTradingPlayer(p);
         v.openTradingScreen(p, v.getDisplayName(), v.getVillagerData().getLevel());
+    }
+
+    // --- shard stock (rf390) --------------------------------------------------------------------------------
+
+    /*
+     * A Warden restocks like any villager, so an emerald farm and a hall of Wardens would buy shards without end (and the
+     * fusion ladder past them, around the chunk budget). Shard offers instead keep a stock per player across every Warden:
+     * each offer's uses are what that player may buy of it in SHARD_DAYS, and it refills only when the window passes.
+     * Every way into the shop runs through onInteract, so the offer is set to the player's stock as the screen opens.
+     */
+    /** How long a player's shard stock takes to refill, in game days. */
+    public static final int SHARD_DAYS = 3;
+    private static final long SHARD_WINDOW = SHARD_DAYS * 24000L;
+    /** Kept under the player's persisted data so dying doesn't refill it: {offer key: {"Bought", "Since"}}. */
+    private static final String STOCK = "relicforge_warden_shards";
+
+    /** The same offer on every Warden shares a key: what it sells and what it costs. */
+    private static String key(MerchantOffer o) {
+        return RelicShardItem.rarity(o.getResult()).map(r -> r.id()).orElse("?") + "x" + o.getResult().getCount()
+                + "/" + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(o.getBaseCostA().getItem())
+                + "/" + (o.getCostB().isEmpty() ? "" : net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(o.getCostB().getItem()));
+    }
+
+    private static boolean shardOffer(MerchantOffer o) {
+        return RelicShardItem.rarity(o.getResult()).isPresent();
+    }
+
+    private static net.minecraft.nbt.CompoundTag stock(ServerPlayer p) {
+        var persisted = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        var stock = persisted.getCompound(STOCK);
+        persisted.put(STOCK, stock);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, persisted);
+        return stock;
+    }
+
+    /** How many of an offer the player has bought in the current window (0 once it has passed). */
+    private static int bought(ServerPlayer p, String key) {
+        var e = stock(p).getCompound(key);
+        long now = p.server.overworld().getGameTime();
+        return now - e.getLong("Since") >= SHARD_WINDOW ? 0 : e.getInt("Bought");
+    }
+
+    /** Sets each shard offer's uses to what this player has already bought of it this window. */
+    static void stockShards(ServerPlayer p, Villager v) {
+        for (MerchantOffer o : v.getOffers()) {
+            if (!shardOffer(o)) continue;
+            int used = Math.min(o.getMaxUses(), bought(p, key(o)));
+            o.resetUses();
+            for (int i = 0; i < used; i++) o.increaseUses();
+        }
+    }
+
+    /** Counts a shard purchase against the player's stock. */
+    @SubscribeEvent
+    public static void onTrade(net.minecraftforge.event.entity.player.TradeWithVillagerEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !(event.getAbstractVillager() instanceof Villager v)
+                || v.getVillagerData().getProfession() != ModVillagers.LEDGER_WARDEN.get() || !shardOffer(event.getMerchantOffer())) return;
+        String key = key(event.getMerchantOffer());
+        int n = bought(p, key);
+        var stock = stock(p);
+        var e = stock.getCompound(key);
+        if (n == 0) e.putLong("Since", p.server.overworld().getGameTime());
+        e.putInt("Bought", n + 1);
+        stock.put(key, e);
     }
 }

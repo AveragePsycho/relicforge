@@ -386,7 +386,7 @@ public final class LabService {
         ItemStack flasks = FlaskItem.of(brew, level.getGameTime());
         flasks.setCount(Math.min(flasks.getMaxStackSize(), Brewing.flasks(s)));
         player.setItemInHand(hand, flasks);
-        StatService.award(player, Math.max(1, Grading.xp(o.rarity(), o.quality()) / 2));
+        if (!s.skipped) StatService.award(player, Math.max(1, Grading.xp(o.rarity(), o.quality()) / 2)); // rf390: skips pay no XP
         if (!s.skipped) AlchemyEvents.brewed(player);
         com.jams.relicforge.blight.LedgerErrands.brewed(player, brew); // rf234
 

@@ -125,7 +125,7 @@ public final class BearerEvents {
      */
     public static void arm(Mob mob, RelicBearer b, SeededRandom rng, BearerRules.Settings s, double distance,
                            Set<String> affinity, Rarity rarity, @javax.annotation.Nullable FloorStock.Floor floor) {
-        BearerRules.Loadout loadout = BearerRules.loadout(rng, s, mob.getMaxHealth(), distance, MobLevels.level(mob));
+        BearerRules.Loadout loadout = BearerRules.loadout(rng, s, MobLevels.baseMaxHealth(mob), distance, MobLevels.level(mob));
         if (floor != null) {
             affinity = new java.util.TreeSet<>(affinity);
             affinity.addAll(floor.affinity());
@@ -236,7 +236,7 @@ public final class BearerEvents {
 
     /**
      * A player's kill frees the relics: the first usually drops, the others less often. rf374: the
-     * odds shrink with the chunk's relic budget, and the kill spends from it.
+     * odds shrink with the chunk's relic budget, and the kill spends from it (one charge for the whole kill, rf390).
      */
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
@@ -244,7 +244,7 @@ public final class BearerEvents {
         if (mob.getType().is(KEEPS_RELICS)) return; // a boss's relics stay with it
         BearerService.bearer(mob).ifPresent(b -> {
             BearerRules.Settings s = BearerData.config().settings();
-            double share = com.jams.relicforge.loot.ChunkRelicBudget.share(level, mob.blockPosition());
+            double share = com.jams.relicforge.loot.ChunkRelicBudget.killShare(mob);
             com.jams.relicforge.loot.ChunkRelicBudget.bearerKilled(level, mob);
             for (int i = 0; i < b.count(); i++) {
                 double chance = (i == 0 ? s.dropChance() : s.extraDropChance()) * share;

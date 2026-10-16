@@ -71,7 +71,10 @@ class ChestLootTest {
                 t -> t.equals("minecraft:village"), OVERWORLD).orElseThrow().tier().id());
         assertEquals("dungeon", tier(c, "somemod:chests/odd_name", List.of(), "minecraft:the_nether"), "default +1");
         assertEquals("dungeon", tier(c, "somemod:chests/camp_supply", List.of(), "minecraft:the_end"), "common +2");
-        assertEquals("treasure", tier(c, "minecraft:chests/bastion_other", List.of(), "minecraft:the_nether"));
+        // rf390: the climb stops at dungeon, so fortress and bastion chests don't all roll Fabled; named treasure stays treasure.
+        assertEquals("dungeon", tier(c, "minecraft:chests/bastion_other", List.of(), "minecraft:the_nether"));
+        assertEquals("dungeon", tier(c, "minecraft:chests/nether_bridge", List.of(), "minecraft:the_nether"));
+        assertEquals("treasure", tier(c, "minecraft:chests/bastion_treasure", List.of(), "minecraft:the_nether"));
         assertEquals("exclude", tier(c, "somemod:chests/village_x", List.of(), "minecraft:the_end"), "exclude never climbs");
     }
 
@@ -116,6 +119,12 @@ class ChestLootTest {
             assertFalse(seen.containsKey(Rarity.MYTHIC));
             if (e.getKey().equals("dungeon")) assertFalse(seen.containsKey(Rarity.FABLED), "Fabled only in treasure");
             else assertTrue(seen.getOrDefault(Rarity.FABLED, 0) < hits * 0.12, "Fabled stays rare");
+        }
+        // rf390: shards stop at Rare, even from treasure chests.
+        SeededRandom shardRng = new SeededRandom(7);
+        for (int i = 0; i < 50_000; i++) {
+            ChestLoot.roll(c.tiers().get("treasure"), shardRng, 1).filter(r -> r.kind() == ChestLoot.Kind.SHARD)
+                    .ifPresent(r -> assertFalse(r.rarity().atLeast(Rarity.FABLED), "a Fabled shard from a chest"));
         }
         ChestLoot.Tier off = c.tiers().get("treasure");
         assertTrue(ChestLoot.roll(off, new SeededRandom(3), 0).isEmpty(), "multiplier 0 turns it off");
