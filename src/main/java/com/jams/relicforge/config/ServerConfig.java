@@ -136,6 +136,17 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- The Abyss (polish: its own switch, as the Annex has; it used to ride backrooms.entry) ----
+    static { BUILDER.comment("The Abyss: the drowned level under the Pool Rooms, home of the Sunken Facsimiles and the Leviathan.").push("abyss"); }
+
+    public static final ForgeConfigSpec.BooleanValue ABYSS = BUILDER
+            .comment("Players can reach the Abyss: through the Pool Rooms' deep-end drains, drowning deep in the ocean, or dragged",
+                    "off by a Sunken Facsimile (who drags them to Level 0 instead). Off shuts every way in but",
+                    "/relicforge backrooms go abyss; anyone already inside can still leave.")
+            .define("enabled", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -149,6 +160,8 @@ public final class ServerConfig {
     public static double dragOnGrabChance() { return get(DRAG_ON_GRAB_CHANCE, 0.06); }
 
     public static boolean annex() { return get(ANNEX, true); }
+
+    public static boolean abyss() { return get(ABYSS, true); }
 
     public static double facsimileSpawnRate() { return get(FACSIMILE_SPAWNS, 1.0); }
 

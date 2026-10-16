@@ -100,6 +100,7 @@ public final class Backrooms {
         if (inside(player.level()) || player.isSpectator()) return false;
         if (cause != Cause.COMMAND && DimensionTravel.ours(player.level().dimension())) return false;
         if (cause == Cause.SEEPAGE && !accidents()) return false;
+        if (to == BackroomsLevels.ABYSS && cause != Cause.COMMAND && !ServerConfig.abyss()) return false;
         var l = BackroomsLevels.plan(to.id());
         if (l == null || player.server.getLevel(to.key()) == null) return false;
         ServerLevel from = player.serverLevel();
@@ -131,9 +132,13 @@ public final class Backrooms {
         return drop(player, Cause.DRAGGED, homeOf(by));
     }
 
-    /** Where a Facsimile drags you: home. The Lobby, or for a Sunken one, the Abyss it comes from (Abyss step 3, Q98A). */
+    /**
+     * Where a Facsimile drags you: home. The Lobby, or for a Sunken one, the Abyss it comes from (Abyss step 3, Q98A),
+     * unless the Abyss is shut (server config abyss.enabled).
+     */
     public static BackroomsLevels.Def homeOf(@Nullable net.minecraft.world.entity.Entity by) {
-        return by instanceof com.jams.relicforge.entity.Facsimile f && f.variant().equals("aquatic") ? BackroomsLevels.ABYSS : BackroomsLevels.LOBBY;
+        return by instanceof com.jams.relicforge.entity.Facsimile f && f.variant().equals("aquatic") && ServerConfig.abyss()
+                ? BackroomsLevels.ABYSS : BackroomsLevels.LOBBY;
     }
 
     /** Drowning in deep ocean, below this far under the sea's surface, can noclip you into the Abyss (at this share of noclip()). */

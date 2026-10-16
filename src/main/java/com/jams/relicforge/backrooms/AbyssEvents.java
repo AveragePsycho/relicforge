@@ -68,6 +68,7 @@ public final class AbyssEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.isSpectator()) return;
         if (!player.level().dimension().equals(BackroomsLevels.POOL_ROOMS.key()) || !player.isInWater()) return;
+        if (!com.jams.relicforge.config.ServerConfig.abyss()) return;   // (the drains don't pull with the Abyss shut)
         BlockPos feet = player.blockPosition();
         for (int d = 1; d <= PULL_REACH; d++) {
             if (!player.level().getBlockState(feet.below(d)).is(ModBlocks.DEEP_END_DRAIN.get())) continue;
