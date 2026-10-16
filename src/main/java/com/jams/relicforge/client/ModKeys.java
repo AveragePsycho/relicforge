@@ -53,8 +53,13 @@ public final class ModKeys {
     public static final KeyMapping POCKET = new KeyMapping("key.relicforge.pocket",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, CATEGORY);
 
+    /** Pick the next relic in the selected emblem without opening the radial menu (Emblems step 4). */
+    public static final KeyMapping NEXT_IN_EMBLEM = new KeyMapping("key.relicforge.next_in_emblem",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
+        event.register(NEXT_IN_EMBLEM);
         event.register(CHARACTER);
         event.register(DASH);
         event.register(RADIAL);

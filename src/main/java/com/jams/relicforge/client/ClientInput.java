@@ -57,6 +57,9 @@ public final class ClientInput {
         while (ModKeys.RADIAL.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new RadialMenuScreen());
         }
+        while (ModKeys.NEXT_IN_EMBLEM.consumeClick()) {
+            if (mc.screen == null) nextInEmblem();
+        }
         while (ModKeys.POCKET.consumeClick()) {
             if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.OpenPocketPacket());
         }
@@ -109,5 +112,20 @@ public final class ClientInput {
             }
         }
         castWasDown = castDown;
+    }
+
+    /**
+     * Emblems step 4: picks the next member of the emblem the selected relic sits in, wrapping round, and flashes its
+     * name over the relic panel. Nothing happens when the selected relic isn't in an emblem.
+     */
+    static void nextInEmblem() {
+        int slot = ClientCoreState.selectedSlot();
+        int k = ClientCoreState.members(slot);
+        if (!ClientCoreState.isEmblem(slot) || k < 2) return;
+        int seat = com.jams.relicforge.core.emblem.Seats.seat(slot, (com.jams.relicforge.core.emblem.Seats.member(ClientCoreState.selected) + 1) % k);
+        ClientCoreState.select(seat);
+        ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.SelectSlotPacket(seat, false));
+        CoreHudOverlay.flashPicked();
+        UiSounds.click(1.1f);
     }
 }

@@ -7287,5 +7287,12 @@
   "guide.relicforge.page.runes.grand_demesne": "Deed Hall: a Resonant doorway with a Lattice Ingot framed on its keystone. It opens onto your own estate, grown a chunk at a time with Mana.",
   "guide.relicforge.ui.works.size.demesne": "opening 3x4 to 9x9",
   "guide.relicforge.ui.works.shape.demesne": "Deed Hall: an upright Resonant doorway, its keystone on the lintel.",
-  "works.relicforge.status.demesne_here": "A Deed Hall can't stand in the demesne, the pocket or the other places you're carried to"
+  "works.relicforge.status.demesne_here": "A Deed Hall can't stand in the demesne, the pocket or the other places you're carried to",
+  "key.relicforge.next_in_emblem": "Next in emblem",
+  "screen.relicforge.radial.member": "%s Emblem  ·  relic %s of %s  ·  +%s%% resonance",
+  "screen.relicforge.radial_hint.emblem_pick": "Rest on it to open its relics  ·  release picks the last used  ·  1-0 picks a slot",
+  "screen.relicforge.radial_hint.emblem_unequip": "Shift + right-click: unequip the whole emblem",
+  "screen.relicforge.radial_hint.fan_pick": "Release or click to pick  ·  1-%s picks a relic  ·  point back at the ring to leave",
+  "screen.relicforge.radial_hint.fan_switch": "Right-click: switch off / on  ·  Shift + right-click the middle: unequip the emblem",
+  "screen.relicforge.radial_hint.fan_unequip": "Shift + right-click the middle: unequip the emblem"
 }
