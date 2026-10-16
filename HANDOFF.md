@@ -7785,8 +7785,9 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - **Rough edges (31):** awl ghost outline round unformed keystones (`client/rune/ClientWorksGhosts`, from
   `ShapeModels.ghost`, turned to the carved side; `ShapeModels.ghostProblems` keeps every turn formable). Split ratios
   (`WorksPanel.RATIO`, 1:1 to 1:4 on a Split Outflow's page; `WorksRules.ratioShares/ratioAmounts`). Yields: sifting
-  gravel/sand gives nuggets at 2% / 0.5% / 1% (cobble lines were infinite ore), Millstone 4 bone meal and 2 blaze powder,
-  Crushing Wheel 3 and 2; `relicforge:works/no_ore_chain` (ancient debris) stays out of the grit chain. Etcher
+  gravel/sand gives nuggets at 2% / 0.5% / 1% (cobble lines were infinite ore). Millstone/Crushing Wheel yields and
+  ancient debris in the grit chain were cut, then rolled back the same day: Jams wants the bonus as an incentive to use
+  Runeworks. Etcher
   Transplant was left out: Jams chose R4 A (no Transplant). Tests: `WorksHardeningTest`.
 
 ## rf392: stability and Abyss upkeep (polish thread A, state-of-the-mod items 7, 19, 23, 30, Abyss vent packets of 32)
