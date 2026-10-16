@@ -61,6 +61,14 @@ public final class Works {
 
     /** Modules a carver may have formed at once, by awl rank. */
     public static final int[] MODULES = {4, 8, 12, 16, 24};
+    /** Anchors a carver may run at once, by the rank of the awl it was carved with (rf391): none below Rare, 2 at Mythic. */
+    public static final int[] ANCHORS = {0, 0, 1, 1, 2};
+
+    /** Anchors an awl of {@code rank} allows, under the server's own cap. */
+    public static int anchors(int rank, int serverMax) {
+        return Math.max(0, Math.min(serverMax, ANCHORS[Math.max(0, Math.min(ANCHORS.length - 1, rank))]));
+    }
+
     /** Ports a module takes, by its tier (Crude, Tempered, Resonant): a Crude module has one in and one out. */
     public static final int[] PORTS_BY_TIER = {2, 4, 6};
 
