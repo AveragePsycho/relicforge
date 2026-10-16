@@ -41,7 +41,8 @@ public final class ShapeModels extends Anim {
             GRAND_EIGHTH = List.of(ModuleKind.QUICKENING),
             GRAND_NINTH = List.of(ModuleKind.GARDEN),
             GRAND_TENTH = List.of(ModuleKind.DEMESNE),
-            GRAND_ELEVENTH = List.of(ModuleKind.CHOIR);
+            GRAND_ELEVENTH = List.of(ModuleKind.CHOIR),
+            GRAND_TWELFTH = List.of(ModuleKind.BREACH);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -177,6 +178,9 @@ public final class ShapeModels extends Anim {
             case DEMESNE -> new Layout(kind, Side.SOUTH, 2, new String[][] {
                     {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
             case CHOIR -> new Layout(kind, Side.UP, 1, choirLayers());
+            case BREACH -> new Layout(kind, Side.UP, 2, new String[][] {
+                    {"sssss", "s...s", "s...s", "s...s", "sssss"}, {"sssss", "s...s", "s...s", "s...s", "sssss"},
+                    {"#####", "#...#", "#...#", "#...#", "##K##"}});
         };
     }
 

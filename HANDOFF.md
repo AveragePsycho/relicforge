@@ -8150,3 +8150,12 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   movement boons (glide, cling, flight), vows/bonds/legacies.
 - Config `grandWorks.choirs`. Guide `GRAND_ELEVENTH` page. Also added the missing `note.grand_core.spire` and
   `.quickening` lang keys. Not playtested.
+
+## rf414: Grand Runeworks step 6c, the Breach Engine (design 2.11; Jams G9A)
+- `ModuleKind.BREACH` (Mythic awl, rune `breach`, pattern wqewqe), `rune/BreachEngines.java`, `Shapes.breach`, `GrandRules.breach*`, config `grandWorks.breachEngines`, 3D guide page GRAND_TWELFTH.
+- Shape: a square ring of Resonant frame (corners too) round an air mouth 3-7 across; keystone on the ring's top, side or corner. The game side checks the shaft's middle and four corners run open (air or liquid) to within 8 of the bottom of the world: when it starts and at each draw.
+- Key on the keystone: a Department Head's name badge (its level, or the Abyss for the Leviathan's) or any Hegemon model (the Annex). 15 Mana/s; short of Mana it waits but keeps its timer. A draw every 5 min into its Outflows (`GrandRules.breachDraw`: Facsimile salvage + the level's Fixtures material, Abyss sea parts, Annex ichor/Kernel shards/rare Lattice Ingot).
+- Incursions: 30% a draw, 15% with 8 seal conduits on the ring's top. Only with a player within 48 of the shaft, at most 6 Facsimiles/constructs loose round it; mobs stand on real ground near the mouth (no heightmap). Annex: constructs; Abyss: water mimics where they fit, else Facsimiles; Backrooms: Facsimiles. None on Peaceful.
+- Deviations: no Bore/Cistern/Outflow organs required; any Hegemon model opens the Annex. Two keystones on one ring are two engines (not blocked).
+- Not playtested.
+

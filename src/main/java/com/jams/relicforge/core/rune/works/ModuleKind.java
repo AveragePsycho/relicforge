@@ -96,7 +96,13 @@ public enum ModuleKind {
      * A Reliquary Choir: a long frame floor with pillars (stalls) along its sides, a relic framed on each: their
      * passive boons and auras reach every ally round it as if worn, for an upkeep by rarity (rf413).
      */
-    CHOIR("choir", false, false, 3);
+    CHOIR("choir", false, false, 3),
+    /**
+     * A Breach Engine: a frame ring over an open shaft to the bottom of the world, a Department Head's badge (or a
+     * Hegemon's model) framed on its keystone: it draws that place's materials up to its Outflows, and now and then
+     * what lives there comes up with them (rf414).
+     */
+    BREACH("breach", true, false, 4);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

@@ -241,6 +241,10 @@ public final class ServerConfig {
             .comment("Reliquary Choirs: relics framed on a hall's stalls lend their passive boons and auras to allies round it.")
             .translation("relicforge.configgui.grandWorks.choirs")
             .define("choirs", true);
+    public static final ForgeConfigSpec.BooleanValue BREACH_ENGINES = BUILDER
+            .comment("Breach Engines: shafts to the bottom of the world that draw a beaten level's materials up, and its monsters with them.")
+            .translation("relicforge.configgui.grandWorks.breachEngines")
+            .define("breachEngines", true);
 
     static { BUILDER.pop(); }
 
@@ -302,6 +306,7 @@ public final class ServerConfig {
     public static boolean lodeGardens() { return get(LODE_GARDENS, true); }
     public static boolean demesnes() { return get(DEMESNES, true); }
     public static boolean choirs() { return get(CHOIRS, true); }
+    public static boolean breachEngines() { return get(BREACH_ENGINES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

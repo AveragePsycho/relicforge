@@ -529,4 +529,27 @@ class GrandWorksTest {
         assertEquals(0.5, GrandRules.choirUpkeep(0), 1e-9);
         assertEquals(64, GrandRules.choirRadius(8), 1e-9);
     }
+
+    @Test
+    void aBreachEngineIsARingRoundAShaft() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(-2, 0, -2, 2, 0, 2, 2).clear(-1, 0, -1, 1, 0, 1);
+        Shapes.Shape s = Shapes.find(ModuleKind.BREACH, w, new Cell(0, 0, 2), Side.UP);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(3, s.size());
+        assertEquals(9, s.space().size());
+        assertEquals("breach_face", Shapes.find(ModuleKind.BREACH, w, new Cell(0, 0, 2), Side.SOUTH).problem());
+        assertTrue(Shapes.find(ModuleKind.BREACH, w, new Cell(-2, 0, 2), Side.UP).ok(), "a corner keystone too");
+        w.kinds.remove(new Cell(2, 0, 2));
+        assertEquals("breach_ring", Shapes.find(ModuleKind.BREACH, w, new Cell(0, 0, 2), Side.UP).problem(), "corners too");
+        assertEquals("annex", GrandRules.breachPlace("", true));
+        assertNull(GrandRules.breachPlace("", false));
+        assertEquals(0.15, GrandRules.breachIncursion(true), 1e-9);
+        java.util.Random r = new java.util.Random(7);
+        for (int i = 0; i < 50; i++) {
+            java.util.List<String> d = GrandRules.breachDraw("lobby", "relicforge:ceiling_tile_scrap", r);
+            assertTrue(d.size() >= 3 && d.size() <= 7, d.toString());
+            assertTrue(GrandRules.breachDraw("annex", null, r).contains("blight_ichor"));
+        }
+    }
 }

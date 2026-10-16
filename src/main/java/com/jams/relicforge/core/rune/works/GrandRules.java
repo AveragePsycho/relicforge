@@ -24,6 +24,7 @@ public final class GrandRules {
             case GARDEN -> 10000;
             case DEMESNE -> 20000;
             case CHOIR -> 8000;
+            case BREACH -> 30000;
             default -> 0;
         };
     }
@@ -42,6 +43,7 @@ public final class GrandRules {
             case GARDEN -> 5000;
             case DEMESNE -> 10000;
             case CHOIR -> 5000;
+            case BREACH -> 20000;
             default -> 0;
         };
     }
@@ -60,6 +62,7 @@ public final class GrandRules {
             case GARDEN -> 2;
             case DEMESNE -> 2;
             case CHOIR -> 1;
+            case BREACH -> 2;
             default -> 0;
         };
     }
@@ -81,6 +84,53 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Breach Engine (rf414) ---------------------------------------------------------------------------
+
+    /** Its upkeep (Mana a second), ticks between draws (5 minutes), and seal faces that make it safer. */
+    public static final double BREACH_UPKEEP = 15;
+    public static final int BREACH_GAP = 6000, BREACH_SEALS = 8;
+    /** How near the bottom of the world its shaft must reach. */
+    public static final int BREACH_FLOOR = 8;
+
+    /** The chance a draw brings an incursion up with it: lower with all eight seal faces carved. */
+    public static double breachIncursion(boolean sealed) {
+        return sealed ? 0.15 : 0.30;
+    }
+
+    /** Where a breach opens for a core: a badge's level, "annex" for a Hegemon's model, else null. */
+    public static String breachPlace(String badgeLevel, boolean model) {
+        if (model) return "annex";
+        return badgeLevel == null || badgeLevel.isEmpty() ? null : badgeLevel;
+    }
+
+    private static final List<String> BACKROOMS = List.of("facsimile_remains", "facsimile_plate", "facsimile_sinew", "facsimile_tooth",
+            "facsimile_eye", "facsimile_membrane", "facsimile_rib"),
+            ABYSS = List.of("facsimile_fang", "facsimile_scale", "facsimile_fluke", "facsimile_lure", "facsimile_barbel", "facsimile_fin",
+                    "facsimile_gill");
+
+    /**
+     * What one draw brings up from {@code place} (item ids, "relicforge:" ones bare): three to five of its common
+     * salvage, and maybe its rarer things: a level's Fixtures material ({@code material}), a megalodon jaw from the
+     * Abyss, Kernel shards and now and then a Lattice Ingot from the Annex.
+     */
+    public static List<String> breachDraw(String place, String material, java.util.Random r) {
+        List<String> out = new java.util.ArrayList<>();
+        int n = 3 + r.nextInt(3);
+        boolean annex = "annex".equals(place), abyss = "abyss".equals(place);
+        for (int i = 0; i < n; i++) {
+            if (annex) out.add("blight_ichor");
+            else out.add((abyss ? ABYSS : BACKROOMS).get(r.nextInt(7)));
+        }
+        if (annex) {
+            if (r.nextDouble() < 0.15) out.add("hegemon_kernel_shard");
+            if (r.nextDouble() < 0.03) out.add("lattice_ingot");
+        } else {
+            if (material != null && r.nextDouble() < 0.25) out.add(material);
+            if (abyss && r.nextDouble() < 0.05) out.add("megalodon_jaw");
+        }
+        return out;
     }
 
     // --- Reliquary Choir (rf413) -------------------------------------------------------------------------

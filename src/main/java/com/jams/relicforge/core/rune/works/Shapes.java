@@ -86,6 +86,7 @@ public final class Shapes {
             case GARDEN -> garden(t, key, face);
             case DEMESNE -> gatehouse(ModuleKind.DEMESNE, t, key, face, MIN_GATE_W, MIN_GATE_H);
             case CHOIR -> choir(t, key, face);
+            case BREACH -> breach(t, key, face);
         };
     }
 
@@ -733,6 +734,59 @@ public final class Shapes {
             }
         }
         return made(ModuleKind.GARDEN, blocks, inside, n, t);
+    }
+
+    /** A Breach Engine's shaft: 3 to 7 across inside its ring (a ring 5 to 9 across). */
+    public static final int MIN_BREACH = 3, MAX_BREACH = 7;
+
+    /**
+     * A Breach Engine (rf414): a square ring of frame blocks (corners too) round an open shaft 3 to 7 across, its
+     * keystone carved on the top of a ring block. The game side checks the shaft runs down to the bottom of the world.
+     * Its space is the shaft's mouth, its size the shaft's width.
+     */
+    private static Shape breach(Terrain t, Cell key, Side face) {
+        if (face != Side.UP) return Shape.broken(ModuleKind.BREACH, "breach_face");
+        String why = "breach_mouth";
+        // Into the mouth: straight in from a side block, or slantwise from a corner.
+        List<Cell> starts = new ArrayList<>();
+        for (Side s : Side.FLAT) starts.add(key.step(s));
+        for (Cell d : List.of(new Cell(1, 0, 1), new Cell(1, 0, -1), new Cell(-1, 0, 1), new Cell(-1, 0, -1))) {
+            starts.add(new Cell(key.x() + d.x(), key.y(), key.z() + d.z()));
+        }
+        for (Cell start : starts) {
+            if (t.kind(start) != Terrain.Kind.AIR) continue;
+            Set<Cell> mouth = flood(start, Side.FLAT, c -> t.kind(c) == Terrain.Kind.AIR, MAX_BREACH * MAX_BREACH);
+            if (mouth == null) continue;
+            int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+            for (Cell c : mouth) {
+                x0 = Math.min(x0, c.x()); z0 = Math.min(z0, c.z());
+                x1 = Math.max(x1, c.x()); z1 = Math.max(z1, c.z());
+            }
+            int n = x1 - x0 + 1;
+            if (n != z1 - z0 + 1 || n * n != mouth.size() || n < MIN_BREACH) {
+                why = "breach_square";
+                continue;
+            }
+            Set<Cell> ring = new LinkedHashSet<>();
+            boolean whole = true;
+            for (int x = x0 - 1; x <= x1 + 1 && whole; x++) {
+                for (int z = z0 - 1; z <= z1 + 1; z++) {
+                    if (x >= x0 && x <= x1 && z >= z0 && z <= z1) continue;
+                    Cell c = new Cell(x, key.y(), z);
+                    if (!t.frame(c)) {
+                        whole = false;
+                        break;
+                    }
+                    ring.add(c);
+                }
+            }
+            if (!whole) {
+                why = "breach_ring";
+                continue;
+            }
+            return made(ModuleKind.BREACH, ring, mouth, n, t);
+        }
+        return Shape.broken(ModuleKind.BREACH, why);
     }
 
     /** A Reliquary Choir's floor: at least 5 by 11, at most 9 by 25; 2 to 8 stalls, each a pillar 3 or more tall. */

@@ -47,6 +47,7 @@ final class GrandWorks {
                 case GARDEN -> Gardens.run(c, n);
                 case DEMESNE -> Demesnes.run(c, n);
                 case CHOIR -> Choirs.run(c, n);
+                case BREACH -> BreachEngines.run(c, n);
                 default -> {}
             }
         }
@@ -65,6 +66,7 @@ final class GrandWorks {
             case GARDEN -> {}
             case DEMESNE -> Demesnes.idle(c, n);
             case CHOIR -> Choirs.idle(c, n);
+            case BREACH -> {}
             default -> {}
         }
     }
@@ -107,6 +109,7 @@ final class GrandWorks {
             case GARDEN -> com.jams.relicforge.config.ServerConfig.lodeGardens();
             case DEMESNE -> com.jams.relicforge.config.ServerConfig.demesnes();
             case CHOIR -> com.jams.relicforge.config.ServerConfig.choirs();
+            case BREACH -> com.jams.relicforge.config.ServerConfig.breachEngines();
             default -> true;
         };
     }
@@ -140,5 +143,6 @@ final class GrandWorks {
         if (kind == ModuleKind.GARDEN) Gardens.notes(level, pos, ins, m, notes);
         if (kind == ModuleKind.DEMESNE) Demesnes.notes(level, pos, ins, m, notes);
         if (kind == ModuleKind.CHOIR) Choirs.notes(level, pos, ins, m, notes);
+        if (kind == ModuleKind.BREACH) BreachEngines.notes(level, pos, ins, m, notes);
     }
 }
