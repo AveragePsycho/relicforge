@@ -55,7 +55,12 @@ public enum ModuleKind {
      * A floor ring of frame blocks round a carved plinth under a glass dome: sit on the plinth and your sight leaves
      * your body to fly over the land, fix bearings and sense what's underneath (rf404).
      */
-    ORRERY("orrery", false, false, 3);
+    ORRERY("orrery", false, false, 3),
+    /**
+     * A well shaft dug down through a ley line, its keystone at the top, ringed far out by a closed loop of conduits and
+     * tuned by relics framed on pillars round it: Mana for nothing, swelling at dusk and dawn (rf405).
+     */
+    WELLSPRING("wellspring", false, false, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

@@ -39,6 +39,7 @@ final class GrandWorks {
                 case GATEHOUSE -> Gatehouses.run(c, n);
                 case LODESTAR -> Lodestars.run(c, n);
                 case ORRERY -> Orreries.run(c, n);
+                case WELLSPRING -> Wellsprings.run(c, n);
                 default -> {}
             }
         }
@@ -49,6 +50,7 @@ final class GrandWorks {
             case GATEHOUSE -> Gatehouses.idle(c, n);
             case LODESTAR -> Lodestars.idle(c, n);
             case ORRERY -> Orreries.idle(c, n);
+            case WELLSPRING -> Wellsprings.idle(c, n);
             default -> {}
         }
     }
@@ -83,6 +85,7 @@ final class GrandWorks {
             case GATEHOUSE -> com.jams.relicforge.config.ServerConfig.gatehouses();
             case LODESTAR -> com.jams.relicforge.config.ServerConfig.lodestarGates();
             case ORRERY -> com.jams.relicforge.config.ServerConfig.orreries();
+            case WELLSPRING -> com.jams.relicforge.config.ServerConfig.wellsprings();
             default -> true;
         };
     }
@@ -101,6 +104,10 @@ final class GrandWorks {
         if (kind == ModuleKind.ORRERY) {
             notes.add(Txt.of("works.relicforge.note.orrery_core"));
             Orreries.notes(level, pos, ins, m, notes);
+        }
+        if (kind == ModuleKind.WELLSPRING) {
+            notes.add(Txt.of("works.relicforge.note.well_core"));
+            Wellsprings.notes(level, pos, face, ins, m, notes);
         }
     }
 }

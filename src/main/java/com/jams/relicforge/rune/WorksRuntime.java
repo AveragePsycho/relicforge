@@ -223,6 +223,8 @@ public final class WorksRuntime {
         final Map<Cell, Node> moduleAt = new HashMap<>();
         /** rf403: formed Cisterns on each grand keystone's conduit network (a Lodestar Gate needs two). */
         final Map<Inscription, Integer> cisterns = new HashMap<>();
+        /** rf405: each Ley Wellspring's conduit networks (its loop is the one that closes round it). */
+        final Map<Inscription, List<Set<Cell.Face>>> nets = new HashMap<>();
         /** Ports past their module's cap: carved, but idle (the newest carved first, rf391). */
         final Set<Node> spare = new HashSet<>();
         /** Each formed module's ports, oldest carved first (rf391). */
@@ -1794,6 +1796,7 @@ public final class WorksRuntime {
             for (Inscription ins : onNet) {
                 ModuleKind k = ins.module == null || ins.module.shape == null ? null : ins.module.shape.kind();
                 if (k != null && k.grand()) c.cisterns.merge(ins, stores, Math::max);
+                if (k == ModuleKind.WELLSPRING) c.nets.computeIfAbsent(ins, x -> new ArrayList<>()).add(net);
             }
             for (Cell cell : tapped) {
                 Node m = c.moduleAt.get(cell);
@@ -1807,11 +1810,13 @@ public final class WorksRuntime {
                             Inscription payer = Gatehouses.relayFor(m.ins);
                             yield payer != null && !onNet.contains(payer) ? ManaFlow.Kind.STORE : ManaFlow.Kind.SPENDER;
                         }
+                        // rf405: a Wellspring takes Mana in only to wake; awake, it gives all it draws up.
+                        case WELLSPRING -> m.ins.module.awake ? ManaFlow.Kind.MAKER : ManaFlow.Kind.SPENDER;
                         default -> ManaFlow.Kind.SPENDER;
                     };
                     ManaFlow.Member member = new ManaFlow.Member(kind, m.ins.charge, cap(m.ins));
                     // A Kiln keeps enough to smelt on Mana for a while, and tops that up from Cisterns.
-                    if (kind == ManaFlow.Kind.MAKER) member.keep = Math.min(member.cap, WorksRules.KILN_KEEP);
+                    if (kind == ManaFlow.Kind.MAKER && m.kind() == ModuleKind.KILN) member.keep = Math.min(member.cap, WorksRules.KILN_KEEP);
                     members.put(m.ins, member);
                     where.put(m.ins, new InscriptionData.Face(m.pos, m.dir, m.ins));
                 }

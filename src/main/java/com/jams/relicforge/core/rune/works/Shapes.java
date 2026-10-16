@@ -78,6 +78,7 @@ public final class Shapes {
             case GATEHOUSE -> gatehouse(ModuleKind.GATEHOUSE, t, key, face, MIN_GATE_W, MIN_GATE_H);
             case LODESTAR -> lodestar(t, key, face);
             case ORRERY -> orrery(t, key, face);
+            case WELLSPRING -> wellspring(t, key, face);
         };
     }
 
@@ -601,6 +602,72 @@ public final class Shapes {
             }
         }
         return out;
+    }
+
+    /** A Ley Wellspring's shaft: 3 to 5 across each way, 16 to 64 deep. */
+    public static final int MIN_WELL_W = 3, MAX_WELL_W = 5, MIN_WELL_DEPTH = 16, MAX_WELL_DEPTH = 64;
+
+    /**
+     * A Ley Wellspring's Tap (rf405): a well shaft, its keystone carved on the inside of its wall at the top. The shaft
+     * is open (air or water) 3 to 5 across each way, walled all round with frame blocks from the keystone's row down,
+     * with a frame floor 16 to 64 below. Its size is its depth.
+     */
+    private static Shape wellspring(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.WELLSPRING, "well_side");
+        java.util.function.Predicate<Cell> open = c -> t.kind(c) == Terrain.Kind.AIR || t.kind(c) == Terrain.Kind.WATER;
+        Cell start = key.step(face);
+        if (!open.test(start)) return Shape.broken(ModuleKind.WELLSPRING, "well_open");
+        Set<Cell> top = flood(start, Side.FLAT, open, MAX_WELL_W * MAX_WELL_W);
+        if (top == null) return Shape.broken(ModuleKind.WELLSPRING, "well_wide");
+        int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+        for (Cell c : top) {
+            x0 = Math.min(x0, c.x()); z0 = Math.min(z0, c.z());
+            x1 = Math.max(x1, c.x()); z1 = Math.max(z1, c.z());
+        }
+        int w = x1 - x0 + 1, d = z1 - z0 + 1;
+        if (w * d != top.size()) return Shape.broken(ModuleKind.WELLSPRING, "well_square");
+        if (Math.max(w, d) > MAX_WELL_W) return Shape.broken(ModuleKind.WELLSPRING, "well_wide");
+        if (Math.min(w, d) < MIN_WELL_W) return Shape.broken(ModuleKind.WELLSPRING, "well_narrow");
+        Set<Cell> blocks = new LinkedHashSet<>(), inside = new LinkedHashSet<>();
+        blocks.add(key);
+        int depth = 0;
+        for (int y = key.y(); ; y--) {
+            int opens = 0, frames = 0;
+            for (Cell c : top) {
+                Cell here = new Cell(c.x(), y, c.z());
+                if (open.test(here)) opens++;
+                else if (t.frame(here)) frames++;
+            }
+            if (frames == top.size()) {
+                for (Cell c : top) blocks.add(new Cell(c.x(), y, c.z()));
+                break;
+            }
+            if (opens != top.size()) return Shape.broken(ModuleKind.WELLSPRING, "well_floor");
+            if (++depth > MAX_WELL_DEPTH) return Shape.broken(ModuleKind.WELLSPRING, "well_deep");
+            for (Cell c : top) {
+                inside.add(new Cell(c.x(), y, c.z()));
+                for (Side s : Side.FLAT) {
+                    if (top.contains(new Cell(c.x() + s.dx, key.y(), c.z() + s.dz))) continue;
+                    Cell n = new Cell(c.x() + s.dx, y, c.z() + s.dz);
+                    if (!t.frame(n)) return Shape.broken(ModuleKind.WELLSPRING, "well_walls");
+                    blocks.add(n);
+                }
+            }
+        }
+        if (depth < MIN_WELL_DEPTH) return Shape.broken(ModuleKind.WELLSPRING, "well_shallow");
+        return made(ModuleKind.WELLSPRING, blocks, inside, depth, t);
+    }
+
+    /** The middle of a Wellspring's shaft (where it taps the ley), or null while it isn't formed. */
+    public static Cell wellTap(Shape s) {
+        if (!s.ok() || s.kind() != ModuleKind.WELLSPRING || s.space().isEmpty()) return null;
+        int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1, y1 = Integer.MIN_VALUE;
+        for (Cell c : s.space()) {
+            x0 = Math.min(x0, c.x()); z0 = Math.min(z0, c.z());
+            x1 = Math.max(x1, c.x()); z1 = Math.max(z1, c.z());
+            y1 = Math.max(y1, c.y());
+        }
+        return new Cell(Math.floorDiv(x0 + x1, 2), y1, Math.floorDiv(z0 + z1, 2));
     }
 
     /** A ring of radius {@code r}: the offsets within half a block of that distance from its middle. */

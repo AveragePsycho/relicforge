@@ -33,7 +33,8 @@ public final class ShapeModels extends Anim {
             // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
             GRAND_FIRST = List.of(ModuleKind.GATEHOUSE),
             GRAND_SECOND = List.of(ModuleKind.LODESTAR),
-            GRAND_THIRD = List.of(ModuleKind.ORRERY);
+            GRAND_THIRD = List.of(ModuleKind.ORRERY),
+            GRAND_FOURTH = List.of(ModuleKind.WELLSPRING);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -160,6 +161,7 @@ public final class ShapeModels extends Anim {
                     {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
             case LODESTAR -> new Layout(kind, Side.SOUTH, 2, lodestarLayers());
             case ORRERY -> new Layout(kind, Side.UP, 1, orreryLayers());
+            case WELLSPRING -> new Layout(kind, Side.SOUTH, 2, wellLayers());
         };
     }
 
@@ -202,6 +204,24 @@ public final class ShapeModels extends Anim {
                 for (int x = 0; x < size; x++) {
                     Cell c = new Cell(x, y, z);
                     row.append(c.equals(key) ? 'K' : ring.contains(c) ? '#' : dome.contains(c) ? 'o' : '.');
+                }
+                layers[y][z] = row.toString();
+            }
+        }
+        return layers;
+    }
+
+    /** A Ley Wellspring's Tap (rf405): a shaft 3 across inside and 16 deep, its keystone at the top of a wall. */
+    private static String[][] wellLayers() {
+        int depth = Shapes.MIN_WELL_DEPTH;
+        String[][] layers = new String[depth + 1][];
+        for (int y = 0; y <= depth; y++) {
+            layers[y] = new String[5];
+            for (int z = 0; z < 5; z++) {
+                StringBuilder row = new StringBuilder();
+                for (int x = 0; x < 5; x++) {
+                    boolean wall = y == 0 || z == 0 || z == 4 || x == 0 || x == 4;
+                    row.append(y == depth && z == 0 && x == 2 ? 'K' : wall ? '#' : '.');
                 }
                 layers[y][z] = row.toString();
             }

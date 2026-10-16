@@ -98,6 +98,7 @@ RUNES = {
     "gatehouse":  ("what", "gatehouse", "wqwwqw", "", 3, [], {}),
     "lodestar":   ("what", "lodestar", "eqwweq", "", 4, [], {}),
     "orrery":     ("what", "orrery", "qeqqeq", "", 3, [], {}),
+    "wellspring": ("what", "wellspring", "wqeeqw", "", 3, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

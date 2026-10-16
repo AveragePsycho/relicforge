@@ -355,6 +355,7 @@ public final class Orreries {
                 extra.add(new SandTable.Pin(SandTable.PinKind.BLIGHT, -1, h.heart.getX() + 0.5, h.heart.getZ() + 0.5));
             }
         }
+        if (GrandWorks.enabled(ModuleKind.WELLSPRING)) extra.addAll(Wellsprings.pins(p.serverLevel(), p.getX(), p.getZ(), radius));
         com.jams.relicforge.nav.Survey.scry(p, radius, 0x8FD0F8, s.key.pos().asLong(), extra);
     }
 

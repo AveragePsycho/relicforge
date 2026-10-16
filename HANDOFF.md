@@ -7996,3 +7996,26 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Config `grandWorks.orreries`. Guide: own Grand Works shapes page (`ShapeModels.GRAND_THIRD`, glass char `o`).
 - Not built: map marking, ley-line sensing (comes with step 4), one ore kind per lens.
 - Not playtested.
+
+## rf405: Grand Runeworks step 4a, ley lines and the Ley Wellspring (design 2.4; Jams G5A)
+- Ley lines (`core.rune.works.Ley`, pure, no blocks): two families of lines where smooth value noise crosses zero
+  (WAVE 420, the second family turned 120 degrees), salted by world seed and dimension id. `Ley.at` gives the distance
+  to the nearest line, its family, strength 0.3 to 1.0 (slow noise), convergence 1 to 2 (the other family within 32)
+  and the way to it. `Ley.flow` = strength x convergence x sqrt(area)/10 x tuning x rhythm, capped at 20 Mana/s (G5A);
+  `Ley.rhythm` 1.5x at dawn/dusk, 0.5x noon/midnight, times 1.5x full moon to 0.5x new; `Ley.enclosed` floods a loop's
+  columns from outside (0 unless it closes round the tap, max 128 across); `Ley.tuning`/`steams` +10% per synergising
+  neighbour pair, +25% per clashing one (4 to 8 pillars).
+- `ModuleKind.WELLSPRING` (Fabled awl, Resonant frame, wake 10,000, cap 15,000): `Shapes.wellspring` = keystone carved
+  on the inside of a shaft wall at the top; shaft open (air or water) 3 to 5 each way, frame walls from the key row
+  down, whole frame floor 16 to 64 below (size = depth); `Shapes.wellTap` its middle column.
+- Game side `Wellsprings`: core = Lattice Ingot framed inside the shaft. The tap must be within 4 of a line. Its loop
+  is the best-closing of the conduit networks touching the shaft (`Cycle.nets`, recorded in `mana()`; unloaded parts
+  break it, so big loops want an Anchor), re-surveyed every 10 cycles. Pillars = item frames holding relics on blocks
+  in the loop's columns, ordered by angle round the tap, first element each. Flow goes into the keystone; awake it's a
+  MAKER with no reserve (asleep a SPENDER so it can wake), so a separate short network to Cisterns banks it without the
+  loop's conduit loss. Same-family Wellsprings within 512 split the flow. Steaming 3 days cracks one relic of each
+  clashing pair off its frame (`ley_steam` setting).
+- Dowsing: sneaking with an awl shows the nearest line's distance, compass way and strength each second (action bar).
+  Orrery Sense adds `PinKind.LEY` pins along lines. Config `grandWorks.wellsprings`. Guide `GRAND_FOURTH` page.
+- Not built: a Ley focus for dowsing (any awl does), Stormspire strikes along lines (comes with the Stormspire).
+- Not playtested.

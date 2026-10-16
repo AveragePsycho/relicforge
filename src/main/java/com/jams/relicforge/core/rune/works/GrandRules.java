@@ -14,6 +14,7 @@ public final class GrandRules {
             case GATEHOUSE -> 4000;
             case LODESTAR -> 30000;
             case ORRERY -> 8000;
+            case WELLSPRING -> 15000;
             default -> 0;
         };
     }
@@ -24,6 +25,7 @@ public final class GrandRules {
             case GATEHOUSE -> 2000;
             case LODESTAR -> 20000;
             case ORRERY -> 5000;
+            case WELLSPRING -> 10000;
             default -> 0;
         };
     }
@@ -34,6 +36,7 @@ public final class GrandRules {
             case GATEHOUSE -> 1;
             case LODESTAR -> 2;
             case ORRERY -> 1;
+            case WELLSPRING -> 2;
             default -> 0;
         };
     }

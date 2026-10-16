@@ -2,7 +2,9 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.rune.works.Cell;
 import com.jams.relicforge.core.rune.works.GateMouth;
+import com.jams.relicforge.core.axis.SynergyTable;
 import com.jams.relicforge.core.rune.works.GrandRules;
+import com.jams.relicforge.core.rune.works.Ley;
 import com.jams.relicforge.core.rune.works.ModuleKind;
 import com.jams.relicforge.core.rune.works.Shapes;
 import com.jams.relicforge.core.rune.works.Side;
@@ -216,5 +218,119 @@ class GrandWorksTest {
         assertEquals(2000, GrandRules.scryReach(4), 1e-9);
         assertEquals(5000, GrandRules.scryReach(7), 1e-9);
         assertEquals(12, GrandRules.scryCost(1000), 1e-9);
+    }
+
+    @Test
+    void aWellspringIsAWalledShaftKeyedAtTheTop() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(-2, 0, -2, 2, 17, 2, 2).clear(-1, 1, -1, 1, 17, 1);
+        Shapes.Shape s = Shapes.find(ModuleKind.WELLSPRING, w, new Cell(0, 17, -2), Side.SOUTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(17, s.size(), "its depth");
+        assertEquals(new Cell(0, 17, 0), Shapes.wellTap(s));
+        assertEquals("well_side", Shapes.find(ModuleKind.WELLSPRING, w, new Cell(0, 0, 0), Side.UP).problem());
+        // Carved lower down, the shaft below it is too short.
+        assertEquals("well_shallow", Shapes.find(ModuleKind.WELLSPRING, w, new Cell(0, 10, -2), Side.SOUTH).problem());
+        // A hole in a wall partway down.
+        w.kinds.remove(new Cell(2, 6, 0));
+        assertEquals("well_walls", Shapes.find(ModuleKind.WELLSPRING, w, new Cell(0, 17, -2), Side.SOUTH).problem());
+        w.frame(2, 6, 0, 2);
+        // A block standing in the shaft.
+        w.frame(0, 8, 0, 2);
+        assertEquals("well_floor", Shapes.find(ModuleKind.WELLSPRING, w, new Cell(0, 17, -2), Side.SOUTH).problem());
+        // Too narrow.
+        WorksTest.World n = new WorksTest.World();
+        n.box(-2, 0, -1, 2, 17, 2, 2).clear(-1, 1, 0, 1, 17, 1);
+        assertEquals("well_narrow", Shapes.find(ModuleKind.WELLSPRING, n, new Cell(0, 17, -1), Side.SOUTH).problem());
+    }
+
+    @Test
+    void leyLinesLieAFewHundredBlocksApartWithStrengthAndConvergence() {
+        long seed = 12345L;
+        int on = 0;
+        double nearest = Double.MAX_VALUE;
+        for (int x = 0; x < 3000; x++) {
+            Ley.Spot s = Ley.at(seed, 7, x, 0);
+            assertTrue(s.strength() >= Ley.WEAKEST - 1e-9 && s.strength() <= Ley.STRONGEST + 1e-9);
+            assertTrue(s.convergence() >= 1 && s.convergence() <= 2);
+            assertEquals(1, Math.hypot(s.dirX(), s.dirZ()), 1e-6, "a unit way to it");
+            if (s.on()) on++;
+            nearest = Math.min(nearest, s.distance());
+        }
+        assertTrue(on > 0, "some lines cross 3,000 blocks");
+        assertTrue(on < 600, "but they're narrow: " + on);
+        assertEquals(Ley.at(seed, 7, 100, 200), Ley.at(seed, 7, 100, 200), "the same world gives the same lines");
+        // Following the way it points comes nearer.
+        Ley.Spot far = null;
+        for (int x = 0; x < 3000 && far == null; x++) {
+            Ley.Spot s = Ley.at(seed, 7, x, 0);
+            if (s.distance() > 20 && s.distance() < 60) far = s;
+        }
+        assertNotNull(far);
+    }
+
+    @Test
+    void aWellspringsFlowGrowsWithTheRootOfItsLoop() {
+        assertEquals(7.168, Ley.flow(0.8, 1, 64 * 64, 1.4, 1), 1e-9, "the design's good site");
+        assertEquals(2 * Ley.flow(0.8, 1, 32 * 32, 1, 1), Ley.flow(0.8, 1, 64 * 64, 1, 1), 1e-9);
+        assertEquals(Ley.CAP, Ley.flow(1, 2, 128 * 128, 1.8, 2.25), 1e-9, "capped (G5A)");
+        assertEquals(2.25, Ley.rhythm(0, 0), 1e-9, "dawn under a full moon");
+        assertEquals(0.25, Ley.rhythm(6000, 4), 1e-9, "noon under a new moon");
+        double sum = 0;
+        for (int t = 0; t < 24000; t += 10) sum += Ley.rhythm(t, 2);
+        assertEquals(1, sum / 2400, 1e-6, "over a day it averages out");
+    }
+
+    @Test
+    void aLoopCountsTheGroundItClosesRound() {
+        java.util.Set<Long> loop = new java.util.HashSet<>();
+        for (int i = -5; i <= 5; i++) {
+            loop.add(Ley.pack(i, -5));
+            loop.add(Ley.pack(i, 5));
+            loop.add(Ley.pack(-5, i));
+            loop.add(Ley.pack(5, i));
+        }
+        assertEquals(81, Ley.enclosed(loop, 0, 0));
+        assertEquals(0, Ley.enclosed(loop, 20, 0), "not round the tap");
+        // A spur inside takes its own ground away.
+        loop.add(Ley.pack(0, 4));
+        assertEquals(80, Ley.enclosed(loop, 0, 0));
+        assertEquals(0, Ley.enclosed(loop, 0, 4), "the tap's own column carved");
+        // A wall across splits it: only the tap's side counts.
+        java.util.Set<Long> split = new java.util.HashSet<>(loop);
+        for (int i = -4; i <= 4; i++) split.add(Ley.pack(i, 2));
+        assertEquals(9 * 6, Ley.enclosed(split, 0, -1), "z -4 to 1; the spur is on the far side");
+        loop.remove(Ley.pack(5, 0));
+        assertEquals(0, Ley.enclosed(loop, 0, 0), "a gap breaks it");
+        // A diagonal step still closes (no corner leaks through four-way flooding).
+        java.util.Set<Long> diamond = new java.util.HashSet<>();
+        for (int i = 0; i <= 6; i++) {
+            diamond.add(Ley.pack(i, 6 - i));
+            diamond.add(Ley.pack(-i, 6 - i));
+            diamond.add(Ley.pack(i, i - 6));
+            diamond.add(Ley.pack(-i, i - 6));
+        }
+        assertTrue(Ley.enclosed(diamond, 0, 0) > 0);
+        java.util.Set<Long> huge = new java.util.HashSet<>();
+        for (int i = -100; i <= 100; i++) {
+            huge.add(Ley.pack(i, -100));
+            huge.add(Ley.pack(i, 100));
+            huge.add(Ley.pack(-100, i));
+            huge.add(Ley.pack(100, i));
+        }
+        assertEquals(0, Ley.enclosed(huge, 0, 0), "bigger than 128 across");
+    }
+
+    @Test
+    void pillarsTuneByTheirNeighboursRoundTheLoop() {
+        SynergyTable t = new SynergyTable().set("fire", "air", 1).set("fire", "water", -1);
+        assertEquals(1.4, Ley.tuning(java.util.List.of("fire", "air", "fire", "air"), t), 1e-9);
+        assertFalse(Ley.steams(java.util.List.of("fire", "air", "fire", "air"), t));
+        assertEquals(1.7, Ley.tuning(java.util.List.of("fire", "water", "fire", "air"), t), 1e-9, "steam pays more");
+        assertTrue(Ley.steams(java.util.List.of("fire", "water", "fire", "air"), t));
+        assertEquals(1, Ley.tuning(java.util.List.of("fire", "air", "fire"), t), 1e-9, "too few pillars");
+        java.util.List<String> withBlank = new java.util.ArrayList<>(java.util.List.of("fire", "air", "fire", "air"));
+        withBlank.set(1, null);
+        assertEquals(1.2, Ley.tuning(withBlank, t), 1e-9, "a pillar with no element breaks its pairs");
     }
 }

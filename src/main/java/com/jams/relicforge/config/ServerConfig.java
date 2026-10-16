@@ -209,6 +209,10 @@ public final class ServerConfig {
             .comment("Scrying Orreries: sight leaves the body and flies over the land within reach, fixing bearings and sensing what's below.")
             .translation("relicforge.configgui.grandWorks.orreries")
             .define("orreries", true);
+    public static final ForgeConfigSpec.BooleanValue WELLSPRINGS = BUILDER
+            .comment("Ley Wellsprings: shafts dug through ley lines draw Mana for nothing, by the loop round them and its tuning.")
+            .translation("relicforge.configgui.grandWorks.wellsprings")
+            .define("wellsprings", true);
 
     static { BUILDER.pop(); }
 
@@ -262,6 +266,7 @@ public final class ServerConfig {
     public static boolean gatehouses() { return get(GATEHOUSES, true); }
     public static boolean lodestarGates() { return get(LODESTAR_GATES, true); }
     public static boolean orreries() { return get(ORRERIES, true); }
+    public static boolean wellsprings() { return get(WELLSPRINGS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

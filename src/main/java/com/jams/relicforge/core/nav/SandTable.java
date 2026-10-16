@@ -27,7 +27,9 @@ public final class SandTable {
         /** rf109 senses: an ore vein (a crystal in the ore's colour), a chest, your grave, your bed. */
         ORE(0xE0C050), CACHE(0x9A6A2A), GRAVE(0xE8E8E8), HOME(0xC03030),
         /** rf404: a Hive's heart or a Hold, sensed from a Scrying Orrery. */
-        BLIGHT(0x9A3AC8);
+        BLIGHT(0x9A3AC8),
+        /** rf405: a ley line's course, sensed from a Scrying Orrery. */
+        LEY(0x5FE0B0);
 
         public final int colour;
 

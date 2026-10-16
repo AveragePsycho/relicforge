@@ -244,7 +244,8 @@ final class GuideContent {
                 .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_FIRST), cap("runes", "grand_gatehouse"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_SECOND), cap("runes", "grand_lodestar"), GRAND_WORKS)
-                .page(() -> new ShapeModels(ShapeModels.GRAND_THIRD), cap("runes", "grand_orrery"), GRAND_WORKS);
+                .page(() -> new ShapeModels(ShapeModels.GRAND_THIRD), cap("runes", "grand_orrery"), GRAND_WORKS)
+                .page(() -> new ShapeModels(ShapeModels.GRAND_FOURTH), cap("runes", "grand_wellspring"), GRAND_WORKS);
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .section("guide.relicforge.section.alchemy.setup")
