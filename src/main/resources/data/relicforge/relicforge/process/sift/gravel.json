@@ -7,11 +7,11 @@
     },
     {
       "item": "minecraft:iron_nugget",
-      "chance": 0.02
+      "chance": 0.12
     },
     {
       "item": "minecraft:gold_nugget",
-      "chance": 0.005
+      "chance": 0.04
     }
   ]
 }

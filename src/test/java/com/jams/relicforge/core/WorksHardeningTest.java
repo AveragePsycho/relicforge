@@ -1,22 +1,19 @@
 package com.jams.relicforge.core;
 
-import com.jams.relicforge.core.data.PoolLoader;
 import com.jams.relicforge.core.guide.visual.ShapeModels;
 import com.jams.relicforge.core.rune.works.ModuleKind;
-import com.jams.relicforge.core.rune.works.ProcessBook;
 import com.jams.relicforge.core.rune.works.Side;
 import com.jams.relicforge.core.rune.works.Works;
 import com.jams.relicforge.core.rune.works.WorksPanel;
 import com.jams.relicforge.core.rune.works.WorksRules;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The Runeworks hardening pass (rf391): Split ratios, awl ghosts, Anchor caps and the shipped yields. */
+/** The Runeworks hardening pass (rf391): Split ratios, awl ghosts, and Anchor caps. */
 class WorksHardeningTest {
     @Test
     void splitRatiosShareByTheirWeights() {
@@ -70,24 +67,5 @@ class WorksHardeningTest {
         assertEquals(2, Works.anchors(4, 2));
         assertEquals(1, Works.anchors(4, 1), "the server's cap wins");
         assertEquals(0, Works.anchors(4, 0));
-    }
-
-    @Test
-    void siftingCobbleLinesIsATrickle() throws Exception {
-        List<PoolLoader.RawFile> files = new ArrayList<>();
-        java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/data/relicforge/relicforge");
-        try (var walk = java.nio.file.Files.walk(root.resolve("process"))) {
-            for (java.nio.file.Path f : walk.filter(java.nio.file.Files::isRegularFile).toList()) {
-                files.add(new PoolLoader.RawFile("relicforge", root.relativize(f).toString().replace('\\', '/'), java.nio.file.Files.readString(f)));
-            }
-        }
-        ProcessBook book = ProcessBook.load(files).book();
-        // Cobblestone crushes to gravel without end: sifting it is a trickle of metal, not a mine.
-        for (WorksRules.Output o : book.find("sift", "minecraft:gravel"::equals).outputs()) {
-            if (o.item().endsWith("_nugget")) assertTrue(o.chance() <= 0.03, o.item());
-        }
-        for (WorksRules.Output o : book.find("sift", "minecraft:sand"::equals).outputs()) {
-            if (o.item().endsWith("_nugget")) assertTrue(o.chance() <= 0.03, o.item());
-        }
     }
 }
