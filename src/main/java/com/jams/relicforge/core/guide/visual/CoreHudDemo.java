@@ -20,7 +20,7 @@ public final class CoreHudDemo extends Anim {
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         float r = time(partial) % ROUND;
-        // rf392: the starting pools (StatRules, 20 each since rf383). A cast at 20 spends 8 and it refills; a sprint
+        // rf393: the starting pools (StatRules, 20 each since rf383). A cast at 20 spends 8 and it refills; a sprint
         // from 70 drains Stamina below a fifth, then back.
         double mana = r < 20 ? MANA : Math.min(MANA, MANA - CAST + Math.max(0, r - 30) * 0.15);
         double manaTrail = r >= 20 && r < 55 ? Math.max(mana, MANA - (r - 20) * 0.25) : mana;

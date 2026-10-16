@@ -11,7 +11,7 @@ Writes, deterministically:
   - The tree's titles and descriptions into assets/relicforge/lang/en_us.json: missing keys are appended before the
     closing brace, nothing else is touched (the lang file is shared, append-only).
 Vanilla triggers where they reach; the rest are minecraft:impossible, granted from code: 'recirculated' (rf373,
-BackroomsEvents, when the Abyss's loop takes a player round), and since rf392 'runeworks' (InscriptionService, a module's
+BackroomsEvents, when the Abyss's loop takes a player round), and since rf393 'runeworks' (InscriptionService, a module's
 keystone carved), 'works' (Tenders, a Work broken), 'hold' (Holds, a player on a Hold floor) and 'the_wall'
 (CodeAdvancements, near the dome wall). Some of these also unlock Smith's Guide pages (GuideContent).
 """
@@ -79,7 +79,7 @@ TREE = {
               {'shard': has('relicforge:relic_shard')}, None, False),
     'hearth': ('shard', 'relicforge:relic_forge', 'task', 'Kindling',
                'Build the Hearth, the Relic Forge itself.', {'hearth': has('relicforge:relic_forge')}, None, False),
-    # rf392: the first relic usually comes off a bearer, long before a Hearth, so it hangs off the root.
+    # rf393: the first relic usually comes off a bearer, long before a Hearth, so it hangs off the root.
     'relic': ('root', 'relicforge:relic', 'goal', 'A Relic of Your Own',
               'Hold a relic. Open your Spatial Core (K) and socket it to cast it.', {'relic': has('relicforge:relic')}, None, False),
     'minimap': ('relic', 'minecraft:map', 'task', 'You Are Here',
@@ -96,7 +96,7 @@ TREE = {
     'utility': ('artifact', 'relicforge:artifact_lantern', 'task', 'Tools of the Trade',
                 'Get a utility artifact: a Sodium Lantern, a Dowsing Compass, a Staff Key or a Rebreather. Found in chests, or forged at the anvil.',
                 *any_of('utility', [has(f'relicforge:artifact_{k}') for k in ('lantern', 'compass', 'key', 'rebreather')]), False),
-    # Runeworks (rf392): the first module carved, and a rubbing to copy it with.
+    # Runeworks (rf393): the first module carved, and a rubbing to copy it with.
     'runeworks': ('hearth', 'relicforge:artifact_awl', 'task', 'Works in Progress',
                   'Carve a Runeworks module\'s keystone with an awl.', {'module': code()}, None, False),
     'rubbing': ('runeworks', 'minecraft:paper', 'task', 'Brass Rubbing',
@@ -130,7 +130,7 @@ TREE = {
                      {'loop': {'trigger': 'minecraft:impossible'}}, None, False),
     'leviathan': ('abyss', 'relicforge:leviathan_jaw', 'challenge', 'Intake',
                   'Defeat the Leviathan in its Sump.', {'leviathan': kill('relicforge:leviathan')}, None, False),
-    # The wall at the edge of the sky (rf392; hidden until found).
+    # The wall at the edge of the sky (rf393; hidden until found).
     'the_wall': ('root', 'minecraft:gray_concrete', 'goal', 'Edge of the World',
                  'Reach the wall at the edge of the sky.', {'wall': code()}, None, True),
     'down_stairs': ('the_wall', 'minecraft:stone_brick_stairs', 'task', 'Staff Stairwell',
@@ -142,7 +142,7 @@ TREE = {
               'Bleed Hive ichor from a blighted creature.', {'ichor': has('relicforge:blight_ichor')}, None, False),
     'ledger': ('ichor', 'relicforge:ledger_board', 'task', 'On the Books',
                'Build a Ledger Board and take its contracts.', {'board': has('relicforge:ledger_board')}, None, False),
-    # rf392: these also write the Blight's and the Annex's later guide pages into the book.
+    # rf393: these also write the Blight's and the Annex's later guide pages into the book.
     'works': ('ichor', 'relicforge:blight_chitin', 'task', 'Demolition',
               'Break one of a Hive\'s Works.', {'works': code()}, None, False),
     'hold': ('works', 'relicforge:blight_heart', 'task', 'Undercroft',

@@ -8,7 +8,7 @@ import java.util.function.Supplier;
  * @param visual  makes the page's picture (a new one each time the page opens)
  * @param caption the lang key of the caption
  * @param unlock  the advancement (e.g. {@code relicforge:main/annex}) that writes this page into the reader's book,
- *                or null for a page that is always there (rf392: later pages are found, not read ahead)
+ *                or null for a page that is always there (rf393: later pages are found, not read ahead)
  */
 public record GuidePage(Supplier<Visual> visual, String caption, String unlock) {
     public GuidePage(Supplier<Visual> visual, String caption) {

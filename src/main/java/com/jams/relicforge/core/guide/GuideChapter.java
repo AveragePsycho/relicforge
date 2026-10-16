@@ -11,7 +11,7 @@ import java.util.TreeMap;
  * A long chapter can split its pages into named sections ({@link #section}); the book shows the open
  * page's section beside the chapter title and gaps between each section's page dots (rf377).
  * A page can wait on an advancement ({@link #page(java.util.function.Supplier, String, String)}): the reader's
- * copy ({@link #shownTo}) leaves it out until it's earned, and its sections reflow round the gap (rf392).
+ * copy ({@link #shownTo}) leaves it out until it's earned, and its sections reflow round the gap (rf393).
  */
 public final class GuideChapter {
     public final String id;

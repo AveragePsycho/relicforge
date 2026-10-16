@@ -70,7 +70,7 @@ public final class GuideBook {
     }
 
     /**
-     * The book as one reader has it (rf392): pages that wait on an advancement they haven't earned are left out, and
+     * The book as one reader has it (rf393): pages that wait on an advancement they haven't earned are left out, and
      * a chapter with no pages left (the loose pages, before any are found) goes from the tab list.
      */
     public GuideBook shownTo(java.util.function.Predicate<String> earned) {

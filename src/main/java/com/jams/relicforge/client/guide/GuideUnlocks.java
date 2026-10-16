@@ -10,7 +10,7 @@ import java.lang.reflect.Field;
 import java.util.Map;
 
 /**
- * Which of the guide's waiting pages this reader has earned (rf392): the advancements the server has sent this client.
+ * Which of the guide's waiting pages this reader has earned (rf393): the advancements the server has sent this client.
  * The server always sends progress for a finished advancement, so a done one is never missing. ClientAdvancements keeps
  * its progress map private; it's its only map field, so it's found by type, whatever the mappings call it.
  */

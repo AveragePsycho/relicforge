@@ -83,7 +83,7 @@ final class GuideContent {
         return "guide.relicforge.page." + chapter + "." + page;
     }
 
-    // rf392: the advancements that write a waiting page into the reader's book (see gen_advancements.py).
+    // rf393: the advancements that write a waiting page into the reader's book (see gen_advancements.py).
     private static final String BACKROOMS = adv("backrooms"), DEPARTMENT_HEAD = adv("department_head"), ABYSS = adv("abyss"),
             WORKS = adv("works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"), IMPRINT = adv("key_imprint");
 
@@ -92,7 +92,7 @@ final class GuideContent {
     }
 
     /**
-     * rf392 reorganization: the book follows how a player meets the mod (first steps, relics, the workshop, ... the
+     * rf393 reorganization: the book follows how a player meets the mod (first steps, relics, the workshop, ... the
      * endgame), and leaves out what's better found by playing: lists of what rolls, boss tactics, loot tables and
      * where things are. The later Blight and Annex pages, the Requisition and the loose pages wait on advancements.
      */
@@ -231,7 +231,7 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"))
                 .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"))
                 .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"))
-                // rf392: Rubbings (rf354) had no page.
+                // rf393: Rubbings (rf354) had no page.
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",
@@ -300,7 +300,7 @@ final class GuideContent {
                 .page(VoidRescue::new, cap("death", "keepsakes"));
 
         // rf320: the endgame. The Blight in the overworld, the Ledger's contracts, and the Annex beyond the Breach.
-        // rf392: past the Hives, each page waits until you've been there.
+        // rf393: past the Hives, each page waits until you've been there.
         book.addChapter("blight", Icon.of("blight_heart"))
                 .page(BlightTurn::new, cap("blight", "corruption"))
                 .page(HiveMap::new, cap("blight", "hives"))
