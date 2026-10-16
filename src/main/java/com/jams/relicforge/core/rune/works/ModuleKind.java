@@ -71,7 +71,12 @@ public enum ModuleKind {
      * A column of frame blocks 24 tall or more under a lightning rod, conduits climbing it and staked out to the ground
      * round it: catches lightning in a thunderstorm for Mana, and calls storms, clears the sky or turns the day (rf407).
      */
-    SPIRE("spire", false, false, 3);
+    SPIRE("spire", false, false, 3),
+    /**
+     * A spire of frame blocks with a ring of pylons out round it, joined by conduits: raises a dome over a base, with
+     * the effects its page turns on (no hostile spawns, no Blight, no blast damage, no hiding mimics, no lightning) (rf408).
+     */
+    WARD("aegis", false, false, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

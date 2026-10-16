@@ -80,7 +80,8 @@ public final class Shapes {
             case ORRERY -> orrery(t, key, face);
             case WELLSPRING -> wellspring(t, key, face);
             case REACTOR -> reactor(t, key, face);
-            case SPIRE -> spire(t, key, face);
+            case SPIRE -> column(ModuleKind.SPIRE, t, key, face, MIN_SPIRE);
+            case WARD -> column(ModuleKind.WARD, t, key, face, MIN_WARD);
         };
     }
 
@@ -672,22 +673,22 @@ public final class Shapes {
         return new Cell(Math.floorDiv(x0 + x1, 2), y1, Math.floorDiv(z0 + z1, 2));
     }
 
-    /** A Stormspire's least and greatest height. */
-    public static final int MIN_SPIRE = 24, MAX_SPIRE = 96;
+    /** A Stormspire's least and greatest height; an Aegis Ward's spire's least (rf408). */
+    public static final int MIN_SPIRE = 24, MAX_SPIRE = 96, MIN_WARD = 9;
 
     /**
      * A Stormspire (rf407): its keystone carved on a side of the foot of a column of frame blocks at least 24 tall
-     * (counted from the keystone up). Its lightning rod, climbing conduits and ground stakes are the game's to check.
+     * (counted from the keystone up); an Aegis Ward's spire (rf408) the same, at least 9 tall. Its lightning rod, climbing conduits and ground stakes are the game's to check.
      * Its size is its height.
      */
-    private static Shape spire(Terrain t, Cell key, Side face) {
-        if (face.vertical()) return Shape.broken(ModuleKind.SPIRE, "spire_side");
-        if (t.frame(key.step(Side.DOWN))) return Shape.broken(ModuleKind.SPIRE, "spire_foot");
+    private static Shape column(ModuleKind kind, Terrain t, Cell key, Side face, int least) {
+        if (face.vertical()) return Shape.broken(kind, "spire_side");
+        if (t.frame(key.step(Side.DOWN))) return Shape.broken(kind, "spire_foot");
         Set<Cell> blocks = new LinkedHashSet<>();
         int h = 0;
         while (h < MAX_SPIRE && t.frame(key.step(Side.UP, h))) blocks.add(key.step(Side.UP, h++));
-        if (h < MIN_SPIRE) return Shape.broken(ModuleKind.SPIRE, "spire_short");
-        return made(ModuleKind.SPIRE, blocks, Set.of(), h, t);
+        if (h < least) return Shape.broken(kind, kind == ModuleKind.WARD ? "ward_short" : "spire_short");
+        return made(kind, blocks, Set.of(), h, t);
     }
 
     /** A Kernel Reactor's inside: 3 or 5 each way (a shell 5 or 7 across). */

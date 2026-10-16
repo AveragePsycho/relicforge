@@ -53,6 +53,7 @@ public final class FrameGlyphs {
             case WELLSPRING -> 0x5FE0B0;
             case REACTOR -> 0xC84AE0;
             case SPIRE -> 0xF0E060;
+            case WARD -> 0x9FC8FF;
         };
     }
 

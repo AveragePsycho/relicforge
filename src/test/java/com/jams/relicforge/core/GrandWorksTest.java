@@ -388,4 +388,20 @@ class GrandWorksTest {
         assertTrue(GrandRules.stormElement(java.util.List.of("fire", "lightning")));
         assertFalse(GrandRules.stormElement(java.util.List.of("fire")));
     }
+
+    @Test
+    void aWardsDomeCostsByItsEffectsAndRadius() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(0, 0, 0, 0, 8, 0, 1);
+        Shapes.Shape s = Shapes.find(ModuleKind.WARD, w, new Cell(0, 0, 0), Side.NORTH);
+        assertTrue(s.ok(), s.problem());
+        w.kinds.remove(new Cell(0, 8, 0));
+        assertEquals("ward_short", Shapes.find(ModuleKind.WARD, w, new Cell(0, 0, 0), Side.NORTH).problem());
+        assertEquals(16, GrandRules.wardRadius(3));
+        assertEquals(48, GrandRules.wardRadius(50));
+        assertEquals(64, GrandRules.wardRadius(500));
+        assertEquals(6, GrandRules.wardPylons(48), "the design's r48 needs 6");
+        assertEquals(12, GrandRules.wardUpkeep(GrandRules.HUSH | GrandRules.SEAL, 48), 1e-9, "r48, Hush + Seal");
+        assertEquals("aegis", ModuleKind.WARD.id, "apart from the ward trigger rune");
+    }
 }

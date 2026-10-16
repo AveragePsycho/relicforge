@@ -17,6 +17,7 @@ public final class GrandRules {
             case WELLSPRING -> 15000;
             case REACTOR -> 20000;
             case SPIRE -> 8000;
+            case WARD -> 8000;
             default -> 0;
         };
     }
@@ -30,6 +31,7 @@ public final class GrandRules {
             case WELLSPRING -> 10000;
             case REACTOR -> 15000;
             case SPIRE -> 5000;
+            case WARD -> 5000;
             default -> 0;
         };
     }
@@ -43,6 +45,7 @@ public final class GrandRules {
             case WELLSPRING -> 2;
             case REACTOR -> 2;
             case SPIRE -> 1;
+            case WARD -> 1;
             default -> 0;
         };
     }
@@ -62,6 +65,35 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Aegis Ward (rf408) ------------------------------------------------------------------------------
+
+    /** Its dome's radius: 16 to 64, in steps of 8; a pylon for every 8 of it. */
+    public static final int WARD_MIN_R = 16, WARD_MAX_R = 64, WARD_STEP = 8;
+    /** How near the dome's radius a pylon must stand, and how far apart pylons must be to count. */
+    public static final int WARD_PYLON_SLACK = 2, WARD_PYLON_APART = 8;
+    /** Its effects, as bits: Hush, Seal, Bulwark, Unmask, Calm. */
+    public static final int HUSH = 1, SEAL = 2, BULWARK = 4, UNMASK = 8, CALM = 16;
+    public static final java.util.List<String> WARD_EFFECTS = java.util.List.of("hush", "seal", "bulwark", "unmask", "calm");
+    /** Mana a blast it turns costs it, and a Blight it stops; how long it falls when it can't pay (ticks). */
+    public static final double WARD_BLAST = 200, WARD_BLIGHT = 50;
+    public static final int WARD_FALL_TICKS = 1200;
+
+    /** A radius setting made good: 16 to 64, a multiple of 8. */
+    public static int wardRadius(double r) {
+        int s = (int) Math.round(r / WARD_STEP) * WARD_STEP;
+        return Math.max(WARD_MIN_R, Math.min(WARD_MAX_R, s));
+    }
+
+    /** Pylons a dome of radius {@code r} needs: one for every 8 blocks. */
+    public static int wardPylons(int r) {
+        return r / WARD_STEP;
+    }
+
+    /** Its upkeep, Mana a second: 1 per effect per 8 blocks of radius. */
+    public static double wardUpkeep(int effects, int r) {
+        return Integer.bitCount(effects) * (r / (double) WARD_STEP);
     }
 
     // --- Stormspire (rf407) ------------------------------------------------------------------------------

@@ -56,6 +56,8 @@ public final class WorksPanel {
     public static final String SCRY = "orrery_scry", FIX = "orrery_fix", SENSE = "orrery_sense";
     /** rf407: a Stormspire's sky calls. */
     public static final String STORM = "spire_storm", CLEAR = "spire_clear", DAWN = "spire_dawn", DUSK = "spire_dusk";
+    /** rf408: an Aegis Ward's radius, and each effect's switch ("ward_" + its name). */
+    public static final String WARD_RADIUS = "ward_radius", WARD = "ward_";
 
     /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
     public static final int MAX_RATIO = 4;
@@ -115,6 +117,13 @@ public final class WorksPanel {
                     col.add(Widgets.button(SCRY, Txt.of("works.relicforge.orrery.scry"), true));
                     col.add(Widgets.button(FIX, Txt.of("works.relicforge.orrery.fix", (double) Math.round(GrandRules.SCRY_FIX)), true));
                     col.add(Widgets.button(SENSE, Txt.of("works.relicforge.orrery.sense", (double) Math.round(GrandRules.SCRY_SENSE)), true));
+                }
+                if (s.kind() == ModuleKind.WARD) {
+                    col.add(Widgets.slider(WARD_RADIUS, Txt.of("works.relicforge.ward.radius"), GrandRules.WARD_MIN_R, GrandRules.WARD_MAX_R,
+                            GrandRules.WARD_STEP, GrandRules.wardRadius(number(s.settings().get(WARD_RADIUS), GrandRules.WARD_MIN_R)), true));
+                    for (String e : GrandRules.WARD_EFFECTS) {
+                        col.add(Widgets.toggle(WARD + e, Txt.of("works.relicforge.ward." + e), "true".equals(s.settings().get(WARD + e)), true));
+                    }
                 }
                 if (s.kind() == ModuleKind.SPIRE) {
                     col.add(Widgets.button(STORM, Txt.of("works.relicforge.spire.storm", (double) Math.round(GrandRules.SPIRE_STORM)), true));
@@ -178,6 +187,16 @@ public final class WorksPanel {
         for (int i = 0; i < hand.size(); i++) col.add(Widgets.button(HAND + i, hand.get(i).text(), hand.get(i).affordable()));
     }
 
+    /** A number from a setting, or {@code fallback}. */
+    public static double number(String value, double fallback) {
+        if (value == null) return fallback;
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
     /**
      * A setting a page action picks ({@link #OP} or {@link #BAR}), as the value to store, or null when the action isn't
      * a setting (a hand etching is the game side's).
@@ -185,6 +204,8 @@ public final class WorksPanel {
     public static String setting(String widget, String value) {
         if (OP.equals(widget)) return Etching.Op.byId(value).id();
         if (RATIO.equals(widget)) return String.valueOf(ratio(value));
+        if (WARD_RADIUS.equals(widget)) return String.valueOf(GrandRules.wardRadius(number(value, GrandRules.WARD_MIN_R)));
+        if (widget.startsWith(WARD) && GrandRules.WARD_EFFECTS.contains(widget.substring(WARD.length()))) return String.valueOf("true".equals(value));
         if (GATE.equals(widget)) return String.valueOf(gatePick(value, Math.max(GrandRules.GATE_LINKS[2], GrandRules.LODE_BEARINGS)));
         if (BAR.equals(widget)) {
             try {

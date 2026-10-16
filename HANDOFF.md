@@ -8053,3 +8053,21 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   (shared both ways; operators skip them). These calls last (nothing given back) and replace a relic call in progress.
 - Not built: supercharging a module beside it after a strike, strikes forking along ley lines, copper in the build.
 - Config `grandWorks.stormspires`. Guide `GRAND_SIXTH` page. Not playtested.
+
+## rf408: Grand Runeworks step 5a, the Aegis Ward (design 2.7)
+- `ModuleKind.WARD` (rune and id `aegis`, since `ward` is the old trigger rune; Fabled awl, Tempered frame, wake
+  5,000, cap 8,000). `Shapes.column` now serves the Stormspire (24+) and the Ward's spire (9+).
+- Game side `Wards`: core = a Department Head's badge (`BossKeepsakeItem`) or a Fixtures material (`BossMaterialItem`)
+  framed on the keystone block. Page: radius slider 16-64 (step 8, `ward_radius`) and five toggles `ward_hush/seal/
+  bulwark/unmask/calm` (whitelisted in `WorksPanel.setting`). Pylons = frame blocks its conduit networks reach at the
+  radius (+-2), 3 tall, counted 8 apart; needs radius/8. Upkeep 1 Mana/s per effect per 8 radius from the keystone; when
+  it can't pay, or a strain empties it, it falls for 1,200 ticks (`ward_fallen`). Up domes live in a static map
+  refreshed each cycle (expire after 2 cycles), with a shimmer of END_ROD particles near players at the dome's edge.
+- Effects: Hush cancels NATURAL/PATROL Enemy spawns (FinalizeSpawn). Seal: a Hive's territory exposure skips mobs under
+  it (no cost), Blight wounds don't infect there (50 Mana strain each; `BlightBehaviour.onDamage`), and `Hives.site`
+  won't root there. The Blight's own spawns, hatchings, crowns and Hold rooms are untouched (deliberate). Bulwark strips blocks inside from a blast
+  (HIGH priority, before carvings are lost; 200 strain). Unmask calls new `MimicFacsimile.unmask()` (reveal + camo off).
+  Calm cancels lightning bolts with no cause.
+- Not built: effects carved on pylon faces (they're page toggles), Calm stopping snow/rain, strain from bosses or
+  takeovers reaching the edge, Blight block-taking checks.
+- Config `grandWorks.wards`. Guide `GRAND_SEVENTH` page. Not playtested.

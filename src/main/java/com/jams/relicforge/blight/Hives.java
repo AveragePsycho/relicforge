@@ -843,6 +843,8 @@ public final class Hives extends SavedData {
             if (s == null) {
                 // Lingering in the territory: it catches the Blight.
                 if (full || sealed || !inside || !Blight.canTake(m)) continue;
+                // rf408: under an Aegis Ward's Seal it never catches it (and the Ward pays nothing for a Hive's mere presence).
+                if (com.jams.relicforge.rune.Wards.sealedQuietly(level, m.blockPosition())) continue;
                 int t = m.getPersistentData().getInt(EXPOSURE) + 40;
                 if (t >= HiveGrowth.INDUCTION) {
                     m.getPersistentData().remove(EXPOSURE);
@@ -1032,6 +1034,8 @@ public final class Hives extends SavedData {
         // rf304: nor in a dimension the pack hasn't opened to it.
         if (!mayRoot(level)) return null;
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
+        // rf408: never under an Aegis Ward's Seal.
+        if (com.jams.relicforge.rune.Wards.sealedQuietly(level, new BlockPos(x, nearY, z))) return null;
         if (level.dimension() == Level.OVERWORLD
                 && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;
         int near = 0;

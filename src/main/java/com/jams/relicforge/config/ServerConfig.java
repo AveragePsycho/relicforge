@@ -221,6 +221,10 @@ public final class ServerConfig {
             .comment("Stormspires: catch lightning for Mana, call storms, clear the sky and turn the day (under the sky powers' rule and cooldowns).")
             .translation("relicforge.configgui.grandWorks.stormspires")
             .define("stormspires", true);
+    public static final ForgeConfigSpec.BooleanValue WARDS = BUILDER
+            .comment("Aegis Wards: domes over a base that stop hostile spawns, the Blight, blast damage, hiding mimics or lightning inside.")
+            .translation("relicforge.configgui.grandWorks.wards")
+            .define("wards", true);
 
     static { BUILDER.pop(); }
 
@@ -277,6 +281,7 @@ public final class ServerConfig {
     public static boolean wellsprings() { return get(WELLSPRINGS, true); }
     public static boolean reactors() { return get(REACTORS, true); }
     public static boolean stormspires() { return get(STORMSPIRES, true); }
+    public static boolean wards() { return get(WARDS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

@@ -36,7 +36,8 @@ public final class ShapeModels extends Anim {
             GRAND_THIRD = List.of(ModuleKind.ORRERY),
             GRAND_FOURTH = List.of(ModuleKind.WELLSPRING),
             GRAND_FIFTH = List.of(ModuleKind.REACTOR),
-            GRAND_SIXTH = List.of(ModuleKind.SPIRE);
+            GRAND_SIXTH = List.of(ModuleKind.SPIRE),
+            GRAND_SEVENTH = List.of(ModuleKind.WARD);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -166,6 +167,7 @@ public final class ShapeModels extends Anim {
             case WELLSPRING -> new Layout(kind, Side.SOUTH, 2, wellLayers());
             case REACTOR -> new Layout(kind, Side.SOUTH, 2, reactorLayers());
             case SPIRE -> new Layout(kind, Side.SOUTH, 1, spireLayers());
+            case WARD -> new Layout(kind, Side.SOUTH, 1, wardLayers());
         };
     }
 
@@ -237,6 +239,13 @@ public final class ShapeModels extends Anim {
     private static String[][] spireLayers() {
         String[][] layers = new String[Shapes.MIN_SPIRE][];
         for (int y = 0; y < Shapes.MIN_SPIRE; y++) layers[y] = new String[] {y == 0 ? "K" : "#"};
+        return layers;
+    }
+
+    /** An Aegis Ward's spire (rf408): a column of frame 9 tall, its keystone at the foot. */
+    private static String[][] wardLayers() {
+        String[][] layers = new String[Shapes.MIN_WARD][];
+        for (int y = 0; y < Shapes.MIN_WARD; y++) layers[y] = new String[] {y == 0 ? "K" : "#"};
         return layers;
     }
 

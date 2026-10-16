@@ -389,6 +389,13 @@ public class MimicFacsimile extends Facsimile {
         refreshDimensions();
     }
 
+    /** rf408: an Aegis Ward's Unmask: out of its disguise, and its skin stops taking on what's round it for a while. */
+    public void unmask() {
+        reveal();
+        camoLook = 60;
+        if (!entityData.get(CAMO).isEmpty()) entityData.set(CAMO, "");
+    }
+
     /** Starts to unfold: the blocks crack (each its own break sound and dust) and it shrieks. */
     public void reveal() {
         Disguise d = disguise();

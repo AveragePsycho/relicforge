@@ -42,6 +42,7 @@ final class GrandWorks {
                 case WELLSPRING -> Wellsprings.run(c, n);
                 case REACTOR -> Reactors.run(c, n);
                 case SPIRE -> Spires.run(c, n);
+                case WARD -> Wards.run(c, n);
                 default -> {}
             }
         }
@@ -55,6 +56,7 @@ final class GrandWorks {
             case WELLSPRING -> Wellsprings.idle(c, n);
             case REACTOR -> Reactors.idle(c, n);
             case SPIRE -> Spires.idle(c, n);
+            case WARD -> Wards.idle(c, n);
             default -> {}
         }
     }
@@ -92,6 +94,7 @@ final class GrandWorks {
             case WELLSPRING -> com.jams.relicforge.config.ServerConfig.wellsprings();
             case REACTOR -> com.jams.relicforge.config.ServerConfig.reactors();
             case SPIRE -> com.jams.relicforge.config.ServerConfig.stormspires();
+            case WARD -> com.jams.relicforge.config.ServerConfig.wards();
             default -> true;
         };
     }
@@ -120,5 +123,6 @@ final class GrandWorks {
             Reactors.notes(level, ins, m, notes);
         }
         if (kind == ModuleKind.SPIRE) Spires.notes(level, ins, m, notes);
+        if (kind == ModuleKind.WARD) Wards.notes(level, pos, face, ins, m, notes);
     }
 }

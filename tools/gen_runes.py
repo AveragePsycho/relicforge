@@ -101,6 +101,7 @@ RUNES = {
     "wellspring": ("what", "wellspring", "wqeeqw", "", 3, [], {}),
     "reactor":    ("what", "reactor", "eqeqwe", "", 4, [], {}),
     "spire":      ("what", "spire", "wewqww", "", 3, [], {}),
+    "aegis":      ("what", "aegis", "qwqqwq", "", 3, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),
