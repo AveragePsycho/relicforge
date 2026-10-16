@@ -7738,3 +7738,25 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
   dropped. `ActionBudgetTest`.
 - **Check in game:** Staff Key out along the slipstream into unexplored land (brief wait, no lag spike) and next to a
   claim; kill the server with a door open, restart, the wooden door is back; ride a horse past the wall with a pearl.
+
+## rf390: the Leviathan brought to the Department Head bar (polish thread B)
+
+- **Logout escape** (`entity/LeviathanEvents`): whoever it holds is let go on logout and server stop, so the boss is
+  no longer saved into their player file as a vehicle.
+- **Part ids**: its constructor reserves ids for its longest body (`MAX_PARTS`, as Facsimile does); links are clamped to it.
+- **The call's scan**: bladders come from the plan's `BLADDERS` things (`AbyssLevel.near`), pockets from a 13-block
+  ball, instead of reading a 49-block cube per player.
+- **Sounds and tells**: every raw vanilla sound is an `abyss.*` cue in `BossCues` (subtitled, played via
+  `Tells.cue`, now public). Two new `BossTellPacket` kinds drawn by `client/backrooms/BossTells`: `BEAM` (the lunge's
+  line, target-following) and `CLOSE` (a closing ring: the coil, the impeller). AURA for call/lights out/tear,
+  IMPACT on bites, crushes, tears and the call. Its lunge now closes to 26 blocks (inside the 36-block fog) before
+  the tell starts.
+- **Own call and music** (`tools/gen_leviathan_sounds.py`): `leviathan.call` (two variants) and `music.abyss`
+  (`abyss_reservoir`, `abyss_sounding`); the Abyss biome no longer borrows the Pool Rooms' music.
+- **Reset after a wipe**: effects and fire cleared, every lamp/wall/pocket it lent given back now (tracked in
+  `lentHere`, saved), lights/tear/valve flags cleared; the same give-back runs on its death.
+- **Reward**: the top share's relic is Fabled from a lair kill (`TOP_RELIC`); a Requisition rematch stays Rare.
+- **Config**: `abyss.enabled` (server). Off: drains don't pull, drowning doesn't noclip into it, Sunken drags go to
+  Level 0; `/relicforge backrooms go abyss` still works.
+- Tests: `LeviathanCuesTest`. **Check in game:** subtitles on, fight it: tells show on Particles Minimal, the lunge
+  line is visible before it comes; log out while swallowed and back in (no second boss); wipe, wait 10 s, lamps back.
