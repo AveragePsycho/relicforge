@@ -96,6 +96,12 @@ public final class RelicCommand {
                 .then(Commands.literal("forgecheck").executes(RelicCommand::forgeCheck))
                 .then(Commands.literal("twin").executes(RelicCommand::twin))
                 .then(Commands.literal("inspect").executes(RelicCommand::inspect))
+                .then(Commands.literal("pocket")
+                        .then(Commands.literal("list").executes(RelicCommand::pocketList))
+                        .then(Commands.literal("clear").executes(RelicCommand::pocketClear))
+                        .then(Commands.literal("fill").executes(RelicCommand::pocketFill))
+                        .then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgumentType.integer(0, 2))
+                                .executes(c -> pocketTier(c, IntegerArgumentType.getInteger(c, "tier"))))))
                 .then(Commands.literal("guide").executes(RelicCommand::guide))
                 .then(Commands.literal("bearer")
                         .executes(c -> bearer(c, null))
@@ -1105,6 +1111,69 @@ public final class RelicCommand {
     }
 
     /** Lists every relic affliction on the creature under the crosshair (within 32 blocks). */
+    // --- the Sub-space Pocket -------------------------------------------------------------------
+
+    private static int pocketList(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var pocket = com.jams.relicforge.pocket.Pocket.get(player).orElse(null);
+        if (pocket == null) return 0;
+        var piles = pocket.piles();
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Pocket (tier %d): %d piles, %,d / %,d items",
+                piles.tier(), piles.size(), piles.total(), piles.capacity())), false);
+        java.util.Map<com.jams.relicforge.pocket.Drawer, long[]> by = new java.util.EnumMap<>(com.jams.relicforge.pocket.Drawer.class);
+        for (var p : piles.piles()) {
+            long[] n = by.computeIfAbsent(com.jams.relicforge.pocket.Drawer.of(p.key.view()), d -> new long[2]);
+            n[0]++;
+            n[1] += p.count();
+        }
+        by.forEach((d, n) -> c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "  %s: %d piles, %,d items%s",
+                d.id(), n[0], n[1], pocket.stows(d) ? " (auto-stow)" : "")), false));
+        if (!pocket.remembered().isEmpty()) {
+            c.getSource().sendSuccess(() -> Component.literal("  remembered stations: " + String.join(", ", pocket.remembered())), false);
+        }
+        return piles.size();
+    }
+
+    private static int pocketClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.pocket.Pocket.get(player).ifPresent(com.jams.relicforge.pocket.Pocket::clear);
+        c.getSource().sendSuccess(() -> Component.literal("Emptied the Pocket"), false);
+        return 1;
+    }
+
+    /** Test stock: shards of every rank in mixed affinities (the friction the Pocket is for), and a few relics. */
+    private static int pocketFill(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var pocket = com.jams.relicforge.pocket.Pocket.get(player).orElse(null);
+        if (pocket == null) return 0;
+        String[] affinities = {"element:fire", "element:ice", "element:lightning", "element:poison", "element:void", "zombie", "spider", "lobbed_flask"};
+        java.util.Random r = new java.util.Random(player.getRandom().nextLong());
+        int in = 0;
+        for (Rarity rarity : new Rarity[] {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
+            for (int i = 0; i < 6; i++) {
+                Set<String> aff = new java.util.TreeSet<>();
+                aff.add(affinities[r.nextInt(affinities.length)]);
+                if (r.nextBoolean()) aff.add(affinities[r.nextInt(affinities.length)]);
+                in += pocket.stow(com.jams.relicforge.item.RelicShardItem.create(rarity, aff, 3 + r.nextInt(30)));
+            }
+        }
+        for (Rarity rarity : Rarity.values()) {
+            in += pocket.stow(RelicNbt.toStack(RelicContent.generator().generate(rarity, r.nextLong(), Set.of())));
+        }
+        int total = in;
+        c.getSource().sendSuccess(() -> Component.literal("Stowed " + total + " test items in the Pocket"), false);
+        return total;
+    }
+
+    private static int pocketTier(CommandContext<CommandSourceStack> c, int tier) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var pocket = com.jams.relicforge.pocket.Pocket.get(player).orElse(null);
+        if (pocket == null) return 0;
+        pocket.setTier(tier);
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Pocket set to tier %d (%,d items)", tier, pocket.piles().capacity())), false);
+        return 1;
+    }
+
     private static int inspect(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         net.minecraft.world.entity.LivingEntity target = looked(player);

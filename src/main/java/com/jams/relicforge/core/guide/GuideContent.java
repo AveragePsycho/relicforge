@@ -446,6 +446,20 @@ final class GuideContent {
                 .page(() -> new DropGrid(List.of(
                         new DropGrid.Row("guide.relicforge.ui.drops.annex", List.of("lattice_ingot", "sigil_stone", "breach_key",
                                 "hegemon_kernel_shard", "minecraft:white_banner")))), cap("annex", "rewards"));
+
+        // The Sub-space Pocket: why it is there, the search, and the two seams that widen it.
+        book.addChapter("pocket", Icon.of("pocket_seam"), "workshop")
+                .page(com.jams.relicforge.core.guide.visual.PocketDemo::new, cap("pocket", "piles"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.PocketDemo(true), cap("pocket", "search"))
+                .page(() -> new CraftGrid(List.of(
+                        CraftGrid.shaped(Icon.of("pocket_seam"), "item.relicforge.pocket_seam",
+                                "relicforge:relic_shard", "relicforge:relic_shard", "relicforge:facsimile_sinew",
+                                "relicforge:relic_shard", "relicforge:facsimile_eye", "relicforge:facsimile_sinew",
+                                "relicforge:relic_shard", "relicforge:facsimile_membrane", "relicforge:facsimile_membrane"),
+                        CraftGrid.shaped(Icon.of("resonant_pocket_seam"), "item.relicforge.resonant_pocket_seam",
+                                "", "relicforge:relic_shard", "",
+                                "relicforge:relic_shard", "relicforge:hegemon_kernel_shard", "relicforge:relic_shard",
+                                "", "relicforge:relic_shard", ""))), cap("pocket", "seams"));
     }
 
     /** A grid of named things: {@code namePrefix + id}, each hinted by {@code guide.relicforge.ui.hint.<header's last part>.<id>}. */

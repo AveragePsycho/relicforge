@@ -179,6 +179,10 @@ public final class WorkshopService {
         Predicate<ItemStack> shard = diamond ? s -> RelicShardItem.rarity(s).isPresent()
                 : s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.RARE)).isPresent();
         int need = diamond ? 2 : RESONANT_SHARDS;
+        // Short: the Sub-space Pocket's picker opens, or a remembered upgrade picks for itself (P10 B).
+        var cover = com.jams.relicforge.pocket.PocketSpend.cover(player, diamond ? com.jams.relicforge.pocket.PocketSpend.UPGRADE_TEMPERED
+                : com.jams.relicforge.pocket.PocketSpend.UPGRADE_RESONANT, need);
+        if (cover == com.jams.relicforge.pocket.PocketSpend.Cover.ASKED) return true;
         if (!player.isCreative() && count(player.getInventory(), shard) < need) {
             say(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
                     : "message.relicforge.workshop.upgrade.need_fabled"), ChatFormatting.YELLOW);
@@ -331,7 +335,8 @@ public final class WorkshopService {
         // The window: the tier's, widened by a flux (spent now), blaze powder at the furnace, and mastery.
         double window = tier.window;
         List<Component> aids = new ArrayList<>();
-        if (take(player.getInventory(), s -> s.is(ModItems.FORGE_FLUX.get()), 1)) {
+        if (com.jams.relicforge.pocket.PocketSpend.coverQuietly(player, com.jams.relicforge.pocket.PocketSpend.FLUX, 1)
+                && take(player.getInventory(), s -> s.is(ModItems.FORGE_FLUX.get()), 1)) {
             window *= FLUX;
             aids.add(Component.translatable("screen.relicforge.workshop.aid.flux"));
         }
@@ -356,7 +361,9 @@ public final class WorkshopService {
             case QUENCH -> {
                 options.add(Medium.WATER.id());
                 options.add(Medium.OIL.id());
-                if (player.isCreative() || count(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent()) > 0) options.add(Medium.ESSENCE.id());
+                if (player.isCreative() || com.jams.relicforge.pocket.PocketSpend.couldCover(player, com.jams.relicforge.pocket.PocketSpend.ESSENCE, 1)) {
+                    options.add(Medium.ESSENCE.id());
+                }
             }
             default -> {
             }
@@ -605,7 +612,9 @@ public final class WorkshopService {
             case INSCRIBE -> inscribe(player, stack, w, msg);
             case QUENCH -> {
                 Medium m = Medium.byIndex(msg.medium());
-                if (m == Medium.ESSENCE && !player.isCreative() && !take(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1)) m = Medium.WATER;
+                if (m == Medium.ESSENCE && !player.isCreative()
+                        && !(com.jams.relicforge.pocket.PocketSpend.coverQuietly(player, com.jams.relicforge.pocket.PocketSpend.ESSENCE, 1)
+                        && take(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1))) m = Medium.WATER;
                 // The quench was replayed above from the client's dips and lifts and the heat the trough
                 // opened with, so hardness and strain are the server's own.
                 if (m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, p.heat, p.window, msg.dips());

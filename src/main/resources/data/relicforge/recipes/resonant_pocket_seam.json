@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SKS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "type": "forge:partial_nbt",
+      "item": "relicforge:relic_shard",
+      "nbt": {
+        "ShardRarity": "rare"
+      }
+    },
+    "K": {
+      "item": "relicforge:hegemon_kernel_shard"
+    }
+  },
+  "result": {
+    "item": "relicforge:resonant_pocket_seam"
+  }
+}
