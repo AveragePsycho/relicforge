@@ -28,15 +28,47 @@ public final class ChunkRelicBudget {
     /** Where a bearer was armed, so killing it also spends that chunk (a farm's spawning floor, not just its kill room). */
     public static final String HOME = "RelicforgeBudgetHome";
 
-    /** The share (0 to 1) of the usual odds the chunk at {@code pos} still gives. */
+    /** On a dying creature: the share its chunk gave as the kill's first roll read it, and what the kill has spent. */
+    private static final String KILL_SHARE = "RelicforgeKillShare", KILL_SPENT = "RelicforgeKillSpent";
+
+    /**
+     * The share (0 to 1) of the usual odds the chunk at {@code pos} still gives. Off the server thread (a structure's
+     * mobs spawning as worldgen builds the chunk, rf396) the saved data isn't safe to touch, and nothing has been farmed
+     * in a chunk still being made, so it gives the full odds.
+     */
     public static double share(ServerLevel level, BlockPos pos) {
-        if (!ServerConfig.chunkBudget()) return 1;
+        if (!ServerConfig.chunkBudget() || !level.getServer().isSameThread()) return 1;
         double size = ServerConfig.chunkBudgetSize();
         return ChunkBudget.share(budget(level, ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4)), size);
     }
 
     public static double share(Entity e) {
         return e.level() instanceof ServerLevel level ? share(level, e.blockPosition()) : 1;
+    }
+
+    /**
+     * rf396: one kill is one charge. Every roll a dying creature makes (its relic or shard, an artifact, worn armour, a
+     * bearer's relics) reads the share its chunk had as the first of them looked, so the kill's own drops don't thin
+     * each other's odds.
+     */
+    public static double killShare(Entity e) {
+        CompoundTag d = e.getPersistentData();
+        if (d.contains(KILL_SHARE, Tag.TAG_DOUBLE)) return d.getDouble(KILL_SHARE);
+        double share = share(e);
+        d.putDouble(KILL_SHARE, share);
+        return share;
+    }
+
+    /**
+     * Spends for a kill's drop: the kill as a whole costs what its dearest drop does (a relic and an artifact off one
+     * bearer spend 1, not 3), so each later charge only pays the difference.
+     */
+    public static void spendKill(Entity e, double cost) {
+        CompoundTag d = e.getPersistentData();
+        double spent = d.getDouble(KILL_SPENT);
+        if (cost <= spent) return;
+        spend(e, cost - spent);
+        d.putDouble(KILL_SPENT, cost);
     }
 
     /** Spends {@code cost} from the chunk at {@code pos}. */
@@ -49,10 +81,10 @@ public final class ChunkRelicBudget {
         if (e.level() instanceof ServerLevel level) spend(level, e.blockPosition(), cost);
     }
 
-    /** A bearer slain by a player: spends where it died and, if it came from elsewhere, where it was armed. */
+    /** A bearer slain by a player: spends where it died (as the kill's one charge) and, if it came from elsewhere, where it was armed. */
     public static void bearerKilled(ServerLevel level, Entity mob) {
         long here = ChunkPos.asLong(mob.blockPosition().getX() >> 4, mob.blockPosition().getZ() >> 4);
-        spend(level, here, ChunkBudget.BEARER_KILL);
+        spendKill(mob, ChunkBudget.BEARER_KILL);
         CompoundTag data = mob.getPersistentData();
         if (data.contains(HOME, Tag.TAG_LONG) && data.getLong(HOME) != here) spend(level, data.getLong(HOME), ChunkBudget.BEARER_KILL);
     }
@@ -81,7 +113,7 @@ public final class ChunkRelicBudget {
     }
 
     private static void spend(ServerLevel level, long chunk, double cost) {
-        if (!ServerConfig.chunkBudget() || cost <= 0) return;
+        if (!ServerConfig.chunkBudget() || cost <= 0 || !level.getServer().isSameThread()) return;
         Data d = data(level);
         long now = level.getGameTime();
         Entry e = d.chunks.get(chunk);

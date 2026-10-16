@@ -460,5 +460,6 @@
   "dimensions": {
     "minecraft:the_nether": 1,
     "minecraft:the_end": 2
-  }
+  },
+  "climb_max_rank": 2
 }

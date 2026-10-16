@@ -7835,3 +7835,42 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - **Check in game:** old world loads with selection/cooldowns/mutes intact; bind an emblem with the command, cast its
   first member, mute a passive member from the radial menu; a reactive emblem fires once per hit; relog keeps the emblem;
   a necromancy relic in an emblem still fills its ossuary.
+
+## rf395: rune visuals drawn in their own frame under shader packs (Jams 2026-10-16: carved runes drift off their block now and then with shaders)
+- Read from Oculus 1.8.0 (Jams's jar): while the level renders under a pack, `renderBuffers().bufferSource()` is Oculus's
+  FullyBufferedMultiBufferSource. Its `endBatch(type)` does nothing; it flushes once, as the translucent pass starts, and
+  `endLevelRendering` does not flush. So geometry put there after that point (AFTER_TRANSLUCENT_BLOCKS, AFTER_PARTICLES)
+  sat until the next frame's flush and was drawn with that frame's camera, lagging a frame as you turn: ClientWorksShow's
+  beams and rings, ClientWorksGhosts, Rubble's carving chips. Earlier-stage rune draws waited on whichever flush came
+  next (ClientWorks' full `endBatch()` or Oculus's).
+- `ShaderPacks.levelBuffers()`: under a pack, a buffer source of our own whose `endBatch(type)` draws there and then;
+  without a pack, the shared one as before. Every rune renderer (ClientInscriptions, ClientTurrets, ClientWorks,
+  ClientWorksFrames, ClientWorksGhosts, ClientWorksOverlay, ClientWorksShow, ClientFlights) and Rubble use it. Each
+  must end every render type it used before returning, or that batch waits a frame.
+- The rest of the mod's level-stage VFX (vfx/, form/, blight/, backrooms/ draw into the shared source) have the same
+  frame lag under a pack when they draw after the translucent pass; not changed here. Not playtested.
+
+## rf396: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
+
+- Warden shards (4): shard offers keep a per-player stock across every Warden (`village/WardenTrades`, under the
+  player's persisted data, key = what the offer sells and costs). Each offer's max uses is what one player may buy of it
+  in `SHARD_DAYS` (3 game days); vanilla restocks no longer refill it. Uses are set to the player's stock as the shop
+  opens (`stockShards`, every way in runs through `onInteract`) and `TradeWithVillagerEvent` counts each purchase.
+  New Wardens: Common x2 8 uses, Uncommon 6, Rare 1 now costs 20 emeralds + 4 Ichor (4 uses), Expert Rare x2 3 uses.
+  Old Wardens keep their saved offers (incl. the emerald-only Rare) but the per-player stock still caps them.
+  Note: the shop never ran `updateSpecialPrices` (we open the screen directly), so cure/Hero discounts never applied.
+- Skipped forgings and brews (5) pay no XP (`WorkshopService.finish`, `LabService.finish`); the skip button reads "Skip (no XP)".
+- Worldgen spawns (9): `ChunkRelicBudget.share` gives 1 and `spend` does nothing off the server thread.
+- Mob levels (12): `MobScaling.meets(levels, distances)` averages nearby players' levels by 1/d^2 (d at least 8), so the
+  nearest player sets the level; replaces the Hive blend in `MobLevels.measure`.
+- Drop rarity (13): `RelicDropModifier` and bearer loadouts read `MobLevels.baseMaxHealth` (max health without the
+  scaling modifier).
+- Chunk budget (14): `ChunkRelicBudget.killShare` (the share as the kill's first roll read it, cached on the dying
+  entity) and `spendKill` (the kill costs its dearest drop, later charges pay only the difference). Relic/shard/artifact
+  modifiers, worn armour drops and bearer kills all use them; the bearer's home-chunk charge stays separate.
+- Fabled leaks (15): chest loot `climb_max_rank` (2 = dungeon in default.json): a dimension's climb stops there, a rule's
+  own treasure tier stays. Shards stop at Rare everywhere (`DropTable.shardRank`: chests, shattered works, Usurp).
+  Guide `welcome.ranks` text is thread E's.
+- Small ones: Tempering and the Essence quench take the lowest-ranked shards first (`takeLowestShards`); a cast that
+  costs more than the whole pool says "Needs 24 Mana, your max is 20" (`CastingService.tooDear`, `message.relicforge.not_enough.max`).
+- Tests: MobScalingTest.theNearestPlayerSetsTheLevel, DropAndSacrificeTest.shardsStopAtRare, ChestLootTest climb/shard checks.

@@ -230,7 +230,7 @@ public final class ClientWorks {
         float dt = Math.max(0, Math.min(5, now - lastFrame));
         lastFrame = now;
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         wheels(level, stack, buffers, cam, now, dt);
         flows(level, cam, now);
         if (TRANSITS.isEmpty()) return;

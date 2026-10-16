@@ -30,7 +30,8 @@ import java.util.function.Predicate;
  *                "structures": ["minecraft:end_city", "#minecraft:on_treasure_maps"],
  *                "affinity": ["element:void"], "utility": ["key"], "utility_chance": 0.06, "priority": 10 } ],
  *   "keywords":   [ { "keywords": ["ocean", "shipwreck"], "affinity": ["element:water"] } ],
- *   "dimensions": { "minecraft:the_nether": 1, "minecraft:the_end": 2 }
+ *   "dimensions": { "minecraft:the_nether": 1, "minecraft:the_end": 2 },
+ *   "climb_max_rank": 2
  * }
  * </pre>
  * A tier's {@code rank} orders the ladder a dimension climbs (steps up); a negative rank never climbs and drops nothing but
@@ -38,6 +39,8 @@ import java.util.function.Predicate;
  * the most specific matching rule wins (an exact id, then a structure, then the pattern with the most fixed letters, plus
  * the rule's {@code priority}), and a later rule wins a tie, so a datapack overrides the mod. Tables under {@code chests/} that no rule names take the
  * default tier; other tables only count when a rule names them. Mythic never comes from a chest, whatever a file says.
+ * A dimension's climb stops at {@code climb_max_rank} (rf396: the Nether's +1 lifted every fortress and bastion chest to
+ * treasure, so Fabled came early); a chest a rule already puts higher keeps its tier. Shards from a chest stop at Rare.
  */
 public final class ChestLoot {
 
@@ -59,6 +62,7 @@ public final class ChestLoot {
     public static final double MAX_CHANCE = 0.9;
 
     private String defaultTier = "default";
+    private int climbMaxRank = Integer.MAX_VALUE;
     private final Map<String, Tier> tiers = new LinkedHashMap<>();
     private final List<Rule> rules = new ArrayList<>();
     private final List<Keyword> keywords = new ArrayList<>();
@@ -97,6 +101,7 @@ public final class ChestLoot {
     @SuppressWarnings("unchecked")
     private void merge(Map<String, Object> o) {
         String def = o.containsKey("default_tier") ? string(o.get("default_tier"), "default_tier") : defaultTier;
+        int climbMax = o.containsKey("climb_max_rank") ? (int) num(o, "climb_max_rank", climbMaxRank) : climbMaxRank;
         Map<String, Tier> newTiers = new LinkedHashMap<>();
         Object t = o.get("tiers");
         if (t != null) {
@@ -141,6 +146,7 @@ public final class ChestLoot {
             dimensions.clear();
         }
         defaultTier = def;
+        climbMaxRank = climbMax;
         tiers.putAll(newTiers);
         rules.addAll(newRules);
         keywords.addAll(newKeywords);
@@ -260,10 +266,10 @@ public final class ChestLoot {
         return Optional.of(new Resolved(climbed, best, reason, affinity, utility, utilityChance));
     }
 
-    /** Moves a tier up the ranked ladder; excluded tiers (negative rank) stay put. */
+    /** Moves a tier up the ranked ladder, never past {@code climb_max_rank}; excluded tiers (negative rank) stay put. */
     Tier climb(Tier tier, int steps) {
-        if (tier.rank() < 0 || steps <= 0) return tier;
-        List<Tier> ladder = tiers.values().stream().filter(t -> t.rank() >= 0)
+        if (tier.rank() < 0 || steps <= 0 || tier.rank() >= climbMaxRank) return tier;
+        List<Tier> ladder = tiers.values().stream().filter(t -> t.rank() >= 0 && t.rank() <= climbMaxRank)
                 .sorted(java.util.Comparator.comparingInt(Tier::rank)).toList();
         int at = ladder.indexOf(tier);
         if (at < 0) return tier;
@@ -282,7 +288,7 @@ public final class ChestLoot {
         if (x < relic + artifact) return rarity(tier, rng).map(r -> new Roll(Kind.ARTIFACT, r, 1));
         if (rng.nextDouble() < Math.min(MAX_CHANCE, tier.shardChance() * multiplier)) {
             int count = rng.nextDouble() < 0.3 ? 2 : 1;
-            return rarity(tier, rng).map(r -> new Roll(Kind.SHARD, r, count));
+            return rarity(tier, rng).map(r -> new Roll(Kind.SHARD, DropTable.shardRank(r), count));
         }
         return Optional.empty();
     }
