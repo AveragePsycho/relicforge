@@ -116,6 +116,7 @@ public final class ClientBlight {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        com.jams.relicforge.client.research.ClientResearch.clear();
         LOOKS.clear();
         ALERTS.clear();
         ClientHush.clear();

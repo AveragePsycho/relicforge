@@ -313,7 +313,7 @@ final class GuideContent {
                         "hegemon_kernel_shard", "hegemon_kernel_shard", "",
                         "", "", ""))), cap("blight", "kernel"), KERNEL);
 
-        // The Ledger keeps its own tab (Jams, 2026-10-16): Research and Titles are to join it.
+        // The Ledger keeps its own tab (Jams, 2026-10-16); Research and Titles joined it in rf398.
         book.addChapter("ledger", Icon.of("ledger_board"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("ledger_board"), "block.relicforge.ledger_board",
                         "minecraft:oak_planks", "minecraft:paper", "minecraft:oak_planks",
@@ -323,7 +323,12 @@ final class GuideContent {
                 .page(() -> entries("guide.relicforge.ui.ledger.contracts", 2, 0xFF4FE0C8, "ledger.relicforge.kind.",
                         List.of("survey", "purge", "cut", "dethrone", "sever", "witness", "unmake", "rescue", "recover", "hunt", "hold_line", "seal")),
                         cap("ledger", "contracts"))
-                .page(RenownLadder::new, cap("ledger", "renown"));
+                .page(RenownLadder::new, cap("ledger", "renown"))
+                // rf398: research (deeds of note paid from a fund by level) and titles.
+                .page(() -> entries("guide.relicforge.ui.research", 1, 0xFF6FA3D8, "research.relicforge.grade.",
+                        List.of("note", "finding", "discovery", "breakthrough", "legend")), cap("ledger", "research"))
+                .page(() -> entries("guide.relicforge.ui.titles", 2, 0xFFF0B640, "guide.relicforge.ui.titles.",
+                        List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"));
 
         book.addChapter("annex", Icon.of("breach_key"))
                 .page(() -> new CraftGrid(List.of(

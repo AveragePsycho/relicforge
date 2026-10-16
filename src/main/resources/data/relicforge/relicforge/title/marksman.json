@@ -1,0 +1,89 @@
+{
+  "match": [
+    "marksman"
+  ],
+  "weight": 10,
+  "names": [
+    "Long-Eye",
+    "the Far Shot",
+    "Distant Hand"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "distance_above": 24
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:glowing",
+              "seconds": 6,
+              "amplifier": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "crit_chance",
+          "min": 0.05,
+          "max": 0.08
+        },
+        {
+          "stat": "range",
+          "min": 0.08,
+          "max": 0.12
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:skeleton",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.marksman.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:fletcher",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.marksman.1"
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "foes_within": 3
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:weakness",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "text": "title.relicforge.quirk.marksman.2"
+    }
+  ]
+}

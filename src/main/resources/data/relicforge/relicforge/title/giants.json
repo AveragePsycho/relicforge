@@ -1,0 +1,78 @@
+{
+  "match": [
+    "boss"
+  ],
+  "weight": 8,
+  "names": [
+    "Giantfeller",
+    "Bane of {subject}",
+    "the Toppler"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "target": "boss"
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "cooldown": 20,
+            "target": "boss"
+          },
+          "do": [
+            {
+              "type": "ward",
+              "share": 0.25,
+              "seconds": 6,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:silverfish",
+        "attitude": "fear"
+      },
+      "text": "title.relicforge.quirk.giants.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "notice",
+        "share": 0.2
+      },
+      "text": "title.relicforge.quirk.giants.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:entity.iron_golem.step",
+        "when": "land"
+      },
+      "text": "title.relicforge.quirk.giants.2"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "match": [
+    "drowned",
+    "abyss"
+  ],
+  "weight": 10,
+  "names": [
+    "Twice-Drowned",
+    "the Breathless",
+    "Lungs of the Deep"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "self": "underwater"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:water_breathing",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "self": "in_water"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:dolphins_grace",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "water_power",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 5,
+            "world": "rain",
+            "self": "wet"
+          },
+          "do": [
+            {
+              "type": "heal",
+              "share": 0.02,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "text": "title.relicforge.quirk.drowned.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:drowned",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.drowned.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:fisherman",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.drowned.2"
+    }
+  ]
+}

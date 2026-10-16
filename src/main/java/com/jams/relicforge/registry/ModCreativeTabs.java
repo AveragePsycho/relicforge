@@ -124,6 +124,12 @@ public final class ModCreativeTabs {
             .icon(() -> new net.minecraft.world.item.ItemStack(ModItems.HEGEMON_KERNEL.get()))
             .displayItems((parameters, output) -> {
                 output.accept(ModItems.LEDGER_BOARD.get());
+                for (com.jams.relicforge.core.research.Grade g : com.jams.relicforge.core.research.Grade.values()) {
+                    net.minecraft.world.item.ItemStack satchel = new net.minecraft.world.item.ItemStack(ModItems.RESEARCH_SATCHEL.get());
+                    satchel.getOrCreateTag().putString(com.jams.relicforge.research.ResearchSatchelItem.GRADE, g.id());
+                    output.accept(satchel);
+                }
+                output.accept(com.jams.relicforge.research.ResearchSlipItem.create(com.jams.relicforge.core.research.Grade.FINDING));
                 output.accept(ModItems.BREACH_GATE.get());
                 output.accept(ModItems.BREACH_KEY.get());
                 output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.ADD));

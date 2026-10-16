@@ -1,0 +1,83 @@
+{
+  "match": [
+    "heights"
+  ],
+  "weight": 10,
+  "names": [
+    "Who Fell From the Sky",
+    "Featherless",
+    "the Plummet"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "landing",
+          "do": [
+            {
+              "type": "area",
+              "radius": 3.5,
+              "effects": [
+                {
+                  "type": "damage",
+                  "share": 0.5
+                },
+                {
+                  "type": "launch",
+                  "strength": 0.8
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "sprint_start",
+          "do": [
+            {
+              "type": "resist",
+              "damage": "fall",
+              "share": 1,
+              "seconds": 8,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:phantom",
+        "attitude": "fear"
+      },
+      "text": "title.relicforge.quirk.heights.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:white_ash",
+        "when": "sprint"
+      },
+      "text": "title.relicforge.quirk.heights.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:parrot",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.heights.2"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "match": [
+    "brink"
+  ],
+  "weight": 10,
+  "names": [
+    "Who Stood at the Edge",
+    "Half-a-Heart",
+    "the Unfinished"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "low_health",
+          "if": {
+            "cooldown": 600
+          },
+          "do": [
+            {
+              "type": "undying",
+              "seconds": 4,
+              "health": 0.25,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "low_health",
+          "if": {
+            "cooldown": 120
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:speed",
+              "seconds": 5,
+              "amplifier": 1,
+              "target": "self"
+            },
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:resistance",
+              "seconds": 5,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.note_block.basedrum",
+        "when": "low"
+      },
+      "text": "title.relicforge.quirk.brink.0"
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "healing_power",
+          "min": -0.06,
+          "max": -0.04
+        }
+      ],
+      "text": "title.relicforge.quirk.brink.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:wolf",
+        "attitude": "fear"
+      },
+      "text": "title.relicforge.quirk.brink.2"
+    }
+  ]
+}

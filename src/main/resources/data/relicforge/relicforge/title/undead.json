@@ -1,0 +1,74 @@
+{
+  "match": [
+    "undead"
+  ],
+  "weight": 10,
+  "names": [
+    "Gravewarden",
+    "the Unburying",
+    "Rest-Giver"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "target": "undead"
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "healing_power",
+          "min": 0.06,
+          "max": 0.1
+        },
+        {
+          "stat": "resolve",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:zombie",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.undead.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:cleric",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.undead.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:soul",
+        "when": "night"
+      },
+      "text": "title.relicforge.quirk.undead.2"
+    }
+  ]
+}

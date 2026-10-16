@@ -4,6 +4,10 @@ import com.jams.relicforge.core.blight.ledger.Board;
 import com.jams.relicforge.core.blight.ledger.Contract;
 import com.jams.relicforge.core.blight.ledger.LedgerView;
 import com.jams.relicforge.core.blight.ledger.QuestKind;
+import com.jams.relicforge.core.research.Finding;
+import com.jams.relicforge.core.research.ResearchPage;
+import com.jams.relicforge.core.research.Title;
+import com.jams.relicforge.research.ResearchData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -115,7 +119,67 @@ public final class LedgerData {
         ListTag bs = new ListTag();
         for (LedgerView.Badge b : d.badges()) bs.add(badge(b));
         t.put("Badges", bs);
+        t.put("Research", research(d.research()));
         return t;
+    }
+
+    /** rf398: the Research and Titles pages (without their words: the client adds those). */
+    public static CompoundTag research(ResearchPage r) {
+        CompoundTag t = new CompoundTag();
+        t.putDouble("Fund", r.fund());
+        t.putDouble("Cap", r.capacity());
+        t.putDouble("Owed", r.owed());
+        t.put("Inquiries", ResearchData.strings(r.inquiries()));
+        ListTag fs = new ListTag();
+        for (Finding f : r.findings()) fs.add(ResearchData.finding(f));
+        t.put("Findings", fs);
+        ListTag ts = new ListTag();
+        for (Title x : r.titles()) ts.add(ResearchData.title(x));
+        t.put("Titles", ts);
+        t.put("Worn", ResearchData.strings(r.worn()));
+        t.putInt("Slots", r.slots());
+        long[] ready = new long[r.readyIn().size()];
+        for (int i = 0; i < ready.length; i++) ready[i] = r.readyIn().get(i);
+        t.putLongArray("Ready", ready);
+        CompoundTag awake = new CompoundTag();
+        r.awake().forEach(awake::putBoolean);
+        t.put("Awake", awake);
+        ListTag firsts = new ListTag();
+        for (ResearchPage.FirstNote f : r.firsts()) {
+            CompoundTag x = new CompoundTag();
+            x.putString("Title", f.title());
+            x.putString("Player", f.player());
+            x.putLong("Day", f.day());
+            firsts.add(x);
+        }
+        t.put("Firsts", firsts);
+        return t;
+    }
+
+    public static ResearchPage research(CompoundTag t) {
+        if (t.isEmpty()) return ResearchPage.EMPTY;
+        List<Finding> fs = new ArrayList<>();
+        for (Tag x : t.getList("Findings", Tag.TAG_COMPOUND)) {
+            Finding f = ResearchData.finding((CompoundTag) x);
+            if (f != null) fs.add(f);
+        }
+        List<Title> ts = new ArrayList<>();
+        for (Tag x : t.getList("Titles", Tag.TAG_COMPOUND)) {
+            Title ti = ResearchData.title((CompoundTag) x);
+            if (ti != null) ts.add(ti);
+        }
+        List<Long> ready = new ArrayList<>();
+        for (long l : t.getLongArray("Ready")) ready.add(l);
+        Map<String, Boolean> awake = new HashMap<>();
+        CompoundTag a = t.getCompound("Awake");
+        for (String k : a.getAllKeys()) awake.put(k, a.getBoolean(k));
+        List<ResearchPage.FirstNote> firsts = new ArrayList<>();
+        for (Tag x : t.getList("Firsts", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) x;
+            firsts.add(new ResearchPage.FirstNote(c.getString("Title"), c.getString("Player"), c.getLong("Day")));
+        }
+        return new ResearchPage(t.getDouble("Fund"), t.getDouble("Cap"), t.getDouble("Owed"), ResearchData.strings(t.getList("Inquiries", Tag.TAG_STRING)),
+                fs, ts, ResearchData.strings(t.getList("Worn", Tag.TAG_STRING)), Math.max(1, t.getInt("Slots")), ready, awake, firsts, Map.of(), Map.of());
     }
 
     /** rf292: a Department Head's name badge, for the Unmade page's row. */
@@ -157,6 +221,7 @@ public final class LedgerData {
         return new LedgerView.Data(t.getInt("Renown"), offers, cs, t.contains("Tracked") ? t.getString("Tracked") : null, names, us,
                 t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as,
                 t.contains("Deepest") ? new LedgerView.AnnexRecord(t.getCompound("Deepest").getInt("Tier"), 0,
-                        t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null, bs);
+                        t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null, bs,
+                research(t.getCompound("Research")));
     }
 }

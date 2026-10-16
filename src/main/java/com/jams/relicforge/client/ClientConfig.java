@@ -117,7 +117,21 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.minimapRight")
             .define("minimapRight", false);
 
+    public static final ForgeConfigSpec.BooleanValue SHOW_TITLES = BUILDER
+            .comment("Show other players' worn research titles after their names (nameplates, chat, tab list). Your own always shows.")
+            .translation("relicforge.configgui.client.showTitles")
+            .define("showTitles", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    /** Other players' titles after their names (rf398). */
+    public static boolean showTitles() {
+        try {
+            return SHOW_TITLES.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
 
     /** The minimap's side on screen (rf386). */
     public static int minimapSize() {

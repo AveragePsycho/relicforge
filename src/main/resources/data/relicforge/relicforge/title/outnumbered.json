@@ -1,0 +1,85 @@
+{
+  "match": [
+    "outnumbered"
+  ],
+  "weight": 10,
+  "names": [
+    "the Crowd-Breaker",
+    "One Against Many",
+    "the Surrounded"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "foes_within": 4
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:resistance",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "area",
+              "radius": 4,
+              "effects": [
+                {
+                  "type": "knockback",
+                  "strength": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:pillager",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.outnumbered.0"
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "move_speed",
+          "min": -0.02,
+          "max": -0.01
+        }
+      ],
+      "text": "title.relicforge.quirk.outnumbered.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:villager",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.outnumbered.2"
+    }
+  ]
+}

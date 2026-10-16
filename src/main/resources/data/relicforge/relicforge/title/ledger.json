@@ -1,0 +1,72 @@
+{
+  "match": [
+    "ledger"
+  ],
+  "weight": 10,
+  "names": [
+    "the Contracted",
+    "Fine-Print Survivor",
+    "On the Books"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "resolve",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "status_resist",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "restore",
+              "resource": "mana",
+              "share": 0.1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:cartographer",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.ledger.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:librarian",
+        "share": 0.2
+      },
+      "text": "title.relicforge.quirk.ledger.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:item.book.page_turn",
+        "when": "always"
+      },
+      "text": "title.relicforge.quirk.ledger.2"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "match": [
+    "deep"
+  ],
+  "weight": 10,
+  "names": [
+    "the Delver",
+    "Bedrock-Born",
+    "Down-Dweller"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "y_below": 0
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:haste",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "toughness",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "stat": "vitality",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:mason",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.deep.0"
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "interval",
+          "if": {
+            "seconds": 3,
+            "world": "open_sky"
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:slowness",
+              "seconds": 4,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "text": "title.relicforge.quirk.deep.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:mycelium",
+        "when": "walk"
+      },
+      "text": "title.relicforge.quirk.deep.2"
+    }
+  ]
+}

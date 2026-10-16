@@ -1,0 +1,75 @@
+{
+  "match": [
+    "reflect"
+  ],
+  "weight": 10,
+  "names": [
+    "the Mirror",
+    "Turnabout",
+    "Sender-Back"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "chance": 0.25
+          },
+          "do": [
+            {
+              "type": "damage",
+              "share": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "block",
+          "do": [
+            {
+              "type": "ward",
+              "share": 0.4,
+              "seconds": 5,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:enderman",
+        "attitude": "fear"
+      },
+      "text": "title.relicforge.quirk.reflect.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:glow",
+        "when": "always"
+      },
+      "text": "title.relicforge.quirk.reflect.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:guardian",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.reflect.2"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "match": [
+    "untouched"
+  ],
+  "weight": 10,
+  "conduct": "untouched",
+  "names": [
+    "Untouched",
+    "the Unmarked",
+    "Clean-Hands"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "finesse",
+          "min": 4,
+          "max": 6
+        },
+        {
+          "stat": "crit_chance",
+          "min": 0.04,
+          "max": 0.06
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "dodge",
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:speed",
+              "seconds": 2,
+              "amplifier": 1,
+              "target": "self"
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "move_speed",
+          "min": 0.02,
+          "max": 0.03
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.glass.break",
+        "when": "hurt"
+      },
+      "text": "title.relicforge.quirk.untouched.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:toolsmith",
+        "share": -0.15
+      },
+      "text": "title.relicforge.quirk.untouched.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:vex",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.untouched.2"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "match": [
+    "unarmoured"
+  ],
+  "weight": 10,
+  "conduct": "unarmoured",
+  "names": [
+    "the Unarmoured",
+    "Bare-Skinned",
+    "the Unclad"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "armor",
+          "min": 4,
+          "max": 7
+        },
+        {
+          "stat": "toughness",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "chance": 0.3
+          },
+          "do": [
+            {
+              "type": "ward",
+              "share": 0.3,
+              "seconds": 5,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:iron_golem",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.unarmoured.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:armorer",
+        "share": 0.25
+      },
+      "text": "title.relicforge.quirk.unarmoured.1"
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "move_speed",
+          "min": 0.02,
+          "max": 0.04
+        },
+        {
+          "stat": "armor",
+          "min": -1,
+          "max": -1
+        }
+      ],
+      "text": "title.relicforge.quirk.unarmoured.2"
+    }
+  ]
+}

@@ -1,6 +1,12 @@
 package com.jams.relicforge.core.blight.ledger;
 
 import com.jams.relicforge.core.guide.Canvas;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.research.Dossier;
+import com.jams.relicforge.core.research.Finding;
+import com.jams.relicforge.core.research.Grade;
+import com.jams.relicforge.core.research.ResearchPage;
+import com.jams.relicforge.core.research.Title;
 import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.ui.ForgeFrame;
 
@@ -14,14 +20,18 @@ import java.util.Set;
  * The Ledger's book (drawn like the Smith's Guide, all fills, so it renders offline too): the board's contracts
  * nearest first with one opened on the right (its arc, its target, the risks to take on and what it pays), your own
  * contracts with their progress, the Unmade: every Hegemon killed in the world, and (part 5, step 5) the Annex: the
- * hardest Breaches cleared, shown to legends.
+ * hardest Breaches cleared, shown to legends. rf398: Research (the player's Findings, their fund and lines of inquiry) and
+ * Titles (theirs, worn in slots by rank, and the server's Firsts).
  */
 public final class LedgerView {
-    public static final int W = 380, H = 238;
-    private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 66, TAB_H = 14, TAB_STEP = 68, LIST_Y = 44, LIST_X = 10,
-            LIST_W = 164, SIDE_X = 186, SIDE_W = 184, BUTTON_Y = H - 26;
+    public static final int W = 440, H = 238;
+    private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 52, TAB_H = 14, TAB_STEP = 54, LIST_Y = 44, LIST_X = 10,
+            LIST_W = 164, SIDE_X = 186, SIDE_W = 244, BUTTON_Y = H - 26;
 
-    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX }
+    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES }
+
+    /** rf398: the Titles page shows the reader's own titles, or the server's Firsts. */
+    public enum TitleFilter { MINE, FIRSTS }
 
     /** Which of the board's contracts show (rf234): all, the Blight's, or errands. */
     public enum Filter { ALL, BLIGHT, ERRANDS }
@@ -52,7 +62,17 @@ public final class LedgerView {
      */
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                        List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
-                       List<Badge> badges) {
+                       List<Badge> badges, ResearchPage research) {
+        public Data {
+            if (research == null) research = ResearchPage.EMPTY;
+        }
+
+        public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
+                    List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
+                    List<Badge> badges) {
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, ResearchPage.EMPTY);
+        }
+
         public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                     List<Unmade> unmade, String dim, double x, double z, String source) {
             this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, List.of(), null, List.of());
@@ -65,19 +85,26 @@ public final class LedgerView {
 
         /** The same book with the row of name badges (rf292). */
         public Data withBadges(List<Badge> badges) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges));
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research);
+        }
+
+        /** The same book with the reader's research and titles (rf398). */
+        public Data withResearch(ResearchPage r) {
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r);
         }
     }
 
     /** What a click asks of the server. */
     public record Action(Kind kind, String key, int mods) {
-        public enum Kind { ACCEPT, ABANDON, TRACK }
+        /** WEAR (rf398): put title {@code key} ("" to take one off) in slot {@code mods}. */
+        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR }
     }
 
     private Data data;
     private Tab tab = Tab.BOARD;
     private int selected, scroll;
     private Filter filter = Filter.ALL;
+    private TitleFilter titleFilter = TitleFilter.MINE;
     private final Set<Modifier> mods = EnumSet.noneOf(Modifier.class);
     private int ticks;
 
@@ -116,7 +143,13 @@ public final class LedgerView {
 
     /** Where the list starts: lower on the board, under its filter row. */
     private int listY() {
-        return tab == Tab.BOARD ? LIST_Y + FILTER_H + 2 : LIST_Y;
+        return tab == Tab.BOARD || tab == Tab.TITLES ? LIST_Y + FILTER_H + 2 : LIST_Y;
+    }
+
+    public void titleFilter(TitleFilter f) {
+        titleFilter = f;
+        selected = 0;
+        scroll = 0;
     }
 
     public Data data() {
@@ -147,6 +180,8 @@ public final class LedgerView {
             case CONTRACTS -> data.contracts().size();
             case UNMADE -> data.unmade().size();
             case ANNEX -> legend() ? data.annex().size() : 0;
+            case RESEARCH -> data.research().findings().size();
+            case TITLES -> titleFilter == TitleFilter.MINE ? data.research().titles().size() : data.research().firsts().size();
         };
     }
 
@@ -260,7 +295,8 @@ public final class LedgerView {
             plate(c, x, y, TAB_W, TAB_H, on, hover);
             String key = "ledger.relicforge.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
             Object arg = t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size()
-                    : t == Tab.UNMADE ? data.unmade().size() : legend() ? data.annex().size() : "-";
+                    : t == Tab.UNMADE ? data.unmade().size() : t == Tab.RESEARCH ? data.research().findings().size()
+                    : t == Tab.TITLES ? data.research().titles().size() : legend() ? data.annex().size() : "-";
             int tc = on ? BRASS : hover ? INK : MUTED;
             if (c.width(key, arg) <= TAB_W - 4) c.text(key, x + TAB_W / 2 - c.width(key, arg) / 2, y + 3, tc, arg);
             else c.scaled(key, x + TAB_W / 2f - c.width(key, arg) * 0.375f, y + 4, 0.75f, tc, arg);
@@ -282,6 +318,8 @@ public final class LedgerView {
             case CONTRACTS -> drawContracts(c, ox, oy, mx, my);
             case UNMADE -> drawUnmade(c, ox, oy, mx, my);
             case ANNEX -> drawAnnex(c, ox, oy, mx, my);
+            case RESEARCH -> drawResearch(c, ox, oy, mx, my);
+            case TITLES -> drawTitles(c, ox, oy, mx, my);
         }
     }
 
@@ -600,6 +638,205 @@ public final class LedgerView {
         }
     }
 
+    // --- research and titles (rf398) ---------------------------------------------------------------------------
+
+    /** A grade's colour, and a title rank's (the grade that first gives it). */
+    private static int gradeColour(Grade g) {
+        return g == null ? MUTED : g.colour;
+    }
+
+    private static int rankColour(Rarity r) {
+        for (Grade g : Grade.values()) if (g.titleRank == r) return g.colour;
+        return INK;
+    }
+
+    private static String rankWord(Rarity r) {
+        String n = r.id();
+        return Character.toUpperCase(n.charAt(0)) + n.substring(1);
+    }
+
+    private static final int FIRST_GOLD = 0xFFF0B640, ASLEEP = 0xFF6A6050, QUIRK = 0xFFC9A0E8;
+
+    /** A finding in words: the client's translation, else its parts. */
+    private String writeup(int i, Finding f) {
+        String w = data.research().words().get("f" + i);
+        return "=" + (w != null ? w : f.verb().id() + " " + f.subject());
+    }
+
+    private void drawResearch(Canvas c, int ox, int oy, int mx, int my) {
+        ResearchPage r = data.research();
+        int sx = ox + SIDE_X + 2, sw = SIDE_W - 4, y = oy + LIST_Y;
+        // The fund: an ink line of what it holds now, and what it owes.
+        heading(c, "ledger.relicforge.research.fund", sx, y, sw, BRASS);
+        y += 12;
+        double cap = Math.max(1, r.capacity());
+        ForgeFrame.bar(c::fill, sx + 1, y, sw - 2, 4, Math.max(0, Math.min(1, r.fund() / cap)), 0xFF6FA3D8, 0xFF22324A);
+        y += 7;
+        c.scaled("ledger.relicforge.research.fund_line", sx, y, 0.75f, INK, Math.round(r.fund()), Math.round(cap));
+        if (r.owed() > 0) {
+            String ow = "ledger.relicforge.research.owed";
+            c.scaled(ow, sx + sw - c.width(ow, Math.round(r.owed())) * 0.75f, y, 0.75f, VALUE, Math.round(r.owed()));
+        }
+        y += 12;
+        // The lines of inquiry: what the Ledger wants to know, vaguely.
+        heading(c, "ledger.relicforge.research.inquiries", sx, y, sw, BRASS);
+        y += 12;
+        if (r.inquiries().isEmpty()) {
+            c.scaled("ledger.relicforge.research.no_inquiries", sx, y, 0.75f, MUTED);
+            y += 9;
+        }
+        for (String q : r.inquiries()) {
+            mark(c, sx, y + 1, 0xFF6FA3D8);
+            fit(c, "research.relicforge.inquiry." + q, sx + 8, y - 1, sw - 8, ROW_TEXT, 0.75f);
+            y += 9;
+        }
+        y += 4;
+        List<Finding> fs = r.findings();
+        if (fs.isEmpty()) {
+            c.paragraph("ledger.relicforge.research.empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
+            c.paragraph("ledger.relicforge.research.intro", sx, y, sw, MUTED);
+            return;
+        }
+        for (int i = scroll; i < Math.min(fs.size(), scroll + visible()); i++) {
+            Finding f = fs.get(i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            mark(c, ox + LIST_X + 4, ry + 3, gradeColour(f.grade()));
+            fit(c, writeup(i, f), ox + LIST_X + 12, ry + 1, LIST_W - 16, INK, 0.75f);
+            c.scaled("ledger.relicforge.research.row", ox + LIST_X + 12, ry + 10, 0.75f, MUTED, f.day(), Math.round(f.paid()));
+            if (!f.title().isEmpty()) c.scaled("ledger.relicforge.research.titled", ox + LIST_X + LIST_W - 30, ry + 10, 0.75f, FIRST_GOLD);
+        }
+        drawScroll(c, ox, oy);
+        // The chosen Finding.
+        int i = Math.min(selected, fs.size() - 1);
+        Finding f = fs.get(i);
+        heading(c, "research.relicforge.grade." + f.grade().id(), sx, y, sw, gradeColour(f.grade()));
+        y += 12;
+        y += c.paragraph(writeup(i, f), sx, y, sw, INK) + 2;
+        String place = r.words().getOrDefault("p" + i, f.place());
+        c.scaled("ledger.relicforge.research.when", sx, y, 0.75f, MUTED, f.day(), place);
+        y += 9;
+        c.scaled("ledger.relicforge.research.scored", sx, y, 0.75f, VALUE, Math.round(f.score()), Math.round(f.paid()));
+        y += 9;
+        if (f.inquiry()) {
+            c.scaled("ledger.relicforge.research.answered", sx, y, 0.75f, 0xFF6FA3D8);
+            y += 9;
+        }
+        if (!f.title().isEmpty()) c.scaled("ledger.relicforge.research.earned", sx, y, 0.75f, FIRST_GOLD, f.title());
+    }
+
+    private void drawTitles(Canvas c, int ox, int oy, int mx, int my) {
+        ResearchPage r = data.research();
+        for (TitleFilter f : TitleFilter.values()) {
+            int fx = LIST_X + f.ordinal() * (FILTER_W + 4);
+            boolean on = f == titleFilter, hover = !on && in(mx, my, fx, FILTER_Y, FILTER_W, FILTER_H);
+            plate(c, ox + fx, oy + FILTER_Y, FILTER_W, FILTER_H, on, hover);
+            String key = "ledger.relicforge.titles.filter." + f.name().toLowerCase(java.util.Locale.ROOT);
+            c.scaled(key, ox + fx + FILTER_W / 2f - c.width(key) * 0.375f, oy + FILTER_Y + 2, 0.75f, on ? BRASS : hover ? INK : MUTED);
+        }
+        int sx = ox + SIDE_X + 2, sw = SIDE_W - 4;
+        if (titleFilter == TitleFilter.FIRSTS) {
+            drawFirsts(c, ox, oy, mx, my, sx, sw);
+            return;
+        }
+        drawSlots(c, r, sx, oy + LIST_Y, sw);
+        int y = oy + LIST_Y + 36;
+        List<Title> ts = r.titles();
+        if (ts.isEmpty()) {
+            c.paragraph("ledger.relicforge.titles.empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
+            c.paragraph("ledger.relicforge.titles.intro", sx, y, sw, MUTED);
+            return;
+        }
+        for (int i = scroll; i < Math.min(ts.size(), scroll + visible()); i++) {
+            Title t = ts.get(i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            mark(c, ox + LIST_X + 4, ry + 3, rankColour(t.rank()));
+            fit(c, "=" + t.name(), ox + LIST_X + 12, ry + 1, LIST_W - 40, t.first() ? FIRST_GOLD : INK, 0.75f);
+            int slot = r.slotOf(t.key());
+            if (slot >= 0) c.scaled("ledger.relicforge.titles.worn", ox + LIST_X + LIST_W - 26, ry + 2, 0.75f, GOOD, slot + 1);
+            c.scaled("rarity.relicforge." + t.rank().id(), ox + LIST_X + 12, ry + 10, 0.75f, rankColour(t.rank()));
+            c.scaled("ledger.relicforge.titles.day", ox + LIST_X + 60, ry + 10, 0.75f, MUTED, t.day());
+        }
+        drawScroll(c, ox, oy);
+        Title t = ts.get(Math.min(selected, ts.size() - 1));
+        heading(c, "=" + t.name(), sx, y, sw, t.first() ? FIRST_GOLD : rankColour(t.rank()));
+        y += 12;
+        c.scaled(t.first() ? "ledger.relicforge.titles.rank_first" : "ledger.relicforge.titles.rank", sx, y, 0.75f, rankColour(t.rank()),
+                rankWord(t.rank()), t.day());
+        y += 9;
+        String deed = r.words().get("t:" + t.key());
+        if (deed != null) {
+            fit(c, "=" + deed, sx, y - 1, sw, ROW_TEXT, 0.75f);
+            y += 10;
+        }
+        boolean awake = r.awake().getOrDefault(t.key(), true);
+        String conduct = r.words().get("c:" + t.key());
+        for (ResearchPage.Line l : r.lines().getOrDefault(t.key(), List.of())) {
+            if (y > oy + BUTTON_Y - 10) break;
+            int col = l.boon() ? (awake ? GOOD : ASLEEP) : QUIRK;
+            c.fill(sx, y + 2, sx + 3, y + 5, col);
+            fit(c, "=" + l.text(), sx + 6, y - 1, sw - 6, col, 0.75f);
+            y += 9;
+        }
+        if (conduct != null && y <= oy + BUTTON_Y - 10)
+            c.scaled(awake ? "ledger.relicforge.titles.conduct" : "research.relicforge.conduct.broken", sx, y, 0.75f, awake ? MUTED : BAD, conduct);
+        // Wear it: a button per slot this rank opens; the slot it's in takes it off.
+        int slots = Math.max(1, r.slots()), bw = (sw - 4 * (slots - 1)) / slots, by = oy + BUTTON_Y;
+        int at = r.slotOf(t.key());
+        for (int i = 0; i < slots; i++) {
+            int bx = sx + i * (bw + 4);
+            boolean ready = r.readyIn(i) <= 0, hover = ready && in(mx, my, bx - ox, BUTTON_Y, bw, 14);
+            if (!ready) button(c, bx, by, bw, "ledger.relicforge.titles.slot_wait", false, false, MUTED, i + 1);
+            else if (at == i) button(c, bx, by, bw, "ledger.relicforge.titles.take_off", true, hover, BAD, i + 1);
+            else button(c, bx, by, bw, "ledger.relicforge.titles.wear", true, hover, BRASS, i + 1);
+        }
+    }
+
+    /** The title slots along the top: what each holds, and the ranks that open the rest. */
+    private void drawSlots(Canvas c, ResearchPage r, int x, int y, int w) {
+        heading(c, "ledger.relicforge.titles.slots", x, y, w, BRASS);
+        int sw = (w - 8) / Dossier.MAX_WORN;
+        for (int i = 0; i < Dossier.MAX_WORN; i++) {
+            int bx = x + i * (sw + 4), by = y + 12;
+            boolean open = i < r.slots();
+            c.fill(bx, by, bx + sw, by + 18, open ? ForgeFrame.PLATE : 0xFF241A12);
+            Draw.outline(c, bx, by, sw, 18, open ? ForgeFrame.BRASS_DARK : 0xFF3A2C1F);
+            if (!open) {
+                c.scaled("ledger.relicforge.titles.slot_locked", bx + 3, by + 5, 0.75f, 0xFF6A6050, rankName(Dossier.SLOT_RANKS[i]));
+                continue;
+            }
+            Title t = r.title(r.wornIn(i));
+            if (t == null) c.scaled("ledger.relicforge.titles.slot_empty", bx + 3, by + 5, 0.75f, MUTED, i + 1);
+            else {
+                c.fill(bx + 1, by + 1, bx + 3, by + 17, rankColour(t.rank()));
+                fit(c, "=" + t.name(), bx + 5, by + 4, sw - 7, t.first() ? FIRST_GOLD : INK, 0.75f);
+            }
+        }
+    }
+
+    private void drawFirsts(Canvas c, int ox, int oy, int mx, int my, int sx, int sw) {
+        List<ResearchPage.FirstNote> fs = data.research().firsts();
+        c.paragraph("ledger.relicforge.titles.firsts_intro", sx, oy + LIST_Y, sw, MUTED);
+        if (fs.isEmpty()) {
+            c.paragraph("ledger.relicforge.titles.firsts_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
+            return;
+        }
+        for (int i = scroll; i < Math.min(fs.size(), scroll + visible()); i++) {
+            ResearchPage.FirstNote f = fs.get(i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            mark(c, ox + LIST_X + 4, ry + 3, FIRST_GOLD);
+            fit(c, "=" + f.title(), ox + LIST_X + 12, ry + 1, LIST_W - 16, FIRST_GOLD, 0.75f);
+            c.scaled("ledger.relicforge.titles.first_line", ox + LIST_X + 12, ry + 10, 0.75f, MUTED, f.player(), f.day());
+        }
+        drawScroll(c, ox, oy);
+        ResearchPage.FirstNote f = fs.get(Math.min(selected, fs.size() - 1));
+        int sy = oy + LIST_Y + 40;
+        heading(c, "=" + f.title(), sx, sy, sw, FIRST_GOLD);
+        c.scaled("ledger.relicforge.titles.first_line", sx, sy + 14, 0.75f, INK, f.player(), f.day());
+    }
+
     private static final int ANNEX_TEAL = 0xFF4FE0C8, RISK_RED = 0xFFE07A6A;
 
     private static void fit(Canvas c, String key, int x, int y, int maxW, int colour) {
@@ -629,6 +866,10 @@ public final class LedgerView {
             for (Tab t : Tab.values()) if (in(x, y, TAB_X + t.ordinal() * TAB_STEP, TAB_Y, TAB_W, TAB_H)) tab(t);
             return null;
         }
+        if (tab == Tab.TITLES && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
+            for (TitleFilter f : TitleFilter.values()) if (in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) titleFilter(f);
+            return null;
+        }
         if (tab == Tab.BOARD && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
             for (Filter f : Filter.values()) if (in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) filter(f);
             return null;
@@ -654,6 +895,15 @@ public final class LedgerView {
                 Action a = new Action(Action.Kind.ACCEPT, o.key(), Modifier.bits(mods.stream().filter(m -> m.fits(o)).toList()));
                 mods.clear();
                 return a;
+            }
+        }
+        if (tab == Tab.TITLES && titleFilter == TitleFilter.MINE && !data.research().titles().isEmpty()) {
+            ResearchPage r = data.research();
+            Title t = r.titles().get(Math.min(selected, r.titles().size() - 1));
+            int slots = Math.max(1, r.slots()), bw = (sw - 4 * (slots - 1)) / slots;
+            for (int i = 0; i < slots; i++) {
+                if (!in(x, y, sx + i * (bw + 4), by, bw, 14) || r.readyIn(i) > 0) continue;
+                return new Action(Action.Kind.WEAR, r.slotOf(t.key()) == i ? "" : t.key(), i);
             }
         }
         if (tab == Tab.CONTRACTS && !data.contracts().isEmpty()) {

@@ -77,7 +77,9 @@ class DataPoolTest {
                     .filter(f -> !f.startsWith(root.resolve("process")) && !f.startsWith(root.resolve("byproduct")) && !f.startsWith(root.resolve("burn"))
                             && !f.startsWith(root.resolve("works_focus")))
                     // Emblem purposes are checked by EmblemTest.
-                    .filter(f -> !f.startsWith(root.resolve("purpose"))).count();
+                    .filter(f -> !f.startsWith(root.resolve("purpose")))
+                    // rf398: title themes come from tools/gen_titles.py
+                    .filter(f -> !f.startsWith(root.resolve("title"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }
     }

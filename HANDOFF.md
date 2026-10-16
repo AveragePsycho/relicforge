@@ -7896,3 +7896,24 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   tab on the inventory and Core screens (`PocketTab`). Right-click a drawer tab toggles its auto-stow; "..." holds options.
 - `/relicforge pocket list|clear|fill|tier <0-2>`; guide chapter "pocket" (`PocketDemo`); seam models from
   tools/gen_pocket_seam.py. Network PROTOCOL 74. Not playtested.
+
+## rf398: Research and Titles (Jams 2026-10-16: research achievements "randomized and reactive", a level budget paying loot bags by difficulty; titles as odd lasting passives; all tied to the Ledger. Design and answers R1-R10, all A, in /mnt/project-files/research-titles/research-titles-design.md)
+- Core (pure Java, ResearchTest): `core/research/` — `Deed` (verb, subject, base, levels, `Qualifier`s, tags, party,
+  legitimacy) scored by `Notability` (threat 2^(gap/10), heaviest qualifier full + the rest by square root, `Novelty`
+  halving per repeat, x1.5 on a line of `Inquiry`) into `Grade` NOTE..LEGEND; `Fund` 20 + 4 x level, a third back per
+  day, owes the rest (`Dossier.payOwed`); `ResearchBag` (R5A: Fabled relics only at Breakthrough 15% / Legend, artifacts
+  capped Rare, Mythic never); `TitleTheme` data (`data/relicforge/relicforge/title/*.json`, written by
+  `tools/gen_titles.py`, 26 themes), `TitleRoller`, `TitleProfile` (a title as an artifact CHARM piece), `Conduct`,
+  `Oddity`; `Dossier` per player; `ResearchPage` for the Ledger.
+- Game side `research/`: `ResearchEvents` (SLAY with fight log, STREAK, FALL, SURVIVE, ESCAPE/DESCEND, WANDER),
+  `Milestones` (contracts, Breaches), `Research` (observe, owed pay-outs, cheat grace 60 s, creative never counts),
+  `ResearchSatchelItem` + `ResearchSlipItem` (slip filed at board/Warden for Renown), `TitleLoadout` (worn titles join
+  `ArtifactLoadout` as "title0".."title2"), `TitleNames` (name, chat, tab list), `TitleOddities` (attitudes,
+  trade prices, traces, habits, Hunted reach), `ResearchCommands`.
+- Ledger: Research and Titles tabs (`LedgerView` now 440 wide; WEAR action; preview: tools/ledger_preview/render.sh writes
+  research.png, titles.png, firsts.png). Client: `client/research/ClientResearch` (translates the pages), `ResearchToast`,
+  client setting `showTitles`. Server config `research.research`. Models: tools/gen_research_items.py. Lang:
+  tools/research_lang.py (run after gen_titles.py, which rewrites the quirk lines).
+- Test: `/relicforge research` (dossier), `research deed <grade>` (your real circumstances as qualifiers; counts in
+  creative), `research fund fill|empty`, `research title <theme> [rank]`, `research reset`.
+- Not playtested. Numbers to watch: Grade thresholds, the fund refill, qualifier weights.

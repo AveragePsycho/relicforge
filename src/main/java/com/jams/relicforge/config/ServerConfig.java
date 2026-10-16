@@ -156,6 +156,17 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- research (rf398) ---------------------------------------------------------------------------------------
+    static { BUILDER.comment("Research: the Ledger's notes on players' extraordinary deeds, paid as Research Satchels, and titles.").push("research"); }
+
+    public static final ForgeConfigSpec.BooleanValue RESEARCH = BUILDER
+            .comment("Notable deeds are written up, paid from each player's research fund and may earn titles. Off: no new Findings",
+                    "(titles already earned keep working).")
+            .translation("relicforge.configgui.research.research")
+            .define("research", true);
+
+    static { BUILDER.pop(); }
+
     // ---- The Abyss (polish: its own switch, as the Annex has; it used to ride backrooms.entry) ----
     static { BUILDER.comment("The Abyss: the drowned level under the Pool Rooms, home of the Sunken Facsimiles and the Leviathan.").push("abyss"); }
 
@@ -220,6 +231,7 @@ public final class ServerConfig {
 
     public static double chunkBudgetMinutesPerPoint() { return get(CHUNK_BUDGET_REGEN, 10.0); }
 
+    public static boolean research() { return get(RESEARCH, true); }
     public static int maxAnchorsPerPlayer() { return get(MAX_ANCHORS, 2); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {

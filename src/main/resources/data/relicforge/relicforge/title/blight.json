@@ -1,0 +1,74 @@
+{
+  "match": [
+    "blight"
+  ],
+  "weight": 10,
+  "names": [
+    "Unmaker",
+    "Bane of {subject}",
+    "the Uncorrupted"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "status_resist",
+          "min": 0.08,
+          "max": 0.12
+        },
+        {
+          "stat": "resolve",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "if": {
+            "target": "monster"
+          },
+          "do": [
+            {
+              "type": "heal",
+              "share": 0.15,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "notice",
+        "share": 0.3
+      },
+      "text": "title.relicforge.quirk.blight.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "@blight",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.blight.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:cleric",
+        "share": -0.15
+      },
+      "text": "title.relicforge.quirk.blight.2"
+    }
+  ]
+}

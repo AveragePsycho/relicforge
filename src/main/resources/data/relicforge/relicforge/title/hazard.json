@@ -1,0 +1,79 @@
+{
+  "match": [
+    "hazard"
+  ],
+  "weight": 10,
+  "names": [
+    "the Pusher",
+    "Ledge-Keeper",
+    "Who Lets the World Do It"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.2
+          },
+          "do": [
+            {
+              "type": "knockback",
+              "strength": 1.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "block",
+          "do": [
+            {
+              "type": "area",
+              "radius": 3,
+              "effects": [
+                {
+                  "type": "knockback",
+                  "strength": 1.4
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:creeper",
+        "attitude": "fear"
+      },
+      "text": "title.relicforge.quirk.hazard.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:goat",
+        "attitude": "resent"
+      },
+      "text": "title.relicforge.quirk.hazard.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.note_block.chime",
+        "when": "edge"
+      },
+      "text": "title.relicforge.quirk.hazard.2"
+    }
+  ]
+}
