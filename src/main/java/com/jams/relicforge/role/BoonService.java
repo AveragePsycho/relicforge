@@ -161,16 +161,22 @@ public final class BoonService {
 
     /**
      * Tops up a quiet effect (no particles, no icon) while the boon is on, and takes it away when it
-     * isn't. Only our own quiet copy is removed: a potion's effect is visible, and is left alone.
+     * isn't. Only the copy this method gave is removed (a tag on the player says it did): a potion's effect, and the
+     * same quiet effect held by a data boon or a data rider (DataBoonService, ElementRiders), are left alone. Before
+     * rf387 those held copies looked like ours and were taken away every second, so radiance's night vision pulsed.
      */
     private static void effect(ServerPlayer player, boolean on, MobEffect effect) {
         MobEffectInstance have = player.getEffect(effect);
+        String tag = "relicforge.boon_effect." + effect.getDescriptionId();
         if (!on) {
+            if (!player.getPersistentData().getBoolean(tag)) return;
+            player.getPersistentData().remove(tag);
             if (have != null && have.isAmbient() && !have.isVisible() && !have.showIcon() && have.getDuration() <= EFFECT_TICKS) {
                 player.removeEffect(effect);
             }
             return;
         }
+        player.getPersistentData().putBoolean(tag, true);
         if (have != null && (have.getDuration() > EFFECT_TICKS - 40 || have.getAmplifier() > 0 || have.isInfiniteDuration())) return;
         player.addEffect(new MobEffectInstance(effect, EFFECT_TICKS, 0, true, false, false));
     }

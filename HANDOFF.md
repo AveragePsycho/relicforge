@@ -7705,3 +7705,14 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
 - **Check in game:** each demo in the creative tab; the map while walking, turning (Helm) and underground; a waymark
   far away on the rim; bed/death pins after sleeping and dying; ore pins in a cave; night hatching; arrows streaking;
   the Ledger tracker stepping under the map with `minimapRight`; frame rate with a 160 px map.
+
+## rf387: passive night vision no longer pulses (Jams 2026-10-16: "the vision pulses as the effect is reapplied")
+- Cause 1: `BoonService.effect` took away any quiet (ambient, hidden) effect of 13 s or less when its own boon was off,
+  so a data rider's or data boon's held night vision (radiance passives, `ElementRiders`/`DataBoonService`) was removed
+  every second and re-added 5 ticks later. It now removes only the copy it gave (player persistent-data tag
+  `relicforge.boon_effect.<effect>`); water breathing and fire resistance had the same fault.
+- Cause 2: interval rules gave 12 s of night vision every 4-5 s, so it ran under the 10 s mark where vanilla starts to
+  flicker. Goggles, Reading Glasses, Leviathan and the Fixtures baleen now give 15-16 s. `NightVisionRenewalTest`
+  guards every interval rule in the data (interval + 10 s at least).
+- **Check in game:** a radiance passive, Goggles underwater, Reading Glasses while sneaking: steady sight; taking
+  Night Sight off still ends its night vision at once.
