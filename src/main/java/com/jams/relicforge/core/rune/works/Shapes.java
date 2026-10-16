@@ -27,6 +27,8 @@ public final class Shapes {
     public static final int MAX_FIELD = 81;
     /** A Reliquary's pillars: at least this tall, and no taller counts; how far each stands from the centre. */
     public static final int MIN_PILLAR = 2, MAX_PILLAR = 4, PILLAR_REACH = 2;
+    /** A Concord's pillars (Emblems): how far out from the plinth they stand, the tallest that counts, the fewest it needs. */
+    public static final int CONCORD_REACH = 2, CONCORD_TALLEST = 5, CONCORD_FEWEST = 3;
     /** Most blocks a Press's ram may have, and most cells inside a Cauldron's bowl. */
     public static final int MAX_RAM = 9, MAX_BOWL = 9;
     /** A Still's column: at least this tall, and no taller counts. */
@@ -72,6 +74,7 @@ public final class Shapes {
             case RELIQUARY -> reliquary(t, key, face);
             case BORE -> bore(t, key, face);
             case REAPER -> reaper(t, key, face);
+            case CONCORD -> concord(t, key, face);
         };
     }
 
@@ -352,6 +355,55 @@ public final class Shapes {
             shortest = Math.min(shortest, h);
         }
         return made(ModuleKind.RELIQUARY, blocks, Set.of(centre), shortest, t);
+    }
+
+    // --- Concord (Emblems) ---------------------------------------------------------------------------
+
+    /** One of a Concord's pillars: where it stands and how tall it is (0 where there's none). */
+    public record Pillar(Cell foot, int height) {
+        public Cell top() {
+            return foot.step(Side.UP, Math.max(0, height - 1));
+        }
+    }
+
+    /** The eight places round a plinth a Concord's pillars may stand, clockwise from north. */
+    private static final int[][] RING = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
+
+    /** The pillars standing round {@code plinth}, clockwise from north, each as tall as its frame blocks go (up to {@link #CONCORD_TALLEST}). */
+    public static List<Pillar> concordPillars(Terrain t, Cell plinth) {
+        List<Pillar> out = new ArrayList<>();
+        for (int[] r : RING) {
+            Cell foot = plinth.add(r[0] * CONCORD_REACH, 0, r[1] * CONCORD_REACH);
+            int h = 0;
+            while (h < CONCORD_TALLEST && t.frame(foot.step(Side.UP, h))) h++;
+            if (h > 0) out.add(new Pillar(foot, h));
+        }
+        return out;
+    }
+
+    /** Pillars a Concord of each tier may have: Crude 3, Tempered 4, Resonant 6 (Emblems, Q11). */
+    public static int concordPillarCap(int tier) {
+        return tier >= 2 ? 6 : tier == 1 ? 4 : 3;
+    }
+
+    /**
+     * A plinth carved on top, ringed by 3 to 6 frame pillars {@link #CONCORD_REACH} out (on its sides or corners) from
+     * the plinth's own level; its tier caps how many. A relic framed on each pillar's top, the blank framed on the
+     * plinth. Its size is its pillars; their tops are what it works in, clockwise from north.
+     */
+    private static Shape concord(Terrain t, Cell key, Side face) {
+        if (face != Side.UP) return Shape.broken(ModuleKind.CONCORD, "concord_top");
+        List<Pillar> pillars = concordPillars(t, key);
+        if (pillars.size() < CONCORD_FEWEST) return Shape.broken(ModuleKind.CONCORD, "concord_pillars");
+        Set<Cell> blocks = new LinkedHashSet<>(), tops = new LinkedHashSet<>();
+        blocks.add(key);
+        for (Pillar p : pillars) {
+            for (int h = 0; h < p.height(); h++) blocks.add(p.foot().step(Side.UP, h));
+            tops.add(p.top());
+        }
+        Shape s = made(ModuleKind.CONCORD, blocks, tops, pillars.size(), t);
+        if (pillars.size() > concordPillarCap(s.tier())) return Shape.broken(ModuleKind.CONCORD, "concord_tier");
+        return s;
     }
 
     // --- Bore ----------------------------------------------------------------------------------------

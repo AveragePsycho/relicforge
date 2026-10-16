@@ -28,6 +28,22 @@ public final class RelicItemColors {
 
     @SubscribeEvent
     public static void register(RegisterColorHandlersEvent.Item event) {
+        // Emblems (step 3): the rim in the metal it was cast from, the boss in its purpose's colour, each socket in its
+        // member's rank colour (dark when empty). A blank is all metal.
+        event.register((stack, tint) -> {
+            if (tint == 0) return com.jams.relicforge.item.EmblemNbt.metalColour(com.jams.relicforge.item.EmblemNbt.metal(stack));
+            var c = com.jams.relicforge.item.EmblemNbt.fromStack(stack).orElse(null);
+            if (tint == 1) return c == null ? 0xC8A050 : com.jams.relicforge.RelicContent.purposes().get(c.purpose())
+                    .map(com.jams.relicforge.core.emblem.Purpose::colour).orElse(0xC8A050);
+            int i = tint - 2;
+            if (c == null || i < 0 || i >= c.members().size()) return 0x2A2620;
+            return RelicNbt.fromStack(c.members().get(i)).map(g -> {
+                Integer rgb = RelicItem.color(g.rarity()).getColor();
+                return rgb == null ? 0xFFFFFF : rgb;
+            }).orElse(0x2A2620);
+        }, ModItems.EMBLEM.get());
+        event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.item.EmblemNbt.metalColour(com.jams.relicforge.item.EmblemNbt.metal(stack)),
+                ModItems.EMBLEM_BLANK.get());
         // Research satchels and slips (rf398): the wax seal takes the grade's colour.
         event.register((stack, tint) -> tint != 1 ? -1 : com.jams.relicforge.research.ResearchSatchelItem.grade(stack).colour,
                 ModItems.RESEARCH_SATCHEL.get(), ModItems.RESEARCH_SLIP.get());

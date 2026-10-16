@@ -37,7 +37,9 @@ public enum ModuleKind {
     /** A flat frame ring round a hole, carved on top: mines the column under the hole, layer by layer. */
     BORE("bore", true, false),
     /** A frame ring round a flat field, carved outside: harvests and replants crops, cane, melons and trees on it. */
-    REAPER("reaper", true, false);
+    REAPER("reaper", true, false),
+    /** A plinth ringed by 3 to 6 frame pillars, a relic framed on each: binds them into an Emblem (the Attunement minigame). */
+    CONCORD("concord", false, false);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

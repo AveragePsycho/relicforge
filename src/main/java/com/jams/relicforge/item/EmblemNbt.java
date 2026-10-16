@@ -63,11 +63,40 @@ public final class EmblemNbt {
         return Optional.of(new Contents(t.getString("Purpose"), grade, per, members));
     }
 
-    /** A new emblem holding copies of {@code members}. */
+    /** A new emblem holding copies of {@code members}, in gold. */
     public static ItemStack toStack(String purpose, EmblemRules.Grade grade, List<ItemStack> members) {
+        return toStack(purpose, grade, members, DEFAULT_METAL);
+    }
+
+    /** The metal an emblem or blank is cast from when nothing says (step 1-2 test emblems). */
+    public static final String DEFAULT_METAL = "minecraft:gold_ingot";
+
+    /** The metal (an ingot's item id) an emblem or a blank was cast from: only its look. */
+    public static String metal(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        if (t == null) return DEFAULT_METAL;
+        if (t.contains(ROOT, Tag.TAG_COMPOUND) && t.getCompound(ROOT).contains("Metal")) return t.getCompound(ROOT).getString("Metal");
+        return t.contains("Metal") ? t.getString("Metal") : DEFAULT_METAL;
+    }
+
+    /** The colour a metal gives an emblem's rim: iron, gold, copper and netherite by name, any other a warm brass. */
+    public static int metalColour(String metal) {
+        String m = metal == null ? "" : metal;
+        if (m.contains("netherite")) return 0x4E4548;
+        if (m.contains("copper")) return 0xD47A4C;
+        if (m.contains("gold")) return 0xF0C64A;
+        if (m.contains("iron")) return 0xD6D6D2;
+        if (m.contains("silver") || m.contains("tin") || m.contains("aluminum") || m.contains("platinum")) return 0xC8D4DA;
+        if (m.contains("lattice")) return 0x9AE0E8;
+        return 0xC89A50;
+    }
+
+    /** A new emblem holding copies of {@code members}, cast from {@code metal}. */
+    public static ItemStack toStack(String purpose, EmblemRules.Grade grade, List<ItemStack> members, String metal) {
         ItemStack stack = new ItemStack(ModItems.EMBLEM.get());
         CompoundTag t = new CompoundTag();
         t.putString("Purpose", purpose);
+        t.putString("Metal", metal);
         t.putString("Grade", grade.name());
         t.putDouble("PerMember", grade.perMember);
         ListTag list = new ListTag();
