@@ -221,6 +221,8 @@ public final class WorksRuntime {
         final Set<Cell.Face> channels = new HashSet<>(), conduits = new LinkedHashSet<>(), troughs = new HashSet<>();
         /** Every block of each formed module, to its keystone. */
         final Map<Cell, Node> moduleAt = new HashMap<>();
+        /** rf403: formed Cisterns on each grand keystone's conduit network (a Lodestar Gate needs two). */
+        final Map<Inscription, Integer> cisterns = new HashMap<>();
         /** Ports past their module's cap: carved, but idle (the newest carved first, rf391). */
         final Set<Node> spare = new HashSet<>();
         /** Each formed module's ports, oldest carved first (rf391). */
@@ -1114,6 +1116,7 @@ public final class WorksRuntime {
             int take;
             if (module != null) {
                 if (!module.kind().handlesItems) return;
+                if (!takes(module, can)) continue;
                 take = Math.min(can.getCount(), module.ins.module.roomIn() - bound(c, module));
             } else {
                 take = can.getCount() - ItemHandlerHelper.insertItemStacked(own, can, true).getCount();
@@ -1137,7 +1140,7 @@ public final class WorksRuntime {
         if (c.spare.contains(n) || !n.on(c.level, c.now) || !n.passes(c.level, stack)) return 0;
         Node module = c.module(n.pos);
         if (module != null) {
-            if (!module.kind().handlesItems) return 0;
+            if (!module.kind().handlesItems || !takes(module, stack)) return 0;
             return Math.max(0, Math.min(stack.getCount(), module.ins.module.roomIn() - bound(c, module)));
         }
         IItemHandler own = container(c, n);
@@ -1147,6 +1150,11 @@ public final class WorksRuntime {
         ItemStack all = stack.copyWithCount(stack.getCount() + bound);
         int fits = all.getCount() - ItemHandlerHelper.insertItemStacked(own, all, true).getCount();
         return Math.max(0, Math.min(stack.getCount(), fits - bound));
+    }
+
+    /** Whether a module takes this kind of item at all (rf403: a Lodestar Gate only ice, for its rings). */
+    private static boolean takes(Node module, ItemStack stack) {
+        return module.kind() != ModuleKind.LODESTAR || Lodestars.isIce(stack);
     }
 
     /** Items on their way to any of {@code module}'s Intakes. */
@@ -1237,7 +1245,7 @@ public final class WorksRuntime {
         int left = PORT_ITEMS;
         for (int slot = 0; slot < ground.getSlots() && left > 0; slot++) {
             ItemStack can = ground.extractItem(slot, left, true);
-            if (can.isEmpty() || !n.passes(c.level, can)) continue;
+            if (can.isEmpty() || !n.passes(c.level, can) || (module != null && !takes(module, can))) continue;
             int take = module != null ? Math.min(can.getCount(), module.ins.module.roomIn() - bound(c, module))
                     : can.getCount() - ItemHandlerHelper.insertItemStacked(own, can, true).getCount();
             if (take <= 0) continue;
@@ -1560,6 +1568,7 @@ public final class WorksRuntime {
         boolean lava = f.getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA);
         return switch (kind) {
             case CAULDRON -> water;
+            case LODESTAR -> Lodestars.accepts(f);
             case CHILL -> water || lava || WorksFluids.isMolten(f);
             case MOULD -> water || WorksFluids.isBrew(f) || WorksFluids.isMolten(f) || !net.minecraftforge.fluids.FluidUtil.getFilledBucket(new FluidStack(f, 1000)).isEmpty();
             default -> true;
@@ -1777,9 +1786,14 @@ public final class WorksRuntime {
             Set<Cell> tapped = new HashSet<>();
             for (Cell.Face f : net) tapped.add(f.cell());
             Set<Inscription> onNet = new HashSet<>();
+            int stores = 0;
             for (Cell cell : tapped) {
                 Node m = c.moduleAt.get(cell);
-                if (m != null) onNet.add(m.ins);
+                if (m != null && onNet.add(m.ins) && m.kind() == ModuleKind.CISTERN && m.ins.module.shape != null && m.ins.module.shape.ok()) stores++;
+            }
+            for (Inscription ins : onNet) {
+                ModuleKind k = ins.module == null || ins.module.shape == null ? null : ins.module.shape.kind();
+                if (k != null && k.grand()) c.cisterns.merge(ins, stores, Math::max);
             }
             for (Cell cell : tapped) {
                 Node m = c.moduleAt.get(cell);
@@ -1979,7 +1993,7 @@ public final class WorksRuntime {
                 ins.charge, cap(ins), m == null ? 0 : ModuleState.count(m.in), m == null ? 0 : ModuleState.count(m.out), m == null ? 0 : m.heat,
                 m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes, Map.copyOf(ins.settings),
                 role.port() && Works.appraised(ins.compiled().program()), role == Works.Role.OUTFLOW && Works.split(ins.compiled().program()),
-                kind == ModuleKind.GATEHOUSE ? Gatehouses.linkLabels(level, pos, ins) : List.of());
+                kind == ModuleKind.GATEHOUSE ? Gatehouses.linkLabels(level, pos, ins) : kind == ModuleKind.LODESTAR ? Lodestars.labels(level, pos, ins) : List.of());
     }
 
     private static com.jams.relicforge.core.rune.works.WorksPanel.Tank tank(FluidStack f, int cap) {

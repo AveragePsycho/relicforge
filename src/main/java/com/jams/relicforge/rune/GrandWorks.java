@@ -26,16 +26,28 @@ final class GrandWorks {
             if (!kind.grand() || n.cracked) continue;
             ModuleState m = n.ins.module;
             if (m == null || m.shape == null || !m.shape.ok()) {
-                if (kind == ModuleKind.GATEHOUSE) Gatehouses.idle(c, n);
+                idle(c, n);
                 continue;
             }
             String why = ready(c, n);
             if (why != null) {
                 m.status = why;
-                if (kind == ModuleKind.GATEHOUSE) Gatehouses.idle(c, n);
+                idle(c, n);
                 continue;
             }
-            if (kind == ModuleKind.GATEHOUSE) Gatehouses.run(c, n);
+            switch (kind) {
+                case GATEHOUSE -> Gatehouses.run(c, n);
+                case LODESTAR -> Lodestars.run(c, n);
+                default -> {}
+            }
+        }
+    }
+
+    private static void idle(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        switch (n.kind()) {
+            case GATEHOUSE -> Gatehouses.idle(c, n);
+            case LODESTAR -> Lodestars.idle(c, n);
+            default -> {}
         }
     }
 
@@ -44,7 +56,9 @@ final class GrandWorks {
         ModuleKind kind = n.kind();
         ModuleState m = n.ins.module;
         if (!enabled(kind)) return "works.relicforge.status.grand_off";
-        if (m.shape.tier() < GrandRules.minTier(kind)) return "works.relicforge.status.grand_tier";
+        if (m.shape.tier() < GrandRules.minTier(kind)) {
+            return GrandRules.minTier(kind) >= 2 ? "works.relicforge.status.grand_tier_resonant" : "works.relicforge.status.grand_tier";
+        }
         if (GrandRules.coreRarity(kind) >= 0) {
             RelicGenome g = n.ins.focusGenome();
             if (g == null || g.rarity().ordinal() < GrandRules.coreRarity(kind)) return "works.relicforge.status.grand_core";
@@ -65,6 +79,7 @@ final class GrandWorks {
     static boolean enabled(ModuleKind kind) {
         return switch (kind) {
             case GATEHOUSE -> com.jams.relicforge.config.ServerConfig.gatehouses();
+            case LODESTAR -> com.jams.relicforge.config.ServerConfig.lodestarGates();
             default -> true;
         };
     }
@@ -76,5 +91,9 @@ final class GrandWorks {
         int rarity = GrandRules.coreRarity(kind);
         if (rarity >= 0) notes.add(Txt.of("works.relicforge.note.grand_core." + kind.id));
         if (kind == ModuleKind.GATEHOUSE) Gatehouses.notes(level, pos, face, ins, m, notes);
+        if (kind == ModuleKind.LODESTAR) {
+            notes.add(Txt.of("works.relicforge.note.lode_core"));
+            Lodestars.notes(level, pos, face, ins, m, notes);
+        }
     }
 }

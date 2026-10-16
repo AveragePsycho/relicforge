@@ -45,7 +45,12 @@ public enum ModuleKind {
     // up, woken by a big charge of Mana, with a core relic or item set in the keystone (core.rune.works.GrandRules).
 
     /** An upright frame round an opening, paired with another anywhere: a standing portal between them. */
-    GATEHOUSE("gatehouse", true, true, 3);
+    GATEHOUSE("gatehouse", true, true, 3),
+    /**
+     * A Resonant Gatehouse frame under a Lodestar (three rings of frame blocks round a core block): opens a tear onto any
+     * place fixed with a Bearing, no frame needed there (rf403).
+     */
+    LODESTAR("lodestar", true, true, 4);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

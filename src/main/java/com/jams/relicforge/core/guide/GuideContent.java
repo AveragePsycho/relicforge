@@ -242,7 +242,8 @@ final class GuideContent {
                 // rf401 (Jams): the grand works are written in only once the reader has built half the ordinary modules.
                 .section("guide.relicforge.section.runes.grand")
                 .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)
-                .page(() -> new ShapeModels(ShapeModels.GRAND_FIRST), cap("runes", "grand_gatehouse"), GRAND_WORKS);
+                .page(() -> new ShapeModels(ShapeModels.GRAND_FIRST), cap("runes", "grand_gatehouse"), GRAND_WORKS)
+                .page(() -> new ShapeModels(ShapeModels.GRAND_SECOND), cap("runes", "grand_lodestar"), GRAND_WORKS);
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .section("guide.relicforge.section.alchemy.setup")

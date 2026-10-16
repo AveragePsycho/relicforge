@@ -1079,6 +1079,11 @@ public final class Holds extends SavedData {
         }
     }
 
+    /** Whether {@code pos} lies on a standing Hold's floor (rf403: no Lodestar tear opens there). */
+    public static boolean within(ServerLevel level, BlockPos pos) {
+        return floorStrainAt(level, pos) >= 0;
+    }
+
     /** The strain of the Hold floor {@code pos} is on (rf231: what a Recover pays), or -1 off every floor. */
     static int floorStrainAt(ServerLevel level, BlockPos pos) {
         for (Hold hold : of(level.getServer()).holds) {

@@ -7947,3 +7947,20 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Config: `runeworksLimits.maxGrandWorksPerPlayer` (0 = no cap), `grandWorks.gatehouses`.
 - Next: step 2, Lodestar Gate + Bearings (may open into the Backrooms, never Holds or the Annex), then the Scrying Orrery.
 - Not playtested.
+
+## rf403: Grand Runeworks step 2, the Lodestar Gate and Bearings (Jams G2A: any fixed place; G3: tears may open into the Backrooms, never Holds or the Annex)
+- Core: `ModuleKind.LODESTAR` (Mythic awl, Resonant frame); `Shapes.lodestar` = a Gatehouse frame (opening 5x6+) plus the
+  Lodestar: a core frame block `LODE_RISE` (6) above the keystone and three rings of frame blocks round it
+  (`Shapes.lodestarRings`, radii 3 in the frame's plane, 4 square to it, 5 flat; `Shapes.ring`); tier is the frame's.
+  `GrandRules` LODE_* (wake 20,000; open 2,000 + 1 per 8 blocks, x4 across; hold 20/s, x2 across; 40 a crossing; two
+  Cisterns; 4 Lattice Ingots + Mythic shard; ice a minute, 250 mB stilled brew a minute in 25 mB sips; 8 bearings).
+- Game side: `Lodestars` (run/idle, core check = item frames on the core block: Lattice Ingot on each side, Mythic shard
+  underneath; feeds via Intakes, only ice taken, `WorksRuntime.takes`; landing via `Slipstream.land` checked with
+  `Casters.mayEdit` as the carver, who must be online to open; tear = a 1x2 `GateMouth` at the landing's door spot),
+  reusing `Gatehouses.Open` (`tear`, `crossing`; arrivals at a tear always come out of its front). `Bearings` (closed in
+  the Annex, the pocket and on Hold floors via `Holds.within`), `BearingItem` (`bearing`, recipe paper + compass +
+  amethyst shard -> 4; use = here, sneak = waymark stake; use on a Lodestar keystone = the gate keeps it).
+  `WorksRuntime.Cycle.cisterns` counts formed Cisterns on each grand keystone's network.
+- Config `grandWorks.lodestarGates`. Guide: Lodestar on its own Grand Works shapes page (`ShapeModels.GRAND_SECOND`).
+- Not built from the design: Return Bearings, the rings turning, scrying fixes (come with the Orrery, step 3).
+- Not playtested.

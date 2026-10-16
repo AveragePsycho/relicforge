@@ -96,6 +96,7 @@ RUNES = {
     "concord":    ("what", "concord", "aqwwqa", "", 1, [], {}),
     # WHAT, grand works (rf401): endgame Runeworks, carved with a Fabled awl or better (the rank is checked when carving)
     "gatehouse":  ("what", "gatehouse", "wqwwqw", "", 3, [], {}),
+    "lodestar":   ("what", "lodestar", "eqwweq", "", 4, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

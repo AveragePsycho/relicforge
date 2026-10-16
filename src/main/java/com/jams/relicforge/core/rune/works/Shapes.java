@@ -75,7 +75,8 @@ public final class Shapes {
             case BORE -> bore(t, key, face);
             case REAPER -> reaper(t, key, face);
             case CONCORD -> concord(t, key, face);
-            case GATEHOUSE -> gatehouse(t, key, face);
+            case GATEHOUSE -> gatehouse(ModuleKind.GATEHOUSE, t, key, face, MIN_GATE_W, MIN_GATE_H);
+            case LODESTAR -> lodestar(t, key, face);
         };
     }
 
@@ -473,14 +474,14 @@ public final class Shapes {
      * on the frame's front or back. The opening is its space, front to back along the keystone's side; the four sides of
      * the frame are its blocks (the corners may be anything). Its size is the opening's cells.
      */
-    private static Shape gatehouse(Terrain t, Cell key, Side face) {
-        if (face.vertical()) return Shape.broken(ModuleKind.GATEHOUSE, "gate_face");
+    private static Shape gatehouse(ModuleKind kind, Terrain t, Cell key, Side face, int minW, int minH) {
+        if (face.vertical()) return Shape.broken(kind, "gate_face");
         Side across = gateAcross(face);
         Cell start = key.step(Side.DOWN);
-        if (t.kind(start) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.GATEHOUSE, "gate_lintel");
+        if (t.kind(start) != Terrain.Kind.AIR) return Shape.broken(kind, "gate_lintel");
         Set<Cell> opening = flood(start, List.of(Side.UP, Side.DOWN, across, across.opposite()),
                 c -> t.kind(c) == Terrain.Kind.AIR, MAX_GATE * MAX_GATE);
-        if (opening == null) return Shape.broken(ModuleKind.GATEHOUSE, "gate_big");
+        if (opening == null) return Shape.broken(kind, "gate_big");
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
         for (Cell c : opening) {
             int u = along(c, across);
@@ -490,19 +491,79 @@ public final class Shapes {
             y1 = Math.max(y1, c.y());
         }
         int w = hi - lo + 1, h = y1 - y0 + 1;
-        if (w * h != opening.size() || y1 != key.y() - 1) return Shape.broken(ModuleKind.GATEHOUSE, "gate_square");
-        if (w > MAX_GATE || h > MAX_GATE) return Shape.broken(ModuleKind.GATEHOUSE, "gate_big");
-        if (w < MIN_GATE_W || h < MIN_GATE_H) return Shape.broken(ModuleKind.GATEHOUSE, "gate_small");
+        if (w * h != opening.size() || y1 != key.y() - 1) return Shape.broken(kind, "gate_square");
+        if (w > MAX_GATE || h > MAX_GATE) return Shape.broken(kind, "gate_big");
+        if (w < minW || h < minH) return Shape.broken(kind, "gate_small");
         Set<Cell> blocks = new LinkedHashSet<>();
         for (Cell c : opening) {
             for (Side s : List.of(Side.UP, Side.DOWN, across, across.opposite())) {
                 Cell n = c.step(s);
                 if (opening.contains(n)) continue;
-                if (!t.frame(n)) return Shape.broken(ModuleKind.GATEHOUSE, "gate_frame");
+                if (!t.frame(n)) return Shape.broken(kind, "gate_frame");
                 blocks.add(n);
             }
         }
-        return made(ModuleKind.GATEHOUSE, blocks, opening, opening.size(), t);
+        return made(kind, blocks, opening, opening.size(), t);
+    }
+
+    /** A Lodestar Gate's opening (rf403): at least this wide and tall inside. */
+    public static final int MIN_LODE_W = 5, MIN_LODE_H = 6;
+    /** How far above its keystone the Lodestar's core block stands, and its three rings' radii (d7, d9, d11). */
+    public static final int LODE_RISE = 6;
+    public static final int[] LODE_RINGS = {3, 4, 5};
+
+    /**
+     * A Lodestar Gate (rf403): a Gatehouse frame with a 5x6 opening or bigger, and above its keystone the Lodestar, an
+     * armillary of three rings of frame blocks round a core block {@link #LODE_RISE} up: radius 3 standing in the
+     * frame's plane, radius 4 standing square to it, radius 5 lying flat. Its tier is its frame's (the rings may be
+     * any frame block); the core block holds the Lattice Ingots and the Mythic shard in item frames.
+     */
+    private static Shape lodestar(Terrain t, Cell key, Side face) {
+        Shape frame = gatehouse(ModuleKind.LODESTAR, t, key, face, MIN_LODE_W, MIN_LODE_H);
+        if (!frame.ok()) {
+            return "gate_small".equals(frame.problem()) ? Shape.broken(ModuleKind.LODESTAR, "lode_small") : frame;
+        }
+        Cell core = lodestarCore(key);
+        if (!t.frame(core)) return Shape.broken(ModuleKind.LODESTAR, "lode_core");
+        Set<Cell> blocks = new LinkedHashSet<>(frame.blocks());
+        blocks.add(core);
+        for (Cell c : lodestarRings(key, face)) {
+            if (!t.frame(c)) return Shape.broken(ModuleKind.LODESTAR, "lode_ring");
+            blocks.add(c);
+        }
+        return new Shape(ModuleKind.LODESTAR, null, Collections.unmodifiableSet(blocks), frame.space(), frame.size(), frame.tier());
+    }
+
+    /** Where a Lodestar's core block stands for a keystone at {@code key}. */
+    public static Cell lodestarCore(Cell key) {
+        return key.step(Side.UP, LODE_RISE);
+    }
+
+    /** Every cell of a Lodestar's three rings, for a keystone at {@code key} carved on {@code face}. */
+    public static Set<Cell> lodestarRings(Cell key, Side face) {
+        Cell core = lodestarCore(key);
+        Side across = gateAcross(face), normal = face.vertical() ? Side.SOUTH : across == Side.EAST ? Side.SOUTH : Side.EAST;
+        Side[][] planes = {{across, Side.UP}, {normal, Side.UP}, {across, normal}};
+        Set<Cell> out = new LinkedHashSet<>();
+        for (int i = 0; i < 3; i++) {
+            Side a = planes[i][0], b = planes[i][1];
+            for (int[] uv : ring(LODE_RINGS[i])) {
+                out.add(new Cell(core.x() + a.dx * uv[0] + b.dx * uv[1], core.y() + a.dy * uv[0] + b.dy * uv[1],
+                        core.z() + a.dz * uv[0] + b.dz * uv[1]));
+            }
+        }
+        return out;
+    }
+
+    /** A ring of radius {@code r}: the offsets within half a block of that distance from its middle. */
+    public static List<int[]> ring(int r) {
+        List<int[]> out = new ArrayList<>();
+        for (int u = -r - 1; u <= r + 1; u++) {
+            for (int v = -r - 1; v <= r + 1; v++) {
+                if (Math.abs(Math.sqrt(u * u + v * v) - r) < 0.5) out.add(new int[] {u, v});
+            }
+        }
+        return out;
     }
 
     /** The way along a Gatehouse's opening, for a keystone carved on {@code face}: square to it, round the horizontal. */

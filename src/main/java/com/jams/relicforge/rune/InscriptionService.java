@@ -204,6 +204,7 @@ public final class InscriptionService {
             }
         } else if (com.jams.relicforge.core.rune.works.WorksPanel.UNLINK.equals(w)) {
             if (Gatehouses.isGate(ins)) Gatehouses.unlink(level, pos, face, ins);
+            else if (Lodestars.isLodestar(ins)) Lodestars.forget(level, pos, ins);
         } else {
             String value = com.jams.relicforge.core.rune.works.WorksPanel.setting(w, action.value());
             if (value == null) return;

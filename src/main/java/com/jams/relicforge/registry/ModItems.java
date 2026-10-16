@@ -395,4 +395,6 @@ public final class ModItems {
     public static final RegistryObject<Item> PURE_DUST = ITEMS.register("pure_dust", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
     /** Runeworks step 5: paper and charcoal, to copy carved faces (a whole module's) and carve them again elsewhere. */
     public static final RegistryObject<Item> RUBBING = ITEMS.register("rubbing", () -> new com.jams.relicforge.item.RubbingItem(new Item.Properties()));
+    /** A Bearing (grand works, rf403): a place fixed for a Lodestar Gate to tear open onto. */
+    public static final RegistryObject<Item> BEARING = ITEMS.register("bearing", () -> new com.jams.relicforge.item.BearingItem(new Item.Properties().stacksTo(16)));
 }

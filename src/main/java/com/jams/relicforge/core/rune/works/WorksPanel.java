@@ -105,7 +105,7 @@ public final class WorksPanel {
                 }
                 for (Map<String, Object> note : s.notes()) col.add(Widgets.text(Txt.colored(note, MUTED)));
                 if (s.kind() == ModuleKind.ETCHER) etcher(col, s, cost, hand);
-                if (s.kind() == ModuleKind.GATEHOUSE && !s.links().isEmpty()) gate(col, s);
+                if (s.kind().grand() && !s.links().isEmpty()) gate(col, s);
             }
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.kind().id), MUTED)));
         } else {
@@ -134,8 +134,9 @@ public final class WorksPanel {
         List<Map<String, Object>> options = new ArrayList<>();
         for (int i = 0; i < s.links().size(); i++) options.add(Widgets.option(String.valueOf(i), s.links().get(i)));
         int pick = gatePick(s.settings().get(GATE), s.links().size());
-        col.add(Widgets.cycle(GATE, Txt.of("works.relicforge.gate.pick"), options, String.valueOf(pick), true));
-        col.add(Widgets.button(UNLINK, Txt.of("works.relicforge.gate.unlink"), true));
+        boolean lode = s.kind() == ModuleKind.LODESTAR;
+        col.add(Widgets.cycle(GATE, Txt.of(lode ? "works.relicforge.lode.pick" : "works.relicforge.gate.pick"), options, String.valueOf(pick), true));
+        col.add(Widgets.button(UNLINK, Txt.of(lode ? "works.relicforge.lode.forget" : "works.relicforge.gate.unlink"), true));
     }
 
     /** The pairing a Gatehouse's setting picks, 0 to {@code links} - 1. */
@@ -168,7 +169,7 @@ public final class WorksPanel {
     public static String setting(String widget, String value) {
         if (OP.equals(widget)) return Etching.Op.byId(value).id();
         if (RATIO.equals(widget)) return String.valueOf(ratio(value));
-        if (GATE.equals(widget)) return String.valueOf(gatePick(value, GrandRules.GATE_LINKS[2]));
+        if (GATE.equals(widget)) return String.valueOf(gatePick(value, Math.max(GrandRules.GATE_LINKS[2], GrandRules.LODE_BEARINGS)));
         if (BAR.equals(widget)) {
             try {
                 return String.valueOf(Appraisal.bar(String.valueOf(Double.parseDouble(value) / 100)));

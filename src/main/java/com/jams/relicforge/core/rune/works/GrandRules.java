@@ -12,6 +12,7 @@ public final class GrandRules {
     public static double cap(ModuleKind kind) {
         return switch (kind) {
             case GATEHOUSE -> 4000;
+            case LODESTAR -> 30000;
             default -> 0;
         };
     }
@@ -20,6 +21,7 @@ public final class GrandRules {
     public static double wake(ModuleKind kind) {
         return switch (kind) {
             case GATEHOUSE -> 2000;
+            case LODESTAR -> 20000;
             default -> 0;
         };
     }
@@ -28,6 +30,7 @@ public final class GrandRules {
     public static int minTier(ModuleKind kind) {
         return switch (kind) {
             case GATEHOUSE -> 1;
+            case LODESTAR -> 2;
             default -> 0;
         };
     }
@@ -46,6 +49,42 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Lodestar Gate (rf403) ---------------------------------------------------------------------------
+
+    /** Mana a Lodestar Gate spends opening a tear: this, plus one per {@link #LODE_PER_BLOCKS} blocks away, x{@link #LODE_ACROSS_OPEN} across dimensions. */
+    public static final double LODE_OPEN = 2000, LODE_PER_BLOCKS = 8, LODE_ACROSS_OPEN = 4;
+    /** Mana a second a tear costs held open, x{@link #LODE_ACROSS_HOLD} across dimensions. */
+    public static final double LODE_HOLD = 20, LODE_ACROSS_HOLD = 2;
+    /** Mana each living thing costs to cross a tear. */
+    public static final double LODE_CROSSING = 40;
+    /** Cisterns a Lodestar Gate needs on its conduit network (a deep reserve). */
+    public static final int LODE_CISTERNS = 2;
+    /** Lattice Ingots framed round its core block (one a side), and the least rarity of the shard framed under it (Mythic). */
+    public static final int LODE_INGOTS = 4, LODE_LENS_RARITY = 4;
+    /** Its feeds while a tear is open: a block of ice to the rings each minute, and stilled brew to the lens (mB a minute). */
+    public static final int LODE_ICE_CYCLES = 60, LODE_LENS_MB = 250;
+    /** The lens burns its brew in sips this big (every few cycles), so a minute's comes to {@link #LODE_LENS_MB}. */
+    public static final int LODE_SIP = 25;
+    /** Bearings a Lodestar Gate keeps. */
+    public static final int LODE_BEARINGS = 8;
+    /** How big a tear is (its opening, in blocks): one wide and two tall, at the landing spot's back. */
+    public static final int TEAR_W = 1, TEAR_H = 2;
+
+    /** Mana a Lodestar Gate spends opening a tear {@code blocks} away (at the overworld's scale), {@code across} dimensions. */
+    public static double lodeOpen(double blocks, boolean across) {
+        return (LODE_OPEN + Math.max(0, blocks) / LODE_PER_BLOCKS) * (across ? LODE_ACROSS_OPEN : 1);
+    }
+
+    /** Mana a second a held tear costs. */
+    public static double lodeHold(boolean across) {
+        return LODE_HOLD * (across ? LODE_ACROSS_HOLD : 1);
+    }
+
+    /** Cycles between the lens's sips of brew. */
+    public static int lodeSipCycles() {
+        return Math.max(1, Math.round(60f * LODE_SIP / LODE_LENS_MB / (WorksRules.CYCLE_TICKS / 20f)));
     }
 
     // --- Gatehouse ---------------------------------------------------------------------------------------

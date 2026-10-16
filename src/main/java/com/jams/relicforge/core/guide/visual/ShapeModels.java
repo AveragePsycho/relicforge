@@ -31,7 +31,8 @@ public final class ShapeModels extends Anim {
             FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY, ModuleKind.CONCORD),
             SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER),
             // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
-            GRAND_FIRST = List.of(ModuleKind.GATEHOUSE);
+            GRAND_FIRST = List.of(ModuleKind.GATEHOUSE),
+            GRAND_SECOND = List.of(ModuleKind.LODESTAR);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -155,7 +156,32 @@ public final class ShapeModels extends Anim {
                     {"#####", "#ddd#", "#ddd#", "#ddd#", "##K##"}, {".....", ".ccc.", ".ccc.", ".ccc.", "....."}});
             case GATEHOUSE -> new Layout(kind, Side.SOUTH, 1, new String[][] {
                     {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
+            case LODESTAR -> new Layout(kind, Side.SOUTH, 2, lodestarLayers());
         };
+    }
+
+    /** A Lodestar Gate (rf403): a 7 by 8 frame (a 5 by 6 opening) and above its keystone the Lodestar's three rings. */
+    private static String[][] lodestarLayers() {
+        int size = 11, mid = 5, keyY = 7;
+        Cell key = new Cell(mid, keyY, mid);
+        java.util.Set<Cell> rings = Shapes.lodestarRings(key, Side.SOUTH);
+        Cell core = Shapes.lodestarCore(key);
+        int top = core.y() + Shapes.LODE_RINGS[1];
+        String[][] layers = new String[top + 1][];
+        for (int y = 0; y <= top; y++) {
+            layers[y] = new String[size];
+            for (int z = 0; z < size; z++) {
+                StringBuilder row = new StringBuilder();
+                for (int x = 0; x < size; x++) {
+                    Cell c = new Cell(x, y, z);
+                    boolean frame = z == mid && x >= mid - 3 && x <= mid + 3 && y <= keyY
+                            && (y == 0 || y == keyY || x == mid - 3 || x == mid + 3);
+                    row.append(c.equals(key) ? 'K' : frame || rings.contains(c) || c.equals(core) ? '#' : '.');
+                }
+                layers[y][z] = row.toString();
+            }
+        }
+        return layers;
     }
 
     private static String[][] anchorLayers() {

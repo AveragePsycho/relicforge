@@ -201,6 +201,10 @@ public final class ServerConfig {
             .comment("Gatehouses: paired portal frames that carry players, items, fluid and Mana between them, across dimensions too.")
             .translation("relicforge.configgui.grandWorks.gatehouses")
             .define("gatehouses", true);
+    public static final ForgeConfigSpec.BooleanValue LODESTAR_GATES = BUILDER
+            .comment("Lodestar Gates: tears opened onto any place fixed with a Bearing (never into the Annex, Holds or the pocket).")
+            .translation("relicforge.configgui.grandWorks.lodestarGates")
+            .define("lodestarGates", true);
 
     static { BUILDER.pop(); }
 
@@ -252,6 +256,7 @@ public final class ServerConfig {
     public static int maxGrandWorksPerPlayer() { return get(MAX_GRAND, 0); }
 
     public static boolean gatehouses() { return get(GATEHOUSES, true); }
+    public static boolean lodestarGates() { return get(LODESTAR_GATES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

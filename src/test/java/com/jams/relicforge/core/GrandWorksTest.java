@@ -135,4 +135,63 @@ class GrandWorksTest {
         assertEquals(0, WorksPanel.gatePick("x", 3));
         assertEquals("2", WorksPanel.setting(WorksPanel.GATE, "2"));
     }
+
+    /** A Lodestar Gate: a Resonant 7 by 8 frame (a 5 by 6 opening) in z = 0, its Lodestar's core and rings in Crude blocks. */
+    static WorksTest.World lodestar() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(-3, 0, 0, 3, 7, 0, 2).clear(-2, 1, 0, 2, 6, 0);
+        Cell key = new Cell(0, 7, 0);
+        Cell core = Shapes.lodestarCore(key);
+        w.frame(core.x(), core.y(), core.z(), 0);
+        for (Cell c : Shapes.lodestarRings(key, Side.SOUTH)) w.frame(c.x(), c.y(), c.z(), 0);
+        return w;
+    }
+
+    @Test
+    void aLodestarIsAGateFrameUnderThreeRings() {
+        assertEquals(16, Shapes.ring(3).size());
+        assertEquals(32, Shapes.ring(4).size());
+        assertEquals(28, Shapes.ring(5).size());
+        assertEquals(16 + 32 + 28, Shapes.lodestarRings(new Cell(0, 7, 0), Side.SOUTH).size(), "the rings never share a block");
+        WorksTest.World w = lodestar();
+        Shapes.Shape s = Shapes.find(ModuleKind.LODESTAR, w, new Cell(0, 7, 0), Side.SOUTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(30, s.size(), "a 5 by 6 opening");
+        assertEquals(2, s.tier(), "its tier is its frame's: the rings may be any frame block");
+        // A ring block gone, or the core, and it isn't whole.
+        Cell gone = Shapes.lodestarRings(new Cell(0, 7, 0), Side.SOUTH).iterator().next();
+        w.kinds.remove(gone);
+        assertEquals("lode_ring", Shapes.find(ModuleKind.LODESTAR, w, new Cell(0, 7, 0), Side.SOUTH).problem());
+        WorksTest.World bare = lodestar();
+        bare.kinds.remove(Shapes.lodestarCore(new Cell(0, 7, 0)));
+        assertEquals("lode_core", Shapes.find(ModuleKind.LODESTAR, bare, new Cell(0, 7, 0), Side.SOUTH).problem());
+        // A Gatehouse-sized opening is too small for one.
+        WorksTest.World small = gate(2);
+        assertEquals("lode_small", Shapes.find(ModuleKind.LODESTAR, small, new Cell(0, 5, 0), Side.SOUTH).problem());
+        // Turned east, the rings turn with it.
+        assertTrue(Shapes.lodestarRings(new Cell(0, 7, 0), Side.EAST).contains(new Cell(0, 13, 3)), "the small ring stands across x now");
+    }
+
+    @Test
+    void aTearCostsByDistanceAndMoreAcross() {
+        assertEquals(3250, GrandRules.lodeOpen(10000, false), 1e-9, "the design's 10,000 blocks off");
+        assertEquals(8000, GrandRules.lodeOpen(0, true), 1e-9);
+        assertEquals(20, GrandRules.lodeHold(false), 1e-9);
+        assertEquals(40, GrandRules.lodeHold(true), 1e-9);
+        assertEquals(6, GrandRules.lodeSipCycles(), "25 mB every 6 s is 250 a minute");
+        assertTrue(GrandRules.wake(ModuleKind.LODESTAR) <= WorksRules.keystoneCap(ModuleKind.LODESTAR, 0, 100));
+        assertEquals(4, ModuleKind.LODESTAR.grandRank, "a Mythic awl");
+        assertEquals(2, GrandRules.minTier(ModuleKind.LODESTAR));
+    }
+
+    @Test
+    void aTearSetsYouDownInFrontOfIt() {
+        GateMouth a = GateMouth.of(Shapes.find(ModuleKind.LODESTAR, lodestar(), new Cell(0, 7, 0), Side.SOUTH), Side.SOUTH);
+        assertEquals(5, a.w());
+        assertEquals(6, a.h());
+        GateMouth tear = new GateMouth(100.5, 64, 0.5, Side.EAST, GrandRules.TEAR_W, GrandRules.TEAR_H);
+        double[] out = a.exit(tear, 2.4, 1, 0.5, true, 0.3, 1.8);
+        assertTrue(Math.abs(out[2] - 0.5) <= 0.15 + 1e-9, "squeezed into its one block");
+        assertEquals(100.5 + GateMouth.CLEAR + 0.3, out[0], 1e-9);
+    }
 }

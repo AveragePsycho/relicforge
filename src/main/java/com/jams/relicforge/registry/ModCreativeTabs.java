@@ -75,6 +75,7 @@ public final class ModCreativeTabs {
                 output.accept(com.jams.relicforge.item.GritItem.of(ModItems.DUST.get(), "minecraft:iron_ingot", 1));
                 output.accept(com.jams.relicforge.item.GritItem.of(ModItems.PURE_DUST.get(), "minecraft:iron_ingot", 1));
                 output.accept(ModItems.RUBBING.get());
+                output.accept(ModItems.BEARING.get());
                 for (String metal : java.util.List.of("minecraft:gold_ingot", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:netherite_ingot"))
                     output.accept(com.jams.relicforge.item.EmblemBlankItem.of(metal));
                 for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {

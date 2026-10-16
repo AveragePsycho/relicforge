@@ -77,7 +77,7 @@ public final class Gatehouses {
     static final int REDRAW = 8, HUM = 80;
 
     /** One end of a pairing: a Gatehouse keystone, wherever it is. */
-    record End(ResourceKey<Level> dim, BlockPos pos, Direction face) {
+    public record End(ResourceKey<Level> dim, BlockPos pos, Direction face) {
         String encode() {
             return dim.location() + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ() + "|" + face.getName();
         }
@@ -117,6 +117,12 @@ public final class Gatehouses {
         boolean reaching = true;
         /** The ticket on the twin's chunk is in. */
         boolean ticket;
+        /** A Lodestar Gate's tear (rf403): no keystone at the far end, which is a free-standing rift at a bearing. */
+        boolean tear;
+        /** Mana each living thing costs to cross. */
+        double crossing = GrandRules.GATE_CROSSING;
+        /** A tear's own landing spot, its chunks kept loaded too (it can lie a chunk or two off the bearing). */
+        BlockPos landing;
 
         Open(End from, End to, Inscription payer) {
             this.from = from;
@@ -127,7 +133,7 @@ public final class Gatehouses {
     }
 
     /** Gates open or opening, by the end that opened them. */
-    private static final Map<End, Open> OPEN = new HashMap<>();
+    static final Map<End, Open> OPEN = new HashMap<>();
     /** Creatures just come out of a gate, and the tick until which no gate takes them. */
     private static final Map<UUID, Long> RESTING = new HashMap<>();
     private static long ticks;
@@ -259,7 +265,7 @@ public final class Gatehouses {
     }
 
     /** A gate that can't hold: it closes, and says why. */
-    private static void fail(WorksRuntime.Cycle c, WorksRuntime.Node n, Open o, String why) {
+    static void fail(WorksRuntime.Cycle c, WorksRuntime.Node n, Open o, String why) {
         close(c.level.getServer(), o, !o.reaching);
         n.ins.module.gateOpen = false;
         n.ins.module.status = why;
@@ -316,7 +322,7 @@ public final class Gatehouses {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return null;
         for (Open o : OPEN.values()) {
-            if (o.reaching) continue;
+            if (o.reaching || o.tear) continue;
             ServerLevel far = server.getLevel(o.to.dim());
             if (far != null && twinAt(far, o.to) == ins) return o.payer;
         }
@@ -324,7 +330,7 @@ public final class Gatehouses {
     }
 
     /** The open gate whose twin is {@code end}, if one is. */
-    private static Open heldBy(End end) {
+    static Open heldBy(End end) {
         for (Open o : OPEN.values()) if (o.to.equals(end)) return o;
         return null;
     }
@@ -484,11 +490,17 @@ public final class Gatehouses {
             }
             // Its keystone scraped or broken since the last cycle: it shuts now, not when the next cycle notices.
             ModuleState pm = o.payer.module;
-            if (ticks % 20 == 0 && (twinAt(here, o.from) != o.payer || pm == null || !pm.awake || pm.shape == null || !pm.shape.ok())) {
+            Inscription key = o.tear ? Lodestars.keystoneAt(here, o.from) : twinAt(here, o.from);
+            if (ticks % 20 == 0 && (key != o.payer || pm == null || !pm.awake || pm.shape == null || !pm.shape.ok())) {
                 dropped.add(o);
                 continue;
             }
             if (o.reaching || o.here == null || o.there == null) continue;
+            // A tear has no frame to break: its landing filled in, or its place closed since, and it shuts.
+            if (o.tear && ticks % 20 == 0 && !Lodestars.stillSafe(far, o)) {
+                dropped.add(o);
+                continue;
+            }
             if (ticks % REDRAW == 0) {
                 draw(here, o, o.here);
                 draw(far, o, o.there);
@@ -516,20 +528,29 @@ public final class Gatehouses {
             if (RESTING.containsKey(e.getUUID()) || !in.inside(e.getX(), e.getY(), e.getZ())) continue;
             if (e instanceof Projectile && inLevel != outLevel) continue;
             boolean living = e instanceof LivingEntity;
-            if (living && o.payer.charge < GrandRules.GATE_CROSSING) continue;
+            if (living && o.payer.charge < o.crossing) continue;
+            // A tear is a door's width: nothing bigger goes through it either way.
+            if (o.tear && (e.getBbHeight() > GrandRules.TEAR_H || e.getBbWidth() > GrandRules.TEAR_W + 0.4)) continue;
             Vec3 was = e.position();
             Vec3 v = e instanceof ServerPlayer p ? p.position().subtract(p.xo, p.yo, p.zo) : e.getDeltaMovement();
             double along = v.x * in.normal().dx + v.z * in.normal().dz;
             boolean forward = Math.abs(along) > 1e-3 ? along > 0 : in.depth(e.xo, e.zo) < 0;
-            double[] at = in.exit(out, e.getX(), e.getY(), e.getZ(), forward, e.getBbWidth() / 2, e.getBbHeight());
             double deg = in.turn(out);
+            // A tear's back is wherever the landing found room for it: whoever goes in comes out of its front, turned to face away.
+            if (o.tear && out == o.there && !forward) {
+                forward = true;
+                deg += 180;
+            }
+            double[] at = in.exit(out, e.getX(), e.getY(), e.getZ(), forward, e.getBbWidth() / 2, e.getBbHeight());
+            // Never into a wall: something built across the far side holds them back.
+            if (!outLevel.noCollision(e.getDimensions(e.getPose()).makeBoundingBox(at[0], at[1], at[2]))) continue;
             double[] h = com.jams.relicforge.core.gate.GateTurn.turn(v.x, v.z, deg);
             Entity arrived = carry(e, outLevel, new Vec3(at[0], at[1], at[2]), new Vec3(h[0], v.y, h[1]), (float) (e.getYRot() + deg));
             if (arrived == null) continue;
             arrived.fallDistance = 0;
             RESTING.put(arrived.getUUID(), ticks + GrandRules.GATE_REST_TICKS);
             if (living) {
-                o.payer.charge -= GrandRules.GATE_CROSSING;
+                o.payer.charge -= o.crossing;
                 ServerLevel payerLevel = server.getLevel(o.from.dim());
                 if (payerLevel != null) InscriptionData.get(payerLevel).setDirty();
                 com.jams.relicforge.effect.RelicSounds.play(inLevel, was.x, was.y, was.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5f, 1.4f);
@@ -585,17 +606,19 @@ public final class Gatehouses {
     // --- opening, closing, drawing -------------------------------------------------------------------------
 
     /** Shuts a gate: its twin's chunk let go, and (when {@code shown}) its membrane pinched shut at both ends. */
-    private static void close(MinecraftServer server, Open o, boolean shown) {
+    static void close(MinecraftServer server, Open o, boolean shown) {
         OPEN.remove(o.from);
         ServerLevel here = server == null ? null : server.getLevel(o.from.dim()), far = server == null ? null : server.getLevel(o.to.dim());
         if (o.ticket && far != null) ticket(far, o.to.pos(), false);
+        if (o.landing != null && far != null) ticket(far, o.landing, false);
+        o.landing = null;
         o.ticket = false;
         if (!shown || o.reaching) return;
         if (here != null && o.here != null) shut(here, o, o.here);
         if (far != null && o.there != null) shut(far, o, o.there);
     }
 
-    private static void ticket(ServerLevel level, BlockPos pos, boolean add) {
+    static void ticket(ServerLevel level, BlockPos pos, boolean add) {
         // The chunks round the twin's keystone too: a wide frame often stands across a chunk border.
         ChunkPos c = new ChunkPos(pos);
         for (int dx = -1; dx <= 1; dx++) {
@@ -603,8 +626,9 @@ public final class Gatehouses {
         }
     }
 
-    private static void draw(ServerLevel level, Open o, GateMouth m) {
-        vfx(level, o, m, VfxPacket.Kind.FRAME_PORTAL);
+    static void draw(ServerLevel level, Open o, GateMouth m) {
+        // A tear's far end is a ragged rift, not a framed membrane.
+        vfx(level, o, m, o.tear && m == o.there ? VfxPacket.Kind.PORTAL : VfxPacket.Kind.FRAME_PORTAL);
     }
 
     private static void shut(ServerLevel level, Open o, GateMouth m) {
@@ -626,7 +650,7 @@ public final class Gatehouses {
         com.jams.relicforge.effect.RelicSounds.play(level, c[0], c[1], c[2], SoundEvents.PORTAL_AMBIENT, SoundSource.AMBIENT, 0.15f, 1.3f);
     }
 
-    private static void tell(ServerPlayer player, String key, Object... args) {
+    static void tell(ServerPlayer player, String key, Object... args) {
         player.displayClientMessage(Component.translatable(key, args).withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
@@ -661,6 +685,7 @@ public final class Gatehouses {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         OPEN.clear();
+        Lodestars.clear();
         RESTING.clear();
     }
 }
