@@ -102,13 +102,27 @@ public final class Slipstream {
     /** Where the slipstream puts a player out: the level, where they stand, and the door beside them (null: no room for one). */
     public record Landing(ServerLevel level, Vec3 stand, float yaw, @Nullable BlockPos door, Direction doorFacing) {}
 
+    /** Where a player's walk comes out, before anyone has looked at the ground there: the spot to search round and the way they face. */
+    public record Aim(ServerLevel level, BlockPos centre, float yaw, int y) {
+        /** Whether every chunk the search round {@link #centre} can touch has loaded (it never loads one on the spot). */
+        public boolean ready() {
+            int r = SEARCH + 1;
+            for (int cx = (centre.getX() - r) >> 4; cx <= (centre.getX() + r) >> 4; cx++) {
+                for (int cz = (centre.getZ() - r) >> 4; cz <= (centre.getZ() + r) >> 4; cz++) {
+                    if (!level.hasChunk(cx, cz)) return false;
+                }
+            }
+            return true;
+        }
+    }
+
     /**
-     * Where {@code player}'s walk comes out: their way in plus {@link #SCALE} times their drift, somewhere safe near it.
-     * {@code mayDoor} says whether a door may stand at a spot (claims). Null if nowhere near is safe (or they have no way in
-     * on record): the caller falls back to the way home.
+     * Where {@code player}'s walk comes out: their way in plus {@link #SCALE} times their drift, kept inside the dome's
+     * wall and the world border. Asks the chunks there to load, off the main thread ({@link Aim#ready()} says when they
+     * have); {@link #land} then finds the ground. Null if they have no way in on record.
      */
     @Nullable
-    public static Landing land(ServerPlayer player, BiPredicate<ServerLevel, BlockPos> mayDoor) {
+    public static Aim aim(ServerPlayer player) {
         DimensionTravel.Point from = DimensionTravel.returnPoint(player).orElse(null);
         if (from == null) return null;
         ServerLevel level = player.server.getLevel(from.dimension());
@@ -128,24 +142,40 @@ public final class Slipstream {
         z = Math.max(border.getMinZ() + 16, Math.min(border.getMaxZ() - 16, z));
         BlockPos centre = BlockPos.containing(x, from.pos().y, z);
         level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(centre), 3, centre);
-        // The heading they walked is the way they face coming out; the door stands behind them.
+        // The heading they walked is the way they face coming out.
         float yaw = d[0] == 0 && d[1] == 0 ? from.yaw() : (float) Math.toDegrees(Math.atan2(-d[0], d[1]));
-        Direction ahead = Direction.fromYRot(yaw), behind = ahead.getOpposite();
+        return new Aim(level, centre, yaw, (int) from.pos().y);
+    }
+
+    /**
+     * Somewhere safe near {@code aim} (call once {@link Aim#ready()}): open ground the player may use and, beside it, room
+     * for a door. {@code mayUse} says whether a spot may be stood on or a door stand there (claims, spawn protection): a
+     * claimed spot is never landed on. Null if nowhere near will do: the caller falls back to the way home.
+     */
+    @Nullable
+    public static Landing land(Aim aim, BiPredicate<ServerLevel, BlockPos> mayUse) {
+        ServerLevel level = aim.level();
+        BlockPos centre = aim.centre();
+        // The door stands behind them.
+        Direction ahead = Direction.fromYRot(aim.yaw()), behind = ahead.getOpposite();
         Landing fallback = null;
         for (int r = 0; r <= SEARCH; r++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    BlockPos p = ground(level, centre.offset(dx, 0, dz), (int) from.pos().y);
-                    if (p == null || !standable(level, p)) continue;
+                    BlockPos at = centre.offset(dx, 0, dz);
+                    if (!level.hasChunk(at.getX() >> 4, at.getZ() >> 4)) continue;
+                    BlockPos p = ground(level, at, aim.y());
+                    if (p == null || !standable(level, p) || !mayUse.test(level, p)) continue;
                     // A door at your back, facing you (the side you came out of); failing that, any side with room.
                     for (Direction side : new Direction[] {behind, behind.getClockWise(), behind.getCounterClockWise(), ahead}) {
                         BlockPos door = p.relative(side);
-                        if (doorRoom(level, door) && mayDoor.test(level, door) && mayDoor.test(level, door.above())) {
+                        if (!level.hasChunk(door.getX() >> 4, door.getZ() >> 4)) continue;
+                        if (doorRoom(level, door) && mayUse.test(level, door) && mayUse.test(level, door.above())) {
                             return new Landing(level, Vec3.atBottomCenterOf(p), side.getOpposite().toYRot(), door, side.getOpposite());
                         }
                     }
-                    if (fallback == null) fallback = new Landing(level, Vec3.atBottomCenterOf(p), yaw, null, ahead);
+                    if (fallback == null) fallback = new Landing(level, Vec3.atBottomCenterOf(p), aim.yaw(), null, ahead);
                 }
             }
         }

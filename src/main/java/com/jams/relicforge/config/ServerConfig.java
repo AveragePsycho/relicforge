@@ -21,22 +21,27 @@ public final class ServerConfig {
             .comment("Players can fall into the Backrooms by accident (noclipping through walls, falling into the void,",
                     "being dragged off by a Facsimile). Off stops every accidental way in; /relicforge backrooms still works,",
                     "and anyone already inside can still find the way out.")
+            .translation("relicforge.configgui.backrooms.entry")
             .define("entry", true);
 
     public static final ForgeConfigSpec.DoubleValue NOCLIP_CHANCE = BUILDER
             .comment("Chance to noclip into the Backrooms each time a player takes suffocation damage in a wall (every half second).")
+            .translation("relicforge.configgui.backrooms.noclipChance")
             .defineInRange("noclipChance", 0.06, 0.0, 1.0);
 
     public static final ForgeConfigSpec.DoubleValue VOID_CHANCE = BUILDER
             .comment("Chance to land in the Backrooms instead of dying each time a player takes void damage.")
+            .translation("relicforge.configgui.backrooms.voidChance")
             .defineInRange("voidChance", 0.10, 0.0, 1.0);
 
     public static final ForgeConfigSpec.DoubleValue DRAG_ON_KILL_CHANCE = BUILDER
             .comment("Chance a player killed by a Facsimile is dragged into the Backrooms instead of dying.")
+            .translation("relicforge.configgui.backrooms.dragOnKillChance")
             .defineInRange("dragOnKillChance", 0.25, 0.0, 1.0);
 
     public static final ForgeConfigSpec.DoubleValue DRAG_ON_GRAB_CHANCE = BUILDER
             .comment("Chance per squeeze that a Facsimile holding a player drags them into the Backrooms.")
+            .translation("relicforge.configgui.backrooms.dragOnGrabChance")
             .defineInRange("dragOnGrabChance", 0.06, 0.0, 1.0);
 
     static { BUILDER.pop(); }
@@ -46,6 +51,7 @@ public final class ServerConfig {
 
     public static final ForgeConfigSpec.BooleanValue ANNEX = BUILDER
             .comment("Breaches open into the Annex. Off keeps every Breach shut; anyone already inside can still leave.")
+            .translation("relicforge.configgui.annex.enabled")
             .define("enabled", true);
 
     static { BUILDER.pop(); }
@@ -56,23 +62,27 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.DoubleValue FACSIMILE_SPAWNS = BUILDER
             .comment("Share of natural Facsimile spawns that go ahead (1 = all, 0.5 = half, 0 = none).",
                     "Facsimiles placed by structures, Backrooms levels, bosses or spawn eggs are not affected.")
+            .translation("relicforge.configgui.spawning.facsimileSpawnRate")
             .defineInRange("facsimileSpawnRate", 1.0, 0.0, 1.0);
 
     public static final ForgeConfigSpec.DoubleValue BEARER_SPAWNS = BUILDER
             .comment("Multiplier on the chance a spawning mob carries relics (a relic bearer). 0 turns bearers off.",
                     "The bearers datapack's own per-mob and per-dimension odds and its cap still apply.")
+            .translation("relicforge.configgui.spawning.bearerSpawnMultiplier")
             .defineInRange("bearerSpawnMultiplier", 1.0, 0.0, 10.0);
 
     public static final ForgeConfigSpec.DoubleValue MOB_LEVEL_SCALING = BUILDER
             .comment("How strongly hostile mobs grow with the Assimilation level of players near where they spawn: more health,",
                     "armour and a damage cut, relics and artifact armour up to Uncommon. They always trail the players (1 = mobs keep",
                     "pace with three quarters of a player's growth, stopping at what a level 60 player draws; 0.5 = half that; 0 = off).")
+            .translation("relicforge.configgui.spawning.mobLevelScaling")
             .defineInRange("mobLevelScaling", 1.0, 0.0, 1.0);
 
     public static final ForgeConfigSpec.DoubleValue MOB_ARTIFACT_ARMOUR = BUILDER
             .comment("Multiplier on the chance zombies, skeletons and other armour-wearing mobs spawn in artifact armour",
                     "(Common or Uncommon only; 2% for new players, up to 20% near high-level ones). 0 turns it off.",
                     "Which mobs can wear it: the entity tag relicforge:wears_artifacts.")
+            .translation("relicforge.configgui.spawning.mobArtifactArmourMultiplier")
             .defineInRange("mobArtifactArmourMultiplier", 1.0, 0.0, 5.0);
 
     static { BUILDER.pop(); }
@@ -83,12 +93,15 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.BooleanValue DOME_WALL = BUILDER
             .comment("A real, unbreakable wall rings the overworld at wallRadius blocks from 0,0, and the indoor sky is fixed",
                     "to the world so its painted wall stands on it. Off keeps the older sky that travels with you and no wall.",
-                    "Chunks already generated out there are walled in when they next load; turning it off leaves walls already built.")
+                    "Chunks already generated out there are walled in when they next load: everything past the wall's face in them,",
+                    "builds and chests included, is cleared (the server log names each chunk). Turning it off leaves walls already built.")
+            .translation("relicforge.configgui.dome.wall")
             .define("wall", true);
 
     public static final ForgeConfigSpec.IntValue DOME_RADIUS = BUILDER
             .comment("How far the wall stands from 0,0, in blocks. Change it before anyone has travelled that far: a wall",
                     "already built stays where it was.")
+            .translation("relicforge.configgui.dome.wallRadius")
             .defineInRange("wallRadius", 15000, 2000, 29_000_000);
 
     static { BUILDER.pop(); }
@@ -98,10 +111,12 @@ public final class ServerConfig {
 
     public static final ForgeConfigSpec.BooleanValue RUNEWORKS_ANCHORS = BUILDER
             .comment("Anchors keep their chunk and the 8 around it loaded while they have Mana. Off: an Anchor forms but loads nothing.")
+            .translation("relicforge.configgui.runeworks.anchors")
             .define("anchors", true);
 
     public static final ForgeConfigSpec.DoubleValue ANCHOR_MANA = BUILDER
             .comment("Mana an Anchor spends each second it keeps its chunks loaded (a common shard burns for 20).")
+            .translation("relicforge.configgui.runeworks.anchorManaPerSecond")
             .defineInRange("anchorManaPerSecond", 6.0, 0.0, 1000.0);
 
     static { BUILDER.pop(); }
@@ -112,11 +127,13 @@ public final class ServerConfig {
 
     public static final ForgeConfigSpec.BooleanValue CHEST_LOOT = BUILDER
             .comment("Chests (vanilla and every mod's) can hold relics, artifacts, shards and utility artifacts. Off: only mobs drop them.")
+            .translation("relicforge.configgui.loot.chestLoot")
             .define("chestLoot", true);
 
     public static final ForgeConfigSpec.DoubleValue CHEST_LOOT_MULTIPLIER = BUILDER
             .comment("Multiplier on every chest's odds (0.5 = half as often). Lower it on servers with per-player chests (Lootr),",
                     "where every player rolls each chest once.")
+            .translation("relicforge.configgui.loot.chestLootMultiplier")
             .defineInRange("chestLootMultiplier", 1.0, 0.0, 10.0);
 
     public static final ForgeConfigSpec.BooleanValue CHUNK_BUDGET = BUILDER
@@ -124,15 +141,30 @@ public final class ServerConfig {
                     "player kills there costs 1 point, as does every relic or artifact a creature drops there; a shard costs 0.25.",
                     "Bearer spawns and creature relic, shard and artifact drops in a chunk get rarer as its budget runs down,",
                     "and it slowly refills. Off: no budget. Chests, bosses and Blight rewards are never limited.")
+            .translation("relicforge.configgui.loot.chunkBudget")
             .define("chunkBudget", true);
 
     public static final ForgeConfigSpec.DoubleValue CHUNK_BUDGET_SIZE = BUILDER
             .comment("Points in a full chunk budget.")
+            .translation("relicforge.configgui.loot.chunkBudgetSize")
             .defineInRange("chunkBudgetSize", 8.0, 1.0, 1000.0);
 
     public static final ForgeConfigSpec.DoubleValue CHUNK_BUDGET_REGEN = BUILDER
             .comment("Minutes of game time for a chunk to regain one point (10 = an empty budget of 8 is full again in 80 minutes).")
+            .translation("relicforge.configgui.loot.chunkBudgetMinutesPerPoint")
             .defineInRange("chunkBudgetMinutesPerPoint", 10.0, 0.0, 10000.0);
+
+    static { BUILDER.pop(); }
+
+    // ---- The Abyss (polish: its own switch, as the Annex has; it used to ride backrooms.entry) ----
+    static { BUILDER.comment("The Abyss: the drowned level under the Pool Rooms, home of the Sunken Facsimiles and the Leviathan.").push("abyss"); }
+
+    public static final ForgeConfigSpec.BooleanValue ABYSS = BUILDER
+            .comment("Players can reach the Abyss: through the Pool Rooms' deep-end drains, by drowning deep in the ocean, or dragged",
+                    "down by a Sunken Facsimile. Off shuts every way in but /relicforge backrooms go abyss (a Sunken Facsimile drags",
+                    "players to Level 0 instead); anyone already inside can still leave.")
+            .translation("relicforge.configgui.abyss.enabled")
+            .define("enabled", true);
 
     static { BUILDER.pop(); }
 
@@ -141,6 +173,7 @@ public final class ServerConfig {
 
     public static final ForgeConfigSpec.IntValue MAX_ANCHORS = BUILDER
             .comment("Most Anchors one player may run at once, across every dimension. Their awl caps them too: none below a Rare awl, 1 at Rare and Epic, 2 at Mythic.")
+            .translation("relicforge.configgui.runeworksLimits.maxAnchorsPerPlayer")
             .defineInRange("maxAnchorsPerPlayer", 2, 0, 64);
 
     static { BUILDER.pop(); }
@@ -158,6 +191,8 @@ public final class ServerConfig {
     public static double dragOnGrabChance() { return get(DRAG_ON_GRAB_CHANCE, 0.06); }
 
     public static boolean annex() { return get(ANNEX, true); }
+
+    public static boolean abyss() { return get(ABYSS, true); }
 
     public static double facsimileSpawnRate() { return get(FACSIMILE_SPAWNS, 1.0); }
 

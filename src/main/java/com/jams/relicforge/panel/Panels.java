@@ -1,6 +1,7 @@
 package com.jams.relicforge.panel;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.ui.panel.ActionBudget;
 import com.jams.relicforge.core.ui.panel.Panel;
 import com.jams.relicforge.core.ui.panel.PanelAction;
 import com.jams.relicforge.network.ModNetwork;
@@ -44,6 +45,8 @@ public final class Panels {
 
     private static final Map<String, BiFunction<ServerPlayer, String, Subject>> RESOLVERS = new ConcurrentHashMap<>();
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
+    /** Each player's action budget (rf389): a flood of actions is dropped rather than rebuilding the panel for each. */
+    private static final Map<UUID, ActionBudget> BUDGETS = new ConcurrentHashMap<>();
 
     private record Session(String subject, Map<Integer, Map<String, String>> views) {}
 
@@ -76,6 +79,7 @@ public final class Panels {
     public static void act(ServerPlayer player, String subjectId, PanelAction action) {
         Session s = SESSIONS.get(player.getUUID());
         if (s == null || !s.subject().equals(subjectId)) return;
+        if (!BUDGETS.computeIfAbsent(player.getUUID(), k -> new ActionBudget()).spend(player.server.getTickCount())) return;
         Subject subject = resolve(player, subjectId);
         if (subject == null) return;
         Built built = subject.build(s.views());
@@ -102,6 +106,7 @@ public final class Panels {
 
     public static void forget(UUID player) {
         SESSIONS.remove(player);
+        BUDGETS.remove(player);
     }
 
     @SubscribeEvent

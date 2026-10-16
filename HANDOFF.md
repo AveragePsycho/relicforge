@@ -7719,6 +7719,48 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
 - **Check in game:** a radiance passive, Goggles underwater, Reading Glasses while sneaking: steady sight; taking
   Night Sight off still ends its night vision at once.
 
+## rf389: world edges and config (polish thread F, state-of-the-mod items 28, 29, 32)
+- **Slipstream** (`backrooms/Slipstream.java`): split into `aim` (where the walk comes out; asks the chunks there to
+  load with a PORTAL ticket) and `land(aim, mayUse)` (finds ground once `Aim.ready()`). Never stands you on a claimed or
+  spawn-protected spot (`Casters.mayEdit` on the standing spot as well as the door). The Staff Key waits (`LEAVING`,
+  up to 10 s) for the chunks instead of generating them on the main thread, then falls back home.
+- **Staff Key doors** (`StaffKey.Record`, SavedData `relicforge_staff_key_doors`): every open door is written down; its
+  chunk is held loaded (`staff_key_door` ticket) so the world never saves the door without the record. On
+  `ServerStartedEvent` any recorded door is put back (log: "put back N door(s)"), so a crash leaves no passage door.
+- **Dome wall** (`dome/DomeWall.java`): walling in an old chunk logs a warning naming the chunk when it clears
+  containers or other block entities (debug line for every chunk); the `dome.wall` config comment says builds past the
+  wall are cleared. A player brought back from past the wall (or out of it) brings their mount, set down beside them.
+  Creative players are no longer bounced or turned back (spectators never were).
+- **Config**: every server and client option has a `relicforge.configgui.*` translation key (names under
+  Configured/Catalogue). New options: add `.translation(...)` and the lang line.
+- **mods.toml**: optional `distanthorizons` dependency (ordering AFTER).
+- **Panels** (`panel/Panels.java`, `core/ui/panel/ActionBudget`): 20-action burst, 10 a second per player; a flood is
+  dropped. `ActionBudgetTest`.
+- **Check in game:** Staff Key out along the slipstream into unexplored land (brief wait, no lag spike) and next to a
+  claim; kill the server with a door open, restart, the wooden door is back; ride a horse past the wall with a pearl.
+
+## rf390: the Leviathan brought to the Department Head bar (polish thread B)
+
+- **Logout escape** (`entity/LeviathanEvents`): whoever it holds is let go on logout and server stop, so the boss is
+  no longer saved into their player file as a vehicle.
+- **Part ids**: its constructor reserves ids for its longest body (`MAX_PARTS`, as Facsimile does); links are clamped to it.
+- **The call's scan**: bladders come from the plan's `BLADDERS` things (`AbyssLevel.near`), pockets from a 13-block
+  ball, instead of reading a 49-block cube per player.
+- **Sounds and tells**: every raw vanilla sound is an `abyss.*` cue in `BossCues` (subtitled, played via
+  `Tells.cue`, now public). Two new `BossTellPacket` kinds drawn by `client/backrooms/BossTells`: `BEAM` (the lunge's
+  line, target-following) and `CLOSE` (a closing ring: the coil, the impeller). AURA for call/lights out/tear,
+  IMPACT on bites, crushes, tears and the call. Its lunge now closes to 26 blocks (inside the 36-block fog) before
+  the tell starts.
+- **Own call and music** (`tools/gen_leviathan_sounds.py`): `leviathan.call` (two variants) and `music.abyss`
+  (`abyss_reservoir`, `abyss_sounding`); the Abyss biome no longer borrows the Pool Rooms' music.
+- **Reset after a wipe**: effects and fire cleared, every lamp/wall/pocket it lent given back now (tracked in
+  `lentHere`, saved), lights/tear/valve flags cleared; the same give-back runs on its death.
+- **Reward**: the top share's relic is Fabled from a lair kill (`TOP_RELIC`); a Requisition rematch stays Rare.
+- **Config**: `abyss.enabled` (server). Off: drains don't pull, drowning doesn't noclip into it, Sunken drags go to
+  Level 0; `/relicforge backrooms go abyss` still works.
+- Tests: `LeviathanCuesTest`. **Check in game:** subtitles on, fight it: tells show on Particles Minimal, the lunge
+  line is visible before it comes; log out while swallowed and back in (no second boss); wipe, wait 10 s, lamps back.
+
 ## rf391: Runeworks hardening (polish thread D: audit items 3, 6, 10, 20, 21, 22, 31)
 
 From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.

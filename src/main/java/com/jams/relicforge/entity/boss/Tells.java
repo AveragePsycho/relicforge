@@ -168,7 +168,7 @@ public final class Tells {
     }
 
     /** Plays a cue at a place, louder or quieter by {@code loudness}, its pitch scaled by {@code pitch}. */
-    static void cue(ServerLevel sl, Vec3 at, String cue, float loudness, float pitch) {
+    public static void cue(ServerLevel sl, Vec3 at, String cue, float loudness, float pitch) {
         if (sl == null) return;
         BossCues.Cue c = BossCues.get(cue);
         RandomSource r = sl.getRandom();

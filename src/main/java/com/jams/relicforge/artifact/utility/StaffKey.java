@@ -10,7 +10,16 @@ import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +42,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -40,6 +50,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
@@ -56,7 +67,9 @@ import java.util.UUID;
  * you can step back in), then both fade. With nowhere safe to come out, the door leads back where you went in.
  *
  * <p>Nothing is placed for good: every door it opens or stands up is put back when its time is up, or when the server
- * stops. While open it can't be broken or blown up. Opening a door outside counts as breaking it, and a door standing
+ * stops; each is written down as it opens ({@link Record}), so one a crash left standing is put back on the next start
+ * (rf389). Its chunk stays loaded while it stands, so the world never saves it without the record. While open it can't
+ * be broken or blown up. Opening a door outside counts as breaking it, and a door standing
  * up out there as placing one (claims and spawn protection say no; then you come out without a door).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -106,6 +119,24 @@ public final class StaffKey {
 
     private static final List<Opened> OPEN = new ArrayList<>();
 
+    /** Keeps a standing door's chunk loaded, so it is only ever saved alongside its {@link Record}. */
+    private static final TicketType<ChunkPos> DOOR_TICKET = TicketType.create(RelicForge.MODID + ":staff_key_door", Comparator.comparingLong(ChunkPos::toLong));
+
+    /** Players on their way out along the slipstream, waiting (a few ticks) for the ground out there to load. */
+    private record Leaving(UUID player, ServerLevel from, Opened door, Slipstream.Aim aim, long since) {}
+
+    private static final List<Leaving> LEAVING = new ArrayList<>();
+    /** Ticks a player waits for the ground out there before the door takes them home instead. */
+    private static final int LEAVE_WAIT = 200;
+
+    /** Starts tracking a door the key just made: in memory, in the saved record, with its chunk held loaded. */
+    private static void track(ServerLevel level, Opened o) {
+        OPEN.add(o);
+        ChunkPos cp = new ChunkPos(o.lower);
+        level.getChunkSource().addRegionTicket(DOOR_TICKET, cp, 1, cp);
+        Record.of(level.getServer()).save(OPEN);
+    }
+
     /** Turns the key in the door at {@code pos}: true (and a charge spent by the caller) if it opened. */
     public static InteractionResult use(ServerPlayer player, ServerLevel level, BlockPos pos, int seconds) {
         BlockState state = level.getBlockState(pos);
@@ -121,7 +152,7 @@ public final class StaffKey {
             if (!lo.is(ModBlocks.OFFICE_DOOR.get()) || !up.is(ModBlocks.OFFICE_DOOR.get())) return InteractionResult.FAIL;
             level.setBlock(lower, lo.setValue(OfficeDoorBlock.EXIT, true), Block.UPDATE_CLIENTS);
             level.setBlock(lower.above(), up.setValue(OfficeDoorBlock.EXIT, true), Block.UPDATE_CLIENTS);
-            OPEN.add(new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.OUT));
+            track(level, new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.OUT));
             player.displayClientMessage(Component.translatable("message.relicforge.staff_key.home"), true);
         } else {
             if (!state.is(BlockTags.WOODEN_DOORS) || !(state.getBlock() instanceof DoorBlock)) {
@@ -145,7 +176,7 @@ public final class StaffKey {
             // Upper first, so the wooden door doesn't pop off as an item when its lower half goes.
             level.setBlock(lower.above(), office.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             level.setBlock(lower, office.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            OPEN.add(new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.INWARD));
+            track(level, new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.INWARD));
             player.displayClientMessage(Component.translatable("message.relicforge.staff_key.opened"), true);
         }
         level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.9f, 0.7f);
@@ -184,42 +215,61 @@ public final class StaffKey {
 
     /** Out of the Backrooms through a door the key opened: to its pair, or along the slipstream (standing up the pair). */
     private static void out(ServerPlayer p, ServerLevel level, Opened door) {
-        if (p.level() != level || !OPEN.contains(door)) return;
+        if (p.level() != level || !OPEN.contains(door) || LEAVING.stream().anyMatch(l -> l.player().equals(p.getUUID()))) return;
         level.playSound(null, door.lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
         com.jams.relicforge.blight.LedgerErrands.escaped(p); // rf234
         Opened pair = door.link != null && OPEN.contains(door.link) ? door.link : null;
         ServerLevel there = pair == null ? null : p.server.getLevel(pair.dim);
         Vec3 at = there == null ? null : pair.front(there);
-        float yaw = 0;
         if (at != null) {
-            yaw = there.getBlockState(pair.lower).getValue(OfficeDoorBlock.FACING).toYRot();
-        } else {
-            BlockState office = ModBlocks.OFFICE_DOOR.get().defaultBlockState();
-            Slipstream.Landing land = Slipstream.land(p, (l, pos) -> Casters.mayEdit(l, p, pos, office));
-            if (land == null) {
-                // Nowhere safe out there: the door leads back where you went in, as any exit would.
-                p.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
-                DimensionTravel.returnHome(p);
-                return;
-            }
-            there = land.level();
-            at = land.stand();
-            yaw = land.yaw();
-            long until = level.getGameTime() + PAIR_SECONDS * 20L;
-            door.until = Math.max(door.until, until);
-            if (land.door() != null) {
-                BlockPos lower = land.door();
-                BlockState lo = there.getBlockState(lower), up = there.getBlockState(lower.above());
-                BlockState stood = office.setValue(OfficeDoorBlock.FACING, land.doorFacing()).setValue(OfficeDoorBlock.PASSAGE, true)
-                        .setValue(OfficeDoorBlock.PATTERN, level.getBlockState(door.lower).getValue(OfficeDoorBlock.PATTERN));
-                there.setBlock(lower, stood.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                there.setBlock(lower.above(), stood.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                Opened made = new Opened(there.dimension(), lower, lo, up, until, door.holder, Kind.BACK);
-                made.link = door;
-                door.link = made;
-                OPEN.add(made);
-            }
+            arrive(p, there, at, there.getBlockState(pair.lower).getValue(OfficeDoorBlock.FACING).toYRot());
+            return;
         }
+        Slipstream.Aim aim = Slipstream.aim(p);
+        if (aim == null) {
+            home(p);
+            return;
+        }
+        // The ground out there loads off the main thread (rf389); they step through once it has.
+        LEAVING.add(new Leaving(p.getUUID(), level, door, aim, level.getServer().getTickCount()));
+        if (aim.ready()) leave(LEAVING.remove(LEAVING.size() - 1), p);
+    }
+
+    /** The ground out there has loaded (or never will): out along the slipstream, standing up the pair, or home. */
+    private static void leave(Leaving l, ServerPlayer p) {
+        Opened door = l.door();
+        BlockState office = ModBlocks.OFFICE_DOOR.get().defaultBlockState();
+        Slipstream.Landing land = l.aim().ready() ? Slipstream.land(l.aim(), (lv, pos) -> Casters.mayEdit(lv, p, pos, office)) : null;
+        if (land == null) {
+            home(p);
+            return;
+        }
+        ServerLevel there = land.level();
+        long until = l.from().getGameTime() + PAIR_SECONDS * 20L;
+        door.until = Math.max(door.until, until);
+        if (land.door() != null && OPEN.contains(door)) {
+            BlockPos lower = land.door();
+            BlockState lo = there.getBlockState(lower), up = there.getBlockState(lower.above());
+            BlockState from = l.from().getBlockState(door.lower);
+            BlockState stood = office.setValue(OfficeDoorBlock.FACING, land.doorFacing()).setValue(OfficeDoorBlock.PASSAGE, true);
+            if (from.is(ModBlocks.OFFICE_DOOR.get())) stood = stood.setValue(OfficeDoorBlock.PATTERN, from.getValue(OfficeDoorBlock.PATTERN));
+            there.setBlock(lower, stood.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            there.setBlock(lower.above(), stood.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            Opened made = new Opened(there.dimension(), lower, lo, up, until, door.holder, Kind.BACK);
+            made.link = door;
+            door.link = made;
+            track(there, made);
+        }
+        arrive(p, there, land.stand(), land.yaw());
+    }
+
+    /** Nowhere safe out there: the door leads back where you went in, as any exit would. */
+    private static void home(ServerPlayer p) {
+        p.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
+        DimensionTravel.returnHome(p);
+    }
+
+    private static void arrive(ServerPlayer p, ServerLevel there, Vec3 at, float yaw) {
         if (!DimensionTravel.send(p, there.dimension(), at, yaw)) return;
         DimensionTravel.clearReturn(p); // out for good: the way in is spent
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
@@ -259,14 +309,29 @@ public final class StaffKey {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || OPEN.isEmpty()) return;
+        if (event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
+        for (Iterator<Leaving> it = LEAVING.iterator(); it.hasNext(); ) {
+            Leaving l = it.next();
+            ServerPlayer p = server.getPlayerList().getPlayer(l.player());
+            if (p == null || p.isRemoved() || p.level() != l.from()) {
+                it.remove();
+                continue;
+            }
+            if (!l.aim().ready() && server.getTickCount() - l.since() < LEAVE_WAIT) continue;
+            it.remove();
+            leave(l, p);
+            break; // leave() may add to OPEN; one a tick is plenty
+        }
+        if (OPEN.isEmpty()) return;
+        boolean closed = false;
         long now = server.overworld().getGameTime();
         for (Iterator<Opened> it = OPEN.iterator(); it.hasNext(); ) {
             Opened o = it.next();
             ServerLevel level = server.getLevel(o.dim);
             if (level == null) {
                 it.remove();
+                closed = true;
                 continue;
             }
             // A flicker in the doorway while it stands open.
@@ -281,7 +346,9 @@ public final class StaffKey {
             if (left > 0) continue;
             close(level, o);
             it.remove();
+            closed = true;
         }
+        if (closed) Record.of(server).save(OPEN);
     }
 
     @SubscribeEvent
@@ -291,12 +358,33 @@ public final class StaffKey {
             if (level != null) close(level, o);
         }
         OPEN.clear();
+        LEAVING.clear();
+        Record.of(event.getServer()).save(OPEN);
     }
 
-    /** Puts a door back, if it's still the one the key made. */
-    private static void close(ServerLevel level, Opened o) {
+    /** Doors a crash left standing (the record outlived the server that would have put them back) go back now. */
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        OPEN.clear();
+        LEAVING.clear();
+        MinecraftServer server = event.getServer();
+        Record record = Record.of(server);
+        if (record.doors.isEmpty()) return;
+        int put = 0;
+        for (Opened o : record.load(server)) {
+            ServerLevel level = server.getLevel(o.dim);
+            if (level != null && close(level, o)) put++;
+        }
+        RelicForge.LOGGER.info("Staff Key: put back {} door(s) left standing when the server last stopped", put);
+        record.save(OPEN);
+    }
+
+    /** Puts a door back, if it's still the one the key made, and lets its chunk go. True if it was put back. */
+    private static boolean close(ServerLevel level, Opened o) {
+        ChunkPos cp = new ChunkPos(o.lower);
+        level.getChunkSource().removeRegionTicket(DOOR_TICKET, cp, 1, cp);
         BlockState lo = level.getBlockState(o.lower), up = level.getBlockState(o.lower.above());
-        if (!lo.is(ModBlocks.OFFICE_DOOR.get()) || !up.is(ModBlocks.OFFICE_DOOR.get())) return;
+        if (!lo.is(ModBlocks.OFFICE_DOOR.get()) || !up.is(ModBlocks.OFFICE_DOOR.get())) return false;
         if (o.kind != Kind.OUT) {
             level.setBlock(o.lower, o.wasLower, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             level.setBlock(o.lower.above(), o.wasUpper, Block.UPDATE_ALL);
@@ -307,6 +395,63 @@ public final class StaffKey {
         level.playSound(null, o.lower, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.8f, 0.8f);
         if (o.kind == Kind.BACK) {
             level.sendParticles(ParticleTypes.LARGE_SMOKE, o.lower.getX() + 0.5, o.lower.getY() + 1, o.lower.getZ() + 0.5, 12, 0.3, 0.7, 0.3, 0.01);
+        }
+        return true;
+    }
+
+    /** The doors standing open, as the world last saved them (rf389): what to put back if the server never got to. */
+    static final class Record extends SavedData {
+        static final String NAME = RelicForge.MODID + "_staff_key_doors";
+        final ListTag doors = new ListTag();
+
+        static Record of(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(Record::read, Record::new, NAME);
+        }
+
+        static Record read(CompoundTag tag) {
+            Record r = new Record();
+            r.doors.addAll(tag.getList("Doors", Tag.TAG_COMPOUND));
+            return r;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            tag.put("Doors", doors.copy());
+            return tag;
+        }
+
+        void save(List<Opened> open) {
+            doors.clear();
+            for (Opened o : open) {
+                CompoundTag t = new CompoundTag();
+                t.putString("Dim", o.dim.location().toString());
+                t.putLong("Pos", o.lower.asLong());
+                t.put("Lower", NbtUtils.writeBlockState(o.wasLower));
+                t.put("Upper", NbtUtils.writeBlockState(o.wasUpper));
+                t.putString("Kind", o.kind.name());
+                doors.add(t);
+            }
+            setDirty();
+        }
+
+        List<Opened> load(MinecraftServer server) {
+            var blocks = server.registryAccess().lookupOrThrow(Registries.BLOCK);
+            List<Opened> out = new ArrayList<>();
+            for (Tag tag : doors) {
+                CompoundTag t = (CompoundTag) tag;
+                ResourceLocation dim = ResourceLocation.tryParse(t.getString("Dim"));
+                Kind kind;
+                try {
+                    kind = Kind.valueOf(t.getString("Kind"));
+                } catch (IllegalArgumentException bad) {
+                    continue;
+                }
+                if (dim == null) continue;
+                out.add(new Opened(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(t.getLong("Pos")),
+                        NbtUtils.readBlockState(blocks, t.getCompound("Lower")), NbtUtils.readBlockState(blocks, t.getCompound("Upper")),
+                        0, new UUID(0, 0), kind));
+            }
+            return out;
         }
     }
 }
