@@ -38,8 +38,8 @@ import org.lwjgl.glfw.GLFW;
 public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
     // Layout, from the window's top left.
     private static final int TAB_Y = 19, TAB_H = 14, ROW_Y = 38, ROW_H = 11;
-    private static final int SEARCH_X = 10, SEARCH_W = 140, ROOM_X = 157, ROOM_W = 50;
-    private static final int TOGGLE_X = 213, STOW_X = 268, STOW_W = 40, OPTIONS_X = 312, OPTIONS_W = 25;
+    private static final int SEARCH_X = 10, SEARCH_W = 130, ROOM_X = 146, ROOM_W = 44;
+    private static final int TOGGLE_X = 196, STOW_X = 268, STOW_W = 40, OPTIONS_X = 312, OPTIONS_W = 25;
     private static final int PANE_X = 10, PANE_Y = 55, PANE_W = 327, PANE_H = 90;
     private static final int CAB_COLS = 7, CAB_ROWS = 5, LEDGER_ROW = 12, LEDGER_HEAD = 10;
     private static final int GRID_COLS = 18;
@@ -249,7 +249,11 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
         search.setX(cx);
         search.setWidth(Math.max(10, x + SEARCH_X + SEARCH_W - cx - 2));
         if (search.getValue().isEmpty() && chips.isEmpty() && !search.isFocused()) {
-            small(g, Component.translatable("screen.relicforge.pocket.search_hint").getString(), cx, y + 3, TINY, ForgeFrame.MUTED);
+            String hint = font.plainSubstrByWidth(Component.translatable("screen.relicforge.pocket.search_hint").getString(),
+                    (int) ((x + SEARCH_X + SEARCH_W - cx - 3) / TINY));
+            small(g, hint, cx, y + 3, TINY, ForgeFrame.MUTED);
+        } else {
+            search.render(g, mx, my, 0);
         }
         // Room.
         String room = String.format(Locale.ROOT, "%,d / %,d", ClientPocket.total(), ClientPocket.capacity());
@@ -267,18 +271,17 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
         plate(g, new int[] {x + OPTIONS_X, y, OPTIONS_W, ROW_H}, Component.literal("..."), options || in(mx, my, x + OPTIONS_X, y, OPTIONS_W, ROW_H), 0);
     }
 
+    /** The two view toggles split the room between the room bar and Stow all evenly, whatever their labels. */
     private int[] toggleRect(int i) {
-        String a = Component.translatable(drawer.rift() ? "screen.relicforge.pocket.rift" : "screen.relicforge.pocket.ledger").getString();
-        String b = Component.translatable("screen.relicforge.pocket.cabinet").getString();
-        int wa = (int) (font.width(a) * SMALL) + 8, wb = (int) (font.width(b) * SMALL) + 8;
-        int x = leftPos + TOGGLE_X, y = topPos + ROW_Y;
-        return i == 0 ? new int[] {x, y, wa, ROW_H} : new int[] {x + wa + 2, y, wb, ROW_H};
+        int x = leftPos + TOGGLE_X, y = topPos + ROW_Y, w = (STOW_X - TOGGLE_X - 6) / 2;
+        return i == 0 ? new int[] {x, y, w, ROW_H} : new int[] {x + w + 2, y, w, ROW_H};
     }
 
     private void toggle(GuiGraphics g, int[] r, String s, boolean on, boolean over) {
         g.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, on ? ForgeFrame.BRASS_LIGHT : over ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], on ? ForgeFrame.PLATE_HOVER : ForgeFrame.FIELD);
-        small(g, s, r[0] + 4, r[1] + 3, SMALL, on ? ForgeFrame.VALUE : ForgeFrame.MUTED);
+        float scale = Math.min(SMALL, (r[2] - 4) / (float) Math.max(1, font.width(s)));
+        small(g, s, r[0] + (int) ((r[2] - font.width(s) * scale) / 2), r[1] + (int) ((ROW_H - 8 * scale) / 2), scale, on ? ForgeFrame.VALUE : ForgeFrame.MUTED);
     }
 
     // --- the rift ----------------------------------------------------------------------------
@@ -333,6 +336,8 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             return;
         }
         int spacing = cabinet() ? 26 : 30;
+        // The carousel stays inside its own part of the pane (in the cabinet view it is narrow, beside the grid).
+        g.enableScissor(px, py, px + width, py + PANE_H);
         // Far ones first, so nearer ones draw over them.
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < shown.size(); i++) if (Math.abs(i - turn) < (cabinet() ? 2.2f : 3.6f)) order.add(i);
@@ -365,6 +370,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             chevron(g, px + width - 9, cy - 4, false, in(mx, my, px + width - 14, cy - 12, 14, 24) ? ForgeFrame.BRASS_LIGHT : VIOLET_LIGHT);
         }
         g.pose().popPose();
+        g.disableScissor();
         drawCard(g, mx, my, f, px + width + 2, py + 5, PANE_W - (px - leftPos - PANE_X) - width - 8);
     }
 
