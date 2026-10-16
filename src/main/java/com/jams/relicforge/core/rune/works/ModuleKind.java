@@ -76,7 +76,12 @@ public enum ModuleKind {
      * A spire of frame blocks with a ring of pylons out round it, joined by conduits: raises a dome over a base, with
      * the effects its page turns on (no hostile spawns, no Blight, no blast damage, no hiding mimics, no lightning) (rf408).
      */
-    WARD("aegis", false, false, 3);
+    WARD("aegis", false, false, 3),
+    /**
+     * A clock tower round a pendulum shaft, gears carved on its walls: quickens time round it (crops and random ticks,
+     * furnaces, brewing stands, Runeworks modules) by the rate and radius set on its page (rf409).
+     */
+    QUICKENING("quickening", false, false, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

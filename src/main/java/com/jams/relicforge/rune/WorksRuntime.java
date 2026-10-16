@@ -476,7 +476,8 @@ public final class WorksRuntime {
             m.status = "works.relicforge.status.gated";
             return;
         }
-        double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * n.bend.speed() * n.near.speed();
+        // rf409: a Quickening Engine's area runs it faster.
+        double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * n.bend.speed() * n.near.speed() * Quickening.factor(c.level, n.pos);
         m.progress += rate;
         double before = n.ins.charge, cap = cap(n.ins);
         Work w = new Work();

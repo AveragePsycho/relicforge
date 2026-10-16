@@ -37,7 +37,8 @@ public final class ShapeModels extends Anim {
             GRAND_FOURTH = List.of(ModuleKind.WELLSPRING),
             GRAND_FIFTH = List.of(ModuleKind.REACTOR),
             GRAND_SIXTH = List.of(ModuleKind.SPIRE),
-            GRAND_SEVENTH = List.of(ModuleKind.WARD);
+            GRAND_SEVENTH = List.of(ModuleKind.WARD),
+            GRAND_EIGHTH = List.of(ModuleKind.QUICKENING);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -168,6 +169,7 @@ public final class ShapeModels extends Anim {
             case REACTOR -> new Layout(kind, Side.SOUTH, 2, reactorLayers());
             case SPIRE -> new Layout(kind, Side.SOUTH, 1, spireLayers());
             case WARD -> new Layout(kind, Side.SOUTH, 1, wardLayers());
+            case QUICKENING -> new Layout(kind, Side.SOUTH, 1, clockLayers());
         };
     }
 
@@ -246,6 +248,17 @@ public final class ShapeModels extends Anim {
     private static String[][] wardLayers() {
         String[][] layers = new String[Shapes.MIN_WARD][];
         for (int y = 0; y < Shapes.MIN_WARD; y++) layers[y] = new String[] {y == 0 ? "K" : "#"};
+        return layers;
+    }
+
+    /** A Quickening Engine (rf409): a 3 by 3 tower round a shaft 12 tall, its keystone at the shaft's foot. */
+    private static String[][] clockLayers() {
+        int h = Shapes.MIN_CLOCK;
+        String[][] layers = new String[h + 2][];
+        for (int y = 0; y < h + 2; y++) {
+            boolean solid = y == 0 || y == h + 1;
+            layers[y] = new String[] {y == 1 ? "#K#" : "###", solid ? "###" : "#.#", "###"};
+        }
         return layers;
     }
 

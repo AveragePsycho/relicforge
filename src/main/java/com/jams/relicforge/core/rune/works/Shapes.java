@@ -82,6 +82,7 @@ public final class Shapes {
             case REACTOR -> reactor(t, key, face);
             case SPIRE -> column(ModuleKind.SPIRE, t, key, face, MIN_SPIRE);
             case WARD -> column(ModuleKind.WARD, t, key, face, MIN_WARD);
+            case QUICKENING -> clock(t, key, face);
         };
     }
 
@@ -689,6 +690,38 @@ public final class Shapes {
         while (h < MAX_SPIRE && t.frame(key.step(Side.UP, h))) blocks.add(key.step(Side.UP, h++));
         if (h < least) return Shape.broken(kind, kind == ModuleKind.WARD ? "ward_short" : "spire_short");
         return made(kind, blocks, Set.of(), h, t);
+    }
+
+    /** A Quickening Engine's pendulum shaft: 12 to 48 tall. */
+    public static final int MIN_CLOCK = 12, MAX_CLOCK = 48;
+
+    /**
+     * A Quickening Engine (rf409): a clock tower round a pendulum shaft, an open column one block across walled all
+     * round with frame blocks, on a frame floor and under a frame cap (the pendulum hangs from it); its keystone carved
+     * on the inside of the shaft's wall at the bottom. Its size is the shaft's height.
+     */
+    private static Shape clock(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.QUICKENING, "clock_side");
+        Cell start = key.step(face);
+        if (t.kind(start) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.QUICKENING, "clock_open");
+        if (!t.frame(start.step(Side.DOWN))) return Shape.broken(ModuleKind.QUICKENING, "clock_floor");
+        Set<Cell> blocks = new LinkedHashSet<>(), inside = new LinkedHashSet<>();
+        blocks.add(start.step(Side.DOWN));
+        int h = 0;
+        Cell c = start;
+        while (t.kind(c) == Terrain.Kind.AIR) {
+            if (++h > MAX_CLOCK) return Shape.broken(ModuleKind.QUICKENING, "clock_tall");
+            for (Side s : Side.FLAT) {
+                if (!t.frame(c.step(s))) return Shape.broken(ModuleKind.QUICKENING, "clock_walls");
+                blocks.add(c.step(s));
+            }
+            inside.add(c);
+            c = c.step(Side.UP);
+        }
+        if (!t.frame(c)) return Shape.broken(ModuleKind.QUICKENING, "clock_cap");
+        blocks.add(c);
+        if (h < MIN_CLOCK) return Shape.broken(ModuleKind.QUICKENING, "clock_short");
+        return made(ModuleKind.QUICKENING, blocks, inside, h, t);
     }
 
     /** A Kernel Reactor's inside: 3 or 5 each way (a shell 5 or 7 across). */

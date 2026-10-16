@@ -58,6 +58,8 @@ public final class WorksPanel {
     public static final String STORM = "spire_storm", CLEAR = "spire_clear", DAWN = "spire_dawn", DUSK = "spire_dusk";
     /** rf408: an Aegis Ward's radius, and each effect's switch ("ward_" + its name). */
     public static final String WARD_RADIUS = "ward_radius", WARD = "ward_";
+    /** rf409: a Quickening Engine's radius and rate. */
+    public static final String QUICK_RADIUS = "quick_radius", QUICK_RATE = "quick_rate";
 
     /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
     public static final int MAX_RATIO = 4;
@@ -117,6 +119,12 @@ public final class WorksPanel {
                     col.add(Widgets.button(SCRY, Txt.of("works.relicforge.orrery.scry"), true));
                     col.add(Widgets.button(FIX, Txt.of("works.relicforge.orrery.fix", (double) Math.round(GrandRules.SCRY_FIX)), true));
                     col.add(Widgets.button(SENSE, Txt.of("works.relicforge.orrery.sense", (double) Math.round(GrandRules.SCRY_SENSE)), true));
+                }
+                if (s.kind() == ModuleKind.QUICKENING) {
+                    col.add(Widgets.slider(QUICK_RADIUS, Txt.of("works.relicforge.quick.radius"), GrandRules.QUICK_MIN_R, GrandRules.QUICK_MAX_R,
+                            GrandRules.QUICK_STEP, GrandRules.quickRadius(number(s.settings().get(QUICK_RADIUS), GrandRules.QUICK_MIN_R)), true));
+                    col.add(Widgets.slider(QUICK_RATE, Txt.of("works.relicforge.quick.rate"), GrandRules.QUICK_MIN_RATE, GrandRules.QUICK_MAX_RATE,
+                            1, GrandRules.quickRate(number(s.settings().get(QUICK_RATE), GrandRules.QUICK_MIN_RATE)), true));
                 }
                 if (s.kind() == ModuleKind.WARD) {
                     col.add(Widgets.slider(WARD_RADIUS, Txt.of("works.relicforge.ward.radius"), GrandRules.WARD_MIN_R, GrandRules.WARD_MAX_R,
@@ -204,6 +212,8 @@ public final class WorksPanel {
     public static String setting(String widget, String value) {
         if (OP.equals(widget)) return Etching.Op.byId(value).id();
         if (RATIO.equals(widget)) return String.valueOf(ratio(value));
+        if (QUICK_RADIUS.equals(widget)) return String.valueOf(GrandRules.quickRadius(number(value, GrandRules.QUICK_MIN_R)));
+        if (QUICK_RATE.equals(widget)) return String.valueOf(GrandRules.quickRate(number(value, GrandRules.QUICK_MIN_RATE)));
         if (WARD_RADIUS.equals(widget)) return String.valueOf(GrandRules.wardRadius(number(value, GrandRules.WARD_MIN_R)));
         if (widget.startsWith(WARD) && GrandRules.WARD_EFFECTS.contains(widget.substring(WARD.length()))) return String.valueOf("true".equals(value));
         if (GATE.equals(widget)) return String.valueOf(gatePick(value, Math.max(GrandRules.GATE_LINKS[2], GrandRules.LODE_BEARINGS)));

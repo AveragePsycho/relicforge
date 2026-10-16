@@ -8071,3 +8071,16 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not built: effects carved on pylon faces (they're page toggles), Calm stopping snow/rain, strain from bosses or
   takeovers reaching the edge, Blight block-taking checks.
 - Config `grandWorks.wards`. Guide `GRAND_SEVENTH` page. Not playtested.
+
+## rf409: Grand Runeworks step 5b, the Quickening Engine (design 2.9; Jams G8A)
+- `ModuleKind.QUICKENING` (Fabled awl, Tempered frame, wake 5,000, cap 8,000, core a Fabled relic whose signature rite
+  is `hourglass`). `Shapes.clock` = an open 1x1 shaft 12 to 48 tall, frame walls on all four sides the whole way, a
+  frame floor and cap; keystone carved on the inside of a wall at the bottom (size = height).
+- Game side `Quickening`: page sliders `quick_radius` (8-24, step 4) and `quick_rate` (x2-x8); the rate is capped by
+  gears = conduit faces carved on its blocks / 4. Upkeep rate^2 x radius / 8 Mana/s from the keystone. Area = a box
+  radius wide, radius/2 high, round the keystone, in a static map refreshed each cycle. Each cycle: extra random
+  ticks ((rate-1) seconds' worth at randomTickSpeed, capped 4,096), vanilla furnaces, blast furnaces, smokers and brewing
+  stands (by exact type, at most 64 a cycle, in ticking chunks) get (rate-1) x 20 extra `serverTick`s, and `WorksRuntime.run` multiplies an ordinary module's progress rate by
+  `Quickening.factor`. One running Engine per carver across all dimensions; where areas overlap the faster (then older id) one owns a block.
+- Not built: the swinging pendulum, a time brew raising the cap to x10.
+- Config `grandWorks.quickening`. Guide `GRAND_EIGHTH` page. Not playtested.

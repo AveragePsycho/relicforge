@@ -43,6 +43,7 @@ final class GrandWorks {
                 case REACTOR -> Reactors.run(c, n);
                 case SPIRE -> Spires.run(c, n);
                 case WARD -> Wards.run(c, n);
+                case QUICKENING -> Quickening.run(c, n);
                 default -> {}
             }
         }
@@ -57,6 +58,7 @@ final class GrandWorks {
             case REACTOR -> Reactors.idle(c, n);
             case SPIRE -> Spires.idle(c, n);
             case WARD -> Wards.idle(c, n);
+            case QUICKENING -> Quickening.idle(c, n);
             default -> {}
         }
     }
@@ -95,6 +97,7 @@ final class GrandWorks {
             case REACTOR -> com.jams.relicforge.config.ServerConfig.reactors();
             case SPIRE -> com.jams.relicforge.config.ServerConfig.stormspires();
             case WARD -> com.jams.relicforge.config.ServerConfig.wards();
+            case QUICKENING -> com.jams.relicforge.config.ServerConfig.quickening();
             default -> true;
         };
     }
@@ -124,5 +127,6 @@ final class GrandWorks {
         }
         if (kind == ModuleKind.SPIRE) Spires.notes(level, ins, m, notes);
         if (kind == ModuleKind.WARD) Wards.notes(level, pos, face, ins, m, notes);
+        if (kind == ModuleKind.QUICKENING) Quickening.notes(level, pos, ins, m, notes);
     }
 }

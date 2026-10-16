@@ -18,6 +18,7 @@ public final class GrandRules {
             case REACTOR -> 20000;
             case SPIRE -> 8000;
             case WARD -> 8000;
+            case QUICKENING -> 8000;
             default -> 0;
         };
     }
@@ -32,6 +33,7 @@ public final class GrandRules {
             case REACTOR -> 15000;
             case SPIRE -> 5000;
             case WARD -> 5000;
+            case QUICKENING -> 5000;
             default -> 0;
         };
     }
@@ -46,6 +48,7 @@ public final class GrandRules {
             case REACTOR -> 2;
             case SPIRE -> 1;
             case WARD -> 1;
+            case QUICKENING -> 1;
             default -> 0;
         };
     }
@@ -55,6 +58,7 @@ public final class GrandRules {
         return switch (kind) {
             case GATEHOUSE -> 2;
             case SPIRE -> 3;
+            case QUICKENING -> 3;
             default -> -1;
         };
     }
@@ -65,6 +69,43 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Quickening Engine (rf409) ----------------------------------------------------------------------
+
+    /** Its radius (8 to 24, steps of 4) and rate (x2 to x8). */
+    public static final int QUICK_MIN_R = 8, QUICK_MAX_R = 24, QUICK_STEP = 4, QUICK_MIN_RATE = 2, QUICK_MAX_RATE = 8;
+    /** Carved conduit faces on its walls (gears) it needs for each x1 of rate. */
+    public static final int QUICK_GEARS = 4;
+    /** How many extra random ticks it hands out a second, at most. */
+    public static final int QUICK_MAX_TICKS = 4096;
+
+    public static int quickRadius(double r) {
+        int s = (int) Math.round(r / QUICK_STEP) * QUICK_STEP;
+        return Math.max(QUICK_MIN_R, Math.min(QUICK_MAX_R, s));
+    }
+
+    public static int quickRate(double r) {
+        return Math.max(QUICK_MIN_RATE, Math.min(QUICK_MAX_RATE, (int) Math.round(r)));
+    }
+
+    /** The highest rate {@code gears} carved faces carry. */
+    public static int quickRateCap(int gears) {
+        return gears / QUICK_GEARS;
+    }
+
+    /** Its upkeep, Mana a second: rate squared x radius / 8 (x4 at r16 is 32). */
+    public static double quickUpkeep(int rate, int r) {
+        return rate * rate * r / 8.0;
+    }
+
+    /**
+     * Extra random ticks a second over a {@code volume}-block area quickened {@code rate} times, at the world's
+     * {@code randomTickSpeed}: what (rate - 1) more seconds would have given, capped.
+     */
+    public static int quickTicks(long volume, int rate, int randomTickSpeed) {
+        double each = 20.0 * randomTickSpeed / 4096.0;
+        return (int) Math.min(QUICK_MAX_TICKS, Math.round(volume * each * (rate - 1)));
     }
 
     // --- Aegis Ward (rf408) ------------------------------------------------------------------------------

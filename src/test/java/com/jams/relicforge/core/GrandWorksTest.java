@@ -404,4 +404,24 @@ class GrandWorksTest {
         assertEquals(12, GrandRules.wardUpkeep(GrandRules.HUSH | GrandRules.SEAL, 48), 1e-9, "r48, Hush + Seal");
         assertEquals("aegis", ModuleKind.WARD.id, "apart from the ward trigger rune");
     }
+
+    @Test
+    void aQuickeningEngineIsAShaftInAClockTower() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(-1, 0, -1, 1, 13, 1, 1).clear(0, 1, 0, 0, 12, 0);
+        Shapes.Shape s = Shapes.find(ModuleKind.QUICKENING, w, new Cell(0, 1, -1), Side.SOUTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(12, s.size());
+        w.kinds.remove(new Cell(0, 13, 0));
+        assertEquals("clock_walls", Shapes.find(ModuleKind.QUICKENING, w, new Cell(0, 1, -1), Side.SOUTH).problem(), "open to the sky");
+        w.frame(0, 13, 0, 1);
+        w.kinds.remove(new Cell(1, 6, 0));
+        assertEquals("clock_walls", Shapes.find(ModuleKind.QUICKENING, w, new Cell(0, 1, -1), Side.SOUTH).problem());
+        assertEquals(32, GrandRules.quickUpkeep(4, 16), 1e-9, "the design's x4 at r16");
+        assertEquals(2, GrandRules.quickRateCap(8));
+        assertEquals(24, GrandRules.quickRadius(99));
+        assertEquals(8, GrandRules.quickRate(12));
+        assertEquals(0, GrandRules.quickTicks(1000, 1, 3));
+        assertEquals(GrandRules.QUICK_MAX_TICKS, GrandRules.quickTicks(49L * 49 * 25, 8, 3), "capped");
+    }
 }
