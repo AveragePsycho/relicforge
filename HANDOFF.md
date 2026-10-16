@@ -8019,3 +8019,19 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   Orrery Sense adds `PinKind.LEY` pins along lines. Config `grandWorks.wellsprings`. Guide `GRAND_FOURTH` page.
 - Not built: a Ley focus for dowsing (any awl does), Stormspire strikes along lines (comes with the Stormspire).
 - Not playtested.
+
+## rf406: Grand Runeworks step 4b, the Kernel Reactor (design 2.5; Jams G6A, G11A Mythic awl)
+- `ModuleKind.REACTOR` (Mythic awl, Resonant frame, wake 15,000, cap 20,000, takes items: ice only via `takes()`).
+  `Shapes.reactor` = cube shell round an empty inside 3 or 5 each way with one frame pedestal mid-floor, keystone
+  carved outside the middle of a side or the top; `reactorFaces` (four sides + top), `reactorPedestal`, `reactorMiddle`.
+- Game side `Reactors`: runs while a Hegemon Kernel is framed (facing up) on the pedestal and a conduit is carved on
+  each of the other side/top middles (never underneath). 25 Mana/s (40 from pressure 70); pressure +1 a second, stored x10 in the
+  `pressure` setting. One ice item a second comes off while pressure >= 5 (`GrandRules.reactorPick`: plain 5, packed
+  45, blue 405; the biggest that fits). Seams spark with pressure, heartbeat alarm past 70. At 100 it breaches: 4
+  random shell blocks break (dropping), a Hive roots 16-32 blocks off (`Hives.rootNear`, respects NATURAL and
+  `site()`), unblighted mobs within 32 are infected (only where `Hives.mayRoot` and NATURAL is on), nearby players told. Kernel never lost;
+  taking it off stops the rise (ice still cools). Awake it's a MAKER like the Wellspring.
+- Departures from the design: there is no Blight "hush" item or fluid, no Salvaged blocks and no chilled water in the
+  mod, so no hush feed, no corner blocks, and ice is the only coolant (Chillers make it). Four carved conduits stand in
+  for "a keystone on each face".
+- Config `grandWorks.reactors`. Guide `GRAND_FIFTH` page. Not playtested.

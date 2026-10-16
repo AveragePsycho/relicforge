@@ -333,4 +333,41 @@ class GrandWorksTest {
         withBlank.set(1, null);
         assertEquals(1.2, Ley.tuning(withBlank, t), 1e-9, "a pillar with no element breaks its pairs");
     }
+
+    @Test
+    void aReactorIsACubeShellRoundAPedestal() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(0, 0, 0, 4, 4, 4, 2).clear(1, 1, 1, 3, 3, 3).frame(2, 1, 2, 2);
+        Shapes.Shape s = Shapes.find(ModuleKind.REACTOR, w, new Cell(2, 2, 4), Side.SOUTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(3, s.size());
+        assertEquals(new Cell(2, 1, 2), Shapes.reactorPedestal(s));
+        var faces = Shapes.reactorFaces(s);
+        assertEquals(5, faces.size(), "four sides and the top");
+        assertTrue(faces.contains(new Cell(2, 2, 4).face(Side.SOUTH)), "the keystone's own");
+        assertTrue(faces.contains(new Cell(2, 4, 2).face(Side.UP)));
+        assertEquals("reactor_middle", Shapes.find(ModuleKind.REACTOR, w, new Cell(1, 2, 4), Side.SOUTH).problem());
+        assertEquals("reactor_middle", Shapes.find(ModuleKind.REACTOR, w, new Cell(2, 0, 2), Side.DOWN).problem(), "not underneath");
+        // No pedestal, or something else inside.
+        w.kinds.remove(new Cell(2, 1, 2));
+        assertEquals("reactor_pedestal", Shapes.find(ModuleKind.REACTOR, w, new Cell(2, 2, 4), Side.SOUTH).problem());
+        w.frame(2, 1, 2, 2).frame(1, 3, 1, 2);
+        assertEquals("reactor_pedestal", Shapes.find(ModuleKind.REACTOR, w, new Cell(2, 2, 4), Side.SOUTH).problem());
+        w.kinds.remove(new Cell(1, 3, 1));
+        // A hole in the shell.
+        w.kinds.remove(new Cell(4, 2, 2));
+        assertEquals("reactor_leak", Shapes.find(ModuleKind.REACTOR, w, new Cell(2, 2, 4), Side.SOUTH).problem());
+    }
+
+    @Test
+    void aReactorEatsTheIceThatFitsItsPressure() {
+        assertEquals(-1, GrandRules.reactorPick(3, new int[] {5, 5, 5}), "cool enough");
+        assertEquals(0, GrandRules.reactorPick(20, new int[] {5, 5, 5}));
+        assertEquals(1, GrandRules.reactorPick(60, new int[] {5, 5, 5}));
+        assertEquals(2, GrandRules.reactorPick(20, new int[] {0, 0, 1}), "only blue: it takes that");
+        assertEquals(-1, GrandRules.reactorPick(90, new int[] {0, 0, 0}));
+        assertEquals(25, GrandRules.reactorOutput(10), 1e-9);
+        assertEquals(40, GrandRules.reactorOutput(70), 1e-9);
+        assertEquals(4, ModuleKind.REACTOR.grandRank, "Mythic awl");
+    }
 }

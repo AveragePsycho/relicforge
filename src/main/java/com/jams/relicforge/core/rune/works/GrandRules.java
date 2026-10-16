@@ -15,6 +15,7 @@ public final class GrandRules {
             case LODESTAR -> 30000;
             case ORRERY -> 8000;
             case WELLSPRING -> 15000;
+            case REACTOR -> 20000;
             default -> 0;
         };
     }
@@ -26,6 +27,7 @@ public final class GrandRules {
             case LODESTAR -> 20000;
             case ORRERY -> 5000;
             case WELLSPRING -> 10000;
+            case REACTOR -> 15000;
             default -> 0;
         };
     }
@@ -37,6 +39,7 @@ public final class GrandRules {
             case LODESTAR -> 2;
             case ORRERY -> 1;
             case WELLSPRING -> 2;
+            case REACTOR -> 2;
             default -> 0;
         };
     }
@@ -55,6 +58,43 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Kernel Reactor (rf406) ---------------------------------------------------------------------------
+
+    /** Mana a second it makes, and riding hot (pressure past {@link #REACTOR_ALARM}). */
+    public static final double REACTOR = 25, REACTOR_HOT = 40;
+    /** Pressure (percent) it gains each second it runs; past this the alarms sound; at 100 it breaches. */
+    public static final double REACTOR_RISE = 1, REACTOR_ALARM = 70, REACTOR_BREACH = 100;
+    /** It eats ice only while its pressure is at least this. */
+    public static final double REACTOR_COOL_FROM = 5;
+    /** How far a breach roots the Blight (blocks), and how many shell blocks it cracks out. */
+    public static final int REACTOR_BREACH_RADIUS = 32, REACTOR_CRACKS = 4;
+
+    /** The pressure a block of ice takes off: plain 5, packed 45, blue 405 (nine of the one before each). */
+    public static double reactorCooling(int iceKind) {
+        return switch (iceKind) {
+            case 0 -> 5;
+            case 1 -> 45;
+            case 2 -> 405;
+            default -> 0;
+        };
+    }
+
+    /** Mana a second a running Reactor makes at {@code pressure}. */
+    public static double reactorOutput(double pressure) {
+        return pressure >= REACTOR_ALARM ? REACTOR_HOT : REACTOR;
+    }
+
+    /**
+     * Which ice it eats when it has {@code have} (counts of plain, packed, blue) at {@code pressure}: the biggest that
+     * takes no more off than there is, else the smallest it has; -1 for none (or no need).
+     */
+    public static int reactorPick(double pressure, int[] have) {
+        if (pressure < REACTOR_COOL_FROM) return -1;
+        for (int k = 2; k >= 0; k--) if (have[k] > 0 && reactorCooling(k) <= pressure) return k;
+        for (int k = 0; k <= 2; k++) if (have[k] > 0) return k;
+        return -1;
     }
 
     // --- Scrying Orrery (rf404) -------------------------------------------------------------------------

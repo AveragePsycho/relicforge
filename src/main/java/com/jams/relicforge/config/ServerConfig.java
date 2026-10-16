@@ -213,6 +213,10 @@ public final class ServerConfig {
             .comment("Ley Wellsprings: shafts dug through ley lines draw Mana for nothing, by the loop round them and its tuning.")
             .translation("relicforge.configgui.grandWorks.wellsprings")
             .define("wellsprings", true);
+    public static final ForgeConfigSpec.BooleanValue REACTORS = BUILDER
+            .comment("Kernel Reactors: a Hegemon Kernel burnt for Mana under pressure; a breach roots the Blight round it.")
+            .translation("relicforge.configgui.grandWorks.reactors")
+            .define("reactors", true);
 
     static { BUILDER.pop(); }
 
@@ -267,6 +271,7 @@ public final class ServerConfig {
     public static boolean lodestarGates() { return get(LODESTAR_GATES, true); }
     public static boolean orreries() { return get(ORRERIES, true); }
     public static boolean wellsprings() { return get(WELLSPRINGS, true); }
+    public static boolean reactors() { return get(REACTORS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

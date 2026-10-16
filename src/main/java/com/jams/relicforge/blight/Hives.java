@@ -363,6 +363,23 @@ public final class Hives extends SavedData {
     }
 
     /**
+     * rf406: where a Kernel Reactor breaches, the Blight takes root: a Hive grows somewhere 16 to {@code radius} blocks
+     * from {@code pos}, where a Hive could (natural Hives on, a dimension it may root in, ground clear of building).
+     * Null when nowhere would take it.
+     */
+    public static Hive rootNear(ServerLevel level, BlockPos pos, int radius) {
+        if (!level.getGameRules().getBoolean(NATURAL)) return null;
+        Hives hs = of(level);
+        RandomSource rng = level.getRandom();
+        for (int i = 0; i < 24; i++) {
+            double a = rng.nextDouble() * Math.PI * 2, r = 16 + rng.nextDouble() * Math.max(0, radius - 16);
+            BlockPos at = site(level, hs, pos.getX() + (int) Math.round(Math.cos(a) * r), pos.getZ() + (int) Math.round(Math.sin(a) * r), pos.getY());
+            if (at != null) return create(level, at, 0);
+        }
+        return null;
+    }
+
+    /**
      * The chamber: natural rock cut into a hex hall round the Heart (rf193, after the protomolecule): a faceted roof,
      * lit comb up its six corners, a lit hex ring in its chitin floor. Nothing built is touched.
      */

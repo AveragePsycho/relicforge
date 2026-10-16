@@ -1156,7 +1156,7 @@ public final class WorksRuntime {
 
     /** Whether a module takes this kind of item at all (rf403: a Lodestar Gate only ice, for its rings). */
     private static boolean takes(Node module, ItemStack stack) {
-        return module.kind() != ModuleKind.LODESTAR || Lodestars.isIce(stack);
+        return module.kind() != ModuleKind.LODESTAR && module.kind() != ModuleKind.REACTOR || Lodestars.isIce(stack);
     }
 
     /** Items on their way to any of {@code module}'s Intakes. */
@@ -1811,7 +1811,7 @@ public final class WorksRuntime {
                             yield payer != null && !onNet.contains(payer) ? ManaFlow.Kind.STORE : ManaFlow.Kind.SPENDER;
                         }
                         // rf405: a Wellspring takes Mana in only to wake; awake, it gives all it draws up.
-                        case WELLSPRING -> m.ins.module.awake ? ManaFlow.Kind.MAKER : ManaFlow.Kind.SPENDER;
+                        case WELLSPRING, REACTOR -> m.ins.module.awake ? ManaFlow.Kind.MAKER : ManaFlow.Kind.SPENDER;
                         default -> ManaFlow.Kind.SPENDER;
                     };
                     ManaFlow.Member member = new ManaFlow.Member(kind, m.ins.charge, cap(m.ins));

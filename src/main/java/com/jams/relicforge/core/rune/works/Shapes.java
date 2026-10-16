@@ -79,6 +79,7 @@ public final class Shapes {
             case LODESTAR -> lodestar(t, key, face);
             case ORRERY -> orrery(t, key, face);
             case WELLSPRING -> wellspring(t, key, face);
+            case REACTOR -> reactor(t, key, face);
         };
     }
 
@@ -668,6 +669,72 @@ public final class Shapes {
             y1 = Math.max(y1, c.y());
         }
         return new Cell(Math.floorDiv(x0 + x1, 2), y1, Math.floorDiv(z0 + z1, 2));
+    }
+
+    /** A Kernel Reactor's inside: 3 or 5 each way (a shell 5 or 7 across). */
+    public static final int MIN_REACTOR = 3, MAX_REACTOR = 5;
+
+    /**
+     * A Kernel Reactor (rf406): a cube shell of frame blocks round an empty inside 3 or 5 each way, a frame pedestal
+     * at the middle of its floor; its keystone carved on the outside of the middle of a side or its top. Its size is the inside's
+     * width. The other sides' and top's middles ({@link #reactorFaces}) carry conduits, the game's to check.
+     */
+    private static Shape reactor(Terrain t, Cell key, Side face) {
+        if (face == Side.DOWN) return Shape.broken(ModuleKind.REACTOR, "reactor_middle");
+        Cell start = key.step(face.opposite());
+        if (t.kind(start) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.REACTOR, "reactor_open");
+        int most = MAX_REACTOR * MAX_REACTOR * MAX_REACTOR;
+        Set<Cell> inside = flood(start, List.of(Side.values()), c -> t.kind(c) == Terrain.Kind.AIR, most);
+        if (inside == null) return Shape.broken(ModuleKind.REACTOR, "reactor_leak");
+        int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
+        for (Cell c : inside) {
+            x0 = Math.min(x0, c.x()); y0 = Math.min(y0, c.y()); z0 = Math.min(z0, c.z());
+            x1 = Math.max(x1, c.x()); y1 = Math.max(y1, c.y()); z1 = Math.max(z1, c.z());
+        }
+        int n = x1 - x0 + 1;
+        if (n != y1 - y0 + 1 || n != z1 - z0 + 1 || (n != MIN_REACTOR && n != MAX_REACTOR)) return Shape.broken(ModuleKind.REACTOR, "reactor_cube");
+        Cell pedestal = new Cell(x0 + n / 2, y0, z0 + n / 2);
+        if (inside.size() != n * n * n - 1 || inside.contains(pedestal) || !t.frame(pedestal)) {
+            return Shape.broken(ModuleKind.REACTOR, "reactor_pedestal");
+        }
+        Cell mid = new Cell(x0 + n / 2, y0 + n / 2, z0 + n / 2);
+        if (!key.equals(mid.step(face, n / 2 + 1))) return Shape.broken(ModuleKind.REACTOR, "reactor_middle");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        blocks.add(key);
+        blocks.add(pedestal);
+        for (Cell c : inside) {
+            for (Side s : Side.values()) {
+                Cell w = c.step(s);
+                if (inside.contains(w) || w.equals(pedestal)) continue;
+                if (!t.frame(w)) return Shape.broken(ModuleKind.REACTOR, "reactor_walls");
+                blocks.add(w);
+            }
+        }
+        return made(ModuleKind.REACTOR, blocks, inside, n, t);
+    }
+
+    /** The middle of a formed Reactor's inside. */
+    public static Cell reactorMiddle(Shape s) {
+        int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0;
+        for (Cell c : s.space()) {
+            x0 = Math.min(x0, c.x()); y0 = Math.min(y0, c.y()); z0 = Math.min(z0, c.z());
+        }
+        int h = s.size() / 2;
+        return new Cell(x0 + h, y0 + h, z0 + h);
+    }
+
+    /** The pedestal its Kernel sits on: the middle of its floor. */
+    public static Cell reactorPedestal(Shape s) {
+        Cell m = reactorMiddle(s);
+        return m.step(Side.DOWN, s.size() / 2);
+    }
+
+    /** The middle of a formed Reactor's four sides and top, outward: its keystone's and the four that carry conduits. */
+    public static List<Cell.Face> reactorFaces(Shape s) {
+        Cell m = reactorMiddle(s);
+        List<Cell.Face> out = new ArrayList<>();
+        for (Side side : Side.values()) if (side != Side.DOWN) out.add(m.step(side, s.size() / 2 + 1).face(side));
+        return out;
     }
 
     /** A ring of radius {@code r}: the offsets within half a block of that distance from its middle. */

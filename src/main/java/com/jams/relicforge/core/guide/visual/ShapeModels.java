@@ -34,7 +34,8 @@ public final class ShapeModels extends Anim {
             GRAND_FIRST = List.of(ModuleKind.GATEHOUSE),
             GRAND_SECOND = List.of(ModuleKind.LODESTAR),
             GRAND_THIRD = List.of(ModuleKind.ORRERY),
-            GRAND_FOURTH = List.of(ModuleKind.WELLSPRING);
+            GRAND_FOURTH = List.of(ModuleKind.WELLSPRING),
+            GRAND_FIFTH = List.of(ModuleKind.REACTOR);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -162,6 +163,7 @@ public final class ShapeModels extends Anim {
             case LODESTAR -> new Layout(kind, Side.SOUTH, 2, lodestarLayers());
             case ORRERY -> new Layout(kind, Side.UP, 1, orreryLayers());
             case WELLSPRING -> new Layout(kind, Side.SOUTH, 2, wellLayers());
+            case REACTOR -> new Layout(kind, Side.SOUTH, 2, reactorLayers());
         };
     }
 
@@ -222,6 +224,25 @@ public final class ShapeModels extends Anim {
                 for (int x = 0; x < 5; x++) {
                     boolean wall = y == 0 || z == 0 || z == 4 || x == 0 || x == 4;
                     row.append(y == depth && z == 0 && x == 2 ? 'K' : wall ? '#' : '.');
+                }
+                layers[y][z] = row.toString();
+            }
+        }
+        return layers;
+    }
+
+    /** A Kernel Reactor (rf406): a 5 by 5 by 5 shell, a pedestal in its floor, the keystone mid-face. */
+    private static String[][] reactorLayers() {
+        String[][] layers = new String[5][];
+        for (int y = 0; y < 5; y++) {
+            boolean shell = y == 0 || y == 4;
+            layers[y] = new String[5];
+            for (int z = 0; z < 5; z++) {
+                StringBuilder row = new StringBuilder();
+                for (int x = 0; x < 5; x++) {
+                    boolean wall = shell || z == 0 || z == 4 || x == 0 || x == 4;
+                    boolean pedestal = y == 1 && x == 2 && z == 2;
+                    row.append(y == 2 && z == 4 && x == 2 ? 'K' : wall || pedestal ? '#' : '.');
                 }
                 layers[y][z] = row.toString();
             }

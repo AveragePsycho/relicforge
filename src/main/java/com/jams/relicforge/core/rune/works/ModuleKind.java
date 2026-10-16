@@ -60,7 +60,13 @@ public enum ModuleKind {
      * A well shaft dug down through a ley line, its keystone at the top, ringed far out by a closed loop of conduits and
      * tuned by relics framed on pillars round it: Mana for nothing, swelling at dusk and dawn (rf405).
      */
-    WELLSPRING("wellspring", false, false, 3);
+    WELLSPRING("wellspring", false, false, 3),
+    /**
+     * A cube shell round a Hegemon Kernel on a pedestal, a keystone in the middle of one face and conduits on the other
+     * five: burns the Kernel's Blight for a lot of Mana while ice keeps its pressure down; let it reach the top and the
+     * shell breaches and the Blight takes root round it (rf406).
+     */
+    REACTOR("reactor", true, false, 4);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

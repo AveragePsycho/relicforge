@@ -42,7 +42,7 @@ public final class RuneTable implements Visual {
                     {"intake", "wwaa"}, {"outflow", "wwdd"}, {"gather", "wwee"}, {"channel", "www"}, {"trough", "wwwww"}, {"conduit", "wwww"}},
             {{"split", "wdaw"}, {"overflow", "qwqe"}}};
     /** The grand works' runes (rf401), on a page that waits until the reader has built half the ordinary modules. */
-    public static final String[][][] GRAND = {{}, {}, {{"gatehouse", "wqwwqw"}, {"lodestar", "eqwweq"}, {"orrery", "qeqqeq"}, {"wellspring", "wqeeqw"}}, {}};
+    public static final String[][][] GRAND = {{}, {}, {{"gatehouse", "wqwwqw"}, {"lodestar", "eqwweq"}, {"orrery", "qeqqeq"}, {"wellspring", "wqeeqw"}, {"reactor", "eqeqwe"}}, {}};
     private final String[][][] table;
 
     public RuneTable() {
