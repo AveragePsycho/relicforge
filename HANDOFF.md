@@ -8098,3 +8098,11 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   debris 2,000, modded 100 flat, not by tier) and sips 50 mB of the brew. Full or starved keeps at most one ore banked.
 - Not built: modded cost by tier, growing into air (players refill with stone).
 - Config `grandWorks.lodeGardens`. Guide `GRAND_NINTH` page. Not playtested.
+
+## rf411: Emblems, step 4: the radial fan, the Next-in-emblem key and the HUD row (design /mnt/project-files/emblems/emblems-design.md, Jams 7A as changed)
+- **Fan** (`core/ui/EmblemFan`, pure): resting 80 ms on an emblem's wedge in the radial menu opens its members as a ring of their own; the main wheel shrinks to 72% and slides away from the emblem's side, the fan moves a quarter of the way the other way (both shrink to 60% on short screens until they fit). The fan is turned so the last-used member faces the way the pointer came in, so release on the spot picks it (hub = last used until the pointer moves 4 px). Number keys 1-n pick members; pointing back at another wedge on the shrunken wheel closes the fan. Right-click a reactive/passive member switches it; Shift + right-click the hub (or an emblem wedge on the wheel) unequips the whole emblem. `SelectSlotPacket(seat, false)` picks one member. Emblem wedges carry member pips. `RadialArt` gained a ring turn (6° steps, in the cache key).
+- **Readout**: with a fan open the plaque goes under/over/beside the fan or in a screen corner, clear of both rings (`EmblemFan.spot`); failing that, wrapped narrow (`sideRoom`), then narrow without the key hints. New line "Assault Emblem · relic 2 of 4 · +9% resonance".
+- **Key**: `NEXT_IN_EMBLEM` ("Next in emblem", default **H** since V is Cast) cycles the picked emblem's member (`ClientInput.nextInEmblem`).
+- **HUD**: `CoreHudOverlay.siblings` draws a column of member pips (rank colours, picked one lit) left of the relic slot, and flashes the member's name and "n/k" for 1.6 s when one is picked (`flashPicked`).
+- Previews: `tools/ui_preview/FanPreview.java` renders the fan offline (`W H slot members last hovered out.png`; build like the guide preview). Tests: `EmblemFanTest`. No new packets (PROTOCOL stays 76). Not playtested.
+- Next: step 5 polish (guide chapter, advancements, previews).

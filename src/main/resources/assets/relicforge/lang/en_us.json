@@ -7240,5 +7240,12 @@
   "relicforge.configgui.grandWorks.lodeGardens": "Lode Gardens",
   "guide.relicforge.page.runes.grand_garden": "Lode Garden: a Resonant vault filled with stone, a Leviathan's baleen or jaw and a seed ore framed on its keystone. Ore grows back through the stone for Mana.",
   "guide.relicforge.ui.works.size.garden": "inside 3 to 9",
-  "guide.relicforge.ui.works.shape.garden": "Lode Garden: a cube vault of frame blocks filled with stone, its keystone on a wall."
+  "guide.relicforge.ui.works.shape.garden": "Lode Garden: a cube vault of frame blocks filled with stone, its keystone on a wall.",
+  "key.relicforge.next_in_emblem": "Next in emblem",
+  "screen.relicforge.radial.member": "%s Emblem  ·  relic %s of %s  ·  +%s%% resonance",
+  "screen.relicforge.radial_hint.emblem_pick": "Rest on it to open its relics  ·  release picks the last used  ·  1-0 picks a slot",
+  "screen.relicforge.radial_hint.emblem_unequip": "Shift + right-click: unequip the whole emblem",
+  "screen.relicforge.radial_hint.fan_pick": "Release or click to pick  ·  1-%s picks a relic  ·  point back at the ring to leave",
+  "screen.relicforge.radial_hint.fan_switch": "Right-click: switch off / on  ·  Shift + right-click the middle: unequip the emblem",
+  "screen.relicforge.radial_hint.fan_unequip": "Shift + right-click the middle: unequip the emblem"
 }

@@ -99,6 +99,8 @@ public final class CoreHudOverlay {
         ClientPresses.drawSlot(g, x, y, SLOT, slot, partialTick, now);
         ClientPresses.drawMarks(g, slot, partialTick, now);
 
+        siblings(g, mc.font, x, y, slot, now);
+
         int active = Long.bitCount(ClientCoreState.toggledMask) + (ClientCoreState.channeling >= 0 ? 1 : 0);
         for (int i = 0; i < active; i++) g.fill(x + 2 + i * 4, y - 4, x + 5 + i * 4, y - 1, 0xFF55FF77);
 
@@ -110,6 +112,45 @@ public final class CoreHudOverlay {
         boolean worn = com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null;
         if (worn) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
         resources(g, mc.font, bx, y, l, tox != null, worn, pulse, dt);
+    }
+
+    // --- emblems (step 4) ---------------------------------------------------------------------------
+
+    /** Until when the picked member's name shows over the relic panel (the Next in emblem key, or a pick in the fan). */
+    private static long flashUntil;
+    static final long FLASH_MS = 1600;
+
+    /** Shows the picked member's name over the relic panel for a moment. */
+    public static void flashPicked() {
+        flashUntil = Util.getMillis() + FLASH_MS;
+    }
+
+    /**
+     * The picked relic's siblings when it sits in an emblem: a column of pips down the left of its slot, one per member
+     * in its rank's colour, the picked one lit; and, for a moment after a pick, its name and place over the slot.
+     */
+    private static void siblings(GuiGraphics g, Font font, int x, int y, int seat, long now) {
+        int slot = com.jams.relicforge.core.emblem.Seats.slot(seat), k = ClientCoreState.members(slot);
+        if (!ClientCoreState.isEmblem(slot) || k < 2) return;
+        int picked = com.jams.relicforge.core.emblem.Seats.member(seat);
+        int top = y + (SLOT - (k * 4 - 1)) / 2;
+        g.fill(x - 5, top - 1, x - 1, top + k * 4, 0xC0120D09);
+        for (int m = 0; m < k; m++) {
+            var gm = ClientCoreState.genome(com.jams.relicforge.core.emblem.Seats.seat(slot, m));
+            Integer rgb = gm == null ? null : com.jams.relicforge.item.RelicItem.color(gm.rarity()).getColor();
+            int c = 0xFF000000 | (rgb == null ? 0x8A7A60 : rgb);
+            if (m != picked) c = com.jams.relicforge.core.ui.ForgeFrame.mix(c, 0xFF000000, 0.55);
+            g.fill(x - 4, top + m * 4, x - 2, top + m * 4 + 3, c);
+            if (m == picked) g.fill(x - 5, top + m * 4, x - 4, top + m * 4 + 3, 0xFFFFF4D8);
+        }
+        if (now >= flashUntil) return;
+        var genome = ClientCoreState.genome(seat);
+        if (genome == null) return;
+        float fade = Math.min(1, (flashUntil - now) / 400f);
+        int alpha = Math.max(8, (int) (255 * fade));
+        net.minecraft.network.chat.Component name = net.minecraft.network.chat.Component.literal(genome.name() + "  " + (picked + 1) + "/" + k);
+        Integer rgb = com.jams.relicforge.item.RelicItem.color(genome.rarity()).getColor();
+        g.drawString(font, name, x, y - 12, alpha << 24 | (rgb == null ? 0xFFFFFF : rgb), true);
     }
 
     // --- data resources (rf238) -----------------------------------------------------------------------
