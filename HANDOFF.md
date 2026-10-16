@@ -7719,6 +7719,26 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
 - **Check in game:** a radiance passive, Goggles underwater, Reading Glasses while sneaking: steady sight; taking
   Night Sight off still ends its night vision at once.
 
+## rf389: world edges and config (polish thread F, state-of-the-mod items 28, 29, 32)
+- **Slipstream** (`backrooms/Slipstream.java`): split into `aim` (where the walk comes out; asks the chunks there to
+  load with a PORTAL ticket) and `land(aim, mayUse)` (finds ground once `Aim.ready()`). Never stands you on a claimed or
+  spawn-protected spot (`Casters.mayEdit` on the standing spot as well as the door). The Staff Key waits (`LEAVING`,
+  up to 10 s) for the chunks instead of generating them on the main thread, then falls back home.
+- **Staff Key doors** (`StaffKey.Record`, SavedData `relicforge_staff_key_doors`): every open door is written down; its
+  chunk is held loaded (`staff_key_door` ticket) so the world never saves the door without the record. On
+  `ServerStartedEvent` any recorded door is put back (log: "put back N door(s)"), so a crash leaves no passage door.
+- **Dome wall** (`dome/DomeWall.java`): walling in an old chunk logs a warning naming the chunk when it clears
+  containers or other block entities (debug line for every chunk); the `dome.wall` config comment says builds past the
+  wall are cleared. A player brought back from past the wall (or out of it) brings their mount, set down beside them.
+  Creative players are no longer bounced or turned back (spectators never were).
+- **Config**: every server and client option has a `relicforge.configgui.*` translation key (names under
+  Configured/Catalogue). New options: add `.translation(...)` and the lang line.
+- **mods.toml**: optional `distanthorizons` dependency (ordering AFTER).
+- **Panels** (`panel/Panels.java`, `core/ui/panel/ActionBudget`): 20-action burst, 10 a second per player; a flood is
+  dropped. `ActionBudgetTest`.
+- **Check in game:** Staff Key out along the slipstream into unexplored land (brief wait, no lag spike) and next to a
+  claim; kill the server with a door open, restart, the wooden door is back; ride a horse past the wall with a pearl.
+
 ## rf390: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
 
 - Warden shards (4): shard offers keep a per-player stock across every Warden (`village/WardenTrades`, under the

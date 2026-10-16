@@ -45,7 +45,8 @@ import java.util.Map;
  * <li>Chunks generated before the wall existed are walled in when they load: the wall and the empty beyond, a few
  * columns a tick, but no apron (that would flatten whatever was built there).</li>
  * <li>Anyone flying over the top is turned back at the wall's line; anyone stuck inside the wall noclips into the
- * Backrooms (or, with accidental entry off, is put back in front of it); anyone beyond is brought back.</li>
+ * Backrooms (or, with accidental entry off, is put back in front of it); anyone beyond is brought back, with whatever
+ * they ride. Creative and spectating players go where they like.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -218,6 +219,8 @@ public final class DomeWall {
 
     /** Old chunks being walled in, and how many of their columns are done. */
     private static final Map<Long, Integer> PENDING = new LinkedHashMap<>();
+    /** Containers and other block entities the wall has cleared from the old chunk being walled in (rf389: said in the log). */
+    private static int erasedHere;
 
     /** Whether a loaded chunk still needs its wall: its farthest column, the one most surely wall or beyond, says. */
     static boolean unbuilt(LevelChunk chunk, int radius) {
@@ -266,7 +269,12 @@ public final class DomeWall {
             return;
         }
         int radius = Dome.radius();
-        Writer w = (pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        Writer w = (pos, state) -> {
+            // a chest, a furnace, a sign: somebody built here, and the wall is about to take it
+            if (chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK) != null) erasedHere++;
+            level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        };
+        if (done == 0) erasedHere = 0;
         int end = Math.min(256, done + COLUMNS_PER_TICK);
         try {
             for (int i = done; i < end; i++) {
@@ -275,6 +283,14 @@ public final class DomeWall {
         } catch (RuntimeException e) {
             RelicForge.LOGGER.error("Couldn't build the dome wall in chunk {}: {}", cp, e.toString());
             end = 256;
+        }
+        if (end >= 256) {
+            RelicForge.LOGGER.debug("Walled in old chunk {} at the dome's wall (radius {}); everything past the wall's face there is gone", cp, radius);
+            if (erasedHere > 0) {
+                RelicForge.LOGGER.warn("The dome wall cleared {} container(s) or other block entities in chunk {} (blocks {}..{}, {}..{}), "
+                        + "with their contents. Set dome.wall = false in relicforge-server.toml (or raise wallRadius) to keep builds out there.",
+                        erasedHere, cp, cp.getMinBlockX(), cp.getMaxBlockX(), cp.getMinBlockZ(), cp.getMaxBlockZ());
+            }
         }
         synchronized (PENDING) {
             if (end >= 256) PENDING.remove(key);
@@ -298,11 +314,20 @@ public final class DomeWall {
         int radius = Dome.radius();
         double r = Dome.r(player.getX(), player.getZ());
         if (r < radius - 2 * OVER_MARGIN) return;
+        // creative players (builders, admins) may go where they like (rf389); the wall itself still stands
+        if (player.isCreative()) return;
         // stuck in the wall: you noclip through it into what's behind
         BlockPos eye = BlockPos.containing(player.getEyePosition());
-        if (level.getBlockState(eye).is(ModBlocks.PREMISES_WALL.get()) && !player.isCreative()) {
-            if (player.isPassenger()) player.stopRiding();
-            if (!Backrooms.accidents() || !Backrooms.drop(player, Backrooms.Cause.NOCLIP)) inFront(level, player, radius);
+        if (level.getBlockState(eye).is(ModBlocks.PREMISES_WALL.get())) {
+            Entity mount = player.isPassenger() ? player.getRootVehicle() : null;
+            if (Backrooms.accidents()) {
+                player.stopRiding();
+                if (Backrooms.drop(player, Backrooms.Cause.NOCLIP)) {
+                    if (mount != null) setDown(level, mount, radius); // not left buried in the wall
+                    return;
+                }
+            }
+            inFront(level, player, radius);
             return;
         }
         // beyond it (a pearl, a chorus fruit, a command): back in front of it
@@ -333,16 +358,27 @@ public final class DomeWall {
 
     /** Puts a player down on the ground a few blocks in front of the wall, on their line out from the centre. */
     static void inFront(ServerLevel level, ServerPlayer player, int radius) {
-        double r = Math.max(1, Dome.r(player.getX(), player.getZ()));
-        double to = radius - 4;
-        int x = (int) Math.floor(player.getX() / r * to), z = (int) Math.floor(player.getZ() / r * to);
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        if (player.isPassenger()) player.stopRiding();
-        player.teleportTo(x + 0.5, y, z + 0.5);
-        player.setDeltaMovement(Vec3.ZERO);
-        player.fallDistance = 0;
-        player.hurtMarked = true;
+        // what they rode out there comes back with them (rf389), set down beside them rather than left past the wall
+        Entity mount = player.isPassenger() ? player.getRootVehicle() : null;
+        if (mount != null) {
+            player.stopRiding();
+            setDown(level, mount, radius);
+        }
+        setDown(level, player, radius);
         player.displayClientMessage(Component.translatable("message.relicforge.dome.beyond"), true);
+    }
+
+    /** Sets an entity down on the ground a few blocks in front of the wall, on its line out from the centre, at rest. */
+    static void setDown(ServerLevel level, Entity e, int radius) {
+        double r = Math.max(1, Dome.r(e.getX(), e.getZ()));
+        double to = radius - 4;
+        int x = (int) Math.floor(e.getX() / r * to), z = (int) Math.floor(e.getZ() / r * to);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        e.ejectPassengers();
+        e.teleportTo(x + 0.5, y, z + 0.5);
+        e.setDeltaMovement(Vec3.ZERO);
+        e.fallDistance = 0;
+        e.hurtMarked = true;
     }
 
     // ---- portals ------------------------------------------------------------------------------------------------
