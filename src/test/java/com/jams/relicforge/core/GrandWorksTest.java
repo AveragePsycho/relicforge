@@ -424,4 +424,24 @@ class GrandWorksTest {
         assertEquals(0, GrandRules.quickTicks(1000, 1, 3));
         assertEquals(GrandRules.QUICK_MAX_TICKS, GrandRules.quickTicks(49L * 49 * 25, 8, 3), "capped");
     }
+
+    @Test
+    void aLodeGardenIsAStoneFilledVault() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(-2, 0, -2, 2, 4, 2, 2).clear(-1, 1, -1, 1, 3, 1);
+        for (int x = -1; x <= 1; x++) for (int y = 1; y <= 3; y++) for (int z = -1; z <= 1; z++) w.put(x, y, z, com.jams.relicforge.core.rune.works.Terrain.Kind.SOLID);
+        Shapes.Shape s = Shapes.find(ModuleKind.GARDEN, w, new Cell(0, 2, 2), Side.SOUTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(3, s.size());
+        assertEquals(27, s.space().size());
+        assertEquals("garden_inside", Shapes.find(ModuleKind.GARDEN, w, new Cell(0, 2, 2), Side.UP).problem(), "carved with wall behind it");
+        w.kinds.remove(new Cell(2, 2, 0));
+        assertEquals("garden_leak", Shapes.find(ModuleKind.GARDEN, w, new Cell(0, 2, 2), Side.SOUTH).problem());
+        WorksTest.World long_ = new WorksTest.World();
+        long_.box(-2, 0, -2, 3, 4, 2, 2).clear(-1, 1, -1, 2, 3, 1);
+        assertEquals("garden_cube", Shapes.find(ModuleKind.GARDEN, long_, new Cell(0, 2, 2), Side.SOUTH).problem());
+        assertEquals(600, GrandRules.gardenCost("diamond"));
+        assertEquals(GrandRules.GARDEN_MODDED, GrandRules.gardenCost("silver"));
+        assertEquals(27 * GrandRules.GARDEN_GROWTH / 2, GrandRules.gardenRate(27, false), 1e-12, "half unfed");
+    }
 }

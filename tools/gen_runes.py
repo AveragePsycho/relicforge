@@ -103,6 +103,7 @@ RUNES = {
     "spire":      ("what", "spire", "wewqww", "", 3, [], {}),
     "aegis":      ("what", "aegis", "qwqqwq", "", 3, [], {}),
     "quickening": ("what", "quickening", "wqqwee", "", 3, [], {}),
+    "garden": ("what", "garden", "eweqww", "", 3, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

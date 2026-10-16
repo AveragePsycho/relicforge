@@ -19,6 +19,7 @@ public final class GrandRules {
             case SPIRE -> 8000;
             case WARD -> 8000;
             case QUICKENING -> 8000;
+            case GARDEN -> 10000;
             default -> 0;
         };
     }
@@ -34,6 +35,7 @@ public final class GrandRules {
             case SPIRE -> 5000;
             case WARD -> 5000;
             case QUICKENING -> 5000;
+            case GARDEN -> 5000;
             default -> 0;
         };
     }
@@ -49,6 +51,7 @@ public final class GrandRules {
             case SPIRE -> 1;
             case WARD -> 1;
             case QUICKENING -> 1;
+            case GARDEN -> 2;
             default -> 0;
         };
     }
@@ -69,6 +72,33 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Lode Garden (rf410) -----------------------------------------------------------------------------
+
+    /** Ore blocks it grows a second per block of stone inside, fed an earth brew (half that without). */
+    public static final double GARDEN_GROWTH = 1 / 2000.0;
+    /** Earth brew (mB) each ore grown drinks. */
+    public static final int GARDEN_SIP = 50;
+
+    /** Mana an ore block of a kind costs to grow (by its raw item or gem's name); unknown, modded ores {@link #GARDEN_MODDED}. */
+    public static double gardenCost(String kind) {
+        return switch (kind) {
+            case "coal" -> 10;
+            case "iron", "copper", "quartz" -> 30;
+            case "gold", "redstone" -> 60;
+            case "lapis" -> 80;
+            case "diamond", "emerald" -> 600;
+            case "netherite", "debris" -> 2000;
+            default -> GARDEN_MODDED;
+        };
+    }
+
+    public static final double GARDEN_MODDED = 100;
+
+    /** Ore blocks a second a Garden with {@code room} stone blocks left inside grows, fed or not. */
+    public static double gardenRate(int room, boolean fed) {
+        return Math.max(0, room) * GARDEN_GROWTH * (fed ? 1 : 0.5);
     }
 
     // --- Quickening Engine (rf409) ----------------------------------------------------------------------

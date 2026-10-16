@@ -81,7 +81,12 @@ public enum ModuleKind {
      * A clock tower round a pendulum shaft, gears carved on its walls: quickens time round it (crops and random ticks,
      * furnaces, brewing stands, Runeworks modules) by the rate and radius set on its page (rf409).
      */
-    QUICKENING("quickening", false, false, 3);
+    QUICKENING("quickening", false, false, 3),
+    /**
+     * A sealed cube vault of frame round stone, a seed (raw ore or gem) framed on its keystone: ore of that kind blooms
+     * through the stone inside for Mana, faster fed an earth brew (rf410).
+     */
+    GARDEN("garden", false, true, 3);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

@@ -1572,6 +1572,7 @@ public final class WorksRuntime {
         return switch (kind) {
             case CAULDRON -> water;
             case LODESTAR -> Lodestars.accepts(f);
+            case GARDEN -> Gardens.accepts(f);
             case CHILL -> water || lava || WorksFluids.isMolten(f);
             case MOULD -> water || WorksFluids.isBrew(f) || WorksFluids.isMolten(f) || !net.minecraftforge.fluids.FluidUtil.getFilledBucket(new FluidStack(f, 1000)).isEmpty();
             default -> true;

@@ -83,6 +83,7 @@ public final class Shapes {
             case SPIRE -> column(ModuleKind.SPIRE, t, key, face, MIN_SPIRE);
             case WARD -> column(ModuleKind.WARD, t, key, face, MIN_WARD);
             case QUICKENING -> clock(t, key, face);
+            case GARDEN -> garden(t, key, face);
         };
     }
 
@@ -690,6 +691,46 @@ public final class Shapes {
         while (h < MAX_SPIRE && t.frame(key.step(Side.UP, h))) blocks.add(key.step(Side.UP, h++));
         if (h < least) return Shape.broken(kind, kind == ModuleKind.WARD ? "ward_short" : "spire_short");
         return made(kind, blocks, Set.of(), h, t);
+    }
+
+    /** A Lode Garden's inside: 3 to 9 each way (a vault 5 to 11 across). */
+    public static final int MIN_GARDEN = 3, MAX_GARDEN = 9;
+
+    /**
+     * A Lode Garden (rf410): a cube vault of frame blocks round an inside 3 to 9 each way, filled (with stone, mostly:
+     * the game's to say which blocks ore grows in), its keystone carved on the outside of a wall. Its size is the
+     * inside's width.
+     */
+    private static Shape garden(Terrain t, Cell key, Side face) {
+        Cell start = key.step(face.opposite());
+        java.util.function.Predicate<Cell> in = c -> {
+            Terrain.Kind k = t.kind(c);
+            return k == Terrain.Kind.SOLID || k == Terrain.Kind.AIR || k == Terrain.Kind.WATER;
+        };
+        if (!in.test(start)) return Shape.broken(ModuleKind.GARDEN, "garden_inside");
+        int most = MAX_GARDEN * MAX_GARDEN * MAX_GARDEN;
+        Set<Cell> inside = flood(start, List.of(Side.values()), in, most);
+        if (inside == null) return Shape.broken(ModuleKind.GARDEN, "garden_leak");
+        int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
+        for (Cell c : inside) {
+            x0 = Math.min(x0, c.x()); y0 = Math.min(y0, c.y()); z0 = Math.min(z0, c.z());
+            x1 = Math.max(x1, c.x()); y1 = Math.max(y1, c.y()); z1 = Math.max(z1, c.z());
+        }
+        int n = x1 - x0 + 1;
+        if (n != y1 - y0 + 1 || n != z1 - z0 + 1 || n < MIN_GARDEN || inside.size() != n * n * n) {
+            return Shape.broken(ModuleKind.GARDEN, "garden_cube");
+        }
+        Set<Cell> blocks = new LinkedHashSet<>();
+        blocks.add(key);
+        for (Cell c : inside) {
+            for (Side s : Side.values()) {
+                Cell w = c.step(s);
+                if (inside.contains(w)) continue;
+                if (!t.frame(w)) return Shape.broken(ModuleKind.GARDEN, "garden_walls");
+                blocks.add(w);
+            }
+        }
+        return made(ModuleKind.GARDEN, blocks, inside, n, t);
     }
 
     /** A Quickening Engine's pendulum shaft: 12 to 48 tall. */

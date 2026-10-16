@@ -38,7 +38,8 @@ public final class ShapeModels extends Anim {
             GRAND_FIFTH = List.of(ModuleKind.REACTOR),
             GRAND_SIXTH = List.of(ModuleKind.SPIRE),
             GRAND_SEVENTH = List.of(ModuleKind.WARD),
-            GRAND_EIGHTH = List.of(ModuleKind.QUICKENING);
+            GRAND_EIGHTH = List.of(ModuleKind.QUICKENING),
+            GRAND_NINTH = List.of(ModuleKind.GARDEN);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -170,6 +171,7 @@ public final class ShapeModels extends Anim {
             case SPIRE -> new Layout(kind, Side.SOUTH, 1, spireLayers());
             case WARD -> new Layout(kind, Side.SOUTH, 1, wardLayers());
             case QUICKENING -> new Layout(kind, Side.SOUTH, 1, clockLayers());
+            case GARDEN -> new Layout(kind, Side.SOUTH, 2, gardenLayers());
         };
     }
 
@@ -258,6 +260,21 @@ public final class ShapeModels extends Anim {
         for (int y = 0; y < h + 2; y++) {
             boolean solid = y == 0 || y == h + 1;
             layers[y] = new String[] {y == 1 ? "#K#" : "###", solid ? "###" : "#.#", "###"};
+        }
+        return layers;
+    }
+
+    /** A Lode Garden (rf410): a 5 by 5 by 5 vault round 3 by 3 by 3 of stone, the keystone mid-wall on its south side. */
+    private static String[][] gardenLayers() {
+        String[][] layers = new String[5][];
+        for (int y = 0; y < 5; y++) {
+            boolean shell = y == 0 || y == 4;
+            String[] rows = new String[5];
+            for (int z = 0; z < 5; z++) {
+                boolean wall = shell || z == 0 || z == 4;
+                rows[z] = wall ? (y == 2 && z == 4 ? "##K##" : "#####") : "#sss#";
+            }
+            layers[y] = rows;
         }
         return layers;
     }

@@ -55,6 +55,7 @@ public final class FrameGlyphs {
             case SPIRE -> 0xF0E060;
             case WARD -> 0x9FC8FF;
             case QUICKENING -> 0xE8C070;
+            case GARDEN -> 0x7CC47A;
         };
     }
 

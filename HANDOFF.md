@@ -8084,3 +8084,17 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   `Quickening.factor`. One running Engine per carver across all dimensions; where areas overlap the faster (then older id) one owns a block.
 - Not built: the swinging pendulum, a time brew raising the cap to x10.
 - Config `grandWorks.quickening`. Guide `GRAND_EIGHTH` page. Not playtested.
+
+## rf410: Grand Runeworks step 5c, the Lode Garden (design 2.10)
+- `ModuleKind.GARDEN` (Fabled awl, Resonant frame, wake 5,000, cap 10,000, takes fluids: only an earth-element brew).
+  `Shapes.garden` = a cube vault of frame blocks round an inside 3 to 9 each way (flooded from behind the keystone,
+  any solid/air/water inside); keystone carved on the outside of a wall (size = inside width).
+- Game side `Gardens`: the core is a Leviathan baleen or jaw framed on the keystone block (no Sump drop exists, so these
+  are the Abyss material); a second frame there holds the seed: vanilla raw ore, gem, netherite scrap/ancient debris or
+  any vanilla ore block, or a modded item tagged `forge:raw_materials/x` / `forge:gems/x` with blocks in `forge:ores/x`.
+  Growth = stone blocks left inside x 1/2,000 a second (half unfed), banked in setting `growth`; each ore turns a random
+  inside block into the seed's ore by host (stone-ore-replaceables, deepslate-ore-replaceables, netherrack; quartz and
+  debris grow in all three, gold in netherrack as nether gold ore), costs `GrandRules.gardenCost` Mana (coal 10 ...
+  debris 2,000, modded 100 flat, not by tier) and sips 50 mB of the brew. Full or starved keeps at most one ore banked.
+- Not built: modded cost by tier, growing into air (players refill with stone).
+- Config `grandWorks.lodeGardens`. Guide `GRAND_NINTH` page. Not playtested.

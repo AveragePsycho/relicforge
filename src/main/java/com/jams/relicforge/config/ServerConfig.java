@@ -229,6 +229,10 @@ public final class ServerConfig {
             .comment("Quickening Engines: speed random ticks, furnaces, brewing stands and Runeworks modules round them.")
             .translation("relicforge.configgui.grandWorks.quickening")
             .define("quickening", true);
+    public static final ForgeConfigSpec.BooleanValue LODE_GARDENS = BUILDER
+            .comment("Lode Gardens: sealed stone vaults where ore of a framed seed's kind grows back for Mana.")
+            .translation("relicforge.configgui.grandWorks.lodeGardens")
+            .define("lodeGardens", true);
 
     static { BUILDER.pop(); }
 
@@ -287,6 +291,7 @@ public final class ServerConfig {
     public static boolean stormspires() { return get(STORMSPIRES, true); }
     public static boolean wards() { return get(WARDS, true); }
     public static boolean quickening() { return get(QUICKENING, true); }
+    public static boolean lodeGardens() { return get(LODE_GARDENS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {
