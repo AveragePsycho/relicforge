@@ -31,10 +31,21 @@ public final class PocketTab {
 
     private static final int W = 22, H = 17;
 
+    /**
+     * The tab's box {x, y, w, h}: on top of the window's right edge, or hanging off its right side on the Core screen
+     * (whose top is busy and sits close to the screen's edge) and wherever there is no room above the window.
+     */
     private static int[] rect(Screen s) {
         if (!(s instanceof InventoryScreen || s instanceof CoreScreen || s instanceof RelicForgeScreen)) return null;
         AbstractContainerScreen<?> c = (AbstractContainerScreen<?>) s;
-        return new int[] {c.getGuiLeft() + c.getXSize() - W - 4, c.getGuiTop() - H + 1};
+        if (s instanceof CoreScreen || c.getGuiTop() < H + 2) {
+            return new int[] {c.getGuiLeft() + c.getXSize() - 1, c.getGuiTop() + 10, H, W};
+        }
+        return new int[] {c.getGuiLeft() + c.getXSize() - W - 4, c.getGuiTop() - H + 1, W, H};
+    }
+
+    private static boolean over(int[] r, double mx, double my) {
+        return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
     }
 
     @SubscribeEvent
@@ -43,25 +54,25 @@ public final class PocketTab {
         if (r == null) return;
         GuiGraphics g = event.getGuiGraphics();
         int mx = event.getMouseX(), my = event.getMouseY();
-        boolean over = mx >= r[0] && mx < r[0] + W && my >= r[1] && my < r[1] + H;
-        int x = r[0], y = r[1];
+        boolean over = over(r, mx, my);
+        int x = r[0], y = r[1], w = r[2], h = r[3];
+        boolean side = h > w;
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
-        g.fill(x - 1, y - 1, x + W + 1, y + H, ForgeFrame.EDGE);
-        g.fill(x, y, x + W, y + H, over ? 0xFF3A2C1F : 0xFF241A12);
-        g.fill(x + 1, y, x + W - 1, y + 1, over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS);
-        g.fill(x, y + 1, x + 1, y + H, ForgeFrame.BRASS_DARK);
-        g.fill(x + W - 1, y + 1, x + W, y + H, ForgeFrame.BRASS_DARK);
-        // A little rift: a violet slit with a pale core, wider when hovered.
-        int cx = x + W / 2, cy = y + H / 2 + 1, half = over ? 7 : 6;
-        for (int dy = -3; dy <= 3; dy++) {
-            int w = (int) Math.round(half * Math.sqrt(1 - dy * dy / 12.0));
-            g.fill(cx - w, cy + dy, cx + w, cy + dy + 1, 0xFF4A2A8A);
+        // The tab: walnut with a brass edge on the side away from the window.
+        g.fill(x - (side ? 0 : 1), y - 1, x + w + 1, y + h + (side ? 1 : 0), ForgeFrame.EDGE);
+        g.fill(x, y, x + w, y + h, over ? 0xFF3A2C1F : 0xFF241A12);
+        int lit = over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS;
+        if (side) {
+            g.fill(x + w - 1, y + 1, x + w, y + h - 1, lit);
+            g.fill(x, y, x + w - 1, y + 1, ForgeFrame.BRASS_DARK);
+            g.fill(x, y + h - 1, x + w - 1, y + h, ForgeFrame.BRASS_DARK);
+        } else {
+            g.fill(x + 1, y, x + w - 1, y + 1, lit);
+            g.fill(x, y + 1, x + 1, y + h, ForgeFrame.BRASS_DARK);
+            g.fill(x + w - 1, y + 1, x + w, y + h, ForgeFrame.BRASS_DARK);
         }
-        for (int dy = -1; dy <= 1; dy++) {
-            int w = dy == 0 ? half - 2 : half - 4;
-            g.fill(cx - w, cy + dy, cx + w, cy + dy + 1, dy == 0 ? 0xFFC8A0FF : 0xFF8A6AE0);
-        }
+        swirl(g, x + w / 2, y + h / 2 + (side ? 0 : 1), over ? 7 : 6, over);
         g.pose().popPose();
         if (over) {
             Component tip = event.getScreen() instanceof RelicForgeScreen ? Component.translatable("screen.relicforge.pocket.tab_hearth")
@@ -70,12 +81,29 @@ public final class PocketTab {
         }
     }
 
+    /** The Pocket's mark, as in the guide: a round rift, three arms turning into a dark eye. */
+    static void swirl(GuiGraphics g, int cx, int cy, int radius, boolean fast) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            int half = (int) Math.round(Math.sqrt(radius * radius - dy * dy + 0.5));
+            g.fill(cx - half, cy + dy, cx + half, cy + dy + 1, 0xFF1C1034);
+        }
+        float spin = (System.currentTimeMillis() % 1_000_000L) / (fast ? 220f : 600f);
+        for (int arm = 0; arm < 3; arm++) {
+            for (float r = 1.2f; r < radius - 0.4f; r += 0.5f) {
+                double ang = arm * Math.PI * 2 / 3 + r * 0.55 - spin;
+                int px = (int) Math.floor(cx + Math.cos(ang) * r), py = (int) Math.floor(cy + Math.sin(ang) * r);
+                g.fill(px, py, px + 1, py + 1, r < radius * 0.55f ? 0xFFC8A0FF : 0xFF8A6AE0);
+            }
+        }
+        g.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFF0A0614);
+    }
+
     @SubscribeEvent
     public static void onClick(ScreenEvent.MouseButtonPressed.Pre event) {
         int[] r = rect(event.getScreen());
         if (r == null || event.getButton() != 0) return;
         double mx = event.getMouseX(), my = event.getMouseY();
-        if (mx >= r[0] && mx < r[0] + W && my >= r[1] && my < r[1] + H) {
+        if (over(r, mx, my)) {
             if (event.getScreen() instanceof RelicForgeScreen) ModNetwork.CHANNEL.sendToServer(PocketActionPacket.pick(PocketSpend.HEARTH));
             else ModNetwork.CHANNEL.sendToServer(new OpenPocketPacket());
             event.setCanceled(true);
