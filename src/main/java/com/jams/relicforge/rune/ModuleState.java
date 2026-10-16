@@ -47,6 +47,8 @@ public final class ModuleState {
     double manaScale = 1;
     /** Where a Reaper's next look over its field starts (step 5; not saved). */
     int reapAt;
+    /** Ports on it past its tier's cap, standing idle (rf391; not saved, counted each cycle). */
+    int sparePorts;
 
     public static int count(List<ItemStack> stacks) {
         int n = 0;

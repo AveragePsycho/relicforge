@@ -32,16 +32,29 @@ public final class WorksPanel {
      * @param notes    anything else worth a line: its focus's bend, its neighbours, a Cauldron's purifier, warmth
      * @param settings what's been picked on the page (rf353): an Etcher's operation, an Appraise or Cull port's bar
      * @param appraise it's an Appraise or Cull port (its bar is set here)
+     * @param split    it's a Split Outflow (its ratio is set here, rf391)
      */
     public record Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
                          int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes, Map<String, String> settings,
-                         boolean appraise) {}
+                         boolean appraise, boolean split) {}
 
     /** One candidate of a hand etching (rf353): what it would do, and whether the player can pay for it now. */
     public record Hand(Map<String, Object> text, boolean affordable) {}
 
     /** Widgets on the page that change something: an Etcher's operation, a port's bar, a hand etching's candidates ("hand:N"). */
-    public static final String OP = "op", BAR = "bar", HAND = "hand:";
+    public static final String OP = "op", BAR = "bar", HAND = "hand:", RATIO = "ratio";
+
+    /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
+    public static final int MAX_RATIO = 4;
+
+    /** The ratio a Split Outflow's setting holds, 1 to {@link #MAX_RATIO} (1 when unset). */
+    public static int ratio(String setting) {
+        try {
+            return setting == null ? 1 : Math.max(1, Math.min(MAX_RATIO, Integer.parseInt(setting)));
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
 
     /** One tank: what's in it (null when empty), how much and how much it holds (mB), and its colour. */
     public record Tank(Map<String, Object> fluid, int amount, int cap, int colour) {}
@@ -86,7 +99,16 @@ public final class WorksPanel {
             }
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.kind().id), MUTED)));
         } else {
+            boolean problem = s.status().startsWith("works.relicforge.problem.");
+            boolean ok = s.status().endsWith(".port_moving");
+            if (s.role().port()) col.add(Widgets.text(Txt.colored(Txt.of(s.status()), problem || s.status().endsWith(".port_spare") ? BAD : ok ? GOOD : MUTED)));
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.role().name().toLowerCase(java.util.Locale.ROOT)), MUTED)));
+            if (s.split()) {
+                List<Map<String, Object>> ratios = new ArrayList<>();
+                for (int k = 1; k <= MAX_RATIO; k++) ratios.add(Widgets.option(String.valueOf(k), Txt.of("works.relicforge.split.ratio." + k)));
+                col.add(Widgets.cycle(RATIO, Txt.of("works.relicforge.split.ratio"), ratios, String.valueOf(ratio(s.settings().get(RATIO))), true));
+                col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.split.how"), MUTED)));
+            }
             if (s.appraise()) {
                 double bar = Appraisal.bar(s.settings().get(BAR));
                 col.add(Widgets.slider(BAR, Txt.of("works.relicforge.appraise.bar"), Appraisal.MIN_BAR * 100, Appraisal.MAX_BAR * 100,
@@ -116,6 +138,7 @@ public final class WorksPanel {
      */
     public static String setting(String widget, String value) {
         if (OP.equals(widget)) return Etching.Op.byId(value).id();
+        if (RATIO.equals(widget)) return String.valueOf(ratio(value));
         if (BAR.equals(widget)) {
             try {
                 return String.valueOf(Appraisal.bar(String.valueOf(Double.parseDouble(value) / 100)));

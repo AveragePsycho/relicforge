@@ -7760,3 +7760,31 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
   Level 0; `/relicforge backrooms go abyss` still works.
 - Tests: `LeviathanCuesTest`. **Check in game:** subtitles on, fight it: tells show on Particles Minimal, the lunge
   line is visible before it comes; log out while swallowed and back in (no second boss); wipe, wait 10 s, lamps back.
+
+## rf391: Runeworks hardening (polish thread D: audit items 3, 6, 10, 20, 21, 22, 31)
+
+From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
+- **Anchors capped (3):** per carver across every level, by the awl the keystone was cut with (`Works.ANCHORS`: none
+  below Rare, 1 Rare/Epic, 2 Mythic) under the new server config `runeworksLimits.maxAnchorsPerPlayer` (default 2).
+  Checked when carving, scraping and laying a Rubbing (`message.relicforge.rune.too_many_anchors`) and every cycle
+  (`WorksRuntime.anchors`: oldest carved run first, the rest idle as `status.anchor_cap` and let their chunks go).
+  `anchorManaPerSecond` default 3 to 6. `ANCHORED` now holds each Anchor's owner (`Held`).
+- **Cheaper cycle (6):** `WorksRuntime.cycle` skips chunks out of ticking range before listing their faces, as rf357 did.
+- **Bore and Reaper (10):** `InscriptionService.lose` after every block they take (focus and buffers drop).
+- **Ports over the cap (20):** `Inscription.order` (carving order, kept by `InscriptionData`, saved as `Order`/`LastOrder`);
+  the newest ports idle first. Ports now show what they did on their Works page (`Inscription.portStatus`: moving, idle,
+  gated, spare, loose) and a module's page says how many ports wait (`note.spare_ports`). The ore plan's text now says the
+  Wash Basin and Cauldron there are Tempered.
+- **Etcher loop (21):** `WorksGear.tooDear`: a piece whose next price no longer fits the buffer counts as a hit for
+  Appraise and Cull, so it leaves the loop; the Etcher shows `status.too_dear`.
+- **Loss (22):** a transit its Intake won't take goes back to its Outflow's module or container, else waits at the Intake
+  while it's carved; only then drops. A broken module's fluid pours into its hollow as source blocks (water, lava, any
+  fluid with a block), molten metal drops as ingots and nuggets; brews are still lost. Kilns let named, levelled, fed or
+  etched relics by (`WorksGear.kept`) unless a Filter Intake on the Kiln has a relic framed. Gathers skip player death
+  drops (tagged `relicforge_death_drop` on `LivingDropsEvent`).
+- **Rough edges (31):** awl ghost outline round unformed keystones (`client/rune/ClientWorksGhosts`, from
+  `ShapeModels.ghost`, turned to the carved side; `ShapeModels.ghostProblems` keeps every turn formable). Split ratios
+  (`WorksPanel.RATIO`, 1:1 to 1:4 on a Split Outflow's page; `WorksRules.ratioShares/ratioAmounts`). Yields: sifting
+  gravel/sand gives nuggets at 2% / 0.5% / 1% (cobble lines were infinite ore), Millstone 4 bone meal and 2 blaze powder,
+  Crushing Wheel 3 and 2; `relicforge:works/no_ore_chain` (ancient debris) stays out of the grit chain. Etcher
+  Transplant was left out: Jams chose R4 A (no Transplant). Tests: `WorksHardeningTest`.

@@ -53,6 +53,10 @@ public final class Inscription {
     public final java.util.Map<String, String> settings = new java.util.TreeMap<>();
     /** A Split outflow's next turn (Runeworks; not saved). */
     public int turn;
+    /** When it was carved, as a count kept per level (rf391): ports past their module's cap idle newest first. 0 until put. */
+    public long order;
+    /** A port's or groove's doing this cycle, a lang key (rf391, Runeworks; not saved): moving, idle, gated or spare. */
+    public String portStatus;
     private ArrayCompiler.Result compiled;
     private RuneBook compiledWith;
     private RelicGenome focusGenome;
@@ -130,6 +134,7 @@ public final class Inscription {
         if (pulseUntil != 0) t.putLong("PulseUntil", pulseUntil);
         if (litUntil != 0) t.putLong("LitUntil", litUntil);
         if (module != null && !module.isEmpty()) t.put("Works", module.save());
+        if (order != 0) t.putLong("Order", order);
         if (!settings.isEmpty()) {
             CompoundTag set = new CompoundTag();
             settings.forEach(set::putString);
@@ -152,6 +157,7 @@ public final class Inscription {
         i.pulseUntil = t.getLong("PulseUntil");
         i.litUntil = t.getLong("LitUntil");
         if (t.contains("Works")) i.module = ModuleState.load(t.getCompound("Works"));
+        i.order = t.getLong("Order");
         CompoundTag set = t.getCompound("Settings");
         for (String k : set.getAllKeys()) i.settings.put(k, set.getString(k));
         return i;

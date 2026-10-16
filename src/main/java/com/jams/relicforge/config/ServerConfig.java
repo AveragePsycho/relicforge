@@ -117,7 +117,7 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.DoubleValue ANCHOR_MANA = BUILDER
             .comment("Mana an Anchor spends each second it keeps its chunks loaded (a common shard burns for 20).")
             .translation("relicforge.configgui.runeworks.anchorManaPerSecond")
-            .defineInRange("anchorManaPerSecond", 3.0, 0.0, 1000.0);
+            .defineInRange("anchorManaPerSecond", 6.0, 0.0, 1000.0);
 
     static { BUILDER.pop(); }
 
@@ -168,6 +168,16 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- Runeworks limits (rf391, polish thread D) ---
+    static { BUILDER.comment("Runeworks limits: how many chunk-loading Anchors each player may run.").push("runeworksLimits"); }
+
+    public static final ForgeConfigSpec.IntValue MAX_ANCHORS = BUILDER
+            .comment("Most Anchors one player may run at once, across every dimension. Their awl caps them too: none below a Rare awl, 1 at Rare and Epic, 2 at Mythic.")
+            .translation("relicforge.configgui.runeworksLimits.maxAnchorsPerPlayer")
+            .defineInRange("maxAnchorsPerPlayer", 2, 0, 64);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -198,7 +208,7 @@ public final class ServerConfig {
 
     public static boolean runeworksAnchors() { return get(RUNEWORKS_ANCHORS, true); }
 
-    public static double anchorManaPerSecond() { return get(ANCHOR_MANA, 3.0); }
+    public static double anchorManaPerSecond() { return get(ANCHOR_MANA, 6.0); }
 
     public static boolean chestLoot() { return get(CHEST_LOOT, true); }
 
@@ -209,6 +219,8 @@ public final class ServerConfig {
     public static double chunkBudgetSize() { return get(CHUNK_BUDGET_SIZE, 8.0); }
 
     public static double chunkBudgetMinutesPerPoint() { return get(CHUNK_BUDGET_REGEN, 10.0); }
+
+    public static int maxAnchorsPerPlayer() { return get(MAX_ANCHORS, 2); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {
