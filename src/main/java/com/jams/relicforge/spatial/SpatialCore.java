@@ -4,6 +4,7 @@ import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.cast.ResourcePool;
+import com.jams.relicforge.core.emblem.Seats;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.role.RoleLoadout;
 import com.jams.relicforge.item.RelicNbt;
@@ -26,18 +27,35 @@ import java.util.Optional;
  * (selection, cooldowns, active toggles, the channel being held). Server-authoritative; the
  * client gets copies through {@link com.jams.relicforge.network.ModNetwork}.
  *
+ * <p>Emblems: a slot holds a relic or an emblem; every equipped relic has a <b>seat</b> ({@link Seats}). A plain relic
+ * in slot s sits in seat s*6, an emblem's members in seats s*6 to s*6+5. Everything per relic (genome, profile,
+ * cooldowns, toggles, mutes, the channel, the selection) is indexed by seat; {@link #getSlot}/{@link #setSlot} and
+ * {@link #firstEmpty} talk about slots.
+ *
  * Slot contents and resources are saved. Toggles and channels are not: they end on logout and death.
  */
 public final class SpatialCore {
-    public static final int SLOTS = 10;
+    public static final int SLOTS = Seats.SLOTS;
+    /** Seats: one per relic an emblem could hold in every slot (Emblems). */
+    public static final int SEATS = Seats.SEATS;
+    /** Bumped when the saved per-relic arrays went from slots to seats (Emblems). */
+    private static final int SEAT_FORMAT = 1;
     /** Trinket slots (depth pass, step 3): two rings, an amulet, a charm. */
     public static final int TRINKETS = 4;
     public static final Capability<SpatialCore> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
 
     private final ItemStack[] slots = new ItemStack[SLOTS];
     private final ItemStack[] trinkets = new ItemStack[TRINKETS];
-    private final RelicGenome[] genomes = new RelicGenome[SLOTS];
-    private final CastProfile[] profiles = new CastProfile[SLOTS];
+    /** The relic in each seat: a plain relic's own stack, or a copy of an emblem member's. */
+    private final ItemStack[] seatStacks = new ItemStack[SEATS];
+    private final RelicGenome[] genomes = new RelicGenome[SEATS];
+    private final CastProfile[] profiles = new CastProfile[SEATS];
+    /** Per slot: what its emblem holds, or null for a relic or nothing. */
+    private final com.jams.relicforge.item.EmblemNbt.Contents[] emblems = new com.jams.relicforge.item.EmblemNbt.Contents[SLOTS];
+    /** Per slot: the emblem member picked last (Q8: picking the emblem picks it again). Saved. */
+    private final int[] lastMember = new int[SLOTS];
+    /** Resonance of every emblem in the core, scoped to each emblem's own members. */
+    private com.jams.relicforge.core.compose.RuleBook emblemBook = com.jams.relicforge.core.compose.RuleBook.EMPTY;
 
     private final ResourcePool mana = new ResourcePool(com.jams.relicforge.core.stats.StatRules.BASE_MAX_MANA);
     private final ResourcePool stamina = new ResourcePool(com.jams.relicforge.core.stats.StatRules.BASE_MAX_STAMINA);
@@ -47,8 +65,8 @@ public final class SpatialCore {
     private java.util.List<String> resourceKeys = java.util.List.of();
     private boolean resourcesDirty = true;
     private int selected;
-    private final int[] cooldowns = new int[SLOTS];
-    private final boolean[] toggled = new boolean[SLOTS];
+    private final int[] cooldowns = new int[SEATS];
+    private final boolean[] toggled = new boolean[SEATS];
     private int channeling = -1;
     /** How many shard fusions this player has done; one input to each fusion's seed. Saved. */
     private long shardRolls;
@@ -56,7 +74,7 @@ public final class SpatialCore {
     // Transient casting state (server side only, not saved).
     private int chargingSlot = -1;
     private long chargeStart;
-    private final int[] secondaryCooldowns = new int[SLOTS];
+    private final int[] secondaryCooldowns = new int[SEATS];
     private long conversionSeed;
     private long conversionUntil = Long.MIN_VALUE;
 
@@ -72,12 +90,12 @@ public final class SpatialCore {
     private boolean artifactsDirty = true;
     /** What the equipped relics' tenets lend (rf119: bonds, legacies, kept vows); set by TenetService. Not saved. */
     private com.jams.relicforge.core.compose.RuleBook tenetBook = com.jams.relicforge.core.compose.RuleBook.EMPTY;
-    /** statBook plus artifactBook plus tenetBook. */
+    /** statBook plus artifactBook plus tenetBook plus emblemBook. */
     private com.jams.relicforge.core.compose.RuleBook book = com.jams.relicforge.core.compose.RuleBook.EMPTY;
-    /** Reactive and passive slots switched off from the radial menu (bit i for slot i). Saved. */
-    private int mutedMask;
+    /** Reactive and passive seats switched off from the radial menu (bit i for seat i). Saved. */
+    private long mutedMask;
     private boolean rolesDirty = true;
-    private final int[] reactiveCooldowns = new int[SLOTS];
+    private final int[] reactiveCooldowns = new int[SEATS];
     private boolean gliding, clinging;
     /** In True Flight (rf98), and for how many ticks (landing counts only after a moment's grace). */
     private boolean flying;
@@ -94,6 +112,7 @@ public final class SpatialCore {
 
     public SpatialCore() {
         Arrays.fill(slots, ItemStack.EMPTY);
+        Arrays.fill(seatStacks, ItemStack.EMPTY);
         Arrays.fill(trinkets, ItemStack.EMPTY);
     }
 
@@ -107,15 +126,29 @@ public final class SpatialCore {
         return slots[i];
     }
 
+    /** Puts a relic, an emblem or nothing in slot {@code i}; every seat of the slot starts over. */
     public void setSlot(int i, ItemStack stack) {
         slots[i] = stack;
-        genomes[i] = RelicNbt.fromStack(stack).orElse(null);
-        profiles[i] = genomes[i] == null ? null : CastProfile.of(genomes[i], RelicContent.pool(), book());
-        toggled[i] = false;
-        if (channeling == i) channeling = -1;
-        if (chargingSlot == i) chargingSlot = -1;
-        reactiveCooldowns[i] = 0;
-        mutedMask &= ~(1 << i); // a new relic in the slot starts on
+        emblems[i] = com.jams.relicforge.item.EmblemNbt.fromStack(stack).orElse(null);
+        java.util.List<ItemStack> members = emblems[i] != null ? emblems[i].members() : java.util.List.of(stack);
+        for (int m = 0; m < Seats.MEMBERS; m++) {
+            int seat = Seats.seat(i, m);
+            seatStacks[seat] = m < members.size() ? members.get(m) : ItemStack.EMPTY;
+            genomes[seat] = RelicNbt.fromStack(seatStacks[seat]).orElse(null);
+            if (genomes[seat] == null) seatStacks[seat] = ItemStack.EMPTY;
+            toggled[seat] = false;
+            if (channeling == seat) channeling = -1;
+            if (chargingSlot == seat) chargingSlot = -1;
+            reactiveCooldowns[seat] = 0;
+        }
+        mutedMask &= ~Seats.slotMask(i); // a new relic in the slot starts on
+        lastMember[i] = 0;
+        if (Seats.slot(selected) == i) selected = Seats.first(i);
+        refreshEmblemBook();
+        for (int m = 0; m < Seats.MEMBERS; m++) {
+            int seat = Seats.seat(i, m);
+            profiles[seat] = genomes[seat] == null ? null : CastProfile.of(genomes[seat], RelicContent.pool(), book());
+        }
         loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask, book());
         refreshResources();
         rolesDirty = true;
@@ -123,14 +156,83 @@ public final class SpatialCore {
         stateDirty = true;
     }
 
+    /** The relic in {@code seat}, or null. */
     @Nullable
-    public RelicGenome genome(int i) {
-        return genomes[i];
+    public RelicGenome genome(int seat) {
+        return genomes[seat];
     }
 
     @Nullable
-    public CastProfile profile(int i) {
-        return profiles[i];
+    public CastProfile profile(int seat) {
+        return profiles[seat];
+    }
+
+    /** The relic stack in {@code seat} (an emblem member's is a copy: it's time-locked, so never write to it). */
+    public ItemStack seatStack(int seat) {
+        return seatStacks[seat];
+    }
+
+    /** Whether slot {@code slot} holds an emblem. */
+    public boolean isEmblem(int slot) {
+        return emblems[slot] != null;
+    }
+
+    /** What the emblem in {@code slot} holds, or null. */
+    @Nullable
+    public com.jams.relicforge.item.EmblemNbt.Contents emblem(int slot) {
+        return emblems[slot];
+    }
+
+    /** Whether {@code seat}'s relic is bound in an emblem: time-locked, so it never levels, tallies or changes. */
+    public boolean timeLocked(int seat) {
+        return emblems[Seats.slot(seat)] != null;
+    }
+
+    /** The seat picking slot {@code slot} picks: a relic's own, or its emblem's last-picked member. */
+    public int seatOf(int slot) {
+        if (emblems[slot] == null) return Seats.first(slot);
+        int m = Math.min(lastMember[slot], Math.max(0, emblems[slot].members().size() - 1));
+        return Seats.seat(slot, m);
+    }
+
+    /** Seats that hold a relic, in order. */
+    public java.util.List<Integer> seats() {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int i = 0; i < SEATS; i++) if (genomes[i] != null) out.add(i);
+        return out;
+    }
+
+    /**
+     * The seat beside {@code seat} ({@code dir} -1 before, +1 after): the next member in its emblem, else the nearest end
+     * of the slot beside it (a plain relic's, or an empty slot's, first seat). With {@code wrap}, slot 10 sits beside
+     * slot 1; without, -1 past either end. A core with no emblems has the slot-beside-slot neighbours it always had.
+     */
+    public int neighbour(int seat, int dir, boolean wrap) {
+        int slot = Seats.slot(seat), m = Seats.member(seat);
+        if (emblems[slot] != null) {
+            int n = m + dir;
+            if (n >= 0 && n < emblems[slot].members().size()) return Seats.seat(slot, n);
+        }
+        int ns = slot + dir;
+        if (wrap) ns = Math.floorMod(ns, SLOTS);
+        else if (ns < 0 || ns >= SLOTS) return -1;
+        if (emblems[ns] != null && dir < 0) return Seats.seat(ns, Math.max(0, emblems[ns].members().size() - 1));
+        return Seats.first(ns);
+    }
+
+    private void refreshEmblemBook() {
+        com.jams.relicforge.core.compose.RuleBook b = com.jams.relicforge.core.compose.RuleBook.EMPTY;
+        for (var e : emblems) {
+            if (e != null) b = b.plus(com.jams.relicforge.core.emblem.EmblemRules.book(e.purpose(), e.perMember(), e.seeds(), RelicContent.purposes()));
+        }
+        emblemBook = b;
+        book = statBook.plus(artifactBook).plus(tenetBook).plus(emblemBook);
+    }
+
+    /** What a core slot takes: a relic, or an emblem (Emblems). */
+    public static boolean fitsSlot(ItemStack stack) {
+        return (stack.getItem() instanceof com.jams.relicforge.item.RelicItem && RelicNbt.fromStack(stack).isPresent())
+                || (stack.getItem() instanceof com.jams.relicforge.item.EmblemItem && com.jams.relicforge.item.EmblemNbt.isEmblem(stack));
     }
 
     public int firstEmpty() {
@@ -197,12 +299,19 @@ public final class SpatialCore {
 
     public int selected() { return selected; }
 
-    public void setSelected(int slot) {
-        if (slot >= 0 && slot < SLOTS && slot != selected) {
-            selected = slot;
+    /** Picks the relic in {@code seat} (any seat of an empty slot picks the slot). */
+    public void setSelected(int seat) {
+        if (!Seats.valid(seat)) return;
+        if (genomes[seat] == null) seat = Seats.first(Seats.slot(seat));
+        if (emblems[Seats.slot(seat)] != null) lastMember[Seats.slot(seat)] = Seats.member(seat);
+        if (seat != selected) {
+            selected = seat;
             stateDirty = true;
         }
     }
+
+    /** The slot the selected relic is in. */
+    public int selectedSlot() { return Seats.slot(selected); }
 
     public int cooldown(int i) { return cooldowns[i]; }
 
@@ -213,7 +322,7 @@ public final class SpatialCore {
 
     /** Counts every cooldown down by one tick. */
     public void tickCooldowns() {
-        for (int i = 0; i < SLOTS; i++) {
+        for (int i = 0; i < SEATS; i++) {
             if (reactiveCooldowns[i] > 0) reactiveCooldowns[i]--;
             if (secondaryCooldowns[i] > 0) secondaryCooldowns[i]--;
             if (cooldowns[i] > 0) {
@@ -230,9 +339,9 @@ public final class SpatialCore {
         stateDirty = true;
     }
 
-    public int toggledMask() {
-        int mask = 0;
-        for (int i = 0; i < SLOTS; i++) if (toggled[i]) mask |= 1 << i;
+    public long toggledMask() {
+        long mask = 0;
+        for (int i = 0; i < SEATS; i++) if (toggled[i]) mask |= Seats.bit(i);
         return mask;
     }
 
@@ -250,7 +359,8 @@ public final class SpatialCore {
 
     /** Rebuilds the loadout (after the axis pool reloads). */
     public void refreshLoadout() {
-        for (int i = 0; i < SLOTS; i++) profiles[i] = genomes[i] == null ? null : CastProfile.of(genomes[i], RelicContent.pool(), book());
+        refreshEmblemBook();
+        for (int i = 0; i < SEATS; i++) profiles[i] = genomes[i] == null ? null : CastProfile.of(genomes[i], RelicContent.pool(), book());
         loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask, book());
         refreshResources();
         rolesDirty = true;
@@ -274,7 +384,7 @@ public final class SpatialCore {
     public void setArtifactBook(com.jams.relicforge.core.compose.RuleBook book) {
         if (book.equals(artifactBook)) return;
         artifactBook = book;
-        this.book = statBook.plus(artifactBook).plus(tenetBook);
+        this.book = statBook.plus(artifactBook).plus(tenetBook).plus(emblemBook);
         refreshLoadout();
         stateDirty = true;
     }
@@ -329,7 +439,7 @@ public final class SpatialCore {
     public void setStatBook(com.jams.relicforge.core.compose.RuleBook book) {
         if (book.equals(statBook)) return;
         statBook = book;
-        this.book = statBook.plus(artifactBook).plus(tenetBook);
+        this.book = statBook.plus(artifactBook).plus(tenetBook).plus(emblemBook);
         refreshLoadout();
         stateDirty = true;
     }
@@ -338,20 +448,20 @@ public final class SpatialCore {
     public void setTenetBook(com.jams.relicforge.core.compose.RuleBook book) {
         if (book.equals(tenetBook)) return;
         tenetBook = book;
-        this.book = statBook.plus(artifactBook).plus(tenetBook);
+        this.book = statBook.plus(artifactBook).plus(tenetBook).plus(emblemBook);
         refreshLoadout();
         stateDirty = true;
     }
 
-    public int mutedMask() { return mutedMask; }
+    public long mutedMask() { return mutedMask; }
 
-    public boolean isMuted(int i) { return (mutedMask & (1 << i)) != 0; }
+    public boolean isMuted(int seat) { return (mutedMask & Seats.bit(seat)) != 0; }
 
     /** Switches a reactive or passive slot off or back on. Cast relics can't be muted (returns false). */
     public boolean toggleMuted(int i) {
         RelicGenome g = genomes[i];
         if (g == null || !(g.isReactive() || g.isPassive())) return false;
-        mutedMask ^= 1 << i;
+        mutedMask ^= Seats.bit(i);
         refreshLoadout();
         stateDirty = true;
         return true;
@@ -360,6 +470,13 @@ public final class SpatialCore {
     public int reactiveCooldown(int i) { return reactiveCooldowns[i]; }
 
     public void setReactiveCooldown(int i, int ticks) { reactiveCooldowns[i] = Math.max(0, ticks); }
+
+    /** The other reactive members of {@code seat}'s emblem, which share its reactive cooldown (none outside an emblem). */
+    public java.util.List<Integer> reactiveSiblings(int seat) {
+        long reactive = 0;
+        for (int i = 0; i < SEATS; i++) if (genomes[i] != null && genomes[i].isReactive()) reactive |= Seats.bit(i);
+        return com.jams.relicforge.core.emblem.EmblemRules.reactiveSiblings(seat, timeLocked(seat), reactive);
+    }
 
     public boolean flying() { return flying; }
 
@@ -478,10 +595,26 @@ public final class SpatialCore {
     }
 
     public void markAllDirty() {
+        keepMemberState();
         contentsDirty = true;
         resourcesDirty = true;
         artifactsDirty = true;
         stateDirty = true;
+    }
+
+    /**
+     * Writes each emblem's member stacks back into the emblem item. A bound relic never levels or changes (time-locked),
+     * but what its rite keeps on the item while in use (an ossuary's remains, a fold's rooms, set from its panel) still
+     * has to last; those writers call {@link #markAllDirty}, which lands here.
+     */
+    private void keepMemberState() {
+        for (int i = 0; i < SLOTS; i++) {
+            if (emblems[i] == null || slots[i].getTag() == null) continue;
+            net.minecraft.nbt.CompoundTag root = slots[i].getTag().getCompound(com.jams.relicforge.item.EmblemNbt.ROOT);
+            ListTag list = new ListTag();
+            for (int m = 0; m < emblems[i].members().size(); m++) list.add(seatStacks[Seats.seat(i, m)].save(new CompoundTag()));
+            root.put("Members", list);
+        }
     }
 
     /** Returns the current shard roll index and advances it. */
@@ -492,6 +625,7 @@ public final class SpatialCore {
     // --- persistence ------------------------------------------------------------------------
 
     public CompoundTag save() {
+        keepMemberState();
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         for (int i = 0; i < SLOTS; i++) {
@@ -511,10 +645,12 @@ public final class SpatialCore {
             res.put(k, l);
         });
         tag.put("Resources", res);
+        tag.putInt("SeatFormat", SEAT_FORMAT);
         tag.putInt("Selected", selected);
         tag.putIntArray("Cooldowns", cooldowns.clone());
+        tag.putIntArray("LastMember", lastMember.clone());
         tag.putLong("ShardRolls", shardRolls);
-        tag.putInt("Muted", mutedMask);
+        tag.putLong("MutedSeats", mutedMask);
         tag.put("Stats", stats.save());
         ListTag trinketList = new ListTag();
         for (int i = 0; i < TRINKETS; i++) {
@@ -548,11 +684,19 @@ public final class SpatialCore {
             saved.put(k, v);
         }
         resources.restore(saved);
-        selected = Math.max(0, Math.min(SLOTS - 1, tag.getInt("Selected")));
+        // Saves from before emblems kept these per slot: each moves onto its slot's first seat.
+        boolean seats = tag.getInt("SeatFormat") >= SEAT_FORMAT;
+        int sel = tag.getInt("Selected");
+        selected = seats ? Math.max(0, Math.min(SEATS - 1, sel)) : Seats.first(Math.max(0, Math.min(SLOTS - 1, sel)));
         int[] cd = tag.getIntArray("Cooldowns");
-        for (int i = 0; i < SLOTS && i < cd.length; i++) cooldowns[i] = cd[i];
+        for (int i = 0; i < cd.length; i++) {
+            int seat = seats ? i : Seats.first(i);
+            if (Seats.valid(seat)) cooldowns[seat] = cd[i];
+        }
+        int[] lm = tag.getIntArray("LastMember");
+        for (int i = 0; i < SLOTS && i < lm.length; i++) lastMember[i] = Math.max(0, Math.min(Seats.MEMBERS - 1, lm[i]));
         shardRolls = tag.getLong("ShardRolls");
-        mutedMask = tag.getInt("Muted");
+        mutedMask = seats ? tag.getLong("MutedSeats") : Seats.fromSlotMask(tag.getInt("Muted"));
         stats.load(tag.getCompound("Stats"));
         for (int i = 0; i < TRINKETS; i++) setTrinket(i, ItemStack.EMPTY);
         ListTag trinketList = tag.getList("Trinkets", Tag.TAG_COMPOUND);
@@ -570,9 +714,11 @@ public final class SpatialCore {
      * back from the End as they were; after a {@code death} only those that keep do, the rest start over.
      */
     public void copyFrom(SpatialCore other, boolean death) {
+        other.keepMemberState();
         for (int i = 0; i < SLOTS; i++) setSlot(i, other.slots[i].copy());
         selected = other.selected;
-        System.arraycopy(other.cooldowns, 0, cooldowns, 0, SLOTS);
+        System.arraycopy(other.lastMember, 0, lastMember, 0, SLOTS);
+        System.arraycopy(other.cooldowns, 0, cooldowns, 0, SEATS);
         mana.set(other.mana.current(), Double.MAX_VALUE);
         stamina.set(other.stamina.current(), Double.MAX_VALUE);
         var pool = RelicContent.pool();

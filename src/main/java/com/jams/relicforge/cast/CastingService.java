@@ -51,7 +51,7 @@ public final class CastingService {
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) {
-            actionBar(player, Component.translatable("message.relicforge.empty_slot", slot + 1));
+            actionBar(player, Component.translatable("message.relicforge.empty_slot", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1));
             return;
         }
         if (!genome.isActive()) {
@@ -61,7 +61,7 @@ public final class CastingService {
         }
         // rf124: a bargained neighbour's price (core.rank.Bargains.SEALED).
         if (com.jams.relicforge.rank.BargainService.sealed(core, slot)) {
-            actionBar(player, Component.translatable("message.relicforge.bargain.sealed", slot + 1).withStyle(ChatFormatting.DARK_RED));
+            actionBar(player, Component.translatable("message.relicforge.bargain.sealed", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1).withStyle(ChatFormatting.DARK_RED));
             return;
         }
         if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
@@ -177,7 +177,7 @@ public final class CastingService {
                 }
                 if (mark == null) {
                     if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
-                        actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+                        tooDear(player, profile.resource(), profile.cost());
                         return;
                     }
                     if (Resources.pay(player, core, genome, null, true) < 0) return; // rf238: overheated, or short of its resource
@@ -193,7 +193,7 @@ public final class CastingService {
                 && com.jams.relicforge.core.cast.PressRules.holds(moves);
         if (profile.mode() == CastMode.INSTANT && mark == null && (fx.overcharge() || drawn)) {
             if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
-                actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+                tooDear(player, profile.resource(), profile.cost());
                 return;
             }
             if (Resources.pay(player, core, genome, null, true) < 0) return;
@@ -206,7 +206,7 @@ public final class CastingService {
         // rf236: a relic with a held move waits to see how long the key stays down (released in release or tickHolds).
         if (timed) {
             if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
-                actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+                tooDear(player, profile.resource(), profile.cost());
                 return;
             }
             if (Resources.pay(player, core, genome, null, true) < 0) return;
@@ -221,7 +221,7 @@ public final class CastingService {
         // rf238: a sustained relic pays its data resources once, as it starts.
         if (Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, true) < 0) return;
         if (!pool.trySpend(profile.cost())) {
-            actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+            tooDear(player, profile.resource(), profile.cost());
             return;
         }
         Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, false);
@@ -288,7 +288,7 @@ public final class CastingService {
                     return;
                 }
             } else if (!pool.trySpend(profile.cost())) {
-                actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+                tooDear(player, profile.resource(), profile.cost());
                 return;
             }
         }
@@ -358,7 +358,7 @@ public final class CastingService {
 
     /** A timed press: the hold registers with a click and gathering sparks, and goes off by itself if kept down. */
     private static void tickHolds(ServerPlayer player, SpatialCore core) {
-        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+        for (int slot = 0; slot < SpatialCore.SEATS; slot++) {
             Presses.Hold h = Presses.holding(player, slot);
             if (h == null) continue;
             RelicGenome genome = core.genome(slot);
@@ -442,7 +442,7 @@ public final class CastingService {
         } else {
             factor = Math.min(factor, pool.current() / profile.cost());   // charge only as far as you can pay
             if (factor < 1 || !pool.trySpend(profile.cost() * factor)) {
-                actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+                tooDear(player, profile.resource(), profile.cost());
                 return;
             }
         }
@@ -464,7 +464,7 @@ public final class CastingService {
         }
         double cost = Math.max(2, profile.cost() * 0.25);
         if (!core.pool(profile.resource()).trySpend(cost)) {
-            actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+            tooDear(player, profile.resource(), cost);
             return;
         }
         core.markStateDirty();
@@ -503,7 +503,7 @@ public final class CastingService {
         tickHolds(player, core);
         Resources.tick(player, core); // rf238: rage, heat, souls, charges
 
-        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+        for (int slot = 0; slot < SpatialCore.SEATS; slot++) {
             boolean active = core.isToggled(slot) || core.channeling() == slot;
             if (!active) continue;
             RelicGenome genome = core.genome(slot);
@@ -559,10 +559,10 @@ public final class CastingService {
         int h = Float.floatToIntBits((float) core.pool(ResourceKind.MANA).current());
         h = 31 * h + Float.floatToIntBits((float) core.pool(ResourceKind.STAMINA).current());
         h = 31 * h + core.selected();
-        for (int i = 0; i < SpatialCore.SLOTS; i++) h = 31 * h + core.cooldown(i);
-        h = 31 * h + core.toggledMask();
+        for (int i = 0; i < SpatialCore.SEATS; i++) h = 31 * h + core.cooldown(i);
+        h = 31 * h + Long.hashCode(core.toggledMask());
         h = 31 * h + core.channeling();
-        return 31 * h + core.mutedMask();
+        return 31 * h + Long.hashCode(core.mutedMask());
     }
 
     /** Charging sparks while an overcharge builds; fires on its own if the key is held too long. */
@@ -611,6 +611,17 @@ public final class CastingService {
 
     private static Component resourceName(ResourceKind kind) {
         return Component.translatable("resource.relicforge." + kind.name().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * "Not enough Mana", or, when the cost is past the whole pool, how far: "Needs 24 Mana, your max is 20", so a relic
+     * out of reach reads as a goal (grow the pool) rather than a bug.
+     */
+    private static void tooDear(ServerPlayer player, ResourceKind kind, double cost) {
+        double max = SpatialCore.max(player, kind);
+        actionBar(player, cost > max + 1e-6
+                ? Component.translatable("message.relicforge.not_enough.max", (int) Math.ceil(cost), resourceName(kind), (int) Math.floor(max))
+                : Component.translatable("message.relicforge.not_enough", resourceName(kind)));
     }
 
     private static void actionBar(ServerPlayer player, Component message) {

@@ -1,0 +1,6 @@
+{
+  "order": 4,
+  "colour": "#52B86A",
+  "tags": ["mobility", "blink", "dash", "navigation", "sneak_move", "boon:movement", "car_keys", "dolphin_kick"],
+  "resonance": {"cooldown": -1}
+}

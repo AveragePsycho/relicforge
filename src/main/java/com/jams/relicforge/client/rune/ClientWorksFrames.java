@@ -239,7 +239,7 @@ public final class ClientWorksFrames {
         refresh(level, cam, now);
         if (MACHINES.isEmpty()) return;
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         List<Object[]> lit = new ArrayList<>();
         VertexConsumer cutVc = buffers.getBuffer(BLOCKS);
         for (Machine m : MACHINES.values()) {

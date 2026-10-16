@@ -79,16 +79,27 @@ public final class MobLevels {
         return d.contains(TAG) ? d.getCompound(TAG).getInt("Level") : 0;
     }
 
-    /** The level mobs spawning at {@code mob}'s spot would take: the players within range, as a Hive meets them. */
+    /** The level mobs spawning at {@code mob}'s spot would take: the players within range, the nearest counting most. */
     public static int measure(ServerLevel level, Mob mob) {
         List<Integer> levels = new ArrayList<>();
+        List<Double> distances = new ArrayList<>();
         double r2 = MobScaling.RANGE * MobScaling.RANGE;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || p.isCreative() || p.distanceToSqr(mob) > r2) continue;
+            double d2 = p.distanceToSqr(mob);
+            if (p.isSpectator() || p.isCreative() || d2 > r2) continue;
             levels.add(HiveGrowth.level(StatService.xp(p)));
+            distances.add(Math.sqrt(d2));
         }
         if (levels.isEmpty()) return -1;
-        return MobScaling.level(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray()), ServerConfig.mobLevelScaling());
+        return MobScaling.level(MobScaling.meets(levels.stream().mapToInt(Integer::intValue).toArray(),
+                distances.stream().mapToDouble(Double::doubleValue).toArray()), ServerConfig.mobLevelScaling());
+    }
+
+    /** Max health without the scaling's share (what drop rarity and bearer loadouts read, so scaling can't lift them). */
+    public static double baseMaxHealth(LivingEntity e) {
+        AttributeInstance inst = e.getAttribute(Attributes.MAX_HEALTH);
+        AttributeModifier m = inst == null ? null : inst.getModifier(HEALTH);
+        return m == null ? e.getMaxHealth() : e.getMaxHealth() / (1 + m.getAmount());
     }
 
     /** Measures a spawning mob (before BearerEvents arms it, at LOW). */
@@ -190,14 +201,14 @@ public final class MobLevels {
         if (level > 0) event.setAmount((float) (event.getAmount() * (1 - MobScaling.resistance(level))));
     }
 
-    /** A worn artifact that drops spends the chunk's relic budget like any other artifact drop (rf374). */
+    /** A worn artifact that drops spends the chunk's relic budget like any other artifact drop (rf374), within the kill's one charge. */
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide() || !e.getPersistentData().getCompound(TAG).getBoolean("Armoured")) return;
         for (ItemEntity drop : event.getDrops()) {
             ItemStack stack = drop.getItem();
-            if (stack.getItem() instanceof ArtifactItem) ChunkRelicBudget.spend(e, ChunkBudget.ARTIFACT);
+            if (stack.getItem() instanceof ArtifactItem) ChunkRelicBudget.spendKill(e, ChunkBudget.ARTIFACT); // the kill's one charge (rf396)
         }
     }
 }

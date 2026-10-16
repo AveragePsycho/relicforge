@@ -35,7 +35,7 @@ public enum Drawer {
 
     public static Drawer of(ItemStack stack) {
         Item item = stack.getItem();
-        if (item instanceof RelicItem) return RELICS;
+        if (item instanceof RelicItem || item instanceof com.jams.relicforge.item.EmblemItem) return RELICS;
         if (item instanceof RelicShardItem) return SHARDS;
         if (item instanceof ArtifactItem) return ARTIFACTS;
         if (item instanceof FlaskItem || item instanceof AssimilationTonicItem || item instanceof BrewVesselItem) return ALCHEMY;

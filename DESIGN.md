@@ -87,7 +87,8 @@ modifier; Rare adds a motif; Fabled has two of most things; Mythic unlocks Mythi
   a 300 HP boss mostly Uncommon/Rare). Fabled and Mythic never drop.
 - Chunk relic budget (rf374, against mob farms): every chunk has a budget of 8 points. A relic
   bearer a player kills there spends 1 (also from the chunk where it spawned, if it walked or fell
-  in from elsewhere), every relic or artifact a creature drops there 1, every shard drop 0.25.
+  in from elsewhere), every relic or artifact a creature drops there 1, every shard drop 0.25; one kill
+  is one charge, the dearest of these, not their sum (rf396).
   Bearer spawns, bearers' relic drops and creature relic, shard and artifact drops in that chunk
   are all scaled by how full the budget is, so a spent chunk gives almost nothing. It regains a
   point every 10 minutes of game time (full again 80 minutes after running dry). Chests, bosses

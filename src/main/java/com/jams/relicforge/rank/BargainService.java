@@ -47,7 +47,7 @@ public final class BargainService {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 20 != 0) return;
         SpatialCore.get(p).ifPresent(core -> {
             boolean flesh = false, hunted = false, starving = false;
-            for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
                 RelicGenome g = core.genome(i);
                 if (g == null) continue;
                 switch (g.rank().bargain()) {
@@ -125,7 +125,7 @@ public final class BargainService {
     public static void onHeal(LivingHealEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         SpatialCore.get(p).ifPresent(core -> {
-            for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
                 RelicGenome g = core.genome(i);
                 if (g != null && g.rank().bargain().equals(Bargains.UNMENDED)) {
                     event.setAmount((float) (event.getAmount() * Bargains.UNMENDED_HEALING));
@@ -135,9 +135,9 @@ public final class BargainService {
         });
     }
 
-    /** Whether slot {@code slot} is sealed by the relic in the slot before it. */
+    /** Whether the relic in seat {@code slot} is sealed by the relic before it (the seat before, see SpatialCore.neighbour). */
     public static boolean sealed(SpatialCore core, int slot) {
-        int before = Math.floorMod(slot - 1, SpatialCore.SLOTS);
+        int before = core.neighbour(slot, -1, true);
         RelicGenome g = core.genome(before);
         return g != null && g.rank().bargain().equals(Bargains.SEALED);
     }

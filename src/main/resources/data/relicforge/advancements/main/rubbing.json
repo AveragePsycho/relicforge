@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:paper"
+    },
+    "title": {
+      "translate": "advancements.relicforge.rubbing.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.rubbing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/runeworks",
+  "criteria": {
+    "rubbing": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:rubbing"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

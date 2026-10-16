@@ -1,6 +1,5 @@
 package com.jams.relicforge.core.bearer;
 
-import com.jams.relicforge.core.blight.HiveGrowth;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.relic.Rarity;
 
@@ -10,8 +9,8 @@ import com.jams.relicforge.core.relic.Rarity;
  * keeping the power fantasy).
  *
  * <p>The power fantasy is the rule behind every number here. Mobs are measured against the players within
- * {@link #RANGE} blocks, the same way a new Hive is ({@link HiveGrowth#meets}: the highest level, nudged toward the
- * average), then they <em>trail</em> that: a mob's level is only {@link #LAG} of the players' levels past the first, and
+ * {@link #RANGE} blocks, weighted toward the nearest ({@link #meets}, rf396: a Hive's highest-level blend made a level 1
+ * beside a level 60 veteran meet level 36 mobs), then they <em>trail</em> that: a mob's level is only {@link #LAG} of the players' levels past the first, and
  * stops at {@link #MAX_LEVEL}, the trail of a level 60 player, so Paragon levels pull players away for good. Only health
  * and how much damage gets through grow; mob damage, speed and casting power stay as they were. A level 60 player meets
  * mobs with about 2.1x health, 6.5 more armour and a 13% damage cut (about 2.4x as hard to kill), while their own points,
@@ -28,7 +27,27 @@ public final class MobScaling {
     /** The highest mob level: what a level 60 player draws (Paragon levels past that only widen the gap). */
     public static final int MAX_LEVEL = 44; // floor(59 x 0.75)
 
-    /** The level mobs spawn at for players who meet as {@code met} (see {@link HiveGrowth#meets}); 0 for a new player. */
+    /** Nearer than this, a player counts as this near (mobs never spawn closer than 24 blocks anyway). */
+    public static final double NEAREST = 8;
+
+    /**
+     * The level the players near a spawning mob meet as: their levels averaged by one over the square of each one's
+     * distance, so the nearest player sets it and a veteran across town barely moves it. Two players side by side meet
+     * halfway; a level 1 at 16 blocks with a level 60 at 64 meets about level 4. Never past the highest nor under the lowest.
+     */
+    public static int meets(int[] levels, double[] distances) {
+        if (levels.length == 0) return 1;
+        double sum = 0, weights = 0;
+        for (int i = 0; i < levels.length; i++) {
+            double d = Math.max(NEAREST, distances[i]);
+            double w = 1 / (d * d);
+            sum += w * levels[i];
+            weights += w;
+        }
+        return (int) Math.round(sum / weights);
+    }
+
+    /** The level mobs spawn at for players who meet as {@code met} (see {@link #meets}); 0 for a new player. */
     public static int level(int met) {
         return Math.max(0, Math.min(MAX_LEVEL, (int) Math.floor((Math.max(1, met) - 1) * LAG)));
     }

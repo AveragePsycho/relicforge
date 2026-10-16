@@ -141,7 +141,7 @@ public final class Rubble {
         float pt = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose last = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer blocks = buffers.getBuffer(Sheets.cutoutBlockSheet());
         boolean glassy = false;
         for (Body b : BODIES) {

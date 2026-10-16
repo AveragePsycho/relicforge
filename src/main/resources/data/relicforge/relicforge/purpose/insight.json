@@ -1,0 +1,6 @@
+{
+  "order": 5,
+  "colour": "#E0B848",
+  "tags": ["sense", "utility", "light", "sky", "boon:senses", "boon:work", "cctv", "guest_book", "index_card", "pickpocket"],
+  "resonance": {"range": 1, "boon_magnitude": 1}
+}

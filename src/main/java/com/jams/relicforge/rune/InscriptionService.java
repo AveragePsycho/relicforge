@@ -262,6 +262,12 @@ public final class InscriptionService {
                             com.jams.relicforge.core.rune.works.Works.MODULES[held.rank()]));
                     return;
                 }
+                // rf391: Anchors have a cap of their own (they hold chunks loaded).
+                boolean wasAnchor = ins != null && ins.live() && anchor(ins.compiled().program());
+                if (anchor(compiled.program()) && !wasAnchor && anchorCount(player) >= maxAnchors(held.rank())) {
+                    bar(player, Component.translatable("message.relicforge.rune.too_many_anchors", maxAnchors(held.rank())));
+                    return;
+                }
                 if (role == null && (ins == null || ins.strokes.isEmpty() || ins.worksRole() != null) && liveCount(player) >= held.maxLive()) {
                     bar(player, Component.translatable("message.relicforge.rune.too_many_live", held.maxLive()));
                     return;
@@ -275,6 +281,7 @@ public final class InscriptionService {
                 player.getMainHandItem().hurtAndBreak(draft.size(), player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.8f);
                 sync(level, pos, face);
+                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE) com.jams.relicforge.advancement.CodeAdvancements.award(player, "runeworks");
             }
             case SlatePanel.SCRAPE -> {
                 if (ins == null || ins.strokes.isEmpty() || !mayCarve(player, level, pos)) return;
@@ -286,6 +293,10 @@ public final class InscriptionService {
                     if (com.jams.relicforge.core.rune.works.Works.role(rest.program()) == com.jams.relicforge.core.rune.works.Works.Role.MODULE
                             && moduleCount(player) >= max) {
                         bar(player, Component.translatable("message.relicforge.rune.too_many_modules", max));
+                        return;
+                    }
+                    if (anchor(rest.program()) && anchorCount(player) >= maxAnchors(ins.awl.rank())) {
+                        bar(player, Component.translatable("message.relicforge.rune.too_many_anchors", maxAnchors(ins.awl.rank())));
                         return;
                     }
                 }
@@ -394,6 +405,24 @@ public final class InscriptionService {
         int n = 0;
         for (ServerLevel l : player.server.getAllLevels()) n += InscriptionData.get(l).countModules(player.getUUID());
         return n;
+    }
+
+    /** Anchor keystones the player has carved, in every level (rf391). */
+    static int anchorCount(ServerPlayer player) {
+        int n = 0;
+        for (ServerLevel l : player.server.getAllLevels()) n += InscriptionData.get(l).countAnchors(player.getUUID());
+        return n;
+    }
+
+    /** Anchors an awl of {@code rank} lets its carver have (rf391): by rank, under the server's cap. */
+    static int maxAnchors(int rank) {
+        return com.jams.relicforge.core.rune.works.Works.anchors(rank, com.jams.relicforge.config.ServerConfig.maxAnchorsPerPlayer());
+    }
+
+    /** Whether a program is an Anchor's keystone. */
+    static boolean anchor(com.jams.relicforge.core.rune.Program p) {
+        return com.jams.relicforge.core.rune.works.Works.role(p) == com.jams.relicforge.core.rune.works.Works.Role.MODULE
+                && com.jams.relicforge.core.rune.works.Works.module(p) == com.jams.relicforge.core.rune.works.ModuleKind.ANCHOR;
     }
 
     /**

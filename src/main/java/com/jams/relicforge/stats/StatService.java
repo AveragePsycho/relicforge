@@ -100,7 +100,7 @@ public final class StatService {
     private static void discover(ServerPlayer player, SpatialCore core) {
         PlayerStats st = core.stats();
         List<String> found = new ArrayList<>();
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
             if (g == null) continue;
             for (String key : entries(g)) if (st.discover(key)) found.add(key);

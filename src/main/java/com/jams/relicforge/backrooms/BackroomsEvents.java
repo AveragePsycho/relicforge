@@ -126,6 +126,13 @@ public final class BackroomsEvents {
         if (a != null) player.getAdvancements().award(a, criterion);
     }
 
+    /** Into the Abyss by any way (a drain, a drowning, a Facsimile's drag): you come to with a full breath. */
+    @SubscribeEvent
+    public static void onChangedDimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getTo().equals(BackroomsLevels.ABYSS.key()) && event.getEntity() instanceof ServerPlayer player)
+            player.setAirSupply(player.getMaxAirSupply());
+    }
+
     /** No portals out of here: the only ways out are the doors (and dying). */
     @SubscribeEvent
     public static void onPortal(BlockEvent.PortalSpawnEvent event) {

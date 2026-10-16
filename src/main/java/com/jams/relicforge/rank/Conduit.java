@@ -38,8 +38,8 @@ public final class Conduit {
     public static void fired(ServerPlayer player, SpatialCore core, int slot, RelicGenome genome) {
         if (!is(genome)) return;
         int step = 0;
-        for (int n : new int[]{slot - 1, slot + 1}) {
-            if (n < 0 || n >= SpatialCore.SLOTS || !ready(player, core, n)) continue;
+        for (int n : new int[]{core.neighbour(slot, -1, false), core.neighbour(slot, 1, false)}) {
+            if (n < 0 || !ready(player, core, n)) continue;
             RelicGenome g = core.genome(n);
             CastProfile profile = core.profile(n);
             core.setCooldown(n, profile.cooldownTicks());

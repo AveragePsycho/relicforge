@@ -125,6 +125,8 @@ final class WorksField {
             level.levelEvent(2001, at, Block.getId(s));
             // A waterlogged block leaves its water behind.
             level.removeBlock(at, false);
+            // rf391: a carving on the block goes with it (its focus and buffers drop), as when a player breaks it.
+            InscriptionService.lose(level, at);
             for (ItemStack d : drops) ModuleState.add(m.out, d);
             m.progress -= 1;
             w.worked++;
@@ -219,6 +221,7 @@ final class WorksField {
                 if (!Machines.allowed(level, owner, at, null)) return drops.isEmpty() ? null : drops;
                 drops.addAll(Block.getDrops(here, level, at, null));
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                InscriptionService.lose(level, at);
             }
             level.levelEvent(2001, p.above(), Block.getId(s));
             return drops;
@@ -228,6 +231,7 @@ final class WorksField {
             List<ItemStack> drops = Block.getDrops(s, level, p, null);
             level.levelEvent(2001, p, Block.getId(s));
             level.removeBlock(p, false);
+            InscriptionService.lose(level, p);
             return drops;
         }
         if (s.is(BlockTags.LOGS)) return fell(level, owner, p, s, m);
@@ -275,6 +279,7 @@ final class WorksField {
             BlockState here = level.getBlockState(at);
             drops.addAll(Block.getDrops(here, level, at, null, null, axe));
             level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            InscriptionService.lose(level, at);
             felled++;
         }
         level.levelEvent(2001, base, Block.getId(trunk));

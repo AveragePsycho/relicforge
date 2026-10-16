@@ -97,14 +97,16 @@ public class RelicDropModifier extends LootModifier {
         if (entity.getType().is(com.jams.relicforge.bearer.BearerEvents.KEEPS_RELICS)) return loot; // a boss has loot of its own
 
         SeededRandom rng = new SeededRandom(context.getRandom().nextLong());
-        // rf374: a chunk that has given a lot lately (a mob farm) gives less, and each drop spends its budget.
-        double share = ChunkRelicBudget.share(entity);
+        // rf374: a chunk that has given a lot lately (a mob farm) gives less, and the kill spends its budget (once, rf396).
+        double share = ChunkRelicBudget.killShare(entity);
         if (share <= 0) return loot;
         DropTable.Settings s = config.settings();
         s = new DropTable.Settings(s.relicChance() * share, s.shardChance() * share, s.lootingBonus());
-        Optional<DropTable.Drop> drop = DropTable.roll(rng, s, living.getMaxHealth(), context.getLootingModifier());
+        // rf396: rolled on the creature's own health, not what scaling to nearby players added (that would lift rarity
+        // past the Uncommon cap scaling keeps everywhere else).
+        Optional<DropTable.Drop> drop = DropTable.roll(rng, s, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier());
         if (drop.isEmpty()) return loot;
-        ChunkRelicBudget.spend(entity, drop.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
+        ChunkRelicBudget.spendKill(entity, drop.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
 
         Set<String> affinity = affinityOf(entity.getType());
         DropTable.Drop d = drop.get();

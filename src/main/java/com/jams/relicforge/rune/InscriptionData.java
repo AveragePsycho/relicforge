@@ -26,6 +26,8 @@ public final class InscriptionData extends SavedData {
     public record Face(BlockPos pos, Direction face, Inscription inscription) {}
 
     private final Map<Long, Map<BlockPos, EnumMap<Direction, Inscription>>> byChunk = new HashMap<>();
+    /** The last carving order handed out (rf391, {@link Inscription#order}). */
+    private long lastOrder;
 
     public static InscriptionData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(InscriptionData::load, InscriptionData::new, NAME);
@@ -38,6 +40,9 @@ public final class InscriptionData extends SavedData {
     }
 
     public void put(BlockPos pos, Direction face, Inscription i) {
+        // Carving order: kept if it has one (loaded from the save), else the next.
+        if (i.order == 0) i.order = ++lastOrder;
+        else lastOrder = Math.max(lastOrder, i.order);
         byChunk.computeIfAbsent(ChunkPos.asLong(pos), k -> new HashMap<>())
                 .computeIfAbsent(pos.immutable(), k -> new EnumMap<>(Direction.class)).put(face, i);
         setDirty();
@@ -105,6 +110,17 @@ public final class InscriptionData extends SavedData {
         return n;
     }
 
+    /** Anchor keystones {@code owner} has carved (Runeworks, rf391: they're capped apart from other modules). */
+    public int countAnchors(UUID owner) {
+        int n = 0;
+        for (Face f : all()) {
+            Inscription i = f.inscription();
+            if (i.owner.equals(owner) && i.worksRole() == com.jams.relicforge.core.rune.works.Works.Role.MODULE
+                    && com.jams.relicforge.core.rune.works.Works.module(i.compiled().program()) == com.jams.relicforge.core.rune.works.ModuleKind.ANCHOR) n++;
+        }
+        return n;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();
@@ -115,15 +131,24 @@ public final class InscriptionData extends SavedData {
             list.add(t);
         }
         tag.put("Faces", list);
+        tag.putLong("LastOrder", lastOrder);
         return tag;
     }
 
     public static InscriptionData load(CompoundTag tag) {
         InscriptionData d = new InscriptionData();
+        d.lastOrder = tag.getLong("LastOrder");
+        // Faces saved before carving order was kept get theirs after every saved one.
+        List<Object[]> unordered = new ArrayList<>();
         for (Tag e : tag.getList("Faces", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) e;
-            d.put(BlockPos.of(t.getLong("Pos")), Direction.from3DDataValue(t.getByte("Face")), Inscription.load(t));
+            Inscription i = Inscription.load(t);
+            BlockPos pos = BlockPos.of(t.getLong("Pos"));
+            Direction face = Direction.from3DDataValue(t.getByte("Face"));
+            if (i.order == 0) unordered.add(new Object[] {pos, face, i});
+            else d.put(pos, face, i);
         }
+        for (Object[] u : unordered) d.put((BlockPos) u[0], (Direction) u[1], (Inscription) u[2]);
         d.setDirty(false);
         return d;
     }

@@ -127,6 +127,10 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         for (String error : focus.errors()) RelicForge.LOGGER.error("Runeworks focus data error: {}", error);
         RelicContent.installFocusTable(focus.table());
         com.jams.relicforge.rune.WorksCrafting.clear(); // recipes may have changed
+        // Emblems: the purposes relics share, relicforge/purpose/<id>.json.
+        com.jams.relicforge.core.emblem.PurposeTable.Result purposes = com.jams.relicforge.core.emblem.PurposeTable.load(files);
+        for (String error : purposes.errors()) RelicForge.LOGGER.error("Purpose data error: {}", error);
+        RelicContent.installPurposes(purposes.table());
         // Wild traps (rf148): relicforge/rune_trap/*.json and rune_trap_site/*.json.
         com.jams.relicforge.core.rune.TrapData.Result traps = com.jams.relicforge.core.rune.TrapData.load(files);
         for (String error : traps.errors()) RelicForge.LOGGER.error("Rune trap data error: {}", error);

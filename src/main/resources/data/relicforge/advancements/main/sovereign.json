@@ -14,7 +14,7 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "relicforge:main/ichor",
+  "parent": "relicforge:main/hold",
   "criteria": {
     "sovereign": {
       "trigger": "minecraft:player_killed_entity",
