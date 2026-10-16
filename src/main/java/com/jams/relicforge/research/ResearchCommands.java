@@ -149,8 +149,7 @@ public final class ResearchCommands {
         long day = Research.day(p.server), now = p.server.overworld().getGameTime();
         Grade g = rank == Rarity.MYTHIC ? Grade.LEGEND : rank == Rarity.FABLED ? Grade.BREAKTHROUGH : rank == Rarity.RARE ? Grade.DISCOVERY : Grade.FINDING;
         int lvl = Research.level(p);
-        Deed d = new Deed(Verb.SLAY, "test:" + now, "a test subject", g.at, lvl, lvl, Set.of(), Set.of(), 1, 1);
-        Title t = TitleRoller.roll(Map.of(id, theme), d, g, Research.seed(p) ^ now, Set.of(), false, Writeups.of(com.jams.relicforge.core.research.Writeup.of(d)).getString(), day);
+        Title t = TitleRoller.of(theme, g, Research.seed(p) ^ now, "a test subject", lvl, "", day);
         if (t == null) {
             c.getSource().sendFailure(Component.literal("That theme rolled no title"));
             return 0;
