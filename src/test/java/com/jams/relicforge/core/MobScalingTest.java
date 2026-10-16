@@ -21,7 +21,7 @@ class MobScalingTest {
 
     @Test
     void theNearestPlayerSetsTheLevel() {
-        // rf390: a new player beside a veteran across town meets mobs near their own level, not the veteran's.
+        // rf393: a new player beside a veteran across town meets mobs near their own level, not the veteran's.
         int met = MobScaling.meets(new int[]{1, 60}, new double[]{24, 100});
         assertTrue(met <= 5, "a level 1 at 24 blocks with a level 60 at 100 meets about their own level, was " + met);
         assertTrue(MobScaling.level(met) <= 3);

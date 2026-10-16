@@ -743,7 +743,7 @@ public final class WorkshopService {
             return;
         }
         player.setItemInHand(hand, result);
-        // rf390: a skipped forging pays no XP (three iron ingots and a skip were 23 XP, so an iron farm levelled a player).
+        // rf393: a skipped forging pays no XP (three iron ingots and a skip were 23 XP, so an iron farm levelled a player).
         if (!w.skipped) StatService.award(player, Grading.xp(o.rarity(), o.quality()));
         if (!w.skipped) WorkshopEvents.forged(player);
         com.jams.relicforge.blight.LedgerErrands.forged(player, result); // rf234
@@ -774,7 +774,7 @@ public final class WorkshopService {
         }
     }
 
-    /** A meltdown or a collapse: the work is gone, and leaves shards behind (half what went in, Rare at most: rf390). */
+    /** A meltdown or a collapse: the work is gone, and leaves shards behind (half what went in, Rare at most: rf393). */
     static void shatter(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at) {
         ServerLevel level = player.serverLevel();
         List<ItemStack> inputs = WorkpieceNbt.inputs(stack);
@@ -868,7 +868,7 @@ public final class WorkshopService {
         return true;
     }
 
-    /** As {@link #take}, but the lowest-ranked shards go first (rf390: tempering ate whatever came first, Fabled included). */
+    /** As {@link #take}, but the lowest-ranked shards go first (rf393: tempering ate whatever came first, Fabled included). */
     private static boolean takeLowestShards(Inventory inv, Predicate<ItemStack> p, int n) {
         if (count(inv, p) < n) return false;
         for (Rarity r : Rarity.values()) {

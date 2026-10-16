@@ -236,7 +236,7 @@ public final class BearerEvents {
 
     /**
      * A player's kill frees the relics: the first usually drops, the others less often. rf374: the
-     * odds shrink with the chunk's relic budget, and the kill spends from it (one charge for the whole kill, rf390).
+     * odds shrink with the chunk's relic budget, and the kill spends from it (one charge for the whole kill, rf393).
      */
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {

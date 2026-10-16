@@ -7739,7 +7739,7 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
 - **Check in game:** Staff Key out along the slipstream into unexplored land (brief wait, no lag spike) and next to a
   claim; kill the server with a door open, restart, the wooden door is back; ride a horse past the wall with a pearl.
 
-## rf390: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
+## rf393: progression leaks (polish thread C, state-of-the-mod 2026-10-16 items 4, 5, 9, 12-15)
 
 - Warden shards (4): shard offers keep a per-player stock across every Warden (`village/WardenTrades`, under the
   player's persisted data, key = what the offer sells and costs). Each offer's max uses is what one player may buy of it

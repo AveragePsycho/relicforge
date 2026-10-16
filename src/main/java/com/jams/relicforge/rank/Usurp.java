@@ -123,7 +123,7 @@ public final class Usurp {
         ServerLevel level = (ServerLevel) dead.level();
         Vec3 at = killer.position().add(0, 0.5, 0);
         ItemEntity shard = new ItemEntity(level, at.x, at.y, at.z,
-                RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(b.genome().rarity()), // Rare at most (rf390)
+                RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(b.genome().rarity()), // Rare at most (rf393)
                         Set.copyOf(b.genome().elements()), 1));
         shard.setDefaultPickUpDelay();
         level.addFreshEntity(shard);
