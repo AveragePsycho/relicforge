@@ -7714,5 +7714,7 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
 - Cause 2: interval rules gave 12 s of night vision every 4-5 s, so it ran under the 10 s mark where vanilla starts to
   flicker. Goggles, Reading Glasses, Leviathan and the Fixtures baleen now give 15-16 s. `NightVisionRenewalTest`
   guards every interval rule in the data (interval + 10 s at least).
+- rf388: the code defaults the data mirrors (FloorEntries goggles/reading_glasses, DefaultAxisPool leviathan,
+  DefaultArtifactPool leviathan_baleen) give the same 15-16 s, so the data-matches-code tests pass and a re-export keeps it.
 - **Check in game:** a radiance passive, Goggles underwater, Reading Glasses while sneaking: steady sight; taking
   Night Sight off still ends its night vision at once.

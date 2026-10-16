@@ -198,7 +198,7 @@ final class FloorEntries {
         boon(p, o, "goggles", 3, Boons.Group.SENSES, List.of(),
                 List.of(MotifRule.of("interval", ordered("seconds", 4, "self", "underwater"),
                         fx("reveal", "what", "creatures", "radius", 24, "seconds", 5, "target", "self"),
-                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 12, "amplifier", 0, "target", "self"))),
+                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 15, "amplifier", 0, "target", "self"))),
                 "Goggles", "Swim Goggles");
         find(p, o, "dolphin_kick", Set.of("exotic"),
                 fx("shape", "entity", "minecraft:dolphin", "seconds", 20, "ignored_by", List.of("minecraft:guardian", "minecraft:drowned"),
@@ -341,7 +341,7 @@ final class FloorEntries {
                 MotifRule.of("hit", Map.of("chance", 0.3), fx("mark", "seconds", 4)));
         boon(p, o, "reading_glasses", 4, Boons.Group.SENSES, List.of(),
                 List.of(MotifRule.of("interval", ordered("seconds", 4, "self", "sneaking"),
-                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 12, "amplifier", 0, "target", "self"))),
+                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 15, "amplifier", 0, "target", "self"))),
                 "Reading Glasses", "Spectacles");
         trigger(p, o, "dust_settles", 3, TriggerSpec.of("interval", "nearest", Map.of("light_below", 9), "every", 5).withCue("void"),
                 "Settled", "Dusty", "Still");

@@ -562,7 +562,7 @@ public final class DefaultArtifactPool {
         levels.put("leviathan_baleen", new ArtifactSet.Bonus(List.of(), List.of(),
                 List.of(rule("interval", ordered("seconds", 5, "self", "underwater"),
                         EffectSpec.of("mob_effect", "effect", "minecraft:water_breathing", "seconds", 7, "amplifier", 0, "target", "self"),
-                        EffectSpec.of("mob_effect", "effect", "minecraft:night_vision", "seconds", 12, "amplifier", 0, "target", "self")))));
+                        EffectSpec.of("mob_effect", "effect", "minecraft:night_vision", "seconds", 16, "amplifier", 0, "target", "self")))));
         Map<Integer, ArtifactSet.Bonus> staff = new LinkedHashMap<>();
         staff.put(4, bonus(lines(StatLine.fixed("vitality", 4), StatLine.fixed("resolve", 4))));
         staff.put(8, new ArtifactSet.Bonus(lines(StatLine.fixed("toughness", 0.15)), List.of(),

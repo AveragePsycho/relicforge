@@ -1607,7 +1607,7 @@ public final class DefaultAxisPool {
                 List.of("Leviathan", "Deep-Born"), List.of(),
                 List.of(MotifRule.of("interval", ordered("seconds", 4, "self", "underwater"),
                         fx("mob_effect", "effect", "minecraft:water_breathing", "seconds", 6, "amplifier", 0, "target", "self"),
-                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 12, "amplifier", 0, "target", "self"))),
+                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 15, "amplifier", 0, "target", "self"))),
                 "").withOrigin(Provenance.ABYSS));
     }
 
