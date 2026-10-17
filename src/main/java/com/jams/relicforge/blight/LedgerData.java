@@ -234,13 +234,23 @@ public final class LedgerData {
         t.putInt("Read", j.readMask());
         t.putBoolean("KernelWanted", j.kernelWanted());
         t.putBoolean("HasKernel", j.hasKernel());
+        int[] cracks = new int[j.cracks().size() * 2];
+        for (int i = 0; i < j.cracks().size(); i++) {
+            cracks[i * 2] = j.cracks().get(i).x();
+            cracks[i * 2 + 1] = j.cracks().get(i).z();
+        }
+        t.putIntArray("Cracks", cracks);
+        t.putBoolean("Cured", j.cured());
         return t;
     }
 
     public static com.jams.relicforge.core.archivist.JournalPage journal(CompoundTag t) {
         List<Integer> waiting = new ArrayList<>();
         for (int n : t.getIntArray("Waiting")) waiting.add(n);
+        List<com.jams.relicforge.core.archivist.JournalPage.Crack> cracks = new ArrayList<>();
+        int[] c = t.getIntArray("Cracks");
+        for (int i = 0; i + 1 < c.length; i += 2) cracks.add(new com.jams.relicforge.core.archivist.JournalPage.Crack(c[i], c[i + 1]));
         return new com.jams.relicforge.core.archivist.JournalPage(t.getInt("Corruption"), waiting, t.getInt("Read"), t.getBoolean("KernelWanted"),
-                t.getBoolean("HasKernel"));
+                t.getBoolean("HasKernel"), cracks, t.getBoolean("Cured"));
     }
 }

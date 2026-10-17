@@ -13,6 +13,7 @@ public final class ArchivistClient {
     private static volatile int corruption;
     private static volatile long since;
     private static volatile int armsBlighted, armsFreed, anchorsCut;
+    private static volatile int tearX, tearZ, strikes;
 
     public static void set(Stage s, int c, long at, int blighted, int freed, int anchors) {
         stage = s;
@@ -21,6 +22,25 @@ public final class ArchivistClient {
         armsBlighted = blighted;
         armsFreed = freed;
         anchorsCut = anchors;
+    }
+
+    /** Where the sky is struck open, and how many blows the dome has taken since it burst. */
+    public static void tear(int x, int z, int blows) {
+        tearX = x;
+        tearZ = z;
+        strikes = blows;
+    }
+
+    public static int tearX() {
+        return tearX;
+    }
+
+    public static int tearZ() {
+        return tearZ;
+    }
+
+    public static int strikes() {
+        return strikes;
     }
 
     public static Stage stage() {

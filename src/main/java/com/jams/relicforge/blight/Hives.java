@@ -871,9 +871,10 @@ public final class Hives extends SavedData {
         }
         if (sealed) return;
         if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)
-                && !Convergences.feeding(level, h.id)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
+                && !Convergences.feeding(level, h.id) && !com.jams.relicforge.archivist.godbox.Cure.dormant(level)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
         // Fed long enough, it digs in: a Hold under its Heart.
         if (level.getGameRules().getBoolean(NATURAL) && (now + Math.floorMod(h.id, 40)) % 200 == 0 && Holds.ready(h, now)
+                && !com.jams.relicforge.archivist.godbox.Cure.dormant(level)
                 && Holds.of(level.getServer()).of(h.id) == null) Holds.dig(level, h);
     }
 
@@ -1006,6 +1007,7 @@ public final class Hives extends SavedData {
             if (!unlocked(level)) return;
         }
         if (!level.getGameRules().getBoolean(NATURAL) || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        if (com.jams.relicforge.archivist.godbox.Cure.dormant(level)) return; // the Archivist is cured: the dish stays clean
         RandomSource rng = level.getRandom();
         for (ServerPlayer p : level.players()) {
             if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= HiveGrowth.SEED_CHANCE) continue;

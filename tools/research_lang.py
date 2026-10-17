@@ -128,6 +128,11 @@ L = {
     "research.relicforge.inquiry.bare_core": "Fighting without relics",
     "research.relicforge.inquiry.crowds": "One against many",
     "research.relicforge.inquiry.the_end": "The End and what waits there",
+    # rf423: the cured Archivist's own lines, in its own hand.
+    "research.relicforge.inquiry.finished_dish": "The finished dish. I can look at it again. Can you? (A.)",
+    "research.relicforge.inquiry.dormant": "What sleeps where the Blight was. Don't wake it, but do tell me. (A.)",
+    "research.relicforge.inquiry.marked": "My clerks, and how they hold up against you. (A.)",
+    "research.relicforge.inquiry.tending": "What you keep, and how you look after it. I'm learning. (A.)",
     "research.relicforge.toast.head": "Research: %s",
     "research.relicforge.toast.owed": "owed",
     "research.relicforge.toast.title": "Title earned: %s",

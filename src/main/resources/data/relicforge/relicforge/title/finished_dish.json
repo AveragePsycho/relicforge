@@ -1,0 +1,96 @@
+{
+  "match": [
+    "finished_dish"
+  ],
+  "weight": 12,
+  "names": [
+    "Who Went Back In",
+    "Lattice-Walker",
+    "Of the Finished Dish"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "might",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "toughness",
+          "min": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "chance": 0.2
+          },
+          "do": [
+            {
+              "type": "ward",
+              "share": 0.3,
+              "seconds": 4,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:glow",
+        "when": "always"
+      },
+      "text": "title.relicforge.quirk.finished_dish.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:copper_ingot",
+        "every": 30
+      },
+      "text": "title.relicforge.quirk.finished_dish.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.beacon.ambient",
+        "when": "always"
+      },
+      "text": "title.relicforge.quirk.finished_dish.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:blight",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:facsimile",
+      "min": 0.06,
+      "max": 0.1
+    },
+    {
+      "mark": "taken",
+      "of": "from:blight",
+      "min": -0.06,
+      "max": -0.1
+    }
+  ]
+}

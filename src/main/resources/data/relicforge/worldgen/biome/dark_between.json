@@ -1,0 +1,35 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.5,
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 196613,
+    "sky_color": 0,
+    "water_color": 3054591,
+    "water_fog_color": 197379,
+    "mood_sound": {
+      "sound": {
+        "sound_id": "relicforge:annex.mood"
+      },
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": {
+        "sound_id": "relicforge:annex.distant"
+      },
+      "tick_chance": 0.0006
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:white_ash"
+      },
+      "probability": 0.002
+    }
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

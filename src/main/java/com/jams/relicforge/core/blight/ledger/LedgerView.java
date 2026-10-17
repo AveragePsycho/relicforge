@@ -433,6 +433,12 @@ public final class LedgerView {
                 c.paragraph("ledger.relicforge.errands_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
                 return;
             }
+            if (data.journal().cured()) {
+                // rf423: the cured Archivist writes in the margins of its own board now.
+                c.paragraph("archivist.relicforge.cured.board_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, SEAL);
+                c.paragraph("archivist.relicforge.cured.board_empty_more", ox + SIDE_X + 2, oy + LIST_Y + 2, SIDE_W - 4, MUTED);
+                return;
+            }
             // rf418: the empty line flickers as the journal surfaces ("No incidents reported" and nothing).
             if (!JournalText.misprint(1, ticks, 6, corruption, 0.04))
                 c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
@@ -744,12 +750,18 @@ public final class LedgerView {
             y += 9;
         }
         for (String q : r.inquiries()) {
-            mark(c, sx, y + 1, 0xFF6FA3D8);
+            // rf423: the cured Archivist's own lines carry its seal.
+            mark(c, sx, y + 1, com.jams.relicforge.core.research.Inquiry.postdoc(q) ? SEAL : 0xFF6FA3D8);
             // rf418: deep in the prelude, the marginalia answer themselves back now and then.
             boolean back = data.journal().corruption() >= 6 && JournalText.misprint(Seeds.ofString(q), ticks, 100, data.journal().corruption(), 0.03);
             fit(c, back ? "=" + JournalText.OTHER_HAND + c.words("archivist.relicforge.marginalia." + Math.floorMod(Seeds.ofString(q), MARGINALIA))
                     : "research.relicforge.inquiry." + q, sx + 8, y - 1, sw - 8, ROW_TEXT, 0.75f);
             y += 9;
+        }
+        if (data.journal().cured()) {
+            // rf423: and a note from it, in its own hand, a different one each Finding.
+            String note = "archivist.relicforge.cured.note." + Math.floorMod(r.findings().size(), CURED_NOTES);
+            y += c.paragraph(note, sx, y + 1, sw, SEAL, 0.75f) + 2;
         }
         y += 4;
         List<Finding> fs = r.findings();
@@ -1007,10 +1019,14 @@ public final class LedgerView {
 
     /** The board's row for the Kernel the Ledger wants sent upstairs (other special rows are journal entries). */
     private static final int KERNEL = -1;
+    /** The board's row for the cracks in the wall (rf421): the one new contract, in the journal's hand. */
+    private static final int OUTSIDE = -2;
     /** How long an entry must be on show to count as read, and how long it takes to burn away. */
     static final int READ_TICKS = 40, FADE_TICKS = 30;
     /** How many marginalia answer back (archivist.relicforge.marginalia.N). */
     static final int MARGINALIA = 6;
+    /** How many notes the cured Archivist leaves on the Research page (archivist.relicforge.cured.note.N). */
+    static final int CURED_NOTES = 6;
     private static final int VELLUM = 0xFFE6DCC2, VELLUM_EDGE = 0xFFB9A27A, INK_DARK = 0xFF2B2117, SEAL = 0xFF5FB0FF, ASH = 0xFF2A1A10;
     private int readingEntry, readingSince, fadeEntry, fadeTicks;
 
@@ -1034,6 +1050,10 @@ public final class LedgerView {
     /** What special row {@code i} is: {@link #KERNEL} or a journal entry's number. */
     private int special(int i) {
         JournalPage j = data.journal();
+        if (!j.cracks().isEmpty()) {
+            if (i == 0) return OUTSIDE;
+            i--;
+        }
         if (j.kernelWanted()) {
             if (i == 0) return KERNEL;
             i--;
@@ -1055,6 +1075,13 @@ public final class LedgerView {
         c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + ROW - 1, on || hover ? 0xFFF2EAD4 : VELLUM);
         Draw.outline(c, ox + LIST_X, ry, LIST_W, ROW - 1, on ? SEAL : VELLUM_EDGE);
         c.fill(ox + LIST_X + 4, ry + 4, ox + LIST_X + 9, ry + 9, SEAL); // its seal, which isn't the Ledger's
+        if (e == OUTSIDE) {
+            JournalPage.Crack n = data.journal().nearest(data.x(), data.z());
+            fit(c, "archivist.relicforge.outside.row", ox + LIST_X + 12, ry + 1, LIST_W - 16, INK_DARK);
+            fit(c, "=" + c.words("archivist.relicforge.outside.row_sub").formatted(data.journal().cracks().size(), crackWhere(n)),
+                    ox + LIST_X + 12, ry + 9, LIST_W - 16, 0xFF5A4A36, 0.75f);
+            return;
+        }
         if (e == KERNEL) {
             fit(c, "archivist.relicforge.kernel.row", ox + LIST_X + 12, ry + 1, LIST_W - 16, INK_DARK);
             fit(c, "archivist.relicforge.kernel.row_sub", ox + LIST_X + 12, ry + 9, LIST_W - 16, 0xFF5A4A36, 0.75f);
@@ -1067,6 +1094,10 @@ public final class LedgerView {
 
     private void drawSpecialSide(Canvas c, int ox, int oy, int mx, int my, int e) {
         int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
+        if (e == OUTSIDE) {
+            drawOutside(c, sx, sy, sw);
+            return;
+        }
         if (e != KERNEL) {
             drawPage(c, sx, sy, sw, e, 1f);
             return;
@@ -1076,6 +1107,33 @@ public final class LedgerView {
         int by = oy + BUTTON_Y;
         boolean has = data.journal().hasKernel(), hover = has && in(mx, my, sx - ox, BUTTON_Y, sw, 14);
         button(c, sx, by, sw, has ? "archivist.relicforge.kernel.send" : "archivist.relicforge.kernel.none", has, hover, SEAL);
+    }
+
+    /** "outside.": the order, in its hand, on vellum, and every crack open, nearest first. */
+    private void drawOutside(Canvas c, int x, int y, int w) {
+        int bottom = y + (H - 12 - LIST_Y);
+        c.fill(x - 2, y - 2, x + w + 2, bottom, VELLUM);
+        Draw.outline(c, x - 2, y - 2, w + 4, bottom - y + 2, VELLUM_EDGE);
+        c.text("archivist.relicforge.outside.title", x + 2, y + 2, INK_DARK);
+        int yy = y + 14;
+        yy += c.paragraph("=" + JournalText.line(c.words("archivist.relicforge.outside.desc"), Journal.ENTRIES, 1), x + 2, yy, w - 4, INK_DARK, 0.75f) + 6;
+        List<JournalPage.Crack> cracks = new ArrayList<>(data.journal().cracks());
+        cracks.sort(java.util.Comparator.comparingDouble(k -> (k.x() - data.x()) * (k.x() - data.x()) + (k.z() - data.z()) * (k.z() - data.z())));
+        for (JournalPage.Crack k : cracks) {
+            if (yy > bottom - 10) break;
+            c.fill(x + 2, yy + 2, x + 6, yy + 6, SEAL);
+            fit(c, "=" + crackWhere(k), x + 10, yy, w - 12, INK_DARK);
+            yy += 10;
+        }
+        c.paragraph("archivist.relicforge.outside.foot", x + 2, Math.max(yy + 4, bottom - 22), w - 4, 0xFF5A4A36, 0.75f);
+    }
+
+    /** "312 NE" to a crack from where the reader stands; the wall is only in the overworld. */
+    private String crackWhere(JournalPage.Crack k) {
+        if (k == null) return "";
+        if (!"minecraft:overworld".equals(data.dim())) return "…";
+        double dx = k.x() - data.x(), dz = k.z() - data.z();
+        return (int) Math.round(Math.sqrt(dx * dx + dz * dz)) + " " + compass(dx, dz);
     }
 
     /** A journal entry on its page; {@code alpha} below 1 while it burns away from the edges in. */

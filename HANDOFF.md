@@ -8183,3 +8183,93 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - **F16**: the Library's Department Head is now "the Under-Archivist of Stack N" (lang, BossSheet title, quiet_study text).
 - Test: `/relicforge archivist` (status), `stage <stage>`, `gate`, `journal <n>`, `reset [all]`. Tests: `ArchivistTest`.
 - Not playtested.
+
+## rf419: Archivist finale, Act 1 (the Peel) and the Godbox (design sections 4 and 7; Jams F5A, F6A, F9A, F10A)
+- Built on rf418's `ArchivistState`: Act 1 runs while the stage is `opening`; the Godbox sets `cured`. Owned folders:
+  `archivist/fight/`, `archivist/godbox/`, `core/archivist/fight/`, `client/archivist/fight/` (own DeferredRegisters
+  in `FightRegistry`, one line in `RelicForge`). DESIGN.md "The Archivist finale: Act 1 and the Godbox" has the rules.
+- Hooks for the other finale threads: `CrackTravel.handler` (beyond the wall sets it), `WallCracks.open/returnPoint`,
+  `TakenGround.load(server, id)` (debris islands), `client.archivist.fight.FightClient.reaches()/tear()/strikes()/taken()`
+  (the sky draws the arms and the tear), `Debris.impact` for any sky shard that should crater.
+- Small edits outside: `Hives` (no spreading or Holds digging, no natural seeding once cured), `Convergences.look`
+  (none once cured), `ModNetwork` (FightPacket, protocol 78), `RelicCommand` (FightCommands node), pickaxe tag,
+  `DomeWall.onPlayerTick` (no turn-back inside a split crack, `WallCracks.inside`). The tear's centre and the blow count
+  come from rf418b's `ArchivistState.tearX/tearZ/strike`.
+- Containers: vanilla inventories go into the journal; another mod's inventory, or a block written down already, spills
+  its items instead (no copies). Known limits: bleeds spare online players' respawn points and block-entity-heavy
+  chunks only (not offline players' beds); bleed fill under a later build is put back to air by the Godbox.
+- Assets from `tools/gen_archivist_fight.py` (rift, station heart/node, the Godbox's 3D item model, open when used).
+  Shape preview: /mnt/project-files/blight/archivist-act1-shapes.png. Tests: `ArchivistFightTest`.
+- Not playtested. Unknowns to check in game: the lifted-core mesh under shader packs, the tick cost of a 28-radius
+  taking (5000 blocks a tick), bleeds' look on steep ground.
+
+## rf420: the Archivist finale, the writing rewards (design section 8; Jams F12 A)
+- **Original Ink** writes a relic, **Vellum** an artifact (`archivist/writing/WritingRegistry`, stack 16, fire-proof). Use one to open the writing screen (`client/archivist/writing/WritingScreen`, drawn by `core/archivist/writing/WritingView` on a Canvas): pick each line in turn (rank, roles, delivery, form, trigger, boon, payloads, motifs, modifiers, elements, the level 5/10 shifts, potency, calamity, bargain, signature from 1000 candidates, name; artifacts: rank, kind, base, material, element, quality, affixes, then each stat's roll 0-100%). Options are only what the generator could roll there (`RelicWriting`/`ArtifactWriting` mirror RelicGenerator/ArtifactGenerator and the rf259 roll filters); changing a line drops later lines that no longer fit. The preview is the real tooltip and explanation.
+- Server (`WritingService`): one seed per player per kind, kept in PlayerPersisted (dying deals no new one). A draft is written only if it is on that seed, the player carries the material, and the rules leave it exactly as sent; then one is spent, the piece is tagged `ArchivistHand` ("In the Archivist's hand" tooltip), a written Mythic claims its calamity (SingularMythics), and a new seed is dealt. Drafts are kept on the client per kind until written.
+- **Trophies**: the Shard of the Sun (lights 15, throws a patch of day sky and a shaft onto the ceiling above it) and the Sealed Eye (wall-mounted, its iris follows the nearest player in front). Always drop when broken.
+- `WritingService.reward(ServerPlayer)` = 3 Ink, 2 Vellum, both trophies; the finale's end (Act 3) calls it once per participant (the finale thread gates it per world). The Godbox and its trophy are the Godbox thread's.
+- Test: `/relicforge archivist rewards [players]`, `ink [n]`, `vellum [n]`. Tests: `ArchivistWritingTest` (3000 rolled relics and forged artifacts written back exactly; tampering refused). Offline screen previews: `tools/writing_preview/render.sh`. Textures/models: `tools/gen_archivist_writing.py`.
+- Not playtested.
+
+
+## rf421: the Ledger's "outside." row (Archivist finale, design 4, Act 1's door)
+
+- While the Archivist is fought (OPENING/RETURN) and the wall has cracked, the Ledger board's top row is "outside.", on
+  vellum with the journal's seal. Its panel gives the order in the journal's hand and every crack open, nearest
+  first, as distance and compass from the reader (overworld only). It has nothing to accept: you just go.
+- `JournalPage.cracks` (`Crack(x, z)`, the apron spot in front of each `WallCracks.Site`), filled by `Prelude.page`,
+  synced through `LedgerData.journal` ("Cracks" int pairs). Words in `tools/gen_archivist_journal.py`.
+- Test: `ArchivistTest.theCracksGoOnTheBoardAsOneRowAboveTheEntries`. In game: `/relicforge archivist opening`, wait
+  for a crack, open a Ledger.
+
+## rf422: Archivist finale, Act 2: the dark between (design Act 2; Jams F7A, F14A W1 + W3)
+- Owned folders: `archivist/beyond/`, `core/archivist/beyond/`, `client/archivist/beyond/`, dimension data
+  `dark_between` (dimension, type, biome). Registers through `BeyondContent` (one line in `RelicForge`) into the shared
+  `ModBlocks`/`ModEntities`/`ModDimensions` registers. DESIGN.md "Act 2, the dark between" has the rules.
+- Hooks for the other finale threads: `Beyond.anchorCut/armLoose/anchorsCut` (Act 3 frees arms), `Beyond.share/
+  spendShare/shareCap` (Ascension), `Beyond.drift(server, blocks)` (anything else that should float out here),
+  `Beyond.enter(player, crackPos)`. Cuts and shares live in `ArchivistState` (`cutAnchor`, `addShare`; this adds a
+  test-only `mendAnchor`); knots and drift slots in `BeyondState`. Act 1's `CrackTravel.handler` is set here.
+- Small edits outside: `ModNetwork` (BeyondPacket, protocol 80), `ArchivistCommands` (beyond node), pickaxe tag, lang.
+- The Archivist out here is a placeholder (`ArchivistFigure`: core sun, three rings, six arms); swap in the sky
+  thread's body when it lands, keeping `reach(anchor)` as where each anchor's thread ties on.
+- Assets from `tools/gen_beyond_blocks.py`. Stills: /mnt/project-files/blight/beyond/ (`tools/beyond_preview/render.sh`).
+  Tests: `BeyondTest`.
+- Not playtested. Unknowns to check in game: the sky's depth against the real wall at the render distance edge (the
+  terrain fog is thinned out here so the blocks meet the sky's own wall), tender pathing on two-wide threads, and the
+  drift queue (in memory: a core half set down when the server stops stays half).
+
+## rf423: the cured Archivist, the prelude thread's parts (design 7.3, F10 A)
+
+- **Post-doctoral research**: in a CURED world every deed carries `postdoc` (`archivist/Cured.deed`, applied in
+  `Research.observe`), plus `dormant` (Blight in the overworld), `finished_dish` (anything in the Annex) and `marked` (a
+  Department Head; heads now carry the `department_head` subject tag always). `Inquiry.POSTDOC` adds four lines in the
+  Archivist's own hand (finished_dish, dormant, marked, tending), rolled only from a cured deed and weighted 60 vs 10.
+  Four title themes answer the tags: fellow (any cured deed, weight 3), dormant, finished_dish, marked
+  (`tools/gen_titles.py`; inquiry words in `tools/research_lang.py`).
+- **The Ledger's new voice**: `JournalPage.cured`. The empty board is written in the margins by the Archivist, its
+  own lines carry its seal on the Research page, and a note in its hand sits under the inquiries (6, by Findings
+  count). The prelude's glitches already stop (corruption is 0 once CURED). Words in `tools/gen_archivist_journal.py`.
+- **The Heads' mark**: once CURED a Department Head's bar turns blue and a ring of the Archivist's seal-blue turns over
+  its head (`DepartmentHead.archivistMark`).
+- Tests in `ArchivistTest`. In game: `/relicforge archivist stage cured`, then open a Ledger or call up a Head. Not
+  playtested.
+
+## rf424: Archivist finale, Act 3: the set pieces and Ascension (design Act 3 and section 5; Jams F8A, F14A, F15A)
+- Owned folders: `archivist/setpieces/`, `core/archivist/setpieces/`, `client/archivist/setpieces/`. Registers through
+  `SetPieceContent` (one line in `RelicForge`) into the shared `ModEntities` register: `archivist_part` (a LivingEntity
+  for every near part, kind + index) and `archivist_falling_core`. DESIGN.md "Act 3, the set pieces and Ascension"
+  has the rules.
+- Stage moves owned here: OPENING to RETURN (`SetPieces.ready`), RETURN to AFTERMATH (`SetPieces.finish`). Saved state in
+  `ReturnData`; the rewarded set is in `ArchivistState` (`rewarded`, `markRewarded`, cleared only by `reset all`).
+- Hook for the sky thread: `core.archivist.setpieces.ReturnClient` (piece, progress, ascended ids, points; see its doc).
+- Small edits outside: `ArchivistState` (rewarded set), `archivist.fight.Ground` made public, `ResearchData.players()`,
+  `ModNetwork` (ReturnPacket, AscendPacket, protocol 81), `ArchivistCommands` (return node), lang, `blight_immune`,
+  `no_level_scaling` and `forge:bosses` tags.
+- Tests: `SetPiecesTest`.
+- Not playtested. Known simplifications: the Rim's dome lift and the far arms are left to the sky thread's body. Thrown
+  ground that misses doesn't return to where it was taken from. Act 1's takings, bleeds and stations pause during the
+  Return because `ArchivistFight` only runs at `opening`. Fight deeds don't yet score double as Findings. Things to check
+  in game: the 29-block eye height (flying near cliffs puts the camera in the rock; suffocation is cancelled), the
+  figure's look, and the arm's sway under players' feet.
+

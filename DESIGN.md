@@ -3037,5 +3037,118 @@ whose gaze was the sun; the Ledger's research and prizes are its. A Hegemon Kern
 Blight. Stages: dormant, gated (every Department Head, the Dragon, an Annex Hegemon), prelude (its journal surfaces on
 the Ledger board, 12 entries, burned once read, scraps kept in the Journal tab; the Ledger glitches; Under-Archivists
 drop torn pages), opening (the sky smashed open, Act 1, the dark beyond the wall), return (Act 3, Ascension and the
-set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418).
+set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418), and the rewards (rf420): Original Ink and Vellum write a
+relic or artifact of the player's choosing, within what the generator could roll, plus the Shard of the Sun and Sealed
+Eye trophies.
 Test with `/relicforge archivist`.
+
+## The Archivist finale: Act 1 and the Godbox (design /mnt/project-files/blight/archivist-finale-design.md, sections 4 and 7)
+- **Act 1, the Peel** runs while the finale's stage is `opening` (`archivist/fight/ArchivistFight`), on its own clock
+  that only moves with someone online (`core/archivist/fight/Pace`). Three blows twenty seconds apart over the most
+  people (or spawn) crack, bow and burst the dome; burning debris rains for three minutes (`FallingShard`, craters with
+  glowing floors, never anyone's home); later blows every five minutes widen the tear (0.35 to 1) and bring a shorter
+  shower. The sky's part of the finale draws the tear and the arms from `client/archivist/fight/FightClient`.
+- **Taking**: every few minutes (faster with more online, at most 24) a blighted arm takes a ragged core of ground
+  14 to 28 blocks in radius, 22 to 40 deep, 90 to 420 blocks from someone (`CoreShape`); the client copies the core
+  into a GPU mesh and draws it rising out through the tear (`LiftedGround`). One in three craters shows a Backrooms
+  level in its floor. After every third taking one of its own arms sets an earlier core down near someone, wrong way up.
+- **Cracks**: four, round the wall, the first on the side where most people are; each splits the wall the whole way
+  through (`CrackShape`, 7 to 11 wide at its foot), with the dark outside (`archivist_rift`) at its far end. Stepping
+  in calls `CrackTravel.handler` (the dark beyond the wall sets it; until then it pushes you back). Unloaded wall
+  chunks split when they load. `WallCracks.open(server)` lists them, `WallCracks.returnPoint` gives a way back in.
+- **Bleeds**: each crack starts a Backrooms level spilling inland, a storey of the level's real plan (`Slab`) laid
+  over the ground in a wandering tongue 360 to 960 blocks long, its floor following the ground two blocks a step at
+  most, its rim broken short; Facsimiles come out with it.
+- **Field stations** (F6A): pods on four legs, half pale shell, half Blight lattice (`Station`). They harvest the
+  ground under them up into their lens, draw creatures up (players get held and hurt), keep blighted guards, and root a
+  Hive after three minutes. Break the four leg nodes, then the heart (`StationBlock.SEALED`). At most 2 + players
+  standing (6), 18 in all.
+- **Nobody's home is touched**: takings, stations and debris keep 56 blocks from any respawn point and the world
+  spawn, and skip chunks with four or more block entities; bleeds skip blocks with block entities.
+- **The damage journal** (`DamageJournal`, F9A): every block the fight changes goes through `FightBlocks.set`, which
+  writes what was there (with its block entity's data; containers are emptied into the journal, not dropped) and what
+  the fight left, a page per chunk under `<world>/data/relicforge_archivist/journal/`. Taken cores are also kept whole
+  (`TakenGround`, `.../taken/<id>.nbt`) for setting down and for the dark beyond the wall's debris islands.
+- **The Godbox** (`archivist/godbox`): given to someone online when the stage reaches `aftermath`. Used in the
+  overworld it asks twice, then plays the journal back a chunk at a time, bottom up, 6000 blocks a tick, under a boss
+  bar (`Rewinding`): a block goes back unless a player has built there since (`Rewind.restore`: back if it is still the
+  fight's block or something washable is there now). Everything the fight spawned is removed (marked
+  `relicforge_archivist_fight`, also as its chunk loads) and the Hives its stations rooted collapse. Then the stage
+  becomes `cured`, and the overworld Blight goes dormant (`Cure.dormant`: no spreading, digging in, new Hives or
+  Convergences; standing Hives can still be cleared). Used, it is an empty box that ticks.
+- Debug: `/relicforge archivist opening` (state), `opening strike|take [r]|putback|station|crack|debris|clock <n>|forget`,
+  `archivist godbox` (give one), `godbox open` (play back now), `godbox reset`.
+
+## The Archivist finale: Act 2, the dark between (design /mnt/project-files/blight/archivist-finale-design.md, Act 2; Jams F7A, F14A)
+- **Getting out**: while the fight is on (`Stage.fighting()`), Act 1's rifts (`CrackTravel.handler`) take you to
+  `relicforge:dark_between`, onto a gallery round the outside of the wall at the same place round the circle
+  (`Beyond.enter`/`throughCrack`). Out here the dish is drawn at a tenth of its size (radius 1500, `BeyondMap`): the
+  real wall and gallery are blocks, the rest of the dish, the roof, its tear and the Archivist over it are sky
+  (`client/archivist/beyond/BeyondSky`, `ArchivistFigure`, a stand-in body until the sky thread's lands). The tear sits
+  over the place inside the dish the sky was struck (`ArchivistState.tearX/Z`, scaled down) and widens with the blows.
+- **Falling** below y 8, or the fight ending while you're out, puts you back inside on the apron in front of the
+  nearest open crack (`WallCracks.returnPoint`), or in front of the wall if none is open (F7A). No death, no fall damage.
+- **Threads and anchors (W1)**: 9 anchors (black spheres of Blight lattice, 17 across), two to each of the 4 taken arms
+  and one to the Heart (`BeyondMap.arm`). Every anchor has a mooring thread from the gallery, a rise up the wall's face
+  and on over the roof to its limb, and a web strand to the next anchor; all are walkable blocks two wide
+  (`beyond_thread`, lit blue, dark once cut). Each anchor has 5 knots (`anchor_knot`, hardness 22, pickaxe) on its
+  shell; breaking one lashes everyone nearby (6 damage, thrown off), the last one cuts the anchor: its threads go dark,
+  its tenders fall, every player is told, and `ArchivistState.cutAnchor` is set for the rest of the finale.
+  `Beyond.armLoose(server, arm)` says when both of an arm's anchors are cut.
+- **Thread-tenders**: black six-legged chitin spiders (`thread_tender`, tripod gait from `TenderBody`) that crawl the
+  threads round their anchor. Up to 3, plus one per broken knot, wake when a player is within 96; they mend a broken knot in
+  8 s (hitting one sets it back 3 s) unless a player is within 5, then they strike (4 damage, shove). A cut anchor's
+  tenders let go and fall.
+- **The Font (W3)**: a well of pale light out past the gallery on the +x side, tied to the Archivist's core by its own
+  pale thread. Standing in it builds your share (`ArchivistState.share`) 5% a second, up to 25% + 75% x cut/9; Act 3's
+  Ascension spends it (`Beyond.spendShare`).
+- **Debris**: about 1,160 islands in the band (hills with trees, quarries with ore, screen panels, Annex and Backrooms pieces,
+  with their own animals and monsters), half strung along the threads, half loose. Act 1's taken cores drift out here
+  as they are lifted (`Beyond.takenCores`, from `TakenGround`), set down at free slots.
+- Test with `/relicforge archivist beyond` (go, go anchor n, go font, back, cut, mend, share, reset). Offline stills:
+  `tools/beyond_preview/render.sh`.
+
+## The Archivist finale: Act 3, the set pieces and Ascension (design /mnt/project-files/blight/archivist-finale-design.md, Act 3 and section 5; Jams F8A, F14A, F15A)
+- **The Return** is the finale's stage `return` (`archivist/setpieces/SetPieces`). It starts by itself during Act 1 the
+  first time someone is in the overworld holding at least 10% of the Font's share while one blighted arm has both its
+  anchors cut beyond the wall. Its own clock only runs while someone is online. The set pieces go in order for the
+  whole server (F8A): the Reach, the Rim, the Falling Sky, the Wheels, the Heart. Each one won gives everyone who took
+  part 35% more share. A boss bar for everyone in the overworld reads "the Archivist · Arms: 6, N held by the Blight ·
+  Threads: N · <set piece>" and fills with the piece's progress.
+- **Ascension (W3)**: the Ascend key (U) with a share of at least 10% makes you a figure of white light 32 blocks tall
+  (`client/archivist/setpieces/GiantFigure`) that flies. The body underneath stays a person's size; only the eyes move
+  up into the figure's head. A whole share lasts 75 s. Swinging is the figure's blow: it lands on the first Archivist
+  part (or thing the fight brought) within 56 blocks along the look for 20 damage, every 15 ticks, or throws the
+  ground you carry. While Ascended you can't break or place blocks or hurt anything else (F15A), and you take a quarter
+  of any damage. You come down when the share runs out, on pressing U again, on leaving the overworld, or when the
+  Return ends, with slow falling.
+- **The Reach**: a blighted arm comes down 80 to 160 blocks from someone and drags its wrist toward where they live,
+  cutting a 5-wide trench. It stops 40 blocks short of any home or base and pounds the ground there. The arm itself is
+  real blighted plating from the wrist up toward the tear (`core/archivist/setpieces/ArmPath`). It is 3 wide and rises
+  a block for every 1.5 along, and on each beat its top sways while its foot stays put. Someone Ascended within 36
+  blocks holds the wrist, and the grip lasts 15 s after they let go so one player can manage it alone. While it's held,
+  the three seams up the arm can be hurt. With all three broken and the arm's anchors cut it is freed, and its blocks
+  come away; with an anchor still uncut it stays pinned until that anchor is cut. Two arms are fought this way.
+- **The Rim**: the two stair Pillars nearest round the wall to the tear are the holds (two points either side of the
+  tear if the wall is off). The meter fills by 1/150 a second for each Pillar with an Ascended player within 72 blocks,
+  plus 1/600 for each freed arm. It slips by 1/400 a second when nobody holds, and each climber drags it back by 1/900.
+  Climbers start at the wall's foot beside the holds and climb a block every 16 ticks, leaving lattice behind; one
+  that reaches the top costs 6% at once. Full meter wins.
+- **The Falling Sky**: the two arms still blighted hang as pinned limbs 90 blocks out from the tear. Lumps of taken
+  ground fall slowly over players within 600 blocks of the tear. Someone Ascended catches one within 18 blocks and
+  throws it with the blow. 3 + (players - 1) hits on a limb whose anchors are cut frees it. Uncaught ground craters
+  where it lands, or bursts to dust over a home or base.
+- **The Wheels**: three rings (radius 30 to 40, 36 blocks apart, the top one 30 under the build limit) over the tear
+  (`RingArena`). Each ring has four sealed eyes that travel round it. The Blight turns 10 blocks of the band to lattice
+  each beat; the lattice bites (2) and blighted zombies, husks and spiders come up out of it. A column of light over
+  the tear lifts people at their own size to the ring that's on. Anyone falling off is slowed.
+- **The Heart**: hangs over a disc of light at the top ring's middle, and the column now lands you on the disc. Its
+  health is 1200 + 500 per extra player, times 1 + 0.25 per anchor still uncut. It lashes everyone within 48 blocks
+  every 3 s. At a quarter health the **Recall (W6)** goes off: the server's Findings (each dossier's paid deeds) give a
+  strength of round(log2(1 + findings)), from 1 to 10. Strength 10 ends it; below 10 the Heart drops to
+  2% x (10 - strength) of its health for a last stand.
+- **The end**: the Heart broken moves the world to `aftermath`, every arm is freed, and everyone who took part is paid
+  `WritingService.reward` once per world (`ArchivistState.rewarded`), now or when they next log in. Taking part means
+  hurting a part, Ascending, holding something, catching ground, or being within 400 blocks when a piece is won.
+- Every block the Return sets goes through `FightBlocks` (the Godbox's journal); its parts and creatures are marked.
+  Test with `/relicforge archivist return` (start, piece, win, ascend, cut, recall).

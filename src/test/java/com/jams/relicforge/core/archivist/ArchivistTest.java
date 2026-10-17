@@ -112,4 +112,58 @@ class ArchivistTest {
         assertEquals(LedgerView.Action.Kind.SEND, a.kind());
         assertFalse(v.tabs().contains(LedgerView.Tab.JOURNAL), "no journal tab before an entry");
     }
+
+    @Test
+    void theCracksGoOnTheBoardAsOneRowAboveTheEntries() {
+        List<JournalPage.Crack> cracks = List.of(new JournalPage.Crack(14990, 0), new JournalPage.Crack(-300, 14990));
+        JournalPage j = new JournalPage(12, List.of(12), 0, false, false, cracks);
+        assertEquals(2, j.rows(), "outside. plus the last entry");
+        assertEquals(new JournalPage.Crack(-300, 14990), j.nearest(0, 14000));
+        LedgerView v = new LedgerView(book(j));
+        v.click(20, row(0)); // outside. on show
+        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        for (int i = 0; i < 45; i++) v.tick();
+        // It isn't an entry: putting it down reads nothing, and its panel has nothing to press.
+        assertNull(v.click(20, row(1)));
+        assertNull(v.click(200, LedgerView.H - 20));
+        // Entry 12 is the next row down, read as ever.
+        for (int i = 0; i < 45; i++) v.tick();
+        LedgerView.Action a = v.click(20, row(0));
+        assertNotNull(a);
+        assertEquals("12", a.key());
+    }
+
+    @Test
+    void aCuredWorldTagsDeedsForTheArchivistsOwnResearch() {
+        assertTrue(PostDoc.extra(false, true, false, Set.of("blight", PostDoc.HEAD)).isEmpty(), "nothing before the cure");
+        assertEquals(Set.of(PostDoc.TAG), PostDoc.extra(true, false, false, Set.of("undead")));
+        assertEquals(Set.of(PostDoc.TAG, PostDoc.DORMANT), PostDoc.extra(true, true, false, Set.of("blight")));
+        assertEquals(Set.of(PostDoc.TAG, PostDoc.FINISHED_DISH), PostDoc.extra(true, false, true, Set.of("blight")));
+        assertTrue(PostDoc.extra(true, false, false, Set.of(PostDoc.HEAD)).contains(PostDoc.MARKED));
+    }
+
+    @Test
+    void postDoctoralLinesOnlyOpenOnceCured() {
+        Set<String> held = new HashSet<>();
+        for (com.jams.relicforge.core.research.Inquiry i : com.jams.relicforge.core.research.Inquiry.ALL) held.add(i.id());
+        // Every ordinary line held: before the cure nothing is left; after, only its own.
+        var r = new com.jams.relicforge.core.random.SeededRandom(7);
+        assertNull(com.jams.relicforge.core.research.Inquiry.roll(r, held, Map.of(), false));
+        var next = com.jams.relicforge.core.research.Inquiry.roll(r, held, Map.of(), true);
+        assertNotNull(next);
+        assertTrue(com.jams.relicforge.core.research.Inquiry.postdoc(next.id()));
+        assertNotNull(com.jams.relicforge.core.research.Inquiry.byId("marked"));
+    }
+
+    @Test
+    void theCuredLedgerDrawsInItsNewVoice() {
+        JournalPage j = new JournalPage(0, List.of(), 0b1, false, false, List.of(), true);
+        LedgerView.Data d = new LedgerView.Data(0, List.of(), List.of(), null, Map.of(), List.of(), OW, 0, 0, "").withJournal(j);
+        LedgerView v = new LedgerView(d);
+        v.draw(new Blank(), 0, 0, -1, -1, 0); // the empty board, in the margins
+        v.tab(LedgerView.Tab.RESEARCH);
+        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        v.tab(LedgerView.Tab.JOURNAL);
+        v.draw(new Blank(), 0, 0, -1, -1, 0);
+    }
 }

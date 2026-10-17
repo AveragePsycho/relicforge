@@ -51,6 +51,7 @@ public class RelicForge {
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
+        com.jams.relicforge.archivist.fight.FightRegistry.register(modBus); // the Archivist finale: Act 1 and the Godbox
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         com.jams.relicforge.registry.ModVillagers.POI_TYPES.register(modBus); // rf228: the Ledger board's Warden
         com.jams.relicforge.registry.ModVillagers.PROFESSIONS.register(modBus);
@@ -65,6 +66,7 @@ public class RelicForge {
         ModAttributes.ATTRIBUTES.register(modBus);
         com.jams.relicforge.registry.ModEffects.EFFECTS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
+        com.jams.relicforge.archivist.writing.WritingRegistry.register(modBus); // the Archivist finale's rewards: Ink, Vellum, trophies
         com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
         com.jams.relicforge.dome.DomeWallFeature.FEATURES.register(modBus); // rf333: the dome's wall
         ModNetwork.register();
@@ -77,6 +79,8 @@ public class RelicForge {
         com.jams.relicforge.blight.annex.Breaches.init(); // the Annex's generator and keeper (part 5)
         com.jams.relicforge.rune.WorksRuntime.init(); // Runeworks: Anchors' chunk tickets
         com.jams.relicforge.rune.Demesnes.init(); // rf412: the demesne dimension's keeper
+        com.jams.relicforge.archivist.beyond.BeyondContent.init(); // Archivist Act 2: the dark between's generator, blocks, tenders, keeper
+        com.jams.relicforge.archivist.setpieces.SetPieceContent.init(); // Archivist Act 3: the Archivist's near parts, falling ground
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         context.registerConfig(ModConfig.Type.SERVER, com.jams.relicforge.config.ServerConfig.SPEC); // per world: Backrooms, Annex, spawning
     }

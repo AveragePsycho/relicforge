@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "relicforge:relic_forge",
+    "relicforge:archivist_station_heart",
+    "relicforge:archivist_station_node",
     "relicforge:bellows_furnace",
     "relicforge:forge_anvil",
     "relicforge:resonance_altar",
@@ -34,6 +36,7 @@
     "relicforge:blight_port",
     "relicforge:blight_thorn",
     "relicforge:blight_tether",
-    "relicforge:breach_gate"
+    "relicforge:breach_gate",
+    "relicforge:anchor_knot"
   ]
 }

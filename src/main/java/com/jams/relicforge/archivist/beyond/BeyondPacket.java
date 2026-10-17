@@ -1,0 +1,24 @@
+package com.jams.relicforge.archivist.beyond;
+
+import com.jams.relicforge.core.archivist.beyond.BeyondClient;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
+
+/** Server to client: the dark between's broken knots, and this player's share of the Font, into {@link BeyondClient}. */
+public record BeyondPacket(int[] broken, double share, double cap) {
+    public static void encode(BeyondPacket m, FriendlyByteBuf buf) {
+        buf.writeVarIntArray(m.broken);
+        buf.writeDouble(m.share);
+        buf.writeDouble(m.cap);
+    }
+
+    public static BeyondPacket decode(FriendlyByteBuf buf) {
+        return new BeyondPacket(buf.readVarIntArray(), buf.readDouble(), buf.readDouble());
+    }
+
+    public static void handle(BeyondPacket m, Supplier<NetworkEvent.Context> ctx) {
+        BeyondClient.set(m.broken, m.share, m.cap);
+    }
+}

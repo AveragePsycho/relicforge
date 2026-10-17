@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "sealed=true": {
+      "model": "relicforge:block/archivist_station_heart_sealed"
+    },
+    "sealed=false": {
+      "model": "relicforge:block/archivist_station_heart"
+    }
+  }
+}
