@@ -86,6 +86,7 @@ public final class Research {
     static Dossier.Outcome observe(ServerPlayer p, Deed d, boolean test) {
         if (!test && (!counts(p) || !com.jams.relicforge.config.ServerConfig.research())) return null;
         MinecraftServer server = p.server;
+        d = com.jams.relicforge.archivist.Cured.deed(p, d);
         ResearchData data = ResearchData.of(server);
         Dossier dz = data.dossier(p.getUUID());
         long now = server.overworld().getGameTime(), day = day(server);

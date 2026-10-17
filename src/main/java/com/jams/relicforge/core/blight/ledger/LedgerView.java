@@ -433,6 +433,12 @@ public final class LedgerView {
                 c.paragraph("ledger.relicforge.errands_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
                 return;
             }
+            if (data.journal().cured()) {
+                // rf423: the cured Archivist writes in the margins of its own board now.
+                c.paragraph("archivist.relicforge.cured.board_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, SEAL);
+                c.paragraph("archivist.relicforge.cured.board_empty_more", ox + SIDE_X + 2, oy + LIST_Y + 2, SIDE_W - 4, MUTED);
+                return;
+            }
             // rf418: the empty line flickers as the journal surfaces ("No incidents reported" and nothing).
             if (!JournalText.misprint(1, ticks, 6, corruption, 0.04))
                 c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
@@ -744,12 +750,18 @@ public final class LedgerView {
             y += 9;
         }
         for (String q : r.inquiries()) {
-            mark(c, sx, y + 1, 0xFF6FA3D8);
+            // rf423: the cured Archivist's own lines carry its seal.
+            mark(c, sx, y + 1, com.jams.relicforge.core.research.Inquiry.postdoc(q) ? SEAL : 0xFF6FA3D8);
             // rf418: deep in the prelude, the marginalia answer themselves back now and then.
             boolean back = data.journal().corruption() >= 6 && JournalText.misprint(Seeds.ofString(q), ticks, 100, data.journal().corruption(), 0.03);
             fit(c, back ? "=" + JournalText.OTHER_HAND + c.words("archivist.relicforge.marginalia." + Math.floorMod(Seeds.ofString(q), MARGINALIA))
                     : "research.relicforge.inquiry." + q, sx + 8, y - 1, sw - 8, ROW_TEXT, 0.75f);
             y += 9;
+        }
+        if (data.journal().cured()) {
+            // rf423: and a note from it, in its own hand, a different one each Finding.
+            String note = "archivist.relicforge.cured.note." + Math.floorMod(r.findings().size(), CURED_NOTES);
+            y += c.paragraph(note, sx, y + 1, sw, SEAL, 0.75f) + 2;
         }
         y += 4;
         List<Finding> fs = r.findings();
@@ -1013,6 +1025,8 @@ public final class LedgerView {
     static final int READ_TICKS = 40, FADE_TICKS = 30;
     /** How many marginalia answer back (archivist.relicforge.marginalia.N). */
     static final int MARGINALIA = 6;
+    /** How many notes the cured Archivist leaves on the Research page (archivist.relicforge.cured.note.N). */
+    static final int CURED_NOTES = 6;
     private static final int VELLUM = 0xFFE6DCC2, VELLUM_EDGE = 0xFFB9A27A, INK_DARK = 0xFF2B2117, SEAL = 0xFF5FB0FF, ASH = 0xFF2A1A10;
     private int readingEntry, readingSince, fadeEntry, fadeTicks;
 

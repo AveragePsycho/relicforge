@@ -671,7 +671,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide() || voiceLater.isEmpty()) return;
+        if (level().isClientSide()) return;
+        if (tickCount % 4 == 0) archivistMark((ServerLevel) level());
+        if (voiceLater.isEmpty()) return;
         for (java.util.Iterator<Object[]> it = voiceLater.iterator(); it.hasNext(); ) {
             Object[] v = it.next();
             int left = (Integer) v[0] - 1;
@@ -681,6 +683,25 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             }
             it.remove();
             say((net.minecraft.sounds.SoundEvent) v[1], (Float) v[2], (Float) v[3]);
+        }
+    }
+
+    /** The Archivist's seal-blue: its mark on the Library's clerks once it's cured. */
+    private static final DustParticleOptions MARK = new DustParticleOptions(new org.joml.Vector3f(0.37f, 0.69f, 1f), 1.2f);
+
+    /**
+     * rf423 (design 7.3): once the Archivist is cured its clerks carry its mark, a slow ring of its seal turning over
+     * their heads, and their bar takes its colour.
+     */
+    private void archivistMark(ServerLevel sl) {
+        boolean cured = com.jams.relicforge.archivist.Cured.is(sl.getServer());
+        BossEvent.BossBarColor want = cured ? BossEvent.BossBarColor.BLUE : BossEvent.BossBarColor.YELLOW;
+        if (bossEvent().getColor() != want) bossEvent().setColor(want);
+        if (!cured || !isAlive()) return;
+        double r = Math.max(0.6, getBbWidth() * 0.45), y = getY() + getBbHeight() + 0.5, turn = tickCount * 0.05;
+        for (int i = 0; i < 4; i++) {
+            double a = turn + i * Math.PI / 2;
+            sl.sendParticles(MARK, getX() + Math.cos(a) * r, y, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
         }
     }
 

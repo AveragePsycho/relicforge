@@ -1,0 +1,94 @@
+{
+  "match": [
+    "dormant"
+  ],
+  "weight": 12,
+  "names": [
+    "Sleep-Keeper",
+    "Who Let It Lie",
+    "the Quiet Hand"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "vitality",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "status_resist",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:regeneration",
+              "seconds": 3,
+              "amplifier": 0,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:spore_blossom_air",
+        "when": "walk"
+      },
+      "text": "title.relicforge.quirk.dormant.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.wood.step",
+        "when": "dark"
+      },
+      "text": "title.relicforge.quirk.dormant.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:ash",
+        "when": "night"
+      },
+      "text": "title.relicforge.quirk.dormant.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:blight",
+      "min": 0.1,
+      "max": 0.14
+    },
+    {
+      "mark": "taken",
+      "of": "from:blight",
+      "min": -0.08,
+      "max": -0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor",
+      "min": 0.06,
+      "max": 0.1
+    }
+  ]
+}

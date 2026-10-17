@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.research;
 
+import com.jams.relicforge.core.archivist.PostDoc;
 import com.jams.relicforge.core.random.SeededRandom;
 
 import java.util.ArrayList;
@@ -41,9 +42,27 @@ public record Inquiry(String id, Set<String> tags) {
             new Inquiry("crowds", Set.of("outnumbered")),
             new Inquiry("the_end", Set.of("end")));
 
+    /**
+     * rf423: the cured Archivist's own lines (post-doctoral, design 7.3), only rolled from a deed done in a cured world
+     * ({@link PostDoc#TAG}), and favoured there: it has a lot it wants to know.
+     */
+    public static final List<Inquiry> POSTDOC = List.of(
+            new Inquiry("finished_dish", Set.of(PostDoc.FINISHED_DISH)),
+            new Inquiry("dormant", Set.of(PostDoc.DORMANT)),
+            new Inquiry("marked", Set.of(PostDoc.MARKED)),
+            new Inquiry("tending", Set.of("tamer")));
+    static final int POSTDOC_WEIGHT = 60;
+
     public static Inquiry byId(String id) {
         for (Inquiry i : ALL) if (i.id.equals(id)) return i;
+        for (Inquiry i : POSTDOC) if (i.id.equals(id)) return i;
         return null;
+    }
+
+    /** Whether {@code id} is one of the cured Archivist's own lines. */
+    public static boolean postdoc(String id) {
+        for (Inquiry i : POSTDOC) if (i.id.equals(id)) return true;
+        return false;
     }
 
     public boolean matches(Set<String> deedTags) {
@@ -60,10 +79,16 @@ public record Inquiry(String id, Set<String> tags) {
      * tag to count), so a player who plays with fire makes the Ledger curious about fire.
      */
     public static Inquiry roll(SeededRandom r, Set<String> held, Map<String, Integer> history) {
+        return roll(r, held, history, false);
+    }
+
+    /** As above; {@code cured}: the post-doctoral lines are open too. */
+    public static Inquiry roll(SeededRandom r, Set<String> held, Map<String, Integer> history, boolean cured) {
         List<Inquiry> open = new ArrayList<>();
         for (Inquiry i : ALL) if (!held.contains(i.id)) open.add(i);
+        if (cured) for (Inquiry i : POSTDOC) if (!held.contains(i.id)) open.add(i);
         return r.pickWeighted(open, i -> {
-            int w = 10;
+            int w = POSTDOC.contains(i) ? POSTDOC_WEIGHT : 10;
             for (String t : i.tags) w += 5 * Math.min(20, history.getOrDefault(t, 0));
             return w;
         });

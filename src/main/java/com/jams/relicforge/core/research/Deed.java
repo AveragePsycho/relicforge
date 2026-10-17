@@ -68,6 +68,14 @@ public record Deed(Verb verb, String subject, String subjectName, double base, i
         return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qs, tags, party, legitimacy);
     }
 
+    /** The same deed with more tags (rf423: what a cured world adds). */
+    public Deed withTags(Set<String> more) {
+        if (more.isEmpty()) return this;
+        Set<String> t = new LinkedHashSet<>(tags);
+        t.addAll(more);
+        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, t, party, legitimacy);
+    }
+
     public Deed withLegitimacy(double l) {
         return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, tags, party, l);
     }

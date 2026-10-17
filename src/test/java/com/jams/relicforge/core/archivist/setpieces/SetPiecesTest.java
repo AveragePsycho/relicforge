@@ -8,7 +8,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf423: Act 3's numbers, the Reach's arm and the Wheels' rings. */
+/** rf424: Act 3's numbers, the Reach's arm and the Wheels' rings. */
 class SetPiecesTest {
     @Test
     void theSetPiecesRunInOrderAndEndAtTheHeart() {

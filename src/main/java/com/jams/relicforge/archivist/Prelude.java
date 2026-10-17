@@ -50,7 +50,8 @@ public final class Prelude {
         // While it's fought, the cracks in the wall: the way outside.
         List<JournalPage.Crack> cracks = new ArrayList<>();
         if (s.stage().fighting()) for (WallCracks.Site c : WallCracks.open(server)) cracks.add(new JournalPage.Crack(c.foot().getX(), c.foot().getZ()));
-        return new JournalPage(s.corruption(server), waiting, s.readMask(p.getUUID()), s.stage() == Stage.GATED, kernel(p) >= 0, cracks);
+        return new JournalPage(s.corruption(server), waiting, s.readMask(p.getUUID()), s.stage() == Stage.GATED, kernel(p) >= 0, cracks,
+                s.stage() == Stage.CURED);
     }
 
     /** {@code p} put down an entry they read (the key is its number). */

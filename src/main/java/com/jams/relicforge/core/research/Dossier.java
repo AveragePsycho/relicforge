@@ -144,7 +144,7 @@ public final class Dossier {
         if (!lines.isEmpty() && g.atLeast(Grade.DISCOVERY)) {
             closed = lines.get(0);
             Set<String> heldLines = new HashSet<>(inquiries);
-            Inquiry next = Inquiry.roll(r.fork("inquiry"), heldLines, history);
+            Inquiry next = Inquiry.roll(r.fork("inquiry"), heldLines, history, d.allTags().contains(com.jams.relicforge.core.archivist.PostDoc.TAG));
             int at = inquiries.indexOf(closed);
             if (next != null) {
                 inquiries.set(at, next.id());
