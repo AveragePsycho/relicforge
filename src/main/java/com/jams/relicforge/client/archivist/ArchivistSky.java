@@ -62,6 +62,11 @@ public final class ArchivistSky {
         public float blue = -1;
         /** The game time this frame was made for. */
         public double now;
+        /**
+         * Where the core was for the tick's mesh (the arms and hands are placed from it); {@link #core} is where it is
+         * this frame, so the body glides between ticks.
+         */
+        public float[] built;
 
         public boolean any() {
             return tear != null || look != null || blink > 0 || blue >= 0;
@@ -85,7 +90,8 @@ public final class ArchivistSky {
     /** A local look at a stage (the command), or null to follow the world. */
     private static Test test;
 
-    private record Test(String what, double at) {}
+    /** Where the camera was when the look began (dome units): the look stays put there, shake or walk as you will. */
+    private record Test(String what, double at, float x, float z) {}
 
     static final float KNOCK_LEN = 330, GLIMPSE_LEN = 14, BLINK_LEN = 26, BLUE_LEN = 360;
 
@@ -239,13 +245,13 @@ public final class ArchivistSky {
             s.scale = 0.3f;
             s.gap = WitnessMesh.BEAT;
             if (test != null) {
-                s.cx = eye[0] + 2600;
-                s.cz = eye[2];
+                s.cx = test.x + 2600;
+                s.cz = test.z;
             } else {
                 s.cx = knockX;
                 s.cz = knockZ;
             }
-            s.t = kt;
+            s.t = Math.floor(kt);
             s.heal = Math.max(0, Math.min(1, (float) (kt - 130) / 180));
             s.seed = (int) (s.cx * 7 + s.cz * 13);
             s.ex = eye[0];
@@ -275,7 +281,7 @@ public final class ArchivistSky {
 
     private static void open(Frame f, Stage stage, double now, float[] eye, Minecraft mc) {
         DomeTear.State s = new DomeTear.State();
-        float[] centre = test != null ? new float[] {eye[0] + 1800, 0, eye[2] + 1200}
+        float[] centre = test != null ? new float[] {test.x + 1800, 0, test.z + 1200}
                 : com.jams.relicforge.client.sky.TornSky.toDome(ArchivistClient.tearX(), 0, ArchivistClient.tearZ());
         s.cx = centre[0];
         s.cz = centre[2];
@@ -308,24 +314,32 @@ public final class ArchivistSky {
             l.freedMask = ReturnClient.freed();
         }
         l.dish = 0.6f;
-        float y = coreY(s, now);
-        f.core = new float[] {s.cx, y, s.cz};
+        // the body glides; everything torn moves on the tick (its pieces are built once a tick)
+        f.core = new float[] {s.cx, coreY(s.t, s.wound), s.cz};
+        s.t = Math.floor(s.t);
         l.reach = clamp(since / 30);
-        l.reachTo = new float[WitnessMesh.ARMS][];
-        boolean holding = false;
-        for (int j = 0; j < WitnessMesh.ARMS; j++) {
-            float[] p = gripOrHover(s, j);
-            if (DomeTear.grip(s, j) != null) holding = true;
-            l.reachTo[j] = p;
-        }
+        // hands on the flaps, worked out where the tick's core is (the body's mesh is built there)
+        // (half a tick on, so the gliding body is never more than half a tick from its arms)
+        float[] built = {s.cx, coreY(s.t + 0.5, s.wound), s.cz};
+        WitnessMesh.placeHands(s, l, built);
+        for (int j = 0; j < WitnessMesh.ARMS; j++) l.reachTo[j] = add(l.reachTo[j], built);
+        float[][] was = l.reachTo.clone();
         if (stage != Stage.AFTERMATH) {
             if (test == null && stage == Stage.OPENING) reaches(s, l, now, mc);
             if (test == null && stage == Stage.RETURN) setPieces(s, l);
         }
-        l.grip = holding ? 0.85f : 0.45f;
-        for (int j = 0; j < WitnessMesh.ARMS; j++) l.reachTo[j] = new float[] {l.reachTo[j][0] - f.core[0], l.reachTo[j][1] - f.core[1], l.reachTo[j][2] - f.core[2]};
-        aim(l, f.core, eye);
+        for (int j = 0; j < WitnessMesh.ARMS; j++) {
+            // an arm sent elsewhere has let go of its flap
+            if (l.reachTo[j] != was[j]) l.hold[j] = null;
+            l.reachTo[j] = new float[] {l.reachTo[j][0] - built[0], l.reachTo[j][1] - built[1], l.reachTo[j][2] - built[2]};
+        }
+        aim(l, built, eye);
         f.look = l;
+        f.built = built;
+    }
+
+    private static float[] add(float[] a, float[] b) {
+        return new float[] {a[0] + b[0], a[1] + b[1], a[2] + b[2]};
     }
 
     /** Ticks into the tear on {@link DomeTear}'s own clock, from the blows as they landed (the server spaces them wider). */
@@ -336,26 +350,23 @@ public final class ArchivistSky {
         return DomeTear.BURST + (now - BLOWS[2]);
     }
 
-    /** Far off while it breaks in; once the hole is open it comes down to it, a lurch on each beat. */
-    static float coreY(DomeTear.State s, double now) {
-        float far = 30000, near = 13500 - 4000 * clamp(s.wound);
-        double since = s.t - DomeTear.OPENED;
+    /**
+     * Far off while it breaks in; once the hole is open it comes down to it in one long glide, easing in and easing
+     * to a stop over the hole, then hangs there breathing slowly on the beat.
+     */
+    static float coreY(double t, float wound) {
+        float far = 30000, near = 13500 - 4000 * clamp(wound);
+        double since = t - DomeTear.OPENED;
         if (since <= 0) return far;
-        float beats = (float) (since / WitnessMesh.BEAT);
-        int whole = (int) Math.floor(beats);
-        float step = whole + V.smooth((beats - whole) / 0.25f);
-        return far + (near - far) * V.smooth(clamp(step / 8));
+        float k = clamp((float) (since / DESCENT));
+        // smootherstep: no jolt at either end
+        float e = k * k * k * (k * (k * 6 - 15) + 10);
+        float breath = 120 * (float) Math.sin(Math.PI * 2 * since / (WitnessMesh.BEAT * 4)) * e;
+        return far + (near - far) * e + breath;
     }
 
-    /** On the flap its rip tore, or over the place its rip will tear, dome units. */
-    private static float[] gripOrHover(DomeTear.State s, int j) {
-        float[] g = DomeTear.grip(s, j);
-        if (g != null) return new float[] {g[0] + g[3] * 140, g[1] + g[4] * 140, g[2] + g[5] * 140};
-        float a = DomeTear.ripAngle(s, j);
-        float e = Math.max(DomeTear.edge(s, a), DomeTear.HOLE * 0.4f) + 500;
-        float x = s.cx + e * (float) Math.cos(a), z = s.cz + e * (float) Math.sin(a);
-        return new float[] {x, DomeTear.vaultY((float) Math.hypot(x, z)) + 700, z};
-    }
+    /** Ticks the body takes to come down to the hole. */
+    static final float DESCENT = 600;
 
     /** Act 1's reaches: an arm lets go of its flap and comes down to the ground, and goes back up with what it took. */
     private static void reaches(DomeTear.State s, WitnessMesh.Look l, double now, Minecraft mc) {
@@ -453,7 +464,8 @@ public final class ArchivistSky {
         double now = mc.level.getGameTime();
         if (what.equals("off")) test = null;
         else {
-            test = new Test(what, now);
+            float[] eye = eyeDome(mc);
+            test = new Test(what, now, eye[0], eye[2]);
             if (what.equals("blue")) com.jams.relicforge.client.sky.TornSky.repair(now);
             if (what.equals("smash")) {
                 ScreenFx.shake(0.6f, 30);

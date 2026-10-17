@@ -63,6 +63,11 @@ public final class WitnessMesh {
         public float reach;
         /** Where each arm reaches, body units, or null for folded arms. */
         public float[][] reachTo;
+        /**
+         * A flap each hand holds, or null: {@link DomeTear#grip}'s edge, run and face, body units (relative to the
+         * core, as {@link #reachTo}). The hand closes over the edge instead of curling in the air.
+         */
+        public float[][] hold;
         /** How hard each hand grips (0 open, 1 a fist of claws). */
         public float grip = 0.35f;
         /** The light coming up from the dish below (the screens' brightness), 0..1. */
@@ -758,7 +763,94 @@ public final class WitnessMesh {
             }
         }
         float[] tipDir = norm(sub(joints[ARM_SEGS], joints[ARM_SEGS - 1]));
-        hand(c, joints[ARM_SEGS], tipDir, side, taken, j, Math.min(sc, 1.2f));
+        float[] hold = holding(c, j);
+        if (hold != null) holdHand(c, hold, taken, j);
+        else hand(c, joints[ARM_SEGS], tipDir, side, taken, j, Math.min(sc, 1.2f));
+    }
+
+    /** How big a hand that holds a flap is. */
+    static final float HOLD_SC = 1.2f;
+
+    /** The flap arm {@code j}'s hand has hold of, once the arm has come all the way to it; else null. */
+    static float[] holding(Ctx c, int j) {
+        Look l = c.look;
+        if (l.hold == null || j >= l.hold.length || l.hold[j] == null) return null;
+        return clamp(l.reach * 1.3f - 0.3f * hash(j, 1, 52)) >= 0.999f ? l.hold[j] : null;
+    }
+
+    /** Where the wrist goes for a hand holding {@code hold} (same units as it). */
+    public static float[] holdWrist(float[] hold) {
+        float sc = HOLD_SC;
+        float[] e = {hold[0], hold[1], hold[2]}, a = {hold[3], hold[4], hold[5]}, n = {hold[6], hold[7], hold[8]};
+        return add(mad(e, a, 230 * sc), mul(n, -0.75f * 420 * sc));
+    }
+
+    /**
+     * A hand closed over a flap's top edge: the palm just over the edge from behind, the fingers over it and down
+     * the face toward the hole, clear of the sheet all the way so they never cut through it; the thumb down the back.
+     */
+    static void holdHand(Ctx c, float[] hold, boolean taken, int j) {
+        float sc = HOLD_SC;
+        float[] e = {hold[0], hold[1], hold[2]}, a = {hold[3], hold[4], hold[5]}, n = {hold[6], hold[7], hold[8]};
+        float[] side = norm(cross(a, n));
+        float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
+        float[] c0 = taken ? chitin : gold, c1 = taken ? edge : deep;
+        // it tugs: the fingers press in and ease on the beat (taken) or now and then (its own)
+        float tug = taken ? c.pulse : 0.5f + 0.5f * (float) Math.sin(c.look.time * 0.01 + j);
+        float hp = 230 * sc, g = (110 + 20 * (1 - tug)) * sc;
+        float[] wrist = holdWrist(hold);
+        float[] palmEnd = add(mad(e, a, hp), mul(n, 0.15f * 420 * sc));
+        prism(c, wrist, palmEnd, 300 * sc, 360 * sc, 6, c0, c1, 0.06f, j);
+        for (int f = 0; f < 4; f++) {
+            float[] off = mul(side, (-0.75f + 0.5f * f) * 150 * sc);
+            float[] base = add(palmEnd, off);
+            float[] k1 = add(add(mad(e, a, 120 * sc), mul(n, g + 60 * sc)), off);
+            float[] k2 = add(add(mad(e, a, -260 * sc), mul(n, g)), off);
+            float[] tip = add(add(mad(e, a, -560 * sc), mul(n, g * 0.6f)), off);
+            float[][] pts = {base, k1, k2, tip};
+            float w = 105 * sc;
+            for (int k = 0; k < 3; k++) {
+                boolean claw = k == 2;
+                prism(c, pts[k], pts[k + 1], w, claw ? 4 : w * 0.85f, 5, claw ? chitin : c0, claw ? edge : c1, claw ? 0 : 0.06f, j * 10 + f * 3 + k);
+                if (taken && claw) seamLine(c, pts[k], pts[k + 1], w, 4, k);
+                w *= 0.85f;
+            }
+        }
+        // the thumb, down the back of the flap
+        float[] toff = mul(side, -260 * sc);
+        float[] t0 = add(mad(wrist, a, -40 * sc), toff), t1 = add(add(mad(e, a, -220 * sc), mul(n, -g)), toff), t2 = add(add(mad(e, a, -480 * sc), mul(n, -g * 0.6f)), toff);
+        prism(c, t0, t1, 120 * sc, 100 * sc, 5, c0, c1, 0.06f, j * 10 + 7);
+        prism(c, t1, t2, 100 * sc, 4, 5, chitin, edge, 0, j * 10 + 8);
+    }
+
+    /**
+     * The hands for a tear: each holds the flap its rip tore once there is one, and until then hangs over the place
+     * its rip will tear. Fills {@code l.reachTo}, {@code l.hold} and {@code l.grip}, relative to {@code core}.
+     */
+    public static void placeHands(DomeTear.State s, Look l, float[] core) {
+        l.reachTo = new float[ARMS][];
+        l.hold = new float[ARMS][];
+        boolean holding = false;
+        for (int j = 0; j < ARMS; j++) {
+            float[] g = DomeTear.grip(s, j);
+            float[] p;
+            if (g != null) {
+                float[] h = g.clone();
+                h[0] -= core[0];
+                h[1] -= core[1];
+                h[2] -= core[2];
+                l.hold[j] = h;
+                p = add(holdWrist(h), core);
+                holding = true;
+            } else {
+                float a = DomeTear.ripAngle(s, j);
+                float e = Math.max(DomeTear.edge(s, a), DomeTear.HOLE * 0.4f) + 500;
+                float x = s.cx + e * (float) Math.cos(a), z = s.cz + e * (float) Math.sin(a);
+                p = new float[] {x, DomeTear.vaultY((float) Math.hypot(x, z)) + 700, z};
+            }
+            l.reachTo[j] = sub(p, core);
+        }
+        l.grip = holding ? 0.85f : 0.45f;
     }
 
     static float[] bezier(float[] p0, float[] p1, float[] p2, float[] p3, float s) {

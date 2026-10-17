@@ -98,6 +98,15 @@ public final class SkyQuads implements SkySink {
         }
     }
 
+    /** Copies the quads {@code pick} takes into {@code yes} and the rest into {@code no}, in order. */
+    public void split(Pick pick, SkyQuads yes, SkyQuads no) {
+        int qs = quads();
+        for (int q = 0; q < qs; q++) {
+            SkyQuads to = pick.test(this, q) ? yes : no;
+            for (int j = 0; j < 4; j++) put(to, q * 4 + j);
+        }
+    }
+
     public void drawSorted(double ex, double ey, double ez, SkySink out) {
         drawSorted(ex, ey, ez, null, out);
     }

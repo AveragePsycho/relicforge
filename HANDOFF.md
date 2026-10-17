@@ -8293,3 +8293,21 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   /mnt/project-files/blight/archivist-sky/). The sketch is the cured body for the prelude thread's Under-Archivist drop.
 - Not playtested. Things to check in game: frame time while the tear is active (the body is cached per tick), the hands
   on the flaps under shader packs (SkyShaders overlay), and a client that joins mid-smash (past blows count as old).
+
+## rf428: Archivist sky, playtest fixes (lag, hands, glide, knock, blue panel, blink)
+- Lag: the screens no longer ask the tear about every panel corner every frame. `SkyScreens.Cuts` works the cut out
+  once a tick (panels far from the tear skipped via `DomeTear.reach`), and the cut picture and seams are cached per
+  tick (`CachedMesh`). `DomeTear.State` memoizes the time-only parts of `hole`/`bow`. The body and torn pieces are built,
+  split and sorted on a worker thread (`TornSky.parts`, double-buffered `Parts`); the render thread only copies the
+  newest finished build into buffers. The screens are cut on that build's tick (`SkyScreens.cutAt`).
+- Glide: `ArchivistSky.coreY` is a 600-tick smootherstep (no beat lurches) with a slow breath. The body mesh is built
+  round its own centre and drawn where the core is each frame (`TornSky.glide`). Arms are built at `Frame.built`
+  (half a tick on), the tick's core.
+- Hands: held flaps are hauled up into walls at the rim. `DomeTear.grip` now gives the flap's top edge, its run and its
+  face toward the hole (9 floats). `WitnessMesh.placeHands(state, look, core)` fills reachTo, `Look.hold` and grip for
+  every caller (sky, preview, `BeyondView`). `holdHand` closes over the edge with fingers clear of the sheet.
+- Knock flicker: `/archivistsky` looks stay where they started (`Test.x/z`), so camera shake no longer reseeds the web.
+  The tear's time is whole ticks everywhere; dead-pixel flicker is slower.
+- Blue un-repair: square cells in panel units (no stretch along the radius). Blink: the lids sit on the painted sun
+  (`SkyScreens.onScreens`, the last finished repaint) and close from above and below.
+- Not playtested.

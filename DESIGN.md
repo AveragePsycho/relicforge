@@ -3180,3 +3180,5 @@ Test with `/relicforge archivist`.
   pieces; in front, the pieces that came through, the inside arms, the sun's lid and the blue lattice. Cut screens are
   rebuilt only while the tear is active. Test with `/archivistsky smash|open|return|after|knock|glimpse|blink|blue|off`
   (client, op).
+- rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
+  over their top edges; the blink's lids close over the painted sun itself.
