@@ -189,7 +189,9 @@ public final class BeyondSky {
             RenderSystem.setShader(SkyShaders::color);
             float time = (float) (BlightClock.ticks() + partial);
             double beat = BlightClock.beat(partial);
-            // the body over the dish: solid first
+            // the body over the dish: solid first (its see-through parts sorted, blended over what's behind)
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Mesh m = new Mesh(b, view, cam.x, cam.y, cam.z);

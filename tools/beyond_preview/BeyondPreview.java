@@ -152,6 +152,11 @@ public final class BeyondPreview {
                     colour[i * 3] += r * al;
                     colour[i * 3 + 1] += g * al;
                     colour[i * 3 + 2] += bl * al;
+                } else if (al < 0.99) {
+                    // see-through (the body's glare, its lids): blended over, writing no depth, as the game does
+                    colour[i * 3] = (float) (colour[i * 3] * (1 - al) + r * al);
+                    colour[i * 3 + 1] = (float) (colour[i * 3 + 1] * (1 - al) + g * al);
+                    colour[i * 3 + 2] = (float) (colour[i * 3 + 2] * (1 - al) + bl * al);
                 } else {
                     depth[i] = (float) iz;
                     colour[i * 3] = (float) r;
@@ -340,7 +345,7 @@ public final class BeyondPreview {
         p.cy = 2300;
         p.cz = Math.sin(-0.6) * (BeyondMap.DOME + 1900);
         p.yaw = Math.atan2(t[1] - p.cz, t[0] - p.cx);
-        p.pitch = -Math.atan2(p.cy - 900, Math.hypot(t[0] - p.cx, t[1] - p.cz));
+        p.pitch = -Math.atan2(p.cy - 1500, Math.hypot(t[0] - p.cx, t[1] - p.cz));
         p.render(dir + "/6_over_the_tear.png", 1200);
     }
 }
