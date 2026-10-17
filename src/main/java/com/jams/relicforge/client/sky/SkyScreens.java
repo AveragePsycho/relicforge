@@ -203,6 +203,8 @@ public final class SkyScreens {
      */
     static final int ROWS_PER_FRAME = 12;
     private static PaintJob job;
+    /** The paint on the screens now (the last finished): where its sun is, for anything laid over the painted sun. */
+    static PaintJob onScreens;
 
     static final class PaintJob {
         final Palette p;
@@ -310,7 +312,10 @@ public final class SkyScreens {
             }
         }
         if (job != null) {
-            if (job.step(ROWS_PER_FRAME)) job = null;
+            if (job.step(ROWS_PER_FRAME)) {
+                onScreens = job;
+                job = null;
+            }
             return;
         }
         long now = level.getGameTime();
@@ -326,8 +331,10 @@ public final class SkyScreens {
         drawnAt = now;
         drawnDay = l.day;
         PaintJob next = new PaintJob(level, p);
-        if (!drawn) next.step(TEX_H);
-        else job = next;
+        if (!drawn) {
+            next.step(TEX_H);
+            onScreens = next;
+        } else job = next;
         drawn = true;
     }
 
@@ -344,6 +351,125 @@ public final class SkyScreens {
     /** Whether there are no screens here (the hole). */
     static boolean holed(float x, float z) {
         return cut != null && com.jams.relicforge.client.archivist.DomeTear.hole(cut, x, z) > 0;
+    }
+
+    /**
+     * The cut screens, worked out once a tick on the tick the torn pieces are built for: how finely each panel is cut,
+     * which of its cells are gone and how far each corner sags. Asking the tear for every corner of every panel every
+     * frame cost more than the rest of the sky together.
+     */
+    private static final class Cuts {
+        double t = Double.NaN;
+        float wound = Float.NaN, cx, cz, scale;
+        boolean knock;
+        int seed, version;
+        /** Cells across each panel (1, 3 or 6), 0 for a panel wholly in the hole. */
+        final byte[] n = new byte[RINGS_P * SEGS];
+        /** Some of the panel is gone. */
+        final boolean[] any = new boolean[RINGS_P * SEGS];
+        /** Which cells are gone, bit (i * n + j): i across the angle, j down the radius. */
+        final long[] gone = new long[RINGS_P * SEGS];
+        /** Sag at each corner, index (j * (n + 1) + i). */
+        final float[][] sag = new float[RINGS_P * SEGS][];
+
+        boolean fits(com.jams.relicforge.client.archivist.DomeTear.State c, double tick) {
+            return tick == t && c.wound == wound && c.cx == cx && c.cz == cz && c.scale == scale && c.knock == knock && c.seed == seed;
+        }
+
+        void make(com.jams.relicforge.client.archivist.DomeTear.State c, double tick) {
+            t = tick;
+            wound = c.wound;
+            cx = c.cx;
+            cz = c.cz;
+            scale = c.scale;
+            knock = c.knock;
+            seed = c.seed;
+            version++;
+            double was = c.t;
+            c.t = tick;
+            try {
+                float reach = com.jams.relicforge.client.archivist.DomeTear.reach(c) + PANEL_STEP * 1.5f;
+                for (int ring = 0; ring < RINGS_P; ring++) {
+                    for (int seg = 0; seg < SEGS; seg++) {
+                        float rm = (ring + 0.5f) * PANEL_STEP, tm = th(seg, 0.5f);
+                        if (Math.hypot(rm * Math.cos(tm) - c.cx, rm * Math.sin(tm) - c.cz) > reach) {
+                            // nowhere near: whole and flat
+                            int idx = ring * SEGS + seg;
+                            n[idx] = 1;
+                            any[idx] = false;
+                            gone[idx] = 0;
+                            sag[idx] = null;
+                        } else panelCuts(ring, seg);
+                    }
+                }
+            } finally {
+                c.t = was;
+            }
+        }
+
+        private void panelCuts(int ring, int seg) {
+            int idx = ring * SEGS + seg;
+            float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
+            float t0 = th(seg, 0), t1 = th(seg, 1);
+            int holes = 0;
+            boolean sags = false;
+            for (int i = 0; i <= 2; i++) {
+                for (int j = 0; j <= 2; j++) {
+                    float r = r0 + (r1 - r0) * j / 2, t = t0 + (t1 - t0) * i / 2;
+                    float x = r * (float) Math.cos(t), z = r * (float) Math.sin(t);
+                    if (holed(x, z)) holes++;
+                    if (sag(x, z) > 2) sags = true;
+                }
+            }
+            any[idx] = holes > 0;
+            gone[idx] = 0;
+            if (holes == 9) {
+                n[idx] = 0;
+                sag[idx] = null;
+                return;
+            }
+            int k = holes > 0 ? 6 : sags ? 3 : 1;
+            n[idx] = (byte) k;
+            float[] g = sag[idx] == null || sag[idx].length != (k + 1) * (k + 1) ? new float[(k + 1) * (k + 1)] : sag[idx];
+            for (int j = 0; j <= k; j++) {
+                float r = r0 + (r1 - r0) * j / k;
+                for (int i = 0; i <= k; i++) {
+                    float t = t0 + (t1 - t0) * i / k;
+                    g[j * (k + 1) + i] = sag(r * (float) Math.cos(t), r * (float) Math.sin(t));
+                }
+            }
+            sag[idx] = g;
+            if (k > 1) {
+                for (int i = 0; i < k; i++) {
+                    for (int j = 0; j < k; j++) {
+                        float rm = r0 + (r1 - r0) * (j + 0.5f) / k, tm = t0 + (t1 - t0) * (i + 0.5f) / k;
+                        if (holed(rm * (float) Math.cos(tm), rm * (float) Math.sin(tm))) {
+                            gone[idx] |= 1L << (i * k + j);
+                            any[idx] = true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static final Cuts CUTS = new Cuts();
+    private static final CachedMesh PICTURE_CUT = new CachedMesh(), SEAMS_CUT = new CachedMesh();
+
+    /** The tick the torn pieces drawn this frame were built for (the screens are cut on it), or NaN for the cut's own. */
+    static double cutAt = Double.NaN;
+
+    /** The cuts for this tick (call only while {@link #cut} is set). */
+    private static Cuts cuts() {
+        double tick = Double.isNaN(cutAt) ? Math.floor(cut.t) : cutAt;
+        if (!CUTS.fits(cut, tick)) CUTS.make(cut, tick);
+        return CUTS;
+    }
+
+    /** Whether any of this panel is in the hole. */
+    static boolean holedPanel(int ring, int seg) {
+        if (cut == null || ring < 0 || ring >= RINGS_P) return false;
+        return cuts().any[ring * SEGS + Math.floorMod(seg, SEGS)];
     }
 
     // ---- drawing -----------------------------------------------------------------------------------------------
@@ -424,12 +550,13 @@ public final class SkyScreens {
         // the picture (torn, it is built each frame round the hole)
         RenderSystem.setShaderTexture(0, PICTURE);
         if (cut != null) {
-            RenderSystem.setShader(SkyShaders::tex);
-            BufferBuilder pb = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-            for (int ring = 0; ring < RINGS_P; ring++) {
-                for (int seg = 0; seg < SEGS; seg++) panel(pb, pose, 0, ring, seg, calibration(ring, seg), shown, false, 0);
-            }
-            BufferUploader.drawWithShader(pb.end());
+            RenderSystem.setShaderColor(1, 1, 1, shown);
+            PICTURE_CUT.draw(new int[] {cuts().version}, DefaultVertexFormat.POSITION_TEX_COLOR, pb -> {
+                for (int ring = 0; ring < RINGS_P; ring++) {
+                    for (int seg = 0; seg < SEGS; seg++) panel(pb, IDENTITY, 0, ring, seg, calibration(ring, seg), 1, false, 0);
+                }
+            }, pose, SkyShaders::tex);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
         } else {
             RenderSystem.setShaderColor(1, 1, 1, shown);
             drawVb(pictureVb, pose, SkyShaders.tex());
@@ -485,9 +612,7 @@ public final class SkyScreens {
         if (glitch != null && glitch.black(now)) blackout(b, pose, 0);
         BufferUploader.drawWithShader(b.end());
         if (cut != null) {
-            BufferBuilder sb = begin(DefaultVertexFormat.POSITION_COLOR);
-            seams(sb, pose, 0);
-            BufferUploader.drawWithShader(sb.end());
+            SEAMS_CUT.draw(new int[] {cuts().version}, DefaultVertexFormat.POSITION_COLOR, sb -> seams(sb, IDENTITY, 0), pose, SkyShaders::color);
         } else drawVb(seamsVb, pose, SkyShaders.color());
 
         // the finale in front: cracks, strips, glass, what has come through, the prelude's tells
@@ -546,15 +671,6 @@ public final class SkyScreens {
         return new float[] {x, floor + vaultY(r) - sag(x, z), z};
     }
 
-    /** Whether any corner or the middle of this patch of screen is in the hole. */
-    static boolean holedAny(float r0, float r1, float t0, float t1) {
-        for (int k = 0; k < 5; k++) {
-            float r = k == 4 ? (r0 + r1) / 2 : (k & 1) == 0 ? r0 : r1, t = k == 4 ? (t0 + t1) / 2 : (k & 2) == 0 ? t0 : t1;
-            if (holed(r * (float) Math.cos(t), r * (float) Math.sin(t))) return true;
-        }
-        return false;
-    }
-
     static float th(int seg, float f) {
         return (float) (Math.PI * 2 * (seg + f) / SEGS);
     }
@@ -564,34 +680,34 @@ public final class SkyScreens {
         float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
         float t0 = th(seg, 0), t1 = th(seg, 1);
         int n = 1;
+        float[] sagG = null;
+        long gone = 0;
         if (cut != null) {
-            // torn: left out where the hole is, cut finer along its edge and where it sags
-            int holes = 0;
-            boolean sags = false;
-            for (int i = 0; i <= 2; i++) {
-                for (int j = 0; j <= 2; j++) {
-                    float r = r0 + (r1 - r0) * j / 2, t = t0 + (t1 - t0) * i / 2;
-                    float x = r * (float) Math.cos(t), z = r * (float) Math.sin(t);
-                    if (holed(x, z)) holes++;
-                    if (sag(x, z) > 2) sags = true;
-                }
-            }
-            if (holes == 9) return;
-            n = holes > 0 ? 6 : sags ? 3 : 1;
+            // torn: left out where the hole is, cut finer along its edge and where it sags (worked out once a tick)
+            Cuts cs = cuts();
+            int idx = ring * SEGS + seg;
+            n = cs.n[idx];
+            if (n == 0) return;
+            sagG = cs.sag[idx];
+            gone = cs.gone[idx];
         }
         for (int i = 0; i < n; i++) {
             float ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n;
             for (int j = 0; j < n; j++) {
+                if ((gone >> (i * n + j) & 1) != 0) continue;
                 float ra = r0 + (r1 - r0) * j / n, rb = r0 + (r1 - r0) * (j + 1) / n;
-                if (n > 1) {
-                    float rm = (ra + rb) / 2, tm = (ta + tb) / 2;
-                    if (holed(rm * (float) Math.cos(tm), rm * (float) Math.sin(tm))) continue;
+                float s00 = 0, s10 = 0, s11 = 0, s01 = 0;
+                if (sagG != null) {
+                    s00 = sagG[j * (n + 1) + i];
+                    s10 = sagG[(j + 1) * (n + 1) + i];
+                    s11 = sagG[(j + 1) * (n + 1) + i + 1];
+                    s01 = sagG[j * (n + 1) + i + 1];
                 }
                 float c0 = (float) Math.cos(ta), s0 = (float) Math.sin(ta), c1 = (float) Math.cos(tb), s1 = (float) Math.sin(tb);
-                corner(b, pose, ra * c0, floor + vaultY(ra) - sag(ra * c0, ra * s0), ra * s0, ra, ta, c, a, planar, shift);
-                corner(b, pose, rb * c0, floor + vaultY(rb) - sag(rb * c0, rb * s0), rb * s0, rb, ta, c, a, planar, shift);
-                corner(b, pose, rb * c1, floor + vaultY(rb) - sag(rb * c1, rb * s1), rb * s1, rb, tb, c, a, planar, shift);
-                corner(b, pose, ra * c1, floor + vaultY(ra) - sag(ra * c1, ra * s1), ra * s1, ra, tb, c, a, planar, shift);
+                corner(b, pose, ra * c0, floor + vaultY(ra) - s00, ra * s0, ra, ta, c, a, planar, shift);
+                corner(b, pose, rb * c0, floor + vaultY(rb) - s10, rb * s0, rb, ta, c, a, planar, shift);
+                corner(b, pose, rb * c1, floor + vaultY(rb) - s11, rb * s1, rb, tb, c, a, planar, shift);
+                corner(b, pose, ra * c1, floor + vaultY(ra) - s01, ra * s1, ra, tb, c, a, planar, shift);
             }
         }
     }
@@ -607,7 +723,7 @@ public final class SkyScreens {
         float rA = ring * PANEL_STEP, rB = Math.min(WALL, rA + PANEL_STEP);
         float r0 = rA + (rB - rA) * g0, r1 = rA + (rB - rA) * g1;
         float t0 = th(seg, f0), t1 = th(seg, f1);
-        if (cut != null && holedAny(r0, r1, t0, t1)) return;
+        if (holedPanel(ring, seg)) return;
         put(b, pose, point(r0, t0, floor), c, a);
         put(b, pose, point(r1, t0, floor), c, a);
         put(b, pose, point(r1, t1, floor), c, a);
@@ -617,7 +733,7 @@ public final class SkyScreens {
     static void gradient(BufferBuilder b, Matrix4f pose, float floor, int ring, int seg, float[] c0, float[] c1, float a) {
         float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
         float t0 = th(seg, 0), t1 = th(seg, 1);
-        if (cut != null && holedAny(r0, r1, t0, t1)) return;
+        if (holedPanel(ring, seg)) return;
         put(b, pose, point(r0, t0, floor), c0, a);
         put(b, pose, point(r1, t0, floor), c1, a);
         put(b, pose, point(r1, t1, floor), c1, a);
@@ -636,7 +752,7 @@ public final class SkyScreens {
             for (int ring = 0; ring < RINGS_P; ring++) {
                 float r0 = Math.max(ring * PANEL_STEP, 1), r1 = Math.min(WALL, r0 + PANEL_STEP);
                 float w0 = Math.min(0.01f, 3.5f * S / r0), w1 = Math.min(0.01f, 3.5f * S / r1);
-                if (cut != null && holedAny(r0, r1, th, th)) continue;
+                if (holedPanel(ring, seg) || holedPanel(ring, seg - 1)) continue;
                 put(b, pose, point(r0, th - w0, floor), dark, 0.2f);
                 put(b, pose, point(r1, th - w1, floor), dark, 0.2f);
                 put(b, pose, point(r1, th + w1, floor), dark, 0.2f);
@@ -647,7 +763,7 @@ public final class SkyScreens {
             float r = ring * PANEL_STEP;
             for (int seg = 0; seg < SEGS; seg++) {
                 float t0 = th(seg, 0), t1 = th(seg, 1);
-                if (cut != null && holedAny(r, r, t0, t1)) continue;
+                if (holedPanel(ring, seg) || holedPanel(ring - 1, seg)) continue;
                 put(b, pose, point(r - 2 * S, t0, floor), dark, 0.2f);
                 put(b, pose, point(r + 2 * S, t0, floor), dark, 0.2f);
                 put(b, pose, point(r + 2 * S, t1, floor), dark, 0.2f);

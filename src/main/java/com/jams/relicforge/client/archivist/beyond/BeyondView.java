@@ -50,19 +50,7 @@ final class BeyondView {
         l.reach = 1;
         l.grip = 0.85f;
         float[] core = {cx, 13500 - 4000 * wound, cz};
-        l.reachTo = new float[WitnessMesh.ARMS][];
-        for (int j = 0; j < WitnessMesh.ARMS; j++) {
-            float[] g = DomeTear.grip(s, j);
-            float[] p;
-            if (g != null) {
-                p = new float[] {g[0] + g[3] * 140, g[1] + g[4] * 140, g[2] + g[5] * 140};
-            } else {
-                float a = DomeTear.ripAngle(s, j), e = Math.max(DomeTear.edge(s, a), DomeTear.HOLE * 0.4f) + 500;
-                float x = cx + e * (float) Math.cos(a), z = cz + e * (float) Math.sin(a);
-                p = new float[] {x, DomeTear.vaultY((float) Math.hypot(x, z)) + 700, z};
-            }
-            l.reachTo[j] = new float[] {p[0] - core[0], p[1] - core[1], p[2] - core[2]};
-        }
+        WitnessMesh.placeHands(s, l, core);
         return new BeyondView(s, l, core);
     }
 

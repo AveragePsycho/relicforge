@@ -30,8 +30,10 @@ import static com.jams.relicforge.client.sky.IndoorSky.*;
 public final class TornSky {
     private TornSky() {}
 
-    private static final CachedMesh BEHIND = new CachedMesh(), FRONT = new CachedMesh();
+    private static final CachedMesh ARMS_FAR = new CachedMesh(), BODY_BEHIND = new CachedMesh(), BEHIND = new CachedMesh(), BODY_FRONT = new CachedMesh(), FRONT = new CachedMesh();
     private static ArchivistSky.Frame frame;
+    /** The pieces drawn this frame (the newest finished build). */
+    private static Parts parts;
 
     /** A world position in the dome's units: unstretched, from the dome's floor, round 0,0 or the camera. */
     public static float[] toDome(double x, double y, double z) {
@@ -58,6 +60,16 @@ public final class TornSky {
     static ArchivistSky.Frame begin(ClientLevel level, float partial) {
         frame = ArchivistSky.frame(level, partial);
         SkyScreens.cut = frame != null ? frame.tear : null;
+        SkyScreens.cutAt = Double.NaN;
+        parts = null;
+        if (frame != null && (frame.tear != null || frame.look != null)) {
+            Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            float[] eye = toDome(camera.getPosition().x, camera.getPosition().y, camera.getPosition().z);
+            parts = parts(frame, eye, (long) Math.floor(frame.now));
+            // the screens are cut on the tick the torn pieces were built for, so the hole's edge and the strips
+            // hinged on it never disagree
+            if (parts.key != null && parts.tear && frame.tear != null && parts.cx == frame.tear.cx && parts.cz == frame.tear.cz) SkyScreens.cutAt = parts.tick;
+        }
         return frame;
     }
 
@@ -83,19 +95,14 @@ public final class TornSky {
         BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
         outside(b, pose, eye);
         BufferUploader.drawWithShader(b.end());
-        long tick = (long) Math.floor(f.now);
-        int[] key = key(f, eye, tick, 0);
-        BEHIND.draw(key, DefaultVertexFormat.POSITION_COLOR, bb -> {
-            SkyQuads[] q3 = built(f, eye, tick);
-            SkyQuads all = q3[0], arms = q3[1], torn = q3[2];
-            SkySink out = sink(bb);
-            // the far body and everything over the outside, sorted together
-            SkyQuads behind = new SkyQuads();
-            torn.drawSorted(0, 0, 0, (q, i) -> !inside(f.tear, q.cx(i), q.cy(i), q.cz(i)), behind);
-            all.drawSorted(0, 0, 0, (q, i) -> !through(f.tear, q.cx(i), q.cy(i), q.cz(i)), behind);
-            arms.drawSorted(0, 0, 0, (q, i) -> !inside(f.tear, q.cx(i), q.cy(i), q.cz(i)), behind);
-            behind.drawSorted(eye[0], eye[1], eye[2], out);
-        }, pose, SkyShaders::color);
+        Parts p = parts;
+        if (p == null || p.key == null) return;
+        // arms on the far side of the body, the body (gliding between ticks), then the near arms and every torn
+        // piece out over the outside, sorted together so the hands and the flaps they hold come out right
+        ARMS_FAR.draw(key(p, 0), DefaultVertexFormat.POSITION_COLOR, bb -> p.armsFarS.draw(sink(bb)), pose, SkyShaders::color);
+        BODY_BEHIND.draw(key(p, 1), DefaultVertexFormat.POSITION_COLOR,
+                bb -> p.bodyBehindS.draw(sink(bb)), glide(pose, f, p), SkyShaders::color);
+        BEHIND.draw(key(p, 2), DefaultVertexFormat.POSITION_COLOR, bb -> p.behindS.draw(sink(bb)), pose, SkyShaders::color);
     }
 
     /** The dark between: near black, cold haze, a few hard stars; a sphere round the eye, past everything. */
@@ -137,17 +144,11 @@ public final class TornSky {
         ArchivistSky.Frame f = frame;
         if (f == null) return;
         float[] eye = toDome(camera.getPosition().x, camera.getPosition().y, camera.getPosition().z);
-        if (f.tear != null) {
-            long tick = (long) Math.floor(f.now);
-            FRONT.draw(key(f, eye, tick, 1), DefaultVertexFormat.POSITION_COLOR, bb -> {
-                SkyQuads[] q3 = built(f, eye, tick);
-                SkyQuads all = q3[0], arms = q3[1], torn = q3[2];
-                SkyQuads near = new SkyQuads();
-                torn.drawSorted(0, 0, 0, (q, i) -> inside(f.tear, q.cx(i), q.cy(i), q.cz(i)), near);
-                all.drawSorted(0, 0, 0, (q, i) -> through(f.tear, q.cx(i), q.cy(i), q.cz(i)), near);
-                arms.drawSorted(0, 0, 0, (q, i) -> inside(f.tear, q.cx(i), q.cy(i), q.cz(i)), near);
-                near.drawSorted(eye[0], eye[1], eye[2], sink(bb));
-            }, pose, SkyShaders::color);
+        Parts p = parts;
+        if (f.tear != null && p != null && p.key != null) {
+            BODY_FRONT.draw(key(p, 3), DefaultVertexFormat.POSITION_COLOR,
+                    bb -> p.bodyThroughS.draw(sink(bb)), glide(pose, f, p), SkyShaders::color);
+            FRONT.draw(key(p, 4), DefaultVertexFormat.POSITION_COLOR, bb -> p.insideS.draw(sink(bb)), pose, SkyShaders::color);
         }
         if (f.blink > 0 || f.blue >= 0) {
             RenderSystem.setShader(SkyShaders::color);
@@ -158,45 +159,118 @@ public final class TornSky {
         }
     }
 
-    /** What was last built, and for which tick and view: the behind and front passes share one build. */
-    private static int[] builtKey;
-    private static final SkyQuads BODY = new SkyQuads(), ARMS = new SkyQuads(), TORN = new SkyQuads();
-
-    private static SkyQuads[] built(ArchivistSky.Frame f, float[] eye, long tick) {
-        int[] k = key(f, eye, tick, 0);
-        if (!java.util.Arrays.equals(k, builtKey)) {
-            BODY.clear();
-            ARMS.clear();
-            TORN.clear();
-            build(f, tick, BODY, ARMS, TORN);
-            builtKey = k;
-        }
-        return new SkyQuads[] {BODY, ARMS, TORN};
+    /**
+     * A tick's pieces, split once for both passes: the body round its own centre (it is drawn where the core is this
+     * frame, so it glides between ticks), the arms and torn pieces where they are.
+     */
+    private static final class Parts {
+        int[] key;
+        long tick;
+        boolean tear;
+        float cx, cz, sp = 1;
+        float[] core = new float[3], eye = new float[3];
+        final SkyQuads bodyBehind = new SkyQuads(), bodyThrough = new SkyQuads(), armsFar = new SkyQuads(), behind = new SkyQuads(), inside = new SkyQuads();
+        final SkyQuads body = new SkyQuads(), arms = new SkyQuads(), torn = new SkyQuads(), near = new SkyQuads();
+        /** Each part sorted for drawing, farthest first. */
+        final SkyQuads armsFarS = new SkyQuads(), bodyBehindS = new SkyQuads(), behindS = new SkyQuads(), bodyThroughS = new SkyQuads(), insideS = new SkyQuads();
     }
 
-    /** The body (the core and rings, then the arms, apart so they can be told inside from out) and the torn pieces. */
-    private static void build(ArchivistSky.Frame f, long tick, SkyQuads body, SkyQuads arms, SkyQuads torn) {
-        if (f.tear != null) {
-            double t = f.tear.t;
-            // the pieces move on the tick, as the mesh is kept
-            f.tear.t = Math.floor(t);
-            DomeTear.build(f.tear, torn);
-            f.tear.t = t;
+    /**
+     * The pieces are built and sorted on a thread of their own (some forty thousand quads: too many to build on the
+     * render thread every tick without a hitch), into one buffer while the other is drawn. A frame draws the newest
+     * finished build, a tick behind at most; only the very first waits for its build.
+     */
+    private static final java.util.concurrent.ExecutorService BUILDER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Relicforge torn sky");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final Parts[] BUFFERS = {new Parts(), new Parts()};
+    private static volatile Parts ready;
+    private static java.util.concurrent.Future<?> job;
+    private static int[] jobKey;
+
+    private static Parts parts(ArchivistSky.Frame f, float[] eye, long tick) {
+        int[] want = key(f, eye, tick);
+        Parts r = ready;
+        if (r != null && java.util.Arrays.equals(r.key, want)) return r;
+        boolean running = job != null && !job.isDone();
+        if (!running && !java.util.Arrays.equals(want, jobKey)) {
+            Parts target = BUFFERS[0] == r ? BUFFERS[1] : BUFFERS[0];
+            // the builder gets its own copies: the screens ask the frame's tear about its hole meanwhile
+            DomeTear.State s = f.tear != null ? f.tear.copy() : null;
+            WitnessMesh.Look l = f.look;
+            float[] c = f.built != null ? f.built : f.core;
+            float[] e = eye.clone();
+            float sp = spread();
+            jobKey = want;
+            job = BUILDER.submit(() -> {
+                try {
+                    fill(target, want, s, l, c, e, tick, sp);
+                    ready = target;
+                } catch (RuntimeException ex) {
+                    jobKey = null;
+                    throw ex;
+                }
+            });
         }
-        if (f.look == null) return;
-        WitnessMesh.Look l = f.look;
-        double time = l.time;
-        l.time = tick;
-        float sp = spread();
-        SkySink b = unstretch(body.at(f.core[0], f.core[1], f.core[2]), sp);
-        l.body = true;
-        l.arms = false;
-        WitnessMesh.build(l, b);
-        l.body = false;
-        l.arms = true;
-        WitnessMesh.build(l, unstretch(arms.at(f.core[0], f.core[1], f.core[2]), sp));
-        l.body = true;
-        l.time = time;
+        if (r == null && job != null) {
+            try {
+                job.get();
+            } catch (Exception ex) {
+                return BUFFERS[0];
+            }
+            r = ready;
+        }
+        return r != null ? r : BUFFERS[0];
+    }
+
+    private static void fill(Parts p, int[] key, DomeTear.State s, WitnessMesh.Look l, float[] c, float[] eye, long tick, float sp) {
+        for (SkyQuads q : new SkyQuads[] {p.body, p.arms, p.torn, p.bodyBehind, p.bodyThrough, p.armsFar, p.behind, p.inside, p.near}) q.clear();
+        p.tick = tick;
+        p.tear = s != null;
+        p.cx = s != null ? s.cx : 0;
+        p.cz = s != null ? s.cz : 0;
+        p.sp = sp;
+        p.eye = eye;
+        if (s != null) DomeTear.build(s, p.torn);
+        if (l != null && c != null) {
+            p.core = c.clone();
+            double time = l.time;
+            l.time = tick;
+            l.body = true;
+            l.arms = false;
+            // round its own centre, in its own shape: the glide's pose puts it where it is and undoes the stretch
+            WitnessMesh.build(l, p.body);
+            l.body = false;
+            l.arms = true;
+            WitnessMesh.build(l, unstretch(p.arms.at(c[0], c[1], c[2]), sp));
+            l.body = true;
+            l.time = time;
+        }
+        float[] cc = p.core;
+        p.body.split((q, i) -> !through(s, q.cx(i) / sp + cc[0], q.cy(i) + cc[1], q.cz(i) / sp + cc[2]), p.bodyBehind, p.bodyThrough);
+        float coreFar = (float) Math.sqrt(sq(cc[0] - eye[0]) + sq(cc[1] - eye[1]) + sq(cc[2] - eye[2]));
+        p.arms.split((q, i) -> !inside(s, q.cx(i), q.cy(i), q.cz(i)), p.near, p.inside);
+        // of the arms out over the outside, those beyond the body go before it
+        p.near.split((q, i) -> Math.sqrt(sq(q.cx(i) - eye[0]) + sq(q.cy(i) - eye[1]) + sq(q.cz(i) - eye[2])) > coreFar, p.armsFar, p.behind);
+        p.torn.split((q, i) -> !inside(s, q.cx(i), q.cy(i), q.cz(i)), p.behind, p.inside);
+        // sorted here too, off the render thread: drawing them is then only a copy into the buffer
+        for (SkyQuads q : new SkyQuads[] {p.armsFarS, p.bodyBehindS, p.behindS, p.bodyThroughS, p.insideS}) q.clear();
+        float lx = (eye[0] - cc[0]) * sp, ly = eye[1] - cc[1], lz = (eye[2] - cc[2]) * sp;
+        p.armsFar.drawSorted(eye[0], eye[1], eye[2], p.armsFarS);
+        p.bodyBehind.drawSorted(lx, ly, lz, p.bodyBehindS);
+        p.behind.drawSorted(eye[0], eye[1], eye[2], p.behindS);
+        p.bodyThrough.drawSorted(lx, ly, lz, p.bodyThroughS);
+        p.inside.drawSorted(eye[0], eye[1], eye[2], p.insideS);
+        p.key = key;
+    }
+
+    /** The frame's pose with the body moved from where its tick's mesh was built to where it is now. */
+    private static Matrix4f glide(Matrix4f pose, ArchivistSky.Frame f, Parts p) {
+        float[] c = f.core != null ? f.core : p.core;
+        // round its own centre, unstretched: the dome's stretch applies to where it is, not its shape
+        return new Matrix4f(pose).translate(c[0] * K, c[1] * K, c[2] * K).scale(1 / p.sp, 1, 1 / p.sp);
     }
 
     /** The body keeps its shape on a dome stretched to the real wall: undo the stretch round its centre. */
@@ -205,10 +279,17 @@ public final class TornSky {
         return (x, y, z, r, g, b, a) -> to.v(x / sp, y, z / sp, r, g, b, a);
     }
 
-    private static int[] key(ArchivistSky.Frame f, float[] eye, long tick, int part) {
-        return new int[] {part, (int) tick, (int) (tick >> 31), CachedMesh.q(eye[0], 96), CachedMesh.q(eye[1], 96), CachedMesh.q(eye[2], 96),
+    private static int[] key(ArchivistSky.Frame f, float[] eye, long tick) {
+        return new int[] {(int) tick, (int) (tick >> 31), CachedMesh.q(eye[0], 96), CachedMesh.q(eye[1], 96), CachedMesh.q(eye[2], 96),
                 f.look == null ? 0 : 1, f.tear == null ? 0 : (int) f.tear.cx, f.tear == null ? 0 : (int) f.tear.cz,
                 CachedMesh.q(spread(), 1 / 4096.0)};
+    }
+
+    /** A drawn part's key: its build's, and which part. */
+    private static int[] key(Parts p, int part) {
+        int[] k = java.util.Arrays.copyOf(p.key, p.key.length + 1);
+        k[p.key.length] = part;
+        return k;
     }
 
     /** Under the screens (inside the dish). */
@@ -230,41 +311,62 @@ public final class TornSky {
     // ---- the prelude's tells --------------------------------------------------------------------------------------
 
     /**
-     * The stepped sun's lid: drawn over the sun where the screens show it from here, in the screens' own coarse
-     * steps, coming down from the top.
+     * The stepped sun's lid: the painted sun is the lens and the lids close over it. Laid exactly where the paint on
+     * the screens has the sun (the last finished repaint, from where it was painted, not where the hour has got to
+     * since), flush on the screens, an upper lid down and a lower one up to meet a little below the middle, stepped in
+     * the screens' coarse steps.
      */
     private static void lid(BufferBuilder b, Matrix4f pose, float[] eye, ClientLevel level, float blink, IndoorSky.Light light) {
-        double sa = Math.PI * 2 * level.getTimeOfDay(0);
-        float[] d = norm(new float[] {(float) -Math.sin(sa), (float) Math.cos(sa), 0.12f});
-        if (d[1] < 0.05f) return;
-        float sp = spread();
-        // the sun as painted from here: along d from the eye (dome units are the world's squeezed by the stretch)
+        SkyScreens.PaintJob paint = SkyScreens.onScreens;
+        if (paint == null || paint.sunUp <= 0) return;
+        float sp = paint.sp;
+        float[] d = {paint.sx, paint.sy, paint.sz};
+        // the ray the sun was painted along, from where it was painted, in the dome's units
+        float[] o = {paint.vx / sp, paint.vy, paint.vz / sp};
         float[] dd = norm(new float[] {d[0] / sp, d[1], d[2] / sp});
-        float t = hitVault(eye, dd);
+        float t = hitVault(o, dd);
         if (t <= 0) return;
-        float[] p = {eye[0] + dd[0] * t, eye[1] + dd[1] * t, eye[2] + dd[2] * t};
-        float dusk = 4 * light.day * (1 - light.day);
-        float rad = t * (float) Math.tan(Math.toRadians(2.6f + 1.4f * dusk)) * 1.08f;
-        float[] east = norm(cross(new float[] {0, 1, 0}, dd));
-        if (Math.abs(dd[1]) > 0.99f) east = new float[] {1, 0, 0};
-        float[] up = cross(dd, east);
+        float[] p = {o[0] + dd[0] * t, o[1] + dd[1] * t, o[2] + dd[2] * t};
+        // sized and shaped in the world, as the paint is, then back into the dome's units
+        float dist = (float) Math.sqrt(sq(p[0] * sp - paint.vx) + sq(p[1] - paint.vy) + sq(p[2] * sp - paint.vz));
+        float rad = dist * (float) Math.tan(paint.sunR) * 1.35f;
+        float[] east = norm(cross(new float[] {0, 1, 0}, d));
+        if (Math.abs(d[1]) > 0.99f) east = new float[] {1, 0, 0};
+        float[] up = cross(d, east);
+        // a hair off the screens toward where it was painted from
+        float[] centre = {p[0] * sp - d[0] * dist * 0.002f, p[1] - d[1] * dist * 0.002f, p[2] * sp - d[2] * dist * 0.002f};
         float[] lid = rgb(0xC08A50), dark = rgb(0x8A5A2C), lash = rgb(0x3A1C08);
-        int n = 12;
-        float line = 1 - 2 * blink;
+        float lit = 0.55f + 0.45f * light.day;
+        int n = 14;
+        float open = 1 - clamp(blink);
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 float u0 = -1 + 2f * i / n, u1 = -1 + 2f * (i + 1) / n, v0 = -1 + 2f * j / n, v1 = -1 + 2f * (j + 1) / n;
                 float um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
                 if (um * um + vm * vm > 1) continue;
-                if (vm < line - 0.08f) continue;
-                float[] c = Math.abs(vm - line) < 0.12f ? lash : mix(lid, dark, clamp((vm - line) * 2));
-                float[] q = add(p, dd, -rad * 0.05f);
-                SkyScreens.put(b, pose, add(q, east, u0 * rad, up, v0 * rad), c, 1);
-                SkyScreens.put(b, pose, add(q, east, u1 * rad, up, v0 * rad), c, 1);
-                SkyScreens.put(b, pose, add(q, east, u1 * rad, up, v1 * rad), c, 1);
-                SkyScreens.put(b, pose, add(q, east, u0 * rad, up, v1 * rad), c, 1);
+                float curve = 1 - 0.4f * um * um;
+                float top = -0.1f + 1.15f * open * curve, bottom = -0.1f - 0.95f * open * curve;
+                float[] c;
+                if (vm > top) c = vm - top < 0.15f ? lash : mix(lid, dark, clamp((vm - top) * 1.5f));
+                else if (vm < bottom) c = bottom - vm < 0.15f ? lash : mix(lid, dark, clamp((bottom - vm) * 2));
+                else continue;
+                c = new float[] {c[0] * lit, c[1] * lit, c[2] * lit};
+                SkyScreens.put(b, pose, dome(centre, east, u0 * rad, up, v0 * rad, sp), c, 1);
+                SkyScreens.put(b, pose, dome(centre, east, u1 * rad, up, v0 * rad, sp), c, 1);
+                SkyScreens.put(b, pose, dome(centre, east, u1 * rad, up, v1 * rad, sp), c, 1);
+                SkyScreens.put(b, pose, dome(centre, east, u0 * rad, up, v1 * rad, sp), c, 1);
             }
         }
+    }
+
+    /** A world-unit point off {@code c}, in the dome's units. */
+    private static float[] dome(float[] c, float[] a, float ka, float[] b, float kb, float sp) {
+        float[] w = add(c, a, ka, b, kb);
+        return new float[] {w[0] / sp, w[1], w[2] / sp};
+    }
+
+    private static float sq(float v) {
+        return v * v;
     }
 
     /** Where a ray from {@code o} along {@code d} meets the vault (dome units), or -1. */
@@ -284,18 +386,25 @@ public final class TornSky {
      */
     private static void blue(BufferBuilder b, Matrix4f pose, float t) {
         int ring = SkyScreens.Events.repairRing, seg = SkyScreens.Events.repairSeg;
-        float spread = clamp(t / 50), fade = t > 140 ? 1 - clamp((t - 140) / 20) : 1;
+        float fade = t > 140 ? 1 - clamp((t - 140) / 20) : 1;
         if (fade <= 0) return;
         float[] hive = rgb(WitnessMesh.HIVE), cell = rgb(0x0B1A2E);
-        int n = 16;
         float rA = ring * SkyScreens.PANEL_STEP, rB = Math.min(WALL, rA + SkyScreens.PANEL_STEP);
-        for (int i = 0; i < n; i++) {
-            float f0 = (float) i / n, f1 = (float) (i + 1) / n;
-            if ((f0 + f1) / 2 > spread) continue;
-            for (int j = 0; j < n; j++) {
-                float g0 = (float) j / n, g1 = (float) (j + 1) / n;
+        // square cells, however narrow the screen is round its ring, so the lattice isn't stretched along the radius
+        float cellSize = 5 * S;
+        float arc = (rA + rB) / 2 * (float) (Math.PI * 2 / SkyScreens.SEGS);
+        int na = Math.max(3, Math.round(arc / cellSize)), nr = Math.max(3, Math.round((rB - rA) / cellSize));
+        // the lattice spreads out from the screen's middle
+        float reach = clamp(t / 50) * 1.45f;
+        for (int i = 0; i < na; i++) {
+            float f0 = (float) i / na, f1 = (float) (i + 1) / na;
+            for (int j = 0; j < nr; j++) {
+                float g0 = (float) j / nr, g1 = (float) (j + 1) / nr;
                 float r = rA + (rB - rA) * (g0 + g1) / 2, th = SkyScreens.th(seg, (f0 + f1) / 2);
-                float hx = r * (float) Math.cos(th) / (30 * S), hz = r * (float) Math.sin(th) / (30 * S);
+                // across the screen and down it in the same units, so the cells come out hexagons
+                float across = ((f0 + f1) / 2 - 0.5f) * arc, down = r - (rA + rB) / 2;
+                if (Math.hypot(across / Math.max(arc, 1) * 2, down / (rB - rA) * 2) > reach) continue;
+                float hx = across / (30 * S), hz = down / (30 * S);
                 boolean edge = hexEdge(hx, hz) < 0.2f;
                 // a flicker as it goes
                 if (t > 140 && hash(i, j + (int) t, 92) > fade) continue;

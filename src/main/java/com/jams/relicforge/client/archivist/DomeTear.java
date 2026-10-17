@@ -63,6 +63,25 @@ public final class DomeTear {
         public boolean knock;
         public float gap = KNOCK_2, scale = 1, heal;
 
+        /** A copy to build from on another thread (its own memo). */
+        public State copy() {
+            State c = new State();
+            c.cx = cx;
+            c.cz = cz;
+            c.t = t;
+            c.wound = wound;
+            c.ex = ex;
+            c.ey = ey;
+            c.ez = ez;
+            c.picture = picture;
+            c.seed = seed;
+            c.knock = knock;
+            c.gap = gap;
+            c.scale = scale;
+            c.heal = heal;
+            return c;
+        }
+
         public boolean struck() {
             return t >= 0;
         }
@@ -87,6 +106,26 @@ public final class DomeTear {
             float o = 0.5f;
             for (float r : RIP_AT) o += 0.5f / RIP_AT.length * snap(at - BURST - r);
             return HOLE * o * (1 + 2.1f * clamp(wound));
+        }
+
+        /**
+         * What the hole's edge and the screens' sag work out of the time alone, kept until the time or the wound moves
+         * (the screens ask {@link #hole} and {@link #bow} for every corner of every panel, every frame).
+         */
+        private double memoT = Double.NaN;
+        private float memoWound = Float.NaN, memoScale = Float.NaN, memoR, memoDepth;
+        private boolean memoKnock;
+        private final float[] memoRip = new float[RIP_AT.length];
+
+        void prep() {
+            if (t == memoT && wound == memoWound && scale == memoScale && knock == memoKnock) return;
+            memoT = t;
+            memoWound = wound;
+            memoScale = scale;
+            memoKnock = knock;
+            memoR = radiusAt(t);
+            for (int i = 0; i < RIP_AT.length; i++) memoRip[i] = snap(t - BURST - RIP_AT[i]);
+            memoDepth = depth(this);
         }
 
         /** How far the web of cracks has run: each blow drives it out at once, as glass goes. */
@@ -117,15 +156,16 @@ public final class DomeTear {
     // ---- the hole -------------------------------------------------------------------------------------------------
 
     /** The big rips the claws make: angle, width (radians), how far its spike runs past the hole. */
-    private static float[][] ripsMade;
-    private static int ripsSeed;
+    private record Rips(int seed, float[][] made) {}
+
+    /** The last rips made, with their seed in one piece (the torn sky is built off the render thread too). */
+    private static volatile Rips ripsMade;
 
     static float[][] rips(State s) {
-        float[][] made = ripsMade;
-        if (made != null && ripsSeed == s.seed) return made;
-        made = makeRips(s);
-        ripsMade = made;
-        ripsSeed = s.seed;
+        Rips r = ripsMade;
+        if (r != null && r.seed == s.seed) return r.made;
+        float[][] made = makeRips(s);
+        ripsMade = new Rips(s.seed, made);
         return made;
     }
 
@@ -157,7 +197,9 @@ public final class DomeTear {
 
     /** The edge as it was at tick {@code at} (where a piece came loose from). */
     static float edgeAt(State s, float th, double at) {
-        float R = s.radiusAt(at);
+        boolean now = at == s.t;
+        if (now) s.prep();
+        float R = now ? s.memoR : s.radiusAt(at);
         if (R <= 0) return 0;
         float f = (float) ((th / (Math.PI * 2)) % 1 + 1) % 1;
         float jag = 0.6f * loop(f, 23, 110 + s.seed) + 0.4f * loop(f, 97, 111 + s.seed);
@@ -169,7 +211,7 @@ public final class DomeTear {
             float[] r = rips[i];
             float d = Math.abs(angleDiff(th, r[0]));
             if (d >= r[1]) continue;
-            float k = snap(at - BURST - RIP_AT[i]);
+            float k = now ? s.memoRip[i] : snap(at - BURST - RIP_AT[i]);
             if (k <= 0) continue;
             // a broad lobe torn out, with a spike down its middle where the claw went
             float lobe = (float) Math.pow(1 - d / r[1], 1.2) * 0.22f + (float) Math.pow(Math.max(0, 1 - d / (r[1] * 0.35f)), 1.6) * r[2];
@@ -185,11 +227,22 @@ public final class DomeTear {
         return d;
     }
 
+    /** How far from the centre the hole or the sag can reach at all (past it the screens are whole and flat). */
+    public static float reach(State s) {
+        if (s.t < 0) return 0;
+        s.prep();
+        return Math.max(s.burst() ? s.memoR * 3.2f : 0, HOLE * 1.6f * s.scale * 2.7f);
+    }
+
     /** Positive inside the hole (by how many blocks), negative on what's left of the screens. */
     public static float hole(State s, float x, float z) {
         if (!s.burst()) return -1;
         float dx = x - s.cx, dz = z - s.cz;
         float d = (float) Math.sqrt(dx * dx + dz * dz);
+        // well clear of the widest the edge can be: no need to find the edge (a bound, still well under zero)
+        s.prep();
+        float far = s.memoR * 3.2f;
+        if (d > far + 2000) return far - d;
         return edge(s, (float) Math.atan2(dz, dx)) - d;
     }
 
@@ -204,12 +257,19 @@ public final class DomeTear {
         float rb = HOLE * 1.6f * s.scale;
         float shape = (float) Math.exp(-d2 / (rb * rb));
         if (shape < 1e-3f) return 0;
+        s.prep();
+        return s.memoDepth * shape;
+    }
+
+    /** {@link #bow}'s depth at the centre, before its spread: the time alone. */
+    private static float depth(State s) {
         double t = s.t;
+        if (t < 0) return 0;
         float depth;
         if (s.knock) {
             depth = 0;
             for (int i = 0; i < 3; i++) depth += punch(t - s.blow(i), 150 * s.scale * 3);
-            return Math.max(0, depth) * shape;
+            return Math.max(0, depth);
         }
         depth = punch(t, 300) + 40 * crack(t);
         if (t >= KNOCK_2) {
@@ -223,7 +283,7 @@ public final class DomeTear {
             depth = 260 + punch(dt, 260);
             for (float r : RIP_AT) depth += punch(dt - r, 90);
         }
-        return Math.max(0, depth) * shape;
+        return Math.max(0, depth);
     }
 
     // ---- the quads ------------------------------------------------------------------------------------------------
@@ -470,7 +530,7 @@ public final class DomeTear {
             float h = hash(id, k, 130);
             if (h > 0.55f) continue;
             // some flicker frame to frame
-            if (hash(id * 7 + k, frame, 131) < 0.25f) continue;
+            if (hash(id * 7 + k, frame / 3, 131) < 0.12f) continue;
             float f = (k + 0.5f) / n;
             float side = hash(id, k, 132) < 0.5f ? -1 : 1;
             float px = a[0] + dx * f + nx * side * 2.2f, pz = a[1] + dz * f + nz * side * 2.2f;
@@ -542,19 +602,22 @@ public final class DomeTear {
     public static final int GRIPPED = 6;
 
     /**
-     * Where a hand holds the flap rip {@code rip} tore, dome units, and which way is up off it (out of the dish), or
-     * null before the rip or for a rip no hand holds: {x, y, z, ux, uy, uz}.
+     * Where a hand holds the flap rip {@code rip} tore, dome units, or null before the rip or for a rip no hand holds:
+     * the middle of the flap's free top edge, the way the flap runs out past that edge, and the flap's face toward the
+     * hole's middle (its picture side), {x, y, z, ax, ay, az, nx, ny, nz}. The hand closes over that edge from behind,
+     * its fingers hooked round onto the face.
      */
     public static float[] grip(State s, int rip) {
         if (!s.burst() || rip < 0 || rip >= GRIPPED) return null;
         float[][][] g = stripGrid(s, BURST_STRIPS + rip);
         if (g == null) return null;
-        int k = 3, j = STRIP_ACROSS / 2;
+        int k = STRIP_ALONG, j = STRIP_ACROSS / 2;
         float[] p = xyz(g[k][j]);
-        float[] n = norm(V.cross(V.sub(xyz(g[k + 1][j]), p), V.sub(xyz(g[k][j + 1]), p)));
-        // the side of the flap away from the dish's centre line, so the hand sits on top of it
-        if (n[1] < 0) n = V.mul(n, -1);
-        return new float[] {p[0], p[1], p[2], n[0], n[1], n[2]};
+        float[] a = norm(V.sub(p, xyz(g[k - 1][j])));
+        float[] n = norm(V.cross(a, V.sub(xyz(g[k][j + 1]), xyz(g[k][j - 1]))));
+        // the face toward the hole's middle
+        if (n[0] * (s.cx - p[0]) + n[2] * (s.cz - p[2]) < 0) n = V.mul(n, -1);
+        return new float[] {p[0], p[1], p[2], a[0], a[1], a[2], n[0], n[1], n[2]};
     }
 
     static void strip(State s, SkySink out, int i) {
@@ -573,7 +636,7 @@ public final class DomeTear {
                 // ragged: drop cells off the narrowing sides
                 float fj = Math.abs(-1 + 2f * (j + 0.5f) / STRIP_ACROSS);
                 if (fj > Math.min(p10[3], p11[3]) + 0.2f) continue;
-                if (k == STRIP_ALONG - 1 && hash(i, j, 159) < 0.5f) continue;
+                if (k == STRIP_ALONG - 1 && !held(i) && hash(i, j, 159) < 0.5f) continue;
                 float[] q00 = xyz(p00), q01 = xyz(p01), q10 = xyz(p10), q11 = xyz(p11);
                 // one sheet: the screen's face where it was facing into the dish, the backing behind; whichever side
                 // is toward the eye shows (the strip's first row lay face down, and the sheet bends on from there)
@@ -618,14 +681,14 @@ public final class DomeTear {
             float[] rip = rips(s)[r];
             float side = r % 2 == 0 ? -1 : 1;
             th = rip[0] + side * rip[1] * (0.3f + 0.25f * hash(i, s.seed, 150));
-            halfW = rip[1] * (0.22f + 0.12f * hash(i, s.seed, 151));
+            halfW = rip[1] * (0.22f + 0.12f * hash(i, s.seed, 151)) * (held(i) ? 1.5f : 1);
             tornAt = BURST + RIP_AT[r] + 1;
         }
         double since = s.t - tornAt;
         if (since < 0) return null;
         boolean held = held(i);
         boolean back = held || hash(i, s.seed, 152) < 0.3f;
-        float L = (900 + 1200 * hash(i, s.seed, 153)) * (1 + 0.6f * clamp(s.wound));
+        float L = (held ? 700 + 500 * hash(i, s.seed, 153) : 900 + 1200 * hash(i, s.seed, 153)) * (1 + 0.6f * clamp(s.wound));
         // torn down in one wrench: it swings past hanging, whips back, and settles
         float tear = (float) (1 - Math.exp(-since / 5) * Math.cos(since * 0.42));
         // the repair: every so often it heaves back up, flickering, and falls
@@ -661,11 +724,13 @@ public final class DomeTear {
             for (int k = 0; k <= STRIP_ALONG; k++) {
                 // ragged sides and a torn tip: the strip narrows, and its corners are bitten away
                 float sAlong = (float) k / STRIP_ALONG;
-                float narrow = 1 - 0.55f * sAlong - 0.25f * hash(i * 13 + k, j, 158) * sAlong;
+                float narrow = held ? 1 - 0.15f * sAlong : 1 - 0.55f * sAlong - 0.25f * hash(i * 13 + k, j, 158) * sAlong;
                 float sideways = f * narrow * 0.05f;
                 grid[k][j] = new float[] {p[0], p[1], p[2], narrow};
                 float k2 = sAlong;
-                pitch = bend * (0.35f + 0.65f * k2) + curl * k2 * k2;
+                // a held flap is hauled up into a wall at the rim, its top leaning back over the hole where the
+                // hand has it; a loose one bends down into the dish or back over the outside
+                pitch = held ? tear * (1.2f + 0.55f * k2) + tw : bend * (0.35f + 0.65f * k2) + curl * k2 * k2;
                 float dirY = back ? (float) Math.sin(pitch) : -(float) Math.sin(pitch);
                 float dirH = (float) Math.cos(pitch) * (back ? -1 : 1);
                 p = new float[] {p[0] + (in[0] * dirH) * step, p[1] + dirY * step, p[2] + (in[2] * dirH) * step};
