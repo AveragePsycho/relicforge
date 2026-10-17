@@ -21,6 +21,7 @@ import java.io.File;
  *   still <out.png> <tick> <wound> <hour> <cx> <cy> <cz> <yaw> <pitch> <fov>   one frame from anywhere
  *   smash <dir>                            frames of the three blows, the burst and the peel
  *   prelude <dir>                          frames of the glitches before it (glimpse, blink, Hive-blue repair, knock)
+ *   sketch <out.png>                       the Under-Archivists' rough sketch of it as it was (pen and ink)
  */
 public class ArchivistPreview {
     static int W = 960, H = 540, SS = 2;
@@ -41,8 +42,6 @@ public class ArchivistPreview {
     static float blink;
     static int blueRepair = -1;
     static float blueRepairT;
-    static float[] knockAt;
-    static float knockT;
 
     static final float S = 15000f / 3600, PANEL_STEP = 250 * S, CLOUD_TILE = 1400 * S;
     static final int SEGS = 96;
@@ -143,8 +142,6 @@ public class ArchivistPreview {
         if (rib < 3.5f * S || (joint < 2 * S && ring > 0)) c = new float[] {c[0] * 0.8f, c[1] * 0.8f, c[2] * 0.8f};
         // the Hive-blue repair: a screen that wiped back to sky, then un-repaired, wrongly, in lattice
         if (blueRepair >= 0 && ring == blueRepair / SEGS && seg == blueRepair % SEGS) c = blueScreen(x, z, r, th, c);
-        // the knock: hairline cracks where it knocks from outside
-        if (knockAt != null) c = knockCrack(x, z, c);
         return c;
     }
 
@@ -191,22 +188,6 @@ public class ArchivistPreview {
         return (second - best);
     }
 
-    static float[] knockCrack(float x, float z, float[] c) {
-        float dx = x - knockAt[0], dz = z - knockAt[1];
-        float d = (float) Math.hypot(dx, dz);
-        float reach = 160 + 900 * clamp(knockT / 6);
-        if (d > reach) return c;
-        float a = (float) Math.atan2(dz, dx);
-        for (int i = 0; i < 9; i++) {
-            float ra = (float) (Math.PI * 2 * (i + 0.6f * hash(i, 3, 300)) / 9) + 0.04f * (float) Math.sin(d / 90 + i * 2);
-            float da = Math.abs((float) Math.IEEEremainder(a - ra, Math.PI * 2)) * d;
-            if (da < 3.5f + 3 * (1 - d / reach) && d < reach * (0.5f + 0.5f * hash(i, 4, 301))) return mix(rgb(0x050507), rgb(0xFFFFFF), hash((int) d / 30, i, 302) < 0.15f ? 0.8f : 0);
-        }
-        float ringD = Math.abs(d - reach * 0.35f);
-        if (ringD < 3 && hash((int) (a * 6), 1, 303) < 0.6f) return rgb(0x050507);
-        return c;
-    }
-
     static float tileNoise(float px, float py, int cells, int seed) {
         float x = px / 256 * cells, y = py / 256 * cells;
         int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
@@ -226,6 +207,8 @@ public class ArchivistPreview {
     static boolean body = true;
     /** Whether the dome is struck at all (not in the prelude). */
     static boolean torn = true;
+    /** A black backdrop with no stars (for the sketch). */
+    static boolean plainBack;
 
     static void lookAt(float x, float y, float z, float yaw, float pitch, float fovDeg) {
         cam = new float[] {x, y, z};
@@ -325,6 +308,7 @@ public class ArchivistPreview {
 
     /** The dark between: near black, a cold haze, a few far stars. */
     static float[] outside(float[] d) {
+        if (plainBack) return new float[3];
         float n = 0.5f + 0.5f * (float) Math.sin(d[0] * 3.1f + d[1] * 1.7f) * (float) Math.cos(d[2] * 2.3f - d[1]);
         float[] c = mix(rgb(0x030308), rgb(0x0B0A18), n * 0.8f);
         int ix = (int) Math.floor(d[0] * 700), iy = (int) Math.floor(d[1] * 700), iz = (int) Math.floor(d[2] * 700);
@@ -536,6 +520,7 @@ public class ArchivistPreview {
             }
             case "smash" -> smash(args[1]);
             case "prelude" -> prelude(args[1]);
+            case "sketch" -> Sketch.draw(args[1]);
             default -> throw new IllegalArgumentException(args[0]);
         }
     }
@@ -543,6 +528,7 @@ public class ArchivistPreview {
     /** The body's state through Act 1 at {@code tick} from the first blow: hidden, then forcing in, then reaching. */
     static void act1(double tick) {
         tear.t = tick;
+        core = new float[] {tear.cx, coreY(tick), tear.cz};
         look.blight = 0.5f;
         look.eyes = 0.35f;
         look.grip = 0.6f;
@@ -568,37 +554,70 @@ public class ArchivistPreview {
             to[j] = new float[] {p[0] - core[0], p[1] - core[1], p[2] - core[2]};
         }
         look.reachTo = to;
-        core = new float[] {tear.cx, 8600, tear.cz};
+        core = new float[] {tear.cx, coreY(tick), tear.cz};
+    }
+
+    /**
+     * How high the core hangs: far off while it breaks in (its hands come all the way down to the screens), and only
+     * once the hole is open does it come down to it, a lurch on each beat.
+     */
+    static float coreY(double tick) {
+        float far = 30000, near = 13500 - 4000 * clamp(tear.wound);
+        double since = tick - DomeTear.OPENED;
+        if (since <= 0) return far;
+        float beats = (float) (since / WitnessMesh.BEAT);
+        int whole = (int) Math.floor(beats);
+        float step = whole + smooth((beats - whole) / 0.25f);
+        return far + (near - far) * smooth(clamp(step / 8));
     }
 
     static void smash(String dir) throws Exception {
         new File(dir).mkdirs();
         tear.cx = 0;
         tear.cz = 0;
-        lookToward(2200, 30, 1600, 0, 7600, 0, 92);
-        // ticks to show: the blows at their own pace, the burst slowed, then the peel and the rain of debris
-        java.util.List<Double> ticks = new java.util.ArrayList<>();
+        // ticks to show: each blow and each rip at full rate, so they land as they would; the quiet between faster
+        java.util.TreeSet<Double> ticks = new java.util.TreeSet<>();
         for (double t = -20; t < 0; t += 10) ticks.add(t);
-        for (double t = 0; t < 24; t += 3) ticks.add(t);
-        for (double t = 30; t < 120; t += 15) ticks.add(t);
-        for (double t = 120; t < 140; t += 3) ticks.add(t);
-        for (double t = 150; t < 240; t += 15) ticks.add(t);
-        for (double t = 240; t < 300; t += 3) ticks.add(t);
-        for (double t = 300; t < 980; t += 14) ticks.add(t);
+        for (double b : new double[] {0, DomeTear.KNOCK_2, DomeTear.BURST}) for (double t = b - 1; t < b + 24; t += 2) ticks.add(t);
+        for (double t = 30; t < 1100; t += 16) ticks.add(t);
+        for (float r : new float[] {26, 58, 84, 128, 170, 222, 296}) for (double t = DomeTear.BURST + r - 1; t < DomeTear.BURST + r + 14; t += 2) ticks.add(t);
+        java.util.List<Double> list = new java.util.ArrayList<>(ticks);
+        StringBuilder durations = new StringBuilder();
         int i = 0;
-        for (double t : ticks) {
+        for (int n = 0; n < list.size(); n++) {
+            double t = list.get(n);
             act1(t);
+            float jolt = jolt(t);
+            lookToward(2200, 30, 1600, jolt * (hash(n, 1, 7) - 0.5f) * 500, 7600 + jolt * (hash(n, 2, 7) - 0.5f) * 500, jolt * (hash(n, 3, 7) - 0.5f) * 500, 92);
             BufferedImage img = frame(t);
             caption(img, t);
             ImageIO.write(img, "png", new File(dir, String.format("f%03d.png", i++)));
-            System.out.println("frame " + i + "/" + ticks.size() + " t=" + t);
+            double next = n + 1 < list.size() ? list.get(n + 1) : t + 40;
+            durations.append(Math.max(70, Math.min(140, Math.round((next - t) * 50)))).append('\n');
+            System.out.println("frame " + i + "/" + list.size() + " t=" + t);
         }
+        java.nio.file.Files.writeString(new File(dir, "durations.txt").toPath(), durations);
+    }
+
+    /** How hard the view shakes at {@code tick}: each blow, and each rip a little. */
+    static float jolt(double tick) {
+        float j = 0;
+        for (int i = 0; i < 3; i++) {
+            double b = tear.blow(i);
+            if (tick >= b) j = Math.max(j, (float) Math.exp(-(tick - b) / 3) * (!tear.knock && i == 2 ? 1.6f : 1));
+        }
+        if (!tear.knock) for (float r : new float[] {26, 58, 84, 128, 170, 222, 296}) {
+            double b = DomeTear.BURST + r;
+            if (tick >= b) j = Math.max(j, (float) Math.exp(-(tick - b) / 3) * 0.5f);
+        }
+        return j;
     }
 
     static void caption(BufferedImage img, double t) {
-        String s = t < 0 ? "the screens, as they were" : t < DomeTear.KNOCK_2 ? "first blow: the web of dead screens"
-                : t < DomeTear.BURST ? "second blow: it bows inward" : t < DomeTear.OPENED ? "third blow: it bursts, claws force it open"
-                : t < 760 ? "the sun opens" : "torn: strips hang, spark and try to repair";
+        String s = t < 0 ? "the screens, as they were" : t < DomeTear.KNOCK_2 ? "first blow: the screens crack, panels drop out"
+                : t < DomeTear.BURST ? "second blow: it caves in, and leans on it on the beat" : t < DomeTear.BURST + 300 ? "third blow: it bursts; claws rip it open, one rip at a time"
+                : t < DomeTear.OPENED ? "opened; it is still far off" : t < DomeTear.OPENED + 330 ? "now it comes down to the hole, a lurch on each beat"
+                : "torn: strips hang, spark and try to repair";
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font("SansSerif", Font.BOLD, 15));
@@ -626,7 +645,7 @@ public class ArchivistPreview {
             look.reachTo = null;
             look.grip = 0.35f;
             // from the dark beyond the wall, three-quarters on, the eyes on you
-            lookToward(-15500, 6000, 9000, 0, 11000, 0, 64);
+            lookToward(-21000, 5000, 12500, 0, 10500, 0, 54);
             body = true;
             BufferedImage img = frameNoDome(400 + i * 37);
             g.drawImage(img, i * cw, 0, null);
@@ -643,7 +662,7 @@ public class ArchivistPreview {
                 look.reach = 1;
                 look.reachTo = new float[WitnessMesh.ARMS][];
                 for (int j = 0; j < WitnessMesh.ARMS; j++) look.reachTo[j] = new float[] {(float) Math.cos(j) * 6000, -9000, (float) Math.sin(j) * 6000};
-                lookToward(-4000, 4000, 9000, 0, 9000, 0, 70);
+                lookToward(-9000, 1500, 15000, 0, 8000, 0, 80);
             } else {
                 look.reach = 0;
                 look.reachTo = null;
@@ -693,22 +712,25 @@ public class ArchivistPreview {
         look.open = 0;
         look.reach = 0;
         look.reachTo = null;
-        core = new float[] {0, 12000, 0};
+        core = new float[] {0, 30000, 0};
         int i = 0;
-        // 1: a glimpse: the screens thin for a few frames and something vast is turning behind them
+        // 1: a glimpse: the screens thin for a frame or two; far behind them, a dark shape and a few eyes
         setHour(0.06f);
         lookToward(2600, 30, 1800, 0, 8000, 0, 85);
-        float[] gl = {0, 0, 0.35f, 0.85f, 0.9f, 0.4f, 0, 0, 0, 0.7f, 0, 0};
+        look.dim = 0.94f;
+        look.eyes = 0.12f;
+        float[] gl = {0, 0, 0, 0.22f, 0.4f, 0.12f, 0, 0, 0, 0, 0, 0.3f, 0, 0, 0};
         for (int k = 0; k < gl.length; k++) {
             glimpse = gl[k];
             body = gl[k] > 0;
             screenSun = true;
             BufferedImage img = frame(1000 + k * 2);
-            label(img, "prelude: for a frame, something vast turning behind the screens");
+            label(img, "prelude: for a frame the screens thin; far behind them, a dark shape and a few eyes");
             ImageIO.write(img, "png", new File(dir, String.format("f%03d.png", i++)));
         }
         glimpse = 0;
         body = false;
+        look.dim = 0;
         // 2: the stepped sun blinks
         setHour(0.1f);
         float[] sd = sunDir;
@@ -735,16 +757,34 @@ public class ArchivistPreview {
             ImageIO.write(img, "png", new File(dir, String.format("f%03d.png", i++)));
         }
         blueRepair = -1;
-        // 4: something knocks from outside: hairline cracks where it knocks
-        lookToward(0, 30, 0, -2400, 5000, 900, 50);
-        knockAt = new float[] {-2400, 900};
-        for (float t = 0; t <= 12; t += 1.5f) {
-            knockT = t;
-            BufferedImage img = frame(0);
-            label(img, "prelude: something knocks on the dome from outside, on the beat");
+        // 4: something knocks from outside, three times on the beat: each knock cracks the screens at once and knocks a
+        // few out; then the screens mend it
+        setHour(0.07f);
+        torn = true;
+        tear.knock = true;
+        tear.scale = 0.3f;
+        tear.gap = WitnessMesh.BEAT;
+        tear.cx = -2400;
+        tear.cz = 900;
+        java.util.TreeSet<Double> kt = new java.util.TreeSet<>();
+        for (double t = -6; t < 0; t += 3) kt.add(t);
+        for (double b = 0; b <= 80; b += 40) for (double t = b; t < b + 14; t += 2) kt.add(t);
+        for (double t = 14; t < 140; t += 8) kt.add(t);
+        for (double t = 140; t <= 320; t += 20) kt.add(t);
+        int n = 0;
+        for (double t : kt) {
+            tear.heal = clamp((float) (t - 130) / 180);
+            float jolt = jolt(t) * 0.5f;
+            lookToward(0, 30, 0, -2400 + jolt * (hash(n, 1, 8) - 0.5f) * 400, 5000 + jolt * (hash(n, 2, 8) - 0.5f) * 400, 900, 50);
+            n++;
+            BufferedImage img = frame(t);
+            label(img, t < 120 ? "prelude: something knocks on the dome from outside, on the beat" : "prelude: the screens mend it");
             ImageIO.write(img, "png", new File(dir, String.format("f%03d.png", i++)));
         }
-        knockAt = null;
+        torn = false;
+        tear.knock = false;
+        tear.scale = 1;
+        tear.heal = 0;
     }
 
     static void label(BufferedImage img, String s) {

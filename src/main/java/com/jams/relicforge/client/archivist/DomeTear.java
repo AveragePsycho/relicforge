@@ -24,8 +24,10 @@ public final class DomeTear {
     public static final int SEGS = 96;
     static final float CURVE = WALL * WALL / (2 * (CROWN - RIM));
 
-    /** The blows, in ticks from the first: crack, bow, burst; then the claws force it open. */
+    /** The blows, in ticks from the first: crack, bow, burst; then the claws rip it open, one rip at a time. */
     public static final float KNOCK_2 = 120, BURST = 240, OPENED = 640;
+    /** When each claw rip lands, ticks after the burst: each tears a sector of the edge out in a tick or two. */
+    static final float[] RIP_AT = {26, 58, 84, 128, 170, 222, 296};
     /** The hole when first forced open, and how far the web of cracks runs past it. */
     public static final float HOLE = 3600, WEB = 2.0f;
     /** The screens' colour bars ({@code SkyScreens.BARS}), for screens trying to come back. */
@@ -54,37 +56,67 @@ public final class DomeTear {
         public Picture picture;
         /** Seed for the shape of this tear (rips, strips). */
         public int seed = 1;
+        /**
+         * Only knocking (the prelude): three blows {@link #gap} apart that crack the screens and never burst them,
+         * the web {@link #scale} the size of the real thing, mending as {@link #heal} runs to 1.
+         */
+        public boolean knock;
+        public float gap = KNOCK_2, scale = 1, heal;
 
         public boolean struck() {
             return t >= 0;
         }
 
         public boolean burst() {
-            return t >= BURST;
+            return !knock && t >= BURST;
+        }
+
+        /** When blow {@code i} (0, 1, 2) lands. */
+        public float blow(int i) {
+            return knock ? i * gap : i * KNOCK_2;
         }
 
         /** The hole's radius before rips and jags. */
         public float radius() {
-            if (!burst()) return 0;
-            float open = (float) Math.min(1, (t - BURST) / (OPENED - BURST));
-            // the first burst is half the hole; the claws drag it the rest of the way
-            float o = 0.45f + 0.55f * smooth(open);
+            return radiusAt(t);
+        }
+
+        float radiusAt(double at) {
+            if (knock || at < BURST) return 0;
+            // the burst punches half of it; each rip tears a step more
+            float o = 0.5f;
+            for (float r : RIP_AT) o += 0.5f / RIP_AT.length * snap(at - BURST - r);
             return HOLE * o * (1 + 2.1f * clamp(wound));
         }
 
-        /** How far the web of cracks has spread: the first blow and second each drive it further. */
+        /** How far the web of cracks has run: each blow drives it out at once, as glass goes. */
         public float web() {
             if (t < 0) return 0;
-            float k1 = smooth((float) (t / 12)) * 0.55f;
-            float k2 = t < KNOCK_2 ? 0 : smooth((float) ((t - KNOCK_2) / 12)) * 0.3f;
-            float k3 = t < BURST ? 0 : 0.15f;
-            return HOLE * WEB * (k1 + k2 + k3) * (1 + 1.6f * clamp(wound));
+            float k = 0.55f * crack(t - blow(0)) + 0.3f * crack(t - blow(1)) + 0.15f * crack(t - blow(2));
+            return HOLE * WEB * scale * k * (1 + 1.6f * clamp(wound));
         }
+    }
+
+    /** A crack runs its whole length in a tick and a half. */
+    static float crack(double dt) {
+        return dt < 0 ? 0 : (float) Math.min(1, dt / 1.5);
+    }
+
+    /** A step taken in a tick or two that overshoots and settles: 0 before, 1 after. */
+    static float snap(double dt) {
+        if (dt < 0) return 0;
+        return (float) (1 - Math.exp(-dt / 1.6) * Math.cos(dt * 0.9));
+    }
+
+    /** A jolt: in hard at once, then ringing out. */
+    static float punch(double dt, float depth) {
+        if (dt < 0 || dt > 60) return 0;
+        return depth * (float) (Math.exp(-dt / 7) * Math.cos(dt * 0.55));
     }
 
     // ---- the hole -------------------------------------------------------------------------------------------------
 
-    /** The big rips the claws make: angle, width (radians), how far they run past the hole. */
+    /** The big rips the claws make: angle, width (radians), how far its spike runs past the hole. */
     private static float[][] ripsMade;
     private static int ripsSeed;
 
@@ -98,27 +130,41 @@ public final class DomeTear {
     }
 
     private static float[][] makeRips(State s) {
-        int n = 7;
+        int n = RIP_AT.length;
         float[][] out = new float[n][];
         for (int i = 0; i < n; i++) {
-            float a = (float) (Math.PI * 2 * (i + 0.6f * hash(i, s.seed, 101)) / n);
-            out[i] = new float[] {a, 0.12f + 0.16f * hash(i, s.seed, 102), 0.25f + 0.65f * hash(i, s.seed, 103)};
+            // spread round, but not in order: each rip lands somewhere new
+            int slot = (i * 3) % n;
+            float a = (float) (Math.PI * 2 * (slot + 0.6f * hash(i, s.seed, 101)) / n);
+            out[i] = new float[] {a, 0.32f + 0.3f * hash(i, s.seed, 102), 0.3f + 0.5f * hash(i, s.seed, 103)};
         }
         return out;
     }
 
     /** The hole's edge at angle {@code th} about the centre. */
     public static float edge(State s, float th) {
-        float R = s.radius();
+        return edgeAt(s, th, s.t);
+    }
+
+    /** The edge as it was at tick {@code at} (where a piece came loose from). */
+    static float edgeAt(State s, float th, double at) {
+        float R = s.radiusAt(at);
         if (R <= 0) return 0;
         float f = (float) ((th / (Math.PI * 2)) % 1 + 1) % 1;
         float jag = 0.6f * loop(f, 23, 110 + s.seed) + 0.4f * loop(f, 97, 111 + s.seed);
         // sawtooth jags: the screens tear along their own pixel rows
         float saw = ((f * 151) % 1) * 0.08f;
         float rip = 0;
-        for (float[] r : rips(s)) {
+        float[][] rips = rips(s);
+        for (int i = 0; i < rips.length; i++) {
+            float[] r = rips[i];
             float d = Math.abs(angleDiff(th, r[0]));
-            if (d < r[1]) rip = Math.max(rip, (float) Math.pow(1 - d / r[1], 1.6) * r[2]);
+            if (d >= r[1]) continue;
+            float k = snap(at - BURST - RIP_AT[i]);
+            if (k <= 0) continue;
+            // a broad lobe torn out, with a spike down its middle where the claw went
+            float lobe = (float) Math.pow(1 - d / r[1], 1.2) * 0.22f + (float) Math.pow(Math.max(0, 1 - d / (r[1] * 0.35f)), 1.6) * r[2];
+            rip += lobe * k;
         }
         return R * (0.72f + 0.3f * jag + saw + rip);
     }
@@ -138,19 +184,37 @@ public final class DomeTear {
         return edge(s, (float) Math.atan2(dz, dx)) - d;
     }
 
-    /** How far the screens sag inward here (blocks down): the web bows on the second blow, and recoils at the third. */
+    /**
+     * How far the screens sag inward here (blocks down). Every blow knocks them in hard and they ring back; the second
+     * leaves the web bowed, and between it and the burst whatever is outside leans on it, jolting on the beat.
+     */
     public static float bow(State s, float x, float z) {
-        if (s.t < KNOCK_2) return 0;
+        if (s.t < 0) return 0;
         float dx = x - s.cx, dz = z - s.cz;
         float d2 = dx * dx + dz * dz;
-        float rb = HOLE * 1.6f;
+        float rb = HOLE * 1.6f * s.scale;
         float shape = (float) Math.exp(-d2 / (rb * rb));
-        float tt = (float) (s.t - KNOCK_2);
-        // driven in, shuddering; deeper as the burst nears; after it, the torn rim stays sagged
-        float depth = 380 * smooth(tt / 10) * (1 + 0.15f * (float) Math.sin(tt * 0.9f) * (float) Math.exp(-tt / 30));
-        if (s.t > BURST - 30 && s.t < BURST) depth += 320 * smooth((float) (s.t - BURST + 30) / 30);
-        if (s.burst()) depth = 260 + 60 * (float) Math.exp(-(s.t - BURST) / 20);
-        return depth * shape;
+        if (shape < 1e-3f) return 0;
+        double t = s.t;
+        float depth;
+        if (s.knock) {
+            depth = 0;
+            for (int i = 0; i < 3; i++) depth += punch(t - s.blow(i), 150 * s.scale * 3);
+            return Math.max(0, depth) * shape;
+        }
+        depth = punch(t, 300) + 40 * crack(t);
+        if (t >= KNOCK_2) {
+            double dt = t - KNOCK_2;
+            depth += 340 * crack(dt) + punch(dt, 300);
+            // leaning on it, on the beat
+            for (double b = KNOCK_2 + 40; b < BURST && b <= t; b += 40) depth += punch(t - b, 70);
+        }
+        if (s.burst()) {
+            double dt = t - BURST;
+            depth = 260 + punch(dt, 260);
+            for (float r : RIP_AT) depth += punch(dt - r, 90);
+        }
+        return Math.max(0, depth) * shape;
     }
 
     // ---- the quads ------------------------------------------------------------------------------------------------
@@ -161,6 +225,8 @@ public final class DomeTear {
         dead(s, out);
         cracks(s, out);
         flash(s, out);
+        fallout(s, out);
+        blowSparks(s, out);
         if (!s.burst()) return;
         rim(s, out);
         strips(s, out);
@@ -254,6 +320,7 @@ public final class DomeTear {
                 float chance = 0.16f * (1 - d / web);
                 if (chance <= 0 || hash(ring, k, 135 + s.seed) > chance) continue;
                 if (s.burst() && hole(s, x, z) > -step) continue;
+                if (s.heal > hash(ring, k, 139)) continue;
                 if (hash(ring * 3 + frame, k, 136) < 0.12f) continue;
                 float[] c;
                 if (hash(ring, k, 137) < 0.6f) c = rgb(0x07080A);
@@ -267,37 +334,121 @@ public final class DomeTear {
         }
     }
 
-    /** Each blow lands as a white flash over the web, gone in a few ticks. */
+    /**
+     * Each blow lands as a white flash over the web, gone in a few ticks, and a ring of light thrown out across the
+     * screens from where it hit.
+     */
     static void flash(State s, SkySink out) {
-        float a = 0;
-        for (double at : new double[] {0, KNOCK_2, BURST}) {
-            double since = s.t - at;
-            if (since >= 0 && since < 10) a = Math.max(a, (float) (1 - since / 10) * 0.85f);
-        }
-        if (a <= 0) return;
-        float R = Math.max(s.web(), HOLE) * 1.1f;
         float[] white = rgb(0xFFF8EC);
-        int around = 48, rings = 6;
-        for (int r = 0; r < rings; r++) {
-            float r0 = R * r / rings, r1 = R * (r + 1) / rings;
-            float a0 = a * (1 - (float) r / rings), a1 = a * (1 - (float) (r + 1) / rings);
-            for (int k = 0; k < around; k++) {
-                double t0 = Math.PI * 2 * k / around, t1 = Math.PI * 2 * (k + 1) / around;
-                float[] p00 = onDome(s, s.cx + r0 * (float) Math.cos(t0), s.cz + r0 * (float) Math.sin(t0), 8);
-                float[] p10 = onDome(s, s.cx + r1 * (float) Math.cos(t0), s.cz + r1 * (float) Math.sin(t0), 8);
-                float[] p11 = onDome(s, s.cx + r1 * (float) Math.cos(t1), s.cz + r1 * (float) Math.sin(t1), 8);
-                float[] p01 = onDome(s, s.cx + r0 * (float) Math.cos(t1), s.cz + r0 * (float) Math.sin(t1), 8);
-                out.v(p00[0], p00[1], p00[2], white[0], white[1], white[2], a0);
-                out.v(p10[0], p10[1], p10[2], white[0], white[1], white[2], a1);
-                out.v(p11[0], p11[1], p11[2], white[0], white[1], white[2], a1);
-                out.v(p01[0], p01[1], p01[2], white[0], white[1], white[2], a0);
+        int around = 48;
+        for (int i = 0; i < 3; i++) {
+            double since = s.t - s.blow(i);
+            if (since < 0 || since >= 12) continue;
+            float R = Math.max(s.web(), HOLE * s.scale) * 0.8f;
+            float a = (float) (1 - since / 5) * 0.95f;
+            if (a > 0) {
+                int rings = 5;
+                for (int r = 0; r < rings; r++) {
+                    float r0 = R * r / rings, r1 = R * (r + 1) / rings;
+                    float a0 = a * (1 - (float) r / rings), a1 = a * (1 - (float) (r + 1) / rings);
+                    for (int k = 0; k < around; k++) disc(s, out, r0, r1, k, around, white, a0, a1, 8);
+                }
             }
+            // the shockwave, running out past the web
+            float wr = R * 1.6f * (float) Math.sqrt(since / 12), band = 160 * s.scale + wr * 0.06f;
+            float wa = (float) (1 - since / 12) * 0.7f;
+            for (int k = 0; k < around; k++) disc(s, out, Math.max(0, wr - band), wr, k, around, white, 0, wa, 8);
+        }
+    }
+
+    /** One cell of a flat disc on the screens round the blow, fading inner to outer. */
+    static void disc(State s, SkySink out, float r0, float r1, int k, int around, float[] c, float a0, float a1, float in) {
+        double t0 = Math.PI * 2 * k / around, t1 = Math.PI * 2 * (k + 1) / around;
+        float[] p00 = onDome(s, s.cx + r0 * (float) Math.cos(t0), s.cz + r0 * (float) Math.sin(t0), in);
+        float[] p10 = onDome(s, s.cx + r1 * (float) Math.cos(t0), s.cz + r1 * (float) Math.sin(t0), in);
+        float[] p11 = onDome(s, s.cx + r1 * (float) Math.cos(t1), s.cz + r1 * (float) Math.sin(t1), in);
+        float[] p01 = onDome(s, s.cx + r0 * (float) Math.cos(t1), s.cz + r0 * (float) Math.sin(t1), in);
+        out.v(p00[0], p00[1], p00[2], c[0], c[1], c[2], a0);
+        out.v(p10[0], p10[1], p10[2], c[0], c[1], c[2], a1);
+        out.v(p11[0], p11[1], p11[2], c[0], c[1], c[2], a1);
+        out.v(p01[0], p01[1], p01[2], c[0], c[1], c[2], a0);
+    }
+
+    /**
+     * Each blow before the burst knocks a few screens clean out round where it hit: they drop away, tumbling, into the
+     * dish (burning a little, for the screens run hot), and leave black where they were.
+     */
+    static void fallout(State s, SkySink out) {
+        for (int b = 0; b < 3; b++) {
+            if (!s.knock && b == 2) break;
+            double since = s.t - s.blow(b);
+            if (since < 0 || since > 400) continue;
+            int n = s.knock ? 7 : 16;
+            float R = HOLE * 0.35f * s.scale * (b + 1);
+            for (int i = 0; i < n; i++) {
+                int id = b * 100 + i;
+                float a = (float) (Math.PI * 2 * hash(id, s.seed, 210)), d = R * (float) Math.sqrt(hash(id, s.seed, 211));
+                float x = s.cx + d * (float) Math.cos(a), z = s.cz + d * (float) Math.sin(a);
+                float size = (s.knock ? 45 : 80) + 90 * s.scale * hash(id, s.seed, 212);
+                // the hole it left: black, with a dead-pixel edge
+                if (s.heal < hash(id, s.seed, 219)) {
+                    float q = size * 0.9f;
+                    out.quad(onDome(s, x - q, z - q, 5), onDome(s, x + q, z - q, 5), onDome(s, x + q, z + q, 5), onDome(s, x - q, z + q, 5), rgb(0x040406), 0.97f);
+                }
+                float tt = (float) since;
+                float[] start = onDome(s, x, z, 0);
+                float vy = -3 - 5 * hash(id, s.seed, 213);
+                float[] p = {start[0] + (float) Math.cos(a) * 1.5f * tt, start[1] + vy * tt - 0.5f * FALL * 2 * tt * tt, start[2] + (float) Math.sin(a) * 1.5f * tt};
+                if (p[1] < 0) continue;
+                float spin = tt * (0.08f + 0.1f * hash(id, s.seed, 214));
+                float[] ax = norm(new float[] {hash(id, 1, 215) - 0.5f, hash(id, 2, 215) - 0.5f, hash(id, 3, 215) - 0.5f});
+                float[] u = rot(square(ax), ax, spin), w = cross(ax, u);
+                float[] face = dot(w, new float[] {0, -1, 0}) > 0 ? picture(s, x, z) : rgb(0x2A2C31);
+                out.quad(mad(mad(p, u, -size), w, -size), mad(mad(p, u, size), w, -size), mad(mad(p, u, size), w, size), mad(mad(p, u, -size), w, size), face, 1);
+                if (hash(id, s.seed, 216) < 0.5f) flame(s, out, p, size * 0.5f, tt, id + 9000);
+            }
+        }
+    }
+
+    /** A spray of sparks off the inside of the screens where each blow lands, and off each rip as it tears. */
+    static void blowSparks(State s, SkySink out) {
+        for (int b = 0; b < 3; b++) sparkBurst(s, out, s.blow(b), s.cx, s.cz, 0, s.knock ? 30 : 60, 300 + b);
+        if (!s.burst()) return;
+        float[][] rips = rips(s);
+        for (int i = 0; i < rips.length; i++) {
+            float at = BURST + RIP_AT[i];
+            float e = edgeAt(s, rips[i][0], at + 3);
+            float x = s.cx + e * (float) Math.cos(rips[i][0]), z = s.cz + e * (float) Math.sin(rips[i][0]);
+            sparkBurst(s, out, at, x, z, rips[i][0], 70, 400 + i);
+        }
+    }
+
+    static void sparkBurst(State s, SkySink out, float at, float x, float z, float dirA, int n, int seed) {
+        double since = s.t - at;
+        float life = 40;
+        if (since < 0 || since > life) return;
+        float[] hot = rgb(0xFFE080), white = rgb(0xFFFFFF);
+        float[] start = onDome(s, x, z, 0);
+        for (int m = 0; m < n; m++) {
+            float tt = (float) since - 3 * hash(m, seed, 220);
+            if (tt < 0) continue;
+            float sp = (14 + 30 * hash(m, seed, 221)) * Math.max(0.4f, s.scale);
+            float va = (float) (Math.PI * 2 * hash(m, seed, 222));
+            float[] v = {sp * (float) Math.cos(va), -6 - 14 * hash(m, seed, 223), sp * (float) Math.sin(va)};
+            float g = 1.4f;
+            float[] p = {start[0] + v[0] * tt, start[1] + v[1] * tt - 0.5f * g * tt * tt, start[2] + v[2] * tt};
+            float fade = 1 - tt / life;
+            streak(s, out, p, new float[] {v[0], v[1] - g * tt, v[2]}, 22 + 10 * s.scale, mix(hot, white, fade * 0.6f), fade);
         }
     }
 
     /** One crack: a dark line, a row of dead pixels beside it in hot colours, flickering. */
     static void crackLine(State s, SkySink out, float[] a, float[] b, float w, float[] c, int id, int frame) {
         if (s.burst() && hole(s, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) > -40) return;
+        // mending: the screens close the crack up a piece at a time, each piece flashing bars as it comes back
+        float mend = hash(id, 0, 139);
+        if (s.heal > mend) return;
+        if (s.heal > mend - 0.08f) c = rgb(BARS[(id + frame) % BARS.length]);
         float dx = b[0] - a[0], dz = b[1] - a[1];
         float l = (float) Math.sqrt(dx * dx + dz * dz);
         if (l < 1) return;
@@ -347,16 +498,27 @@ public final class DomeTear {
             float[] a = onDome(s, s.cx + e0 * c0, s.cz + e0 * s0, 4), b = onDome(s, s.cx + e1 * c1, s.cz + e1 * s1, 4);
             float[] a2 = onDome(s, s.cx + (e0 + band) * c0, s.cz + (e0 + band) * s0, 4), b2 = onDome(s, s.cx + (e1 + band) * c1, s.cz + (e1 + band) * s1, 4);
             out.quad(a, a2, b2, b, col, 0.92f);
-            // the torn edge, glowing
-            float flick = 0.7f + 0.3f * hash(k, frame, 143);
-            float[] a3 = onDome(s, s.cx + (e0 + 45) * c0, s.cz + (e0 + 45) * s0, 5), b3 = onDome(s, s.cx + (e1 + 45) * c1, s.cz + (e1 + 45) * s1, 5);
-            out.quad(onDome(s, s.cx + e0 * c0, s.cz + e0 * s0, 5), a3, b3, onDome(s, s.cx + e1 * c1, s.cz + e1 * s1, 5), mix(hot, white, 0.3f * flick), flick);
+            // the torn edge, glowing, white hot and wide where a rip has just torn through
+            float flare = 0;
+            float[][] rips = rips(s);
+            for (int r = 0; r < rips.length; r++) {
+                double since = s.t - BURST - RIP_AT[r];
+                if (since < 0 || since > 30) continue;
+                float d = Math.abs(angleDiff((t0 + t1) / 2, rips[r][0]));
+                if (d < rips[r][1]) flare = Math.max(flare, (float) Math.exp(-since / 8) * (1 - d / rips[r][1]));
+            }
+            if (s.t - BURST < 20) flare = Math.max(flare, (float) Math.exp(-(s.t - BURST) / 8));
+            float flick = Math.min(1, 0.7f + 0.3f * hash(k, frame, 143) + flare);
+            float wide = 45 + 160 * flare;
+            float[] a3 = onDome(s, s.cx + (e0 + wide) * c0, s.cz + (e0 + wide) * s0, 5), b3 = onDome(s, s.cx + (e1 + wide) * c1, s.cz + (e1 + wide) * s1, 5);
+            out.quad(onDome(s, s.cx + e0 * c0, s.cz + e0 * s0, 5), a3, b3, onDome(s, s.cx + e1 * c1, s.cz + e1 * s1, 5), mix(hot, white, 0.3f * flick + 0.6f * flare), flick);
         }
     }
 
     // ---- strips ---------------------------------------------------------------------------------------------------
 
-    static final int STRIPS = 13, STRIP_ALONG = 10, STRIP_ACROSS = 4;
+    /** Three strips torn down by the burst, then one more with every rip. */
+    static final int BURST_STRIPS = 3, STRIPS = BURST_STRIPS + RIP_AT.length, STRIP_ALONG = 10, STRIP_ACROSS = 4;
 
     /**
      * The screens torn back from the hole: long ragged strips hinged at its edge. Most hang down into the dish,
@@ -368,14 +530,27 @@ public final class DomeTear {
     }
 
     static void strip(State s, SkySink out, int i) {
-        float th = (float) (Math.PI * 2 * (i + 0.5f * hash(i, s.seed, 150)) / STRIPS);
-        float halfW = (float) (Math.PI / STRIPS) * (0.45f + 0.35f * hash(i, s.seed, 151));
-        boolean back = hash(i, s.seed, 152) < 0.35f;
-        float R = s.radius();
-        float L = Math.min(R * (0.35f + 0.45f * hash(i, s.seed, 153)), 1400 + 1800 * hash(i, s.seed, 153));
-        double since = s.t - BURST;
-        // torn down by the burst, then dragged further as the claws open the hole
-        float tear = smooth((float) (since / 40)) * 0.6f + smooth((float) ((since - 40) / (OPENED - BURST))) * 0.4f;
+        float th, halfW;
+        double tornAt;
+        if (i < BURST_STRIPS) {
+            th = (float) (Math.PI * 2 * (i + 0.5f * hash(i, s.seed, 150)) / BURST_STRIPS);
+            halfW = 0.16f + 0.1f * hash(i, s.seed, 151);
+            tornAt = BURST;
+        } else {
+            // either side of the rip's spike, where the claw dragged the screens down with it
+            int r = i - BURST_STRIPS;
+            float[] rip = rips(s)[r];
+            float side = r % 2 == 0 ? -1 : 1;
+            th = rip[0] + side * rip[1] * (0.3f + 0.25f * hash(i, s.seed, 150));
+            halfW = rip[1] * (0.22f + 0.12f * hash(i, s.seed, 151));
+            tornAt = BURST + RIP_AT[r] + 1;
+        }
+        double since = s.t - tornAt;
+        if (since < 0) return;
+        boolean back = hash(i, s.seed, 152) < 0.3f;
+        float L = (900 + 1200 * hash(i, s.seed, 153)) * (1 + 0.6f * clamp(s.wound));
+        // torn down in one wrench: it swings past hanging, whips back, and settles
+        float tear = (float) (1 - Math.exp(-since / 5) * Math.cos(since * 0.42));
         // the repair: every so often it heaves back up, flickering, and falls
         float period = 500 + 300 * hash(i, s.seed, 154);
         double ph = (since + hash(i, s.seed, 155) * period) % period;
@@ -384,6 +559,7 @@ public final class DomeTear {
         // twitching
         float tw = 0.04f * (float) Math.sin(s.t * 0.7f + i * 3) + (hash(i, (int) (s.t / 7), 156) < 0.08f ? 0.08f : 0);
         float bend = (back ? 0.9f : 1.9f) * tear * (1 - lift) + tw;
+        if (since < 3) bend *= 1 + 0.4f * (float) (1 - since / 3);
         float curl = (back ? 0.9f : 0.9f + 0.8f * hash(i, s.seed, 157)) * tear;
         float[][][] grid = new float[STRIP_ALONG + 1][STRIP_ACROSS + 1][];
         float[][] across = new float[STRIP_ACROSS + 1][];
@@ -479,20 +655,36 @@ public final class DomeTear {
     /** Gravity for what falls, blocks a tick squared: it takes a fall from the crown about twenty seconds. */
     static final float FALL = 0.06f;
 
-    /** The screens inside the first hole, shattered into burning triangles at the burst, falling into the dish. */
+    /**
+     * The screens inside the first hole, shattered into burning triangles at the burst, and the ones each rip tears
+     * out, falling into the dish.
+     */
     static void shards(State s, SkySink out) {
-        double since = s.t - BURST;
-        if (since > 600) return;
-        int n = 140;
-        float R = HOLE * 0.5f;
-        for (int i = 0; i < n; i++) {
+        shatter(s, out, BURST, s.cx, s.cz, HOLE * 0.5f, 140, 0, 0);
+        float[][] rips = rips(s);
+        for (int r = 0; r < rips.length; r++) {
+            // the piece the rip took: between the old edge and the new, round the rip's spike
+            float at = BURST + RIP_AT[r];
+            float a = rips[r][0];
+            float e0 = edgeAt(s, a, at - 1), e1 = edgeAt(s, a, at + 4);
+            float mid = (e0 + e1) / 2;
+            float x = s.cx + mid * (float) Math.cos(a), z = s.cz + mid * (float) Math.sin(a);
+            shatter(s, out, at, x, z, Math.max(300, (e1 - e0) * 0.6f), 36, r + 1, 3);
+        }
+    }
+
+    static void shatter(State s, SkySink out, float at, float cx, float cz, float R, int n, int set, float throwOut) {
+        double since = s.t - at;
+        if (since < 0 || since > 600) return;
+        for (int k = 0; k < n; k++) {
+            int i = set * 1000 + k;
             float a = (float) (Math.PI * 2 * hash(i, s.seed, 170)), d = R * (float) Math.sqrt(hash(i, s.seed, 171));
-            float x = s.cx + d * (float) Math.cos(a), z = s.cz + d * (float) Math.sin(a);
-            float delay = 6 * hash(i, s.seed, 172);
+            float x = cx + d * (float) Math.cos(a), z = cz + d * (float) Math.sin(a);
+            float delay = 3 * hash(i, s.seed, 172);
             float tt = (float) Math.max(0, since - delay);
             float[] start = onDome(s, x, z, 0);
             // blown in and outward from the blow, then falling
-            float vy = -6 - 10 * hash(i, s.seed, 173), vh = 3 + 6 * hash(i, s.seed, 174);
+            float vy = -6 - 10 * hash(i, s.seed, 173), vh = 3 + 6 * hash(i, s.seed, 174) + throwOut;
             float[] p = {start[0] + (float) Math.cos(a) * vh * tt, start[1] + vy * tt - 0.5f * FALL * 3 * tt * tt, start[2] + (float) Math.sin(a) * vh * tt};
             if (p[1] < 0) continue;
             float size = 70 + 130 * hash(i, s.seed, 175);
@@ -516,28 +708,41 @@ public final class DomeTear {
         // one chunk every few ticks at first, then one every second or so
         int windowStart = (int) Math.floor((since - life) / 5), windowEnd = (int) Math.floor(since / 5);
         for (int n = Math.max(0, windowStart); n <= windowEnd; n++) {
-            float rate = (float) Math.exp(-n * 5 / 900.0) * 0.8f + 0.12f;
+            float rate = (float) Math.exp(-n * 5 / 900.0) * 0.6f + 0.1f;
             if (hash(n, s.seed, 180) > rate) continue;
             float born = n * 5 + 5 * hash(n, s.seed, 181);
-            float tt = (float) (since - born);
-            if (tt < 0 || tt > life) continue;
             float a = (float) (Math.PI * 2 * hash(n, s.seed, 182));
-            // loosed from somewhere on the rim (the radius as it was then is near enough)
-            float e = edge(s, a) * (0.95f + 0.2f * hash(n, s.seed, 183));
-            float[] start = onDome(s, s.cx + e * (float) Math.cos(a), s.cz + e * (float) Math.sin(a), 0);
-            float drift = 2 + 3 * hash(n, s.seed, 184);
-            float[] p = {start[0] + (float) Math.cos(a) * drift * tt, start[1] - 0.5f * FALL * tt * tt, start[2] + (float) Math.sin(a) * drift * tt};
-            if (p[1] < 0) continue;
-            float size = 50 + 110 * hash(n, s.seed, 185);
-            boolean concrete = hash(n, s.seed, 186) < 0.3f;
-            float spin = tt * 0.06f;
-            float[] ax = norm(new float[] {hash(n, 4, 187) - 0.5f, hash(n, 5, 187) - 0.5f, hash(n, 6, 187) - 0.5f});
-            float[] u = rot(square(ax), ax, spin), w = cross(ax, u);
-            float[] col = concrete ? rgb(0x6A6660) : rgb(0x24262B);
-            out.quad(mad(mad(p, u, -size), w, -size * 0.6f), mad(mad(p, u, size), w, -size * 0.6f), mad(mad(p, u, size * 0.7f), w, size * 0.6f), mad(mad(p, u, -size * 0.8f), w, size * 0.5f), col, 1);
-            flame(s, out, p, size * 0.8f, tt, n + 7000);
-            smoke(s, out, p, size, tt, n, a, drift);
+            chunk(s, out, BURST + born, a, n, life);
         }
+        // and a gout of it with every rip, from where the rip tore
+        float[][] rips = rips(s);
+        for (int r = 0; r < rips.length; r++) {
+            for (int m = 0; m < 12; m++) {
+                int n = 50000 + r * 100 + m;
+                float a = rips[r][0] + (hash(n, s.seed, 188) - 0.5f) * rips[r][1];
+                chunk(s, out, BURST + RIP_AT[r] + 4 * hash(n, s.seed, 181), a, n, life);
+            }
+        }
+    }
+
+    static void chunk(State s, SkySink out, float born, float a, int n, float life) {
+        float tt = (float) (s.t - born);
+        if (tt < 0 || tt > life) return;
+        // loosed from the rim as it was then
+        float e = edgeAt(s, a, born) * (0.95f + 0.2f * hash(n, s.seed, 183));
+        float[] start = onDome(s, s.cx + e * (float) Math.cos(a), s.cz + e * (float) Math.sin(a), 0);
+        float drift = 2 + 3 * hash(n, s.seed, 184);
+        float[] p = {start[0] + (float) Math.cos(a) * drift * tt, start[1] - 0.5f * FALL * tt * tt, start[2] + (float) Math.sin(a) * drift * tt};
+        if (p[1] < 0) return;
+        float size = 50 + 110 * hash(n, s.seed, 185);
+        boolean concrete = hash(n, s.seed, 186) < 0.3f;
+        float spin = tt * 0.06f;
+        float[] ax = norm(new float[] {hash(n, 4, 187) - 0.5f, hash(n, 5, 187) - 0.5f, hash(n, 6, 187) - 0.5f});
+        float[] u = rot(square(ax), ax, spin), w = cross(ax, u);
+        float[] col = concrete ? rgb(0x6A6660) : rgb(0x24262B);
+        out.quad(mad(mad(p, u, -size), w, -size * 0.6f), mad(mad(p, u, size), w, -size * 0.6f), mad(mad(p, u, size * 0.7f), w, size * 0.6f), mad(mad(p, u, -size * 0.8f), w, size * 0.5f), col, 1);
+        flame(s, out, p, size * 0.8f, tt, n + 7000);
+        smoke(s, out, p, size, tt, n, a, drift);
     }
 
     /** Fire on something falling: soft blobs, white at the heart, trailing up and back against the fall. */
@@ -587,8 +792,8 @@ public final class DomeTear {
         int per = 6;
         int from = (int) Math.floor((since - life) / 2), to = (int) Math.floor(since / 2);
         for (int n = Math.max(0, from); n <= to; n++) {
-            float burstK = n * 2 < 120 ? 3 : 1;
-            for (int m = 0; m < per * burstK; m++) {
+            float burstK = 0.5f;
+            for (int m = 0; m < (int) (per * burstK); m++) {
                 int id = n * 61 + m;
                 float tt = (float) (since - n * 2 - 2 * hash(id, s.seed, 200));
                 if (tt < 0 || tt > life) continue;

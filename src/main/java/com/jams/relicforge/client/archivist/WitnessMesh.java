@@ -5,7 +5,8 @@ import static com.jams.relicforge.client.archivist.V.*;
 /**
  * The Archivist's far body, the Witness (finale design B1, Jams's F13 A): wheel within wheel of pale gold and stone,
  * turning on different axes round a burning core that was the sun, every ring lined with eyes that open one at a time
- * to look at you, and long many-jointed arms unfolding from between the rings. The Blight takes it piece by piece:
+ * to look at you; and outside them all a last, wider ring of floating hubs, gold orbs in gimbals strung on a thin
+ * hoop, each holding a long many-jointed arm. The Blight takes it piece by piece:
  * arcs of ring re-printed as black comb on a lit seam of the Annex's blue, eyes sealed over with chitin plates, crowns
  * of spines, arms gone to chitin that hang apart on filaments. Its own parts turn slowly and out of time; the Blight's
  * move on the beat, so the two read apart from the ground.
@@ -32,8 +33,13 @@ public final class WitnessMesh {
     static final float[] RING_SPIN = {0.0021f, -0.0016f, 0.0012f, -0.0010f, 0.0008f, -0.0006f};
     /** How many eyes line each ring. */
     static final int[] RING_EYES = {10, 13, 16, 19, 22, 26};
-    /** As many arms as the finale's state counts ({@code ArchivistState.ARMS}). */
+    /** As many arms as the finale's state counts ({@code ArchivistState.ARMS}), one on each hub. */
     public static final int ARMS = 6;
+    /** The ring of hubs: its radius, a hub's radius, the hoop's band, its tilt (about x, then z) and turn a tick. */
+    public static final float HUB_R = 8200, HUB = 560;
+    static final float HOOP_W = 150;
+    static final float[] HUB_TILT = {0.2f, -0.12f};
+    static final float HUB_SPIN = 0.0003f;
 
     static final int GOLD = 0xE6CF96, GOLD_DEEP = 0xA6864C, STONE = 0x948D7E, STONE_DEEP = 0x5A554C, LID = 0xD9BD8C,
             SCLERA = 0xFFF2D6, IRIS_IN = 0xFFE58A, IRIS_OUT = 0xE07A1C, LIMBUS = 0x5A2A08, PUPIL = 0x0C0705,
@@ -65,10 +71,17 @@ public final class WitnessMesh {
         public int armsTaken = -1;
         /** Draw the core and rings (callers that sort arms apart build twice: body, then arms). */
         public boolean body = true;
+        /** Draw the glare round the core. */
+        public boolean glare = true;
         /** Draw the arms at all (the dark beyond the wall may draw its own). */
         public boolean arms = true;
         /** The Annex blue by default; any RGB. */
         public int hive = HIVE;
+        /**
+         * How much of it is lost in the dark, 0..1: at 1 only its open eyes and the Blight's seams show (a glimpse
+         * behind the screens should give away no more than that).
+         */
+        public float dim;
     }
 
     /** The body for {@code look}, into {@code out}, in body units. */
@@ -76,10 +89,37 @@ public final class WitnessMesh {
         Ctx c = new Ctx(look, out);
         if (look.body) {
             core(c);
-            corona(c);
+            if (look.glare) corona(c);
             for (int i = 0; i < RING_R.length; i++) ring(c, i);
         }
+        if (look.body) hubs(c);
         if (look.arms) for (int j = 0; j < ARMS; j++) arm(c, j);
+    }
+
+    /** A point on ring {@code i}'s outer face this frame, {@code f} (0..1) round it, body units. */
+    public static float[] ringPoint(Look look, int i, float f) {
+        float[][] fr = frame(new Ctx(look, (x, y, z, r, g, b, al) -> {}), i);
+        float th = (float) (Math.PI * 2 * f), ro = RING_R[i] + RING_W[i] * RING_T / 2;
+        return add(mul(fr[1], ro * (float) Math.cos(th)), mul(fr[2], ro * (float) Math.sin(th)));
+    }
+
+    /** Arm {@code j}'s elbow this frame (its middle joint), body units: where the anchors beyond the wall tie on. */
+    public static float[] elbowPoint(Look look, int j) {
+        return armJoints(new Ctx(look, (x, y, z, r, g, b, al) -> {}), j)[ARM_SEGS / 2];
+    }
+
+    /** Where hub {@code j} is this frame, body units. */
+    public static float[] hubPoint(Look look, int j) {
+        return hubAt(new Ctx(look, (x, y, z, r, g, b, al) -> {}), j);
+    }
+
+    /**
+     * Where arm {@code j}'s hand is this frame, body units: for the dark beyond the wall to tie anchors to, or for
+     * effects at the grip.
+     */
+    public static float[] reachPoint(Look look, int j) {
+        float[][] joints = armJoints(new Ctx(look, (x, y, z, r, g, b, a) -> {}), j);
+        return joints[ARM_SEGS];
     }
 
     // ---- shared ---------------------------------------------------------------------------------------------------
@@ -91,9 +131,18 @@ public final class WitnessMesh {
         final float beat, pulse;
         final float a;
 
+        /** Set while drawing what glows of itself (an open eye), so the dark doesn't swallow it. */
+        boolean glowing;
+
         Ctx(Look look, SkySink out) {
             this.look = look;
-            this.out = out;
+            float dim = clamp(look.dim);
+            this.out = dim <= 0 ? out : (x, y, z, r, g, b, al) -> {
+                // the Blight's seams glow through the dark at half strength; open eyes in full
+                boolean seam = b > 0.45f && b > r * 1.8f;
+                float k = glowing ? 1 : seam ? 1 - dim * 0.5f : 1 - dim;
+                out.v(x, y, z, r * k, g * k, b * k, al);
+            };
             hive = rgb(look.hive);
             eye = new float[] {look.ex, look.ey, look.ez};
             float t = (float) (look.time / BEAT);
@@ -453,7 +502,9 @@ public final class WitnessMesh {
                 // the open eye is lit from within: shade only the lids
                 boolean lid = col[k0][3] + col[k1][3] + col[k0 + 1][3] + col[k1 + 1][3] > 2;
                 float[] rgb = {cc[0], cc[1], cc[2]};
+                c.glowing = !lid;
                 c.quad(pts[k0], pts[k1], pts[k1 + 1], pts[k0 + 1], lid ? c.shade(rgb, mid, n, 0.45f) : rgb, 1);
+                c.glowing = false;
             }
         }
     }
@@ -496,8 +547,8 @@ public final class WitnessMesh {
 
     // ---- the arms -------------------------------------------------------------------------------------------------
 
-    /** Which arms the Blight takes first: an order of its own, not round the body. */
-    static final int[] TAKE_ORDER = {3, 0, 4, 1, 5, 2};
+    /** Which arms the Blight takes first: 0 and 1 at the opening, 2 and 3 by the return (the anchors beyond the wall tie to these). */
+    static final int[] TAKE_ORDER = {0, 1, 2, 3, 4, 5};
 
     static boolean armTaken(Ctx c, int j) {
         int rank = 0;
@@ -506,25 +557,153 @@ public final class WitnessMesh {
         return rank < taken;
     }
 
-    /** Where arm {@code j} comes out from between the rings, and which way. */
-    static float[] armDir(int j) {
-        float az = (float) (Math.PI * 2 * j / ARMS + 0.3f * (hash(j, 0, 50) - 0.5f));
-        float el = (float) Math.toRadians(-15 + 45 * hash(j, 0, 51));
-        return new float[] {(float) (Math.cos(el) * Math.cos(az)), (float) Math.sin(el), (float) (Math.cos(el) * Math.sin(az))};
+    // ---- the hubs -------------------------------------------------------------------------------------------------
+
+    /** The hub ring's frame this tick: its axis, and two directions round it. */
+    static float[][] hubFrame(Ctx c) {
+        float[] axis = rot(rot(new float[] {0, 1, 0}, new float[] {1, 0, 0}, HUB_TILT[0]), new float[] {0, 0, 1}, HUB_TILT[1]);
+        float[] uu = square(axis), vv = cross(axis, uu);
+        float spin = (float) (c.look.time * HUB_SPIN);
+        float cs = (float) Math.cos(spin), sn = (float) Math.sin(spin);
+        return new float[][] {axis, add(mul(uu, cs), mul(vv, sn)), add(mul(vv, cs), mul(uu, -sn))};
     }
+
+    /** Hub {@code j}'s centre; it bobs a little off the hoop, its own way, or on the beat once taken. */
+    static float[] hubAt(Ctx c, int j) {
+        float[][] fr = hubFrame(c);
+        float th = (float) (Math.PI * 2 * j / ARMS);
+        float[] out = add(mul(fr[1], (float) Math.cos(th)), mul(fr[2], (float) Math.sin(th)));
+        float t = armTaken(c, j) ? c.beat * BEAT : (float) c.look.time;
+        float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * 160;
+        return add(mul(out, HUB_R), mul(fr[0], bob));
+    }
+
+    /**
+     * The outer ring: a thin hoop of gold and stone and, strung on it, a hub for each arm: a gold orb with one great
+     * eye, held in two gimbals that turn about it. A hub the Blight has is a chitin orb on a lit seam, its gimbals
+     * gone to comb and its eye sealed, with a crown of spines; the hoop beside it is comb too.
+     */
+    static void hubs(Ctx c) {
+        float[][] fr = hubFrame(c);
+        float[] axis = fr[0];
+        int segs = 144;
+        float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), stone = rgb(STONE_DEEP);
+        float T = HOOP_W * 0.5f;
+        for (int k = 0; k < segs; k++) {
+            float f0 = (float) k / segs, f1 = (float) (k + 1) / segs;
+            float t0 = (float) (Math.PI * 2 * f0), t1 = (float) (Math.PI * 2 * f1);
+            float[] e0 = add(mul(fr[1], (float) Math.cos(t0)), mul(fr[2], (float) Math.sin(t0)));
+            float[] e1 = add(mul(fr[1], (float) Math.cos(t1)), mul(fr[2], (float) Math.sin(t1)));
+            // the hub nearest this arc decides whose it is
+            int near = Math.round((f0 + f1) / 2 * ARMS) % ARMS;
+            float off = Math.abs(((f0 + f1) / 2 * ARMS) - Math.round((f0 + f1) / 2 * ARMS));
+            boolean b = armTaken(c, near) && off < 0.32f + 0.1f * hash(near, k, 60);
+            float ro = HUB_R + T / 2, ri = HUB_R - T / 2;
+            if (b) {
+                comb(c, e0, e1, axis, ro, ri, HOOP_W, 6 + near, k, segs);
+                continue;
+            }
+            float[] lo = mul(axis, -HOOP_W / 2), hi = mul(axis, HOOP_W / 2);
+            float[] o00 = add(mul(e0, ro), lo), o01 = add(mul(e0, ro), hi), o11 = add(mul(e1, ro), hi), o10 = add(mul(e1, ro), lo);
+            float[] i00 = add(mul(e0, ri), lo), i01 = add(mul(e0, ri), hi), i11 = add(mul(e1, ri), hi), i10 = add(mul(e1, ri), lo);
+            c.lit(o00, o01, o11, o10, k % 6 == 0 ? deep : gold, 0.12f);
+            c.lit(i00, i10, i11, i01, stone, 0.04f);
+            c.lit(o00, o10, i10, i00, deep, 0.05f);
+            c.lit(o01, i01, i11, o11, deep, 0.05f);
+        }
+        for (int j = 0; j < ARMS; j++) hub(c, j, fr);
+    }
+
+    static void hub(Ctx c, int j, float[][] fr) {
+        boolean taken = armTaken(c, j);
+        float[] at = hubAt(c, j);
+        float[] outward = norm(at);
+        float t = (float) c.look.time;
+        // the orb
+        float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
+        int rows = 10, cols = 16;
+        for (int i = 0; i < rows; i++) {
+            for (int k = 0; k < cols; k++) {
+                float[][] q = new float[4][];
+                for (int v = 0; v < 4; v++) {
+                    int ii = i + (v == 1 || v == 2 ? 1 : 0), kk = k + (v >= 2 ? 1 : 0);
+                    float phi = (float) (Math.PI * ii / rows), psi = (float) (Math.PI * 2 * kk / cols);
+                    q[v] = add(at, mul(new float[] {(float) (Math.sin(phi) * Math.cos(psi)), (float) Math.cos(phi), (float) (Math.sin(phi) * Math.sin(psi))}, HUB));
+                }
+                float[] col;
+                if (taken) col = hash(j * 31 + i, k, 61) < 0.18f ? c.seam(1.2f) : (i + k) % 2 == 0 ? chitin : edge;
+                else col = (i + k) % 2 == 0 ? gold : deep;
+                if (taken && hash(j * 31 + i, k, 61) < 0.18f) c.quad(q[0], q[1], q[2], q[3], col, 1);
+                else c.lit(q[0], q[1], q[2], q[3], col, taken ? 0.01f : 0.12f);
+            }
+        }
+        // its eye, looking out and down at the world
+        float[] look = norm(add(outward, new float[] {0, -1.2f, 0}));
+        float[] et = norm(cross(look, new float[] {0, 1, 0}));
+        float[] ea = cross(et, look);
+        float[] eyeAt = add(at, mul(look, HUB * 0.98f));
+        if (taken) sealed(c, eyeAt, look, et, ea, HUB * 1.05f, 9, j);
+        else eye(c, eyeAt, look, et, ea, HUB * 1.05f, 9, j);
+        // two gimbals turning about it on their own axes
+        for (int g = 0; g < 2; g++) {
+            float spin = taken ? (c.beat % 8) * 0.4f + g : t * (0.004f + 0.002f * g) * (j % 2 == 0 ? 1 : -1) + j;
+            float[] ax = rot(g == 0 ? fr[0] : outward, g == 0 ? outward : fr[0], spin);
+            float[] u = square(ax), v = cross(ax, u);
+            float R = HUB * (1.45f + 0.3f * g), Wg = HUB * 0.22f, Tg = HUB * 0.12f;
+            int segs = 32;
+            for (int k = 0; k < segs; k++) {
+                float a0 = (float) (Math.PI * 2 * k / segs), a1 = (float) (Math.PI * 2 * (k + 1) / segs);
+                float[] e0 = add(mul(u, (float) Math.cos(a0)), mul(v, (float) Math.sin(a0)));
+                float[] e1 = add(mul(u, (float) Math.cos(a1)), mul(v, (float) Math.sin(a1)));
+                float[] lo = mul(ax, -Wg / 2), hi = mul(ax, Wg / 2);
+                float[] o00 = add(at, add(mul(e0, R), lo)), o01 = add(at, add(mul(e0, R), hi)), o11 = add(at, add(mul(e1, R), hi)), o10 = add(at, add(mul(e1, R), lo));
+                float[] i00 = add(at, add(mul(e0, R - Tg), lo)), i01 = add(at, add(mul(e0, R - Tg), hi)), i11 = add(at, add(mul(e1, R - Tg), hi)), i10 = add(at, add(mul(e1, R - Tg), lo));
+                if (taken) {
+                    c.quad(o00, o01, o11, o10, k % 3 == 0 ? c.seam(1f) : chitin, 1);
+                } else {
+                    c.lit(o00, o01, o11, o10, gold, 0.15f);
+                    c.lit(i00, i10, i11, i01, deep, 0.05f);
+                }
+                c.lit(o00, o10, i10, i00, taken ? edge : deep, 0.04f);
+                c.lit(o01, i01, i11, o11, taken ? edge : deep, 0.04f);
+            }
+        }
+        if (taken) {
+            // a crown of spines, flexing on the beat
+            for (int k = 0; k < 7; k++) {
+                float a = (float) (Math.PI * 2 * k / 7 + j);
+                float[] d = norm(add(mul(fr[0], 0.6f + 0.5f * (float) Math.cos(a)), mul(norm(cross(fr[0], outward)), (float) Math.sin(a))));
+                float len = HUB * (1.8f + 1.2f * hash(j, k, 62)) * (1 + 0.15f * c.pulse);
+                float[] base = add(at, mul(d, HUB * 0.9f));
+                float[] tip = add(base, mul(d, len));
+                float[] x = square(d), y = cross(d, x);
+                float w = HUB * 0.14f;
+                c.lit(add(base, mul(x, -w)), add(base, mul(y, w)), tip, tip, chitin, 0);
+                c.lit(add(base, mul(y, w)), add(base, mul(x, w)), tip, tip, edge, 0);
+                c.lit(add(base, mul(x, w)), add(base, mul(y, -w)), tip, tip, chitin, 0);
+                c.lit(add(base, mul(y, -w)), add(base, mul(x, -w)), tip, tip, edge, 0);
+                c.quad(lerp(base, tip, 0.85f), add(lerp(base, tip, 0.85f), mul(x, w * 0.3f)), tip, tip, c.seam(1.4f), 1);
+            }
+        }
+    }
+
+    // ---- the arms -------------------------------------------------------------------------------------------------
 
     static final int ARM_SEGS = 12;
 
-    static void arm(Ctx c, int j) {
+    /** The arm's joints, shoulder (under its hub) to wrist, this frame. */
+    static float[][] armJoints(Ctx c, int j) {
         Look l = c.look;
         boolean taken = armTaken(c, j);
-        float[] dir = armDir(j);
-        float[] root = mul(dir, 5800);
+        float[] hub = hubAt(c, j);
+        float[] outward = norm(new float[] {hub[0], 0, hub[2]});
+        float[] root = add(hub, new float[] {0, -HUB * 0.9f, 0});
         // the sway: slow and its own, or snapped to the beat
         float t = taken ? c.beat * BEAT : (float) l.time;
-        float sway = (float) Math.sin(t * 0.004f + j * 1.7f) * 0.35f;
-        float[] side = square(dir);
-        float[] folded = add(root, add(mul(V.rot(dir, side, sway), 5200), mul(new float[] {0, -1, 0}, 1200)));
+        float sway = (float) Math.sin(t * 0.004f + j * 1.7f) * 0.3f;
+        float[] side = norm(cross(outward, new float[] {0, 1, 0}));
+        // folded, it bends out from its hub at the elbow and tucks its hand back in under the body
+        float[] folded = add(mul(V.rot(new float[] {hub[0], 0, hub[2]}, new float[] {0, 1, 0}, sway * 0.3f), 0.42f), new float[] {0, -6400, 0});
         float[] target = folded;
         float reach = clamp(l.reach * 1.3f - 0.3f * hash(j, 1, 52));
         if (l.reachTo != null && j < l.reachTo.length && l.reachTo[j] != null) target = lerp(folded, l.reachTo[j], reach);
@@ -532,23 +711,34 @@ public final class WitnessMesh {
             // the Blight's arms tug at what they hold on the beat
             target = add(target, mul(new float[] {0, 1, 0}, 220 * c.pulse));
         }
-        // a curve out of the body, round and down onto the target
         float span = len(sub(target, root));
-        // out sideways first, so arms that reach into the dish come over the rim of the hole, not down its middle
-        float[] flat = norm(new float[] {dir[0], dir[1] * (1 - reach) + 0.15f * reach, dir[2]});
-        float[] c1 = add(root, mul(flat, span * 0.45f));
+        // out from its hub and over first, so arms that reach into the dish come over the rim of the hole
+        float[] c1 = add(root, add(mul(outward, span * (0.62f - 0.44f * reach)), new float[] {0, -span * (0.05f + 0.07f * reach), 0}));
         float[] c2 = add(target, new float[] {0, span * 0.35f, 0});
         float[][] joints = new float[ARM_SEGS + 1][];
         for (int k = 0; k <= ARM_SEGS; k++) {
             float s = (float) k / ARM_SEGS;
             float[] p = bezier(root, c1, c2, target, s);
             // many-jointed: each joint kinks a little off the curve
-            float kink = (k == 0 || k == ARM_SEGS) ? 0 : (hash(j, k, 53) - 0.5f) * span * 0.035f;
+            float kink = (k == 0 || k == ARM_SEGS) ? 0 : (hash(j, k, 53) - 0.5f) * span * 0.03f;
             joints[k] = add(p, mul(side, kink));
         }
+        return joints;
+    }
+
+    static void arm(Ctx c, int j) {
+        boolean taken = armTaken(c, j);
+        float[][] joints = armJoints(c, j);
+        float span = len(sub(joints[ARM_SEGS], joints[0]));
+        // long reaches are thicker, so an arm let down from far off still reads as a limb
+        float sc = Math.max(1, Math.min(2.6f, span / 7000));
+        float[] side = norm(cross(norm(sub(joints[ARM_SEGS], joints[0])), new float[] {0, 1, 0}));
+        if (len(side) < 0.5f) side = new float[] {1, 0, 0};
         float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
+        // the shoulder: a socket on the hub's underside
+        prism(c, add(joints[0], new float[] {0, HUB * 0.5f, 0}), joints[0], HUB * 0.8f, 330 * sc, 8, taken ? chitin : rgb(STONE), taken ? edge : rgb(STONE_DEEP), 0.06f, j + 90);
         for (int k = 0; k < ARM_SEGS; k++) {
-            float w0 = 300 - 170 * (float) k / ARM_SEGS, w1 = 300 - 170 * (float) (k + 1) / ARM_SEGS;
+            float w0 = (300 - 170 * (float) k / ARM_SEGS) * sc, w1 = (300 - 170 * (float) (k + 1) / ARM_SEGS) * sc;
             float[] a = joints[k], b = joints[k + 1];
             if (taken) {
                 // parts that hover apart, held by threads of light
@@ -565,7 +755,7 @@ public final class WitnessMesh {
             }
         }
         float[] tipDir = norm(sub(joints[ARM_SEGS], joints[ARM_SEGS - 1]));
-        hand(c, joints[ARM_SEGS], tipDir, side, taken, j);
+        hand(c, joints[ARM_SEGS], tipDir, side, taken, j, sc);
     }
 
     static float[] bezier(float[] p0, float[] p1, float[] p2, float[] p3, float s) {
@@ -608,26 +798,26 @@ public final class WitnessMesh {
     }
 
     /** A hand of long fingers ending in claws; {@link Look#grip} curls them. */
-    static void hand(Ctx c, float[] at, float[] fwd, float[] side, boolean taken, int j) {
+    static void hand(Ctx c, float[] at, float[] fwd, float[] side, boolean taken, int j, float sc) {
         float[] up = norm(cross(side, fwd));
         side = norm(cross(fwd, up));
         float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
         float[] c0 = taken ? chitin : gold, c1 = taken ? edge : deep;
         // the palm
-        prism(c, at, mad(at, fwd, 420), 300, 360, 6, c0, c1, 0.06f, j);
-        float[] palmEnd = mad(at, fwd, 420);
+        prism(c, at, mad(at, fwd, 420 * sc), 300 * sc, 360 * sc, 6, c0, c1, 0.06f, j);
+        float[] palmEnd = mad(at, fwd, 420 * sc);
         float grip = clamp(c.look.grip + (taken ? 0.25f * c.pulse : 0.1f * (float) Math.sin(c.look.time * 0.01 + j)));
         for (int f = 0; f < 5; f++) {
             boolean thumb = f == 4;
             float across = thumb ? -1.4f : -0.75f + 0.5f * f;
-            float[] p = thumb ? mad(mad(at, fwd, 150), side, -200) : mad(palmEnd, side, across * 150);
+            float[] p = thumb ? mad(mad(at, fwd, 150 * sc), side, -200 * sc) : mad(palmEnd, side, across * 150 * sc);
             float[] d = norm(add(fwd, mul(side, across * (thumb ? 0.9f : 0.18f))));
             float[] bend = norm(cross(d, up));
             float[] lens = thumb ? new float[] {380, 300, 260} : new float[] {560, 460, 380};
-            float w = thumb ? 120 : 105;
+            float w = (thumb ? 120 : 105) * sc;
             for (int k = 0; k < 3; k++) {
                 d = norm(V.rot(d, bend, grip * 0.62f));
-                float[] q = mad(p, d, lens[k]);
+                float[] q = mad(p, d, lens[k] * sc);
                 boolean claw = k == 2;
                 prism(c, p, q, w, claw ? 4 : w * 0.85f, 5, claw ? chitin : c0, claw ? edge : c1, claw ? 0 : 0.06f, j * 10 + f * 3 + k);
                 if (taken && claw) seamLine(c, p, q, w, 4, k);
