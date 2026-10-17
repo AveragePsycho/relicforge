@@ -8183,7 +8183,26 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - **F16**: the Library's Department Head is now "the Under-Archivist of Stack N" (lang, BossSheet title, quiet_study text).
 - Test: `/relicforge archivist` (status), `stage <stage>`, `gate`, `journal <n>`, `reset [all]`. Tests: `ArchivistTest`.
 - Not playtested.
-## rf419: the Archivist finale, the writing rewards (design section 8; Jams F12 A)
+
+## rf419: Archivist finale, Act 1 (the Peel) and the Godbox (design sections 4 and 7; Jams F5A, F6A, F9A, F10A)
+- Built on rf418's `ArchivistState`: Act 1 runs while the stage is `opening`; the Godbox sets `cured`. Owned folders:
+  `archivist/fight/`, `archivist/godbox/`, `core/archivist/fight/`, `client/archivist/fight/` (own DeferredRegisters
+  in `FightRegistry`, one line in `RelicForge`). DESIGN.md "The Archivist finale: Act 1 and the Godbox" has the rules.
+- Hooks for the other finale threads: `CrackTravel.handler` (beyond the wall sets it), `WallCracks.open/returnPoint`,
+  `TakenGround.load(server, id)` (debris islands), `client.archivist.fight.FightClient.reaches()/tear()/strikes()/taken()`
+  (the sky draws the arms and the tear), `Debris.impact` for any sky shard that should crater.
+- Small edits outside: `Hives` (no spreading or Holds digging, no natural seeding once cured), `Convergences.look`
+  (none once cured), `ModNetwork` (FightPacket, protocol 78), `RelicCommand` (FightCommands node), pickaxe tag,
+  `DomeWall.onPlayerTick` (no turn-back inside a split crack, `WallCracks.inside`). The tear's centre and the blow count
+  come from rf418b's `ArchivistState.tearX/tearZ/strike`.
+- Containers: vanilla inventories go into the journal; another mod's inventory, or a block written down already, spills
+  its items instead (no copies). Known limits: bleeds spare online players' respawn points and block-entity-heavy
+  chunks only (not offline players' beds); bleed fill under a later build is put back to air by the Godbox.
+- Assets from `tools/gen_archivist_fight.py` (rift, station heart/node, the Godbox's 3D item model, open when used).
+  Shape preview: /mnt/project-files/blight/archivist-act1-shapes.png. Tests: `ArchivistFightTest`.
+- Not playtested. Unknowns to check in game: the lifted-core mesh under shader packs, the tick cost of a 28-radius
+  taking (5000 blocks a tick), bleeds' look on steep ground.
+## rf420: the Archivist finale, the writing rewards (design section 8; Jams F12 A)
 - **Original Ink** writes a relic, **Vellum** an artifact (`archivist/writing/WritingRegistry`, stack 16, fire-proof). Use one to open the writing screen (`client/archivist/writing/WritingScreen`, drawn by `core/archivist/writing/WritingView` on a Canvas): pick each line in turn (rank, roles, delivery, form, trigger, boon, payloads, motifs, modifiers, elements, the level 5/10 shifts, potency, calamity, bargain, signature from 1000 candidates, name; artifacts: rank, kind, base, material, element, quality, affixes, then each stat's roll 0-100%). Options are only what the generator could roll there (`RelicWriting`/`ArtifactWriting` mirror RelicGenerator/ArtifactGenerator and the rf259 roll filters); changing a line drops later lines that no longer fit. The preview is the real tooltip and explanation.
 - Server (`WritingService`): one seed per player per kind, kept in PlayerPersisted (dying deals no new one). A draft is written only if it is on that seed, the player carries the material, and the rules leave it exactly as sent; then one is spent, the piece is tagged `ArchivistHand` ("In the Archivist's hand" tooltip), a written Mythic claims its calamity (SingularMythics), and a new seed is dealt. Drafts are kept on the client per kind until written.
 - **Trophies**: the Shard of the Sun (lights 15, throws a patch of day sky and a shaft onto the ceiling above it) and the Sealed Eye (wall-mounted, its iris follows the nearest player in front). Always drop when broken.

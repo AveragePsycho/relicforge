@@ -3037,7 +3037,44 @@ whose gaze was the sun; the Ledger's research and prizes are its. A Hegemon Kern
 Blight. Stages: dormant, gated (every Department Head, the Dragon, an Annex Hegemon), prelude (its journal surfaces on
 the Ledger board, 12 entries, burned once read, scraps kept in the Journal tab; the Ledger glitches; Under-Archivists
 drop torn pages), opening (the sky smashed open, Act 1, the dark beyond the wall), return (Act 3, Ascension and the
-set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418), and the rewards (rf419): Original Ink and Vellum write a
+set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418), and the rewards (rf420): Original Ink and Vellum write a
 relic or artifact of the player's choosing, within what the generator could roll, plus the Shard of the Sun and Sealed
 Eye trophies.
 Test with `/relicforge archivist`.
+
+## The Archivist finale: Act 1 and the Godbox (design /mnt/project-files/blight/archivist-finale-design.md, sections 4 and 7)
+- **Act 1, the Peel** runs while the finale's stage is `opening` (`archivist/fight/ArchivistFight`), on its own clock
+  that only moves with someone online (`core/archivist/fight/Pace`). Three blows twenty seconds apart over the most
+  people (or spawn) crack, bow and burst the dome; burning debris rains for three minutes (`FallingShard`, craters with
+  glowing floors, never anyone's home); later blows every five minutes widen the tear (0.35 to 1) and bring a shorter
+  shower. The sky's part of the finale draws the tear and the arms from `client/archivist/fight/FightClient`.
+- **Taking**: every few minutes (faster with more online, at most 24) a blighted arm takes a ragged core of ground
+  14 to 28 blocks in radius, 22 to 40 deep, 90 to 420 blocks from someone (`CoreShape`); the client copies the core
+  into a GPU mesh and draws it rising out through the tear (`LiftedGround`). One in three craters shows a Backrooms
+  level in its floor. After every third taking one of its own arms sets an earlier core down near someone, wrong way up.
+- **Cracks**: four, round the wall, the first on the side where most people are; each splits the wall the whole way
+  through (`CrackShape`, 7 to 11 wide at its foot), with the dark outside (`archivist_rift`) at its far end. Stepping
+  in calls `CrackTravel.handler` (the dark beyond the wall sets it; until then it pushes you back). Unloaded wall
+  chunks split when they load. `WallCracks.open(server)` lists them, `WallCracks.returnPoint` gives a way back in.
+- **Bleeds**: each crack starts a Backrooms level spilling inland, a storey of the level's real plan (`Slab`) laid
+  over the ground in a wandering tongue 360 to 960 blocks long, its floor following the ground two blocks a step at
+  most, its rim broken short; Facsimiles come out with it.
+- **Field stations** (F6A): pods on four legs, half pale shell, half Blight lattice (`Station`). They harvest the
+  ground under them up into their lens, draw creatures up (players get held and hurt), keep blighted guards, and root a
+  Hive after three minutes. Break the four leg nodes, then the heart (`StationBlock.SEALED`). At most 2 + players
+  standing (6), 18 in all.
+- **Nobody's home is touched**: takings, stations and debris keep 56 blocks from any respawn point and the world
+  spawn, and skip chunks with four or more block entities; bleeds skip blocks with block entities.
+- **The damage journal** (`DamageJournal`, F9A): every block the fight changes goes through `FightBlocks.set`, which
+  writes what was there (with its block entity's data; containers are emptied into the journal, not dropped) and what
+  the fight left, a page per chunk under `<world>/data/relicforge_archivist/journal/`. Taken cores are also kept whole
+  (`TakenGround`, `.../taken/<id>.nbt`) for setting down and for the dark beyond the wall's debris islands.
+- **The Godbox** (`archivist/godbox`): given to someone online when the stage reaches `aftermath`. Used in the
+  overworld it asks twice, then plays the journal back a chunk at a time, bottom up, 6000 blocks a tick, under a boss
+  bar (`Rewinding`): a block goes back unless a player has built there since (`Rewind.restore`: back if it is still the
+  fight's block or something washable is there now). Everything the fight spawned is removed (marked
+  `relicforge_archivist_fight`, also as its chunk loads) and the Hives its stations rooted collapse. Then the stage
+  becomes `cured`, and the overworld Blight goes dormant (`Cure.dormant`: no spreading, digging in, new Hives or
+  Convergences; standing Hives can still be cleared). Used, it is an empty box that ticks.
+- Debug: `/relicforge archivist opening` (state), `opening strike|take [r]|putback|station|crack|debris|clock <n>|forget`,
+  `archivist godbox` (give one), `godbox open` (play back now), `godbox reset`.

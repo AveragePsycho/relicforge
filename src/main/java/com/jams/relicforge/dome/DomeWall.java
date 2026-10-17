@@ -333,7 +333,8 @@ public final class DomeWall {
         // beyond it (a pearl, a chorus fruit, a command): back in front of it
         boolean inPillar = r < radius - Pillar.OUT + Pillar.WIDE
                 && Pillar.covering(Dome.around((int) Math.floor(player.getX()), (int) Math.floor(player.getZ()), radius), radius) != Integer.MIN_VALUE;
-        if (r >= radius + 2 && !inPillar) {
+        // rf419: the Archivist's wall cracks are open to walk in as far as the dark at their end
+        if (r >= radius + 2 && !inPillar && !com.jams.relicforge.archivist.fight.WallCracks.inside(level.getServer(), player.getX(), player.getY(), player.getZ())) {
             inFront(level, player, radius);
             return;
         }
