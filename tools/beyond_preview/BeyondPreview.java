@@ -257,8 +257,7 @@ public final class BeyondPreview {
             colour[i * 3 + 1] = 0.012f;
             colour[i * 3 + 2] = 0.02f;
         }
-        Stage stage = ArchivistClient.stage();
-        float hole = BeyondSky.hole(stage);
+        float hole = BeyondSky.hole();
         Vec3 cam = new Vec3(cx, cy, cz);
         BeyondSky.Mesh m = new BeyondSky.Mesh(sink(), cx, cy, cz);
         BeyondSky.stars(m);
@@ -289,9 +288,10 @@ public final class BeyondPreview {
 
     public static void main(String[] args) throws Exception {
         String dir = args.length > 0 ? args[0] : "build/beyond_preview";
-        ArchivistClient.set(Stage.OPENING, 12, 0, 2, 0);
-        int[] cutBroken = new int[BeyondMap.ANCHORS];
-        BeyondClient.set(0b000000010, cutBroken, 0, 0.25);
+        // the fight open, the dome burst over a spot east of spawn and struck once more since, anchor 1 cut
+        ArchivistClient.set(Stage.OPENING, 12, 0, 2, 0, 0b000000010);
+        ArchivistClient.tear(3200, -1400, 4);
+        BeyondClient.set(new int[BeyondMap.ANCHORS], 0, 0.25);
         BeyondPreview p = new BeyondPreview();
         // 1. stepping out of the crack onto the gallery, looking along it and out
         double[] g = BeyondMap.fromWall(Math.cos(0.42) * 15000, Math.sin(0.42) * 15000);
@@ -334,5 +334,13 @@ public final class BeyondPreview {
         p.yaw = Math.atan2(f[2] - p.cz, f[0] - p.cx);
         p.pitch = 0.05;
         p.render(dir + "/5_font.png", 1200);
+        // 6. high over the band, looking down across the torn roof at the arms in the wound
+        double[] t = BeyondSky.tear(BeyondSky.hole());
+        p.cx = Math.cos(-0.6) * (BeyondMap.DOME + 1900);
+        p.cy = 2300;
+        p.cz = Math.sin(-0.6) * (BeyondMap.DOME + 1900);
+        p.yaw = Math.atan2(t[1] - p.cz, t[0] - p.cx);
+        p.pitch = -Math.atan2(p.cy - 900, Math.hypot(t[0] - p.cx, t[1] - p.cz));
+        p.render(dir + "/6_over_the_tear.png", 1200);
     }
 }

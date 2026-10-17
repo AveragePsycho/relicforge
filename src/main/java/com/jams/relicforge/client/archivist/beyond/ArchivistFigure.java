@@ -20,8 +20,10 @@ final class ArchivistFigure {
     static final float CORE_Y = BeyondMap.WALL_TOP + 1 + BeyondSky.ROOF + 1100, CORE_R = 220;
     static final float[] RINGS = {430, 580, 730};
 
+    /** The core: bent over the tear, part way from the dish's middle towards it. */
     static double[] core(float time) {
-        return new double[] {0, CORE_Y + 20 * Math.sin(time * 0.002), 0};
+        double[] t = BeyondSky.tear(BeyondSky.hole());
+        return new double[] {t[0] * 0.6, CORE_Y + 20 * Math.sin(time * 0.002), t[1] * 0.6};
     }
 
     /** Whether arm {@code k} is the Blight's now (arms are taken in order, and freed in order). */
@@ -36,12 +38,15 @@ final class ArchivistFigure {
         // its own arms drift slowly; the Blight's jerk on the beat
         double sway = b ? 18 * beat : 30 * Math.sin(time * 0.004 + k * 1.3);
         double[] c = core(time);
-        double[] shoulder = {Math.cos(a) * RINGS[1], c[1] - 160, Math.sin(a) * RINGS[1]};
+        double[] shoulder = {c[0] + Math.cos(a) * RINGS[1], c[1] - 160, c[2] + Math.sin(a) * RINGS[1]};
         double out = BeyondMap.DOME * 0.78 + sway;
         double[] elbow = {Math.cos(a + 0.12) * out, BeyondSky.roofY((float) Math.min(BeyondMap.DOME - 1, out)) + 520 + sway, Math.sin(a + 0.12) * out};
+        // through the tear, round its middle; with the roof whole, laid on it
+        double[] t = BeyondSky.tear(hole);
         double in = hole <= 0 ? BeyondMap.DOME * 0.5 : hole * 0.55;
-        double down = hole <= 0 ? BeyondSky.roofY((float) in) + 30 : BeyondSky.roofY(hole) - 260;
-        double[] hand = {Math.cos(a + 0.2) * in, down + sway * 0.5, Math.sin(a + 0.2) * in};
+        double hx = t[0] + Math.cos(a + 0.2) * in, hz = t[1] + Math.sin(a + 0.2) * in;
+        double down = hole <= 0 ? BeyondSky.roofAt(hx, hz) + 30 : BeyondSky.roofAt(hx, hz) - (BeyondSky.roofY(0) - BeyondSky.roofY(hole)) - 260;
+        double[] hand = {hx, down + sway * 0.5, hz};
         return new double[][] {shoulder, elbow, hand};
     }
 

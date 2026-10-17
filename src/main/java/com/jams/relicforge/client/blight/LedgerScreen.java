@@ -48,15 +48,28 @@ public class LedgerScreen extends Screen {
                 LedgerView.Action a = view.click(bx, by);
                 Minecraft mc = Minecraft.getInstance();
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(a != null ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.UI_BUTTON_CLICK.value(), a != null ? 1f : 1.6f, 0.4f));
-                if (a != null && mc.player != null) {
-                    LedgerView.Data d = view.data();
-                    BlockPos at = BlockPos.containing(d.x(), mc.player.getY(), d.z());
-                    ModNetwork.CHANNEL.sendToServer(new LedgerActionPacket(a.kind().ordinal(), a.key(), a.mods(), at, d.source() == null ? "" : d.source()));
-                }
+                send(a);
                 return true;
             }
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    /** Sends what a click (or closing the book) asked of the server. */
+    private void send(LedgerView.Action a) {
+        Minecraft mc = Minecraft.getInstance();
+        if (a == null || mc.player == null) return;
+        if (a.kind() == LedgerView.Action.Kind.READ) // rf418: the page burns
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.FIRECHARGE_USE, 1.6f, 0.25f));
+        LedgerView.Data d = view.data();
+        BlockPos at = BlockPos.containing(d.x(), mc.player.getY(), d.z());
+        ModNetwork.CHANNEL.sendToServer(new LedgerActionPacket(a.kind().ordinal(), a.key(), a.mods(), at, d.source() == null ? "" : d.source()));
+    }
+
+    @Override
+    public void removed() {
+        send(view.close()); // rf418: a journal entry left open as the book shuts is read too
+        super.removed();
     }
 
     @Override

@@ -1,28 +1,27 @@
 package com.jams.relicforge.archivist.beyond;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.BeyondRules;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 /**
  * What the dark between remembers (Act 2), kept with the overworld: each anchor's broken knots and whether it's cut,
- * every player's share of the Font, and how many pieces of taken ground have come to rest out here. The cut anchors are
- * mirrored in a static for the chunk generator and the threads' random ticks, which run off the server thread.
+ * and how many pieces of taken ground have come to rest out here. A cut is also told to {@link ArchivistState} (whose
+ * count the rest of the finale reads, and which keeps the Font's shares); the cut anchors are mirrored in a static for
+ * the chunk generator and the threads' random ticks, which run off the server thread.
  */
 public final class BeyondState extends SavedData {
     private static final String NAME = RelicForge.MODID + "_beyond";
 
     private final int[] broken = new int[BeyondMap.ANCHORS];
     private int cut;
-    private final Map<UUID, Double> share = new HashMap<>();
     private int drifted;
+    /** Act 1's taken cores already sent out here (by their id). */
+    private final java.util.Set<Integer> cores = new java.util.HashSet<>();
 
     /** The cut anchors, for threads off the server thread (the generator draws a cut anchor's threads dead). */
     private static volatile int cutNow;
@@ -93,16 +92,11 @@ public final class BeyondState extends SavedData {
         setDirty();
     }
 
-    public double share(UUID player) {
-        return share.getOrDefault(player, 0.0);
-    }
-
-    void setShare(UUID player, double v) {
-        double c = Math.max(0, Math.min(1, v));
-        if (c == share(player)) return;
-        if (c <= 0) share.remove(player);
-        else share.put(player, c);
+    /** Whether taken core {@code id} has been sent out here yet; marks it sent. */
+    boolean firstDrift(int id) {
+        if (!cores.add(id)) return false;
         setDirty();
+        return true;
     }
 
     /** The next drift slot's number, counted up. */
@@ -111,12 +105,11 @@ public final class BeyondState extends SavedData {
         return drifted++;
     }
 
-    /** Test: everything back as it was before anyone came out here. */
+    /** Everything back as it was before anyone came out here (the fight ended, or a test). */
     void reset() {
         java.util.Arrays.fill(broken, 0);
         cut = 0;
         cutNow = 0;
-        share.clear();
         setDirty();
     }
 
@@ -124,10 +117,8 @@ public final class BeyondState extends SavedData {
     public CompoundTag save(CompoundTag t) {
         t.putIntArray("Broken", broken.clone());
         t.putInt("Cut", cut);
-        CompoundTag s = new CompoundTag();
-        share.forEach((k, v) -> s.putDouble(k.toString(), v));
-        t.put("Share", s);
         t.putInt("Drifted", drifted);
+        t.putIntArray("Cores", cores.stream().mapToInt(Integer::intValue).toArray());
         return t;
     }
 
@@ -136,14 +127,8 @@ public final class BeyondState extends SavedData {
         int[] b = t.getIntArray("Broken");
         System.arraycopy(b, 0, s.broken, 0, Math.min(b.length, s.broken.length));
         s.cut = t.getInt("Cut");
-        CompoundTag sh = t.getCompound("Share");
-        for (String k : sh.getAllKeys()) {
-            try {
-                s.share.put(UUID.fromString(k), sh.getDouble(k));
-            } catch (IllegalArgumentException ignored) {
-            }
-        }
         s.drifted = t.getInt("Drifted");
+        for (int id : t.getIntArray("Cores")) s.cores.add(id);
         return s;
     }
 }

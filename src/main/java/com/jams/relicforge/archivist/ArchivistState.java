@@ -43,6 +43,8 @@ public final class ArchivistState extends SavedData {
     /** The Archivist's arms. Two are blighted when the fight opens, four by the return (design 6.1). */
     public static final int ARMS = 6;
     public static final int BLIGHTED_AT_OPENING = 2, BLIGHTED_AT_RETURN = 4;
+    /** The Blight's anchors beyond the wall ("Threads: 9"). */
+    public static final int ANCHORS = 9;
     /** How often (ticks) the gate and the journal's clock are looked at. */
     private static final int CHECK = 100;
 
@@ -58,6 +60,12 @@ public final class ArchivistState extends SavedData {
     /** Whether anyone has read the last entry (which starts the finale). */
     private boolean lastRead;
     private int armsBlighted, armsFreed;
+    /** The Blight's anchors in the dark beyond the wall (design Act 2), a bit each, cut. */
+    private int anchorsCut;
+    /** Where the sky is struck open (block x, z), chosen as the fight opens; and how many blows the dome has taken since. */
+    private int tearX, tearZ, strikes;
+    /** Each player's share of the Font (0 to 1), which Ascension spends (W3). */
+    private final Map<UUID, Float> shares = new HashMap<>();
     /** The corruption last sent to clients, to resync when another entry surfaces. */
     private int sentCorruption = -1;
 
@@ -104,12 +112,42 @@ public final class ArchivistState extends SavedData {
         return read.getOrDefault(player, 0);
     }
 
+    public int tearX() {
+        return tearX;
+    }
+
+    public int tearZ() {
+        return tearZ;
+    }
+
+    /** Blows on the dome since it burst; each widens the wound. */
+    public int strikes() {
+        return strikes;
+    }
+
     public int armsBlighted() {
         return armsBlighted;
     }
 
     public int armsFreed() {
         return armsFreed;
+    }
+
+    public boolean anchorCut(int i) {
+        return i >= 0 && i < ANCHORS && (anchorsCut & (1 << i)) != 0;
+    }
+
+    public int anchorsCutMask() {
+        return anchorsCut;
+    }
+
+    public int anchorsCutCount() {
+        return Integer.bitCount(anchorsCut);
+    }
+
+    /** {@code player}'s share of the Font, 0 to 1. */
+    public float share(UUID player) {
+        return shares.getOrDefault(player, 0f);
     }
 
     // ---- changing ---------------------------------------------------------------------------------------------------
@@ -127,10 +165,18 @@ public final class ArchivistState extends SavedData {
             s.lastRead = false;
         }
         if (to == Stage.OPENING && s.armsBlighted < BLIGHTED_AT_OPENING) s.armsBlighted = BLIGHTED_AT_OPENING;
+        if (to == Stage.OPENING && from.ordinal() < Stage.OPENING.ordinal()) {
+            net.minecraft.core.BlockPos c = tearCentre(server);
+            s.tearX = c.getX();
+            s.tearZ = c.getZ();
+            s.strikes = 0;
+        }
         if (to == Stage.RETURN && s.armsBlighted < BLIGHTED_AT_RETURN) s.armsBlighted = BLIGHTED_AT_RETURN;
         if (!to.fighting() && to != Stage.AFTERMATH) {
             s.armsBlighted = 0;
             s.armsFreed = 0;
+            s.anchorsCut = 0;
+            s.shares.clear();
         }
         s.setDirty();
         MinecraftForge.EVENT_BUS.post(new ArchivistStageEvent(server, from, to));
@@ -161,13 +207,14 @@ public final class ArchivistState extends SavedData {
         return true;
     }
 
-    /** {@code player} read entry {@code entry}; the last one, read by anyone, starts the finale. */
-    public static void markRead(MinecraftServer server, UUID player, int entry) {
+    /** {@code player} read entry {@code entry}, if it has surfaced (false if not); the last one, read by anyone, starts the finale. */
+    public static boolean markRead(MinecraftServer server, UUID player, int entry) {
         ArchivistState s = of(server);
-        if (entry < 1 || entry > Journal.ENTRIES || entry > s.surfaced(server)) return;
+        if (entry < 1 || entry > Journal.ENTRIES || entry > s.surfaced(server)) return false;
         s.read.merge(player, 1 << (entry - 1), (a, b) -> a | b);
         if (entry == Journal.ENTRIES) s.lastRead = true;
         s.setDirty();
+        return true;
     }
 
     /** One of its blighted arms is freed (an anchor cut and its seams broken). */
@@ -177,6 +224,61 @@ public final class ArchivistState extends SavedData {
         s.armsFreed++;
         s.setDirty();
         syncAll(server);
+    }
+
+    /** Another blow on the dome from outside (the opening's): the wound widens. Synced to clients. */
+    public static void strike(MinecraftServer server) {
+        ArchivistState s = of(server);
+        s.strikes++;
+        s.setDirty();
+        syncAll(server);
+    }
+
+    /**
+     * Where the sky is struck (design Act 1): over the most-populated area of the overworld, the player with the most others
+     * within 256 blocks, else the world's spawn.
+     */
+    private static net.minecraft.core.BlockPos tearCentre(MinecraftServer server) {
+        ServerLevel ow = server.overworld();
+        java.util.List<ServerPlayer> ps = ow.players();
+        ServerPlayer best = null;
+        int most = -1;
+        for (ServerPlayer p : ps) {
+            int n = 0;
+            for (ServerPlayer o : ps) if (o.distanceToSqr(p) < 256 * 256) n++;
+            if (n > most) {
+                most = n;
+                best = p;
+            }
+        }
+        return best != null ? best.blockPosition() : ow.getSharedSpawnPos();
+    }
+
+    /** Anchor {@code i} (0 to {@link #ANCHORS} - 1) is cut; synced to clients. */
+    public static void cutAnchor(MinecraftServer server, int i) {
+        ArchivistState s = of(server);
+        if (i < 0 || i >= ANCHORS || s.anchorCut(i)) return;
+        s.anchorsCut |= 1 << i;
+        s.setDirty();
+        syncAll(server);
+    }
+
+    /** Test: anchor {@code i} tied back whole (the dark between's /relicforge archivist beyond mend). */
+    public static void mendAnchor(MinecraftServer server, int i) {
+        ArchivistState s = of(server);
+        if (!s.anchorCut(i)) return;
+        s.anchorsCut &= ~(1 << i);
+        s.setDirty();
+        syncAll(server);
+    }
+
+    /** Adds {@code amount} (may be negative, to spend) to {@code player}'s share, kept within 0 to 1; returns the new share. */
+    public static float addShare(MinecraftServer server, UUID player, float amount) {
+        ArchivistState s = of(server);
+        float v = Math.max(0f, Math.min(1f, s.share(player) + amount));
+        s.shares.put(player, v);
+        s.setDirty();
+        return v;
     }
 
     /** Test: forget the journal (and the gate's facts too when {@code all}). */
@@ -250,7 +352,7 @@ public final class ArchivistState extends SavedData {
 
     public static ArchivistPacket packet(MinecraftServer server) {
         ArchivistState s = of(server);
-        return new ArchivistPacket(s.stage, s.corruption(server), s.stageSince, s.armsBlighted, s.armsFreed);
+        return new ArchivistPacket(s.stage, s.corruption(server), s.stageSince, s.armsBlighted, s.armsFreed, s.anchorsCut, s.tearX, s.tearZ, s.strikes);
     }
 
     public static void sync(ServerPlayer p) {
@@ -282,6 +384,13 @@ public final class ArchivistState extends SavedData {
         t.putBoolean("LastRead", lastRead);
         t.putInt("ArmsBlighted", armsBlighted);
         t.putInt("ArmsFreed", armsFreed);
+        t.putInt("AnchorsCut", anchorsCut);
+        t.putInt("TearX", tearX);
+        t.putInt("TearZ", tearZ);
+        t.putInt("Strikes", strikes);
+        CompoundTag sh = new CompoundTag();
+        shares.forEach((k, v) -> sh.putFloat(k.toString(), v));
+        t.put("Shares", sh);
         return t;
     }
 
@@ -305,6 +414,17 @@ public final class ArchivistState extends SavedData {
         s.lastRead = t.getBoolean("LastRead");
         s.armsBlighted = t.getInt("ArmsBlighted");
         s.armsFreed = t.getInt("ArmsFreed");
+        s.anchorsCut = t.getInt("AnchorsCut");
+        s.tearX = t.getInt("TearX");
+        s.tearZ = t.getInt("TearZ");
+        s.strikes = t.getInt("Strikes");
+        CompoundTag sh = t.getCompound("Shares");
+        for (String k : sh.getAllKeys()) {
+            try {
+                s.shares.put(UUID.fromString(k), sh.getFloat(k));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
         return s;
     }
 }

@@ -199,7 +199,7 @@ public record BossSheet(String level, String role, String origin, double health,
             // The bookcases (the aisles open up), the reading lamps (the hall goes darker), then the card catalogue (the
             // reading tables' drawers).
             List.of("fixture:fallen_shelves", "fixture:reading_lamps", "fixture:card_catalogue", "fixture:date_stamp"),
-            "relicforge:library_card", "the Archivist of Stack %s");
+            "relicforge:library_card", "the Under-Archivist of Stack %s");
 
     /** The Library's level moves (design 3.8). */
     public static final class LibraryMoves {

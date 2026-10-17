@@ -22,6 +22,11 @@ public interface Canvas {
     /** A paragraph wrapped to {@code w}; returns how tall it was. */
     int paragraph(String key, int x, int y, int w, int argb);
 
+    /** A paragraph wrapped to {@code w} at {@code scale}; returns how tall it was (where scaling can't be done, unscaled). */
+    default int paragraph(String key, int x, int y, int w, int argb, float scale) {
+        return paragraph(key, x, y, w, argb);
+    }
+
     /** An item, {@code 16 * scale} pixels square, with its count; hovering it names it (and gives its note). */
     void icon(Icon icon, int x, int y, float scale);
 
@@ -53,6 +58,11 @@ public interface Canvas {
     default void clip(int x, int y, int w, int h) {}
 
     default void unclip() {}
+
+    /** A lang key's words, unformatted (the key itself where there is no language, as in tests). */
+    default String words(String key) {
+        return key;
+    }
 
     static String literal(String s) {
         return "=" + s;

@@ -3,6 +3,11 @@ package com.jams.relicforge.archivist.beyond;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.ArchivistStageEvent;
+import com.jams.relicforge.archivist.fight.CrackTravel;
+import com.jams.relicforge.archivist.fight.FightData;
+import com.jams.relicforge.archivist.fight.TakenGround;
+import com.jams.relicforge.archivist.fight.WallCracks;
+import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondRules;
@@ -65,6 +70,8 @@ public final class Beyond {
 
     static void init() {
         DimensionTravel.register(LEVEL, Beyond::rescue);
+        // Act 1's rifts lead here
+        CrackTravel.handler = Beyond::throughCrack;
     }
 
     /** Whether the cracks lead anywhere: only while the fight is on (Act 1 cracks the wall; Act 3 may go back out). */
@@ -86,6 +93,16 @@ public final class Beyond {
         MinecraftServer server = player.server;
         if (!open(server) || cooling(player)) return false;
         return send(player, crack.getX() + 0.5, crack.getZ() + 0.5);
+    }
+
+    /** Through one of Act 1's rifts, at {@code angle} round the wall (radians from +x). */
+    static void throughCrack(ServerPlayer player, double angle) {
+        if (cooling(player)) return;
+        if (!open(player.server) || !send(player, Math.cos(angle) * Dome.radius(), Math.sin(angle) * Dome.radius())) {
+            player.displayClientMessage(Component.translatable("archivist.relicforge.rift_closed"), true);
+            player.setDeltaMovement(new Vec3(-Math.cos(angle), 0.3, -Math.sin(angle)).scale(0.8));
+            player.hurtMarked = true;
+        }
     }
 
     /** Out to the gallery at the place round the circle of overworld column (x, z) (also the test command's way out). */
@@ -126,8 +143,9 @@ public final class Beyond {
     }
 
     /**
-     * Back inside the dish (F7A): set down on the apron a few blocks in front of the wall, at the same place round the
-     * circle as where they were out here. Returns where they were put.
+     * Back inside the dish (F7A): set down on the apron in front of the open crack nearest to where they were out here
+     * (or, with none open, a few blocks in front of the wall at the same place round the circle). Returns where they
+     * were put.
      */
     public static Vec3 backToWall(ServerPlayer player) {
         MinecraftServer server = player.server;
@@ -138,11 +156,20 @@ public final class Beyond {
             LAST_TRAVEL.put(player.getUUID(), server.getTickCount());
             return player.position();
         }
-        int radius = Dome.radius();
-        double[] xz = BeyondMap.toWall(player.getX(), player.getZ(), radius, 8);
-        int x = (int) Math.floor(xz[0]), z = (int) Math.floor(xz[1]);
-        int y = Dome.APRON_Y;
-        if (!overworld.getBlockState(new BlockPos(x, y - 1, z)).isSolid())
+        int x, y, z;
+        if (!WallCracks.open(server).isEmpty()) {
+            BlockPos foot = WallCracks.returnPoint(overworld, Math.atan2(player.getZ(), player.getX()));
+            x = foot.getX();
+            y = foot.getY();
+            z = foot.getZ();
+        } else {
+            double[] xz = BeyondMap.toWall(player.getX(), player.getZ(), Dome.radius(), 8);
+            x = (int) Math.floor(xz[0]);
+            z = (int) Math.floor(xz[1]);
+            y = Dome.APRON_Y;
+        }
+        overworld.getChunk(x >> 4, z >> 4);
+        if (!overworld.getBlockState(new BlockPos(x, y - 1, z)).isSolid() || !overworld.getBlockState(new BlockPos(x, y, z)).isAir())
             y = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
         player.stopRiding();
@@ -227,11 +254,11 @@ public final class Beyond {
         int[] c = BeyondMap.anchor(anchor);
         level.playSound(null, c[0], c[1], c[2], SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 6.0f, 0.5f);
         level.playSound(null, c[0], c[1], c[2], SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 6.0f, 0.4f);
+        ArchivistState.cutAnchor(server, anchor);
         int left = BeyondMap.ANCHORS - BeyondState.of(server).cutCount();
         Component msg = Component.translatable(anchor == BeyondMap.HEART_ANCHOR ? "message.relicforge.beyond.cut_heart"
                 : "message.relicforge.beyond.cut", left);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(msg);
-        ArchivistState.syncAll(server);
     }
 
     /** Puts out a cut anchor's threads and veins wherever they are loaded (the rest go dark when next ticked or drawn). */
@@ -277,9 +304,11 @@ public final class Beyond {
         if (cut) {
             if (s.cut(anchor)) return;
             s.setCut(anchor, true);
+            ArchivistState.cutAnchor(server, anchor);
             if (level != null) cut(level, anchor);
         } else {
             s.setCut(anchor, false);
+            ArchivistState.mendAnchor(server, anchor);
             if (level != null) relight(level, anchor);
         }
         syncAll(server);
@@ -313,7 +342,7 @@ public final class Beyond {
 
     /** A player's share of the Font, 0 to 1 (Act 3's Ascension spends it). */
     public static double share(MinecraftServer server, UUID player) {
-        return BeyondState.of(server).share(player);
+        return ArchivistState.of(server).share(player);
     }
 
     /** How much of a share anyone can hold now (rises as anchors are cut). */
@@ -323,10 +352,9 @@ public final class Beyond {
 
     /** Spends up to {@code amount} of a player's share; returns what was spent. */
     public static double spendShare(ServerPlayer player, double amount) {
-        BeyondState s = BeyondState.of(player.server);
-        double have = s.share(player.getUUID()), spent = Math.min(have, Math.max(0, amount));
+        double have = share(player.server, player.getUUID()), spent = Math.min(have, Math.max(0, amount));
         if (spent > 0) {
-            s.setShare(player.getUUID(), have - spent);
+            ArchivistState.addShare(player.server, player.getUUID(), (float) -spent);
             sync(player);
         }
         return spent;
@@ -334,7 +362,7 @@ public final class Beyond {
 
     /** Test: sets a player's share. */
     public static void setShare(ServerPlayer player, double v) {
-        BeyondState.of(player.server).setShare(player.getUUID(), v);
+        ArchivistState.addShare(player.server, player.getUUID(), (float) (v - share(player.server, player.getUUID())));
         sync(player);
     }
 
@@ -346,11 +374,11 @@ public final class Beyond {
         if (last != null && now - last < 10) return;
         LAST_DRAW.put(player.getUUID(), now);
         BeyondState s = BeyondState.of(server);
-        double was = s.share(player.getUUID());
+        double was = share(server, player.getUUID());
         double next = BeyondRules.draw(was, 0.5, s.cutCount());
         ServerLevel level = player.serverLevel();
         if (next > was) {
-            s.setShare(player.getUUID(), next);
+            ArchivistState.addShare(server, player.getUUID(), (float) (next - was));
             level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(), 6, 0.4, 0.6, 0.4, 0.02);
             if (was <= 0) player.displayClientMessage(Component.translatable("message.relicforge.beyond.font_first"), false);
             if (next >= BeyondRules.shareCap(s.cutCount()) - 1e-9) {
@@ -384,6 +412,33 @@ public final class Beyond {
         BlockPos at = new BlockPos(slot[0], slot[1], slot[2]);
         DRIFTS.add(new Drift(at, new ArrayDeque<>(blocks.entrySet())));
         return at;
+    }
+
+    /**
+     * Act 1's taken ground comes out here (design Act 2, debris islands): each core an arm lifts out through the tear,
+     * once its blocks are kept, is set down in the band as it was, one at a time.
+     */
+    static void takenCores(MinecraftServer server) {
+        if (server.getLevel(LEVEL) == null) return;
+        BeyondState s = BeyondState.of(server);
+        for (FightData.Core c : FightData.of(server).cores) {
+            if (!c.lifted || !s.firstDrift(c.id)) continue;
+            TakenGround.Snapshot g = TakenGround.load(server, c.id);
+            if (g == null || g.size() == 0) continue;
+            long sx = 0, sz = 0;
+            for (int i = 0; i < g.size(); i++) {
+                sx += g.dx(i);
+                sz += g.dz(i);
+            }
+            int cx = (int) (sx / g.size()), cz = (int) (sz / g.size());
+            Map<BlockPos, BlockState> blocks = new HashMap<>();
+            for (int i = 0; i < g.size(); i++) {
+                BlockState b = g.state(i);
+                if (!b.isAir()) blocks.put(new BlockPos(g.dx(i) - cx, g.y0() + g.dy(i) - c.surface, g.dz(i) - cz), b);
+            }
+            drift(server, blocks);
+            return;
+        }
     }
 
     static void driftTick(MinecraftServer server) {
@@ -443,10 +498,10 @@ public final class Beyond {
 
     public static void sync(ServerPlayer p) {
         BeyondState s = BeyondState.of(p.server);
-        double share = s.share(p.getUUID());
+        double share = share(p.server, p.getUUID());
         SENT_SHARE.put(p.getUUID(), (int) Math.round(share * 1000));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
-                new BeyondPacket(s.cutMask(), s.brokenMasks(), share, BeyondRules.shareCap(s.cutCount())));
+                new BeyondPacket(s.brokenMasks(), share, BeyondRules.shareCap(s.cutCount())));
     }
 
     public static void syncAll(MinecraftServer server) {
@@ -475,6 +530,8 @@ public final class Beyond {
         MinecraftServer server = event.getServer();
         driftTick(server);
         if (server.getTickCount() % 20 != 0) return;
+        reconcile(server);
+        if (server.getTickCount() % 100 == 0) takenCores(server);
         ServerLevel level = server.getLevel(LEVEL);
         if (level != null && !level.players().isEmpty()) tenders(level);
     }
@@ -491,9 +548,27 @@ public final class Beyond {
         if (player.tickCount % 100 == 0 && !open(player.server) && !player.isCreative()) backToWall(player);
     }
 
-    /** When the fight moves on, everyone's copy of the cut anchors and shares is refreshed. */
+    /**
+     * An anchor cut some other way (a set piece, a command) is cut out here too; and once the fight is over and its
+     * anchors forgotten, every knot here is tied again.
+     */
+    static void reconcile(MinecraftServer server) {
+        BeyondState s = BeyondState.of(server);
+        int theirs = ArchivistState.of(server).anchorsCutMask();
+        if (theirs == 0 && s.cutMask() != 0 && !open(server) && ArchivistState.of(server).stage() != Stage.AFTERMATH) {
+            ServerLevel level = server.getLevel(LEVEL);
+            for (int i = 0; i < BeyondMap.ANCHORS; i++) if (s.cut(i) && level != null) relight(level, i);
+            s.reset();
+            syncAll(server);
+            return;
+        }
+        for (int i = 0; i < BeyondMap.ANCHORS; i++) if ((theirs & (1 << i)) != 0 && !s.cut(i)) setCut(server, i, true);
+    }
+
+    /** When the fight moves on, everyone's copy of the knots and shares is refreshed (and the dark tied up again once it ends). */
     @SubscribeEvent
     public static void onStage(ArchivistStageEvent event) {
+        reconcile(event.server());
         syncAll(event.server());
     }
 }

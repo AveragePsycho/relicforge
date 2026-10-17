@@ -3029,3 +3029,79 @@ mirrors on the walls, and the odd trolley or cone. The wallpaper's peeling strip
 has a tube light failing in it, the Library a long-case clock and a page turning a few aisles over, and each of the
 three levels has two more far-off noises (a ball bouncing in the gym, a PA clicking on to say nothing; a "shh" and
 slow steps on a creaking board; tyres squealing on a ramp, a barrier arm lifting for no car).
+
+## The Archivist finale (rf418 on; design /mnt/project-files/blight/archivist-finale-design.md)
+
+The overworld's server-ending boss. The Premises is a culture (a petri dish) kept by the Archivist, a cosmic entity
+whose gaze was the sun; the Ledger's research and prizes are its. A Hegemon Kernel sent upstairs infects it with the
+Blight. Stages: dormant, gated (every Department Head, the Dragon, an Annex Hegemon), prelude (its journal surfaces on
+the Ledger board, 12 entries, burned once read, scraps kept in the Journal tab; the Ledger glitches; Under-Archivists
+drop torn pages), opening (the sky smashed open, Act 1, the dark beyond the wall), return (Act 3, Ascension and the
+set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418).
+Test with `/relicforge archivist`.
+
+## The Archivist finale: Act 1 and the Godbox (design /mnt/project-files/blight/archivist-finale-design.md, sections 4 and 7)
+- **Act 1, the Peel** runs while the finale's stage is `opening` (`archivist/fight/ArchivistFight`), on its own clock
+  that only moves with someone online (`core/archivist/fight/Pace`). Three blows twenty seconds apart over the most
+  people (or spawn) crack, bow and burst the dome; burning debris rains for three minutes (`FallingShard`, craters with
+  glowing floors, never anyone's home); later blows every five minutes widen the tear (0.35 to 1) and bring a shorter
+  shower. The sky's part of the finale draws the tear and the arms from `client/archivist/fight/FightClient`.
+- **Taking**: every few minutes (faster with more online, at most 24) a blighted arm takes a ragged core of ground
+  14 to 28 blocks in radius, 22 to 40 deep, 90 to 420 blocks from someone (`CoreShape`); the client copies the core
+  into a GPU mesh and draws it rising out through the tear (`LiftedGround`). One in three craters shows a Backrooms
+  level in its floor. After every third taking one of its own arms sets an earlier core down near someone, wrong way up.
+- **Cracks**: four, round the wall, the first on the side where most people are; each splits the wall the whole way
+  through (`CrackShape`, 7 to 11 wide at its foot), with the dark outside (`archivist_rift`) at its far end. Stepping
+  in calls `CrackTravel.handler` (the dark beyond the wall sets it; until then it pushes you back). Unloaded wall
+  chunks split when they load. `WallCracks.open(server)` lists them, `WallCracks.returnPoint` gives a way back in.
+- **Bleeds**: each crack starts a Backrooms level spilling inland, a storey of the level's real plan (`Slab`) laid
+  over the ground in a wandering tongue 360 to 960 blocks long, its floor following the ground two blocks a step at
+  most, its rim broken short; Facsimiles come out with it.
+- **Field stations** (F6A): pods on four legs, half pale shell, half Blight lattice (`Station`). They harvest the
+  ground under them up into their lens, draw creatures up (players get held and hurt), keep blighted guards, and root a
+  Hive after three minutes. Break the four leg nodes, then the heart (`StationBlock.SEALED`). At most 2 + players
+  standing (6), 18 in all.
+- **Nobody's home is touched**: takings, stations and debris keep 56 blocks from any respawn point and the world
+  spawn, and skip chunks with four or more block entities; bleeds skip blocks with block entities.
+- **The damage journal** (`DamageJournal`, F9A): every block the fight changes goes through `FightBlocks.set`, which
+  writes what was there (with its block entity's data; containers are emptied into the journal, not dropped) and what
+  the fight left, a page per chunk under `<world>/data/relicforge_archivist/journal/`. Taken cores are also kept whole
+  (`TakenGround`, `.../taken/<id>.nbt`) for setting down and for the dark beyond the wall's debris islands.
+- **The Godbox** (`archivist/godbox`): given to someone online when the stage reaches `aftermath`. Used in the
+  overworld it asks twice, then plays the journal back a chunk at a time, bottom up, 6000 blocks a tick, under a boss
+  bar (`Rewinding`): a block goes back unless a player has built there since (`Rewind.restore`: back if it is still the
+  fight's block or something washable is there now). Everything the fight spawned is removed (marked
+  `relicforge_archivist_fight`, also as its chunk loads) and the Hives its stations rooted collapse. Then the stage
+  becomes `cured`, and the overworld Blight goes dormant (`Cure.dormant`: no spreading, digging in, new Hives or
+  Convergences; standing Hives can still be cleared). Used, it is an empty box that ticks.
+- Debug: `/relicforge archivist opening` (state), `opening strike|take [r]|putback|station|crack|debris|clock <n>|forget`,
+  `archivist godbox` (give one), `godbox open` (play back now), `godbox reset`.
+
+## The Archivist finale: Act 2, the dark between (design /mnt/project-files/blight/archivist-finale-design.md, Act 2; Jams F7A, F14A)
+- **Getting out**: while the fight is on (`Stage.fighting()`), Act 1's rifts (`CrackTravel.handler`) take you to
+  `relicforge:dark_between`, onto a gallery round the outside of the wall at the same place round the circle
+  (`Beyond.enter`/`throughCrack`). Out here the dish is drawn at a tenth of its size (radius 1500, `BeyondMap`): the
+  real wall and gallery are blocks, the rest of the dish, the roof, its tear and the Archivist over it are sky
+  (`client/archivist/beyond/BeyondSky`, `ArchivistFigure`, a stand-in body until the sky thread's lands). The tear sits
+  over the place inside the dish the sky was struck (`ArchivistState.tearX/Z`, scaled down) and widens with the blows.
+- **Falling** below y 8, or the fight ending while you're out, puts you back inside on the apron in front of the
+  nearest open crack (`WallCracks.returnPoint`), or in front of the wall if none is open (F7A). No death, no fall damage.
+- **Threads and anchors (W1)**: 9 anchors (black spheres of Blight lattice, 17 across), two to each of the 4 taken arms
+  and one to the Heart (`BeyondMap.arm`). Every anchor has a mooring thread from the gallery, a rise up the wall's face
+  and on over the roof to its limb, and a web strand to the next anchor; all are walkable blocks two wide
+  (`beyond_thread`, lit blue, dark once cut). Each anchor has 5 knots (`anchor_knot`, hardness 22, pickaxe) on its
+  shell; breaking one lashes everyone nearby (6 damage, thrown off), the last one cuts the anchor: its threads go dark,
+  its tenders fall, every player is told, and `ArchivistState.cutAnchor` is set for the rest of the finale.
+  `Beyond.armLoose(server, arm)` says when both of an arm's anchors are cut.
+- **Thread-tenders**: black six-legged chitin spiders (`thread_tender`, tripod gait from `TenderBody`) that crawl the
+  threads round their anchor. Up to 3, plus one per broken knot, wake when a player is within 96; they mend a broken knot in
+  8 s (hitting one sets it back 3 s) unless a player is within 5, then they strike (4 damage, shove). A cut anchor's
+  tenders let go and fall.
+- **The Font (W3)**: a well of pale light out past the gallery on the +x side, tied to the Archivist's core by its own
+  pale thread. Standing in it builds your share (`ArchivistState.share`) 5% a second, up to 25% + 75% x cut/9; Act 3's
+  Ascension spends it (`Beyond.spendShare`).
+- **Debris**: about 1,160 islands in the band (hills with trees, quarries with ore, screen panels, Annex and Backrooms pieces,
+  with their own animals and monsters), half strung along the threads, half loose. Act 1's taken cores drift out here
+  as they are lifted (`Beyond.takenCores`, from `TakenGround`), set down at free slots.
+- Test with `/relicforge archivist beyond` (go, go anchor n, go font, back, cut, mend, share, reset). Offline stills:
+  `tools/beyond_preview/render.sh`.

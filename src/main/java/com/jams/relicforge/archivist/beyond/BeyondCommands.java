@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  *   beyond cut &lt;0-8&gt;|all      cut an anchor (or every one) as if its knots were broken
  *   beyond mend &lt;0-8&gt;|all     tie an anchor (or every one) back whole
  *   beyond share &lt;0-100&gt;      set your share of the Font, in percent
- *   beyond reset              every anchor whole, every share gone
+ *   beyond reset              every anchor whole, every online player's share gone
  * </pre>
  */
 public final class BeyondCommands {
@@ -69,6 +69,7 @@ public final class BeyondCommands {
                     MinecraftServer server = c.getSource().getServer();
                     for (int i = 0; i < BeyondMap.ANCHORS; i++) Beyond.setCut(server, i, false);
                     BeyondState.of(server).reset();
+                    for (ServerPlayer p : server.getPlayerList().getPlayers()) Beyond.setShare(p, 0);
                     Beyond.syncAll(server);
                     return describe(c);
                 }));
@@ -120,7 +121,7 @@ public final class BeyondCommands {
         int[] f = BeyondMap.font();
         b.append("\n  the Font at ").append(f[0]).append(' ').append(f[1]).append(' ').append(f[2]);
         if (c.getSource().getEntity() instanceof ServerPlayer p) {
-            b.append("\n  your share: ").append(Math.round(s.share(p.getUUID()) * 100)).append("% of ")
+            b.append("\n  your share: ").append(Math.round(Beyond.share(server, p.getUUID()) * 100)).append("% of ")
                     .append(Math.round(Beyond.shareCap(server) * 100)).append("% you can hold");
         }
         b.append("\n  islands: ").append(BeyondMap.islands().size()).append(", thread blocks: ")

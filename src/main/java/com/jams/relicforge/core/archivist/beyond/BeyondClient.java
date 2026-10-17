@@ -1,30 +1,30 @@
 package com.jams.relicforge.core.archivist.beyond;
 
+import com.jams.relicforge.core.archivist.ArchivistClient;
+
 /**
- * The client's copy of the dark between's state (from {@code archivist.beyond.BeyondPacket}): which anchors are cut and
- * which knots are broken (the sky draws cut threads slack), and this player's share of the Font and how much of it they
- * may hold.
+ * The client's copy of the dark between's state (from {@code archivist.beyond.BeyondPacket}): which knots are broken,
+ * and this player's share of the Font and how much of it they may hold. Which anchors are cut comes with the rest of
+ * the finale's state ({@link ArchivistClient#anchorCut}); the sky draws cut threads slack.
  */
 public final class BeyondClient {
     private BeyondClient() {}
 
-    private static volatile int cut;
     private static volatile int[] broken = new int[BeyondMap.ANCHORS];
     private static volatile double share, cap = BeyondRules.shareCap(0);
 
-    public static void set(int cutMask, int[] brokenMasks, double s, double c) {
-        cut = cutMask;
+    public static void set(int[] brokenMasks, double s, double c) {
         broken = brokenMasks.length == BeyondMap.ANCHORS ? brokenMasks.clone() : new int[BeyondMap.ANCHORS];
         share = s;
         cap = c;
     }
 
     public static boolean cut(int anchor) {
-        return (cut & (1 << anchor)) != 0;
+        return ArchivistClient.anchorCut(anchor);
     }
 
     public static int cutCount() {
-        return Integer.bitCount(cut);
+        return Integer.bitCount(ArchivistClient.anchorsCutMask());
     }
 
     /** Knots still standing on an anchor. */
