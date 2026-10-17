@@ -39,6 +39,7 @@ import java.util.Set;
 /**
  * Developer commands, op level 2:
  *   /relicforge generate <rarity> [seed]   roll a relic into your inventory
+ *   /relicforge guide unlock [players]     write every hidden Smith's Guide page in (grants the advancements they wait on)
  *   /relicforge relic <delivery|form> [element] [rarity]   roll until a relic with that delivery or form (and element) comes up
  *   /relicforge fuse [dialMana]            forge the relics in your hotbar (perfect dial if omitted)
  *   /relicforge forgecheck                 show the forge reading for your hotbar relics
@@ -103,7 +104,11 @@ public final class RelicCommand {
                         .then(Commands.literal("fill").executes(RelicCommand::pocketFill))
                         .then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgumentType.integer(0, 2))
                                 .executes(c -> pocketTier(c, IntegerArgumentType.getInteger(c, "tier"))))))
-                .then(Commands.literal("guide").executes(RelicCommand::guide))
+                .then(Commands.literal("guide").executes(RelicCommand::guide)
+                        .then(Commands.literal("unlock")
+                                .executes(c -> guideUnlock(c, List.of(c.getSource().getPlayerOrException())))
+                                .then(Commands.argument("players", net.minecraft.commands.arguments.EntityArgument.players())
+                                        .executes(c -> guideUnlock(c, net.minecraft.commands.arguments.EntityArgument.getPlayers(c, "players"))))))
                 .then(Commands.literal("bearer")
                         .executes(c -> bearer(c, null))
                         .then(Commands.literal("held").executes(RelicCommand::bearerHeld))
@@ -2014,6 +2019,28 @@ public final class RelicCommand {
         com.jams.relicforge.workshop.WorkshopEvents.giveGuide(p);
         c.getSource().sendSuccess(() -> Component.translatable("message.relicforge.guide.given"), false);
         return 1;
+    }
+
+    /**
+     * Writes every hidden Smith's Guide page into these players' books (rf417, Jams): each advancement a page waits on is
+     * granted, so the pages stay written in like ones found in play.
+     */
+    private static int guideUnlock(CommandContext<CommandSourceStack> c, java.util.Collection<net.minecraft.server.level.ServerPlayer> players) {
+        java.util.Set<String> ids = com.jams.relicforge.core.guide.GuideBook.get().unlocks();
+        int granted = 0;
+        for (net.minecraft.server.level.ServerPlayer p : players) {
+            for (String id : ids) {
+                net.minecraft.advancements.Advancement a = p.server.getAdvancements().getAdvancement(new net.minecraft.resources.ResourceLocation(id));
+                if (a == null) continue;
+                net.minecraft.advancements.AdvancementProgress progress = p.getAdvancements().getOrStartProgress(a);
+                if (progress.isDone()) continue;
+                for (String criterion : progress.getRemainingCriteria()) p.getAdvancements().award(a, criterion);
+                granted++;
+            }
+        }
+        int pages = ids.size(), done = granted, who = players.size();
+        c.getSource().sendSuccess(() -> Component.translatable("message.relicforge.guide.unlocked", who, done, pages), true);
+        return Math.max(1, granted);
     }
 
     /** Each relic in the core and the purposes it serves. */

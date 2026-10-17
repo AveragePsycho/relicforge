@@ -7398,5 +7398,6 @@
   "guide.relicforge.ui.works.plan.grand.salvage": "What the Breach Engine draws, out its Outflows.",
   "guide.relicforge.ui.works.plan.grand.salvage.name": "Salvage",
   "guide.relicforge.ui.works.plan.grand.quickening": "Quickening Engine: modules, furnaces and crops in its reach work 2 to 8 times as fast, for Mana.",
-  "guide.relicforge.ui.works.plan.grand.garden": "Lode Garden: ore of its seed's kind blooms through the stone inside its vault, faster under the Quickening Engine."
+  "guide.relicforge.ui.works.plan.grand.garden": "Lode Garden: ore of its seed's kind blooms through the stone inside its vault, faster under the Quickening Engine.",
+  "message.relicforge.guide.unlocked": "Every hidden Smith's Guide page is written in for %s player(s): %s of the %s advancements they wait on granted. Reopen the book to see them."
 }

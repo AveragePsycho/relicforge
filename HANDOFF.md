@@ -8171,3 +8171,6 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Preview: `tools/guide_preview/render.sh runes 28 30 4 grand_plan 3`.
 - With this the Grand Runeworks design is fully built. Not playtested.
 
+## rf417: /relicforge guide unlock (Jams)
+- `/relicforge guide unlock [players]` (op) writes every hidden Smith's Guide page in: it grants each advancement a page waits on (`GuideBook.unlocks()`), so the pages stay like ones found in play. Reopen the book to see them. GuideTest checks every unlock id is a real advancement file.
+

@@ -82,6 +82,13 @@ public final class GuideBook {
         return b;
     }
 
+    /** Every advancement some page waits on (rf417: what /relicforge guide unlock grants). */
+    public java.util.Set<String> unlocks() {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (GuideChapter c : chapters) for (GuidePage p : c.pages()) if (p.unlock() != null) out.add(p.unlock());
+        return out;
+    }
+
     public List<GuideChapter> chapters() {
         return Collections.unmodifiableList(chapters);
     }

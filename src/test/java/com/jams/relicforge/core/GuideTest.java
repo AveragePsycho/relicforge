@@ -247,6 +247,23 @@ public class GuideTest {
     }
 
     @Test
+    void theUnlockCommandGrantsEveryPageInTheBook() {
+        GuideBook all = GuideBook.fresh();
+        java.util.Set<String> ids = all.unlocks();
+        assertTrue(ids.size() >= 5, ids.toString());
+        GuideBook unlocked = all.shownTo(ids::contains);
+        assertEquals(all.chapters().size(), unlocked.chapters().size());
+        for (int i = 0; i < all.chapters().size(); i++) {
+            assertEquals(all.chapters().get(i).pages().size(), unlocked.chapters().get(i).pages().size(), all.chapters().get(i).id);
+        }
+        // Each is a real advancement the server can grant.
+        for (String id : ids) {
+            String[] parts = id.split(":", 2);
+            assertTrue(new java.io.File("src/main/resources/data/" + parts[0] + "/advancements/" + parts[1] + ".json").isFile(), id);
+        }
+    }
+
+    @Test
     void aNewReadersBookLeavesOutThePagesStillToFind() {
         GuideBook all = GuideBook.fresh(), none = all.shownTo(id -> false);
         int locked = 0;
