@@ -143,10 +143,14 @@ public class BeyondChunkGenerator extends ChunkGenerator {
         return CompletableFuture.completedFuture(chunk);
     }
 
-    /** Creatures on the debris whose middle is in this chunk. */
+    /**
+     * Creatures on the debris whose middle is in this chunk. The region at this step holds only this one chunk (asking it
+     * for a block, the difficulty or an entity anywhere else stops the server), so every creature stands inside it.
+     */
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {
         ChunkPos cp = region.getCenter();
+        int x0 = cp.getMinBlockX(), z0 = cp.getMinBlockZ();
         for (BeyondMap.Island is : BeyondMap.islands()) {
             if (is.x() >> 4 != cp.x || is.z() >> 4 != cp.z) continue;
             long h = com.jams.relicforge.core.random.Seeds.mix(is.seed() ^ 0x5EA5L);
@@ -155,9 +159,9 @@ public class BeyondChunkGenerator extends ChunkGenerator {
                 EntityType<? extends Mob> type = creature(is.kind(), (int) Math.floorMod(h >>> (8 * k + 4), 16));
                 if (type == null) continue;
                 int dx = (int) Math.floorMod(h >>> (8 * k + 12), 5) - 2, dz = (int) Math.floorMod(h >>> (8 * k + 20), 5) - 2;
-                BlockPos at = new BlockPos(is.x() + dx, is.top() + 4, is.z() + dz);
+                BlockPos at = new BlockPos(Math.max(x0, Math.min(x0 + 15, is.x() + dx)), is.top() + 4, Math.max(z0, Math.min(z0 + 15, is.z() + dz)));
                 while (at.getY() > is.top() - 2 && region.getBlockState(at.below()).isAir()) at = at.below();
-                if (region.getBlockState(at.below()).isAir()) continue;
+                if (region.getBlockState(at.below()).isAir() || at.getY() < region.getMinBuildHeight() + 1 || at.getY() >= region.getMaxBuildHeight()) continue;
                 Mob mob = type.create(region.getLevel());
                 if (mob == null) continue;
                 mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (float) Math.floorMod(h, 360), 0);

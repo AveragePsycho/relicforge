@@ -106,7 +106,7 @@ public final class BeyondSky {
         @Override
         public boolean renderSky(ClientLevel level, int ticks, float partialTick, PoseStack poseStack, Camera camera,
                                  Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
-            if (!SkyShaders.afterPack()) draw(level, partialTick, poseStack, camera, true);
+            if (!SkyShaders.afterPack()) safeDraw(level, partialTick, poseStack, camera, true);
             return true;
         }
 
@@ -118,6 +118,23 @@ public final class BeyondSky {
     }
 
     // ---- drawing --------------------------------------------------------------------------------------------------
+
+    /** Set when drawing failed once: the sky is left dark rather than taking the game down with it. */
+    private static boolean failed;
+
+    /** {@link #draw}, but a failure is logged once and the sky goes dark instead of crashing the game. */
+    static void safeDraw(ClientLevel level, float partial, PoseStack stack, Camera camera, boolean ownDepth) {
+        if (failed) return;
+        try {
+            draw(level, partial, stack, camera, ownDepth);
+        } catch (RuntimeException | LinkageError e) {
+            failed = true;
+            RelicForge.LOGGER.error("Relicforge: the dark between's sky failed to draw; leaving it dark", e);
+            BufferBuilder b = Tesselator.getInstance().getBuilder();
+            if (b.building()) b.end().release();
+            VertexBuffer.unbind();
+        }
+    }
 
     private static VertexBuffer still;
     private static long stillKey = Long.MIN_VALUE;
@@ -555,7 +572,7 @@ public final class BeyondSky {
             if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
             ClientLevel level = Minecraft.getInstance().level;
             if (level == null || !(level.effects() instanceof Effects) || !SkyShaders.afterPack()) return;
-            SkyShaders.overlay(event, (stack, camera, partial) -> draw(level, partial, stack, camera, false));
+            SkyShaders.overlay(event, (stack, camera, partial) -> safeDraw(level, partial, stack, camera, false));
         }
 
         /**
