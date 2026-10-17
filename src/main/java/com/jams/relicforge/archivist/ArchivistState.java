@@ -62,6 +62,8 @@ public final class ArchivistState extends SavedData {
     private int armsBlighted, armsFreed;
     /** The Blight's anchors in the dark beyond the wall (design Act 2), a bit each, cut. */
     private int anchorsCut;
+    /** Where the sky is struck open (block x, z), chosen as the fight opens; and how many blows the dome has taken since. */
+    private int tearX, tearZ, strikes;
     /** Each player's share of the Font (0 to 1), which Ascension spends (W3). */
     private final Map<UUID, Float> shares = new HashMap<>();
     /** The corruption last sent to clients, to resync when another entry surfaces. */
@@ -110,6 +112,19 @@ public final class ArchivistState extends SavedData {
         return read.getOrDefault(player, 0);
     }
 
+    public int tearX() {
+        return tearX;
+    }
+
+    public int tearZ() {
+        return tearZ;
+    }
+
+    /** Blows on the dome since it burst; each widens the wound. */
+    public int strikes() {
+        return strikes;
+    }
+
     public int armsBlighted() {
         return armsBlighted;
     }
@@ -150,6 +165,12 @@ public final class ArchivistState extends SavedData {
             s.lastRead = false;
         }
         if (to == Stage.OPENING && s.armsBlighted < BLIGHTED_AT_OPENING) s.armsBlighted = BLIGHTED_AT_OPENING;
+        if (to == Stage.OPENING && from.ordinal() < Stage.OPENING.ordinal()) {
+            net.minecraft.core.BlockPos c = tearCentre(server);
+            s.tearX = c.getX();
+            s.tearZ = c.getZ();
+            s.strikes = 0;
+        }
         if (to == Stage.RETURN && s.armsBlighted < BLIGHTED_AT_RETURN) s.armsBlighted = BLIGHTED_AT_RETURN;
         if (!to.fighting() && to != Stage.AFTERMATH) {
             s.armsBlighted = 0;
@@ -203,6 +224,34 @@ public final class ArchivistState extends SavedData {
         s.armsFreed++;
         s.setDirty();
         syncAll(server);
+    }
+
+    /** Another blow on the dome from outside (the opening's): the wound widens. Synced to clients. */
+    public static void strike(MinecraftServer server) {
+        ArchivistState s = of(server);
+        s.strikes++;
+        s.setDirty();
+        syncAll(server);
+    }
+
+    /**
+     * Where the sky is struck (design Act 1): over the most-populated area of the overworld, the player with the most others
+     * within 256 blocks, else the world's spawn.
+     */
+    private static net.minecraft.core.BlockPos tearCentre(MinecraftServer server) {
+        ServerLevel ow = server.overworld();
+        java.util.List<ServerPlayer> ps = ow.players();
+        ServerPlayer best = null;
+        int most = -1;
+        for (ServerPlayer p : ps) {
+            int n = 0;
+            for (ServerPlayer o : ps) if (o.distanceToSqr(p) < 256 * 256) n++;
+            if (n > most) {
+                most = n;
+                best = p;
+            }
+        }
+        return best != null ? best.blockPosition() : ow.getSharedSpawnPos();
     }
 
     /** Anchor {@code i} (0 to {@link #ANCHORS} - 1) is cut; synced to clients. */
@@ -294,7 +343,7 @@ public final class ArchivistState extends SavedData {
 
     public static ArchivistPacket packet(MinecraftServer server) {
         ArchivistState s = of(server);
-        return new ArchivistPacket(s.stage, s.corruption(server), s.stageSince, s.armsBlighted, s.armsFreed, s.anchorsCut);
+        return new ArchivistPacket(s.stage, s.corruption(server), s.stageSince, s.armsBlighted, s.armsFreed, s.anchorsCut, s.tearX, s.tearZ, s.strikes);
     }
 
     public static void sync(ServerPlayer p) {
@@ -327,6 +376,9 @@ public final class ArchivistState extends SavedData {
         t.putInt("ArmsBlighted", armsBlighted);
         t.putInt("ArmsFreed", armsFreed);
         t.putInt("AnchorsCut", anchorsCut);
+        t.putInt("TearX", tearX);
+        t.putInt("TearZ", tearZ);
+        t.putInt("Strikes", strikes);
         CompoundTag sh = new CompoundTag();
         shares.forEach((k, v) -> sh.putFloat(k.toString(), v));
         t.put("Shares", sh);
@@ -354,6 +406,9 @@ public final class ArchivistState extends SavedData {
         s.armsBlighted = t.getInt("ArmsBlighted");
         s.armsFreed = t.getInt("ArmsFreed");
         s.anchorsCut = t.getInt("AnchorsCut");
+        s.tearX = t.getInt("TearX");
+        s.tearZ = t.getInt("TearZ");
+        s.strikes = t.getInt("Strikes");
         CompoundTag sh = t.getCompound("Shares");
         for (String k : sh.getAllKeys()) {
             try {
