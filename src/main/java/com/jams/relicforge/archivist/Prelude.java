@@ -1,6 +1,7 @@
 package com.jams.relicforge.archivist;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.archivist.fight.WallCracks;
 import com.jams.relicforge.core.archivist.Journal;
 import com.jams.relicforge.core.archivist.JournalPage;
 import com.jams.relicforge.core.archivist.Stage;
@@ -46,7 +47,10 @@ public final class Prelude {
         List<Integer> waiting = new ArrayList<>();
         int up = s.surfaced(server);
         for (int n = 1; n <= up; n++) if (!s.hasRead(p.getUUID(), n)) waiting.add(n);
-        return new JournalPage(s.corruption(server), waiting, s.readMask(p.getUUID()), s.stage() == Stage.GATED, kernel(p) >= 0);
+        // While it's fought, the cracks in the wall: the way outside.
+        List<JournalPage.Crack> cracks = new ArrayList<>();
+        if (s.stage().fighting()) for (WallCracks.Site c : WallCracks.open(server)) cracks.add(new JournalPage.Crack(c.foot().getX(), c.foot().getZ()));
+        return new JournalPage(s.corruption(server), waiting, s.readMask(p.getUUID()), s.stage() == Stage.GATED, kernel(p) >= 0, cracks);
     }
 
     /** {@code p} put down an entry they read (the key is its number). */

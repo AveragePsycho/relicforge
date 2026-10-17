@@ -123,6 +123,7 @@ public class RelicItem extends Item {
                         wrap(tooltip, Component.translatable("tooltip.relicforge.demo",
                                 com.jams.relicforge.client.KeyText.translatable("demo.relicforge." + demo)).getString(), "", ChatFormatting.GOLD);
                     }
+                    com.jams.relicforge.archivist.writing.WritingService.handLine(stack, tooltip); // written with Original Ink
                     describe(stack, g, tooltip, flag.isAdvanced());
                     // rf279: where it came from, for a relic given by a Department Head.
                     String from = provenance(stack);

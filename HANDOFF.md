@@ -8203,6 +8203,25 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not playtested. Unknowns to check in game: the lifted-core mesh under shader packs, the tick cost of a 28-radius
   taking (5000 blocks a tick), bleeds' look on steep ground.
 
+## rf420: the Archivist finale, the writing rewards (design section 8; Jams F12 A)
+- **Original Ink** writes a relic, **Vellum** an artifact (`archivist/writing/WritingRegistry`, stack 16, fire-proof). Use one to open the writing screen (`client/archivist/writing/WritingScreen`, drawn by `core/archivist/writing/WritingView` on a Canvas): pick each line in turn (rank, roles, delivery, form, trigger, boon, payloads, motifs, modifiers, elements, the level 5/10 shifts, potency, calamity, bargain, signature from 1000 candidates, name; artifacts: rank, kind, base, material, element, quality, affixes, then each stat's roll 0-100%). Options are only what the generator could roll there (`RelicWriting`/`ArtifactWriting` mirror RelicGenerator/ArtifactGenerator and the rf259 roll filters); changing a line drops later lines that no longer fit. The preview is the real tooltip and explanation.
+- Server (`WritingService`): one seed per player per kind, kept in PlayerPersisted (dying deals no new one). A draft is written only if it is on that seed, the player carries the material, and the rules leave it exactly as sent; then one is spent, the piece is tagged `ArchivistHand` ("In the Archivist's hand" tooltip), a written Mythic claims its calamity (SingularMythics), and a new seed is dealt. Drafts are kept on the client per kind until written.
+- **Trophies**: the Shard of the Sun (lights 15, throws a patch of day sky and a shaft onto the ceiling above it) and the Sealed Eye (wall-mounted, its iris follows the nearest player in front). Always drop when broken.
+- `WritingService.reward(ServerPlayer)` = 3 Ink, 2 Vellum, both trophies; the finale's end (Act 3) calls it once per participant (the finale thread gates it per world). The Godbox and its trophy are the Godbox thread's.
+- Test: `/relicforge archivist rewards [players]`, `ink [n]`, `vellum [n]`. Tests: `ArchivistWritingTest` (3000 rolled relics and forged artifacts written back exactly; tampering refused). Offline screen previews: `tools/writing_preview/render.sh`. Textures/models: `tools/gen_archivist_writing.py`.
+- Not playtested.
+
+
+## rf421: the Ledger's "outside." row (Archivist finale, design 4, Act 1's door)
+
+- While the Archivist is fought (OPENING/RETURN) and the wall has cracked, the Ledger board's top row is "outside.", on
+  vellum with the journal's seal. Its panel gives the order in the journal's hand and every crack open, nearest
+  first, as distance and compass from the reader (overworld only). It has nothing to accept: you just go.
+- `JournalPage.cracks` (`Crack(x, z)`, the apron spot in front of each `WallCracks.Site`), filled by `Prelude.page`,
+  synced through `LedgerData.journal` ("Cracks" int pairs). Words in `tools/gen_archivist_journal.py`.
+- Test: `ArchivistTest.theCracksGoOnTheBoardAsOneRowAboveTheEntries`. In game: `/relicforge archivist opening`, wait
+  for a crack, open a Ledger.
+
 ## rf422: Archivist finale, Act 2: the dark between (design Act 2; Jams F7A, F14A W1 + W3)
 - Owned folders: `archivist/beyond/`, `core/archivist/beyond/`, `client/archivist/beyond/`, dimension data
   `dark_between` (dimension, type, biome). Registers through `BeyondContent` (one line in `RelicForge`) into the shared
@@ -8211,7 +8230,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   spendShare/shareCap` (Ascension), `Beyond.drift(server, blocks)` (anything else that should float out here),
   `Beyond.enter(player, crackPos)`. Cuts and shares live in `ArchivistState` (`cutAnchor`, `addShare`; this adds a
   test-only `mendAnchor`); knots and drift slots in `BeyondState`. Act 1's `CrackTravel.handler` is set here.
-- Small edits outside: `ModNetwork` (BeyondPacket, protocol 79), `ArchivistCommands` (beyond node), pickaxe tag, lang.
+- Small edits outside: `ModNetwork` (BeyondPacket, protocol 80), `ArchivistCommands` (beyond node), pickaxe tag, lang.
 - The Archivist out here is a placeholder (`ArchivistFigure`: core sun, three rings, six arms); swap in the sky
   thread's body when it lands, keeping `reach(anchor)` as where each anchor's thread ties on.
 - Assets from `tools/gen_beyond_blocks.py`. Stills: /mnt/project-files/blight/beyond/ (`tools/beyond_preview/render.sh`).
