@@ -12,14 +12,15 @@ public final class ArchivistClient {
     private static volatile Stage stage = Stage.DORMANT;
     private static volatile int corruption;
     private static volatile long since;
-    private static volatile int armsBlighted, armsFreed;
+    private static volatile int armsBlighted, armsFreed, anchorsCut;
 
-    public static void set(Stage s, int c, long at, int blighted, int freed) {
+    public static void set(Stage s, int c, long at, int blighted, int freed, int anchors) {
         stage = s;
         corruption = c;
         since = at;
         armsBlighted = blighted;
         armsFreed = freed;
+        anchorsCut = anchors;
     }
 
     public static Stage stage() {
@@ -45,5 +46,14 @@ public final class ArchivistClient {
 
     public static int armsFreed() {
         return armsFreed;
+    }
+
+    /** Whether anchor {@code i} beyond the wall is cut (its thread hangs slack). */
+    public static boolean anchorCut(int i) {
+        return (anchorsCut & (1 << i)) != 0;
+    }
+
+    public static int anchorsCutMask() {
+        return anchorsCut;
     }
 }

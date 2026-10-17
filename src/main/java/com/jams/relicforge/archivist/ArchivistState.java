@@ -43,6 +43,8 @@ public final class ArchivistState extends SavedData {
     /** The Archivist's arms. Two are blighted when the fight opens, four by the return (design 6.1). */
     public static final int ARMS = 6;
     public static final int BLIGHTED_AT_OPENING = 2, BLIGHTED_AT_RETURN = 4;
+    /** The Blight's anchors beyond the wall ("Threads: 9"). */
+    public static final int ANCHORS = 9;
     /** How often (ticks) the gate and the journal's clock are looked at. */
     private static final int CHECK = 100;
 
@@ -58,6 +60,10 @@ public final class ArchivistState extends SavedData {
     /** Whether anyone has read the last entry (which starts the finale). */
     private boolean lastRead;
     private int armsBlighted, armsFreed;
+    /** The Blight's anchors in the dark beyond the wall (design Act 2), a bit each, cut. */
+    private int anchorsCut;
+    /** Each player's share of the Font (0 to 1), which Ascension spends (W3). */
+    private final Map<UUID, Float> shares = new HashMap<>();
     /** The corruption last sent to clients, to resync when another entry surfaces. */
     private int sentCorruption = -1;
 
@@ -112,6 +118,23 @@ public final class ArchivistState extends SavedData {
         return armsFreed;
     }
 
+    public boolean anchorCut(int i) {
+        return i >= 0 && i < ANCHORS && (anchorsCut & (1 << i)) != 0;
+    }
+
+    public int anchorsCutMask() {
+        return anchorsCut;
+    }
+
+    public int anchorsCutCount() {
+        return Integer.bitCount(anchorsCut);
+    }
+
+    /** {@code player}'s share of the Font, 0 to 1. */
+    public float share(UUID player) {
+        return shares.getOrDefault(player, 0f);
+    }
+
     // ---- changing ---------------------------------------------------------------------------------------------------
 
     /** Moves the world to {@code to}: posts {@link ArchivistStageEvent} and syncs every client. */
@@ -131,6 +154,8 @@ public final class ArchivistState extends SavedData {
         if (!to.fighting() && to != Stage.AFTERMATH) {
             s.armsBlighted = 0;
             s.armsFreed = 0;
+            s.anchorsCut = 0;
+            s.shares.clear();
         }
         s.setDirty();
         MinecraftForge.EVENT_BUS.post(new ArchivistStageEvent(server, from, to));
@@ -177,6 +202,24 @@ public final class ArchivistState extends SavedData {
         s.armsFreed++;
         s.setDirty();
         syncAll(server);
+    }
+
+    /** Anchor {@code i} (0 to {@link #ANCHORS} - 1) is cut; synced to clients. */
+    public static void cutAnchor(MinecraftServer server, int i) {
+        ArchivistState s = of(server);
+        if (i < 0 || i >= ANCHORS || s.anchorCut(i)) return;
+        s.anchorsCut |= 1 << i;
+        s.setDirty();
+        syncAll(server);
+    }
+
+    /** Adds {@code amount} (may be negative, to spend) to {@code player}'s share, kept within 0 to 1; returns the new share. */
+    public static float addShare(MinecraftServer server, UUID player, float amount) {
+        ArchivistState s = of(server);
+        float v = Math.max(0f, Math.min(1f, s.share(player) + amount));
+        s.shares.put(player, v);
+        s.setDirty();
+        return v;
     }
 
     /** Test: forget the journal (and the gate's facts too when {@code all}). */
@@ -250,7 +293,7 @@ public final class ArchivistState extends SavedData {
 
     public static ArchivistPacket packet(MinecraftServer server) {
         ArchivistState s = of(server);
-        return new ArchivistPacket(s.stage, s.corruption(server), s.stageSince, s.armsBlighted, s.armsFreed);
+        return new ArchivistPacket(s.stage, s.corruption(server), s.stageSince, s.armsBlighted, s.armsFreed, s.anchorsCut);
     }
 
     public static void sync(ServerPlayer p) {
@@ -282,6 +325,10 @@ public final class ArchivistState extends SavedData {
         t.putBoolean("LastRead", lastRead);
         t.putInt("ArmsBlighted", armsBlighted);
         t.putInt("ArmsFreed", armsFreed);
+        t.putInt("AnchorsCut", anchorsCut);
+        CompoundTag sh = new CompoundTag();
+        shares.forEach((k, v) -> sh.putFloat(k.toString(), v));
+        t.put("Shares", sh);
         return t;
     }
 
@@ -305,6 +352,14 @@ public final class ArchivistState extends SavedData {
         s.lastRead = t.getBoolean("LastRead");
         s.armsBlighted = t.getInt("ArmsBlighted");
         s.armsFreed = t.getInt("ArmsFreed");
+        s.anchorsCut = t.getInt("AnchorsCut");
+        CompoundTag sh = t.getCompound("Shares");
+        for (String k : sh.getAllKeys()) {
+            try {
+                s.shares.put(UUID.fromString(k), sh.getFloat(k));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
         return s;
     }
 }
