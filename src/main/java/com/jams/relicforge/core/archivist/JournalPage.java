@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * The Archivist's part of the Ledger as one player sees it (rf418): how far the journal has got (for the glitches), the
  * entries surfaced on the board that they haven't read yet (oldest first), the ones they have (a bit each), and
- * whether the board wants a Kernel sent upstairs (and whether they carry one). Once the wall has cracked (rf420), the
+ * whether the board wants a Kernel sent upstairs (and whether they carry one). Once the wall has cracked (rf421), the
  * cracks too: the board's one new contract, "outside."
  */
 public record JournalPage(int corruption, List<Integer> waiting, int readMask, boolean kernelWanted, boolean hasKernel,

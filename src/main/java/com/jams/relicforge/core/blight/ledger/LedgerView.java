@@ -1007,7 +1007,7 @@ public final class LedgerView {
 
     /** The board's row for the Kernel the Ledger wants sent upstairs (other special rows are journal entries). */
     private static final int KERNEL = -1;
-    /** The board's row for the cracks in the wall (rf420): the one new contract, in the journal's hand. */
+    /** The board's row for the cracks in the wall (rf421): the one new contract, in the journal's hand. */
     private static final int OUTSIDE = -2;
     /** How long an entry must be on show to count as read, and how long it takes to burn away. */
     static final int READ_TICKS = 40, FADE_TICKS = 30;

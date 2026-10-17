@@ -42,6 +42,7 @@ public final class ArtifactTooltip {
             tooltip.add(Component.translatable("tooltip.relicforge.artifact.blank").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
+        com.jams.relicforge.archivist.writing.WritingService.handLine(stack, tooltip); // written on Vellum
         ArmorClass cls = p.armorClass();
         Component rank = Component.translatable("rarity.relicforge." + g.rarity().id());
         Component kind = Component.translatable("artifact.relicforge.kind." + g.kind().id());

@@ -3037,7 +3037,9 @@ whose gaze was the sun; the Ledger's research and prizes are its. A Hegemon Kern
 Blight. Stages: dormant, gated (every Department Head, the Dragon, an Annex Hegemon), prelude (its journal surfaces on
 the Ledger board, 12 entries, burned once read, scraps kept in the Journal tab; the Ledger glitches; Under-Archivists
 drop torn pages), opening (the sky smashed open, Act 1, the dark beyond the wall), return (Act 3, Ascension and the
-set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418).
+set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418), and the rewards (rf420): Original Ink and Vellum write a
+relic or artifact of the player's choosing, within what the generator could roll, plus the Shard of the Sun and Sealed
+Eye trophies.
 Test with `/relicforge archivist`.
 
 ## The Archivist finale: Act 1 and the Godbox (design /mnt/project-files/blight/archivist-finale-design.md, sections 4 and 7)

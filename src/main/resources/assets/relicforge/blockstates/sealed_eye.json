@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/sealed_eye",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "relicforge:block/sealed_eye",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/sealed_eye",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/sealed_eye",
+   "y": 270
+  }
+ }
+}
