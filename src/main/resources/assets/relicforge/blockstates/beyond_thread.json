@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "anchor=0,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=0,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=1,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=1,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=2,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=2,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=3,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=3,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=4,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=4,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=5,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=5,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=6,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=6,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=7,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=7,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=8,lit=false": {
+      "model": "relicforge:block/beyond_thread_dead"
+    },
+    "anchor=8,lit=true": {
+      "model": "relicforge:block/beyond_thread"
+    },
+    "anchor=9,lit=false": {
+      "model": "relicforge:block/beyond_thread_pale"
+    },
+    "anchor=9,lit=true": {
+      "model": "relicforge:block/beyond_thread_pale"
+    }
+  }
+}

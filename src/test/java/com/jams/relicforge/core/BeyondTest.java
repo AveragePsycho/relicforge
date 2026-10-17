@@ -1,0 +1,177 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.archivist.beyond.BeyondMap;
+import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
+import com.jams.relicforge.core.archivist.beyond.BeyondRules;
+import com.jams.relicforge.core.archivist.beyond.TenderBody;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The Archivist finale's Act 2: the dark between's layout, its blocks, the Font's share and the tenders' legs. */
+class BeyondTest {
+    @Test
+    void cracksLeadOutAtTheSamePlaceRoundTheWallAndFallsComeBackThere() {
+        for (double a = -3; a <= 3; a += 0.37) {
+            double x = Math.cos(a) * 15000, z = Math.sin(a) * 15000;
+            double[] out = BeyondMap.fromWall(x, z);
+            assertEquals(a, Math.atan2(out[2], out[0]), 1e-9);
+            double r = Math.hypot(out[0], out[2]);
+            assertTrue(r > BeyondMap.DOME + BeyondMap.WALL && r < BeyondMap.GALLERY_OUT, "onto the gallery");
+            double[] back = BeyondMap.toWall(out[0] + 300 * Math.cos(a), out[2] + 300 * Math.sin(a), 15000, 8);
+            assertEquals(a, Math.atan2(back[1], back[0]), 1e-9);
+            assertEquals(15000 - 8, Math.hypot(back[0], back[1]), 1e-6);
+        }
+    }
+
+    @Test
+    void anchorsAreTwoToEachTakenArmAndOneForTheHeart() {
+        Map<Integer, Integer> perArm = new HashMap<>();
+        for (int i = 0; i < BeyondMap.ANCHORS; i++) perArm.merge(BeyondMap.arm(i), 1, Integer::sum);
+        assertEquals(Map.of(-1, 1, 0, 2, 1, 2, 2, 2, 3, 2), perArm);
+        for (int arm = 0; arm < 4; arm++)
+            for (int a : BeyondMap.anchorsOf(arm)) assertEquals(arm, BeyondMap.arm(a));
+        for (int i = 0; i < BeyondMap.ANCHORS; i++) {
+            int[] c = BeyondMap.anchor(i);
+            double r = Math.hypot(c[0], c[2]);
+            assertTrue(r > BeyondMap.GALLERY_OUT + 100 && r < BeyondMap.BAND_OUT, "out in the dark, reachable");
+            assertTrue(c[1] - BeyondMap.ANCHOR_R > BeyondMap.FALL_Y && c[1] + BeyondMap.ANCHOR_R < BeyondMap.WALL_TOP);
+        }
+    }
+
+    @Test
+    void everyThreadIsWalkableFromTheGalleryAndStaysInTheWorld() {
+        List<BeyondMap.Thread> threads = BeyondMap.threads();
+        assertEquals(BeyondMap.ANCHORS * 3 + 1, threads.size(), "a mooring, a rise and a web strand per anchor, and the Font's");
+        for (BeyondMap.Thread t : threads) {
+            List<int[]> v = BeyondPlan.voxels(t);
+            assertFalse(v.isEmpty());
+            for (int[] p : v) assertTrue(p[1] > BeyondMap.FALL_Y && p[1] <= BeyondMap.WALL_TOP, t.kind() + " stays above the dark");
+            if (t.kind() == BeyondMap.Kind.MOOR || t.kind() == BeyondMap.Kind.FONT) {
+                double r = Math.hypot(t.a()[0], t.a()[2]);
+                assertTrue(r < BeyondMap.GALLERY_OUT && r > BeyondMap.GALLERY_OUT - 1, "leaves from the gallery's edge");
+                assertEquals(BeyondMap.GALLERY_Y, t.a()[1], 1e-9, "level with its floor");
+            }
+            // connected: consecutive blocks along it touch (no gap you'd fall through)
+            Set<Long> set = new HashSet<>();
+            for (int[] p : v) set.add(key(p[0], p[1], p[2]));
+            for (int[] p : v) {
+                boolean touches = false;
+                for (int dx = -1; dx <= 1 && !touches; dx++)
+                    for (int dy = -1; dy <= 1 && !touches; dy++)
+                        for (int dz = -1; dz <= 1 && !touches; dz++)
+                            if ((dx | dy | dz) != 0 && set.contains(key(p[0] + dx, p[1] + dy, p[2] + dz))) touches = true;
+                assertTrue(touches, t.kind() + " has no lone blocks");
+            }
+        }
+    }
+
+    @Test
+    void theGeneratorDrawsTheGalleryKnotsAndFontAndAgreesAcrossChunkEdges() {
+        // the gallery is under the arrival point of any crack
+        double[] out = BeyondMap.fromWall(15000, 0);
+        Map<Long, BeyondPlan.Fill> one = draw((int) Math.floor(out[0]) - 8, -8, 16, 16);
+        BeyondPlan.Fill floor = one.get(key((int) Math.floor(out[0]), BeyondMap.GALLERY_Y, 0));
+        assertTrue(floor == BeyondPlan.Fill.GALLERY || floor == BeyondPlan.Fill.LAMP, "gallery floor under the feet: " + floor);
+        assertNotNull(one.get(key((int) Math.floor(out[0]), BeyondMap.GALLERY_Y, 0)), "floor under the feet");
+        assertNull(one.get(key((int) Math.floor(out[0]), BeyondMap.GALLERY_Y + 1, 0)), "room to stand");
+        // every knot is drawn, once, as its anchor's
+        for (int i = 0; i < BeyondMap.ANCHORS; i++) {
+            for (int k = 0; k < BeyondMap.KNOTS; k++) {
+                int[] p = BeyondPlan.knot(i, k);
+                Map<Long, BeyondPlan.Fill> at = new HashMap<>();
+                Map<Long, Integer> tags = new HashMap<>();
+                BeyondPlan.fill(p[0], p[2], 1, 1, 0, 320, (x, y, z, f, tag) -> {
+                    at.put(key(x, y, z), f);
+                    tags.put(key(x, y, z), tag);
+                });
+                assertEquals(BeyondPlan.Fill.KNOT, at.get(key(p[0], p[1], p[2])), "anchor " + i + " knot " + k);
+                assertEquals(i * 8 + k, tags.get(key(p[0], p[1], p[2])));
+            }
+        }
+        int[] f = BeyondMap.font();
+        Map<Long, BeyondPlan.Fill> font = draw(f[0], f[2], 1, 1);
+        assertEquals(BeyondPlan.Fill.FONT, font.get(key(f[0], f[1], f[2])));
+        // a region drawn whole matches it drawn chunk by chunk
+        int x0 = BeyondMap.anchor(2)[0] - 24, z0 = BeyondMap.anchor(2)[2] - 24;
+        Map<Long, BeyondPlan.Fill> whole = draw(x0, z0, 48, 48);
+        Map<Long, BeyondPlan.Fill> parts = new HashMap<>();
+        for (int cx = x0; cx < x0 + 48; cx += 16) for (int cz = z0; cz < z0 + 48; cz += 16) parts.putAll(draw(cx, cz, 16, 16));
+        assertEquals(whole, parts);
+    }
+
+    @Test
+    void debrisFloatsInTheBandAndKeepsClearOfAnchors() {
+        List<BeyondMap.Island> islands = BeyondMap.islands();
+        assertTrue(islands.size() > 300, "plenty to cross: " + islands.size());
+        for (BeyondMap.Island is : islands) {
+            assertTrue(is.top() - is.depth() > BeyondMap.FALL_Y, "nothing hangs into the bottom");
+            assertTrue(is.top() + 12 < BeyondMap.WALL_TOP);
+            assertTrue(Math.hypot(is.x(), is.z()) > BeyondMap.DOME + BeyondMap.WALL, "outside the dish");
+        }
+        for (int n = 0; n < 20; n++) {
+            int[] s = BeyondMap.driftSlot(n);
+            double r = Math.hypot(s[0], s[2]);
+            assertTrue(r > BeyondMap.DOME + 100 && r < BeyondMap.BAND_OUT, "a drift slot is out in the band");
+        }
+    }
+
+    @Test
+    void theFontsShareGrowsWithCutAnchors() {
+        assertEquals(0.25, BeyondRules.shareCap(0), 1e-9);
+        assertEquals(1.0, BeyondRules.shareCap(BeyondMap.ANCHORS), 1e-9);
+        double s = 0;
+        for (int i = 0; i < 100; i++) s = BeyondRules.draw(s, 0.5, 0);
+        assertEquals(0.25, s, 1e-9, "capped until anchors are cut");
+        assertEquals(0.25 + BeyondRules.SHARE_PER_SECOND, BeyondRules.draw(0.25, 1, 4), 1e-9);
+        assertEquals(0.9, BeyondRules.draw(0.9, 1, 0), 1e-9, "never taken away");
+        assertEquals(BeyondMap.KNOTS, BeyondRules.knotsLeft(0));
+        assertEquals(0, BeyondRules.knotsLeft((1 << BeyondMap.KNOTS) - 1));
+        assertEquals(2.0, BeyondRules.crawl(1.8, 2.0, 0.3), 1e-9);
+        assertEquals(1.5, BeyondRules.crawl(1.8, 0.0, 0.3), 1e-9);
+    }
+
+    @Test
+    void aTendersPlantedFeetStayPutWhileItWalks() {
+        // a foot that is down moves back under the body exactly as far as the body goes forward
+        double step = 0.005;
+        int planted = 0;
+        for (int leg = 0; leg < 6; leg++) {
+            for (double w = 0; w < 3; w += step) {
+                double[] f0 = TenderBody.foot(leg, w, 1, 0), f1 = TenderBody.foot(leg, w + step, 1, 0);
+                if (f0[1] == 0 && f1[1] == 0) {
+                    assertEquals(f0[2] + w, f1[2] + w + step, 1e-9, "leg " + leg + " slides at " + w);
+                    planted++;
+                }
+            }
+        }
+        assertTrue(planted > 6 * 3 / step * 0.4, "feet are down about half the time");
+        // the tripod: at any moment three feet are down
+        for (double w = 0.01; w < 3; w += 0.1) {
+            int down = 0;
+            for (int leg = 0; leg < 6; leg++) if (TenderBody.foot(leg, w, 1, 0)[1] == 0) down++;
+            assertEquals(3, down, "three down at " + w);
+        }
+        List<TenderBody.Box> rest = TenderBody.body(0, 0, 0, 0);
+        for (TenderBody.Box x : rest) {
+            double len = Math.sqrt(x.az()[0] * x.az()[0] + x.az()[1] * x.az()[1] + x.az()[2] * x.az()[2]);
+            assertEquals(1, len, 1e-6, "unit axes");
+        }
+    }
+
+    private static long key(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF);
+    }
+
+    private static Map<Long, BeyondPlan.Fill> draw(int x0, int z0, int w, int d) {
+        Map<Long, BeyondPlan.Fill> out = new HashMap<>();
+        BeyondPlan.fill(x0, z0, w, d, 0, 320, (x, y, z, f, tag) -> out.put(key(x, y, z), f));
+        return out;
+    }
+}
