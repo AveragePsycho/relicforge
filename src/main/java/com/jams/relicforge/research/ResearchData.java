@@ -52,6 +52,11 @@ public final class ResearchData extends SavedData {
         setDirty();
     }
 
+    /** Everyone with a dossier (the Archivist's Recall counts them all, rf423). */
+    public Set<UUID> players() {
+        return Set.copyOf(dossiers.keySet());
+    }
+
     public Dossier peek(UUID id) {
         return dossiers.get(id);
     }

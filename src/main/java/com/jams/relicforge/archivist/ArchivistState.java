@@ -66,6 +66,8 @@ public final class ArchivistState extends SavedData {
     private int tearX, tearZ, strikes;
     /** Each player's share of the Font (0 to 1), which Ascension spends (W3). */
     private final Map<UUID, Float> shares = new HashMap<>();
+    /** Players paid the fight's rewards (Act 3's end): once each per world, whatever the Godbox rewinds. */
+    private final Set<UUID> rewarded = new LinkedHashSet<>();
     /** The corruption last sent to clients, to resync when another entry surfaces. */
     private int sentCorruption = -1;
 
@@ -148,6 +150,11 @@ public final class ArchivistState extends SavedData {
     /** {@code player}'s share of the Font, 0 to 1. */
     public float share(UUID player) {
         return shares.getOrDefault(player, 0f);
+    }
+
+    /** Whether {@code player} has had the fight's rewards in this world. */
+    public boolean rewarded(UUID player) {
+        return rewarded.contains(player);
     }
 
     // ---- changing ---------------------------------------------------------------------------------------------------
@@ -281,6 +288,14 @@ public final class ArchivistState extends SavedData {
         return v;
     }
 
+    /** Notes that {@code player} has had the fight's rewards; false if they already had (once per world, F12 A). */
+    public static boolean markRewarded(MinecraftServer server, UUID player) {
+        ArchivistState s = of(server);
+        if (!s.rewarded.add(player)) return false;
+        s.setDirty();
+        return true;
+    }
+
     /** Test: forget the journal (and the gate's facts too when {@code all}). */
     public static void reset(MinecraftServer server, boolean all) {
         ArchivistState s = of(server);
@@ -291,6 +306,7 @@ public final class ArchivistState extends SavedData {
             s.dragon = false;
             s.annexHegemon = false;
             s.kernelBy = "";
+            s.rewarded.clear();
         }
         s.setDirty();
         stage(server, Stage.DORMANT);
@@ -391,6 +407,9 @@ public final class ArchivistState extends SavedData {
         CompoundTag sh = new CompoundTag();
         shares.forEach((k, v) -> sh.putFloat(k.toString(), v));
         t.put("Shares", sh);
+        ListTag rw = new ListTag();
+        for (UUID u : rewarded) rw.add(StringTag.valueOf(u.toString()));
+        t.put("Rewarded", rw);
         return t;
     }
 
@@ -422,6 +441,12 @@ public final class ArchivistState extends SavedData {
         for (String k : sh.getAllKeys()) {
             try {
                 s.shares.put(UUID.fromString(k), sh.getFloat(k));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        for (Tag x : t.getList("Rewarded", Tag.TAG_STRING)) {
+            try {
+                s.rewarded.add(UUID.fromString(x.getAsString()));
             } catch (IllegalArgumentException ignored) {
             }
         }

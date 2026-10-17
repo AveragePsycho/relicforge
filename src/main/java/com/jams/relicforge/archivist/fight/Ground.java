@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Small questions the fight asks of the ground: where its surface is, and whether a spot is somebody's home. */
-final class Ground {
+public final class Ground {
     private Ground() {}
 
     /** No taking, bleed or station within this many blocks of where someone respawns, or of the world's spawn. */
@@ -22,7 +22,7 @@ final class Ground {
     static final int BASE_BLOCK_ENTITIES = 4;
 
     /** The top of the solid ground in a column, under any trees, plants or snow; the column must be loaded. */
-    static int surface(ServerLevel level, int x, int z) {
+    public static int surface(ServerLevel level, int x, int z) {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
         int floor = level.getMinBuildHeight() + 1;
@@ -39,12 +39,12 @@ final class Ground {
         return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
     }
 
-    static boolean loaded(ServerLevel level, int x, int z) {
+    public static boolean loaded(ServerLevel level, int x, int z) {
         return level.hasChunk(x >> 4, z >> 4);
     }
 
     /** Where players come back to life, and the world's spawn: places the fight leaves alone. */
-    static List<BlockPos> homes(ServerLevel level) {
+    public static List<BlockPos> homes(ServerLevel level) {
         List<BlockPos> out = new ArrayList<>();
         out.add(level.getSharedSpawnPos());
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
@@ -54,7 +54,7 @@ final class Ground {
     }
 
     /** Whether the box {x0, z0, x1, z1} keeps clear of every home, and of chunks full of block entities. */
-    static boolean spare(ServerLevel level, int[] box, List<BlockPos> homes) {
+    public static boolean spare(ServerLevel level, int[] box, List<BlockPos> homes) {
         for (BlockPos h : homes) {
             if (h.getX() >= box[0] - HOME && h.getX() <= box[2] + HOME && h.getZ() >= box[1] - HOME && h.getZ() <= box[3] + HOME) return false;
         }
@@ -68,7 +68,7 @@ final class Ground {
     }
 
     /** Whether a point is well inside the dome (the fight's ground stays off the apron and the wall). */
-    static boolean inside(int x, int z, int margin) {
+    public static boolean inside(int x, int z, int margin) {
         return !Dome.wall() || Dome.column(x, z) < Dome.radius() - Dome.APRON - Dome.BLEND - margin;
     }
 

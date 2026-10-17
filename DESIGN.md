@@ -3107,3 +3107,48 @@ Test with `/relicforge archivist`.
   as they are lifted (`Beyond.takenCores`, from `TakenGround`), set down at free slots.
 - Test with `/relicforge archivist beyond` (go, go anchor n, go font, back, cut, mend, share, reset). Offline stills:
   `tools/beyond_preview/render.sh`.
+
+## The Archivist finale: Act 3, the set pieces and Ascension (design /mnt/project-files/blight/archivist-finale-design.md, Act 3 and section 5; Jams F8A, F14A, F15A)
+- **The Return** is the finale's stage `return` (`archivist/setpieces/SetPieces`). It starts by itself during Act 1 the
+  first time someone is in the overworld holding at least 10% of the Font's share while one blighted arm has both its
+  anchors cut beyond the wall. Its own clock only runs while someone is online. The set pieces go in order for the
+  whole server (F8A): the Reach, the Rim, the Falling Sky, the Wheels, the Heart. Each one won gives everyone who took
+  part 35% more share. A boss bar for everyone in the overworld reads "the Archivist · Arms: 6, N held by the Blight ·
+  Threads: N · <set piece>" and fills with the piece's progress.
+- **Ascension (W3)**: the Ascend key (U) with a share of at least 10% makes you a figure of white light 32 blocks tall
+  (`client/archivist/setpieces/GiantFigure`) that flies. The body underneath stays a person's size; only the eyes move
+  up into the figure's head. A whole share lasts 75 s. Swinging is the figure's blow: it lands on the first Archivist
+  part (or thing the fight brought) within 56 blocks along the look for 20 damage, every 15 ticks, or throws the
+  ground you carry. While Ascended you can't break or place blocks or hurt anything else (F15A), and you take a quarter
+  of any damage. You come down when the share runs out, on pressing U again, on leaving the overworld, or when the
+  Return ends, with slow falling.
+- **The Reach**: a blighted arm comes down 80 to 160 blocks from someone and drags its wrist toward where they live,
+  cutting a 5-wide trench. It stops 40 blocks short of any home or base and pounds the ground there. The arm itself is
+  real blighted plating from the wrist up toward the tear (`core/archivist/setpieces/ArmPath`). It is 3 wide and rises
+  a block for every 1.5 along, and on each beat its top sways while its foot stays put. Someone Ascended within 36
+  blocks holds the wrist, and the grip lasts 15 s after they let go so one player can manage it alone. While it's held,
+  the three seams up the arm can be hurt. With all three broken and the arm's anchors cut it is freed, and its blocks
+  come away; with an anchor still uncut it stays pinned until that anchor is cut. Two arms are fought this way.
+- **The Rim**: the two stair Pillars nearest round the wall to the tear are the holds (two points either side of the
+  tear if the wall is off). The meter fills by 1/150 a second for each Pillar with an Ascended player within 72 blocks,
+  plus 1/600 for each freed arm. It slips by 1/400 a second when nobody holds, and each climber drags it back by 1/900.
+  Climbers start at the wall's foot beside the holds and climb a block every 16 ticks, leaving lattice behind; one
+  that reaches the top costs 6% at once. Full meter wins.
+- **The Falling Sky**: the two arms still blighted hang as pinned limbs 90 blocks out from the tear. Lumps of taken
+  ground fall slowly over players within 600 blocks of the tear. Someone Ascended catches one within 18 blocks and
+  throws it with the blow. 3 + (players - 1) hits on a limb whose anchors are cut frees it. Uncaught ground craters
+  where it lands, or bursts to dust over a home or base.
+- **The Wheels**: three rings (radius 30 to 40, 36 blocks apart, the top one 30 under the build limit) over the tear
+  (`RingArena`). Each ring has four sealed eyes that travel round it. The Blight turns 10 blocks of the band to lattice
+  each beat; the lattice bites (2) and blighted zombies, husks and spiders come up out of it. A column of light over
+  the tear lifts people at their own size to the ring that's on. Anyone falling off is slowed.
+- **The Heart**: hangs over a disc of light at the top ring's middle, and the column now lands you on the disc. Its
+  health is 1200 + 500 per extra player, times 1 + 0.25 per anchor still uncut. It lashes everyone within 48 blocks
+  every 3 s. At a quarter health the **Recall (W6)** goes off: the server's Findings (each dossier's paid deeds) give a
+  strength of round(log2(1 + findings)), from 1 to 10. Strength 10 ends it; below 10 the Heart drops to
+  6% x (10 - strength) of its health for a last stand.
+- **The end**: the Heart broken moves the world to `aftermath`, every arm is freed, and everyone who took part is paid
+  `WritingService.reward` once per world (`ArchivistState.rewarded`), now or when they next log in. Taking part means
+  hurting a part, Ascending, holding something, catching ground, or being within 400 blocks when a piece is won.
+- Every block the Return sets goes through `FightBlocks` (the Godbox's journal); its parts and creatures are marked.
+  Test with `/relicforge archivist return` (start, piece, win, ascend, cut, recall).

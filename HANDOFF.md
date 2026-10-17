@@ -8238,3 +8238,22 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not playtested. Unknowns to check in game: the sky's depth against the real wall at the render distance edge (the
   terrain fog is thinned out here so the blocks meet the sky's own wall), tender pathing on two-wide threads, and the
   drift queue (in memory: a core half set down when the server stops stays half).
+
+## rf423: Archivist finale, Act 3: the set pieces and Ascension (design Act 3 and section 5; Jams F8A, F14A, F15A)
+- Owned folders: `archivist/setpieces/`, `core/archivist/setpieces/`, `client/archivist/setpieces/`. Registers through
+  `SetPieceContent` (one line in `RelicForge`) into the shared `ModEntities` register: `archivist_part` (a LivingEntity
+  for every near part, kind + index) and `archivist_falling_core`. DESIGN.md "Act 3, the set pieces and Ascension"
+  has the rules.
+- Stage moves owned here: OPENING to RETURN (`SetPieces.ready`), RETURN to AFTERMATH (`SetPieces.finish`). Saved state in
+  `ReturnData`; the rewarded set is in `ArchivistState` (`rewarded`, `markRewarded`, cleared only by `reset all`).
+- Hook for the sky thread: `core.archivist.setpieces.ReturnClient` (piece, progress, ascended ids, points; see its doc).
+- Small edits outside: `ArchivistState` (rewarded set), `archivist.fight.Ground` made public, `ResearchData.players()`,
+  `ModNetwork` (ReturnPacket, AscendPacket, protocol 81), `ArchivistCommands` (return node), lang, `blight_immune`,
+  `no_level_scaling` and `forge:bosses` tags.
+- Tests: `SetPiecesTest`.
+- Not playtested. Known simplifications: the Rim's dome lift and the far arms are left to the sky thread's body. Thrown
+  ground that misses doesn't return to where it was taken from. Act 1's takings, bleeds and stations pause during the
+  Return because `ArchivistFight` only runs at `opening`. Fight deeds don't yet score double as Findings. Things to check
+  in game: the 29-block eye height (flying near cliffs puts the camera in the rock; suffocation is cancelled), the
+  figure's look, and the arm's sway under players' feet.
+

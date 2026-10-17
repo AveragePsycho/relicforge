@@ -80,6 +80,7 @@ public class RelicForge {
         com.jams.relicforge.rune.WorksRuntime.init(); // Runeworks: Anchors' chunk tickets
         com.jams.relicforge.rune.Demesnes.init(); // rf412: the demesne dimension's keeper
         com.jams.relicforge.archivist.beyond.BeyondContent.init(); // Archivist Act 2: the dark between's generator, blocks, tenders, keeper
+        com.jams.relicforge.archivist.setpieces.SetPieceContent.init(); // Archivist Act 3: the Archivist's near parts, falling ground
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         context.registerConfig(ModConfig.Type.SERVER, com.jams.relicforge.config.ServerConfig.SPEC); // per world: Backrooms, Annex, spawning
     }

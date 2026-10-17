@@ -24,6 +24,7 @@ import java.util.Arrays;
  *   archivist journal &lt;n&gt;         in the prelude, wind the clock so n entries have surfaced
  *   archivist reset [all]         back to dormant, the journal forgotten (and the gate's facts with all)
  *   archivist beyond ...          the dark between (Act 2): see archivist.beyond.BeyondCommands
+ *   archivist return ...          the set pieces and Ascension (Act 3): see archivist.setpieces.SetPieceCommands
  * </pre>
  */
 public final class ArchivistCommands {
@@ -55,6 +56,7 @@ public final class ArchivistCommands {
                                     return describe(c);
                                 })))
                 .then(com.jams.relicforge.archivist.beyond.BeyondCommands.node())
+                .then(com.jams.relicforge.archivist.setpieces.SetPieceCommands.node())
                 .then(Commands.literal("reset")
                         .executes(c -> {
                             ArchivistState.reset(c.getSource().getServer(), false);
