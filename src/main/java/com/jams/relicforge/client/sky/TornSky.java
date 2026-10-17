@@ -68,7 +68,7 @@ public final class TornSky {
             parts = parts(frame, eye, (long) Math.floor(frame.now));
             // the screens are cut on the tick the torn pieces were built for, so the hole's edge and the strips
             // hinged on it never disagree
-            if (parts.key != null && parts.tear && frame.tear != null && parts.cx == frame.tear.cx && parts.cz == frame.tear.cz) SkyScreens.cutAt = parts.tick;
+            if (parts.key != null && parts.tear && frame.tear != null && parts.cx == frame.tear.cx && parts.cz == frame.tear.cz) SkyScreens.cutAt = parts.tearT;
         }
         return frame;
     }
@@ -166,6 +166,8 @@ public final class TornSky {
     private static final class Parts {
         int[] key;
         long tick;
+        /** The tear's own clock this build was made at (not the game's): the screens are cut on it. */
+        double tearT;
         boolean tear;
         float cx, cz, sp = 1;
         float[] core = new float[3], eye = new float[3];
@@ -214,6 +216,9 @@ public final class TornSky {
                 }
             });
         }
+        // nothing recent to show (the first frame, or a new look started): wait for this tick's build rather than
+        // show pieces from another moment
+        if (r != null && Math.abs(r.tick - tick) > 2) r = null;
         if (r == null && job != null) {
             try {
                 job.get();
@@ -228,6 +233,7 @@ public final class TornSky {
     private static void fill(Parts p, int[] key, DomeTear.State s, WitnessMesh.Look l, float[] c, float[] eye, long tick, float sp) {
         for (SkyQuads q : new SkyQuads[] {p.body, p.arms, p.torn, p.bodyBehind, p.bodyThrough, p.armsFar, p.behind, p.inside, p.near}) q.clear();
         p.tick = tick;
+        p.tearT = s != null ? s.t : Double.NaN;
         p.tear = s != null;
         p.cx = s != null ? s.cx : 0;
         p.cz = s != null ? s.cz : 0;

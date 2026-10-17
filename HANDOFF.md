@@ -8320,3 +8320,8 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   the flap up and takes its top `GRAB` (8) ticks later. Arms arrive by 16 ticks after the burst.
 - `ArchivistSky.cues`: in the real smash too, each rip lands with glass, a crack and a small shake.
 - Not playtested.
+
+## rf432: the screens are cut on the tear's clock, not the game's
+- rf428's `SkyScreens.cutAt` was set to the build's game tick, which the cut read as the tear's time: the screens were
+  cut to the finished hole from the first blow, while the torn rim and the hands played out inside it. `Parts.tearT`
+  now carries the tear's own time. A build more than 2 ticks old is never drawn (a new look waits for its own).
