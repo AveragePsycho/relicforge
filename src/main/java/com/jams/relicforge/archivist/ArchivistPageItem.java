@@ -47,9 +47,11 @@ public class ArchivistPageItem extends Item {
         if (level.isClientSide) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.archivist.prelude.TornPages.read(n));
         } else if (player instanceof ServerPlayer sp) {
-            ArchivistState.markRead(sp.getServer(), sp.getUUID(), n);
-            level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.3f, 1.6f);
-            if (!player.getAbilities().instabuild) st.shrink(1);
+            // It only crumbles when it counts (a page kept past the cure stays a keepsake).
+            if (ArchivistState.markRead(sp.getServer(), sp.getUUID(), n)) {
+                level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.3f, 1.6f);
+                if (!player.getAbilities().instabuild) st.shrink(1);
+            }
         }
         return InteractionResultHolder.sidedSuccess(st, level.isClientSide);
     }

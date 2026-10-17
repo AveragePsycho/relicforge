@@ -134,10 +134,13 @@ public final class LedgerView {
 
     public void update(Data d) {
         int wasSpecials = specials();
+        int wasSpecial = tab == Tab.BOARD && selected < wasSpecials ? special(selected) : 0;
         data = d;
         shown = null;
-        // rf418: an entry read goes off the board; keep an offer that was chosen chosen.
+        // rf418: an entry read goes off the board; keep what was chosen chosen (the offer, or the entry).
         if (tab == Tab.BOARD && selected >= wasSpecials) selected = Math.max(specials(), selected - (wasSpecials - specials()));
+        else if (tab == Tab.BOARD && wasSpecial != 0)
+            for (int i = 0; i < specials(); i++) if (special(i) == wasSpecial) selected = i;
         if (!tabs().contains(tab)) tab(Tab.BOARD);
         selected = Math.min(selected, Math.max(0, rows() - 1));
     }
@@ -425,6 +428,7 @@ public final class LedgerView {
         int sp = specials();
         int corruption = data.journal().corruption();
         if (offers.isEmpty() && sp == 0) {
+            if (fadeTicks > 0 && fadeEntry > 0) drawPage(c, ox + SIDE_X + 2, oy + LIST_Y, SIDE_W - 4, fadeEntry, fadeTicks / (float) FADE_TICKS);
             if (filter == Filter.ERRANDS) {
                 c.paragraph("ledger.relicforge.errands_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
                 return;
@@ -940,6 +944,7 @@ public final class LedgerView {
     }
 
     private Action press(int x, int y) {
+        if (tab == Tab.BOARD && fadeTicks > 0 && y >= LIST_Y && x >= SIDE_X) return null; // a page burning over the panel
         if (y >= TAB_Y && y < TAB_Y + TAB_H) {
             List<Tab> tabs = tabs();
             for (int ti = 0; ti < tabs.size(); ti++) if (in(x, y, TAB_X + ti * (tabW() + 2), TAB_Y, tabW(), TAB_H)) tab(tabs.get(ti));

@@ -323,6 +323,7 @@ public final class Ledger extends SavedData {
     public static void open(ServerPlayer p, BlockPos at, String source) {
         Ledger l = of(p.server);
         LedgerErrands.looked(p, at);
+        com.jams.relicforge.archivist.Prelude.opened(p, at); // rf418
         l.read(p.server);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new LedgerOpenPacket(LedgerData.book(l.data(p, at, source)), true));
     }
@@ -373,9 +374,7 @@ public final class Ledger extends SavedData {
             }
             case WEAR -> com.jams.relicforge.research.Research.wear(p, mods, key);
             case READ -> com.jams.relicforge.archivist.Prelude.read(p, key);
-            case SEND -> {
-                if (p.blockPosition().closerThan(at, 12)) com.jams.relicforge.archivist.Prelude.send(p);
-            }
+            case SEND -> com.jams.relicforge.archivist.Prelude.send(p); // checks where the book really was opened
             case ABANDON -> {
                 Contract c = b.find(key);
                 if (c == null) break;

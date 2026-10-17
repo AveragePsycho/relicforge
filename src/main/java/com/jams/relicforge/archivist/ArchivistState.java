@@ -186,13 +186,14 @@ public final class ArchivistState extends SavedData {
         return true;
     }
 
-    /** {@code player} read entry {@code entry}; the last one, read by anyone, starts the finale. */
-    public static void markRead(MinecraftServer server, UUID player, int entry) {
+    /** {@code player} read entry {@code entry}, if it has surfaced (false if not); the last one, read by anyone, starts the finale. */
+    public static boolean markRead(MinecraftServer server, UUID player, int entry) {
         ArchivistState s = of(server);
-        if (entry < 1 || entry > Journal.ENTRIES || entry > s.surfaced(server)) return;
+        if (entry < 1 || entry > Journal.ENTRIES || entry > s.surfaced(server)) return false;
         s.read.merge(player, 1 << (entry - 1), (a, b) -> a | b);
         if (entry == Journal.ENTRIES) s.lastRead = true;
         s.setDirty();
+        return true;
     }
 
     /** One of its blighted arms is freed (an anchor cut and its seams broken). */

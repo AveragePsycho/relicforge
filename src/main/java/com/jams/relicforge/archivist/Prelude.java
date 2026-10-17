@@ -23,6 +23,22 @@ import java.util.List;
 public final class Prelude {
     private Prelude() {}
 
+    /** Where each player last opened the Ledger (a board, a Warden, the Bargainer): READ and SEND are only taken there. */
+    private static final java.util.Map<java.util.UUID, net.minecraft.core.GlobalPos> OPENED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** How far from where the book was opened a SEND is taken. */
+    static final int REACH = 12;
+
+    /** Called when {@code p} opens the Ledger at {@code at}. */
+    public static void opened(ServerPlayer p, net.minecraft.core.BlockPos at) {
+        OPENED.put(p.getUUID(), net.minecraft.core.GlobalPos.of(p.level().dimension(), at.immutable()));
+    }
+
+    /** Whether {@code p} is still at the book they opened. */
+    private static boolean atBook(ServerPlayer p) {
+        net.minecraft.core.GlobalPos g = OPENED.get(p.getUUID());
+        return g != null && g.dimension() == p.level().dimension() && p.blockPosition().closerThan(g.pos(), REACH);
+    }
+
     /** The journal and the Kernel, as {@code p} sees them in the Ledger. */
     public static JournalPage page(ServerPlayer p) {
         MinecraftServer server = p.getServer();
@@ -41,14 +57,15 @@ public final class Prelude {
         } catch (NumberFormatException e) {
             return;
         }
-        if (n < 1 || n > Journal.ENTRIES) return;
+        // Only an entry on this reader's board, read in a book they opened.
+        if (n < 1 || n > Journal.ENTRIES || !atBook(p) || !page(p).waiting().contains(n)) return;
         ArchivistState.markRead(p.getServer(), p.getUUID(), n);
     }
 
     /** {@code p} sends a Hegemon Kernel upstairs from the board: the prelude begins. */
     public static void send(ServerPlayer p) {
         MinecraftServer server = p.getServer();
-        if (ArchivistState.of(server).stage() != Stage.GATED) return;
+        if (ArchivistState.of(server).stage() != Stage.GATED || !atBook(p)) return;
         int slot = kernel(p);
         if (slot < 0) return;
         String who = p.getGameProfile().getName();
