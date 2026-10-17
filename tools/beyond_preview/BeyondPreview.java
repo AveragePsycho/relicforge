@@ -262,18 +262,20 @@ public final class BeyondPreview {
             colour[i * 3 + 1] = 0.012f;
             colour[i * 3 + 2] = 0.02f;
         }
-        float hole = BeyondSky.hole();
+        BeyondView v = BeyondView.opened(3200, -1400, 2000, 0.15f, 2, time);
+        v.eye(cx, cy, cz);
         Vec3 cam = new Vec3(cx, cy, cz);
         BeyondSky.Mesh m = new BeyondSky.Mesh(sink(), cx, cy, cz);
         BeyondSky.stars(m);
         BeyondSky.dishes(m);
-        BeyondSky.dome(m, hole);
-        ArchivistFigure.solid(m, hole, time, 0.6);
+        BeyondSky.dome(m, v);
+        com.jams.relicforge.client.archivist.SkyQuads built = new com.jams.relicforge.client.archivist.SkyQuads();
+        ArchivistFigure.build(v, (long) time, built);
+        ArchivistFigure.draw(built, cx, cy, cz, m);
         raster(false, false, 0);
         m = new BeyondSky.Mesh(sink(), cx, cy, cz);
-        BeyondSky.woundLight(m, hole, time);
-        ArchivistFigure.glow(m, hole, time, 0.6);
-        BeyondSky.threads(m, hole, time, 0.6, cam, 160);
+        BeyondSky.woundLight(m, v, time);
+        BeyondSky.threads(m, v, 0.6, cam, 160);
         raster(true, false, 0);
         // the world's blocks are drawn over the sky, with their own depth, fogged at the render distance
         java.util.Arrays.fill(depth, 0f);
@@ -295,7 +297,6 @@ public final class BeyondPreview {
         String dir = args.length > 0 ? args[0] : "build/beyond_preview";
         // the fight open, the dome burst over a spot east of spawn and struck once more since, anchor 1 cut
         ArchivistClient.set(Stage.OPENING, 12, 0, 2, 0, 0b000000010);
-        ArchivistClient.tear(3200, -1400, 4);
         BeyondClient.set(new int[BeyondMap.ANCHORS], 0, 0.25);
         BeyondPreview p = new BeyondPreview();
         // 1. stepping out of the crack onto the gallery, looking along it and out
@@ -340,7 +341,7 @@ public final class BeyondPreview {
         p.pitch = 0.05;
         p.render(dir + "/5_font.png", 1200);
         // 6. high over the band, looking down across the torn roof at the arms in the wound
-        double[] t = BeyondSky.tear(BeyondSky.hole());
+        double[] t = BeyondView.opened(3200, -1400, 2000, 0.15f, 2, 1200).centre();
         p.cx = Math.cos(-0.6) * (BeyondMap.DOME + 1900);
         p.cy = 2300;
         p.cz = Math.sin(-0.6) * (BeyondMap.DOME + 1900);

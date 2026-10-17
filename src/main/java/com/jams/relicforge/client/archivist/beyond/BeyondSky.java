@@ -1,10 +1,12 @@
 package com.jams.relicforge.client.archivist.beyond;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.archivist.ArchivistSky;
+import com.jams.relicforge.client.archivist.DomeTear;
+import com.jams.relicforge.client.archivist.SkyQuads;
 import com.jams.relicforge.client.blight.BlightClock;
 import com.jams.relicforge.client.sky.SkyShaders;
 import com.jams.relicforge.core.archivist.ArchivistClient;
-import com.jams.relicforge.core.archivist.fight.Pace;
 import com.jams.relicforge.dome.Dome;
 import com.jams.relicforge.core.archivist.beyond.BeyondClient;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
@@ -37,7 +39,8 @@ import org.joml.Matrix4f;
  * at all, only the dark, a scatter of cold stars and, far off, other dishes; one of them wrapped in lattice and lit
  * blue, the Annex. In the middle hangs the Premises, seen from outside for the first time: a closed dome of concrete
  * on a bowl, its roof torn open at the top where the Archivist has broken in, the screens' light pouring up out of the
- * wound. Over it the Archivist is bent, arms down through the hole ({@link ArchivistFigure}), and the Blight's threads
+ * wound. Over it the Archivist hangs, its hands on the flaps it peeled back ({@link ArchivistFigure}, the overworld sky's
+ * own tear and body, {@link BeyondView}), and the Blight's threads
  * run from its blighted limbs down over the rim to the anchors, and on across the dark to the Annex. Cut threads hang
  * slack.
  *
@@ -48,59 +51,36 @@ import org.joml.Matrix4f;
 public final class BeyondSky {
     private BeyondSky() {}
 
-    /** The roof's height over the wall's top at its crown, and how deep the bowl under the dish hangs. */
-    static final float ROOF = 760, BOWL = 640;
+    /** How deep the bowl under the dish hangs. */
+    static final float BOWL = 640;
     /** The other dishes are this far off; the Annex is this far off, this way (radians from +x). */
     static final float DISHES = 90_000, ANNEX = 26_000;
     static final double ANNEX_AT = Math.PI * 1.08;
     /** The sky's far plane. */
     static final float FAR = 400_000;
 
-    /** The widest the tear in the roof gets. */
-    static final float HOLE = 800;
-
-    /**
-     * How wide the tear in the roof is: as wide as the blows on the dome have made it (Act 1's {@link Pace#tear}, open
-     * once the dome bursts), or, when nothing has struck it (a test that set the stage), as wide as the stage says.
-     */
-    static float hole() {
-        int blows = ArchivistClient.strikes();
-        if (blows > 0) {
-            float t = Pace.tear(blows);
-            return blows < Pace.STRIKES ? 0 : t * HOLE;
-        }
-        return switch (ArchivistClient.stage()) {
-            case OPENING -> 560;
-            case RETURN, AFTERMATH -> 760;
-            default -> 0;
-        };
-    }
-
-    /**
-     * Where the tear's middle is, out here: over the place inside the dish the sky was struck (the overworld's x, z,
-     * scaled down to this dish), kept far enough in that the tear stays inside the roof.
-     */
-    static double[] tear(float hole) {
-        if (hole <= 0) return new double[] {0, 0};
-        double k = BeyondMap.DOME / (double) Math.max(1, Dome.clientRadius());
-        double x = ArchivistClient.tearX() * k, z = ArchivistClient.tearZ() * k;
-        double d = Math.hypot(x, z), most = Math.max(0, BeyondMap.DOME - hole - 120);
-        if (d > most) {
-            x *= most / d;
-            z *= most / d;
-        }
-        return new double[] {x, z};
-    }
-
     /** The roof's height over the point (x, z). */
     static float roofAt(double x, double z) {
         return roofY((float) Math.min(BeyondMap.DOME, Math.hypot(x, z)));
     }
 
-    /** The roof's height over the dish's middle at {@code r} out. */
+    /** The roof's height {@code r} out from the dish's middle: the screens' own vault ({@link DomeTear}), shrunk as the dish is. */
     static float roofY(float r) {
-        float k = Math.max(0, 1 - (r / BeyondMap.DOME) * (r / BeyondMap.DOME));
-        return BeyondMap.WALL_TOP + 1 + ROOF * (float) Math.sqrt(k);
+        return DomeTear.vaultY(r / BeyondView.K) * BeyondView.K + BeyondView.YOFF;
+    }
+
+    /**
+     * What the finale has done to the sky this frame: the overworld sky's own frame, or, with the fight on but no blow
+     * seen yet (a stage set by command), the dome as it is once opened, struck over the tear's centre.
+     */
+    static BeyondView view(ClientLevel level, float partial) {
+        ArchivistSky.Frame f = ArchivistSky.frame(level, partial);
+        if (f != null && (f.tear != null && !f.tear.knock || f.look != null && f.core != null && ArchivistClient.stage().skyOpen()))
+            return new BeyondView(f.tear != null && !f.tear.knock ? f.tear : null, f.core != null ? f.look : null, f.core);
+        if (!ArchivistClient.stage().fighting()) return BeyondView.NONE;
+        float sp = Math.max(1, Dome.clientRadius()) / DomeTear.WALL;
+        return BeyondView.opened(ArchivistClient.tearX() / sp, ArchivistClient.tearZ() / sp, 2000, 0.15f,
+                Math.max(0, ArchivistClient.armsBlighted() - ArchivistClient.armsFreed()), level.getGameTime() + partial);
     }
 
     /** Where the Annex hangs: [x, y, z]. */
@@ -149,24 +129,45 @@ public final class BeyondSky {
      */
     static void draw(ClientLevel level, float partial, PoseStack stack, Camera camera, boolean ownDepth) {
         Vec3 cam = camera.getPosition();
-        float hole = hole();
-        double[] t = tear(hole);
+        BeyondView v = view(level, partial);
+        v.eye(cam.x, cam.y, cam.z);
         // the still parts (stars, dishes, the dome) baked round a point near the camera, rebuilt every 256 blocks
         double ax = Math.floor(cam.x / 256) * 256, ay = Math.floor(cam.y / 256) * 256, az = Math.floor(cam.z / 256) * 256;
-        long key = Seeds.combine(Seeds.combine((long) ax, (long) az), Seeds.combine(Seeds.combine((long) ay, (long) hole), Seeds.combine((long) t[0], (long) t[1])));
+        long key = Seeds.combine(Seeds.combine((long) ax, (long) az), Seeds.combine((long) ay, v.roofKey()));
         if (still == null || key != stillKey) {
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Mesh m = new Mesh(b, new Matrix4f(), ax, ay, az);
             stars(m);
             dishes(m);
-            dome(m, hole);
+            dome(m, v);
             if (still == null) still = new VertexBuffer(VertexBuffer.Usage.STATIC);
             still.bind();
             still.upload(b.end());
             VertexBuffer.unbind();
             stillKey = key;
             stillAt = new double[] {ax, ay, az};
+        }
+        // the body and the torn pieces: built once a tick, sorted from where the camera was, kept on the GPU
+        long tick = level.getGameTime();
+        long bodyKey = Seeds.combine(Seeds.combine(tick, (long) Math.floor(cam.x / 8)), Seeds.combine((long) Math.floor(cam.y / 8), (long) Math.floor(cam.z / 8)));
+        if (body == null || bodyKey != BODY_KEY[0] || v.look == null && v.tear == null) {
+            BUILT.clear();
+            ArchivistFigure.build(v, tick, BUILT);
+            BufferBuilder b = Tesselator.getInstance().getBuilder();
+            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            ArchivistFigure.draw(BUILT, cam.x, cam.y, cam.z, new Mesh(b, new Matrix4f(), cam.x, cam.y, cam.z));
+            BufferBuilder.RenderedBuffer done = b.end();
+            bodyEmpty = done.isEmpty();
+            if (bodyEmpty) done.release();
+            else {
+                if (body == null) body = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                body.bind();
+                body.upload(done);
+                VertexBuffer.unbind();
+            }
+            BODY_KEY[0] = bodyKey;
+            bodyAt = new double[] {cam.x, cam.y, cam.z};
         }
         pushProjection();
         try {
@@ -189,23 +190,23 @@ public final class BeyondSky {
             RenderSystem.setShader(SkyShaders::color);
             float time = (float) (BlightClock.ticks() + partial);
             double beat = BlightClock.beat(partial);
-            // the body over the dish: solid first (its see-through parts sorted, blended over what's behind)
+            // the body over the dish and the torn screens: farthest first, its see-through parts blended over
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
+            if (!bodyEmpty && body != null) {
+                Matrix4f bodyPose = new Matrix4f(view).translate((float) (bodyAt[0] - cam.x), (float) (bodyAt[1] - cam.y), (float) (bodyAt[2] - cam.z));
+                body.bind();
+                body.drawWithShader(bodyPose, RenderSystem.getProjectionMatrix(), SkyShaders.color());
+                VertexBuffer.unbind();
+            }
+            // then everything that glows, added on top, writing no depth
+            RenderSystem.depthMask(false);
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Mesh m = new Mesh(b, view, cam.x, cam.y, cam.z);
-            ArchivistFigure.solid(m, hole, time, beat);
-            BufferUploader.drawWithShader(b.end());
-            // then everything that glows, added on top, writing no depth
-            RenderSystem.depthMask(false);
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            m = new Mesh(b, view, cam.x, cam.y, cam.z);
-            woundLight(m, hole, time);
-            ArchivistFigure.glow(m, hole, time, beat);
-            threads(m, hole, time, beat, cam, Math.max(64, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 0.85));
+            woundLight(m, v, time);
+            threads(m, v, beat, cam, Math.max(64, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 0.85));
             BufferUploader.drawWithShader(b.end());
         } finally {
             popProjection();
@@ -219,6 +220,12 @@ public final class BeyondSky {
             if (ownDepth) RenderSystem.clear(256, Minecraft.ON_OSX);
         }
     }
+
+    private static VertexBuffer body;
+    private static boolean bodyEmpty = true;
+    private static final long[] BODY_KEY = {Long.MIN_VALUE};
+    private static double[] bodyAt = new double[3];
+    private static final SkyQuads BUILT = new SkyQuads();
 
     /** Swaps the frame's projection for the same one with a far plane past the farthest dish. */
     static void pushProjection() {
@@ -295,26 +302,21 @@ public final class BeyondSky {
     }
 
     /**
-     * The Premises from outside: the bowl underneath, the wall (whose near stretch is real blocks), the roof up to the
-     * tear, its panels' seams, and the strips of roof bent back round the wound.
+     * The Premises from outside: the bowl underneath, the wall (whose near stretch is real blocks), and the screens'
+     * vault for a roof, in to the tear's ragged edge (the same rips as from inside; the torn strips themselves are the
+     * sky's own pieces, drawn with the body).
      */
-    /** A point on the roof {@code f} of the way from the wall's top (0) in to the tear's edge (1), along direction (c, s). */
-    static double[] roofPoint(double c, double s, double R, float hole, double[] t, double f) {
-        double x = c * R + (t[0] + c * hole - c * R) * f, z = s * R + (t[1] + s * hole - s * R) * f;
-        return new double[] {x, roofAt(x, z), z};
-    }
-
-    static void dome(Mesh m, float hole) {
-        double[] t = tear(hole);
-        int around = 160;
+    static void dome(Mesh m, BeyondView v) {
+        double[] t = v.centre();
+        int around = 192;
         float R = BeyondMap.DOME + BeyondMap.WALL - 1;
         float top = BeyondMap.WALL_TOP + 1;
         for (int j = 0; j < around; j++) {
             double a0 = j * 2 * Math.PI / around, a1 = (j + 1) * 2 * Math.PI / around;
             double c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-            boolean rib = j % 5 == 0;
+            boolean rib = j % 6 == 0;
             float w = rib ? 0.2f : 0.15f;
-            // the wall, a storey band at the gallery
+            // the wall
             m.quad(new double[] {c0 * R, 0, s0 * R}, new double[] {c1 * R, 0, s1 * R}, new double[] {c1 * R, top, s1 * R}, new double[] {c0 * R, top, s0 * R},
                     w, w, w * 1.05f, 1);
             // the bowl: from the wall's foot round to its lowest point
@@ -327,56 +329,52 @@ public final class BeyondSky {
                         k, k, k * 1.1f, 1);
             }
             // the roof, from the wall's top in to the tear's edge (round the tear's middle, which needn't be the dish's)
-            int roof = 22;
+            double e0 = v.edge(a0), e1 = v.edge(a1);
+            int roof = 24;
             for (int i = 0; i < roof; i++) {
-                double[] q00 = roofPoint(c0, s0, R, hole, t, i / (double) roof), q10 = roofPoint(c1, s1, R, hole, t, i / (double) roof);
-                double[] q01 = roofPoint(c0, s0, R, hole, t, (i + 1) / (double) roof), q11 = roofPoint(c1, s1, R, hole, t, (i + 1) / (double) roof);
+                double f0 = i / (double) roof, f1 = (i + 1) / (double) roof;
+                double[] q00 = roofPoint(c0, s0, R, e0, t, f0), q10 = roofPoint(c1, s1, R, e1, t, f0);
+                double[] q01 = roofPoint(c0, s0, R, e0, t, f1), q11 = roofPoint(c1, s1, R, e1, t, f1);
                 boolean seam = i % 4 == 0 || rib;
                 float k = seam ? 0.2f : 0.15f + 0.02f * (float) Math.sin(j * 1.7 + i * 2.3);
                 m.quad(q00, q10, q11, q01, k, k * 0.98f, k * 0.95f, 1);
             }
-            // strips of roof torn back round the wound, curled up and out
-            if (hole > 0) {
-                long h = Seeds.mix(j * 7919L + 3);
-                double len = 60 + ((h >>> 11) * 0x1.0p-53) * 220;
-                double curl = 0.4 + ((Seeds.mix(h) >>> 11) * 0x1.0p-53) * 0.9;
-                double[] p0 = roofPoint(c0, s0, R, hole, t, 1), p1 = roofPoint(c1, s1, R, hole, t, 1);
-                double am = (a0 + a1) / 2;
-                double outR = hole - Math.cos(curl) * len * 0.3;
-                double upY = roofAt(t[0] + Math.cos(am) * hole, t[1] + Math.sin(am) * hole) + Math.sin(curl) * len;
-                double[] tip = {t[0] + Math.cos(am) * outR, upY, t[1] + Math.sin(am) * outR};
-                m.quad(p0, p1, tip, tip, 0.17f, 0.16f, 0.15f, 1);
-                m.quad(p1, p0, tip, tip, 0.12f, 0.11f, 0.1f, 1);
-            }
         }
+    }
+
+    /** A point on the roof {@code f} of the way from the wall's top (0) in to the tear's edge (1), along direction (c, s). */
+    static double[] roofPoint(double c, double s, double R, double edge, double[] t, double f) {
+        double x = c * R + (t[0] + c * edge - c * R) * f, z = s * R + (t[1] + s * edge - s * R) * f;
+        return new double[] {x, roofAt(x, z), z};
     }
 
     // ---- what glows -------------------------------------------------------------------------------------------------
 
     /** The screens' light pouring up out of the tear, and its burning edge. */
-    static void woundLight(Mesh m, float hole, float time) {
-        if (hole <= 0) return;
-        double[] t = tear(hole);
+    static void woundLight(Mesh m, BeyondView v, float time) {
+        if (!v.open()) return;
+        double[] t = v.centre();
         double tx = t[0], tz = t[1];
         // the roof slopes under an off-centre tear, so its edge rises and falls round the circle
-        float mid = roofAt(tx, tz) - (roofY(0) - roofY(hole));
-        int around = 96;
+        float mid = roofAt(tx, tz);
+        int around = 128;
         for (int j = 0; j < around; j++) {
             double a0 = j * 2 * Math.PI / around, a1 = (j + 1) * 2 * Math.PI / around;
             double c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-            double x0 = tx + c0 * hole, z0 = tz + s0 * hole, x1 = tx + c1 * hole, z1 = tz + s1 * hole;
+            double e0 = v.edge(a0), e1 = v.edge(a1);
+            double x0 = tx + c0 * e0, z0 = tz + s0 * e0, x1 = tx + c1 * e1, z1 = tz + s1 * e1;
             float y0 = roofAt(x0, z0), y1 = roofAt(x1, z1);
             // a pool of the screens' light below the rim
-            m.quad(new double[] {tx, mid - 160, tz}, new double[] {tx, mid - 160, tz}, new double[] {x1, y1 - 40, z1}, new double[] {x0, y0 - 40, z0},
+            m.quad(new double[] {tx, mid - 120, tz}, new double[] {tx, mid - 120, tz}, new double[] {x1, y1 - 20, z1}, new double[] {x0, y0 - 20, z0},
                     0.75f, 0.62f, 0.45f, 0.8f, 0.75f, 0.62f, 0.45f, 0.35f);
             // light rising out of it, fading
             float flick = 0.6f + 0.4f * (float) Math.sin(time * 0.05 + j * 2.1);
-            m.quad(new double[] {tx + c0 * hole * 0.95, y0 - 30, tz + s0 * hole * 0.95}, new double[] {tx + c1 * hole * 0.95, y1 - 30, tz + s1 * hole * 0.95},
-                    new double[] {tx + c1 * hole * 0.8, mid + 900, tz + s1 * hole * 0.8}, new double[] {tx + c0 * hole * 0.8, mid + 900, tz + s0 * hole * 0.8},
+            m.quad(new double[] {tx + c0 * e0 * 0.95, y0 - 15, tz + s0 * e0 * 0.95}, new double[] {tx + c1 * e1 * 0.95, y1 - 15, tz + s1 * e1 * 0.95},
+                    new double[] {tx + c1 * e1 * 0.8, mid + 700, tz + s1 * e1 * 0.8}, new double[] {tx + c0 * e0 * 0.8, mid + 700, tz + s0 * e0 * 0.8},
                     0.5f, 0.4f, 0.28f, 0.22f * flick, 0.5f, 0.4f, 0.28f, 0);
             // the torn edge, burning and sparking
             float burn = 0.5f + 0.5f * (float) Math.max(0, Math.sin(time * 0.31 + j * 5.7));
-            m.quad(new double[] {x0, y0 - 6, z0}, new double[] {x1, y1 - 6, z1}, new double[] {x1, y1 + 14, z1}, new double[] {x0, y0 + 14, z0},
+            m.quad(new double[] {x0, y0 - 4, z0}, new double[] {x1, y1 - 4, z1}, new double[] {x1, y1 + 8, z1}, new double[] {x0, y0 + 8, z0},
                     1f, 0.5f, 0.18f, 0.6f * burn, 1f, 0.5f, 0.18f, 0.6f * burn);
         }
     }
@@ -386,7 +384,7 @@ public final class BeyondSky {
      * and down the wall, the mooring and web out to the anchors, and from each anchor on to the Annex. Near the camera
      * the real thread blocks stand in, so the lines fade out there. A cut anchor's threads hang slack, dark.
      */
-    static void threads(Mesh m, float hole, float time, double beat, Vec3 cam, double near) {
+    static void threads(Mesh m, BeyondView v, double beat, Vec3 cam, double near) {
         int c = Aspect.ANNEX.colour;
         float lr = ((c >> 16) & 255) / 255f, lg = ((c >> 8) & 255) / 255f, lb = (c & 255) / 255f;
         float pulse = 0.65f + 0.35f * (float) beat;
@@ -397,12 +395,13 @@ public final class BeyondSky {
             if (t.kind() == BeyondMap.Kind.RISE) {
                 // up the wall's face, and on over the roof to the limb
                 if (cut) continue;
-                double[] p = ArchivistFigure.reach(t.anchor(), hole, time);
+                double[] p = v.reach(t.anchor());
                 double[] top = t.b();
                 m.line(t.a(), top, 1.6, lr, lg, lb, 0.8f * pulse, cam, near);
                 double[] over = {top[0] * 0.9, roofY((float) (BeyondMap.DOME * 0.9)) + 20, top[2] * 0.9};
                 m.line(top, over, 2.0, lr, lg, lb, 0.8f * pulse, cam, near);
-                m.line(over, p, 2.4, lr, lg, lb, 0.85f * pulse, cam, 0);
+                // and up to the arm it steers; with no body in sight it ends on the roof, pulled taut at nothing
+                if (p != null) m.line(over, p, 2.4, lr, lg, lb, 0.85f * pulse, cam, 0);
                 continue;
             }
             float r = own ? 1f : cut ? 0.12f : lr, g = own ? 0.95f : cut ? 0.12f : lg, b = own ? 0.82f : cut ? 0.14f : lb;
@@ -430,7 +429,8 @@ public final class BeyondSky {
         }
         // the Archivist's own pale thread from the Font up to its core
         int[] f = BeyondMap.font();
-        m.line(new double[] {f[0] + 0.5, f[1] + 2, f[2] + 0.5}, ArchivistFigure.core(time), 3.0, 1f, 0.95f, 0.8f, 0.55f, cam, 0);
+        double[] core = v.core();
+        if (core != null) m.line(new double[] {f[0] + 0.5, f[1] + 2, f[2] + 0.5}, core, 3.0, 1f, 0.95f, 0.8f, 0.55f, cam, 0);
         m.billboard(new double[] {f[0] + 0.5, f[1] + 6, f[2] + 0.5}, 30, 1f, 0.97f, 0.88f, 0.6f, false);
     }
 

@@ -3084,7 +3084,9 @@ Test with `/relicforge archivist`.
   `relicforge:dark_between`, onto a gallery round the outside of the wall at the same place round the circle
   (`Beyond.enter`/`throughCrack`). Out here the dish is drawn at a tenth of its size (radius 1500, `BeyondMap`): the
   real wall and gallery are blocks, the rest of the dish, the roof, its tear and the Archivist over it are sky
-  (`client/archivist/beyond/BeyondSky`; the body is the sky's own `WitnessMesh` at a tenth of its size, `ArchivistFigure`). The tear sits
+  (`client/archivist/beyond/BeyondSky`). The tear, its rips, the flaps the hands peel back and hold, and the body (far
+  off until the dome bursts, then down to the hole a lurch a beat) are the overworld sky's own (`ArchivistSky.frame`),
+  shrunk to this dish (`BeyondView`), so both sides show the same moment. The tear sits
   over the place inside the dish the sky was struck (`ArchivistState.tearX/Z`, scaled down) and widens with the blows.
 - **Falling** below y 8, or the fight ending while you're out, puts you back inside on the apron in front of the
   nearest open crack (`WallCracks.returnPoint`), or in front of the wall if none is open (F7A). No death, no fall damage.

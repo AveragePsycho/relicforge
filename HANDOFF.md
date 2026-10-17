@@ -8231,8 +8231,9 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   `Beyond.enter(player, crackPos)`. Cuts and shares live in `ArchivistState` (`cutAnchor`, `addShare`; this adds a
   test-only `mendAnchor`); knots and drift slots in `BeyondState`. Act 1's `CrackTravel.handler` is set here.
 - Small edits outside: `ModNetwork` (BeyondPacket, protocol 80), `ArchivistCommands` (beyond node), pickaxe tag, lang.
-- The Archivist out here is the sky's own Witness body (rf425 `WitnessMesh`) at scale 0.1, core at y 2400 over the
-  tear, arms down through it (`ArchivistFigure`); each anchor's thread ties on at its arm's elbow (`reach(anchor)`).
+- Out here the sky is the overworld sky's own frame (`ArchivistSky.frame`: `DomeTear` rips and flaps, the `WitnessMesh`
+  body far off until the dome opens, hands on the flaps) shrunk by `BeyondView` (dome units x0.1, rim on the wall's
+  top); the roof is the screens' vault in to the tear's ragged edge. Each anchor's thread ties on at its arm's elbow.
 - Assets from `tools/gen_beyond_blocks.py`. Stills: /mnt/project-files/blight/beyond/ (`tools/beyond_preview/render.sh`).
   Tests: `BeyondTest`.
 - Not playtested. Unknowns to check in game: the sky's depth against the real wall at the render distance edge (the
