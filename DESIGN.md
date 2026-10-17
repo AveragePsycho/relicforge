@@ -3146,7 +3146,7 @@ Test with `/relicforge archivist`.
   health is 1200 + 500 per extra player, times 1 + 0.25 per anchor still uncut. It lashes everyone within 48 blocks
   every 3 s. At a quarter health the **Recall (W6)** goes off: the server's Findings (each dossier's paid deeds) give a
   strength of round(log2(1 + findings)), from 1 to 10. Strength 10 ends it; below 10 the Heart drops to
-  6% x (10 - strength) of its health for a last stand.
+  2% x (10 - strength) of its health for a last stand.
 - **The end**: the Heart broken moves the world to `aftermath`, every arm is freed, and everyone who took part is paid
   `WritingService.reward` once per world (`ArchivistState.rewarded`), now or when they next log in. Taking part means
   hurting a part, Ascending, holding something, catching ground, or being within 400 blocks when a piece is won.

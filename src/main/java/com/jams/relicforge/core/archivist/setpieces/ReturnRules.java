@@ -140,6 +140,6 @@ public final class ReturnRules {
 
     /** What's left of the Heart after the Recall, as a share of its full health: nothing at 10, a last stand below. */
     public static float afterRecall(int strength) {
-        return Math.max(0, 10 - Math.max(1, Math.min(10, strength))) * 0.06f;
+        return Math.max(0, 10 - Math.max(1, Math.min(10, strength))) * 0.02f;
     }
 }
