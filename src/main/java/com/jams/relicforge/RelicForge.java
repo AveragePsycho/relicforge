@@ -65,6 +65,7 @@ public class RelicForge {
         ModAttributes.ATTRIBUTES.register(modBus);
         com.jams.relicforge.registry.ModEffects.EFFECTS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
+        com.jams.relicforge.archivist.writing.WritingRegistry.register(modBus); // the Archivist finale's rewards: Ink, Vellum, trophies
         com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
         com.jams.relicforge.dome.DomeWallFeature.FEATURES.register(modBus); // rf333: the dome's wall
         ModNetwork.register();

@@ -58,6 +58,9 @@ class KeepsakeTest {
                 if (p.getFileName().toString().equals("ledger_board.json")) continue; // nor has the Ledger board (rf228)
                 if (p.getFileName().toString().equals("breach_gate.json")) continue; // nor the Annex's Breach Gate (part 5)
                 if (p.getFileName().toString().equals("ward_lantern.json")) continue; // nor the Annex's Ward Lantern (part 5)
+                if (p.getFileName().toString().equals("sun_shard.json") || p.getFileName().toString().equals("sealed_eye.json"))
+                    assertFalse(Files.readString(p).contains("survives_explosion"), p.getFileName() + " loses a finale trophy to creepers");
+                if (p.getFileName().toString().equals("sun_shard.json") || p.getFileName().toString().equals("sealed_eye.json")) continue; // the finale trophies have no tier
                 String json = Files.readString(p);
                 assertFalse(json.contains("survives_explosion"), p.getFileName() + " loses upgraded stations to creepers");
                 assertTrue(json.contains("copy_state"), p.getFileName() + " keeps its tier");
