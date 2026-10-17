@@ -814,6 +814,9 @@ public final class Crucibles extends SavedData {
         if (c == null || !h.getUUID().equals(c.hegemon)) return;
         Ledger.unmade(level, c, h);
         HegemonRewards.paid(level, c, h);
+        // rf418: a Hegemon unmade in the Annex counts toward the Archivist finale's gate.
+        if (level.dimension() == com.jams.relicforge.blight.annex.Breaches.ANNEX)
+            com.jams.relicforge.archivist.ArchivistState.annexHegemonUnmade(level.getServer());
         c.beaten = true;
         c.hegemon = null;
         c.fightStart = -1;

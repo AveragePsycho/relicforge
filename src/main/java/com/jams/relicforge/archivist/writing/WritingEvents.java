@@ -23,7 +23,7 @@ import java.util.Collection;
  *       a Shard of the Sun, a Sealed Eye).</li>
  *   <li>{@code /relicforge archivist ink|vellum [count]}: just the writing materials, to try the screen.</li>
  * </ul>
- * Registered as its own branch of {@code /relicforge archivist}; Brigadier merges it with the finale's own.
+ * Registered as its own branch of {@code /relicforge archivist}; Brigadier merges it into ArchivistCommands.node().
  */
 public final class WritingEvents {
     private WritingEvents() {}

@@ -1516,7 +1516,7 @@ public final class DefaultAxisPool {
                 List.of("of Quiet Study", "of the Reading Room"), List.of(),
                 List.of(MotifRule.of("cast", ordered("self", "sneaking"), fx("power", "multiplier", 1.25), fx("quiet", "ticks", 40))),
                 "When you cast while sneaking the cast is silent and hits 25% harder: nothing that hunts by sound hears it (the "
-                        + "Archivist among them), and for 2 s creatures that hadn't noticed you don't turn on you when it hits them.")
+                        + "Under-Archivist among them), and for 2 s creatures that hadn't noticed you don't turn on you when it hits them.")
                 .withOrigin(Provenance.LIBRARY));
     }
 

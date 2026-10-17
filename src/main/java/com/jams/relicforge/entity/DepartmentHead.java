@@ -763,6 +763,12 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         var floor = com.jams.relicforge.core.backrooms.FloorStock.of(sheet().level());
         com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), floor != null ? floor.colour() : 0xE8D44D,
                 sl.getServer().overworld().getDayTime() / 24000L + 1);
+        // rf418: toward the Archivist finale's gate (every level's Head let go once, anywhere in the world).
+        com.jams.relicforge.archivist.ArchivistState.headLetGo(sl.getServer(), sheet().level());
+        if (sheet() == BossSheet.LIBRARY) { // rf418: in the prelude, an Under-Archivist leaves a torn journal page
+            ItemStack page = com.jams.relicforge.archivist.Prelude.tornPage(sl.getServer(), getRandom());
+            if (!page.isEmpty()) spawnAtLocation(page);
+        }
         net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation(sheet().material()));
         // rf292: two of its material: one for the next Requisition, one towards a Fixtures piece (three forge one), so a
