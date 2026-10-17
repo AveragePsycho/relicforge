@@ -538,7 +538,7 @@ public class ArchivistPreview {
         look.open = clamp((since - 260) / 220);
         // hands come down to the rim as the hole bursts, each over the place its rip will tear; as the rip lands it
         // closes on the flap it tore and peels it back, and holds it
-        look.reach = clamp(since / 30);
+        look.reach = clamp(since / 16);
         WitnessMesh.placeHands(tear, look, core);
     }
 
@@ -562,7 +562,7 @@ public class ArchivistPreview {
         for (double t = -20; t < 0; t += 10) ticks.add(t);
         for (double b : new double[] {0, DomeTear.KNOCK_2, DomeTear.BURST}) for (double t = b - 1; t < b + 24; t += 2) ticks.add(t);
         for (double t = 30; t < 1100; t += 16) ticks.add(t);
-        for (float r : new float[] {26, 58, 84, 128, 170, 222, 296}) for (double t = DomeTear.BURST + r - 1; t < DomeTear.BURST + r + 14; t += 2) ticks.add(t);
+        for (float r : new float[] {26, 58, 84, 128, 170, 222}) for (double t = DomeTear.BURST + r - 1; t < DomeTear.BURST + r + 14; t += 2) ticks.add(t);
         java.util.List<Double> list = new java.util.ArrayList<>(ticks);
         StringBuilder durations = new StringBuilder();
         int i = 0;
@@ -588,7 +588,7 @@ public class ArchivistPreview {
             double b = tear.blow(i);
             if (tick >= b) j = Math.max(j, (float) Math.exp(-(tick - b) / 3) * (!tear.knock && i == 2 ? 1.6f : 1));
         }
-        if (!tear.knock) for (float r : new float[] {26, 58, 84, 128, 170, 222, 296}) {
+        if (!tear.knock) for (float r : new float[] {26, 58, 84, 128, 170, 222}) {
             double b = DomeTear.BURST + r;
             if (tick >= b) j = Math.max(j, (float) Math.exp(-(tick - b) / 3) * 0.5f);
         }

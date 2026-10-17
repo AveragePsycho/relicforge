@@ -834,6 +834,7 @@ public final class WitnessMesh {
         for (int j = 0; j < ARMS; j++) {
             float[] g = DomeTear.grip(s, j);
             float[] p;
+            if (g != null && j < DomeTear.RIPS && s.t < DomeTear.ripTime(j) + GRAB) g = null; // still coming from the blow
             if (g != null) {
                 float[] h = g.clone();
                 h[0] -= core[0];
@@ -842,8 +843,10 @@ public final class WitnessMesh {
                 l.hold[j] = h;
                 p = add(holdWrist(h), core);
                 holding = true;
+            } else if (j < DomeTear.RIPS) {
+                p = strike(s, j);
             } else {
-                float a = DomeTear.ripAngle(s, j);
+                float a = DomeTear.ripAngle(s, j % DomeTear.RIPS);
                 float e = Math.max(DomeTear.edge(s, a), DomeTear.HOLE * 0.4f) + 500;
                 float x = s.cx + e * (float) Math.cos(a), z = s.cz + e * (float) Math.sin(a);
                 p = new float[] {x, DomeTear.vaultY((float) Math.hypot(x, z)) + 700, z};
@@ -851,6 +854,33 @@ public final class WitnessMesh {
             l.reachTo[j] = sub(p, core);
         }
         l.grip = holding ? 0.85f : 0.45f;
+    }
+
+    /** Ticks after its rip that a hand takes to go from the blow to the top of the flap it tore. */
+    static final float GRAB = 8;
+
+    /**
+     * Where hand {@code j}'s wrist is around its rip, dome units: hanging over the place it will strike, drawing up as
+     * the moment comes, then slamming down so its claws hit the screens on the very tick its rip lands, so the tear
+     * comes from the blow; then up after the flap it tore as the flap lifts, until it has hold of its top.
+     */
+    static float[] strike(DomeTear.State s, int j) {
+        float[] hinge = DomeTear.landing(s, j);
+        if (hinge == null) return new float[] {s.cx, DomeTear.vaultY((float) Math.hypot(s.cx, s.cz)) + 900, s.cz};
+        // the claws reach about this far below the wrist: they meet the screens, they don't go through
+        float[] hit = add(hinge, new float[] {0, 1000, 0});
+        float[] over = add(hit, new float[] {0, 900, 0}), drawn = add(hit, new float[] {0, 1500, 0});
+        double dt = DomeTear.ripTime(j) - s.t;
+        if (dt > 14) return over;
+        if (dt > 4) return lerp(over, drawn, smooth((float) (14 - dt) / 10));
+        if (dt > 0) {
+            // down hard: gathering speed all the way
+            float k = (float) (4 - dt) / 4;
+            return lerp(drawn, hit, k * k);
+        }
+        float[] g = DomeTear.grip(s, j);
+        if (g == null) return hit;
+        return lerp(hit, holdWrist(g), smooth((float) (-dt / GRAB)));
     }
 
     static float[] bezier(float[] p0, float[] p1, float[] p2, float[] p3, float s) {

@@ -317,7 +317,7 @@ public final class ArchivistSky {
         // the body glides; everything torn moves on the tick (its pieces are built once a tick)
         f.core = new float[] {s.cx, coreY(s.t, s.wound), s.cz};
         s.t = Math.floor(s.t);
-        l.reach = clamp(since / 30);
+        l.reach = clamp(since / 16);
         // hands on the flaps, worked out where the tick's core is (the body's mesh is built there)
         // (half a tick on, so the gliding body is never more than half a tick from its arms)
         float[] built = {s.cx, coreY(s.t + 0.5, s.wound), s.cz};
@@ -475,19 +475,44 @@ public final class ArchivistSky {
         return 1;
     }
 
-    /** Blows in the local smash land as the real ones do (shake and sound), on DomeTear's own clock. */
+    /** The tear's clock as last ticked, for the rips' cues. */
+    private static double cuedAt = Double.NaN;
+
+    /**
+     * Blows in the local smash land as the real ones do (shake and sound), on DomeTear's own clock; and in the local
+     * smash and the real one alike, each claw's rip lands with a crack and a jolt on the tick its hand slams down.
+     */
     @SubscribeEvent
-    public static void testBlows(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || test == null || !test.what.equals("smash")) return;
+    public static void cues(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
-        double t = mc.level.getGameTime() - test.at;
-        if (t == DomeTear.KNOCK_2 || t == DomeTear.BURST) {
-            boolean burst = t == DomeTear.BURST;
-            ScreenFx.shake(burst ? 1.1f : 0.6f, burst ? 60 : 30);
-            mc.player.playSound(SoundEvents.GENERIC_EXPLODE, 2, 0.2f);
-            if (burst) mc.player.playSound(SoundEvents.GLASS_BREAK, 2, 0.4f);
+        double now = mc.level.getGameTime();
+        double t;
+        if (test != null && test.what.equals("smash")) {
+            t = now - test.at;
+            if (t == DomeTear.KNOCK_2 || t == DomeTear.BURST) {
+                boolean burst = t == DomeTear.BURST;
+                ScreenFx.shake(burst ? 1.1f : 0.6f, burst ? 60 : 30);
+                mc.player.playSound(SoundEvents.GENERIC_EXPLODE, 2, 0.2f);
+                if (burst) mc.player.playSound(SoundEvents.GLASS_BREAK, 2, 0.4f);
+            }
+        } else if (test == null && stage() == Stage.OPENING) {
+            t = blowTime(now);
+        } else {
+            cuedAt = Double.NaN;
+            return;
         }
-        for (int i = 0; i < 7; i++) if (t == DomeTear.ripTime(i)) mc.player.playSound(SoundEvents.GLASS_BREAK, 1.2f, 0.5f + 0.05f * i);
+        double was = cuedAt;
+        cuedAt = t;
+        if (Double.isNaN(was) || t < was) return;
+        for (int i = 0; i < DomeTear.RIPS; i++) {
+            double r = DomeTear.ripTime(i);
+            if (was < r && t >= r) {
+                mc.player.playSound(SoundEvents.GLASS_BREAK, 1.4f, 0.5f + 0.05f * i);
+                mc.player.playSound(SoundEvents.GENERIC_EXPLODE, 0.8f, 0.6f);
+                ScreenFx.shake(0.35f, 12);
+            }
+        }
     }
 }

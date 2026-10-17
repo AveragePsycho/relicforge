@@ -27,7 +27,9 @@ public final class DomeTear {
     /** The blows, in ticks from the first: crack, bow, burst; then the claws rip it open, one rip at a time. */
     public static final float KNOCK_2 = 120, BURST = 240, OPENED = 640;
     /** When each claw rip lands, ticks after the burst: each tears a sector of the edge out in a tick or two. */
-    static final float[] RIP_AT = {26, 58, 84, 128, 170, 222, 296};
+    /** When each claw's rip lands, ticks after the burst: one rip for each of the six hands, each made by its hand. */
+    static final float[] RIP_AT = {26, 58, 84, 128, 170, 222};
+    public static final int RIPS = RIP_AT.length;
     /** The hole when first forced open, and how far the web of cracks runs past it. */
     public static final float HOLE = 3600, WEB = 2.0f;
     /** The screens' colour bars ({@code SkyScreens.BARS}), for screens trying to come back. */
@@ -599,7 +601,7 @@ public final class DomeTear {
     }
 
     /** How many rips have a hand on them: the claws hold the flap each one tears and peel it back. */
-    public static final int GRIPPED = 6;
+    public static final int GRIPPED = RIPS;
 
     /**
      * Where a hand holds the flap rip {@code rip} tore, dome units, or null before the rip or for a rip no hand holds:
@@ -618,6 +620,18 @@ public final class DomeTear {
         // the face toward the hole's middle
         if (n[0] * (s.cx - p[0]) + n[2] * (s.cz - p[2]) < 0) n = V.mul(n, -1);
         return new float[] {p[0], p[1], p[2], a[0], a[1], a[2], n[0], n[1], n[2]};
+    }
+
+    /**
+     * Where rip {@code rip}'s claw comes down: the middle of its flap's hinge (the torn edge it is ripped loose along),
+     * dome units, or null for a rip no hand makes.
+     */
+    public static float[] landing(State s, int rip) {
+        if (rip < 0 || rip >= GRIPPED) return null;
+        State at = s.copy();
+        at.t = BURST + RIP_AT[rip] + 1;
+        float[][][] g = stripGrid(at, BURST_STRIPS + rip);
+        return g == null ? null : xyz(g[0][STRIP_ACROSS / 2]);
     }
 
     static void strip(State s, SkySink out, int i) {

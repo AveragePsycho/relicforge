@@ -8311,3 +8311,12 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Blue un-repair: square cells in panel units (no stretch along the radius). Blink: the lids sit on the painted sun
   (`SkyScreens.onScreens`, the last finished repaint) and close from above and below.
 - Not playtested.
+
+## rf430: the Archivist's hands make the rips (dome break vs smash desync)
+- The rips tore with no hand there: hands only reached at since/30, hovered off to the side, and jumped onto a flap a
+  tick after its rip; the seventh rip had no hand at all, and in game the rips made no sound.
+- Now six rips for six hands (`DomeTear.RIPS`). `WitnessMesh.strike`: each hand hangs over its rip, draws up, and
+  slams down so its claws meet the screens on the rip's own tick (`DomeTear.landing`, the flap's hinge), then follows
+  the flap up and takes its top `GRAB` (8) ticks later. Arms arrive by 16 ticks after the burst.
+- `ArchivistSky.cues`: in the real smash too, each rip lands with glass, a crack and a small shake.
+- Not playtested.
