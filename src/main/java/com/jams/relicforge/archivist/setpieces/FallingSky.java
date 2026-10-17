@@ -45,6 +45,19 @@ final class FallingSky {
         return new double[] {x, y, z};
     }
 
+    /** For the sky: the tear, then each pinned limb as {arm, x, y, z}, so its arm hangs from its hub down to it. */
+    static int[] points(ServerLevel level, ReturnData d) {
+        ArchivistState s = ArchivistState.of(level.getServer());
+        java.util.List<Integer> out = new java.util.ArrayList<>(java.util.List.of(s.tearX(), s.tearZ(), 0));
+        for (int a = 0; a < 4; a++) {
+            if (d.freed(a)) continue;
+            ArchivistPart limb = SetPieces.part(level, ArchivistPart.LIMB, a);
+            double[] at = limb != null ? new double[] {limb.getX(), limb.getY(), limb.getZ()} : limbAt(level, a);
+            out.addAll(java.util.List.of(a, (int) Math.floor(at[0]), (int) Math.floor(at[1]), (int) Math.floor(at[2])));
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
     static void tick(ServerLevel level, ReturnData d) {
         int online = SetPieces.online(level);
         boolean left = false;

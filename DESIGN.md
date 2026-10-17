@@ -3143,7 +3143,13 @@ Test with `/relicforge archivist`.
 - **The Wheels**: three rings (radius 30 to 40, 36 blocks apart, the top one 30 under the build limit) over the tear
   (`RingArena`). Each ring has four sealed eyes that travel round it. The Blight turns 10 blocks of the band to lattice
   each beat; the lattice bites (2) and blighted zombies, husks and spiders come up out of it. A column of light over
-  the tear lifts people at their own size to the ring that's on. Anyone falling off is slowed.
+  the tear lifts people at their own size to the ring that's on. Anyone falling off is slowed. The three are the
+  Witness's three inner rings, the ones the sky draws as the Blight's by the Return (the outer three and the hub ring
+  are still its own, so they aren't fought).
+- **Lined up with the sky** (rf426, Jams's approved sky previews: arms hang from a ring of six hubs, the body comes close
+  only once the dome is open): the arms are the sky's six (0-3 the Blight's, the anchors beyond the wall tie to those),
+  and `ReturnPacket` tells the client which arm the Reach is fighting, where each Falling Sky limb hangs, and which arms
+  are freed, so the sky draws each from its hub down to the part in the world.
 - **The Heart**: hangs over a disc of light at the top ring's middle, and the column now lands you on the disc. Its
   health is 1200 + 500 per extra player, times 1 + 0.25 per anchor still uncut. It lashes everyone within 48 blocks
   every 3 s. At a quarter health the **Recall (W6)** goes off: the server's Findings (each dossier's paid deeds) give a
@@ -3165,7 +3171,9 @@ Test with `/relicforge archivist`.
   shards and debris; torn strips peel back. On later blows (`STRIKE_LATER`) the hole grows again by 1 - 0.85^n.
 - **The hands** grip held strips at the rim from outside (`DomeTear.grip`) and peel them back; they do not reach into
   the dome. Arms hang from the hub ring above. In Act 1 a reaching arm lerps from its grip down to the ground; in Act 3
-  the Reach's wrist and the Rim's holds take over (`ReturnClient`).
+  the Reach's wrist and the Rim's holds take over (`ReturnClient`): the arm being fought comes down from its own hub
+  to the wrist, two freed arms (gold again) heave under the rim at the Rim's holds, and in the Falling Sky each pinned
+  limb hangs from its hub down to its limb. Freed arms go back to gold by which arm came free, not how many (rf426).
 - **The body** (`WitnessMesh`) sits far above the dome (y 30000) until the dome opens, then lurches down to 13500 on the
   beat. Arms taken by the Blight draw blighted (blighted - freed); in the aftermath it is clean.
 - Drawn in the indoor sky (`client/sky/TornSky`): behind the screens, a dark sphere with stars, the body and the outside

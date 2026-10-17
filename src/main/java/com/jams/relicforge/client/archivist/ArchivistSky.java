@@ -302,6 +302,11 @@ public final class ArchivistSky {
         l.open = clamp((since - 260) / 220);
         int blighted = test != null ? 2 : ArchivistClient.armsBlighted();
         l.armsTaken = stage == Stage.AFTERMATH ? 0 : Math.max(0, blighted - (test != null ? 0 : ArchivistClient.armsFreed()));
+        if (test == null && stage == Stage.RETURN && ReturnClient.piece() != null) {
+            // the Return frees arms in the order they're fought, so go by which, not how many
+            l.armsTaken = blighted;
+            l.freedMask = ReturnClient.freed();
+        }
         l.dish = 0.6f;
         float y = coreY(s, now);
         f.core = new float[] {s.cx, y, s.cz};
@@ -371,22 +376,43 @@ public final class ArchivistSky {
         }
     }
 
-    /** Act 3: the Reach's wrist, the Rim's holds. */
+    /**
+     * Act 3: the arm the Reach is fighting comes down from its own hub to the wrist; at the Rim two of its freed arms
+     * (gold again) heave under the dome's edge where they hold it; in the Falling Sky each pinned limb hangs from its
+     * hub down to where the thrown ground has to hit it.
+     */
     private static void setPieces(DomeTear.State s, WitnessMesh.Look l) {
         SetPiece piece = ReturnClient.piece();
         int[] p = ReturnClient.points();
         if (piece == null || p == null) return;
         if (piece == SetPiece.REACH && p.length >= 3) {
-            l.reachTo[0] = com.jams.relicforge.client.sky.TornSky.toDome(p[0], p[1], p[2]);
+            int arm = p.length >= 4 ? Math.floorMod(p[3], WitnessMesh.ARMS) : 0;
+            l.reachTo[arm] = com.jams.relicforge.client.sky.TornSky.toDome(p[0], p[1], p[2]);
         } else if (piece == SetPiece.RIM && p.length >= 4) {
             // it heaves at the rim where they hold it: two hands under the dome's edge there, lifting
+            int[] arms = freedFirst(2);
             for (int i = 0; i < 2; i++) {
                 float[] d = com.jams.relicforge.client.sky.TornSky.toDome(p[i * 2], 0, p[i * 2 + 1]);
                 float r = (float) Math.hypot(d[0], d[2]);
                 float heave = (1 - ReturnClient.progress()) * 120 * (float) Math.abs(Math.sin(l.time * 0.05));
-                l.reachTo[i + 1] = new float[] {d[0], DomeTear.vaultY(r) + heave, d[2]};
+                l.reachTo[arms[i]] = new float[] {d[0], DomeTear.vaultY(r) + heave, d[2]};
+            }
+        } else if (piece == SetPiece.FALLING_SKY) {
+            for (int i = 3; i + 3 < p.length; i += 4) {
+                int arm = Math.floorMod(p[i], WitnessMesh.ARMS);
+                l.reachTo[arm] = com.jams.relicforge.client.sky.TornSky.toDome(p[i + 1], p[i + 2], p[i + 3]);
             }
         }
+    }
+
+    /** {@code n} arms for the Rim's hands: the freed ones first (they help), then the arms the Blight never took. */
+    private static int[] freedFirst(int n) {
+        int[] out = new int[n];
+        int k = 0;
+        for (int j = 0; j < WitnessMesh.ARMS && k < n; j++) if (ReturnClient.freed(j)) out[k++] = j;
+        for (int j = WitnessMesh.ARMS - 1; j >= 0 && k < n; j--) if (!ReturnClient.freed(j) && j >= ArchivistClient.armsBlighted()) out[k++] = j;
+        for (int j = 0; k < n; j++) out[k++] = j;
+        return out;
     }
 
     /** The body's eyes look at the camera. */

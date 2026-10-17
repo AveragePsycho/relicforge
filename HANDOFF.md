@@ -8274,6 +8274,13 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   in game: the 29-block eye height (flying near cliffs puts the camera in the rock; suffocation is cancelled), the
   figure's look, and the arm's sway under players' feet.
 
+## rf426: Archivist Act 3 lined up with the finalized sky (Jams's approved previews, rf425)
+- `ReturnPacket` (protocol 82) carries the freed arms by bit (`ReturnClient.freed`), the Reach's arm index (4th point)
+  and each Falling Sky limb {arm, x, y, z} (`FallingSky.points`). `ArchivistSky.setPieces` draws the fought arm from its
+  own hub to the wrist, the Rim's heaving hands on freed arms, and each pinned limb's arm down to it; `WitnessMesh.Look
+  .freedMask` keeps a freed arm gold whatever the take order says.
+- The Wheels' three rings are documented as the Witness's three inner (blighted) rings. Not playtested.
+
 ## rf425: Archivist finale, the sky (design step 2 and the prelude glitches; previews approved by Jams)
 - Owned: `client/archivist/` (not `writing/`), `tools/archivist_preview/`, edits to `client/sky/`. DESIGN.md "the sky".
 - New: `client/archivist/ArchivistSky` (reads `ArchivistClient` + `ReturnClient`, builds the frame, prelude tells, the

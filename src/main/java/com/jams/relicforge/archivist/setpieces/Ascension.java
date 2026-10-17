@@ -305,15 +305,15 @@ public final class Ascension {
         int[] a = ids.stream().mapToInt(Integer::intValue).toArray();
         ReturnData d = ReturnData.of(server);
         boolean on = ArchivistState.of(server).stage() == Stage.RETURN && d.begun;
-        return new ReturnPacket(a, on ? d.piece.ordinal() : -1, on ? SetPieces.progress(server.overworld(), d) : 0, on ? points(server, d) : new int[0]);
+        return new ReturnPacket(a, on ? d.piece.ordinal() : -1, on ? SetPieces.progress(server.overworld(), d) : 0, on ? points(server, d) : new int[0], on ? d.freedMask : 0);
     }
 
     static int[] points(MinecraftServer server, ReturnData d) {
         ArchivistState s = ArchivistState.of(server);
         return switch (d.piece) {
-            case REACH -> d.arm < 0 ? new int[0] : new int[] {d.wristX, d.wristY, d.wristZ};
+            case REACH -> d.arm < 0 ? new int[0] : new int[] {d.wristX, d.wristY, d.wristZ, d.arm};
             case RIM -> new int[] {d.pillarX[0], d.pillarZ[0], d.pillarX[1], d.pillarZ[1]};
-            case FALLING_SKY -> new int[] {s.tearX(), s.tearZ(), 0};
+            case FALLING_SKY -> FallingSky.points(server.overworld(), d);
             case WHEELS -> new int[] {s.tearX(), s.tearZ(), Wheels.ringY(d)};
             case HEART -> new int[] {s.tearX(), s.tearZ(), Heart.floorY(d)};
         };
