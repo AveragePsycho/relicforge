@@ -536,23 +536,26 @@ public class ArchivistPreview {
         body = tick >= DomeTear.BURST - 1;
         float since = (float) (tick - DomeTear.BURST);
         look.open = clamp((since - 260) / 220);
-        // hands come in at the burst and hook the rim, dragging it open; later some reach on down into the dish
-        look.reach = clamp(since / 40);
+        // hands come down to the rim as the hole bursts, each over the place its rip will tear; as the rip lands it
+        // closes on the flap it tore and peels it back, and holds it
+        look.reach = clamp(since / 30);
         float[][] to = new float[WitnessMesh.ARMS][];
+        boolean holding = false;
         for (int j = 0; j < WitnessMesh.ARMS; j++) {
-            float a = (float) (Math.PI * 2 * j / WitnessMesh.ARMS + 0.4f);
-            float e = DomeTear.edge(tear, a);
-            boolean down = (j == 1 || j == 5) && since > DomeTear.OPENED - DomeTear.BURST;
+            float[] g = DomeTear.grip(tear, j);
             float[] p;
-            if (down) {
-                float dist = 3000 + 2500 * (j % 3);
-                p = new float[] {tear.cx + dist * (float) Math.cos(a), 30, tear.cz + dist * (float) Math.sin(a)};
+            if (g != null) {
+                p = new float[] {g[0] + g[3] * 140, g[1] + g[4] * 140, g[2] + g[5] * 140};
+                holding = true;
             } else {
-                float r = (float) Math.hypot(tear.cx + e * Math.cos(a), tear.cz + e * Math.sin(a));
-                p = new float[] {tear.cx + (e + 250) * (float) Math.cos(a), vaultY(r) - 450, tear.cz + (e + 250) * (float) Math.sin(a)};
+                float a = DomeTear.ripAngle(tear, j);
+                float e = Math.max(DomeTear.edge(tear, a), DomeTear.HOLE * 0.4f) + 500;
+                float x = tear.cx + e * (float) Math.cos(a), z = tear.cz + e * (float) Math.sin(a);
+                p = new float[] {x, vaultY((float) Math.hypot(x, z)) + 700, z};
             }
             to[j] = new float[] {p[0] - core[0], p[1] - core[1], p[2] - core[2]};
         }
+        look.grip = holding ? 0.85f : 0.45f;
         look.reachTo = to;
         core = new float[] {tear.cx, coreY(tick), tear.cz};
     }

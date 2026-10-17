@@ -141,6 +141,15 @@ public final class DomeTear {
         return out;
     }
 
+    /** Which way rip {@code i} runs from the centre (radians), and when it lands (ticks from the first blow). */
+    public static float ripAngle(State s, int i) {
+        return rips(s)[i][0];
+    }
+
+    public static float ripTime(int i) {
+        return BURST + RIP_AT[i];
+    }
+
     /** The hole's edge at angle {@code th} about the centre. */
     public static float edge(State s, float th) {
         return edgeAt(s, th, s.t);
@@ -529,7 +538,74 @@ public final class DomeTear {
         for (int i = 0; i < STRIPS; i++) strip(s, out, i);
     }
 
+    /** How many rips have a hand on them: the claws hold the flap each one tears and peel it back. */
+    public static final int GRIPPED = 6;
+
+    /**
+     * Where a hand holds the flap rip {@code rip} tore, dome units, and which way is up off it (out of the dish), or
+     * null before the rip or for a rip no hand holds: {x, y, z, ux, uy, uz}.
+     */
+    public static float[] grip(State s, int rip) {
+        if (!s.burst() || rip < 0 || rip >= GRIPPED) return null;
+        float[][][] g = stripGrid(s, BURST_STRIPS + rip);
+        if (g == null) return null;
+        int k = 3, j = STRIP_ACROSS / 2;
+        float[] p = xyz(g[k][j]);
+        float[] n = norm(V.cross(V.sub(xyz(g[k + 1][j]), p), V.sub(xyz(g[k][j + 1]), p)));
+        // the side of the flap away from the dish's centre line, so the hand sits on top of it
+        if (n[1] < 0) n = V.mul(n, -1);
+        return new float[] {p[0], p[1], p[2], n[0], n[1], n[2]};
+    }
+
     static void strip(State s, SkySink out, int i) {
+        float[][][] grid = stripGrid(s, i);
+        if (grid == null) return;
+        double since = s.t - tornAt(s, i);
+        float period = 500 + 300 * hash(i, s.seed, 154);
+        double ph = (since + hash(i, s.seed, 155) * period) % period;
+        boolean trying = ph < 60 && !held(i);
+        float[] hot = rgb(0xFFA030), white = rgb(0xFFF4D0);
+        int frame = (int) Math.floor(s.t / 3);
+        float faceSign = 1;
+        for (int k = 0; k < STRIP_ALONG; k++) {
+            for (int j = 0; j < STRIP_ACROSS; j++) {
+                float[] p00 = grid[k][j], p01 = grid[k][j + 1], p10 = grid[k + 1][j], p11 = grid[k + 1][j + 1];
+                // ragged: drop cells off the narrowing sides
+                float fj = Math.abs(-1 + 2f * (j + 0.5f) / STRIP_ACROSS);
+                if (fj > Math.min(p10[3], p11[3]) + 0.2f) continue;
+                if (k == STRIP_ALONG - 1 && hash(i, j, 159) < 0.5f) continue;
+                float[] q00 = xyz(p00), q01 = xyz(p01), q10 = xyz(p10), q11 = xyz(p11);
+                // one sheet: the screen's face where it was facing into the dish, the backing behind; whichever side
+                // is toward the eye shows (the strip's first row lay face down, and the sheet bends on from there)
+                float[] n = V.cross(V.sub(q10, q00), V.sub(q01, q00));
+                if (k == 0 && j == 0) faceSign = n[1] < 0 ? 1 : -1;
+                float[] mid = V.mul(V.add(V.add(q00, q01), V.add(q10, q11)), 0.25f);
+                boolean faceOn = faceSign * V.dot(n, new float[] {s.ex - mid[0], s.ey - mid[1], s.ez - mid[2]}) > 0;
+                float[] face = trying && hash(k, j + frame, 160) < 0.6f ? rgb(BARS[(j + k + frame) % BARS.length]) : stripFace(s, i, k, j, frame);
+                out.quad(q00, q10, q11, q01, faceOn ? face : backing(i, k, j), 1);
+                // hot torn edges down both sides and across the tip
+                boolean sideEdge = j == 0 || j == STRIP_ACROSS - 1 || fj > Math.min(p10[3], p11[3]) - 0.3f;
+                if (sideEdge || k == STRIP_ALONG - 1) {
+                    float glow = 0.6f + 0.4f * hash(i * 17 + k, j + frame, 161);
+                    float[] e0 = j == 0 ? q00 : q01, e1 = j == 0 ? q10 : q11;
+                    float[] down = {0, -22, 0};
+                    out.quad(e0, e1, V.add(e1, down), V.add(e0, down), mix(hot, white, 0.35f * glow), glow);
+                }
+            }
+        }
+    }
+
+    /** Whether strip {@code i} is a flap a hand holds (peeled back over the outside, held still). */
+    static boolean held(int i) {
+        return i >= BURST_STRIPS && i - BURST_STRIPS < GRIPPED;
+    }
+
+    static double tornAt(State s, int i) {
+        return i < BURST_STRIPS ? BURST : BURST + RIP_AT[i - BURST_STRIPS] + 1;
+    }
+
+    /** Strip {@code i}'s sheet this frame: {x, y, z, narrowing} per point, along by across; null before it tears. */
+    static float[][][] stripGrid(State s, int i) {
         float th, halfW;
         double tornAt;
         if (i < BURST_STRIPS) {
@@ -546,8 +622,9 @@ public final class DomeTear {
             tornAt = BURST + RIP_AT[r] + 1;
         }
         double since = s.t - tornAt;
-        if (since < 0) return;
-        boolean back = hash(i, s.seed, 152) < 0.3f;
+        if (since < 0) return null;
+        boolean held = held(i);
+        boolean back = held || hash(i, s.seed, 152) < 0.3f;
         float L = (900 + 1200 * hash(i, s.seed, 153)) * (1 + 0.6f * clamp(s.wound));
         // torn down in one wrench: it swings past hanging, whips back, and settles
         float tear = (float) (1 - Math.exp(-since / 5) * Math.cos(since * 0.42));
@@ -555,9 +632,9 @@ public final class DomeTear {
         float period = 500 + 300 * hash(i, s.seed, 154);
         double ph = (since + hash(i, s.seed, 155) * period) % period;
         float lift = ph < 60 ? smooth((float) ph / 40) * (1 - smooth((float) (ph - 40) / 20)) * 0.6f : 0;
-        boolean trying = ph < 60;
-        // twitching
-        float tw = 0.04f * (float) Math.sin(s.t * 0.7f + i * 3) + (hash(i, (int) (s.t / 7), 156) < 0.08f ? 0.08f : 0);
+        if (held) lift = 0;
+        // twitching (a held flap only shudders with the hand's tug)
+        float tw = held ? 0.03f * (float) Math.sin(s.t * 0.9f + i * 3) : 0.04f * (float) Math.sin(s.t * 0.7f + i * 3) + (hash(i, (int) (s.t / 7), 156) < 0.08f ? 0.08f : 0);
         float bend = (back ? 0.9f : 1.9f) * tear * (1 - lift) + tw;
         if (since < 3) bend *= 1 + 0.4f * (float) (1 - since / 3);
         float curl = (back ? 0.9f : 0.9f + 0.8f * hash(i, s.seed, 157)) * tear;
@@ -596,35 +673,7 @@ public final class DomeTear {
                 p[2] += in[0] * sideways * step;
             }
         }
-        float[] hot = rgb(0xFFA030), white = rgb(0xFFF4D0);
-        int frame = (int) Math.floor(s.t / 3);
-        float faceSign = 1;
-        for (int k = 0; k < STRIP_ALONG; k++) {
-            for (int j = 0; j < STRIP_ACROSS; j++) {
-                float[] p00 = grid[k][j], p01 = grid[k][j + 1], p10 = grid[k + 1][j], p11 = grid[k + 1][j + 1];
-                // ragged: drop cells off the narrowing sides
-                float fj = Math.abs(-1 + 2f * (j + 0.5f) / STRIP_ACROSS);
-                if (fj > Math.min(p10[3], p11[3]) + 0.2f) continue;
-                if (k == STRIP_ALONG - 1 && hash(i, j, 159) < 0.5f) continue;
-                float[] q00 = xyz(p00), q01 = xyz(p01), q10 = xyz(p10), q11 = xyz(p11);
-                // one sheet: the screen's face where it was facing into the dish, the backing behind; whichever side
-                // is toward the eye shows (the strip's first row lay face down, and the sheet bends on from there)
-                float[] n = V.cross(V.sub(q10, q00), V.sub(q01, q00));
-                if (k == 0 && j == 0) faceSign = n[1] < 0 ? 1 : -1;
-                float[] mid = V.mul(V.add(V.add(q00, q01), V.add(q10, q11)), 0.25f);
-                boolean faceOn = faceSign * V.dot(n, new float[] {s.ex - mid[0], s.ey - mid[1], s.ez - mid[2]}) > 0;
-                float[] face = trying && hash(k, j + frame, 160) < 0.6f ? rgb(BARS[(j + k + frame) % BARS.length]) : stripFace(s, i, k, j, frame);
-                out.quad(q00, q10, q11, q01, faceOn ? face : backing(i, k, j), 1);
-                // hot torn edges down both sides and across the tip
-                boolean sideEdge = j == 0 || j == STRIP_ACROSS - 1 || fj > Math.min(p10[3], p11[3]) - 0.3f;
-                if (sideEdge || k == STRIP_ALONG - 1) {
-                    float glow = 0.6f + 0.4f * hash(i * 17 + k, j + frame, 161);
-                    float[] e0 = j == 0 ? q00 : q01, e1 = j == 0 ? q10 : q11;
-                    float[] down = {0, -22, 0};
-                    out.quad(e0, e1, V.add(e1, down), V.add(e0, down), mix(hot, white, 0.35f * glow), glow);
-                }
-            }
-        }
+        return grid;
     }
 
     /** The back of a screen: dark panel, ribbed with its frame. */

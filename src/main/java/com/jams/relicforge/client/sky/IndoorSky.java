@@ -630,7 +630,8 @@ public final class IndoorSky {
         }
 
         static void drawSky(ClientLevel level, float partialTick, PoseStack poseStack, Camera camera) {
-            boolean swap = anchored();
+            // the finale's far body stands well past the sky's usual far plane
+            boolean swap = anchored() || com.jams.relicforge.core.archivist.ArchivistClient.stage().atLeast(com.jams.relicforge.core.archivist.Stage.PRELUDE);
             if (swap) pushProjection();
             try {
                 draw(level, partialTick, poseStack, camera);

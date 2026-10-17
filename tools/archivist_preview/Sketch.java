@@ -113,12 +113,13 @@ final class Sketch {
         note(g, "The Archivist", 60, 92, 44, -0.02f, Font.BOLD | Font.ITALIC);
         g.setStroke(new BasicStroke(2f));
         wobbly(g, 58, 104, 400, 100, 1);
-        note(g, "as it was, before. copied fair from the old plates", 62, 136, 21, -0.015f, Font.ITALIC);
+        note(g, "as it was. as it is not", 62, 136, 21, -0.015f, Font.ITALIC);
+        scribble(g, 330, 136, 170, 11);
 
         float[] core = ArchivistPreview.core;
         float[] sun = project(core);
-        note(g, "the sun. it was never the sun:", 540, 196, 21, 0.02f, Font.ITALIC);
-        note(g, "it opens. it is an eye", 565, 222, 21, 0.02f, Font.ITALIC);
+        note(g, "the noon we had was its lid", 540, 196, 21, 0.02f, Font.ITALIC);
+        note(g, "under the lid, the reader", 565, 222, 21, 0.02f, Font.ITALIC);
         leader(g, 640, 232, sun[0] + 20, sun[1] - 30);
 
         // the topmost point of the outer wheels, for its note
@@ -129,8 +130,8 @@ final class Sketch {
                 if (q[0] < 400 && (top == null || q[1] < top[1])) top = q;
             }
         }
-        note(g, "wheels within wheels,", 70, 200, 21, -0.02f, Font.ITALIC);
-        note(g, "each its own way round", 80, 226, 21, -0.02f, Font.ITALIC);
+        note(g, "turning, and turning against", 70, 200, 21, -0.02f, Font.ITALIC);
+        note(g, "count them. you will not", 80, 226, 21, -0.02f, Font.ITALIC);
         leader(g, 200, 236, top[0], top[1] + 4);
 
         // the hub furthest right, the hand furthest left
@@ -141,16 +142,23 @@ final class Sketch {
             float[] q2 = project(add(core, WitnessMesh.reachPoint(look, j)));
             if (hdp == null || q2[0] < hdp[0]) hdp = q2;
         }
-        note(g, "the hubs: one to a hand. six", 560, 910, 21, -0.02f, Font.ITALIC);
+        note(g, "six. there were seven", 590, 910, 21, -0.02f, Font.ITALIC);
+        strike(g, 640, 904, 815);
         leader(g, 700, 892, hp[0], hp[1] + 30);
-        note(g, "hands kept folded while it reads", 60, 930, 21, 0.01f, Font.ITALIC);
+        note(g, "it has not needed its hands", 60, 930, 21, 0.01f, Font.ITALIC);
         leader(g, 170, 912, hdp[0], hdp[1]);
 
-        note(g, "every eye is a reader.", 330, 1000, 21, 0.015f, Font.ITALIC);
-        note(g, "they wake one at a time", 340, 1026, 21, 0.015f, Font.ITALIC);
-        note(g, "(not to scale. it fills the sky)", 560, 1080, 18, -0.01f, Font.ITALIC);
-        g.setColor(new Color(0x2D, 0x20, 0x18, 160));
-        note(g, "it is behind the screens. it is reading us", 300, 1118, 18, 0.0f, Font.ITALIC);
+        note(g, "it reads by looking", 360, 1000, 21, 0.015f, Font.ITALIC);
+        note(g, "it looked here first", 372, 1026, 21, 0.015f, Font.ITALIC);
+        // marginalia: the Under-Archivists' own marks, and whatever they would not write plainly
+        glyph(g, 790, 1040, 34);
+        glyph(g, 120, 1060, 22);
+        for (int i = 0; i < 4; i++) scribble(g, 560 + 8 * i, 1072 + 15 * i, 150 - 20 * i, 6);
+        tally(g, 40, 300, 23);
+        g.setColor(new Color(0x2D, 0x20, 0x18, 150));
+        note(g, "it is behind the screens", 300, 1118, 18, 0.0f, Font.ITALIC);
+        strike(g, 340, 1112, 396);
+        note(g, "above", 348, 1096, 16, -0.05f, Font.ITALIC);
         g.dispose();
         ImageIO.write(img, "png", new File(out));
     }
@@ -203,6 +211,55 @@ final class Sketch {
             p.lineTo(x0 + (x1 - x0) * t + nx * o, y0 + (y1 - y0) * t + ny * o);
         }
         g.draw(p);
+    }
+
+    /** A line of hand nobody can read: loops along a wandering baseline. */
+    static void scribble(Graphics2D g, float x, float y, float w, int seed) {
+        g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        Path2D.Float p = new Path2D.Float();
+        p.moveTo(x, y);
+        for (float t = 0; t < w; t += 1.5f) {
+            float h = 6 + 5 * ArchivistPreview.hash((int) (t / 9), seed, 80);
+            if (ArchivistPreview.hash((int) (t / 9), seed, 81) < 0.12f) {
+                p.moveTo(x + t + 4, y);
+                t += 4;
+                continue;
+            }
+            float yy = y - h * (0.5f + 0.5f * (float) Math.sin(t * 0.75f + seed)) + 1.5f * (float) Math.sin(t * 0.05f);
+            p.lineTo(x + t + 2.2f * (float) Math.cos(t * 0.75f + seed), yy);
+        }
+        g.draw(p);
+    }
+
+    /** A struck-out word. */
+    static void strike(Graphics2D g, float x0, float y, float x1) {
+        g.setStroke(new BasicStroke(1.8f));
+        wobbly(g, x0, y - 6, x1, y - 7, 1);
+    }
+
+    /** An eye in rings, with ticks round it: the mark they put by it. */
+    static void glyph(Graphics2D g, float cx, float cy, float r) {
+        g.setStroke(new BasicStroke(1.4f));
+        g.draw(new java.awt.geom.Ellipse2D.Float(cx - r, cy - r, 2 * r, 2 * r));
+        g.draw(new java.awt.geom.Ellipse2D.Float(cx - r * 0.7f, cy - r * 0.7f, 1.4f * r, 1.4f * r));
+        g.draw(new java.awt.geom.Arc2D.Float(cx - r * 0.5f, cy - r * 0.3f, r, r * 0.6f, 0, 360, java.awt.geom.Arc2D.OPEN));
+        g.fill(new java.awt.geom.Ellipse2D.Float(cx - r * 0.12f, cy - r * 0.12f, r * 0.24f, r * 0.24f));
+        for (int k = 0; k < 12; k++) {
+            double a = Math.PI * 2 * k / 12;
+            float l = k % 3 == 0 ? 0.35f : 0.18f;
+            g.draw(new java.awt.geom.Line2D.Float(cx + r * (float) Math.cos(a), cy + r * (float) Math.sin(a), cx + r * (1 + l) * (float) Math.cos(a), cy + r * (1 + l) * (float) Math.sin(a)));
+        }
+    }
+
+    /** Tally marks down the margin, in fives, the last group unfinished. */
+    static void tally(Graphics2D g, float x, float y, int n) {
+        g.setStroke(new BasicStroke(1.4f));
+        for (int i = 0; i < n; i++) {
+            int group = i / 5, k = i % 5;
+            float gy = y + group * 30;
+            if (k < 4) g.draw(new java.awt.geom.Line2D.Float(x + k * 5, gy, x + k * 5 + 1, gy + 20));
+            else g.draw(new java.awt.geom.Line2D.Float(x - 3, gy + 16, x + 21, gy + 4));
+        }
     }
 
     static float[] add(float[] a, float[] b) {

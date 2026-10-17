@@ -3152,3 +3152,21 @@ Test with `/relicforge archivist`.
   hurting a part, Ascending, holding something, catching ground, or being within 400 blocks when a piece is won.
 - Every block the Return sets goes through `FightBlocks` (the Godbox's journal); its parts and creatures are marked.
   Test with `/relicforge archivist return` (start, piece, win, ascend, cut, recall).
+
+## The Archivist finale: the sky (design /mnt/project-files/blight/archivist-finale-design.md, step 2; Jams 1A-16B, previews approved)
+- **The prelude tells** scale with the journal's corruption (`client/archivist/ArchivistSky`): the sun blinks shut for
+  a moment, a patch of screens goes blue and shows a hex lattice behind it, three knocks on the dome from outside (the
+  screens crack in a star and shake, with sound), and late on a dim glimpse of the Witness's body through screens that
+  fade out. They get more often as corruption climbs and never happen at 0.
+- **The smash** (`DomeTear`) plays on the server's three blows (`Pace.tear`), mapped onto the tear's own clock: a crack,
+  then a burst, then each blow rips the hole wider in abrupt steps. Panels around the hole sag, shatter and fall as
+  shards and debris; torn strips peel back. On later blows (`STRIKE_LATER`) the hole grows again by 1 - 0.85^n.
+- **The hands** grip held strips at the rim from outside (`DomeTear.grip`) and peel them back; they do not reach into
+  the dome. Arms hang from the hub ring above. In Act 1 a reaching arm lerps from its grip down to the ground; in Act 3
+  the Reach's wrist and the Rim's holds take over (`ReturnClient`).
+- **The body** (`WitnessMesh`) sits far above the dome (y 30000) until the dome opens, then lurches down to 13500 on the
+  beat. Arms taken by the Blight draw blighted (blighted - freed); in the aftermath it is clean.
+- Drawn in the indoor sky (`client/sky/TornSky`): behind the screens, a dark sphere with stars, the body and the outside
+  pieces; in front, the pieces that came through, the inside arms, the sun's lid and the blue lattice. Cut screens are
+  rebuilt only while the tear is active. Test with `/archivistsky smash|open|return|after|knock|glimpse|blink|blue|off`
+  (client, op).

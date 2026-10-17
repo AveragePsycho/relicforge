@@ -731,7 +731,7 @@ public final class WitnessMesh {
         float[][] joints = armJoints(c, j);
         float span = len(sub(joints[ARM_SEGS], joints[0]));
         // long reaches are thicker, so an arm let down from far off still reads as a limb
-        float sc = Math.max(1, Math.min(2.6f, span / 7000));
+        float sc = Math.max(1, Math.min(1.6f, span / 12000));
         float[] side = norm(cross(norm(sub(joints[ARM_SEGS], joints[0])), new float[] {0, 1, 0}));
         if (len(side) < 0.5f) side = new float[] {1, 0, 0};
         float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
@@ -755,7 +755,7 @@ public final class WitnessMesh {
             }
         }
         float[] tipDir = norm(sub(joints[ARM_SEGS], joints[ARM_SEGS - 1]));
-        hand(c, joints[ARM_SEGS], tipDir, side, taken, j, sc);
+        hand(c, joints[ARM_SEGS], tipDir, side, taken, j, Math.min(sc, 1.2f));
     }
 
     static float[] bezier(float[] p0, float[] p1, float[] p2, float[] p3, float s) {

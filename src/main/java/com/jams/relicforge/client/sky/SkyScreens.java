@@ -46,6 +46,9 @@ import static com.jams.relicforge.client.sky.IndoorSky.*;
  *
  * <p>The screens' picture is a small texture over (angle, radius) on the dome, redrawn as the hour moves; nearest
  * filtering is what steps the sun's edge. Clouds are a second, tiling texture laid on in planar coordinates.
+ *
+ * <p>In the Archivist's finale the screens are knocked, bowed and torn open ({@link TornSky}): while {@link #cut} is
+ * set they are built each frame instead of from their baked buffers, sagging where it bows and with the hole left out.
  */
 public final class SkyScreens {
     private SkyScreens() {}
@@ -328,6 +331,21 @@ public final class SkyScreens {
         drawn = true;
     }
 
+    // ---- the finale's tear ---------------------------------------------------------------------------------------
+
+    /** The tear the screens are cut by this frame (the finale), or null for whole screens. */
+    static com.jams.relicforge.client.archivist.DomeTear.State cut;
+
+    /** How far the screens sag here, dome units. */
+    static float sag(float x, float z) {
+        return cut == null ? 0 : com.jams.relicforge.client.archivist.DomeTear.bow(cut, x, z);
+    }
+
+    /** Whether there are no screens here (the hole). */
+    static boolean holed(float x, float z) {
+        return cut != null && com.jams.relicforge.client.archivist.DomeTear.hole(cut, x, z) > 0;
+    }
+
     // ---- drawing -----------------------------------------------------------------------------------------------
 
     static final Matrix4f IDENTITY = new Matrix4f();
@@ -379,12 +397,17 @@ public final class SkyScreens {
         double now = level.getGameTime() + (double) partial;
         Events.Glitch glitch = Events.glitch;
         boolean pattern = glitch != null && glitch.pattern(now);
+        TornSky.begin(level, partial);
+        float shown = TornSky.screens();
 
         RenderSystem.depthMask(false);
         SkyShaders.depthOff();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+
+        // the finale: the dark outside and the far body, where the screens are torn or thinned
+        TornSky.behind(pose, camera, level);
 
         // the wall above the build limit, painted (rf335), then the fog tinted the horizon's colour
         float[] hor = p.horizon();
@@ -398,9 +421,20 @@ public final class SkyScreens {
             IndoorSky.drawBankNear(pose, hor, camera.getPosition());
         }
 
-        // the picture
+        // the picture (torn, it is built each frame round the hole)
         RenderSystem.setShaderTexture(0, PICTURE);
-        drawVb(pictureVb, pose, SkyShaders.tex());
+        if (cut != null) {
+            RenderSystem.setShader(SkyShaders::tex);
+            BufferBuilder pb = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (int ring = 0; ring < RINGS_P; ring++) {
+                for (int seg = 0; seg < SEGS; seg++) panel(pb, pose, 0, ring, seg, calibration(ring, seg), shown, false, 0);
+            }
+            BufferUploader.drawWithShader(pb.end());
+        } else {
+            RenderSystem.setShaderColor(1, 1, 1, shown);
+            drawVb(pictureVb, pose, SkyShaders.tex());
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
 
         // the clouds, slipped on a few screens
         float cloudA = (1 - p.night * 0.9f) * (pattern ? 0 : 1);
@@ -410,7 +444,7 @@ public final class SkyScreens {
             BufferBuilder b = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
             float[] tint = mix(mix(rgb(0xFFFFFF), rgb(0xFFB48A), p.dusk), rgb(0x8A8F98), p.rain * 0.8f);
             float drift = (float) ((now * CLOUD_SPEED / CLOUD_TILE) % 1.0);
-            float a = Math.min(1, cloudA * (1 + 0.3f * p.rain));
+            float a = Math.min(1, cloudA * (1 + 0.3f * p.rain)) * shown;
             float[] st = new float[2];
             for (int ring = 0; ring < RINGS_P; ring++) {
                 for (int seg = 0; seg < SEGS; seg++) {
@@ -450,7 +484,15 @@ public final class SkyScreens {
         Events.drawRepair(b, pose, 0, now, p);
         if (glitch != null && glitch.black(now)) blackout(b, pose, 0);
         BufferUploader.drawWithShader(b.end());
-        drawVb(seamsVb, pose, SkyShaders.color());
+        if (cut != null) {
+            BufferBuilder sb = begin(DefaultVertexFormat.POSITION_COLOR);
+            seams(sb, pose, 0);
+            BufferUploader.drawWithShader(sb.end());
+        } else drawVb(seamsVb, pose, SkyShaders.color());
+
+        // the finale in front: cracks, strips, glass, what has come through, the prelude's tells
+        TornSky.front(pose, camera, level, l);
+        TornSky.end();
 
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
@@ -500,7 +542,17 @@ public final class SkyScreens {
     }
 
     static float[] point(float r, float th, float floor) {
-        return new float[] {r * (float) Math.cos(th), floor + vaultY(r), r * (float) Math.sin(th)};
+        float x = r * (float) Math.cos(th), z = r * (float) Math.sin(th);
+        return new float[] {x, floor + vaultY(r) - sag(x, z), z};
+    }
+
+    /** Whether any corner or the middle of this patch of screen is in the hole. */
+    static boolean holedAny(float r0, float r1, float t0, float t1) {
+        for (int k = 0; k < 5; k++) {
+            float r = k == 4 ? (r0 + r1) / 2 : (k & 1) == 0 ? r0 : r1, t = k == 4 ? (t0 + t1) / 2 : (k & 2) == 0 ? t0 : t1;
+            if (holed(r * (float) Math.cos(t), r * (float) Math.sin(t))) return true;
+        }
+        return false;
     }
 
     static float th(int seg, float f) {
@@ -511,12 +563,37 @@ public final class SkyScreens {
     static void panel(BufferBuilder b, Matrix4f pose, float floor, int ring, int seg, float[] c, float a, boolean planar, float shift) {
         float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
         float t0 = th(seg, 0), t1 = th(seg, 1);
-        float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
-        float y0 = floor + vaultY(r0), y1 = floor + vaultY(r1);
-        corner(b, pose, r0 * c0, y0, r0 * s0, r0, t0, c, a, planar, shift);
-        corner(b, pose, r1 * c0, y1, r1 * s0, r1, t0, c, a, planar, shift);
-        corner(b, pose, r1 * c1, y1, r1 * s1, r1, t1, c, a, planar, shift);
-        corner(b, pose, r0 * c1, y0, r0 * s1, r0, t1, c, a, planar, shift);
+        int n = 1;
+        if (cut != null) {
+            // torn: left out where the hole is, cut finer along its edge and where it sags
+            int holes = 0;
+            boolean sags = false;
+            for (int i = 0; i <= 2; i++) {
+                for (int j = 0; j <= 2; j++) {
+                    float r = r0 + (r1 - r0) * j / 2, t = t0 + (t1 - t0) * i / 2;
+                    float x = r * (float) Math.cos(t), z = r * (float) Math.sin(t);
+                    if (holed(x, z)) holes++;
+                    if (sag(x, z) > 2) sags = true;
+                }
+            }
+            if (holes == 9) return;
+            n = holes > 0 ? 6 : sags ? 3 : 1;
+        }
+        for (int i = 0; i < n; i++) {
+            float ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n;
+            for (int j = 0; j < n; j++) {
+                float ra = r0 + (r1 - r0) * j / n, rb = r0 + (r1 - r0) * (j + 1) / n;
+                if (n > 1) {
+                    float rm = (ra + rb) / 2, tm = (ta + tb) / 2;
+                    if (holed(rm * (float) Math.cos(tm), rm * (float) Math.sin(tm))) continue;
+                }
+                float c0 = (float) Math.cos(ta), s0 = (float) Math.sin(ta), c1 = (float) Math.cos(tb), s1 = (float) Math.sin(tb);
+                corner(b, pose, ra * c0, floor + vaultY(ra) - sag(ra * c0, ra * s0), ra * s0, ra, ta, c, a, planar, shift);
+                corner(b, pose, rb * c0, floor + vaultY(rb) - sag(rb * c0, rb * s0), rb * s0, rb, ta, c, a, planar, shift);
+                corner(b, pose, rb * c1, floor + vaultY(rb) - sag(rb * c1, rb * s1), rb * s1, rb, tb, c, a, planar, shift);
+                corner(b, pose, ra * c1, floor + vaultY(ra) - sag(ra * c1, ra * s1), ra * s1, ra, tb, c, a, planar, shift);
+            }
+        }
     }
 
     private static void corner(BufferBuilder b, Matrix4f pose, float x, float y, float z, float r, float t, float[] c, float a, boolean planar, float shift) {
@@ -530,6 +607,7 @@ public final class SkyScreens {
         float rA = ring * PANEL_STEP, rB = Math.min(WALL, rA + PANEL_STEP);
         float r0 = rA + (rB - rA) * g0, r1 = rA + (rB - rA) * g1;
         float t0 = th(seg, f0), t1 = th(seg, f1);
+        if (cut != null && holedAny(r0, r1, t0, t1)) return;
         put(b, pose, point(r0, t0, floor), c, a);
         put(b, pose, point(r1, t0, floor), c, a);
         put(b, pose, point(r1, t1, floor), c, a);
@@ -539,6 +617,7 @@ public final class SkyScreens {
     static void gradient(BufferBuilder b, Matrix4f pose, float floor, int ring, int seg, float[] c0, float[] c1, float a) {
         float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
         float t0 = th(seg, 0), t1 = th(seg, 1);
+        if (cut != null && holedAny(r0, r1, t0, t1)) return;
         put(b, pose, point(r0, t0, floor), c0, a);
         put(b, pose, point(r1, t0, floor), c1, a);
         put(b, pose, point(r1, t1, floor), c1, a);
@@ -557,6 +636,7 @@ public final class SkyScreens {
             for (int ring = 0; ring < RINGS_P; ring++) {
                 float r0 = Math.max(ring * PANEL_STEP, 1), r1 = Math.min(WALL, r0 + PANEL_STEP);
                 float w0 = Math.min(0.01f, 3.5f * S / r0), w1 = Math.min(0.01f, 3.5f * S / r1);
+                if (cut != null && holedAny(r0, r1, th, th)) continue;
                 put(b, pose, point(r0, th - w0, floor), dark, 0.2f);
                 put(b, pose, point(r1, th - w1, floor), dark, 0.2f);
                 put(b, pose, point(r1, th + w1, floor), dark, 0.2f);
@@ -567,6 +647,7 @@ public final class SkyScreens {
             float r = ring * PANEL_STEP;
             for (int seg = 0; seg < SEGS; seg++) {
                 float t0 = th(seg, 0), t1 = th(seg, 1);
+                if (cut != null && holedAny(r, r, t0, t1)) continue;
                 put(b, pose, point(r - 2 * S, t0, floor), dark, 0.2f);
                 put(b, pose, point(r + 2 * S, t0, floor), dark, 0.2f);
                 put(b, pose, point(r + 2 * S, t1, floor), dark, 0.2f);
@@ -657,6 +738,7 @@ public final class SkyScreens {
         static void tick(ClientLevel level, Camera camera) {
             double now = level.getGameTime();
             if (glitch != null && glitch.over(now)) glitch = null;
+            if (TornSky.busy()) return; // the finale has the sky
             if (RANDOM.nextFloat() < REFRESH_CHANCE) refresh(now);
             if (now - repairAt > REPAIR_TICKS && RANDOM.nextFloat() < REPAIR_CHANCE) repair(now, camera);
             if (glitch == null && RANDOM.nextFloat() < GLITCH_CHANCE) glitch(now);

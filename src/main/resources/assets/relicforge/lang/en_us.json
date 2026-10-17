@@ -4925,6 +4925,7 @@
   "message.relicforge.skyscreen.glitch": "Sky screens: glitch",
   "message.relicforge.skyscreen.repair": "Sky screens: repair",
   "message.relicforge.skyscreen.refresh": "Sky screens: refresh",
+  "message.relicforge.archivistsky": "Archivist sky: %s",
   "message.relicforge.dome.over": "Staff only past the wall.",
   "message.relicforge.dome.beyond": "There is nothing past the wall. You are shown back in.",
   "message.relicforge.cascade": "%s ×%s  (damage x%s)",

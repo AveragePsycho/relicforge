@@ -8273,3 +8273,15 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   in game: the 29-block eye height (flying near cliffs puts the camera in the rock; suffocation is cancelled), the
   figure's look, and the arm's sway under players' feet.
 
+## rf425: Archivist finale, the sky (design step 2 and the prelude glitches; previews approved by Jams)
+- Owned: `client/archivist/` (not `writing/`), `tools/archivist_preview/`, edits to `client/sky/`. DESIGN.md "the sky".
+- New: `client/archivist/ArchivistSky` (reads `ArchivistClient` + `ReturnClient`, builds the frame, prelude tells, the
+  `/archivistsky` client test command), `client/sky/TornSky` (draws behind and in front of the screens, per-tick cached
+  meshes). `DomeTear` (tear state, rips, strips, `grip`), `WitnessMesh` (body, hub ring, arms; public `build(Look,
+  SkySink)`, `reachPoint`, `elbowPoint`, `hubPoint`, `ringPoint` for the beyond-the-wall thread).
+- Edits: `SkyScreens` (cut/sag/holed panels, glimpse alpha, `Events.tick` paused while torn), `IndoorSky` (far
+  projection when anchored or from the prelude on), one lang line.
+- Previews: `tools/archivist_preview/render.sh smash|prelude|body|sketch` (GIFs/PNGs in
+  /mnt/project-files/blight/archivist-sky/). The sketch is the cured body for the prelude thread's Under-Archivist drop.
+- Not playtested. Things to check in game: frame time while the tear is active (the body is cached per tick), the hands
+  on the flaps under shader packs (SkyShaders overlay), and a client that joins mid-smash (past blows count as old).
