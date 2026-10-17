@@ -1,6 +1,10 @@
 package com.jams.relicforge.core.blight.ledger;
 
+import com.jams.relicforge.core.archivist.Journal;
+import com.jams.relicforge.core.archivist.JournalPage;
+import com.jams.relicforge.core.archivist.JournalText;
 import com.jams.relicforge.core.guide.Canvas;
+import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.research.Dossier;
 import com.jams.relicforge.core.research.Finding;
@@ -28,7 +32,8 @@ public final class LedgerView {
     private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 52, TAB_H = 14, TAB_STEP = 54, LIST_Y = 44, LIST_X = 10,
             LIST_W = 164, SIDE_X = 186, SIDE_W = 244, BUTTON_Y = H - 26;
 
-    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES }
+    /** rf418: JOURNAL (the Archivist's journal, as scraps) shows only once a player has had an entry. */
+    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL }
 
     /** rf398: the Titles page shows the reader's own titles, or the server's Firsts. */
     public enum TitleFilter { MINE, FIRSTS }
@@ -62,9 +67,16 @@ public final class LedgerView {
      */
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                        List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
-                       List<Badge> badges, ResearchPage research) {
+                       List<Badge> badges, ResearchPage research, JournalPage journal) {
         public Data {
             if (research == null) research = ResearchPage.EMPTY;
+            if (journal == null) journal = JournalPage.EMPTY;
+        }
+
+        public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
+                    List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
+                    List<Badge> badges, ResearchPage research) {
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, JournalPage.EMPTY);
         }
 
         public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
@@ -85,19 +97,27 @@ public final class LedgerView {
 
         /** The same book with the row of name badges (rf292). */
         public Data withBadges(List<Badge> badges) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research, journal);
         }
 
         /** The same book with the reader's research and titles (rf398). */
         public Data withResearch(ResearchPage r) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r, journal);
+        }
+
+        /** The same book with the Archivist's journal and the Kernel it wants (rf418). */
+        public Data withJournal(JournalPage j) {
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, j);
         }
     }
 
     /** What a click asks of the server. */
     public record Action(Kind kind, String key, int mods) {
-        /** WEAR (rf398): put title {@code key} ("" to take one off) in slot {@code mods}. */
-        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR }
+        /**
+         * WEAR (rf398): put title {@code key} ("" to take one off) in slot {@code mods}. READ (rf418): journal entry
+         * {@code key} was read and put down; SEND: the Kernel goes upstairs.
+         */
+        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR, READ, SEND }
     }
 
     private Data data;
@@ -113,8 +133,12 @@ public final class LedgerView {
     }
 
     public void update(Data d) {
+        int wasSpecials = specials();
         data = d;
         shown = null;
+        // rf418: an entry read goes off the board; keep an offer that was chosen chosen.
+        if (tab == Tab.BOARD && selected >= wasSpecials) selected = Math.max(specials(), selected - (wasSpecials - specials()));
+        if (!tabs().contains(tab)) tab(Tab.BOARD);
         selected = Math.min(selected, Math.max(0, rows() - 1));
     }
 
@@ -172,16 +196,23 @@ public final class LedgerView {
 
     public void tick() {
         ticks++;
+        if (fadeTicks > 0) fadeTicks--;
+        int on = shownEntry();
+        if (on != readingEntry) {
+            readingEntry = on;
+            readingSince = ticks;
+        }
     }
 
     private int rows() {
         return switch (tab) {
-            case BOARD -> offers().size();
+            case BOARD -> specials() + offers().size();
             case CONTRACTS -> data.contracts().size();
             case UNMADE -> data.unmade().size();
             case ANNEX -> legend() ? data.annex().size() : 0;
             case RESEARCH -> data.research().findings().size();
             case TITLES -> titleFilter == TitleFilter.MINE ? data.research().titles().size() : data.research().firsts().size();
+            case JOURNAL -> data.journal().scraps().size();
         };
     }
 
@@ -289,21 +320,25 @@ public final class LedgerView {
         ForgeFrame.rule(c::fill, tx + tw + 8, ox + W - 10, oy + 13);
         // Tabs as plates.
         int rank = Renown.rank(data.renown());
-        for (Tab t : Tab.values()) {
-            int x = ox + TAB_X + t.ordinal() * TAB_STEP, y = oy + TAB_Y;
-            boolean on = t == tab, hover = !on && in(mx, my, x - ox, TAB_Y, TAB_W, TAB_H);
-            plate(c, x, y, TAB_W, TAB_H, on, hover);
+        List<Tab> tabs = tabs();
+        int tabW = tabW(), step = tabW + 2;
+        for (int ti = 0; ti < tabs.size(); ti++) {
+            Tab t = tabs.get(ti);
+            int x = ox + TAB_X + ti * step, y = oy + TAB_Y;
+            boolean on = t == tab, hover = !on && in(mx, my, x - ox, TAB_Y, tabW, TAB_H);
+            plate(c, x, y, tabW, TAB_H, on, hover);
             String key = "ledger.relicforge.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
             Object arg = t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size()
                     : t == Tab.UNMADE ? data.unmade().size() : t == Tab.RESEARCH ? data.research().findings().size()
-                    : t == Tab.TITLES ? data.research().titles().size() : legend() ? data.annex().size() : "-";
+                    : t == Tab.TITLES ? data.research().titles().size() : t == Tab.JOURNAL ? data.journal().scraps().size()
+                    : legend() ? data.annex().size() : "-";
             int tc = on ? BRASS : hover ? INK : MUTED;
-            if (c.width(key, arg) <= TAB_W - 4) c.text(key, x + TAB_W / 2 - c.width(key, arg) / 2, y + 3, tc, arg);
-            else c.scaled(key, x + TAB_W / 2f - c.width(key, arg) * 0.375f, y + 4, 0.75f, tc, arg);
+            if (c.width(key, arg) <= tabW - 4) c.text(key, x + tabW / 2 - c.width(key, arg) / 2, y + 3, tc, arg);
+            else c.scaled(key, x + tabW / 2f - c.width(key, arg) * 0.375f, y + 4, 0.75f, tc, arg);
         }
         // Standing: rank, Renown and the bar to the next rank.
         String rk = "ledger.relicforge.rank." + Renown.RANKS[rank];
-        int rx = ox + TAB_X + Tab.values().length * TAB_STEP + 4, rw = ox + W - 10 - rx;
+        int rx = ox + TAB_X + Tab.TITLES.ordinal() * TAB_STEP + TAB_STEP + 4, rw = ox + W - 10 - rx;
         c.scaled(rk, rx, oy + TAB_Y, 0.75f, VALUE);
         String rn = "ledger.relicforge.renown";
         c.scaled(rn, ox + W - 10 - c.width(rn, data.renown()) * 0.75f, oy + TAB_Y, 0.75f, MUTED, data.renown());
@@ -320,6 +355,7 @@ public final class LedgerView {
             case ANNEX -> drawAnnex(c, ox, oy, mx, my);
             case RESEARCH -> drawResearch(c, ox, oy, mx, my);
             case TITLES -> drawTitles(c, ox, oy, mx, my);
+            case JOURNAL -> drawJournal(c, ox, oy, mx, my);
         }
     }
 
@@ -386,17 +422,25 @@ public final class LedgerView {
             c.scaled(key, ox + fx + FILTER_W / 2f - c.width(key) * 0.375f, oy + FILTER_Y + 2, 0.75f, on ? BRASS : hover ? INK : MUTED);
         }
         List<Board.Offer> offers = offers();
-        if (offers.isEmpty()) {
+        int sp = specials();
+        int corruption = data.journal().corruption();
+        if (offers.isEmpty() && sp == 0) {
             if (filter == Filter.ERRANDS) {
                 c.paragraph("ledger.relicforge.errands_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
                 return;
             }
-            c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
+            // rf418: the empty line flickers as the journal surfaces ("No incidents reported" and nothing).
+            if (!JournalText.misprint(1, ticks, 6, corruption, 0.04))
+                c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
             c.paragraph("ledger.relicforge.board_empty_more", ox + SIDE_X + 2, oy + LIST_Y + 2, SIDE_W - 4, MUTED);
             return;
         }
-        for (int i = scroll; i < Math.min(offers.size(), scroll + visible()); i++) {
-            Board.Offer o = offers.get(i);
+        for (int i = scroll; i < Math.min(sp + offers.size(), scroll + visible()); i++) {
+            if (i < sp) {
+                drawSpecialRow(c, ox, oy, i, mx, my);
+                continue;
+            }
+            Board.Offer o = offers.get(i - sp);
             drawRowFrame(c, ox, oy, i, mx, my);
             int ry = oy + listY() + (i - scroll) * ROW;
             boolean locked = locked(o);
@@ -408,7 +452,15 @@ public final class LedgerView {
             if (taken(o)) c.scaled("ledger.relicforge.taken", ox + LIST_X + 92, ry + 2, 0.75f, GOOD);
         }
         drawScroll(c, ox, oy);
-        Board.Offer o = offers.get(Math.min(selected, offers.size() - 1));
+        if (fadeTicks > 0 && fadeEntry > 0) {
+            drawPage(c, ox + SIDE_X + 2, oy + LIST_Y, SIDE_W - 4, fadeEntry, fadeTicks / (float) FADE_TICKS);
+            return;
+        }
+        if (selected < sp) {
+            drawSpecialSide(c, ox, oy, mx, my, special(selected));
+            return;
+        }
+        Board.Offer o = offers.get(Math.min(selected - sp, offers.size() - 1));
         int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
         mark(c, sx, sy + 2, colour(o.kind()));
         c.text(kindKey(o.kind()), sx + 8, sy, BRASS);
@@ -445,7 +497,9 @@ public final class LedgerView {
         y += 2;
         heading(c, bargainer() ? "ledger.relicforge.pay_bargain" : "ledger.relicforge.pay", sx, y, sw, BRASS);
         y += 11;
-        c.scaled("ledger.relicforge.pay_line", sx, y, 0.75f, GOOD, pay.renown(), pay.xp());
+        if (JournalText.misprint(Seeds.ofString(o.key()), ticks, 30, corruption, 0.02))
+            c.scaled("=" + JournalText.GLYPHS + c.words("ledger.relicforge.pay_line"), sx, y, 0.75f, GOOD); // rf418: misprinted
+        else c.scaled("ledger.relicforge.pay_line", sx, y, 0.75f, GOOD, pay.renown(), pay.xp());
         y += 8;
         if (pay.relics() > 0 || pay.ichor() > 0) c.scaled("ledger.relicforge.pay_items", sx, y, 0.75f, GOOD, pay.relics(), pay.ichor());
         // Accept.
@@ -687,7 +741,10 @@ public final class LedgerView {
         }
         for (String q : r.inquiries()) {
             mark(c, sx, y + 1, 0xFF6FA3D8);
-            fit(c, "research.relicforge.inquiry." + q, sx + 8, y - 1, sw - 8, ROW_TEXT, 0.75f);
+            // rf418: deep in the prelude, the marginalia answer themselves back now and then.
+            boolean back = data.journal().corruption() >= 6 && JournalText.misprint(Seeds.ofString(q), ticks, 100, data.journal().corruption(), 0.03);
+            fit(c, back ? "=" + JournalText.OTHER_HAND + c.words("archivist.relicforge.marginalia." + Math.floorMod(Seeds.ofString(q), MARGINALIA))
+                    : "research.relicforge.inquiry." + q, sx + 8, y - 1, sw - 8, ROW_TEXT, 0.75f);
             y += 9;
         }
         y += 4;
@@ -862,8 +919,30 @@ public final class LedgerView {
 
     /** A click at (x, y) in book coordinates: switches tab or row, toggles a risk, or returns what to ask the server. */
     public Action click(int x, int y) {
+        int was = readingEntry;
+        boolean read = was > 0 && ticks - readingSince >= READ_TICKS;
+        Action a = press(x, y);
+        // rf418: a journal entry put down after it was read burns away (from the board, into the Journal's scraps).
+        if (read && a == null && shownEntry() != was) return putDown(was);
+        return a;
+    }
+
+    /** The screen is closing: an entry on show long enough is read. */
+    public Action close() {
+        return readingEntry > 0 && ticks - readingSince >= READ_TICKS ? putDown(readingEntry) : null;
+    }
+
+    private Action putDown(int entry) {
+        fadeEntry = entry;
+        fadeTicks = FADE_TICKS;
+        readingEntry = 0;
+        return new Action(Action.Kind.READ, Integer.toString(entry), 0);
+    }
+
+    private Action press(int x, int y) {
         if (y >= TAB_Y && y < TAB_Y + TAB_H) {
-            for (Tab t : Tab.values()) if (in(x, y, TAB_X + t.ordinal() * TAB_STEP, TAB_Y, TAB_W, TAB_H)) tab(t);
+            List<Tab> tabs = tabs();
+            for (int ti = 0; ti < tabs.size(); ti++) if (in(x, y, TAB_X + ti * (tabW() + 2), TAB_Y, tabW(), TAB_H)) tab(tabs.get(ti));
             return null;
         }
         if (tab == Tab.TITLES && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
@@ -880,8 +959,12 @@ public final class LedgerView {
             return null;
         }
         int sx = SIDE_X + 2, sw = SIDE_W - 4, by = BUTTON_Y;
+        if (tab == Tab.BOARD && selected < specials()) {
+            if (special(selected) == KERNEL && data.journal().hasKernel() && in(x, y, sx, by, sw, 14)) return new Action(Action.Kind.SEND, "", 0);
+            return null;
+        }
         if (tab == Tab.BOARD && !offers().isEmpty()) {
-            Board.Offer o = offers().get(Math.min(selected, offers().size() - 1));
+            Board.Offer o = offers().get(Math.min(selected - specials(), offers().size() - 1));
             // The risks' rows sit under the description: find them the way draw lays them out.
             int ry = lastRiskTop;
             for (Modifier m : Modifier.risks(o)) {
@@ -913,6 +996,144 @@ public final class LedgerView {
             if (in(x, y, sx + half + 4, by, half, 14)) return new Action(Action.Kind.ABANDON, k.offer().key(), 0);
         }
         return null;
+    }
+
+    // --- rf418: the Archivist's journal -----------------------------------------------------------------------------
+
+    /** The board's row for the Kernel the Ledger wants sent upstairs (other special rows are journal entries). */
+    private static final int KERNEL = -1;
+    /** How long an entry must be on show to count as read, and how long it takes to burn away. */
+    static final int READ_TICKS = 40, FADE_TICKS = 30;
+    /** How many marginalia answer back (archivist.relicforge.marginalia.N). */
+    static final int MARGINALIA = 6;
+    private static final int VELLUM = 0xFFE6DCC2, VELLUM_EDGE = 0xFFB9A27A, INK_DARK = 0xFF2B2117, SEAL = 0xFF5FB0FF, ASH = 0xFF2A1A10;
+    private int readingEntry, readingSince, fadeEntry, fadeTicks;
+
+    /** The tabs on show: the Journal only once there's something in it. */
+    public List<Tab> tabs() {
+        List<Tab> l = new ArrayList<>(List.of(Tab.values()));
+        if (!data.journal().any()) l.remove(Tab.JOURNAL);
+        return l;
+    }
+
+    /** Tab plates narrow to make room for the Journal's, keeping the Renown bar where it was. */
+    private int tabW() {
+        return (Tab.TITLES.ordinal() + 1) * TAB_STEP / tabs().size() - 2;
+    }
+
+    /** The board's special rows (the Kernel, waiting entries), above its offers. */
+    private int specials() {
+        return data.journal().rows();
+    }
+
+    /** What special row {@code i} is: {@link #KERNEL} or a journal entry's number. */
+    private int special(int i) {
+        JournalPage j = data.journal();
+        if (j.kernelWanted()) {
+            if (i == 0) return KERNEL;
+            i--;
+        }
+        return i >= 0 && i < j.waiting().size() ? j.waiting().get(i) : 0;
+    }
+
+    /** The journal entry on show on the board (0: none). */
+    private int shownEntry() {
+        if (tab != Tab.BOARD || selected >= specials()) return 0;
+        return Math.max(0, special(selected));
+    }
+
+    private void drawSpecialRow(Canvas c, int ox, int oy, int i, int mx, int my) {
+        int ry = oy + listY() + (i - scroll) * ROW;
+        boolean on = i == selected, hover = !on && in(mx, my, LIST_X, ry - oy, LIST_W, ROW - 1);
+        int e = special(i);
+        // Vellum, not the board's card: something that doesn't belong on it.
+        c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + ROW - 1, on || hover ? 0xFFF2EAD4 : VELLUM);
+        Draw.outline(c, ox + LIST_X, ry, LIST_W, ROW - 1, on ? SEAL : VELLUM_EDGE);
+        c.fill(ox + LIST_X + 4, ry + 4, ox + LIST_X + 9, ry + 9, SEAL); // its seal, which isn't the Ledger's
+        if (e == KERNEL) {
+            fit(c, "archivist.relicforge.kernel.row", ox + LIST_X + 12, ry + 1, LIST_W - 16, INK_DARK);
+            fit(c, "archivist.relicforge.kernel.row_sub", ox + LIST_X + 12, ry + 9, LIST_W - 16, 0xFF5A4A36, 0.75f);
+            return;
+        }
+        String title = "archivist.relicforge.journal." + e + ".title";
+        fit(c, "=" + JournalText.title(c.words(title), e), ox + LIST_X + 12, ry + 1, LIST_W - 16, INK_DARK);
+        fit(c, "archivist.relicforge.journal.row_sub", ox + LIST_X + 12, ry + 9, LIST_W - 16, 0xFF5A4A36, 0.75f);
+    }
+
+    private void drawSpecialSide(Canvas c, int ox, int oy, int mx, int my, int e) {
+        int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
+        if (e != KERNEL) {
+            drawPage(c, sx, sy, sw, e, 1f);
+            return;
+        }
+        heading(c, "archivist.relicforge.kernel.title", sx, sy, sw, SEAL);
+        c.paragraph("archivist.relicforge.kernel.desc", sx, sy + 14, sw, ROW_TEXT, 0.75f);
+        int by = oy + BUTTON_Y;
+        boolean has = data.journal().hasKernel(), hover = has && in(mx, my, sx - ox, BUTTON_Y, sw, 14);
+        button(c, sx, by, sw, has ? "archivist.relicforge.kernel.send" : "archivist.relicforge.kernel.none", has, hover, SEAL);
+    }
+
+    /** A journal entry on its page; {@code alpha} below 1 while it burns away from the edges in. */
+    private void drawPage(Canvas c, int x, int y, int w, int e, float alpha) {
+        int bottom = y + (H - 12 - LIST_Y);
+        int a = Math.round(255 * Math.max(0, Math.min(1, alpha)));
+        c.fill(x - 2, y - 2, x + w + 2, bottom, withAlpha(VELLUM, a));
+        Draw.outline(c, x - 2, y - 2, w + 4, bottom - y + 2, withAlpha(VELLUM_EDGE, a));
+        if (alpha < 1) {
+            // Burning in from the edges.
+            int burn = Math.round((1 - alpha) * 40);
+            c.fill(x - 2, y - 2, x + w + 2, y - 2 + burn / 2, withAlpha(ASH, 200));
+            c.fill(x - 2, bottom - burn / 2, x + w + 2, bottom, withAlpha(ASH, 200));
+            c.fill(x - 2, y - 2, x - 2 + burn, bottom, withAlpha(ASH, 200));
+            c.fill(x + w + 2 - burn, y - 2, x + w + 2, bottom, withAlpha(ASH, 200));
+        }
+        if (a < 40) return;
+        int ink = withAlpha(INK_DARK, a);
+        String title = "archivist.relicforge.journal." + e + ".title";
+        c.text("=" + JournalText.title(c.words(title), e), x + 2, y + 2, ink);
+        int yy = y + 14;
+        for (int i = 1; i <= Journal.lines(e) && yy < bottom - 8; i++) {
+            String raw = c.words("archivist.relicforge.journal." + e + ".line." + i);
+            yy += c.paragraph("=" + JournalText.line(raw, e, i), x + 2, yy, w - 4, ink, 0.75f) + 3;
+        }
+    }
+
+    private static int withAlpha(int argb, int a) {
+        return (a << 24) | (argb & 0xFFFFFF);
+    }
+
+    private void drawJournal(Canvas c, int ox, int oy, int mx, int my) {
+        List<Integer> scraps = data.journal().scraps();
+        int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
+        if (scraps.isEmpty()) {
+            c.paragraph("archivist.relicforge.journal.empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
+            return;
+        }
+        for (int i = scroll; i < Math.min(scraps.size(), scroll + visible()); i++) {
+            int e = scraps.get(i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            c.fill(ox + LIST_X + 4, ry + 4, ox + LIST_X + 9, ry + 9, SEAL);
+            fit(c, "=" + JournalText.title(c.words("archivist.relicforge.journal." + e + ".title"), e), ox + LIST_X + 12, ry + 5, LIST_W - 16, INK);
+        }
+        drawScroll(c, ox, oy);
+        int e = scraps.get(Math.min(selected, scraps.size() - 1));
+        // A scrap: what survived the burning, the first line and the last, ragged.
+        int bottom = sy + 120;
+        c.fill(sx - 2, sy - 2, sx + sw + 2, bottom, VELLUM);
+        for (int k = 0; k < sw + 4; k += 6) {
+            int bite = (int) Math.floorMod(Seeds.combine(e, k), 5L);
+            c.fill(sx - 2 + k, bottom - bite, sx + Math.min(sw + 2, k + 4), bottom, 0xFF1E140C);
+        }
+        c.text("=" + JournalText.title(c.words("archivist.relicforge.journal." + e + ".title"), e), sx + 2, sy + 2, INK_DARK);
+        int yy = sy + 14;
+        yy += c.paragraph("=" + JournalText.line(c.words("archivist.relicforge.journal." + e + ".line.1"), e, 1), sx + 2, yy, sw - 4, INK_DARK, 0.75f) + 4;
+        c.scaled("archivist.relicforge.journal.ash", sx + 2, yy, 0.75f, 0xFF7A6A52);
+        yy += 10;
+        int last = Journal.lines(e);
+        if (last > 1)
+            c.paragraph("=" + JournalText.line(c.words("archivist.relicforge.journal." + e + ".line." + last), e, last), sx + 2, yy, sw - 4, INK_DARK, 0.75f);
+        c.paragraph("archivist.relicforge.journal.intro", sx, bottom + 8, sw, MUTED);
     }
 
     /** Where draw last put the first risk row (it follows the description, whose height the canvas measured). */

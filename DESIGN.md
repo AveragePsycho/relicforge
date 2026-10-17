@@ -3029,3 +3029,13 @@ mirrors on the walls, and the odd trolley or cone. The wallpaper's peeling strip
 has a tube light failing in it, the Library a long-case clock and a page turning a few aisles over, and each of the
 three levels has two more far-off noises (a ball bouncing in the gym, a PA clicking on to say nothing; a "shh" and
 slow steps on a creaking board; tyres squealing on a ramp, a barrier arm lifting for no car).
+
+## The Archivist finale (rf418 on; design /mnt/project-files/blight/archivist-finale-design.md)
+
+The overworld's server-ending boss. The Premises is a culture (a petri dish) kept by the Archivist, a cosmic entity
+whose gaze was the sun; the Ledger's research and prizes are its. A Hegemon Kernel sent upstairs infects it with the
+Blight. Stages: dormant, gated (every Department Head, the Dragon, an Annex Hegemon), prelude (its journal surfaces on
+the Ledger board, 12 entries, burned once read, scraps kept in the Journal tab; the Ledger glitches; Under-Archivists
+drop torn pages), opening (the sky smashed open, Act 1, the dark beyond the wall), return (Act 3, Ascension and the
+set pieces), aftermath (scarred world), cured (the Godbox). Built so far: the shared state and the prelude (rf418).
+Test with `/relicforge archivist`.

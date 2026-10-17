@@ -339,7 +339,7 @@ public final class Ledger extends SavedData {
         for (Contract c : b.contracts) if (names.containsKey(c.offer().key())) nm.put(c.offer().key(), names.get(c.offer().key()));
         return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source,
                 com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest(), bs,
-                com.jams.relicforge.research.Research.page(p));
+                com.jams.relicforge.research.Research.page(p)).withJournal(com.jams.relicforge.archivist.Prelude.page(p));
     }
 
     /** What the client asked from the book: take a contract, track one, or give one up. */
@@ -372,6 +372,10 @@ public final class Ledger extends SavedData {
                     com.jams.relicforge.nav.Survey.setWaymark(p, new BlockPos(c.offer().x(), c.offer().y(), c.offer().z()));
             }
             case WEAR -> com.jams.relicforge.research.Research.wear(p, mods, key);
+            case READ -> com.jams.relicforge.archivist.Prelude.read(p, key);
+            case SEND -> {
+                if (p.blockPosition().closerThan(at, 12)) com.jams.relicforge.archivist.Prelude.send(p);
+            }
             case ABANDON -> {
                 Contract c = b.find(key);
                 if (c == null) break;

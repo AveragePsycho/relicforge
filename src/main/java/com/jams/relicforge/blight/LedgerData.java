@@ -120,6 +120,7 @@ public final class LedgerData {
         for (LedgerView.Badge b : d.badges()) bs.add(badge(b));
         t.put("Badges", bs);
         t.put("Research", research(d.research()));
+        t.put("Journal", journal(d.journal()));
         return t;
     }
 
@@ -222,6 +223,24 @@ public final class LedgerData {
                 t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as,
                 t.contains("Deepest") ? new LedgerView.AnnexRecord(t.getCompound("Deepest").getInt("Tier"), 0,
                         t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null, bs,
-                research(t.getCompound("Research")));
+                research(t.getCompound("Research"))).withJournal(journal(t.getCompound("Journal")));
+    }
+
+    /** rf418: the Archivist's journal as this reader sees it. */
+    public static CompoundTag journal(com.jams.relicforge.core.archivist.JournalPage j) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("Corruption", j.corruption());
+        t.putIntArray("Waiting", j.waiting().stream().mapToInt(Integer::intValue).toArray());
+        t.putInt("Read", j.readMask());
+        t.putBoolean("KernelWanted", j.kernelWanted());
+        t.putBoolean("HasKernel", j.hasKernel());
+        return t;
+    }
+
+    public static com.jams.relicforge.core.archivist.JournalPage journal(CompoundTag t) {
+        List<Integer> waiting = new ArrayList<>();
+        for (int n : t.getIntArray("Waiting")) waiting.add(n);
+        return new com.jams.relicforge.core.archivist.JournalPage(t.getInt("Corruption"), waiting, t.getInt("Read"), t.getBoolean("KernelWanted"),
+                t.getBoolean("HasKernel"));
     }
 }

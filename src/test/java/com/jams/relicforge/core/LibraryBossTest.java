@@ -164,7 +164,7 @@ class LibraryBossTest {
         }
         assertEquals(new HashSet<>(SHEET.crowns().stream().map(c -> c.split("\\+")[0]).toList()), crowns, "every crown turns up");
         assertEquals(5, moves.size(), "every move turns up: " + moves);
-        assertEquals("the Archivist of Stack 7", String.format(SHEET.title(), 7));
+        assertEquals("the Under-Archivist of Stack 7", String.format(SHEET.title(), 7));
         assertEquals("relicforge:library_card", SHEET.material());
         assertEquals(500, SHEET.health());
         assertEquals(1.2, SHEET.attackScale());

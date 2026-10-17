@@ -151,6 +151,9 @@ public final class ModItems {
     /** rf291: the Library's: the Archivist's library card, and its Requisition. */
     public static final RegistryObject<Item> LIBRARY_CARD = ITEMS.register("library_card",
             () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    /** rf418: a torn page of the Archivist's journal, from an Under-Archivist in the finale's prelude. */
+    public static final RegistryObject<Item> ARCHIVIST_PAGE = ITEMS.register("archivist_page",
+            () -> new com.jams.relicforge.archivist.ArchivistPageItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LIBRARY = ITEMS.register("requisition_library",
             () -> new com.jams.relicforge.item.RequisitionItem("library", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf291: the Principal's locker key and the School's Requisition. */
