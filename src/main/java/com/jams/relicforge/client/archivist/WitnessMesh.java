@@ -69,6 +69,8 @@ public final class WitnessMesh {
         public float dish = 0.5f;
         /** How many arms the Blight holds ({@code ArchivistClient.armsBlighted()}), or -1 to follow {@link #blight}. */
         public int armsTaken = -1;
+        /** Arms freed whatever the take order says, by bit (Act 3 frees them in the order they're fought). */
+        public int freedMask;
         /** Draw the core and rings (callers that sort arms apart build twice: body, then arms). */
         public boolean body = true;
         /** Draw the glare round the core. */
@@ -551,6 +553,7 @@ public final class WitnessMesh {
     static final int[] TAKE_ORDER = {0, 1, 2, 3, 4, 5};
 
     static boolean armTaken(Ctx c, int j) {
+        if ((c.look.freedMask >> j & 1) != 0) return false;
         int rank = 0;
         for (int k = 0; k < ARMS; k++) if (TAKE_ORDER[k] == j) rank = k;
         int taken = c.look.armsTaken >= 0 ? c.look.armsTaken : Math.round(clamp(c.look.blight) * ARMS);
