@@ -19,7 +19,8 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * What the dark between adds to the game's registers (Act 2): its generator, the threads, knots and the Font's light,
- * and the thread-tenders. Registered into the shared registers when {@link #init} loads this class.
+ * the thread-tenders, and the Archivist's hands and eyes that come for players out here. Registered into the shared
+ * registers when {@link #init} loads this class.
  */
 public final class BeyondContent {
     private BeyondContent() {}
@@ -51,6 +52,24 @@ public final class BeyondContent {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("thread_tender").toString()));
 
+    /** One of the Archivist's hands, reaching down for a player it has noticed. */
+    public static final RegistryObject<EntityType<ArchivistHand>> HAND = ModEntities.ENTITIES.register("archivist_hand",
+            () -> EntityType.Builder.<ArchivistHand>of(ArchivistHand::new, MobCategory.MISC)
+                    .sized(9f, 2.6f)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build(RelicForge.id("archivist_hand").toString()));
+
+    /** An eye of the Witness: finds players out here for the Archivist. */
+    public static final RegistryObject<EntityType<WitnessEye>> EYE = ModEntities.ENTITIES.register("witness_eye",
+            () -> EntityType.Builder.<WitnessEye>of(WitnessEye::new, MobCategory.MONSTER)
+                    .sized(1.2f, 1.2f)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("witness_eye").toString()));
+
     /** Loads this class (so the registers hear of everything above) and the dimension's keeper. */
     public static void init() {
         Beyond.init();
@@ -63,6 +82,7 @@ public final class BeyondContent {
         @SubscribeEvent
         public static void attributes(EntityAttributeCreationEvent event) {
             event.put(TENDER.get(), ThreadTender.createAttributes().build());
+            event.put(EYE.get(), WitnessEye.createAttributes().build());
         }
     }
 }

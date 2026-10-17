@@ -11,6 +11,7 @@ import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondRules;
+import com.jams.relicforge.core.archivist.beyond.Reach;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.dome.Dome;
 import com.jams.relicforge.network.ModNetwork;
@@ -52,7 +53,8 @@ import java.util.UUID;
  * whoever places the cracks), onto the gallery round the wall at the same place round the circle; falling into the dark
  * puts you back inside the wall ({@link #backToWall}). Out here you cut the Blight's anchors ({@link #knotBroken}),
  * fight the thread-tenders that mend them ({@link ThreadTender}), and take a share of the Font ({@link #inFont}) for
- * Act 3's Ascension ({@link #share}, {@link #spendShare}).
+ * Act 3's Ascension ({@link #share}, {@link #spendShare}). And the Archivist fights back ({@link #interventions}): its
+ * eyes drift out to find players, and its hands reach down for whoever it has noticed.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Beyond {
@@ -67,6 +69,9 @@ public final class Beyond {
     private static final Map<UUID, Integer> LAST_DRAW = new HashMap<>();
     /** The last share sent to each player, to send again only when it moved. */
     private static final Map<UUID, Integer> SENT_SHARE = new HashMap<>();
+    /** How far each player has drawn the Archivist's notice ({@link Reach}), and when a hand last came for them. */
+    private static final Map<UUID, Double> REGARD = new HashMap<>();
+    private static final Map<UUID, Integer> LAST_HAND = new HashMap<>();
 
     static void init() {
         DimensionTravel.register(LEVEL, Beyond::rescue);
@@ -221,6 +226,8 @@ public final class Beyond {
         if (s.cut(anchor) || (s.broken(anchor) & (1 << knot)) != 0) return;
         boolean cut = s.breakKnot(anchor, knot);
         lash(level, anchor, pos);
+        // it feels its knots go, and turns toward whoever is at them
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new AABB(pos).inflate(12))) notice(p, Reach.REGARD_KNOT);
         if (cut) cut(level, anchor);
         syncAll(level.getServer());
     }
@@ -255,6 +262,7 @@ public final class Beyond {
         level.playSound(null, c[0], c[1], c[2], SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 6.0f, 0.5f);
         level.playSound(null, c[0], c[1], c[2], SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 6.0f, 0.4f);
         ArchivistState.cutAnchor(server, anchor);
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, around(anchor, 64))) notice(p, Reach.REGARD_CUT);
         int left = BeyondMap.ANCHORS - BeyondState.of(server).cutCount();
         Component msg = Component.translatable(anchor == BeyondMap.HEART_ANCHOR ? "message.relicforge.beyond.cut_heart"
                 : "message.relicforge.beyond.cut", left);
@@ -494,6 +502,79 @@ public final class Beyond {
         return !level.getEntitiesOfClass(ThreadTender.class, around(anchor, 160), t -> t.anchor() == anchor).isEmpty();
     }
 
+    // ---- the Archivist fights back ------------------------------------------------------------------------------------
+
+    /** Adds to how much the Archivist has noticed a player. */
+    static void notice(ServerPlayer p, double add) {
+        if (p.isCreative() || p.isSpectator()) return;
+        REGARD.merge(p.getUUID(), add, (a, b) -> Math.min(Reach.REGARD_FULL + 0.5, a + b));
+    }
+
+    /** An eye held a player in its stare to the end: they are marked, and its hand will come. */
+    static void seen(ServerPlayer p, WitnessEye eye) {
+        notice(p, Reach.REGARD_STARE);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 240, 0, false, false));
+        p.displayClientMessage(Component.translatable("message.relicforge.beyond.seen"), true);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.2f, 0.5f);
+    }
+
+    /**
+     * Every second while players are out here: their notice grows (away from the wall), eyes drift out to find them, and
+     * a hand comes for whoever has drawn enough of it.
+     */
+    static void interventions(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        int now = server.getTickCount();
+        for (ServerPlayer p : level.players()) {
+            if (p.isCreative() || p.isSpectator()) continue;
+            UUID id = p.getUUID();
+            double out = Math.hypot(p.getX(), p.getZ()) - BeyondMap.GALLERY_OUT;
+            if (out < Reach.QUIET_NEAR_WALL) {
+                REGARD.computeIfPresent(id, (k, v) -> v * 0.95);
+                continue;
+            }
+            double r = Reach.regard(REGARD.getOrDefault(id, 0.0), 1, 0);
+            REGARD.put(id, r);
+            Integer last = LAST_HAND.get(id);
+            boolean rested = last == null || now - last > Reach.COOLDOWN;
+            if (r >= Reach.REGARD_FULL && rested && !handFor(level, p)) {
+                reach(p);
+                REGARD.put(id, 0.0);
+            }
+            List<WitnessEye> eyes = level.getEntitiesOfClass(WitnessEye.class, p.getBoundingBox().inflate(48));
+            if (eyes.size() < Reach.EYES_PER_PLAYER && level.random.nextDouble() < Reach.EYE_CHANCE) eye(p);
+        }
+    }
+
+    private static boolean handFor(ServerLevel level, ServerPlayer p) {
+        return !level.getEntitiesOfClass(ArchivistHand.class, p.getBoundingBox().inflate(48, 160, 48)).isEmpty();
+    }
+
+    /** Sends a hand down for a player now (also the test command). */
+    public static boolean reach(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        ArchivistHand hand = BeyondContent.HAND.get().create(level);
+        if (hand == null) return false;
+        hand.reachFor(p);
+        level.addFreshEntity(hand);
+        LAST_HAND.put(p.getUUID(), p.server.getTickCount());
+        p.displayClientMessage(Component.translatable("message.relicforge.beyond.reach"), true);
+        return true;
+    }
+
+    /** Sends an eye out of the dark to find a player (also the test command). */
+    public static boolean eye(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        WitnessEye eye = BeyondContent.EYE.get().create(level);
+        if (eye == null) return false;
+        double a = level.random.nextDouble() * 2 * Math.PI;
+        eye.moveTo(p.getX() + Math.cos(a) * Reach.EYE_ARRIVE, p.getEyeY() + 5, p.getZ() + Math.sin(a) * Reach.EYE_ARRIVE, 0, 0);
+        level.addFreshEntity(eye);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, eye.getX(), eye.getY() + 0.5, eye.getZ(), 10, 0.3, 0.3, 0.3, 0.03);
+        level.playSound(null, eye.blockPosition(), SoundEvents.ENDER_EYE_DEATH, SoundSource.HOSTILE, 1.5f, 0.4f);
+        return true;
+    }
+
     // ---- syncing ---------------------------------------------------------------------------------------------------
 
     public static void sync(ServerPlayer p) {
@@ -517,6 +598,8 @@ public final class Beyond {
         LAST_DRAW.clear();
         SENT_SHARE.clear();
         DRIFTS.clear();
+        REGARD.clear();
+        LAST_HAND.clear();
     }
 
     @SubscribeEvent
@@ -533,7 +616,10 @@ public final class Beyond {
         reconcile(server);
         if (server.getTickCount() % 100 == 0) takenCores(server);
         ServerLevel level = server.getLevel(LEVEL);
-        if (level != null && !level.players().isEmpty()) tenders(level);
+        if (level != null && !level.players().isEmpty()) {
+            tenders(level);
+            if (open(server)) interventions(level);
+        }
     }
 
     /** Falling into the dark: back inside the wall before the void can have you. */

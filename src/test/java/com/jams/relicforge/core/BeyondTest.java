@@ -2,6 +2,7 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.BeyondDebris;
+import com.jams.relicforge.core.archivist.beyond.Reach;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondRules;
 import com.jams.relicforge.core.archivist.beyond.TenderBody;
@@ -123,10 +124,17 @@ class BeyondTest {
         assertEquals(java.util.EnumSet.allOf(BeyondMap.Debris.class), kinds);
         for (BeyondMap.Debris k : BeyondMap.Debris.values()) {
             BeyondMap.Island is = islands.stream().filter(i -> i.kind() == k && !i.stop()).findFirst().orElseThrow();
-            java.util.Set<BeyondDebris.Mat> mats = java.util.EnumSet.noneOf(BeyondDebris.Mat.class);
-            int r = is.r() + 30;
+            // a Backrooms piece is the level's own tiles, and none of its doors leads anywhere out here
+            java.util.Set<String> mats = new java.util.TreeSet<>();
+            int r = is.r() + 4;
             BeyondPlan.fill(is.x() - r, is.z() - r, 2 * r, 2 * r, 0, 320, (x, y, z, f, tag) -> {
-                if (f == BeyondPlan.Fill.ISLAND) mats.add(BeyondDebris.mat(tag));
+                if (f == BeyondPlan.Fill.ISLAND && !k.rooms()) mats.add(BeyondDebris.mat(tag).name());
+                if (f == BeyondPlan.Fill.ROOMS && k.rooms()) {
+                    mats.add("tile " + com.jams.relicforge.core.backrooms.Tile.kind(tag));
+                    int kind = com.jams.relicforge.core.backrooms.Tile.kind(tag);
+                    if (kind == com.jams.relicforge.core.backrooms.Tile.DOOR_LOWER || kind == com.jams.relicforge.core.backrooms.Tile.DOOR_UPPER)
+                        assertEquals(0, com.jams.relicforge.core.backrooms.Tile.variant(tag) & (4 | 64), "a door out here is only a door");
+                }
             });
             assertTrue(mats.size() >= 4, k + " is made of " + mats);
         }
@@ -188,5 +196,48 @@ class BeyondTest {
         Map<Long, BeyondPlan.Fill> out = new HashMap<>();
         BeyondPlan.fill(x0, z0, w, d, 0, 320, (x, y, z, f, tag) -> out.put(key(x, y, z), f));
         return out;
+    }
+
+    @Test
+    void theArchivistsHandComesDownSlowlyClosesOnceAndGoes() {
+        // it starts far up, hangs low before it closes, closes to a fist at the strike, then goes back up out of sight
+        assertTrue(Reach.height(0) > 60);
+        assertTrue(Math.abs(Reach.height(Reach.DESCEND)
+                - Reach.HANG_UP) < 1e-9);
+        assertTrue(Reach.height(Reach.STRIKE) < 5);
+        assertTrue(Reach.height(Reach.END) > 60);
+        for (int t = 1; t <= Reach.DESCEND; t++)
+            assertTrue(Reach.height(t) < Reach.height(t - 1) + 1e-9, "only ever comes down until it closes");
+        assertEquals(1, Reach.close(Reach.STRIKE), 1e-9);
+        assertTrue(Reach.close(Reach.DESCEND) < 0, "spread wide just before it closes");
+        // it stops following long enough before it closes to get out from under it at a run (about 0.28 blocks a tick)
+        assertTrue((Reach.STRIKE - Reach.LOCK) * 0.28
+                > Reach.GRASP_R);
+        assertTrue(Reach.caught(0, 0, 0));
+        assertFalse(Reach.caught(Reach.GRASP_R + 1, 0, 0));
+        assertTrue(Reach.torn(0, -1, 0, 7));
+        assertFalse(Reach.torn(0, 6, 0, 7));
+        assertFalse(Reach.hand(0.5, 0.5).isEmpty());
+        // a full stare's worth of notice brings a hand; lingering does too, in a few minutes
+        assertTrue(Reach.regard(0, 0, Reach.REGARD_STARE)
+                >= Reach.REGARD_FULL);
+        double r = 0;
+        int s = 0;
+        while (r < Reach.REGARD_FULL) {
+            r = Reach.regard(r, 1, 0);
+            s++;
+        }
+        assertTrue(s >= 120 && s <= 600, "a lingering player is noticed in minutes: " + s);
+    }
+
+    @Test
+    void anEyeLooksOutOfItsLidsAndBlinksShut() {
+        double[] ahead = {0, 0, 1}, top = {0, 0.95, 0.31}, back = {0, 0, -1};
+        assertEquals(Reach.Mat.PUPIL, Reach.eyeAt(ahead, 0, 0));
+        assertEquals(Reach.Mat.CHITIN, Reach.eyeAt(top, 0, 0));
+        assertEquals(Reach.Mat.CHITIN, Reach.eyeAt(back, 1, 0));
+        double[] iris = {0.3, 0.05, Math.sqrt(1 - 0.09 - 0.0025)};
+        assertEquals(Reach.Mat.IRIS, Reach.eyeAt(iris, 0.5, 0));
+        assertEquals(Reach.Mat.CHITIN, Reach.eyeAt(iris, 0, 1));
     }
 }

@@ -191,26 +191,30 @@ public final class BeyondMap {
 
     /** What a piece of debris was, before it was taken: which part of the Premises it was torn from ({@link BeyondDebris}). */
     public enum Debris {
-        /** A core of the grounds, grass down through stone to the floor plate it stood on. */
-        GROUNDS,
+        /** A core of the grounds, ripped out of the world: turf, earth and stone, torn away from the floor plate it stood on. */
+        GROUNDS(null),
         /** The floor plate under the world: bedrock on concrete, a service duct through it. */
-        UNDERFLOOR,
+        UNDERFLOOR(null),
         /** A screen of the sky: the picture on its face, ribs and a catwalk behind. */
-        SKY_PANEL,
+        SKY_PANEL(null),
         /** A stretch of the great wall, its painted face and fins. */
-        WALL,
-        /** Office floors of the Lobby, rooms and all. */
-        OFFICE,
-        /** A parkade deck. */
-        PARKADE,
-        /** A pool hall, its pool still full. */
-        POOL,
-        /** A hotel corridor and the rooms off it. */
-        HOTEL,
-        /** A boiler room's pipes and frame. */
-        BOILER,
+        WALL(null),
+        /** Pieces of the Backrooms levels themselves, cut out of each level's own plan: the Lobby's halls, a Parkade deck... */
+        LOBBY("lobby"), PARKADE("parkade"), BOILER_ROOMS("boiler_rooms"), POOL_ROOMS("pool_rooms"), MALL("mall"),
+        HOTEL("hotel"), SCHOOL("school"), LIBRARY("library"),
         /** A shell of the finished dish: the Annex's lattice. */
-        ANNEX
+        ANNEX(null);
+
+        /** The Backrooms level a piece was cut from (its plan's id), or null. */
+        public final String level;
+
+        Debris(String level) {
+            this.level = level;
+        }
+
+        public boolean rooms() {
+            return level != null;
+        }
     }
 
     /**
@@ -259,12 +263,11 @@ public final class BeyondMap {
                     Debris kind = pick(rng);
                     int r = switch (kind) {
                         case GROUNDS -> rng.nextInt(6, 16);
-                        case OFFICE -> rng.nextInt(7, 14);
                         case UNDERFLOOR -> rng.nextInt(9, 16);
-                        case SKY_PANEL, PARKADE -> rng.nextInt(9, 16);
-                        case WALL, HOTEL -> rng.nextInt(7, 13);
-                        case POOL -> rng.nextInt(8, 12);
-                        case BOILER, ANNEX -> rng.nextInt(6, 11);
+                        case SKY_PANEL -> rng.nextInt(9, 16);
+                        case WALL -> rng.nextInt(7, 13);
+                        case ANNEX -> rng.nextInt(6, 11);
+                        default -> rng.nextInt(8, 14);
                     };
                     int top = rng.nextInt(60, 190);
                     if (clashes(x, top, z, r, out)) continue;
@@ -274,18 +277,25 @@ public final class BeyondMap {
             return Collections.unmodifiableList(out);
         }
 
-        /** Loose debris: as much of the building as of its grounds. */
+        /** Loose debris: as much of the building as of its grounds, every Backrooms level among it. */
         static Debris pick(SeededRandom rng) {
             int w = rng.nextInt(99);
-            return w < 24 ? Debris.GROUNDS : w < 33 ? Debris.UNDERFLOOR : w < 45 ? Debris.SKY_PANEL : w < 53 ? Debris.WALL
-                    : w < 63 ? Debris.OFFICE : w < 71 ? Debris.PARKADE : w < 77 ? Debris.POOL : w < 84 ? Debris.HOTEL
-                    : w < 91 ? Debris.BOILER : Debris.ANNEX;
+            if (w < 26) return Debris.GROUNDS;
+            if (w < 34) return Debris.UNDERFLOOR;
+            if (w < 45) return Debris.SKY_PANEL;
+            if (w < 53) return Debris.WALL;
+            if (w < 92) {
+                Debris[] rooms = {Debris.LOBBY, Debris.LOBBY, Debris.PARKADE, Debris.BOILER_ROOMS, Debris.POOL_ROOMS, Debris.MALL,
+                        Debris.HOTEL, Debris.SCHOOL, Debris.LIBRARY};
+                return rooms[rng.nextInt(rooms.length)];
+            }
+            return Debris.ANNEX;
         }
 
         /** A stop on a thread: something level to stand on. */
         static Debris pickStop(SeededRandom rng) {
             int w = rng.nextInt(99);
-            return w < 45 ? Debris.GROUNDS : w < 70 ? Debris.UNDERFLOOR : w < 85 ? Debris.PARKADE : Debris.POOL;
+            return w < 40 ? Debris.GROUNDS : w < 60 ? Debris.UNDERFLOOR : w < 72 ? Debris.LOBBY : w < 84 ? Debris.PARKADE : Debris.POOL_ROOMS;
         }
 
         /** Loose islands keep clear of anchors, the Font and each other. */

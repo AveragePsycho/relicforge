@@ -30,6 +30,10 @@ public final class BeyondPreview {
     static final double FOV = Math.toRadians(80), NEAR = 0.5;
 
     double cx, cy, cz, yaw, pitch;
+    /** The Archivist's agents in the shot: boxes of a hand or an eye's quads, placed (x, y, z, yaw, scale). */
+    final List<Object[]> agents = new ArrayList<>();
+    /** Eyes in the shot: x, y, z, yaw, pitch, scale, stare. */
+    final List<double[]> eyes = new ArrayList<>();
     final float[] colour = new float[W * H * 3];
     final float[] depth = new float[W * H];
 
@@ -185,7 +189,62 @@ public final class BeyondPreview {
             case THREAD -> BeyondClient.cut(tag) ? new float[] {0.18f, 0.18f, 0.2f} : new float[] {0.25f, 0.6f, 1f};
             case FONT_THREAD -> new float[] {1f, 0.94f, 0.8f};
             case ISLAND -> island(tag);
+            case ROOMS -> rooms(tag);
         };
+    }
+
+    /** A Backrooms tile's colour: the mean of its own model's textures, from the Backrooms preview (default package, so by reflection). */
+    static final Map<Integer, float[]> ROOMS_COLOUR = new HashMap<>();
+
+    static float[] rooms(int code) {
+        return ROOMS_COLOUR.computeIfAbsent(code, c -> {
+            double r = 0, g = 0, b = 0, n = 0;
+            try {
+                Class<?> bp = Class.forName("BackroomsPreview");
+                java.lang.reflect.Method baked = bp.getDeclaredMethod("baked", int.class);
+                baked.setAccessible(true);
+                for (Object part : (List<?>) baked.invoke(null, c)) {
+                    java.lang.reflect.Method boxes = part.getClass().getDeclaredMethod("boxes");
+                    boxes.setAccessible(true);
+                    for (Object box : (List<?>) boxes.invoke(part)) {
+                        java.lang.reflect.Method faces = box.getClass().getDeclaredMethod("faces");
+                        faces.setAccessible(true);
+                        for (Object face : (Object[]) faces.invoke(box)) {
+                            if (face == null) continue;
+                            java.lang.reflect.Method tex = face.getClass().getDeclaredMethod("tex");
+                            tex.setAccessible(true);
+                            BufferedImage t = (BufferedImage) tex.invoke(face);
+                            if (t == null) continue;
+                            for (int y = 0; y < t.getHeight(); y++)
+                                for (int x = 0; x < t.getWidth(); x++) {
+                                    int argb = t.getRGB(x, y);
+                                    if ((argb >>> 24) < 128) continue;
+                                    r += (argb >> 16) & 255;
+                                    g += (argb >> 8) & 255;
+                                    b += argb & 255;
+                                    n++;
+                                }
+                        }
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // no model to hand: a plain grey
+            }
+            if (com.jams.relicforge.core.backrooms.Tile.kind(c) == com.jams.relicforge.core.backrooms.Tile.WATER) return new float[] {0.23f, 0.42f, 0.82f};
+            if (n == 0) return new float[] {0.55f, 0.55f, 0.52f};
+            return new float[] {(float) (r / n / 255), (float) (g / n / 255), (float) (b / n / 255)};
+        });
+    }
+
+    static boolean glowsRooms(int code) {
+        try {
+            Class<?> bp = Class.forName("BackroomsPreview");
+            java.lang.reflect.Method glows = bp.getDeclaredMethod("glows", int.class, double[].class);
+            glows.setAccessible(true);
+            return (Boolean) glows.invoke(null, code, new double[] {0, -1, 0});
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
     }
 
     static float[] island(int tag) {
@@ -200,7 +259,7 @@ public final class BeyondPreview {
     static boolean glowsIsland(int tag) {
         BeyondDebris.Mat m = BeyondDebris.mat(tag);
         return switch (m) {
-            case PANEL, SODIUM, CAGED, SCONCE, POOL_LIGHT, CONDUIT -> true;
+            case CAGED, CONDUIT -> true;
             case WALL_FACE -> BeyondDebris.variant(tag) == BeyondDebris.W_LAMP;
             default -> false;
         };
@@ -219,7 +278,7 @@ public final class BeyondPreview {
             if (dx * dx + dy * dy + dz * dz > (double) reach * reach) return;
             long k = key(x, y, z);
             blocks.put(k, colourOf(f, tag));
-            lit.put(k, glows(f) || f == Fill.ISLAND && glowsIsland(tag));
+            lit.put(k, glows(f) || f == Fill.ISLAND && glowsIsland(tag) || f == Fill.ROOMS && glowsRooms(tag));
         });
         int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
         float[] shade = {0.8f, 0.8f, 1f, 0.5f, 0.65f, 0.65f};
@@ -236,6 +295,70 @@ public final class BeyondPreview {
                 face(sink, x, y, z, d, c[0] * s, c[1] * s, c[2] * s);
             }
         }
+    }
+
+    /** The agents' boxes and eyes, shaded by which way each face looks. */
+    void agents(BeyondSky.Sink sink) {
+        double[] sun = {0.3, 0.85, 0.42};
+        for (Object[] a : agents) {
+            com.jams.relicforge.core.archivist.beyond.Reach.Box b = (com.jams.relicforge.core.archivist.beyond.Reach.Box) a[0];
+            double[] at = (double[]) a[1];
+            double yaw = (Double) a[2], k = (Double) a[3];
+            float[] c = ArchivistHandRenderer.colour(b.mat());
+            boolean glow = ArchivistHandRenderer.glows(b.mat());
+            double[][] axes = {b.ax(), b.ay(), b.az()};
+            double[] h = {b.hx(), b.hy(), b.hz()};
+            for (int ax = 0; ax < 3; ax++) {
+                for (int sgn = -1; sgn <= 1; sgn += 2) {
+                    int u = (ax + 1) % 3, v = (ax + 2) % 3;
+                    double[][] q = new double[4][];
+                    int[][] corners = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+                    for (int i = 0; i < 4; i++) {
+                        double[] p = b.c().clone();
+                        for (int j = 0; j < 3; j++)
+                            p[j] += axes[ax][j] * h[ax] * sgn + axes[u][j] * h[u] * corners[i][0] + axes[v][j] * h[v] * corners[i][1];
+                        q[i] = place(p, at, yaw, k);
+                    }
+                    double[] n = place(new double[] {axes[ax][0] * sgn, axes[ax][1] * sgn, axes[ax][2] * sgn}, new double[3], yaw, 1);
+                    float sh = glow ? 1 : (float) (0.35 + 0.65 * Math.max(0, n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2]));
+                    for (double[] p : q) sink.vertex((float) (p[0] - cx), (float) (p[1] - cy), (float) (p[2] - cz), c[0] * sh, c[1] * sh, c[2] * sh, 1);
+                }
+            }
+        }
+        for (double[] e : eyes) {
+            int lon = 36, lat = 24;
+            for (int i = 0; i < lon; i++) {
+                for (int j = 0; j < lat; j++) {
+                    double a0 = i * 2 * Math.PI / lon, a1 = (i + 1) * 2 * Math.PI / lon;
+                    double p0 = -Math.PI / 2 + j * Math.PI / lat, p1 = -Math.PI / 2 + (j + 1) * Math.PI / lat;
+                    double[] n = ArchivistHandRenderer.Eye.sph((a0 + a1) / 2, (p0 + p1) / 2, 1);
+                    com.jams.relicforge.core.archivist.beyond.Reach.Mat m = com.jams.relicforge.core.archivist.beyond.Reach.eyeAt(n, e[6], 0);
+                    float[] c = ArchivistHandRenderer.colour(m);
+                    if (m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.IRIS) c = ArchivistHandRenderer.Eye.mix(c, ArchivistHandRenderer.colour(com.jams.relicforge.core.archivist.beyond.Reach.Mat.LIT), (float) e[6]);
+                    double r = ArchivistHandRenderer.Eye.R * (m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.CHITIN ? 1.07 : 1);
+                    double[][] q = {ArchivistHandRenderer.Eye.sph(a0, p0, r), ArchivistHandRenderer.Eye.sph(a1, p0, r), ArchivistHandRenderer.Eye.sph(a1, p1, r), ArchivistHandRenderer.Eye.sph(a0, p1, r)};
+                    double[] wn = eyeTurn(n, e[3], e[4]);
+                    boolean glow = m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.IRIS;
+                    float sh = glow ? 1 : (float) (0.4 + 0.6 * Math.max(0, wn[0] * sun[0] + wn[1] * sun[1] + wn[2] * sun[2]));
+                    for (double[] p : q) {
+                        double[] w = eyeTurn(p, e[3], e[4]);
+                        sink.vertex((float) (e[0] + w[0] * e[5] - cx), (float) (e[1] + w[1] * e[5] - cy), (float) (e[2] + w[2] * e[5] - cz), c[0] * sh, c[1] * sh, c[2] * sh, 1);
+                    }
+                }
+            }
+        }
+    }
+
+    /** An eye's own frame (+z looking) turned to look along yaw (radians, about y, from +z toward +x) and pitch (up). */
+    static double[] eyeTurn(double[] p, double yaw, double pitch) {
+        double y = p[1] * Math.cos(pitch) + p[2] * Math.sin(pitch), z = -p[1] * Math.sin(pitch) + p[2] * Math.cos(pitch);
+        return new double[] {p[0] * Math.cos(yaw) + z * Math.sin(yaw), y, -p[0] * Math.sin(yaw) + z * Math.cos(yaw)};
+    }
+
+    /** A point of an agent's own frame (+z ahead) into the world: scaled, turned by yaw (from +z toward +x), moved to at. */
+    static double[] place(double[] p, double[] at, double yaw, double k) {
+        double x = p[0] * k, y = p[1] * k, z = p[2] * k;
+        return new double[] {at[0] + x * Math.cos(yaw) + z * Math.sin(yaw), at[1] + y, at[2] - x * Math.sin(yaw) + z * Math.cos(yaw)};
     }
 
     void face(BeyondSky.Sink sink, int x, int y, int z, int d, float r, float g, float b) {
@@ -283,6 +406,7 @@ public final class BeyondPreview {
         java.util.Arrays.fill(depth, 0f);
         int reach = 190;
         blocks(sink(), reach);
+        agents(sink());
         raster(false, true, reach);
         BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
         for (int i = 0; i < W * H; i++) {
@@ -297,22 +421,25 @@ public final class BeyondPreview {
 
     /** One of each kind of debris, close up, side by side (and each on its own). */
     static void debris(BeyondPreview p, String dir) throws Exception {
-        BeyondMap.Debris[] kinds = BeyondMap.Debris.values();
-        int cols = 5, rows = (kinds.length + cols - 1) / cols, tw = W / 2, th = H / 2;
+        // ONLY=<kind> renders six of that kind instead of one of each
+        String only = System.getenv("ONLY");
+        BeyondMap.Debris[] kinds = only == null ? BeyondMap.Debris.values() : new BeyondMap.Debris[6];
+        if (only != null) java.util.Arrays.fill(kinds, BeyondMap.Debris.valueOf(only.toUpperCase()));
+        int cols = only == null ? 5 : 3, rows = (kinds.length + cols - 1) / cols, tw = W / 2, th = H / 2;
         BufferedImage sheet = new BufferedImage(tw * cols, th * rows, BufferedImage.TYPE_INT_RGB);
         int n = 0;
         for (BeyondMap.Debris k : kinds) {
             List<BeyondMap.Island> of = new ArrayList<>();
             for (BeyondMap.Island is : BeyondMap.islands()) if (is.kind() == k && !is.stop() && is.r() >= 9) of.add(is);
             if (of.isEmpty()) for (BeyondMap.Island is : BeyondMap.islands()) if (is.kind() == k) of.add(is);
-            BeyondMap.Island is = of.get(Math.min(of.size() - 1, 3));
+            BeyondMap.Island is = of.get(Math.min(of.size() - 1, only == null ? 3 : n * 2 + 1));
             double a = 0.7 + n * 0.9, dist = is.r() * 2.3 + 10;
             p.cx = is.x() + Math.cos(a) * dist;
             p.cz = is.z() + Math.sin(a) * dist;
             p.cy = is.top() + dist * 0.45;
             p.yaw = Math.atan2(is.z() - p.cz, is.x() - p.cx);
             p.pitch = -Math.atan2(p.cy - is.top() + 3, dist);
-            String f = dir + "/debris_" + k.name().toLowerCase() + ".png";
+            String f = dir + "/debris_" + k.name().toLowerCase() + (only == null ? "" : "_" + n) + ".png";
             p.render(f, 1200);
             BufferedImage img = ImageIO.read(new File(f));
             java.awt.Graphics2D g = sheet.createGraphics();
@@ -323,8 +450,65 @@ public final class BeyondPreview {
             g.dispose();
             n++;
         }
-        ImageIO.write(sheet, "png", new File(dir + "/debris_sheet.png"));
-        System.out.println(dir + "/debris_sheet.png");
+        String name = dir + "/debris_sheet" + (only == null ? "" : "_" + only.toLowerCase()) + ".png";
+        ImageIO.write(sheet, "png", new File(name));
+        System.out.println(name);
+    }
+
+    /** The Archivist's hand coming down on a piece of the grounds, closing, rising; and an eye of the Witness up close. */
+    static void reach(BeyondPreview p, String dir) throws Exception {
+        BeyondMap.Island is = null;
+        for (BeyondMap.Island i : BeyondMap.islands()) if (i.kind() == BeyondMap.Debris.GROUNDS && !i.stop() && i.r() >= 12) { is = i; break; }
+        int[] shots = {30, 96, 108, 150};
+        String[] names = {"coming", "over", "closed", "rising"};
+        int tw = W / 2, th = H / 2;
+        BufferedImage sheet = new BufferedImage(tw * 3, th * 2, BufferedImage.TYPE_INT_RGB);
+        double yaw = 0.6;
+        for (int n = 0; n < shots.length; n++) {
+            double t = shots[n];
+            p.agents.clear();
+            for (com.jams.relicforge.core.archivist.beyond.Reach.Box b : com.jams.relicforge.core.archivist.beyond.Reach.hand(
+                    com.jams.relicforge.core.archivist.beyond.Reach.close(t), 0.5))
+                p.agents.add(new Object[] {b, new double[] {is.x() + 0.5, is.top() + 1 + com.jams.relicforge.core.archivist.beyond.Reach.height(t), is.z() + 0.5}, yaw, 1.0});
+            double a = 2.4, dist = 62;
+            p.cx = is.x() + Math.cos(a) * dist;
+            p.cz = is.z() + Math.sin(a) * dist;
+            p.cy = is.top() + 22;
+            p.yaw = Math.atan2(is.z() - p.cz, is.x() - p.cx);
+            p.pitch = -Math.atan2(p.cy - is.top() - 12, dist) + 0.12;
+            String f = dir + "/reach_" + n + "_" + names[n] + ".png";
+            p.render(f, 1200);
+            BufferedImage img = ImageIO.read(new File(f));
+            java.awt.Graphics2D g = sheet.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(img, (n % 3) * tw, (n / 3) * th, tw, th, null);
+            g.setColor(java.awt.Color.WHITE);
+            g.drawString(names[n] + " (tick " + (int) t + ")", (n % 3) * tw + 10, (n / 3) * th + 20);
+            g.dispose();
+        }
+        // an eye of the Witness up close, mid-stare, over the island
+        p.agents.clear();
+        double ex = is.x() + 4, ey = is.top() + 6, ez = is.z() + 4;
+        p.cx = ex + 2.6;
+        p.cy = ey - 0.4;
+        p.cz = ez + 1.4;
+        double look = Math.atan2(p.cx - ex, p.cz - ez);
+        p.eyes.add(new double[] {ex, ey, ez, look, 0.12, 1.0, 0.0});
+        p.eyes.add(new double[] {ex - 5, ey + 2, ez - 6, look - 0.3, 0.2, 1.0, 0.7});
+        p.yaw = Math.atan2(ez - p.cz, ex - p.cx) + 0.2;
+        p.pitch = 0.08;
+        String f = dir + "/reach_4_eye.png";
+        p.render(f, 1200);
+        BufferedImage img = ImageIO.read(new File(f));
+        java.awt.Graphics2D g = sheet.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(img, tw, th, tw, th, null);
+        g.setColor(java.awt.Color.WHITE);
+        g.drawString("eyes of the Witness (near: just found you; far: deep in its stare)", tw + 10, th + 20);
+        g.dispose();
+        p.eyes.clear();
+        ImageIO.write(sheet, "png", new File(dir + "/reach_sheet.png"));
+        System.out.println(dir + "/reach_sheet.png");
     }
 
     public static void main(String[] args) throws Exception {
@@ -335,6 +519,10 @@ public final class BeyondPreview {
         BeyondPreview p = new BeyondPreview();
         if (args.length > 1 && args[1].equals("debris")) {
             debris(p, dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("reach")) {
+            reach(p, dir);
             return;
         }
         // 1. stepping out of the crack onto the gallery, looking along it and out

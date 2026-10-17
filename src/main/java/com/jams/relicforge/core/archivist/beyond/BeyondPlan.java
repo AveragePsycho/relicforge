@@ -31,6 +31,8 @@ public final class BeyondPlan {
         LAMP, GALLERY, GALLERY_LIP, GALLERY_BEAM,
         /** A piece of debris: tag = what it is ({@link BeyondDebris#tag}). */
         ISLAND,
+        /** A block of a Backrooms level's own rooms, cut out with a piece of debris: tag = the level's tile ({@code core.backrooms.Tile}). */
+        ROOMS,
         /** The Font: its rim's top, its stone, the light in its well. */
         FONT_RIM, FONT_STONE, FONT,
         /** An anchor's lattice shell, its core, the veins inside: tag = the anchor. */

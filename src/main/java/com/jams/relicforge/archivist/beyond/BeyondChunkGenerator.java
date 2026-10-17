@@ -7,21 +7,12 @@ import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan.Fill;
 import com.jams.relicforge.core.archivist.beyond.BeyondDebris;
 import com.jams.relicforge.core.archivist.beyond.BeyondDebris.Mat;
-import com.jams.relicforge.backrooms.BackroomsCarpetBlock;
-import com.jams.relicforge.backrooms.BackroomsFurnitureBlock;
-import com.jams.relicforge.backrooms.CeilingTileBlock;
-import com.jams.relicforge.backrooms.FluorescentPanelBlock;
-import com.jams.relicforge.backrooms.OfficeFurnitureBlock;
-import com.jams.relicforge.backrooms.WallpaperBlock;
+import com.jams.relicforge.backrooms.BackroomsPalette;
 import com.jams.relicforge.block.PremisesWallBlock;
 import com.jams.relicforge.dome.WallFace;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
-import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.registry.ModBlocks;
 import com.mojang.serialization.Codec;
@@ -85,6 +76,7 @@ public class BeyondChunkGenerator extends ChunkGenerator {
             case GALLERY -> Blocks.SMOOTH_STONE.defaultBlockState();
             case GALLERY_LIP -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
             case ISLAND -> island(tag, x, y, z);
+            case ROOMS -> BackroomsPalette.state(tag);
             case FONT_RIM -> Blocks.QUARTZ_BRICKS.defaultBlockState();
             case FONT_STONE -> Blocks.CALCITE.defaultBlockState();
             case FONT -> BeyondContent.FONT.get().defaultBlockState();
@@ -103,7 +95,6 @@ public class BeyondChunkGenerator extends ChunkGenerator {
     static BlockState island(int tag, int x, int y, int z) {
         Mat m = BeyondDebris.mat(tag);
         int f = BeyondDebris.facing(tag), v = BeyondDebris.variant(tag);
-        Direction way = Direction.from2DDataValue(f);
         int annex = Aspect.ANNEX.ordinal();
         boolean odd = ((x ^ z ^ y) & 1) != 0;
         return switch (m) {
@@ -143,7 +134,17 @@ public class BeyondChunkGenerator extends ChunkGenerator {
             case FERN -> Blocks.FERN.defaultBlockState();
             case DEAD_BUSH -> Blocks.DEAD_BUSH.defaultBlockState();
             case CACTUS -> Blocks.CACTUS.defaultBlockState();
-            case LOG -> (v == 1 ? Blocks.BIRCH_LOG : v == 2 ? Blocks.SPRUCE_LOG : Blocks.OAK_LOG).defaultBlockState();
+            case LOG -> (v == 1 ? Blocks.BIRCH_LOG : v == 2 ? Blocks.SPRUCE_LOG : Blocks.OAK_LOG).defaultBlockState()
+                    .setValue(RotatedPillarBlock.AXIS, f == 1 ? Direction.Axis.X : f == 2 ? Direction.Axis.Z : Direction.Axis.Y);
+            case GRAVEL -> Blocks.GRAVEL.defaultBlockState();
+            case COARSE_DIRT -> Blocks.COARSE_DIRT.defaultBlockState();
+            case ROOTED_DIRT -> Blocks.ROOTED_DIRT.defaultBlockState();
+            case PATH -> Blocks.DIRT_PATH.defaultBlockState();
+            case FENCE -> bars(Blocks.OAK_FENCE.defaultBlockState(), f);
+            case COBBLE -> Blocks.COBBLESTONE.defaultBlockState();
+            case MOSSY_COBBLE -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+            case PLANKS -> Blocks.OAK_PLANKS.defaultBlockState();
+            case GLASS_PANE -> bars(Blocks.GLASS_PANE.defaultBlockState(), f);
             case LEAVES -> (v == 1 ? Blocks.BIRCH_LEAVES : v == 2 ? Blocks.SPRUCE_LEAVES : Blocks.OAK_LEAVES).defaultBlockState()
                     .setValue(LeavesBlock.PERSISTENT, true);
             case CONCRETE -> Blocks.GRAY_CONCRETE.defaultBlockState();
@@ -153,32 +154,7 @@ public class BeyondChunkGenerator extends ChunkGenerator {
             case CABLE -> Blocks.CHAIN.defaultBlockState();
             case PAINT -> (v == 1 ? Blocks.WHITE_CONCRETE : v == 2 ? Blocks.BLACK_CONCRETE : Blocks.YELLOW_CONCRETE).defaultBlockState();
             case BEAM -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-            case CARPET -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState().setValue(BackroomsCarpetBlock.DAMP, Math.min(2, v));
-            case WALLPAPER -> ModBlocks.BACKROOMS_WALLPAPER.get().defaultBlockState().setValue(WallpaperBlock.PATTERN, Math.min(2, v))
-                    .setValue(WallpaperBlock.AXIS, f == 0 ? Direction.Axis.X : Direction.Axis.Z);
-            case CEILING -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState().setValue(CeilingTileBlock.TILE, CeilingTileBlock.Kind.values()[Math.min(3, v)]);
-            case PANEL -> ModBlocks.FLUORESCENT_PANEL.get().defaultBlockState().setValue(FluorescentPanelBlock.LIT, v == 0);
-            case SODIUM -> ModBlocks.SODIUM_LAMP.get().defaultBlockState();
             case CAGED -> ModBlocks.CAGED_LAMP.get().defaultBlockState();
-            case SCONCE -> ModBlocks.SCONCE.get().defaultBlockState().setValue(FluorescentPanelBlock.FACING, way);
-            case PARTITION -> bars(ModBlocks.CUBICLE_PARTITION.get().defaultBlockState(), f);
-            case DESK -> ModBlocks.OFFICE_DESK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way);
-            case CHAIR -> ModBlocks.OFFICE_CHAIR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way);
-            case MONITOR -> ModBlocks.OFFICE_MONITOR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way)
-                    .setValue(OfficeFurnitureBlock.LIT, v == 1);
-            case PARKADE -> ModBlocks.PARKADE_FIXTURE.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way)
-                    .setValue(BackroomsFurnitureBlock.VARIANT, Math.min(9, v));
-            case WET_TILE -> ModBlocks.WET_TILE.get().defaultBlockState();
-            case POOL_LIGHT -> ModBlocks.POOL_LIGHT.get().defaultBlockState().setValue(FluorescentPanelBlock.FACING, way);
-            case WATER -> Blocks.WATER.defaultBlockState();
-            case GLASS -> Blocks.GLASS.defaultBlockState();
-            case QUARTZ -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
-            case PLANKS -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
-            case RUNNER -> Blocks.RED_CARPET.defaultBlockState();
-            case DOOR -> Blocks.DARK_OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, way)
-                    .setValue(DoorBlock.HALF, v == 1 ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER);
-            case BED -> Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, way)
-                    .setValue(BedBlock.PART, v == 1 ? BedPart.HEAD : BedPart.FOOT);
             case GRATE -> ModBlocks.CATWALK_GRATE.get().defaultBlockState();
             case PIPE -> (v == 1 ? Blocks.OXIDIZED_CUT_COPPER : v == 2 ? Blocks.EXPOSED_CUT_COPPER : Blocks.WEATHERED_CUT_COPPER).defaultBlockState();
             case SKY -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
@@ -255,11 +231,11 @@ public class BeyondChunkGenerator extends ChunkGenerator {
     static EntityType<? extends Mob> creature(BeyondMap.Debris kind, int roll) {
         return switch (kind) {
             case GROUNDS -> roll < 6 ? EntityType.SHEEP : roll < 11 ? EntityType.COW : roll < 14 ? EntityType.ZOMBIE : EntityType.SKELETON;
-            case UNDERFLOOR, BOILER -> roll < 8 ? EntityType.SPIDER : roll < 12 ? EntityType.SKELETON : null;
+            case UNDERFLOOR, BOILER_ROOMS -> roll < 8 ? EntityType.SPIDER : roll < 12 ? EntityType.SKELETON : null;
             case SKY_PANEL -> roll < 8 ? EntityType.ENDERMAN : null;
             case WALL -> null;
-            case OFFICE, HOTEL, PARKADE -> roll < 9 ? EntityType.ZOMBIE : null;
-            case POOL -> roll < 10 ? EntityType.DROWNED : null;
+            case LOBBY, HOTEL, PARKADE, MALL, SCHOOL, LIBRARY -> roll < 9 ? EntityType.ZOMBIE : null;
+            case POOL_ROOMS -> roll < 10 ? EntityType.DROWNED : null;
             case ANNEX -> roll < 10 ? EntityType.HUSK : EntityType.SPIDER;
         };
     }

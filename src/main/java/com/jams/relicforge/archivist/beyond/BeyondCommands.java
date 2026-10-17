@@ -26,6 +26,8 @@ import net.minecraft.world.phys.Vec3;
  *   beyond mend &lt;0-8&gt;|all     tie an anchor (or every one) back whole
  *   beyond share &lt;0-100&gt;      set your share of the Font, in percent
  *   beyond reset              every anchor whole, every online player's share gone
+ *   beyond reach              the Archivist's hand comes down for you now
+ *   beyond eye                an eye of the Witness drifts out to find you
  * </pre>
  */
 public final class BeyondCommands {
@@ -65,6 +67,16 @@ public final class BeyondCommands {
                             Beyond.setShare(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "percent") / 100.0);
                             return describe(c);
                         })))
+                .then(Commands.literal("reach").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    if (!Beyond.inside(p.level())) return fail(c, "You aren't out in the dark between");
+                    return Beyond.reach(p) ? 1 : fail(c, "No hand came");
+                }))
+                .then(Commands.literal("eye").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    if (!Beyond.inside(p.level())) return fail(c, "You aren't out in the dark between");
+                    return Beyond.eye(p) ? 1 : fail(c, "No eye came");
+                }))
                 .then(Commands.literal("reset").executes(c -> {
                     MinecraftServer server = c.getSource().getServer();
                     for (int i = 0; i < BeyondMap.ANCHORS; i++) Beyond.setCut(server, i, false);
