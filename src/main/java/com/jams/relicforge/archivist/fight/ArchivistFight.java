@@ -73,21 +73,16 @@ public final class ArchivistFight {
         return out;
     }
 
-    /** The first blow: where it lands (over the most people, or spawn). */
+    /** The first blow lands where the finale's state chose as the stage opened (over the most people, else spawn). */
     static void begin(ServerLevel level, FightData d) {
         d.begun = true;
-        double sx = 0, sz = 0;
-        List<ServerPlayer> here = here(level);
-        for (ServerPlayer p : here) {
-            sx += p.getX();
-            sz += p.getZ();
-        }
-        if (here.isEmpty()) {
+        com.jams.relicforge.archivist.ArchivistState s = com.jams.relicforge.archivist.ArchivistState.of(level.getServer());
+        if (s.tearX() != 0 || s.tearZ() != 0) {
+            d.tearX = s.tearX();
+            d.tearZ = s.tearZ();
+        } else {
             d.tearX = level.getSharedSpawnPos().getX();
             d.tearZ = level.getSharedSpawnPos().getZ();
-        } else {
-            d.tearX = (int) (sx / here.size());
-            d.tearZ = (int) (sz / here.size());
         }
         d.setDirty();
     }
@@ -97,6 +92,7 @@ public final class ArchivistFight {
         d.strikes++;
         d.lastStrike = d.clock;
         d.setDirty();
+        com.jams.relicforge.archivist.ArchivistState.strike(level.getServer()); // the sky reads the blows from there too
         FightPacket m = new FightPacket(FightPacket.STRIKE, new int[]{d.strikes, d.tearX, d.tearZ}, new long[0], level.getGameTime(), Pace.tear(d.strikes));
         ModNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), m);
         if (d.strikes == Pace.STRIKES) {

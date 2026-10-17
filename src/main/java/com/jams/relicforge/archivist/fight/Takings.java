@@ -29,7 +29,7 @@ final class Takings {
     private Takings() {}
 
     /** Blocks taken (or set down) per tick, across the work under way. */
-    static final int BUDGET = 5000;
+    static final int BUDGET = 2000;
     /** How long a taking arm lowers, and a gentle one setting ground down. */
     static final long LOWER = 120, LOWER_GENTLE = 200;
     /** How far from someone an arm reaches in. */
@@ -118,6 +118,11 @@ final class Takings {
 
     /** The arm has closed on the ground: work out the core's columns, tell clients, and start taking it. */
     static void grip(ServerLevel level, FightData d, int coreId) {
+        grip(level, d, coreId, false);
+    }
+
+    /** {@code again}: a restart cut the taking short, so the ground is half gone and the bottom goes by the core's centre. */
+    static void grip(ServerLevel level, FightData d, int coreId, boolean again) {
         FightData.Core core = d.core(coreId);
         if (core == null || core.lifted || WORK.containsKey(coreId)) return;
         CoreShape s = core.shape;
@@ -133,7 +138,8 @@ final class Takings {
                 bottoms[j * w + i] = Integer.MIN_VALUE;
                 int depth = s.depthAt(x, z);
                 if (depth <= 0 || !Ground.loaded(level, x, z)) continue;
-                int top = Ground.top(level, x, z), ground = Math.min(Ground.surface(level, x, z), core.surface + 6);
+                int top = Ground.top(level, x, z);
+                int ground = again ? core.surface : Math.min(Ground.surface(level, x, z), core.surface + 6);
                 int bottom = Math.max(floor, ground - depth + 1);
                 if (top < bottom) continue;
                 cols.add(new int[]{x, z, top, bottom});
@@ -174,6 +180,7 @@ final class Takings {
         int[] box = core.shape.box();
         int w = box[2] - box[0] + 1, dd = box[3] - box[1] + 1;
         int x0 = x - w / 2, z0 = z - dd / 2;
+        if (!Ground.loaded(level, x, z)) return;
         // Sunk a little, so the upturned roots sit in the ground and the old surface hangs over it.
         int y0 = Ground.surface(level, x, z) - 4;
         SETTING.add(new Setting(snap, x0, y0, z0));
@@ -222,7 +229,7 @@ final class Takings {
         if (WORK.isEmpty()) {
             for (FightData.Core c : d.cores) {
                 if (!c.lifted && d.clock - c.at > LOWER + 40) {
-                    grip(level, d, c.id);
+                    grip(level, d, c.id, true);
                     break;
                 }
             }

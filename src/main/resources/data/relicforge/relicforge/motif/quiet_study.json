@@ -13,6 +13,6 @@
       ]
     }
   ],
-  "description": "When you cast while sneaking the cast is silent and hits 25% harder: nothing that hunts by sound hears it (the Archivist among them), and for 2 s creatures that hadn't noticed you don't turn on you when it hits them.",
+  "description": "When you cast while sneaking the cast is silent and hits 25% harder: nothing that hunts by sound hears it (the Under-Archivist among them), and for 2 s creatures that hadn't noticed you don't turn on you when it hits them.",
   "origin": "relicforge:library"
 }

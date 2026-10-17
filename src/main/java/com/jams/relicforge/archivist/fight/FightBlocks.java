@@ -4,6 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -36,13 +40,40 @@ public final class FightBlocks {
         if (was == state) return false;
         CompoundTag data = null;
         BlockEntity be = level.getBlockEntity(pos);
+        DamageJournal journal = DamageJournal.of(level);
         if (be != null) {
-            data = be.saveWithFullMetadata();
-            Clearable.tryClear(be); // its contents are in the journal; nothing spills
+            boolean first = !journal.has(pos);
+            if (first && be instanceof Container) {
+                data = be.saveWithFullMetadata();
+                Clearable.tryClear(be); // its contents are in the journal; nothing spills
+            } else {
+                // Contents the journal can't keep (another mod's inventory, or a block already written down) spill out,
+                // so nothing is copied twice or lost. Another mod's inventory block comes back empty-handed: its data could
+                // still carry what its own removal drops.
+                spill(level, pos, be);
+                if (first && !be.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent()) data = be.saveWithFullMetadata();
+            }
         }
-        DamageJournal.of(level).note(pos, was, data, state);
+        journal.note(pos, was, data, state);
         level.setBlock(pos, state, flags);
         return true;
+    }
+
+    /** Empties a block entity's inventory onto the ground at {@code pos}. */
+    static void spill(ServerLevel level, BlockPos pos, BlockEntity be) {
+        if (be instanceof Container c) {
+            Containers.dropContents(level, pos, c);
+            return;
+        }
+        be.getCapability(ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> {
+            for (int i = 0; i < h.getSlots(); i++) {
+                for (int guard = 0; guard < 64 && !h.getStackInSlot(i).isEmpty(); guard++) {
+                    ItemStack out = h.extractItem(i, Integer.MAX_VALUE, false);
+                    if (out.isEmpty()) break;
+                    Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), out);
+                }
+            }
+        });
     }
 
     public static boolean clear(ServerLevel level, BlockPos pos) {

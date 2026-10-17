@@ -94,6 +94,11 @@ final class FieldStations {
         FightData.Post post = null;
         for (FightData.Post p : d.posts) if (p.id == postId) post = p;
         if (post == null || post.born != Long.MIN_VALUE) return;
+        // all of it at once or not yet (the tick tries again once its ground is loaded), never loading chunks to build
+        int reach = Station.SPLAY + 4;
+        for (int cx = (post.pod.getX() - reach) >> 4; cx <= (post.pod.getX() + reach) >> 4; cx++) {
+            for (int cz = (post.pod.getZ() - reach) >> 4; cz <= (post.pod.getZ() + reach) >> 4; cz++) if (!level.hasChunk(cx, cz)) return;
+        }
         int a = aspect(post.pod);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         // the legs first, the pod over them

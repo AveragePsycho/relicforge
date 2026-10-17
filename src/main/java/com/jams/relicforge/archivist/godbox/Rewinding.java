@@ -50,7 +50,7 @@ import java.util.List;
 public final class Rewinding {
     private Rewinding() {}
 
-    static final int BUDGET = 6000;
+    static final int BUDGET = 3000;
 
     private static ServerBossEvent bar;
     private static List<Long> queue;
@@ -103,16 +103,22 @@ public final class Rewinding {
         ServerLevel level = server.overworld();
         DamageJournal j = DamageJournal.of(level);
         if (queue == null) queue = j.chunks();
+        if (current != Long.MIN_VALUE) level.getChunkSource().addRegionTicket(HOLD, new ChunkPos(current), 1, new ChunkPos(current)); // renewed
         int budget = BUDGET;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        boolean opened = false;
         while (budget > 0) {
             if (current == Long.MIN_VALUE) {
                 if (queue.isEmpty()) {
                     finish(server, gs);
                     return;
                 }
+                if (opened) break; // at most one chunk loaded a tick
+                opened = true;
                 current = queue.remove(queue.size() - 1);
-                level.getChunk(ChunkPos.getX(current), ChunkPos.getZ(current)); // loaded (and kept) while it's put back
+                ChunkPos cp = new ChunkPos(current);
+                level.getChunkSource().addRegionTicket(HOLD, cp, 1, cp); // kept loaded while it's put back
+                level.getChunk(cp.x, cp.z);
                 keys = j.entries(current).keySet().toIntArray();
                 IntArrays.quickSort(keys, Rewind::compare);
                 index = 0;
@@ -135,11 +141,26 @@ public final class Rewinding {
         progress(server, gs);
     }
 
+    /** Holds a chunk loaded while it's put back; lapses on its own a few seconds after. */
+    private static final net.minecraft.server.level.TicketType<ChunkPos> HOLD =
+            net.minecraft.server.level.TicketType.create("relicforge_godbox", java.util.Comparator.comparingLong(ChunkPos::toLong), 100);
+
     /** One block back, unless someone has built there since. */
     static void put(ServerLevel level, BlockPos pos, DamageJournal.Entry e) {
         BlockState now = level.getBlockState(pos);
         boolean replaceable = now.isAir() || now.canBeReplaced() || !now.getFluidState().isEmpty() && now.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock;
-        if (!Rewind.restore(now == e.left, replaceable)) return;
+        // The same block counts as the fight's even if it changed state since (snow on grass, leaf distance, wetted farmland).
+        if (!Rewind.restore(now.is(e.left.getBlock()), replaceable)) {
+            // Someone built over it: what was stored there comes out at the spot, not lost.
+            if (e.data != null && e.data.contains("Items", net.minecraft.nbt.Tag.TAG_LIST)) {
+                net.minecraft.nbt.ListTag items = e.data.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                for (int i = 0; i < items.size(); i++) {
+                    net.minecraft.world.item.ItemStack st = net.minecraft.world.item.ItemStack.of(items.getCompound(i));
+                    if (!st.isEmpty()) net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY() + 1, pos.getZ(), st);
+                }
+            }
+            return;
+        }
         if (now != e.was) {
             BlockEntity old = level.getBlockEntity(pos);
             if (old != null) net.minecraft.world.Clearable.tryClear(old);

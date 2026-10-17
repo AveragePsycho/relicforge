@@ -104,6 +104,7 @@ public final class WallCracks {
             }
             if (!blocked) return angle;
             angle += 40.0 / radius;
+            if (angle > Math.PI) angle -= 2 * Math.PI; // the same range Dome.around measures in
         }
         return angle;
     }
@@ -160,6 +161,25 @@ public final class WallCracks {
             }
         }
         return out;
+    }
+
+    /**
+     * Whether a block lies in the opening of a split crack, between the wall's front and the rift, so the wall's
+     * turn-back ({@code DomeWall}) lets a player walk in as far as the dark.
+     */
+    public static boolean inside(MinecraftServer server, double x, double y, double z) {
+        FightData d = FightData.of(server);
+        if (d.cracks.isEmpty()) return false;
+        int radius = Dome.radius();
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        double r = Dome.column(bx, bz);
+        if (r < radius - 2 || r >= radius + Dome.THICK + 1) return false;
+        int u = Dome.around(bx, bz, radius), v = (int) Math.floor(y) - Dome.APRON_Y;
+        for (FightData.Crack c : d.cracks) {
+            if (!c.split) continue;
+            for (int dv = 0; dv <= 1; dv++) if (c.shape.covers(u, v + dv)) return true;
+        }
+        return false;
     }
 
     /** Splits the crack through one chunk of wall: open air through it, the rift at its far end. */

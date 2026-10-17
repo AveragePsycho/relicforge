@@ -112,6 +112,12 @@ public final class DamageJournal {
 
     // ---- reading ----------------------------------------------------------------------------------------------------
 
+    /** Whether the fight has already written this block down (its first record, and the data with it, stands). */
+    public boolean has(BlockPos pos) {
+        Page p = page(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4), false);
+        return p != null && p.map.containsKey(Rewind.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15));
+    }
+
     /** Every chunk the fight has touched. */
     public List<Long> chunks() {
         List<Long> out = new ArrayList<>(chunks.size());
@@ -198,7 +204,6 @@ public final class DamageJournal {
                 String dk = Integer.toString(keys[i]);
                 p.map.put(keys[i], new Entry(palette[was[i]], data.contains(dk) ? data.getCompound(dk) : null, palette[left[i]]));
             }
-            entries += p.map.size();
         } catch (IOException | RuntimeException ex) {
             LOG.warn("Archivist journal: couldn't read page {}: {}", f.getName(), ex.toString());
         }
@@ -283,6 +288,23 @@ public final class DamageJournal {
         if (event.getLevel() instanceof ServerLevel level) {
             DamageJournal j = OPEN.get(level.dimension());
             if (j != null) j.save();
+        }
+    }
+
+    /**
+     * A chunk going to disk takes its page with it: the fight's changes are never saved without the record of them
+     * (a crash before the next autosave would otherwise leave damage the Godbox can't undo).
+     */
+    @SubscribeEvent
+    public static void onChunkUnload(net.minecraftforge.event.level.ChunkEvent.Unload event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        DamageJournal j = OPEN.get(level.dimension());
+        if (j == null) return;
+        long c = event.getChunk().getPos().toLong();
+        Page p = j.pages.get(c);
+        if (p != null && p.dirty) {
+            j.write(c, p);
+            if (j.indexDirty) j.writeIndex();
         }
     }
 

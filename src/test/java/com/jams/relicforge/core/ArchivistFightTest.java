@@ -110,4 +110,16 @@ class ArchivistFightTest {
             assertTrue(s.height() >= 4 && s.height() <= 17, plan.id() + ": " + s);
         }
     }
+
+    @Test
+    void tonguesMiddleLineIsInsideIt() {
+        for (long seed = 0; seed < 20; seed++) {
+            Bleed b = Bleed.tongue(15000, seed * 0.7, seed);
+            for (double t = 10; t < b.length() - 10; t += 37) {
+                int[] c = b.centre(t);
+                assertTrue(b.inside(c[0], c[1], b.length()) < 0.6, "seed " + seed + " t " + t);
+                assertTrue(Math.abs(b.along(c[0], c[1]) - t) < 2, "seed " + seed + " t " + t);
+            }
+        }
+    }
 }

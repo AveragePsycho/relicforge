@@ -39,6 +39,7 @@ import java.util.Map;
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class LiftedGround {
+    private static final Map<RenderType, BufferBuilder> BUILDERS = new HashMap<>();
     private LiftedGround() {}
 
     /** How long it takes to rise how far, and the most blocks one copy will hold. */
@@ -114,6 +115,7 @@ public final class LiftedGround {
         }
         BlockRenderDispatcher blocks = mc.getBlockRenderer();
         RandomSource random = RandomSource.create();
+        for (BufferBuilder old : BUILDERS.values()) if (old.building()) old.end().release(); // a capture cut short
         Map<RenderType, BufferBuilder> builders = new HashMap<>();
         PoseStack pose = new PoseStack();
         int drawn = 0;
@@ -127,7 +129,8 @@ public final class LiftedGround {
                     random.setSeed(s.getSeed(p));
                     for (RenderType layer : model.getRenderTypes(s, random, ModelData.EMPTY)) {
                         BufferBuilder b = builders.computeIfAbsent(layer, k -> {
-                            BufferBuilder nb = new BufferBuilder(1 << 16);
+                            // one builder per layer for the whole game: a BufferBuilder's memory is never handed back
+                            BufferBuilder nb = BUILDERS.computeIfAbsent(k, kk -> new BufferBuilder(1 << 16));
                             nb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
                             return nb;
                         });

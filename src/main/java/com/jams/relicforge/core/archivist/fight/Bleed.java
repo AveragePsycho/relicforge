@@ -41,6 +41,13 @@ public record Bleed(int kind, double ox, double oz, double angle, int length, in
         return new double[]{-(dx * c + dz * sn), -dx * sn + dz * c};
     }
 
+    /** The block on the tongue's wandering middle line at {@code t} along, {x, z} (a pool's middle for a pool). */
+    public int[] centre(double t) {
+        if (kind == POOL) return new int[]{(int) Math.floor(ox), (int) Math.floor(oz)};
+        double u = middle(t), c = Math.cos(angle), sn = Math.sin(angle);
+        return new int[]{(int) Math.floor(ox - t * c - u * sn), (int) Math.floor(oz - t * sn + u * c)};
+    }
+
     /** Where the tongue's middle wanders, across it, at {@code t} along. */
     double middle(double t) {
         return width * 2.2 * (Noise.value((int) t, 0, 120, seed + 5) - 0.5) * 2 * Math.min(1, t / 60);

@@ -40,6 +40,8 @@ public final class Debris {
             double a = rng.nextDouble() * Math.PI * 2, r = NEAR + rng.nextDouble() * (FAR - NEAR);
             double x = p.getX() + Math.cos(a) * r, z = p.getZ() + Math.sin(a) * r;
             int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            // only where entities tick: a shard over a lazy chunk would hang in the sky
+            if (!level.isPositionEntityTicking(new BlockPos(bx, level.getSeaLevel(), bz))) continue;
             if (!Ground.inside(bx, bz, 0) || !Ground.spare(level, new int[]{bx - 6, bz - 6, bx + 6, bz + 6}, homes)) continue;
             drop(level, x, z, rng);
         }

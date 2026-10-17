@@ -24,14 +24,14 @@ public final class FightRegistry {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, RelicForge.MODID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, RelicForge.MODID);
 
-    public static final RegistryObject<RiftBlock> RIFT = BLOCKS.register("archivist_rift", () -> new RiftBlock(BlockBehaviour.Properties.of()
+    public static final RegistryObject<RiftBlock> RIFT = BLOCKS.register("archivist_rift", () -> new RiftBlock(BlockBehaviour.Properties.of().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
             .mapColor(MapColor.COLOR_BLACK).noCollission().strength(-1, 3600000).noLootTable().lightLevel(s -> 11)
             .pushReaction(PushReaction.BLOCK).noOcclusion().sound(SoundType.AMETHYST)));
     public static final RegistryObject<StationBlock> STATION_HEART = BLOCKS.register("archivist_station_heart", () -> new StationBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(30, 1200).requiresCorrectToolForDrops().noLootTable()
+            BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(30, 1200).requiresCorrectToolForDrops().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
                     .lightLevel(s -> 14).sound(SoundType.SCULK_CATALYST), true));
     public static final RegistryObject<StationBlock> STATION_NODE = BLOCKS.register("archivist_station_node", () -> new StationBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(6, 1200).requiresCorrectToolForDrops().noLootTable()
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(6, 1200).requiresCorrectToolForDrops().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
                     .lightLevel(s -> 10).sound(SoundType.AMETHYST), false));
 
     public static final RegistryObject<EntityType<FallingShard>> SHARD = ENTITIES.register("archivist_shard",

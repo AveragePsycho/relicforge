@@ -8175,7 +8175,16 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - `/relicforge guide unlock [players]` (op) writes every hidden Smith's Guide page in: it grants each advancement a page waits on (`GuideBook.unlocks()`), so the pages stay like ones found in play. Reopen the book to see them. GuideTest checks every unlock id is a real advancement file.
 
 
-## rf4XX: Archivist finale, Act 1 (the Peel) and the Godbox (design sections 4 and 7; Jams F5A, F6A, F9A, F10A)
+## rf418: the Archivist finale, step 1: shared state and the prelude (design /mnt/project-files/blight/archivist-finale-design.md; Jams F1-F15 A, F16 B)
+- **Shared state** (other finale threads build on it): `core/archivist/Stage` (DORMANT, GATED, PRELUDE, OPENING, RETURN, AFTERMATH, CURED), `Gate`, `Journal` (clock), `ArchivistClient` (client mirror: stage, corruption 0-12, arms). `archivist/ArchivistState` (overworld saved data; only it changes the stage, posting `ArchivistStageEvent` and syncing `ArchivistPacket`). Arms: 6, 2 blighted at OPENING, 4 at RETURN, `freeArm`.
+- **Gate** (server-wide): every Department Head let go once (DepartmentHead death hook), the Dragon (End's dragon fight), a Hegemon unmade in the Annex (Crucibles.won in the Annex). Met: GATED, and the Ledger board shows a vellum "Wanted upstairs" row; sending a Hegemon Kernel from it starts the PRELUDE.
+- **Journal**: 12 entries (`tools/gen_archivist_journal.py` writes them into the lang file and their line counts into `Journal`), one every 1.5 days, on the board above the contracts in vellum. An entry on show 2 s and then put down (another row, another tab, the book shut) is read: it burns away and leaves a scrap (first and last line) in the new Journal tab. Later entries are eaten by scrambled text and the Blight's own hand (`core/archivist/JournalText`). Reading the 12th (or 3 days after it surfaces) moves to OPENING.
+- **Glitches**: misprinted contract pay, the empty-board line flickering, Research marginalia answering back (corruption 6+); Under-Archivists drop torn journal pages in the prelude (`archivist_page`, use = read in chat, counts as read); a far page turning now and then (`client/archivist/prelude/PreludeAmbience`). Sky glitches and the knocking belong to the sky thread.
+- **F16**: the Library's Department Head is now "the Under-Archivist of Stack N" (lang, BossSheet title, quiet_study text).
+- Test: `/relicforge archivist` (status), `stage <stage>`, `gate`, `journal <n>`, `reset [all]`. Tests: `ArchivistTest`.
+- Not playtested.
+
+## rf419: Archivist finale, Act 1 (the Peel) and the Godbox (design sections 4 and 7; Jams F5A, F6A, F9A, F10A)
 - Built on rf418's `ArchivistState`: Act 1 runs while the stage is `opening`; the Godbox sets `cured`. Owned folders:
   `archivist/fight/`, `archivist/godbox/`, `core/archivist/fight/`, `client/archivist/fight/` (own DeferredRegisters
   in `FightRegistry`, one line in `RelicForge`). DESIGN.md "The Archivist finale: Act 1 and the Godbox" has the rules.
@@ -8183,7 +8192,12 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   `TakenGround.load(server, id)` (debris islands), `client.archivist.fight.FightClient.reaches()/tear()/strikes()/taken()`
   (the sky draws the arms and the tear), `Debris.impact` for any sky shard that should crater.
 - Small edits outside: `Hives` (no spreading or Holds digging, no natural seeding once cured), `Convergences.look`
-  (none once cured), `ModNetwork` (FightPacket, protocol 78), `RelicCommand` (FightCommands node), pickaxe tag.
+  (none once cured), `ModNetwork` (FightPacket, protocol 78), `RelicCommand` (FightCommands node), pickaxe tag,
+  `DomeWall.onPlayerTick` (no turn-back inside a split crack, `WallCracks.inside`). The tear's centre and the blow count
+  come from rf418b's `ArchivistState.tearX/tearZ/strike`.
+- Containers: vanilla inventories go into the journal; another mod's inventory, or a block written down already, spills
+  its items instead (no copies). Known limits: bleeds spare online players' respawn points and block-entity-heavy
+  chunks only (not offline players' beds); bleed fill under a later build is put back to air by the Godbox.
 - Assets from `tools/gen_archivist_fight.py` (rift, station heart/node, the Godbox's 3D item model, open when used).
   Shape preview: /mnt/project-files/blight/archivist-act1-shapes.png. Tests: `ArchivistFightTest`.
 - Not playtested. Unknowns to check in game: the lifted-core mesh under shader packs, the tick cost of a 28-radius

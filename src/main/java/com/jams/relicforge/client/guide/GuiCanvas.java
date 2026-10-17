@@ -73,6 +73,22 @@ public final class GuiCanvas implements Canvas {
     }
 
     @Override
+    public int paragraph(String key, int x, int y, int w, int argb, float s) {
+        List<FormattedCharSequence> lines = font.split(component(key), Math.max(1, Math.round(w / s)));
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(s, s, 1);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), 0, i * 10, argb, false);
+        g.pose().popPose();
+        return Math.round(lines.size() * 10 * s);
+    }
+
+    @Override
+    public String words(String key) {
+        return net.minecraft.client.resources.language.I18n.get(key);
+    }
+
+    @Override
     public int paragraph(String key, int x, int y, int w, int argb) {
         List<FormattedCharSequence> lines = font.split(component(key), w);
         for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * 10, argb, false);

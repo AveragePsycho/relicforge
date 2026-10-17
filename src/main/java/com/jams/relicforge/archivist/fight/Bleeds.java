@@ -104,10 +104,12 @@ final class Bleeds {
         }
         Slab slab = SLABS.computeIfAbsent(r.id, k -> Slab.of(plan, (int) Math.floor(b.ox()), (int) Math.floor(b.oz()), Epochs.NONE));
         List<BlockPos> homes = Ground.homes(level);
+        java.util.Map<Long, Boolean> spared = new java.util.HashMap<>();
         for (int x = box[0]; x <= box[2]; x++) {
             for (int z = box[1]; z <= box[3]; z++) {
+                // only what this step newly reaches (a pool's ragged rim reaches a column at its own distance)
+                if (onlyChunk == Long.MIN_VALUE && b.inside(x, z, from) < 1) continue;
                 double along = b.along(x, z);
-                if (onlyChunk == Long.MIN_VALUE && (along < from || along >= to)) continue;
                 double inside = b.inside(x, z, to);
                 if (inside >= 1) continue;
                 long c = Ground.chunk(x, z);
@@ -116,6 +118,10 @@ final class Bleeds {
                     continue;
                 }
                 if (!spare(homes, x, z)) continue;
+                // a chunk full of chests and machines is someone's base: the bleed goes round it, as takings do
+                boolean open = spared.computeIfAbsent(c, k -> Ground.spare(level, new int[]{ChunkPos.getX(k) << 4, ChunkPos.getZ(k) << 4,
+                        (ChunkPos.getX(k) << 4) + 15, (ChunkPos.getZ(k) << 4) + 15}, List.of()));
+                if (!open) continue;
                 int[] chunkTiles = TILES.computeIfAbsent(new Key(r.id, c), k -> tiles(plan, c, slab));
                 column(level, r, slab, chunkTiles, x, z, along, inside);
             }
@@ -205,8 +211,10 @@ final class Bleeds {
         int step = Math.max(0, (int) Math.floor(along / STEP));
         Integer known = r.base.get(step);
         if (known != null) return known;
-        int prev = step == 0 ? (Dome.wall() ? Dome.APRON_Y - 1 : Ground.surface(level, x, z)) : base(level, r, (step - 1) * STEP, x, z);
-        int ground = Ground.surface(level, x, z);
+        // the ground is sampled on the middle line at each step, so every column of a step agrees on it
+        int[] at = b.centre((step + 0.5) * STEP);
+        int ground = Ground.loaded(level, at[0], at[1]) ? Ground.surface(level, at[0], at[1]) : Ground.surface(level, x, z);
+        int prev = step == 0 ? (Dome.wall() ? Dome.APRON_Y - 1 : ground) : base(level, r, (step - 1) * STEP, x, z);
         int y = step == 0 ? prev : Math.max(prev - 2, Math.min(prev + 2, ground));
         r.base.put(step, y);
         return y;
