@@ -5,13 +5,37 @@ import java.util.List;
 /**
  * The Archivist's part of the Ledger as one player sees it (rf418): how far the journal has got (for the glitches), the
  * entries surfaced on the board that they haven't read yet (oldest first), the ones they have (a bit each), and
- * whether the board wants a Kernel sent upstairs (and whether they carry one).
+ * whether the board wants a Kernel sent upstairs (and whether they carry one). Once the wall has cracked (rf420), the
+ * cracks too: the board's one new contract, "outside."
  */
-public record JournalPage(int corruption, List<Integer> waiting, int readMask, boolean kernelWanted, boolean hasKernel) {
+public record JournalPage(int corruption, List<Integer> waiting, int readMask, boolean kernelWanted, boolean hasKernel,
+                          List<Crack> cracks) {
     public static final JournalPage EMPTY = new JournalPage(0, List.of(), 0, false, false);
+
+    /** A crack in the wall, by the spot on the apron in front of it. */
+    public record Crack(int x, int z) {}
 
     public JournalPage {
         waiting = List.copyOf(waiting);
+        cracks = cracks == null ? List.of() : List.copyOf(cracks);
+    }
+
+    public JournalPage(int corruption, List<Integer> waiting, int readMask, boolean kernelWanted, boolean hasKernel) {
+        this(corruption, waiting, readMask, kernelWanted, hasKernel, List.of());
+    }
+
+    /** The nearest crack to {@code (x, z)}, or null with none open. */
+    public Crack nearest(double x, double z) {
+        Crack best = null;
+        double bd = Double.MAX_VALUE;
+        for (Crack c : cracks) {
+            double d = (c.x() - x) * (c.x() - x) + (c.z() - z) * (c.z() - z);
+            if (d < bd) {
+                bd = d;
+                best = c;
+            }
+        }
+        return best;
     }
 
     public boolean read(int entry) {
@@ -30,8 +54,8 @@ public record JournalPage(int corruption, List<Integer> waiting, int readMask, b
         return readMask != 0 || !waiting.isEmpty();
     }
 
-    /** The board's extra rows: the Kernel wanted first, then each waiting entry. */
+    /** The board's extra rows: "outside." first, then the Kernel wanted, then each waiting entry. */
     public int rows() {
-        return (kernelWanted ? 1 : 0) + waiting.size();
+        return (cracks.isEmpty() ? 0 : 1) + (kernelWanted ? 1 : 0) + waiting.size();
     }
 }

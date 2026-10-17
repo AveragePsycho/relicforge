@@ -8202,3 +8202,13 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   Shape preview: /mnt/project-files/blight/archivist-act1-shapes.png. Tests: `ArchivistFightTest`.
 - Not playtested. Unknowns to check in game: the lifted-core mesh under shader packs, the tick cost of a 28-radius
   taking (5000 blocks a tick), bleeds' look on steep ground.
+
+## rf420: the Ledger's "outside." row (Archivist finale, design 4, Act 1's door)
+
+- While the Archivist is fought (OPENING/RETURN) and the wall has cracked, the Ledger board's top row is "outside.", on
+  vellum with the journal's seal. Its panel gives the order in the journal's hand and every crack open, nearest
+  first, as distance and compass from the reader (overworld only). It has nothing to accept: you just go.
+- `JournalPage.cracks` (`Crack(x, z)`, the apron spot in front of each `WallCracks.Site`), filled by `Prelude.page`,
+  synced through `LedgerData.journal` ("Cracks" int pairs). Words in `tools/gen_archivist_journal.py`.
+- Test: `ArchivistTest.theCracksGoOnTheBoardAsOneRowAboveTheEntries`. In game: `/relicforge archivist opening`, wait
+  for a crack, open a Ledger.

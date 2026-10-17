@@ -112,4 +112,24 @@ class ArchivistTest {
         assertEquals(LedgerView.Action.Kind.SEND, a.kind());
         assertFalse(v.tabs().contains(LedgerView.Tab.JOURNAL), "no journal tab before an entry");
     }
+
+    @Test
+    void theCracksGoOnTheBoardAsOneRowAboveTheEntries() {
+        List<JournalPage.Crack> cracks = List.of(new JournalPage.Crack(14990, 0), new JournalPage.Crack(-300, 14990));
+        JournalPage j = new JournalPage(12, List.of(12), 0, false, false, cracks);
+        assertEquals(2, j.rows(), "outside. plus the last entry");
+        assertEquals(new JournalPage.Crack(-300, 14990), j.nearest(0, 14000));
+        LedgerView v = new LedgerView(book(j));
+        v.click(20, row(0)); // outside. on show
+        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        for (int i = 0; i < 45; i++) v.tick();
+        // It isn't an entry: putting it down reads nothing, and its panel has nothing to press.
+        assertNull(v.click(20, row(1)));
+        assertNull(v.click(200, LedgerView.H - 20));
+        // Entry 12 is the next row down, read as ever.
+        for (int i = 0; i < 45; i++) v.tick();
+        LedgerView.Action a = v.click(20, row(0));
+        assertNotNull(a);
+        assertEquals("12", a.key());
+    }
 }
