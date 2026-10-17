@@ -1,6 +1,7 @@
 package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
+import com.jams.relicforge.core.archivist.beyond.BeyondDebris;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondRules;
 import com.jams.relicforge.core.archivist.beyond.TenderBody;
@@ -111,9 +112,23 @@ class BeyondTest {
         List<BeyondMap.Island> islands = BeyondMap.islands();
         assertTrue(islands.size() > 300, "plenty to cross: " + islands.size());
         for (BeyondMap.Island is : islands) {
-            assertTrue(is.top() - is.depth() > BeyondMap.FALL_Y, "nothing hangs into the bottom");
-            assertTrue(is.top() + 12 < BeyondMap.WALL_TOP);
+            int[] e = BeyondPlan.extent(is);
+            assertTrue(e[0] > BeyondMap.FALL_Y, "nothing hangs into the bottom: " + is);
+            assertTrue(e[1] < BeyondMap.WALL_TOP, "nothing reaches the top: " + is);
             assertTrue(Math.hypot(is.x(), is.z()) > BeyondMap.DOME + BeyondMap.WALL, "outside the dish");
+        }
+        // every kind of piece turns up, and each is more than a lump: several different blocks in it
+        java.util.Set<BeyondMap.Debris> kinds = java.util.EnumSet.noneOf(BeyondMap.Debris.class);
+        for (BeyondMap.Island is : islands) kinds.add(is.kind());
+        assertEquals(java.util.EnumSet.allOf(BeyondMap.Debris.class), kinds);
+        for (BeyondMap.Debris k : BeyondMap.Debris.values()) {
+            BeyondMap.Island is = islands.stream().filter(i -> i.kind() == k && !i.stop()).findFirst().orElseThrow();
+            java.util.Set<BeyondDebris.Mat> mats = java.util.EnumSet.noneOf(BeyondDebris.Mat.class);
+            int r = is.r() + 30;
+            BeyondPlan.fill(is.x() - r, is.z() - r, 2 * r, 2 * r, 0, 320, (x, y, z, f, tag) -> {
+                if (f == BeyondPlan.Fill.ISLAND) mats.add(BeyondDebris.mat(tag));
+            });
+            assertTrue(mats.size() >= 4, k + " is made of " + mats);
         }
         for (int n = 0; n < 20; n++) {
             int[] s = BeyondMap.driftSlot(n);

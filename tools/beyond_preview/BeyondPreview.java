@@ -3,6 +3,7 @@ package com.jams.relicforge.client.archivist.beyond;
 import com.jams.relicforge.core.archivist.ArchivistClient;
 import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.beyond.BeyondClient;
+import com.jams.relicforge.core.archivist.beyond.BeyondDebris;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan.Fill;
@@ -188,19 +189,20 @@ public final class BeyondPreview {
     }
 
     static float[] island(int tag) {
-        BeyondPlan.Layer l = BeyondPlan.layer(tag);
-        return switch (BeyondPlan.kind(tag)) {
-            case HILL -> switch (l) {
-                case TOP -> new float[] {0.35f, 0.55f, 0.25f};
-                case SUB -> new float[] {0.45f, 0.32f, 0.2f};
-                case TRUNK -> new float[] {0.4f, 0.3f, 0.18f};
-                case LEAVES -> new float[] {0.22f, 0.45f, 0.18f};
-                default -> new float[] {0.45f, 0.45f, 0.45f};
-            };
-            case QUARRY -> l == BeyondPlan.Layer.ORE ? new float[] {0.75f, 0.6f, 0.4f} : l == BeyondPlan.Layer.CORE ? new float[] {0.27f, 0.27f, 0.3f} : new float[] {0.45f, 0.45f, 0.45f};
-            case SCREEN -> l == BeyondPlan.Layer.ACCENT || l == BeyondPlan.Layer.PROP ? new float[] {0.06f, 0.06f, 0.07f} : new float[] {0.5f, 0.5f, 0.5f};
-            case ANNEX -> l == BeyondPlan.Layer.ACCENT ? new float[] {0.18f, 0.6f, 1f} : new float[] {0.1f, 0.09f, 0.13f};
-            case BACKROOMS -> l == BeyondPlan.Layer.TOP ? new float[] {0.55f, 0.48f, 0.3f} : l == BeyondPlan.Layer.PROP ? new float[] {0.78f, 0.72f, 0.42f} : new float[] {0.5f, 0.48f, 0.42f};
+        BeyondDebris.Mat m = BeyondDebris.mat(tag);
+        int v = BeyondDebris.variant(tag);
+        int c = m == BeyondDebris.Mat.WALL_FACE ? com.jams.relicforge.dome.WallFace.Part.values()[v].colour
+                : m == BeyondDebris.Mat.SKY_OTHER ? (v == 0 ? 0xE07A30 : v == 1 ? 0x2C3C9A : 0x7A7A78)
+                : m == BeyondDebris.Mat.PAINT ? (v == 1 ? 0xE8E8E8 : v == 2 ? 0x18181A : 0xE0B030) : m.colour;
+        return new float[] {((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f};
+    }
+
+    static boolean glowsIsland(int tag) {
+        BeyondDebris.Mat m = BeyondDebris.mat(tag);
+        return switch (m) {
+            case PANEL, SODIUM, CAGED, SCONCE, POOL_LIGHT, CONDUIT -> true;
+            case WALL_FACE -> BeyondDebris.variant(tag) == BeyondDebris.W_LAMP;
+            default -> false;
         };
     }
 
@@ -217,7 +219,7 @@ public final class BeyondPreview {
             if (dx * dx + dy * dy + dz * dz > (double) reach * reach) return;
             long k = key(x, y, z);
             blocks.put(k, colourOf(f, tag));
-            lit.put(k, glows(f));
+            lit.put(k, glows(f) || f == Fill.ISLAND && glowsIsland(tag));
         });
         int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
         float[] shade = {0.8f, 0.8f, 1f, 0.5f, 0.65f, 0.65f};
@@ -293,12 +295,48 @@ public final class BeyondPreview {
         System.out.println(out);
     }
 
+    /** One of each kind of debris, close up, side by side (and each on its own). */
+    static void debris(BeyondPreview p, String dir) throws Exception {
+        BeyondMap.Debris[] kinds = BeyondMap.Debris.values();
+        int cols = 5, rows = (kinds.length + cols - 1) / cols, tw = W / 2, th = H / 2;
+        BufferedImage sheet = new BufferedImage(tw * cols, th * rows, BufferedImage.TYPE_INT_RGB);
+        int n = 0;
+        for (BeyondMap.Debris k : kinds) {
+            List<BeyondMap.Island> of = new ArrayList<>();
+            for (BeyondMap.Island is : BeyondMap.islands()) if (is.kind() == k && !is.stop() && is.r() >= 9) of.add(is);
+            if (of.isEmpty()) for (BeyondMap.Island is : BeyondMap.islands()) if (is.kind() == k) of.add(is);
+            BeyondMap.Island is = of.get(Math.min(of.size() - 1, 3));
+            double a = 0.7 + n * 0.9, dist = is.r() * 2.3 + 10;
+            p.cx = is.x() + Math.cos(a) * dist;
+            p.cz = is.z() + Math.sin(a) * dist;
+            p.cy = is.top() + dist * 0.45;
+            p.yaw = Math.atan2(is.z() - p.cz, is.x() - p.cx);
+            p.pitch = -Math.atan2(p.cy - is.top() + 3, dist);
+            String f = dir + "/debris_" + k.name().toLowerCase() + ".png";
+            p.render(f, 1200);
+            BufferedImage img = ImageIO.read(new File(f));
+            java.awt.Graphics2D g = sheet.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(img, (n % cols) * tw, (n / cols) * th, tw, th, null);
+            g.setColor(java.awt.Color.WHITE);
+            g.drawString(k.name().toLowerCase().replace('_', ' '), (n % cols) * tw + 10, (n / cols) * th + 20);
+            g.dispose();
+            n++;
+        }
+        ImageIO.write(sheet, "png", new File(dir + "/debris_sheet.png"));
+        System.out.println(dir + "/debris_sheet.png");
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args.length > 0 ? args[0] : "build/beyond_preview";
         // the fight open, the dome burst over a spot east of spawn and struck once more since, anchor 1 cut
         ArchivistClient.set(Stage.OPENING, 12, 0, 2, 0, 0b000000010);
         BeyondClient.set(new int[BeyondMap.ANCHORS], 0, 0.25);
         BeyondPreview p = new BeyondPreview();
+        if (args.length > 1 && args[1].equals("debris")) {
+            debris(p, dir);
+            return;
+        }
         // 1. stepping out of the crack onto the gallery, looking along it and out
         double[] g = BeyondMap.fromWall(Math.cos(0.42) * 15000, Math.sin(0.42) * 15000);
         p.cx = g[0];

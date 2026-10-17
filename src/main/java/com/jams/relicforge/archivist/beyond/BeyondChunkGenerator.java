@@ -5,7 +5,23 @@ import com.jams.relicforge.blight.block.BlightConduitBlock;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan.Fill;
-import com.jams.relicforge.core.archivist.beyond.BeyondPlan.Layer;
+import com.jams.relicforge.core.archivist.beyond.BeyondDebris;
+import com.jams.relicforge.core.archivist.beyond.BeyondDebris.Mat;
+import com.jams.relicforge.backrooms.BackroomsCarpetBlock;
+import com.jams.relicforge.backrooms.BackroomsFurnitureBlock;
+import com.jams.relicforge.backrooms.CeilingTileBlock;
+import com.jams.relicforge.backrooms.FluorescentPanelBlock;
+import com.jams.relicforge.backrooms.OfficeFurnitureBlock;
+import com.jams.relicforge.backrooms.WallpaperBlock;
+import com.jams.relicforge.block.PremisesWallBlock;
+import com.jams.relicforge.dome.WallFace;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.registry.ModBlocks;
 import com.mojang.serialization.Codec;
@@ -83,46 +99,109 @@ public class BeyondChunkGenerator extends ChunkGenerator {
         };
     }
 
-    /** What a piece of debris is made of, by what it was. */
+    /** A block of debris ({@link BeyondDebris}): what it is, which way it looks, its variant. */
     static BlockState island(int tag, int x, int y, int z) {
-        Layer l = BeyondPlan.layer(tag);
+        Mat m = BeyondDebris.mat(tag);
+        int f = BeyondDebris.facing(tag), v = BeyondDebris.variant(tag);
+        Direction way = Direction.from2DDataValue(f);
         int annex = Aspect.ANNEX.ordinal();
         boolean odd = ((x ^ z ^ y) & 1) != 0;
-        return switch (BeyondPlan.kind(tag)) {
-            case HILL -> switch (l) {
-                case TOP -> Blocks.GRASS_BLOCK.defaultBlockState();
-                case SUB -> Blocks.DIRT.defaultBlockState();
-                case ORE -> odd ? Blocks.IRON_ORE.defaultBlockState() : Blocks.COAL_ORE.defaultBlockState();
-                case TRUNK -> Blocks.OAK_LOG.defaultBlockState();
-                case LEAVES -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
-                default -> Blocks.STONE.defaultBlockState();
-            };
-            case QUARRY -> switch (l) {
-                case TOP, SUB -> Blocks.STONE.defaultBlockState();
-                case ACCENT -> Blocks.COBBLESTONE.defaultBlockState();
-                case ORE -> ((x * 31 + y * 17 + z) & 7) == 0 ? Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState()
-                        : odd ? Blocks.DEEPSLATE_GOLD_ORE.defaultBlockState() : Blocks.DEEPSLATE_IRON_ORE.defaultBlockState();
-                default -> Blocks.DEEPSLATE.defaultBlockState();
-            };
-            case SCREEN -> switch (l) {
-                case TOP -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-                case ACCENT -> odd ? Blocks.TINTED_GLASS.defaultBlockState() : Blocks.BLACK_STAINED_GLASS.defaultBlockState();
-                case PROP -> Blocks.BLACK_CONCRETE.defaultBlockState();
-                default -> Blocks.GRAY_CONCRETE.defaultBlockState();
-            };
-            case ANNEX -> switch (l) {
-                case TOP -> ModBlocks.BLIGHT_PLATING.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex);
-                case ACCENT -> ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex);
-                case PROP -> ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex);
-                default -> ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
-            };
-            case BACKROOMS -> switch (l) {
-                case TOP -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState();
-                case PROP -> ModBlocks.BACKROOMS_WALLPAPER.get().defaultBlockState();
-                case SUB -> ModBlocks.BACKROOMS_LEDGE.get().defaultBlockState();
-                default -> Blocks.STONE.defaultBlockState();
-            };
+        return switch (m) {
+            case GRASS -> Blocks.GRASS_BLOCK.defaultBlockState();
+            case DIRT -> Blocks.DIRT.defaultBlockState();
+            case PODZOL -> Blocks.PODZOL.defaultBlockState();
+            case SAND -> Blocks.SAND.defaultBlockState();
+            case SANDSTONE -> Blocks.SANDSTONE.defaultBlockState();
+            case SNOW_BLOCK -> Blocks.SNOW_BLOCK.defaultBlockState();
+            case SNOW -> Blocks.SNOW.defaultBlockState();
+            case STONE -> Blocks.STONE.defaultBlockState();
+            case ANDESITE -> Blocks.ANDESITE.defaultBlockState();
+            case ORE -> (switch (v) {
+                case 0 -> Blocks.IRON_ORE;
+                case 1 -> Blocks.COPPER_ORE;
+                case 2 -> Blocks.GOLD_ORE;
+                default -> Blocks.COAL_ORE;
+            }).defaultBlockState();
+            case DEEPSLATE -> Blocks.DEEPSLATE.defaultBlockState();
+            case DEEP_ORE -> (switch (v % 4) {
+                case 0 -> Blocks.DEEPSLATE_DIAMOND_ORE;
+                case 1 -> Blocks.DEEPSLATE_REDSTONE_ORE;
+                case 2 -> Blocks.DEEPSLATE_GOLD_ORE;
+                default -> Blocks.DEEPSLATE_IRON_ORE;
+            }).defaultBlockState();
+            case BEDROCK -> Blocks.BEDROCK.defaultBlockState();
+            case ROOTS -> Blocks.HANGING_ROOTS.defaultBlockState();
+            case SHORT_GRASS -> Blocks.GRASS.defaultBlockState();
+            case FLOWER -> (switch (v % 6) {
+                case 0 -> Blocks.POPPY;
+                case 1 -> Blocks.DANDELION;
+                case 2 -> Blocks.CORNFLOWER;
+                case 3 -> Blocks.OXEYE_DAISY;
+                case 4 -> Blocks.AZURE_BLUET;
+                default -> Blocks.ALLIUM;
+            }).defaultBlockState();
+            case FERN -> Blocks.FERN.defaultBlockState();
+            case DEAD_BUSH -> Blocks.DEAD_BUSH.defaultBlockState();
+            case CACTUS -> Blocks.CACTUS.defaultBlockState();
+            case LOG -> (v == 1 ? Blocks.BIRCH_LOG : v == 2 ? Blocks.SPRUCE_LOG : Blocks.OAK_LOG).defaultBlockState();
+            case LEAVES -> (v == 1 ? Blocks.BIRCH_LEAVES : v == 2 ? Blocks.SPRUCE_LEAVES : Blocks.OAK_LEAVES).defaultBlockState()
+                    .setValue(LeavesBlock.PERSISTENT, true);
+            case CONCRETE -> Blocks.GRAY_CONCRETE.defaultBlockState();
+            case CONCRETE_LIGHT -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+            case SMOOTH -> Blocks.SMOOTH_STONE.defaultBlockState();
+            case REBAR -> bars(Blocks.IRON_BARS.defaultBlockState(), v == 1 ? -1 : f);
+            case CABLE -> Blocks.CHAIN.defaultBlockState();
+            case PAINT -> (v == 1 ? Blocks.WHITE_CONCRETE : v == 2 ? Blocks.BLACK_CONCRETE : Blocks.YELLOW_CONCRETE).defaultBlockState();
+            case BEAM -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+            case CARPET -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState().setValue(BackroomsCarpetBlock.DAMP, Math.min(2, v));
+            case WALLPAPER -> ModBlocks.BACKROOMS_WALLPAPER.get().defaultBlockState().setValue(WallpaperBlock.PATTERN, Math.min(2, v))
+                    .setValue(WallpaperBlock.AXIS, f == 0 ? Direction.Axis.X : Direction.Axis.Z);
+            case CEILING -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState().setValue(CeilingTileBlock.TILE, CeilingTileBlock.Kind.values()[Math.min(3, v)]);
+            case PANEL -> ModBlocks.FLUORESCENT_PANEL.get().defaultBlockState().setValue(FluorescentPanelBlock.LIT, v == 0);
+            case SODIUM -> ModBlocks.SODIUM_LAMP.get().defaultBlockState();
+            case CAGED -> ModBlocks.CAGED_LAMP.get().defaultBlockState();
+            case SCONCE -> ModBlocks.SCONCE.get().defaultBlockState().setValue(FluorescentPanelBlock.FACING, way);
+            case PARTITION -> bars(ModBlocks.CUBICLE_PARTITION.get().defaultBlockState(), f);
+            case DESK -> ModBlocks.OFFICE_DESK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way);
+            case CHAIR -> ModBlocks.OFFICE_CHAIR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way);
+            case MONITOR -> ModBlocks.OFFICE_MONITOR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way)
+                    .setValue(OfficeFurnitureBlock.LIT, v == 1);
+            case PARKADE -> ModBlocks.PARKADE_FIXTURE.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, way)
+                    .setValue(BackroomsFurnitureBlock.VARIANT, Math.min(9, v));
+            case WET_TILE -> ModBlocks.WET_TILE.get().defaultBlockState();
+            case POOL_LIGHT -> ModBlocks.POOL_LIGHT.get().defaultBlockState().setValue(FluorescentPanelBlock.FACING, way);
+            case WATER -> Blocks.WATER.defaultBlockState();
+            case GLASS -> Blocks.GLASS.defaultBlockState();
+            case QUARTZ -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
+            case PLANKS -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            case RUNNER -> Blocks.RED_CARPET.defaultBlockState();
+            case DOOR -> Blocks.DARK_OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, way)
+                    .setValue(DoorBlock.HALF, v == 1 ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER);
+            case BED -> Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, way)
+                    .setValue(BedBlock.PART, v == 1 ? BedPart.HEAD : BedPart.FOOT);
+            case GRATE -> ModBlocks.CATWALK_GRATE.get().defaultBlockState();
+            case PIPE -> (v == 1 ? Blocks.OXIDIZED_CUT_COPPER : v == 2 ? Blocks.EXPOSED_CUT_COPPER : Blocks.WEATHERED_CUT_COPPER).defaultBlockState();
+            case SKY -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
+            case CLOUD -> Blocks.WHITE_CONCRETE.defaultBlockState();
+            case SKY_DEAD -> Blocks.BLACK_CONCRETE.defaultBlockState();
+            case SKY_GLASS -> Blocks.TINTED_GLASS.defaultBlockState();
+            // another hour on a screen that slipped: dusk, night, a grey vault
+            case SKY_OTHER -> (v == 0 ? Blocks.ORANGE_CONCRETE : v == 1 ? Blocks.BLUE_CONCRETE : Blocks.GRAY_CONCRETE_POWDER).defaultBlockState();
+            case WALL_FACE -> ModBlocks.PREMISES_WALL.get().defaultBlockState()
+                    .setValue(PremisesWallBlock.PART, WallFace.Part.values()[Math.min(WallFace.Part.values().length - 1, v)]);
+            case LATTICE -> ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex);
+            case COMB -> ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex);
+            case CONDUIT -> ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex)
+                    .setValue(BlightConduitBlock.LIT, v == 1);
+            case CHITIN -> ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+            case PLATING -> ModBlocks.BLIGHT_PLATING.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex);
         };
+    }
+
+    /** Bars, a partition: joined along an axis (0 x, 1 z), or standing alone (-1). */
+    private static BlockState bars(BlockState s, int axis) {
+        return s.setValue(CrossCollisionBlock.EAST, axis == 0).setValue(CrossCollisionBlock.WEST, axis == 0)
+                .setValue(CrossCollisionBlock.NORTH, axis == 1).setValue(CrossCollisionBlock.SOUTH, axis == 1);
     }
 
     @Override
@@ -172,14 +251,16 @@ public class BeyondChunkGenerator extends ChunkGenerator {
         }
     }
 
-    /** What lives on a piece of debris: grazers on hills, the dish's things that fell out with the rest. */
+    /** What lives on a piece of debris: grazers on the grounds, the building's own things in its rooms, nothing on a wall. */
     static EntityType<? extends Mob> creature(BeyondMap.Debris kind, int roll) {
         return switch (kind) {
-            case HILL -> roll < 6 ? EntityType.SHEEP : roll < 11 ? EntityType.COW : roll < 14 ? EntityType.ZOMBIE : EntityType.SKELETON;
-            case QUARRY -> roll < 8 ? EntityType.SPIDER : EntityType.SKELETON;
-            case SCREEN -> roll < 10 ? EntityType.ENDERMAN : null;
+            case GROUNDS -> roll < 6 ? EntityType.SHEEP : roll < 11 ? EntityType.COW : roll < 14 ? EntityType.ZOMBIE : EntityType.SKELETON;
+            case UNDERFLOOR, BOILER -> roll < 8 ? EntityType.SPIDER : roll < 12 ? EntityType.SKELETON : null;
+            case SKY_PANEL -> roll < 8 ? EntityType.ENDERMAN : null;
+            case WALL -> null;
+            case OFFICE, HOTEL, PARKADE -> roll < 9 ? EntityType.ZOMBIE : null;
+            case POOL -> roll < 10 ? EntityType.DROWNED : null;
             case ANNEX -> roll < 10 ? EntityType.HUSK : EntityType.SPIDER;
-            case BACKROOMS -> roll < 10 ? EntityType.ZOMBIE : null;
         };
     }
 

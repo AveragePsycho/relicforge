@@ -189,22 +189,35 @@ public final class BeyondMap {
 
     // ---- debris ---------------------------------------------------------------------------------------------------
 
-    /** What a piece of debris was, before it was taken. */
+    /** What a piece of debris was, before it was taken: which part of the Premises it was torn from ({@link BeyondDebris}). */
     public enum Debris {
-        /** A torn-out hill: grass, soil, stone, a tree or two. */
-        HILL,
-        /** Bare rock with ore in it. */
-        QUARRY,
-        /** Broken sky: concrete and dead screen. */
-        SCREEN,
-        /** A piece of the finished dish: the Annex's lattice. */
-        ANNEX,
-        /** A Backrooms floor that fell out with the rest. */
-        BACKROOMS
+        /** A core of the grounds, grass down through stone to the floor plate it stood on. */
+        GROUNDS,
+        /** The floor plate under the world: bedrock on concrete, a service duct through it. */
+        UNDERFLOOR,
+        /** A screen of the sky: the picture on its face, ribs and a catwalk behind. */
+        SKY_PANEL,
+        /** A stretch of the great wall, its painted face and fins. */
+        WALL,
+        /** Office floors of the Lobby, rooms and all. */
+        OFFICE,
+        /** A parkade deck. */
+        PARKADE,
+        /** A pool hall, its pool still full. */
+        POOL,
+        /** A hotel corridor and the rooms off it. */
+        HOTEL,
+        /** A boiler room's pipes and frame. */
+        BOILER,
+        /** A shell of the finished dish: the Annex's lattice. */
+        ANNEX
     }
 
-    /** A floating island: its centre column and top, its reach and depth, what it was, and its own seed. */
-    public record Island(int x, int top, int z, int r, int depth, Debris kind, long seed) {}
+    /**
+     * A floating island: its centre column and top (its walking surface), its size and depth, what it was, its own seed,
+     * and whether it is a stop on a thread (level, low, nothing over it to catch the thread).
+     */
+    public record Island(int x, int top, int z, int r, int depth, Debris kind, long seed, boolean stop) {}
 
     /** The debris grid: one island at most per cell this wide. */
     static final int CELL = 72;
@@ -228,10 +241,10 @@ public final class BeyondMap {
                     double[] p = t.at(s);
                     SeededRandom rng = new SeededRandom(Seeds.combine(SEED, 1000 + k++));
                     int r = rng.nextInt(7, 12);
-                    Debris kind = t.kind() == Kind.FONT ? Debris.HILL : pick(rng);
+                    Debris kind = t.kind() == Kind.FONT ? Debris.GROUNDS : pickStop(rng);
                     // its top a few blocks under the thread, so the thread runs clear over its crown
                     out.add(new Island((int) Math.floor(p[0]), (int) Math.floor(p[1]) - 4, (int) Math.floor(p[2]), r,
-                            r + rng.nextInt(2, 8), kind, rng.nextLong()));
+                            r + rng.nextInt(2, 8), kind, rng.nextLong(), true));
                 }
             }
             // and loose, everywhere in the band
@@ -243,18 +256,36 @@ public final class BeyondMap {
                     int x = cx * CELL + rng.nextInt(8, CELL - 8), z = cz * CELL + rng.nextInt(8, CELL - 8);
                     double rr = Math.sqrt((double) x * x + (double) z * z);
                     if (rr < BAND_IN + 20 || rr > BAND_OUT) continue;
-                    int r = rng.nextInt(5, 17);
-                    int top = rng.nextInt(60, 200);
+                    Debris kind = pick(rng);
+                    int r = switch (kind) {
+                        case GROUNDS -> rng.nextInt(6, 16);
+                        case OFFICE -> rng.nextInt(7, 14);
+                        case UNDERFLOOR -> rng.nextInt(9, 16);
+                        case SKY_PANEL, PARKADE -> rng.nextInt(9, 16);
+                        case WALL, HOTEL -> rng.nextInt(7, 13);
+                        case POOL -> rng.nextInt(8, 12);
+                        case BOILER, ANNEX -> rng.nextInt(6, 11);
+                    };
+                    int top = rng.nextInt(60, 190);
                     if (clashes(x, top, z, r, out)) continue;
-                    out.add(new Island(x, top, z, r, r + rng.nextInt(3, 10), pick(rng), rng.nextLong()));
+                    out.add(new Island(x, top, z, r, r + rng.nextInt(3, 10), kind, rng.nextLong(), false));
                 }
             }
             return Collections.unmodifiableList(out);
         }
 
+        /** Loose debris: as much of the building as of its grounds. */
         static Debris pick(SeededRandom rng) {
-            int w = rng.nextInt(100);
-            return w < 40 ? Debris.HILL : w < 60 ? Debris.QUARRY : w < 74 ? Debris.SCREEN : w < 88 ? Debris.ANNEX : Debris.BACKROOMS;
+            int w = rng.nextInt(99);
+            return w < 24 ? Debris.GROUNDS : w < 33 ? Debris.UNDERFLOOR : w < 45 ? Debris.SKY_PANEL : w < 53 ? Debris.WALL
+                    : w < 63 ? Debris.OFFICE : w < 71 ? Debris.PARKADE : w < 77 ? Debris.POOL : w < 84 ? Debris.HOTEL
+                    : w < 91 ? Debris.BOILER : Debris.ANNEX;
+        }
+
+        /** A stop on a thread: something level to stand on. */
+        static Debris pickStop(SeededRandom rng) {
+            int w = rng.nextInt(99);
+            return w < 45 ? Debris.GROUNDS : w < 70 ? Debris.UNDERFLOOR : w < 85 ? Debris.PARKADE : Debris.POOL;
         }
 
         /** Loose islands keep clear of anchors, the Font and each other. */

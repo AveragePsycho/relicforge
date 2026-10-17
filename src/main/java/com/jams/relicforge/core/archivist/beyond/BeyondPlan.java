@@ -29,7 +29,7 @@ public final class BeyondPlan {
         WALL, WALL_RIB, WALL_BAND,
         /** A lamp set into the gallery floor, and the gallery's floor, its lip and the beams under it. */
         LAMP, GALLERY, GALLERY_LIP, GALLERY_BEAM,
-        /** A piece of debris: tag = {@code kind * 16 + layer} ({@link #kind}, {@link #layer}). */
+        /** A piece of debris: tag = what it is ({@link BeyondDebris#tag}). */
         ISLAND,
         /** The Font: its rim's top, its stone, the light in its well. */
         FONT_RIM, FONT_STONE, FONT,
@@ -43,25 +43,6 @@ public final class BeyondPlan {
         FONT_THREAD
     }
 
-    /** What part of a piece of debris a block is. */
-    public enum Layer {
-        TOP, SUB, CORE, ORE, ACCENT,
-        /** Standing on it: a tree's trunk, its leaves, a stretch of wall, a dead screen, a lattice spike. */
-        TRUNK, LEAVES, PROP
-    }
-
-    public static int islandTag(Debris kind, Layer layer) {
-        return kind.ordinal() * 16 + layer.ordinal();
-    }
-
-    public static Debris kind(int tag) {
-        return Debris.values()[tag / 16];
-    }
-
-    public static Layer layer(int tag) {
-        return Layer.values()[tag % 16];
-    }
-
     /** Ribs stand out on the wall's face this far apart (blocks round); lamps in the gallery floor this far apart. */
     public static final int RIB = 32, LAMP_EVERY = 24;
 
@@ -73,7 +54,7 @@ public final class BeyondPlan {
     /** Draws every block in the columns [{@code x0}, {@code x0 + w}) by [{@code z0}, {@code z0 + d}), heights {@code minY} to {@code maxY} - 1. */
     public static void fill(int x0, int z0, int w, int d, int minY, int maxY, Sink sink) {
         wall(x0, z0, w, d, minY, maxY, sink);
-        for (Island is : Index.ISLANDS.near(x0, z0, w, d)) island(is, x0, z0, w, d, minY, maxY, sink);
+        for (BeyondDebris.Piece is : Index.ISLANDS.near(x0, z0, w, d)) BeyondDebris.draw(is, x0, z0, w, d, minY, maxY, sink);
         font(x0, z0, w, d, sink);
         for (int i = 0; i < BeyondMap.ANCHORS; i++) anchor(i, x0, z0, w, d, sink);
         threads(x0, z0, w, d, minY, maxY, sink);
@@ -122,119 +103,10 @@ public final class BeyondPlan {
 
     // ---- debris -----------------------------------------------------------------------------------------------------
 
-    /** How far a piece of debris (and anything standing on it) can reach from its centre column. */
-    static int reach(Island is) {
-        return (int) Math.ceil(is.r() * 1.2) + 4;
-    }
-
-    /** The edge of an island round its centre, at angle {@code a}: wobbly, never round. */
-    static double edge(Island is, double a) {
-        return is.r() * (0.78 + 0.4 * loop(a, 7, is.seed()));
-    }
-
-    /** Its top surface over the column {@code u} of the way out (0 middle, 1 edge). */
-    static int surface(Island is, int x, int z, double u) {
-        return is.top() + (int) Math.floor(2.4 * (1 - u * u) + 0.9 * hash(is.seed() ^ 0x5L, x, z));
-    }
-
-    static int bottom(Island is, int x, int z, double u) {
-        double jag = 0.65 + 0.35 * hash(is.seed() ^ 0xB0L, x >> 1, z >> 1);
-        return is.top() - (int) Math.floor(is.depth() * Math.pow(Math.max(0, 1 - u), 0.6) * jag);
-    }
-
-    static void island(Island is, int x0, int z0, int w, int d, int minY, int maxY, Sink sink) {
-        int reach = reach(is);
-        int ax = Math.max(x0, is.x() - reach), bx = Math.min(x0 + w - 1, is.x() + reach);
-        int az = Math.max(z0, is.z() - reach), bz = Math.min(z0 + d - 1, is.z() + reach);
-        Debris kind = is.kind();
-        for (int x = ax; x <= bx; x++) {
-            for (int z = az; z <= bz; z++) {
-                double dx = x - is.x(), dz = z - is.z();
-                double rho = Math.sqrt(dx * dx + dz * dz);
-                double e = edge(is, Math.atan2(dz, dx));
-                if (rho > e) continue;
-                double u = rho / e;
-                int top = surface(is, x, z, u), bot = Math.min(top, bottom(is, x, z, u));
-                for (int y = Math.max(minY, bot); y <= Math.min(maxY - 1, top); y++) {
-                    Layer l = layer(kind, top - y, is.seed(), x, y, z);
-                    sink.put(x, y, z, Fill.ISLAND, islandTag(kind, l));
-                }
-            }
-        }
-        for (int[] p : props(is)) {
-            if (p[0] < x0 || p[0] >= x0 + w || p[2] < z0 || p[2] >= z0 + d || p[1] < minY || p[1] >= maxY) continue;
-            sink.put(p[0], p[1], p[2], Fill.ISLAND, islandTag(kind, Layer.values()[p[3]]));
-        }
-    }
-
-    /** What a block {@code down} below an island's top is made of. */
-    static Layer layer(Debris kind, int down, long seed, int x, int y, int z) {
-        double h = hash3(seed ^ 0x0E5L, x, y, z);
-        return switch (kind) {
-            case HILL -> down == 0 ? Layer.TOP : down <= 3 ? Layer.SUB : h < 0.025 ? Layer.ORE : Layer.CORE;
-            case QUARRY -> down == 0 ? (h < 0.3 ? Layer.ACCENT : Layer.TOP) : down <= 4 ? Layer.SUB : h < 0.07 ? Layer.ORE : Layer.CORE;
-            // the screens' grid lines on top: dead panels between
-            case SCREEN -> down == 0 ? (Math.floorMod(x, 5) == 0 || Math.floorMod(z, 5) == 0 ? Layer.TOP : Layer.ACCENT) : down <= 2 ? Layer.SUB : Layer.CORE;
-            case ANNEX -> down == 0 ? (h < 0.18 ? Layer.ACCENT : Layer.TOP) : down <= 2 ? Layer.SUB : Layer.CORE;
-            case BACKROOMS -> down == 0 ? Layer.TOP : down == 1 ? Layer.SUB : Layer.CORE;
-        };
-    }
-
-    /** What stands on a piece of debris: [x, y, z, layer ordinal] each. */
-    static List<int[]> props(Island is) {
-        List<int[]> out = new ArrayList<>();
-        SeededRandom rng = new SeededRandom(Seeds.combine(is.seed(), 0x9809L));
-        int count = switch (is.kind()) {
-            case HILL -> is.r() >= 8 ? rng.nextInt(1, 4) : rng.nextInt(0, 2);
-            case BACKROOMS -> rng.nextInt(1, 3);
-            default -> rng.nextInt(0, 3);
-        };
-        for (int k = 0; k < count; k++) {
-            double a = rng.nextDouble(0, 2 * Math.PI), f = rng.nextDouble(0, 0.5);
-            double e = edge(is, a);
-            int x = is.x() + (int) Math.round(Math.cos(a) * e * f), z = is.z() + (int) Math.round(Math.sin(a) * e * f);
-            double dx = x - is.x(), dz = z - is.z();
-            double u = Math.sqrt(dx * dx + dz * dz) / Math.max(1, edge(is, Math.atan2(dz, dx)));
-            if (u >= 0.8) continue;
-            int base = surface(is, x, z, u) + 1;
-            switch (is.kind()) {
-                case HILL -> {
-                    int h = rng.nextInt(4, 6);
-                    for (int y = 0; y < h; y++) out.add(new int[] {x, base + y, z, Layer.TRUNK.ordinal()});
-                    int cy = base + h - 1;
-                    for (int lx = -2; lx <= 2; lx++)
-                        for (int ly = -1; ly <= 2; ly++)
-                            for (int lz = -2; lz <= 2; lz++) {
-                                if (lx == 0 && lz == 0 && ly <= 0) continue;
-                                double q = lx * lx + ly * ly * 1.6 + lz * lz;
-                                if (q <= 5.2 && hash3(is.seed() ^ k, lx, ly, lz) < 0.9) out.add(new int[] {x + lx, cy + ly, z + lz, Layer.LEAVES.ordinal()});
-                            }
-                }
-                case BACKROOMS -> {
-                    // a stretch of wall still standing, three high
-                    boolean alongX = rng.chance(0.5);
-                    int len = rng.nextInt(3, 7);
-                    for (int s = 0; s < len; s++)
-                        for (int y = 0; y < 3; y++) out.add(new int[] {x + (alongX ? s : 0), base + y, z + (alongX ? 0 : s), Layer.PROP.ordinal()});
-                }
-                case SCREEN -> {
-                    // a dead screen panel on its edge, leaning nowhere
-                    boolean alongX = rng.chance(0.5);
-                    for (int s = 0; s < 3; s++)
-                        for (int y = 0; y < 2; y++) out.add(new int[] {x + (alongX ? s : 0), base + y, z + (alongX ? 0 : s), Layer.PROP.ordinal()});
-                }
-                case ANNEX -> {
-                    int h = rng.nextInt(3, 7);
-                    for (int y = 0; y < h; y++) out.add(new int[] {x, base + y, z, Layer.PROP.ordinal()});
-                }
-                case QUARRY -> {
-                    // a boulder
-                    for (int lx = 0; lx < 2; lx++) for (int lz = 0; lz < 2; lz++) out.add(new int[] {x + lx, base, z + lz, Layer.CORE.ordinal()});
-                    out.add(new int[] {x, base + 1, z, Layer.CORE.ordinal()});
-                }
-            }
-        }
-        return out;
+    /** The lowest and highest y a piece of debris reaches (its rebar and hanging cables too). */
+    public static int[] extent(Island is) {
+        BeyondDebris.Piece p = BeyondDebris.piece(is);
+        return new int[] {p.minY, p.maxY};
     }
 
     // ---- the Font ---------------------------------------------------------------------------------------------------
@@ -391,21 +263,21 @@ public final class BeyondPlan {
 
     /** Debris by chunk, so a chunk only looks at the islands that reach it. */
     static final class IslandIndex {
-        private final Map<Long, List<Island>> byChunk = new HashMap<>();
+        private final Map<Long, List<BeyondDebris.Piece>> byChunk = new HashMap<>();
 
         IslandIndex(List<Island> islands) {
             for (Island is : islands) {
-                int reach = reach(is);
-                for (int cx = (is.x() - reach) >> 4; cx <= (is.x() + reach) >> 4; cx++)
-                    for (int cz = (is.z() - reach) >> 4; cz <= (is.z() + reach) >> 4; cz++)
-                        byChunk.computeIfAbsent(((long) cx << 32) ^ (cz & 0xFFFFFFFFL), k -> new ArrayList<>()).add(is);
+                BeyondDebris.Piece p = BeyondDebris.piece(is);
+                for (int cx = p.minX >> 4; cx <= p.maxX >> 4; cx++)
+                    for (int cz = p.minZ >> 4; cz <= p.maxZ >> 4; cz++)
+                        byChunk.computeIfAbsent(((long) cx << 32) ^ (cz & 0xFFFFFFFFL), k -> new ArrayList<>()).add(p);
             }
         }
 
-        List<Island> near(int x0, int z0, int w, int d) {
+        List<BeyondDebris.Piece> near(int x0, int z0, int w, int d) {
             if (w <= 16 && d <= 16 && (x0 >> 4) == ((x0 + w - 1) >> 4) && (z0 >> 4) == ((z0 + d - 1) >> 4))
                 return byChunk.getOrDefault(((long) (x0 >> 4) << 32) ^ ((z0 >> 4) & 0xFFFFFFFFL), List.of());
-            Set<Island> out = new java.util.LinkedHashSet<>();
+            Set<BeyondDebris.Piece> out = new java.util.LinkedHashSet<>();
             for (int cx = x0 >> 4; cx <= (x0 + w - 1) >> 4; cx++)
                 for (int cz = z0 >> 4; cz <= (z0 + d - 1) >> 4; cz++)
                     out.addAll(byChunk.getOrDefault(((long) cx << 32) ^ (cz & 0xFFFFFFFFL), List.of()));

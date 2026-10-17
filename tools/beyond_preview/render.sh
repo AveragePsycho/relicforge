@@ -10,5 +10,5 @@ mkdir -p $O/classes
 if [ -z "$NOCOMPILE" ]; then
   javac --release 17 -nowarn -proc:none -implicit:class -d $O/classes -cp "$CP" -sourcepath src/main/java:src/dhapi/java:src/jadeapi/java:tools/compile_stubs tools/beyond_preview/BeyondPreview.java
 fi
-java -Djava.awt.headless=true -cp "$O/classes:$CP" com.jams.relicforge.client.archivist.beyond.BeyondPreview $O
-ls $O/*.png
+java -Djava.awt.headless=true -cp "$O/classes:$CP" com.jams.relicforge.client.archivist.beyond.BeyondPreview $O $1
+ls $O/*.png | tail -3
