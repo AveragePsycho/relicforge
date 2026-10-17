@@ -71,6 +71,7 @@ public final class RelicCommand {
         d.register(Commands.literal("relicguide").executes(RelicCommand::guide));
         d.register(Commands.literal("relicforge").requires(s -> s.hasPermission(2))
                 .then(com.jams.relicforge.research.ResearchCommands.node())
+                .then(com.jams.relicforge.archivist.ArchivistCommands.node())
                 .then(Commands.literal("generate")
                         .then(Commands.argument("rarity", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
