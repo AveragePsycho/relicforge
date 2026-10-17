@@ -76,7 +76,8 @@ public final class BeyondSky {
     static BeyondView view(ClientLevel level, float partial) {
         ArchivistSky.Frame f = ArchivistSky.frame(level, partial);
         if (f != null && (f.tear != null && !f.tear.knock || f.look != null && f.core != null && ArchivistClient.stage().skyOpen()))
-            return new BeyondView(f.tear != null && !f.tear.knock ? f.tear : null, f.core != null ? f.look : null, f.core);
+            // the arms and hands are placed from the tick's core (f.built), so the body goes there with them
+            return new BeyondView(f.tear != null && !f.tear.knock ? f.tear : null, f.core != null ? f.look : null, f.built != null ? f.built : f.core);
         if (!ArchivistClient.stage().fighting()) return BeyondView.NONE;
         float sp = Math.max(1, Dome.clientRadius()) / DomeTear.WALL;
         return BeyondView.opened(ArchivistClient.tearX() / sp, ArchivistClient.tearZ() / sp, 2000, 0.15f,
