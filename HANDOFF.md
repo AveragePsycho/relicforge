@@ -8174,3 +8174,17 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 ## rf417: /relicforge guide unlock (Jams)
 - `/relicforge guide unlock [players]` (op) writes every hidden Smith's Guide page in: it grants each advancement a page waits on (`GuideBook.unlocks()`), so the pages stay like ones found in play. Reopen the book to see them. GuideTest checks every unlock id is a real advancement file.
 
+
+## rf4XX: Archivist finale, Act 1 (the Peel) and the Godbox (design sections 4 and 7; Jams F5A, F6A, F9A, F10A)
+- Built on rf418's `ArchivistState`: Act 1 runs while the stage is `opening`; the Godbox sets `cured`. Owned folders:
+  `archivist/fight/`, `archivist/godbox/`, `core/archivist/fight/`, `client/archivist/fight/` (own DeferredRegisters
+  in `FightRegistry`, one line in `RelicForge`). DESIGN.md "The Archivist finale: Act 1 and the Godbox" has the rules.
+- Hooks for the other finale threads: `CrackTravel.handler` (beyond the wall sets it), `WallCracks.open/returnPoint`,
+  `TakenGround.load(server, id)` (debris islands), `client.archivist.fight.FightClient.reaches()/tear()/strikes()/taken()`
+  (the sky draws the arms and the tear), `Debris.impact` for any sky shard that should crater.
+- Small edits outside: `Hives` (no spreading or Holds digging, no natural seeding once cured), `Convergences.look`
+  (none once cured), `ModNetwork` (FightPacket, protocol 78), `RelicCommand` (FightCommands node), pickaxe tag.
+- Assets from `tools/gen_archivist_fight.py` (rift, station heart/node, the Godbox's 3D item model, open when used).
+  Shape preview: /mnt/project-files/blight/archivist-act1-shapes.png. Tests: `ArchivistFightTest`.
+- Not playtested. Unknowns to check in game: the lifted-core mesh under shader packs, the tick cost of a 28-radius
+  taking (5000 blocks a tick), bleeds' look on steep ground.

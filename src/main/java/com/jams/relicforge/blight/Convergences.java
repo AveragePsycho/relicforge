@@ -193,6 +193,7 @@ public final class Convergences extends SavedData {
     }
 
     private static void look(ServerLevel level) {
+        if (com.jams.relicforge.archivist.godbox.Cure.dormant(level)) return; // no new Convergences in a cured dish
         Convergences cs = of(level.getServer());
         List<HegemonSpawn.HiveAt> group = HegemonSpawn.converge(candidates(level, cs));
         if (group.isEmpty()) return;

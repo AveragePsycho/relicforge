@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "relicforge:relic_forge",
+    "relicforge:archivist_station_heart",
+    "relicforge:archivist_station_node",
     "relicforge:bellows_furnace",
     "relicforge:forge_anvil",
     "relicforge:resonance_altar",
