@@ -410,6 +410,7 @@ public final class ResearchEvents {
         if (e.getMobType() == MobType.ILLAGER) t.add("illager");
         if (e.getMobType() == MobType.WATER) t.add("aquatic");
         if (e instanceof com.jams.relicforge.entity.Facsimile) t.add("facsimile");
+        if (e instanceof com.jams.relicforge.entity.DepartmentHead) t.add(com.jams.relicforge.core.archivist.PostDoc.HEAD);
         if (e instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin || e instanceof net.minecraft.world.entity.monster.ZombifiedPiglin
                 || e instanceof net.minecraft.world.entity.monster.hoglin.HoglinBase) t.add("piglin");
         if (e instanceof net.minecraft.world.entity.monster.EnderMan || e instanceof net.minecraft.world.entity.monster.Endermite

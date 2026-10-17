@@ -1,0 +1,92 @@
+{
+  "match": [
+    "postdoc"
+  ],
+  "weight": 3,
+  "names": [
+    "Fellow of the Premises",
+    "the Archivist's Correspondent",
+    "Post-Doctoral"
+  ],
+  "boons": [
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "intellect",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "resolve",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "restore",
+              "resource": "mana",
+              "share": 0.1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:item.book.page_turn",
+        "when": "always"
+      },
+      "text": "title.relicforge.quirk.fellow.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:librarian",
+        "share": -0.2
+      },
+      "text": "title.relicforge.quirk.fellow.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:paper",
+        "every": 20
+      },
+      "text": "title.relicforge.quirk.fellow.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "attribute",
+      "of": "relicforge:intellect",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "dealt",
+      "of": "any",
+      "min": 0.04,
+      "max": 0.06
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.max_health",
+      "min": 0.04,
+      "max": 0.07
+    }
+  ]
+}

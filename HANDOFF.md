@@ -8238,3 +8238,19 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not playtested. Unknowns to check in game: the sky's depth against the real wall at the render distance edge (the
   terrain fog is thinned out here so the blocks meet the sky's own wall), tender pathing on two-wide threads, and the
   drift queue (in memory: a core half set down when the server stops stays half).
+
+## rf423: the cured Archivist, the prelude thread's parts (design 7.3, F10 A)
+
+- **Post-doctoral research**: in a CURED world every deed carries `postdoc` (`archivist/Cured.deed`, applied in
+  `Research.observe`), plus `dormant` (Blight in the overworld), `finished_dish` (anything in the Annex) and `marked` (a
+  Department Head; heads now carry the `department_head` subject tag always). `Inquiry.POSTDOC` adds four lines in the
+  Archivist's own hand (finished_dish, dormant, marked, tending), rolled only from a cured deed and weighted 60 vs 10.
+  Four title themes answer the tags: fellow (any cured deed, weight 3), dormant, finished_dish, marked
+  (`tools/gen_titles.py`; inquiry words in `tools/research_lang.py`).
+- **The Ledger's new voice**: `JournalPage.cured`. The empty board is written in the margins by the Archivist, its
+  own lines carry its seal on the Research page, and a note in its hand sits under the inquiries (6, by Findings
+  count). The prelude's glitches already stop (corruption is 0 once CURED). Words in `tools/gen_archivist_journal.py`.
+- **The Heads' mark**: once CURED a Department Head's bar turns blue and a ring of the Archivist's seal-blue turns over
+  its head (`DepartmentHead.archivistMark`).
+- Tests in `ArchivistTest`. In game: `/relicforge archivist stage cured`, then open a Ledger or call up a Head. Not
+  playtested.

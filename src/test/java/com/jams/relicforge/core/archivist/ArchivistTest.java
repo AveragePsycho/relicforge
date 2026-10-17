@@ -132,4 +132,38 @@ class ArchivistTest {
         assertNotNull(a);
         assertEquals("12", a.key());
     }
+
+    @Test
+    void aCuredWorldTagsDeedsForTheArchivistsOwnResearch() {
+        assertTrue(PostDoc.extra(false, true, false, Set.of("blight", PostDoc.HEAD)).isEmpty(), "nothing before the cure");
+        assertEquals(Set.of(PostDoc.TAG), PostDoc.extra(true, false, false, Set.of("undead")));
+        assertEquals(Set.of(PostDoc.TAG, PostDoc.DORMANT), PostDoc.extra(true, true, false, Set.of("blight")));
+        assertEquals(Set.of(PostDoc.TAG, PostDoc.FINISHED_DISH), PostDoc.extra(true, false, true, Set.of("blight")));
+        assertTrue(PostDoc.extra(true, false, false, Set.of(PostDoc.HEAD)).contains(PostDoc.MARKED));
+    }
+
+    @Test
+    void postDoctoralLinesOnlyOpenOnceCured() {
+        Set<String> held = new HashSet<>();
+        for (com.jams.relicforge.core.research.Inquiry i : com.jams.relicforge.core.research.Inquiry.ALL) held.add(i.id());
+        // Every ordinary line held: before the cure nothing is left; after, only its own.
+        var r = new com.jams.relicforge.core.random.SeededRandom(7);
+        assertNull(com.jams.relicforge.core.research.Inquiry.roll(r, held, Map.of(), false));
+        var next = com.jams.relicforge.core.research.Inquiry.roll(r, held, Map.of(), true);
+        assertNotNull(next);
+        assertTrue(com.jams.relicforge.core.research.Inquiry.postdoc(next.id()));
+        assertNotNull(com.jams.relicforge.core.research.Inquiry.byId("marked"));
+    }
+
+    @Test
+    void theCuredLedgerDrawsInItsNewVoice() {
+        JournalPage j = new JournalPage(0, List.of(), 0b1, false, false, List.of(), true);
+        LedgerView.Data d = new LedgerView.Data(0, List.of(), List.of(), null, Map.of(), List.of(), OW, 0, 0, "").withJournal(j);
+        LedgerView v = new LedgerView(d);
+        v.draw(new Blank(), 0, 0, -1, -1, 0); // the empty board, in the margins
+        v.tab(LedgerView.Tab.RESEARCH);
+        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        v.tab(LedgerView.Tab.JOURNAL);
+        v.draw(new Blank(), 0, 0, -1, -1, 0);
+    }
 }

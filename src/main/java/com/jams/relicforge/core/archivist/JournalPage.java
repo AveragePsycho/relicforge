@@ -6,10 +6,11 @@ import java.util.List;
  * The Archivist's part of the Ledger as one player sees it (rf418): how far the journal has got (for the glitches), the
  * entries surfaced on the board that they haven't read yet (oldest first), the ones they have (a bit each), and
  * whether the board wants a Kernel sent upstairs (and whether they carry one). Once the wall has cracked (rf421), the
- * cracks too: the board's one new contract, "outside."
+ * cracks too: the board's one new contract, "outside." After the Godbox (rf423), {@code cured}: the Ledger speaks in the
+ * cured Archivist's own voice.
  */
 public record JournalPage(int corruption, List<Integer> waiting, int readMask, boolean kernelWanted, boolean hasKernel,
-                          List<Crack> cracks) {
+                          List<Crack> cracks, boolean cured) {
     public static final JournalPage EMPTY = new JournalPage(0, List.of(), 0, false, false);
 
     /** A crack in the wall, by the spot on the apron in front of it. */
@@ -21,7 +22,11 @@ public record JournalPage(int corruption, List<Integer> waiting, int readMask, b
     }
 
     public JournalPage(int corruption, List<Integer> waiting, int readMask, boolean kernelWanted, boolean hasKernel) {
-        this(corruption, waiting, readMask, kernelWanted, hasKernel, List.of());
+        this(corruption, waiting, readMask, kernelWanted, hasKernel, List.of(), false);
+    }
+
+    public JournalPage(int corruption, List<Integer> waiting, int readMask, boolean kernelWanted, boolean hasKernel, List<Crack> cracks) {
+        this(corruption, waiting, readMask, kernelWanted, hasKernel, cracks, false);
     }
 
     /** The nearest crack to {@code (x, z)}, or null with none open. */

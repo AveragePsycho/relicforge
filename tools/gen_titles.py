@@ -699,6 +699,59 @@ THEMES = {
             quirk("The Ledger's hunters find you from a little further.", oddity=notice(0.1)),
             quirk("A little brass glint follows you.", oddity=trace("minecraft:wax_on", "sprint")),
         ]),
+    # rf423: the cured Archivist's post-doctoral themes (design 7.3); their tags only exist in a cured world.
+    "fellow": dict(
+        match=["postdoc"], weight=3,
+        names=["Fellow of the Premises", "the Archivist's Correspondent", "Post-Doctoral"],
+        boons=[
+            stat("intellect", 3, 5, "resolve", 3, 5),
+            gear("kill", [{"type": "restore", "resource": "mana", "share": 0.1}]),
+        ],
+        marks=[attr("intellect", 0.05, 0.08), dealt("any", 0.04, 0.06), a(HP)],
+        quirks=[
+            quirk("Now and then a page turns somewhere far above you.", oddity=habit("minecraft:item.book.page_turn", "always")),
+            quirk("Librarians treat you as a colleague.", oddity=trade("minecraft:librarian", -0.2)),
+            quirk("Loose notes in a careful hand turn up in your pockets.", oddity=find("minecraft:paper", 20)),
+        ]),
+    "dormant": dict(
+        match=["dormant"], weight=12,
+        names=["Sleep-Keeper", "Who Let It Lie", "the Quiet Hand"],
+        boons=[
+            stat("vitality", 3, 5, "status_resist", 0.06, 0.1),
+            gear("kill", [me("minecraft:regeneration", 3)]),
+        ],
+        marks=[dealt("vs:blight", 0.1, 0.14), taken("from:blight", -0.08, -0.12), a(ARMOR)],
+        quirks=[
+            quirk("Spores drift after you, sleepy and harmless.", oddity=trace("minecraft:spore_blossom_air", "walk")),
+            quirk("You walk softly; your steps barely sound.", oddity=habit("minecraft:block.wood.step", "dark")),
+            quirk("Ash settles on you at night.", oddity=trace("minecraft:ash", "night")),
+        ]),
+    "finished_dish": dict(
+        match=["finished_dish"], weight=12,
+        names=["Who Went Back In", "Lattice-Walker", "Of the Finished Dish"],
+        boons=[
+            stat("might", 3, 5, "toughness", 2, 3),
+            gear("struck", [{"type": "ward", "share": 0.3, "seconds": 4, "target": "self"}], {"chance": 0.2}),
+        ],
+        marks=[dealt("vs:blight", 0.08, 0.12), dealt("vs:facsimile", 0.06, 0.1), taken("from:blight", -0.06, -0.1)],
+        quirks=[
+            quirk("A faint glow hangs about you, like lattice light.", oddity=trace("minecraft:glow", "always")),
+            quirk("Copper turns up on you, warm, as if from a machine.", oddity=find("minecraft:copper_ingot", 30)),
+            quirk("A low hum follows you, like a Works far off.", oddity=habit("minecraft:block.beacon.ambient", "always")),
+        ]),
+    "marked": dict(
+        match=["marked"], weight=14,
+        names=["Countersigned", "Clerk-Breaker", "Countersigned by {subject}"],
+        boons=[
+            stat("crit_chance", 0.04, 0.06, "crit_damage", 0.08, 0.12),
+            stat("finesse", 3, 5, "cooldown_recovery", 0.04, 0.06),
+        ],
+        marks=[dealt("vs:department_head", 0.1, 0.15), dealt("vs:boss", 0.05, 0.08), taken("from:boss", -0.05, -0.08)],
+        quirks=[
+            quirk("A bell rings once when you start a fight, like a desk bell.", oddity=habit("minecraft:block.bell.use", "fight")),
+            quirk("Librarians want more from you; they know what you did to their clerks.", oddity=trade("minecraft:librarian", 0.2)),
+            quirk("Paper turns up on you, stamped with a seal that isn't the Ledger's.", oddity=find("minecraft:paper", 15)),
+        ]),
 }
 
 

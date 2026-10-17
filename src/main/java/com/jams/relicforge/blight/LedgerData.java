@@ -240,6 +240,7 @@ public final class LedgerData {
             cracks[i * 2 + 1] = j.cracks().get(i).z();
         }
         t.putIntArray("Cracks", cracks);
+        t.putBoolean("Cured", j.cured());
         return t;
     }
 
@@ -250,6 +251,6 @@ public final class LedgerData {
         int[] c = t.getIntArray("Cracks");
         for (int i = 0; i + 1 < c.length; i += 2) cracks.add(new com.jams.relicforge.core.archivist.JournalPage.Crack(c[i], c[i + 1]));
         return new com.jams.relicforge.core.archivist.JournalPage(t.getInt("Corruption"), waiting, t.getInt("Read"), t.getBoolean("KernelWanted"),
-                t.getBoolean("HasKernel"), cracks);
+                t.getBoolean("HasKernel"), cracks, t.getBoolean("Cured"));
     }
 }
