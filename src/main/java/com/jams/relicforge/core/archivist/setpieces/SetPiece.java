@@ -1,12 +1,14 @@
 package com.jams.relicforge.core.archivist.setpieces;
 
 /**
- * Act 3's set pieces, fought in order by the whole server together (blight/archivist-finale-design.md Act 3, Jams F8 A):
- * the Reach, the Rim, the Falling Sky, the Wheels and the Heart.
+ * Act 3's set pieces, fought in order by the whole server together (blight/archivist-finale-design.md Act 3, Jams F8 A),
+ * reworked after Jams's playtest (blight/archivist-return-rework.md, R1-R10 A): the Fingers, the Wheels and the Heart.
+ * The Rim and the Falling Sky are cut from the order (R7A: the Stare phase will fold them in) but still run from the
+ * test command.
  */
 public enum SetPiece {
-    /** A blighted arm drags a trench; hold its wrist while the others break the seams up its length. */
-    REACH,
+    /** One finger at a time drags through the ground: wrestle it, climb its back, sever it at the middle joint. */
+    FINGERS,
     /** It tries to lift the dome off: hold the rim at the stair Pillars while the rest clear what climbs the wall. */
     RIM,
     /** Its ring of taken ground falls as meteors: catch them and throw them into the pinned blighted limbs. */
@@ -20,12 +22,17 @@ public enum SetPiece {
         return name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** The next one, or null after the Heart. */
+    /** The next one, or null after the Heart (the Rim and the Falling Sky, run by hand, go on to the Wheels). */
     public SetPiece next() {
-        return ordinal() + 1 < values().length ? values()[ordinal() + 1] : null;
+        return switch (this) {
+            case FINGERS, RIM, FALLING_SKY -> WHEELS;
+            case WHEELS -> HEART;
+            case HEART -> null;
+        };
     }
 
     public static SetPiece byId(String id) {
+        if ("reach".equalsIgnoreCase(id)) return FINGERS; // saved before the rework
         for (SetPiece p : values()) if (p.id().equals(id) || p.name().equalsIgnoreCase(id)) return p;
         return null;
     }

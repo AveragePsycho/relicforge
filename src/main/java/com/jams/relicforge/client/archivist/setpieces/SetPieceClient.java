@@ -56,14 +56,26 @@ public final class SetPieceClient {
         }
     }
 
-    /** An Ascended swing is the figure's blow, not a person's punch. */
+    /** An Ascended swing is the figure's blow, not a person's punch; its right click is the rest of its moves. */
     @SubscribeEvent
     public static void onInteract(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !event.isAttack() || !ReturnClient.ascended(mc.player.getId())) return;
-        event.setCanceled(true);
-        event.setSwingHand(true);
-        ModNetwork.CHANNEL.sendToServer(new AscendPacket(AscendPacket.BLOW));
+        if (mc.player == null || !ReturnClient.ascended(mc.player.getId())) return;
+        if (event.isAttack()) {
+            event.setCanceled(true);
+            event.setSwingHand(true);
+            ModNetwork.CHANNEL.sendToServer(new AscendPacket(AscendPacket.BLOW));
+        } else if (event.isUseItem()) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            ModNetwork.CHANNEL.sendToServer(new AscendPacket(AscendPacket.USE));
+        }
+    }
+
+    /** The beat ring under the crosshair for a giant near a finger. */
+    @SubscribeEvent
+    public static void onHud(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+        FingerFx.hud(event.getGuiGraphics());
     }
 
     /** The person underneath isn't drawn; the figure is. */
@@ -74,13 +86,16 @@ public final class SetPieceClient {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ReturnClient.ascended().isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        boolean fx = FingerFx.on();
+        if (ReturnClient.ascended().isEmpty() && !fx) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         float partial = event.getPartialTick();
+        if (fx) FingerFx.draw(pose, buffers.getBuffer(RenderType.lightning()), cam);
         for (Player p : mc.level.players()) {
             if (!ReturnClient.ascended(p.getId())) continue;
             // your own figure, seen from inside its head, would only fog the view
@@ -88,7 +103,7 @@ public final class SetPieceClient {
             Vec3 at = p.getPosition(partial);
             pose.pushPose();
             pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
-            GiantFigure.draw(pose, buffers.getBuffer(RenderType.lightning()), p, partial);
+            GiantFigure.draw(pose, buffers.getBuffer(RenderType.lightning()), p, partial, FingerFx.stance(p.getId()));
             pose.popPose();
         }
         buffers.endBatch(RenderType.lightning());

@@ -8368,3 +8368,28 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   wall where each crack comes out (`beyondChunks`/`carveBeyond`, `Crack.doneBeyond` saved), foot on the gallery, rift
   at its inner end; stepping into that rift takes you back in (`Beyond.throughCrack` -> `backToWall`). `BeyondSky`
   paints each split crack on the wall's outside (black split in the still mesh, blue rim and streak in the glow pass).
+
+## rf441: the Return reworked: the Fingers, the Archivist fighting back, the giant's moves, Font motes
+- Jams's playtest of rf424-rf426: the whole hand on the ground was far too big, the Archivist itself never fought, and
+  Ascension was only a pin and a meteor catcher. Brainstorm /mnt/project-files/blight/archivist-return-rework.md,
+  answered R1-R10 all A; this is R10A's first build (the Fingers phase with the stare, swat/parry and the carry), to be
+  played before the rest. DESIGN.md "Act 3" has the numbers.
+- `SetPiece.REACH` is now `FINGERS` (old saves read "reach" as it); the order is Fingers, Wheels, Heart (`next()`); the
+  Rim and the Falling Sky still run from `/relicforge archivist return piece`. `Reach` and `ArmPath` are gone.
+- `archivist/setpieces/Fingers`: the finger's life (LANDING, LIVE, YANK, LEAN), blocks from `core FingerShape` rebuilt
+  by difference (static work queues, not saved; `ReturnData.placed` and `built` are the truth, so a restart re-plans),
+  buck/lurch/flick on the beat + 7 ticks, the wrestle (`press`), seams, `sever`. `FingerShape.blocks` is ~60x faster
+  (scans only the window of each column the tube crosses; ~10 ms) and now 45 degrees at scale 0.265 so its ridge
+  climbs a hop at a time (SetPiecesTest walks it) and its knuckle sits over the build limit on ground at 61+.
+- `Attacks`: stare, swat/parry (`PARRIED`), lean-in (SOCKET parts, kind 6, at `eyeAt`; the column lifts giants by
+  teleport over 20 ticks to `topY` ~ y5090; `strandCheck` lets anyone left over y520 down with slow falling).
+- `Carry` + `ShoulderSeat` (shoulder riding, throw, safe landing), `Motes` + `FontMote` (carry Font to a giant).
+  `AscendPacket.USE` is the giant's right click (`Ascension.use`). Protocol 83.
+- Client: `client/archivist/FingerSky` (sky hand from `ReturnClient.F_*`: wrist 420 x SC up the finger's line, aim,
+  handSc, worldTop = build limit, severAt and the yank; core lean and flinch; eye looks at the stare or the cutter),
+  hooked from `ArchivistSky` in three lines. `FingerFx`: stare line and beam, lean column, beat ring HUD, giant stances
+  (`GiantFigure` GUARD/GRIP). `MoteRenderer`, seat uses `NoopRenderer`.
+- Test: `/relicforge archivist return start`, then `cut` and `ascend`; stand near the tear (`return` prints it).
+  `win` severs the finger on (again during the lean: skips to the next finger), `stare`, `swat`, `lean`, `motes`.
+- Not in yet: Blight rain (R4), the Stare phase (R7A), rings that tilt (R8A), the Heart's fingers and pushed Recall
+  (R9A). Not playtested.

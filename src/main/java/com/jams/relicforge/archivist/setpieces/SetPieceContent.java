@@ -9,7 +9,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegistryObject;
 
-/** What Act 3 adds to the game's registers: the Archivist's near parts and the falling taken ground. */
+/** What Act 3 adds to the game's registers: the Archivist's near parts, the falling taken ground, the Font's motes and the giants' shoulder seats. */
 public final class SetPieceContent {
     private SetPieceContent() {}
 
@@ -22,6 +22,16 @@ public final class SetPieceContent {
             () -> EntityType.Builder.<FallingCore>of(FallingCore::new, MobCategory.MISC)
                     .sized(3f, 3f).noSave().fireImmune().clientTrackingRange(32).updateInterval(1)
                     .build(RelicForge.id("archivist_falling_core").toString()));
+
+    public static final RegistryObject<EntityType<FontMote>> MOTE = ModEntities.ENTITIES.register("archivist_font_mote",
+            () -> EntityType.Builder.<FontMote>of(FontMote::new, MobCategory.MISC)
+                    .sized(0.8f, 0.8f).noSave().fireImmune().clientTrackingRange(10).updateInterval(5)
+                    .build(RelicForge.id("archivist_font_mote").toString()));
+
+    public static final RegistryObject<EntityType<ShoulderSeat>> SEAT = ModEntities.ENTITIES.register("archivist_shoulder_seat",
+            () -> EntityType.Builder.<ShoulderSeat>of(ShoulderSeat::new, MobCategory.MISC)
+                    .sized(0.6f, 0.4f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .build(RelicForge.id("archivist_shoulder_seat").toString()));
 
     /** Loads this class, so the registers hear of everything above. */
     public static void init() {}

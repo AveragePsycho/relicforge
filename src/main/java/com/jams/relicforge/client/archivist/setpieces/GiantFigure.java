@@ -17,7 +17,14 @@ import org.joml.Matrix4f;
 final class GiantFigure {
     private GiantFigure() {}
 
+    /** Stances: none, arms crossed to parry, arms out holding a finger. */
+    static final int FREE = 0, GUARD = 1, GRIP = 2;
+
     static void draw(PoseStack pose, VertexConsumer buf, Player p, float partial) {
+        draw(pose, buf, p, partial, FREE);
+    }
+
+    static void draw(PoseStack pose, VertexConsumer buf, Player p, float partial, int stance) {
         float k = (float) (ReturnRules.FIGURE / 32.0);
         float yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
         float t = p.tickCount + partial;
@@ -43,8 +50,18 @@ final class GiantFigure {
         // arms: the right swings the blow
         float armSwing = flying ? -0.25f + 0.06f * Mth.sin(t * 0.07f) : Mth.cos(walk * 0.6662f + Mth.PI) * speed;
         float blow = swing > 0 ? -Mth.sin(swing * Mth.PI) * 2.2f : 0;
-        limb(pose, buf, -6, 22, 0, armSwing + blow, -2, -10, -2, 2, 2, 2);
-        limb(pose, buf, 6, 22, 0, flying ? armSwing : -armSwing, -2, -10, -2, 2, 2, 2);
+        if (stance == GUARD) {
+            // forearms crossed before the face, braced for the swat
+            limb(pose, buf, -4.5f, 22, 1, 1.7f, -2, -10, -2, 2, 2, 2);
+            limb(pose, buf, 4.5f, 22, 1, 1.5f, -2, -10, -2, 2, 2, 2);
+        } else if (stance == GRIP) {
+            // both hands out and down, bearing on what it holds
+            limb(pose, buf, -5, 22, 0, 1.0f + 0.05f * Mth.sin(t * 0.6f), -2, -10, -2, 2, 2, 2);
+            limb(pose, buf, 5, 22, 0, 1.0f + 0.05f * Mth.sin(t * 0.6f + 1), -2, -10, -2, 2, 2, 2);
+        } else {
+            limb(pose, buf, -6, 22, 0, armSwing + blow, -2, -10, -2, 2, 2, 2);
+            limb(pose, buf, 6, 22, 0, flying ? armSwing : -armSwing, -2, -10, -2, 2, 2, 2);
+        }
         pose.popPose();
     }
 
@@ -77,7 +94,7 @@ final class GiantFigure {
         quad(b, m, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, r, g, bl, a);
     }
 
-    private static void quad(VertexConsumer b, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz,
+    static void quad(VertexConsumer b, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz,
                              float cx, float cy, float cz, float dx, float dy, float dz, float r, float g, float bl, float a) {
         // both windings: light has no back, and the far side glowing through reads as depth
         b.vertex(m, ax, ay, az).color(r, g, bl, a).endVertex();

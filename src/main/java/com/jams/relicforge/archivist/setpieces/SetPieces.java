@@ -35,13 +35,13 @@ import java.util.UUID;
 /**
  * Act 3, the Return (blight/archivist-finale-design.md Act 3, W1 + W3 finished with W6): the players come back through
  * the wall carrying the Font's share, Ascend ({@link Ascension}), and win the set pieces in order, the whole server
- * together (F8 A): {@link Reach}, {@link Rim}, {@link FallingSky}, {@link Wheels} and the {@link Heart}, which the
- * Recall finishes. Then the world moves to {@link Stage#AFTERMATH} and everyone who took part is paid, once per world.
+ * together (F8 A): the {@link Fingers} (the Archivist fighting back throughout, {@link Attacks}), the {@link Wheels} and
+ * the {@link Heart}, which the Recall finishes (reworked after Jams's playtest, R1-R10 A; the {@link Rim} and the
+ * {@link FallingSky} only run from the test command now). Then the world moves to {@link Stage#AFTERMATH} and everyone who took part is paid, once per world.
  *
  * <p>The Return starts while the finale is {@link Stage#OPENING}, the first time someone is back inside the dish holding
  * a share of the Font with one of the blighted arms' anchors all cut beyond the wall. Its clock only runs while someone
- * is online. A boss bar, "the Archivist", carries its parts and the set piece on: <i>Arms: 6, 4 held by the Blight.
- * Threads: 9. The Wheels.</i>
+ * is online. A boss bar carries the Archivist's Blight left across the whole Return and the set piece on.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class SetPieces {
@@ -73,7 +73,11 @@ public final class SetPieces {
         d.clock++;
         if (d.clock % 20 == 0) d.setDirty();
         switch (d.piece) {
-            case REACH -> Reach.tick(level, d);
+            case FINGERS -> {
+                Fingers.tick(level, d);
+                if (d.fState == Fingers.LIVE) Attacks.stareTick(level, d);
+                Attacks.leanTick(level, d);
+            }
             case RIM -> Rim.tick(level, d);
             case FALLING_SKY -> FallingSky.tick(level, d);
             case WHEELS -> Wheels.tick(level, d);
@@ -95,13 +99,13 @@ public final class SetPieces {
 
     static void begin(ServerLevel level, ReturnData d) {
         d.begun = true;
-        d.piece = SetPiece.REACH;
+        d.piece = SetPiece.FINGERS;
         d.pieceAt = d.clock;
         d.setDirty();
         say(level.getServer(), Component.translatable("archivist.relicforge.return.begins"), false);
         say(level.getServer(), Component.translatable("archivist.relicforge.return.ascend_hint",
                 Component.keybind("key.relicforge.ascend")), false);
-        start(level, d, SetPiece.REACH);
+        start(level, d, SetPiece.FINGERS);
     }
 
     /** Sets {@code piece} going. */
@@ -114,7 +118,7 @@ public final class SetPieces {
             level.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.6f, 0.5f);
         }
         switch (piece) {
-            case REACH -> Reach.start(level, d);
+            case FINGERS -> Fingers.start(level, d);
             case RIM -> Rim.start(level, d);
             case FALLING_SKY -> FallingSky.start(level, d);
             case WHEELS -> Wheels.start(level, d);
@@ -194,6 +198,7 @@ public final class SetPieces {
             case ArchivistPart.LIMB -> "limb";
             case ArchivistPart.EYE -> "eye";
             case ArchivistPart.HEART -> "heart";
+            case ArchivistPart.SOCKET -> "socket";
             default -> "closed";
         };
         p.displayClientMessage(Component.translatable("archivist.relicforge.return.closed." + why), true);
@@ -204,7 +209,8 @@ public final class SetPieces {
         if (ArchivistState.of(level.getServer()).stage() != Stage.RETURN) return;
         ReturnData d = ReturnData.of(level.getServer());
         switch (part.kind()) {
-            case ArchivistPart.SEAM -> Reach.seamBroken(level, d, part);
+            case ArchivistPart.SEAM -> Fingers.seamBroken(level, d, part);
+            case ArchivistPart.SOCKET -> Attacks.eyeStruck(level, d, part);
             case ArchivistPart.CLIMBER -> Rim.climberKilled(level, d, part);
             case ArchivistPart.EYE -> Wheels.eyeOpened(level, d, part);
             case ArchivistPart.HEART -> Heart.broken(level, d, part);
@@ -267,17 +273,16 @@ public final class SetPieces {
     // ---- the boss bar ---------------------------------------------------------------------------------------------
 
     static void updateBar(ServerLevel level, ReturnData d) {
-        ArchivistState s = ArchivistState.of(level.getServer());
         if (bar == null) {
             bar = new ServerBossEvent(Component.translatable("archivist.relicforge.return.bar"), BossEvent.BossBarColor.YELLOW,
                     BossEvent.BossBarOverlay.NOTCHED_10);
             bar.setDarkenScreen(false);
         }
-        int held = Math.max(0, s.armsBlighted() - s.armsFreed());
-        int threads = ArchivistState.ANCHORS - s.anchorsCutCount();
-        bar.setName(Component.translatable("archivist.relicforge.return.bar_parts", ArchivistState.ARMS, held, threads,
+        // the Archivist's Blight, one bar for the whole Return (R1A); the piece on under its name
+        float left = blight(level, d);
+        bar.setName(Component.translatable("archivist.relicforge.return.bar_blight", Math.round(left * 100),
                 Component.translatable("archivist.relicforge.return.name." + d.piece.id())));
-        bar.setProgress(Math.max(0, Math.min(1, progress(level, d))));
+        bar.setProgress(Math.max(0, Math.min(1, left)));
         bar.setColor(d.piece == SetPiece.HEART ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
         // everyone in the dish sees it; nobody outside does
         for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (p.level() != level || p.hasDisconnected()) bar.removePlayer(p);
@@ -285,10 +290,16 @@ public final class SetPieces {
         Ascension.syncAll(level.getServer());
     }
 
+    /** The Archivist's Blight left, 1 to 0. */
+    static float blight(ServerLevel level, ReturnData d) {
+        float done = d.piece == SetPiece.HEART ? 1 - Heart.progress(level, d) : progress(level, d);
+        return ReturnRules.blight(d.piece, done);
+    }
+
     /** How far the piece on has come, 0 to 1. */
     static float progress(ServerLevel level, ReturnData d) {
         return switch (d.piece) {
-            case REACH -> Reach.progress(d);
+            case FINGERS -> Fingers.progress(d);
             case RIM -> (float) d.meter;
             case FALLING_SKY -> FallingSky.progress(level, d);
             case WHEELS -> Wheels.progress(d);
@@ -309,15 +320,18 @@ public final class SetPieces {
         ServerLevel level = server.overworld();
         ReturnData d = ReturnData.of(server);
         if (event.to() == Stage.RETURN && !event.from().atLeast(Stage.RETURN)) {
-            Reach.unbuild(level, d);
+            Fingers.unbuild(level, d);
             clear(level, -1);
+            clearLoose(level);
             d.reset();
             return;
         }
         if (event.to() != Stage.RETURN) {
             Ascension.descendAll(server);
-            Reach.unbuild(level, d);
+            Fingers.unbuild(level, d);
+            Attacks.strandCheck(level);
             clear(level, -1);
+            clearLoose(level);
             for (Entity e : level.getEntities(SetPieceContent.CORE.get(), c -> true)) e.discard();
             hideBar();
             // the fight thrown back to before the Return (a test command): forget it
@@ -341,5 +355,24 @@ public final class SetPieces {
         cachedAt = Long.MIN_VALUE;
         Ascension.clear();
         Wheels.clear();
+        Fingers.clear();
+        Attacks.clear();
+        Carry.clear();
+    }
+
+    /** The motes and shoulder seats lying about. */
+    static void clearLoose(ServerLevel level) {
+        for (Entity e : level.getEntities(SetPieceContent.MOTE.get(), m -> true)) e.discard();
+        for (Entity e : level.getEntities(SetPieceContent.SEAT.get(), m -> true)) {
+            e.ejectPassengers();
+            e.discard();
+        }
+    }
+
+    /** How much of what lands a part takes: a parried finger's seams take double. */
+    static float takes(ArchivistPart part) {
+        if (part.kind() != ArchivistPart.SEAM || part.level().isClientSide) return 1;
+        ReturnData d = ReturnData.of(part.level().getServer());
+        return d.piece == SetPiece.FINGERS && Attacks.staggered(d) ? ReturnRules.STAGGER_TAKES : 1;
     }
 }

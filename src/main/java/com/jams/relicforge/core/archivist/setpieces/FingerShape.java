@@ -6,8 +6,8 @@ import java.util.List;
 /**
  * The Fingers' finger as real blocks (Jams R2A/R3A, 2026-10-18): the forefinger of a pointing hand the sky draws above
  * the build limit, carried on down into the world. It slopes from its base knuckle (just under the hand, at the build
- * limit) down to the claw gouging the ground, at about a block of rise for a block along, so its back is a long ridge
- * you climb by hopping a block at a time. Its sizes are the sky's own forefinger ({@code WitnessMesh.pointHand}) at
+ * limit) down to the claw gouging the ground, at a block of rise for a block along, so its back is a long ridge you
+ * climb by hopping a block at a time. Its sizes are the sky's own forefinger ({@code WitnessMesh.pointHand}) at
  * {@link #SC}, so where the sky's finger stops the blocks go on at the same width.
  *
  * <p>Three phalanges, base to tip: the proximal, the middle, and the claw (tapering to a point). The thread-seams that
@@ -18,14 +18,20 @@ import java.util.List;
 public final class FingerShape {
     private FingerShape() {}
 
-    /** The sky hand's scale in Act 3 (a hand at this scale hangs just over the build limit with its forefinger down). */
-    public static final double SC = 0.25;
+    /**
+     * The sky hand's scale in Act 3: at this scale a forefinger sloped at {@link #PITCH} from the ground reaches up to
+     * just over the build limit, so the hand hangs above it (where the sky draws) and the finger is the world's.
+     */
+    public static final double SC = 0.265;
     /** Phalanx lengths, base to tip, and their widths (the sky's 560/460/380 and 105 x 0.85 per joint). */
     public static final double PROX = 560 * SC, MID = 460 * SC, CLAW = 380 * SC;
     public static final double W_PROX = 105 * SC, W_MID = W_PROX * 0.85, W_CLAW = W_MID * 0.85;
     public static final double LENGTH = PROX + MID + CLAW;
-    /** Its slope (radians above the ground), and how much flatter than round it is (back to belly over side to side). */
-    public static final double PITCH = Math.toRadians(49), FLAT = 0.78;
+    /**
+     * Its slope (radians above the ground; no steeper than a block up for a block along, so its ridge climbs a hop at a
+     * time from any side), and how much flatter than round it is (back to belly over side to side).
+     */
+    public static final double PITCH = Math.toRadians(45), FLAT = 0.78;
     /** How far along from the tip the severing joint is (the middle joint: claw and middle fall, the proximal stays). */
     public static final double SEVER = CLAW + MID;
     /** How many thread-seams sit across the severing joint. */
@@ -131,44 +137,64 @@ public final class FingerShape {
         int sx = x1 - x0 + 1, sy = y1 - y0 + 1, sz = z1 - z0 + 1;
         if (sx <= 0 || sy <= 0 || sz <= 0) return List.of();
         byte[] grid = new byte[sx * sy * sz];
-        // 0 outside; else 1 + the kind it would be
+        int[] inside = new int[4096];
+        int count = 0;
+        // 0 outside; else 1 + the kind it would be. Only a window of each column can be inside (the finger is a tube
+        // sloping down its length), so each column is scanned only that far either side of where the spine crosses it.
+        double hd = Math.hypot(d[0], d[2]);
+        double reach = (W_PROX / 2 + 3) / Math.max(0.2, hd) + 3;
         for (int i = 0; i < sx; i++) {
-            for (int j = 0; j < sy; j++) {
-                for (int k = 0; k < sz; k++) {
-                    double vx = x0 + i + 0.5, vy = y0 + j + 0.5, vz = z0 + k + 0.5;
+            double vx = x0 + i + 0.5;
+            for (int k = 0; k < sz; k++) {
+                double vz = z0 + k + 0.5;
+                double h = (vx - p.kx) * d[0] / Math.max(1e-6, hd) + (vz - p.kz) * d[2] / Math.max(1e-6, hd);
+                double across0 = (vx - p.kx) * s[0] + (vz - p.kz) * s[2];
+                if (Math.abs(across0) > pad + 2) continue;
+                double u0 = h / Math.max(1e-6, hd);
+                if (u0 < from - reach * 2 || u0 > to + reach * 2) continue;
+                double yc = p.ky + d[1] * u0;
+                double reachHere = (width(Math.max(0, Math.min(LENGTH, u0))) / 2 + 2) / Math.max(0.2, hd) + 2;
+                double reach2 = Math.min(reach, reachHere);
+                int j0 = Math.max(0, (int) Math.floor(yc - reach2) - y0), j1 = Math.min(sy - 1, (int) Math.ceil(yc + reach2) - y0);
+                for (int j = j0; j <= j1; j++) {
+                    double vy = y0 + j + 0.5;
                     double u = (vx - p.kx) * d[0] + (vy - p.ky) * d[1] + (vz - p.kz) * d[2];
                     if (u < from || u > to) continue;
-                    double[] c = spine(p, u);
-                    double ox = vx - c[0], oy = vy - c[1], oz = vz - c[2];
+                    double f = u / LENGTH, lean = p.buck * f * f;
+                    double ox = vx - (p.kx + d[0] * u + s[0] * lean), oy = vy - (p.ky + d[1] * u), oz = vz - (p.kz + d[2] * u + s[2] * lean);
                     double across = ox * s[0] + oy * s[1] + oz * s[2];
                     double up = ox * b[0] + oy * b[1] + oz * b[2];
                     double r = width(u) / 2;
                     double e = (across / r) * (across / r) + (up / (r * FLAT)) * (up / (r * FLAT));
                     if (e > 1) continue;
-                    grid[(i * sy + j) * sz + k] = (byte) (1 + kind(p, u, across, up, r));
+                    int at = (i * sy + j) * sz + k;
+                    grid[at] = 1;
+                    if (count == inside.length) inside = java.util.Arrays.copyOf(inside, count * 2);
+                    inside[count++] = at;
                 }
             }
         }
         List<Voxel> out = new ArrayList<>();
-        for (int i = 0; i < sx; i++) {
-            for (int j = 0; j < sy; j++) {
-                for (int k = 0; k < sz; k++) {
-                    byte g = grid[(i * sy + j) * sz + k];
-                    if (g == 0) continue;
-                    boolean edge = i == 0 || j == 0 || k == 0 || i == sx - 1 || j == sy - 1 || k == sz - 1
-                            || grid[((i - 1) * sy + j) * sz + k] == 0 || grid[((i + 1) * sy + j) * sz + k] == 0
-                            || grid[(i * sy + j - 1) * sz + k] == 0 || grid[(i * sy + j + 1) * sz + k] == 0
-                            || grid[(i * sy + j) * sz + k - 1] == 0 || grid[(i * sy + j) * sz + k + 1] == 0;
-                    // the top layer at the build limit isn't an edge: the finger goes on up as sky
-                    if (edge && j == sy - 1 && y1 == topY) {
-                        boolean other = (i > 0 && grid[((i - 1) * sy + j) * sz + k] == 0) || (i < sx - 1 && grid[((i + 1) * sy + j) * sz + k] == 0)
-                                || (k > 0 && grid[(i * sy + j) * sz + k - 1] == 0) || (k < sz - 1 && grid[(i * sy + j) * sz + k + 1] == 0)
-                                || (j > 0 && grid[(i * sy + j - 1) * sz + k] == 0);
-                        if (!other) continue;
-                    }
-                    if (edge) out.add(new Voxel(x0 + i, y0 + j, z0 + k, g - 1));
-                }
+        for (int n = 0; n < count; n++) {
+            int at = inside[n];
+            int k = at % sz, j = (at / sz) % sy, i = at / (sz * sy);
+            boolean edge = i == 0 || j == 0 || k == 0 || i == sx - 1 || j == sy - 1 || k == sz - 1
+                    || grid[((i - 1) * sy + j) * sz + k] == 0 || grid[((i + 1) * sy + j) * sz + k] == 0
+                    || grid[(i * sy + j - 1) * sz + k] == 0 || grid[(i * sy + j + 1) * sz + k] == 0
+                    || grid[(i * sy + j) * sz + k - 1] == 0 || grid[(i * sy + j) * sz + k + 1] == 0;
+            // the top layer at the build limit isn't an edge: the finger goes on up as sky
+            if (edge && j == sy - 1 && y1 == topY) {
+                boolean other = (i > 0 && grid[((i - 1) * sy + j) * sz + k] == 0) || (i < sx - 1 && grid[((i + 1) * sy + j) * sz + k] == 0)
+                        || (k > 0 && grid[(i * sy + j) * sz + k - 1] == 0) || (k < sz - 1 && grid[(i * sy + j) * sz + k + 1] == 0)
+                        || (j > 0 && grid[(i * sy + j - 1) * sz + k] == 0);
+                if (!other) continue;
             }
+            if (!edge) continue;
+            double vx = x0 + i + 0.5, vy = y0 + j + 0.5, vz = z0 + k + 0.5;
+            double u = (vx - p.kx) * d[0] + (vy - p.ky) * d[1] + (vz - p.kz) * d[2];
+            double[] c = spine(p, u);
+            double ox = vx - c[0], oy = vy - c[1], oz = vz - c[2];
+            out.add(new Voxel(x0 + i, y0 + j, z0 + k, kind(p, u, ox * s[0] + oy * s[1] + oz * s[2], ox * b[0] + oy * b[1] + oz * b[2], width(u) / 2)));
         }
         return out;
     }

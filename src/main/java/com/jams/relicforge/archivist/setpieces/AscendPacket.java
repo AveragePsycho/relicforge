@@ -6,9 +6,9 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client to server: the Ascend key ({@link #TOGGLE}), or an Ascended player's swing ({@link #BLOW}). */
+/** Client to server: the Ascend key ({@link #TOGGLE}), or an Ascended player's swing ({@link #BLOW}) or right click ({@link #USE}). */
 public record AscendPacket(int action) {
-    public static final int TOGGLE = 0, BLOW = 1;
+    public static final int TOGGLE = 0, BLOW = 1, USE = 2;
 
     public static void encode(AscendPacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.action);
@@ -23,5 +23,6 @@ public record AscendPacket(int action) {
         if (p == null) return;
         if (m.action == TOGGLE) Ascension.toggle(p);
         else if (m.action == BLOW) Ascension.blow(p);
+        else if (m.action == USE) Ascension.use(p);
     }
 }

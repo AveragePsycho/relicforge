@@ -31,5 +31,7 @@ public final class SetPieceClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(SetPieceContent.PART.get(), PartRenderer::new);
         event.registerEntityRenderer(SetPieceContent.CORE.get(), FallingCoreRenderer::new);
+        event.registerEntityRenderer(SetPieceContent.MOTE.get(), MoteRenderer::new);
+        event.registerEntityRenderer(SetPieceContent.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 }

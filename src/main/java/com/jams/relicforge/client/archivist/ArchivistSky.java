@@ -313,12 +313,12 @@ public final class ArchivistSky {
         }
         l.dish = 0.6f;
         // the body glides; everything torn moves on the tick (its pieces are built once a tick)
-        f.core = new float[] {s.cx, coreY(s.t, s.wound), s.cz};
+        f.core = new float[] {s.cx, FingerSky.core(coreY(s.t, s.wound)), s.cz};
         s.t = Math.floor(s.t);
         l.reach = clamp(since / 16);
         // hands on the flaps, worked out where the tick's core is (the body's mesh is built there)
         // (half a tick on, so the gliding body is never more than half a tick from its arms)
-        float[] built = {s.cx, coreY(s.t + 0.5, s.wound), s.cz};
+        float[] built = {s.cx, FingerSky.core(coreY(s.t + 0.5, s.wound)), s.cz};
         WitnessMesh.placeHands(s, l, built);
         for (int j = 0; j < WitnessMesh.ARMS; j++) l.reachTo[j] = add(l.reachTo[j], built);
         l.via = new float[WitnessMesh.ARMS][][];
@@ -338,6 +338,7 @@ public final class ArchivistSky {
             }
         }
         aim(l, built, eye);
+        if (test == null && stage == Stage.RETURN) FingerSky.after(l, built);
         f.look = l;
         f.built = built;
     }
@@ -392,7 +393,7 @@ public final class ArchivistSky {
     }
 
     /**
-     * Act 3: the arm the Reach is fighting comes down from its own hub to the wrist; at the Rim two of its freed arms
+     * Act 3: the Fingers' arm points its finger down into the world ({@link FingerSky}); at the Rim two of its freed arms
      * (gold again) heave under the dome's edge where they hold it; in the Falling Sky each pinned limb hangs from its
      * hub down to where the thrown ground has to hit it.
      */
@@ -400,10 +401,8 @@ public final class ArchivistSky {
         SetPiece piece = ReturnClient.piece();
         int[] p = ReturnClient.points();
         if (piece == null || p == null) return;
-        if (piece == SetPiece.REACH && p.length >= 3) {
-            int arm = p.length >= 4 ? Math.floorMod(p[3], WitnessMesh.ARMS) : 0;
-            l.reachTo[arm] = com.jams.relicforge.client.sky.TornSky.toDome(p[0], p[1], p[2]);
-            l.via[arm] = ReachPath.into(l.reachTo[arm]);
+        if (piece == SetPiece.FINGERS) {
+            FingerSky.hand(l, p);
         } else if (piece == SetPiece.RIM && p.length >= 4) {
             // it heaves at the rim where they hold it: two hands under the dome's edge there, lifting
             int[] arms = freedFirst(2);

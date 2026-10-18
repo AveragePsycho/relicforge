@@ -3114,9 +3114,11 @@ Test with `/relicforge archivist`.
 - **The Return** is the finale's stage `return` (`archivist/setpieces/SetPieces`). It starts by itself during Act 1 the
   first time someone is in the overworld holding at least 10% of the Font's share while one blighted arm has both its
   anchors cut beyond the wall. Its own clock only runs while someone is online. The set pieces go in order for the
-  whole server (F8A): the Reach, the Rim, the Falling Sky, the Wheels, the Heart. Each one won gives everyone who took
-  part 35% more share. A boss bar for everyone in the overworld reads "the Archivist · Arms: 6, N held by the Blight ·
-  Threads: N · <set piece>" and fills with the piece's progress.
+  whole server (F8A), reworked after Jams's playtest (rf441, /mnt/project-files/blight/archivist-return-rework.md,
+  R1-R10 all A): the Fingers, the Wheels, the Heart. The Rim and the Falling Sky are out of the order (R7A; a later Stare
+  phase folds them in) but still run from the test command. Each one won gives everyone who took part 35% more share.
+  One boss bar for everyone in the overworld (R1A) is the Archivist's Blight across the whole Return: the Fingers burn
+  off the first 45%, the Wheels the next 25%, the Heart the rest.
 - **Ascension (W3)**: the Ascend key (U) with a share of at least 10% makes you a figure of white light 32 blocks tall
   (`client/archivist/setpieces/GiantFigure`) that flies. The body underneath stays a person's size; only the eyes move
   up into the figure's head. A whole share lasts 75 s. Swinging is the figure's blow: it lands on the first Archivist
@@ -3124,13 +3126,36 @@ Test with `/relicforge archivist`.
   ground you carry. While Ascended you can't break or place blocks or hurt anything else (F15A), and you take a quarter
   of any damage. You come down when the share runs out, on pressing U again, on leaving the overworld, or when the
   Return ends, with slow falling.
-- **The Reach**: a blighted arm comes down 80 to 160 blocks from someone and drags its wrist toward where they live,
-  cutting a 5-wide trench. It stops 40 blocks short of any home or base and pounds the ground there. The arm itself is
-  real blighted plating from the wrist up toward the tear (`core/archivist/setpieces/ArmPath`). It is 3 wide and rises
-  a block for every 1.5 along, and on each beat its top sways while its foot stays put. Someone Ascended within 36
-  blocks holds the wrist, and the grip lasts 15 s after they let go so one player can manage it alone. While it's held,
-  the three seams up the arm can be hurt. With all three broken and the arm's anchors cut it is freed, and its blocks
-  come away; with an anchor still uncut it stays pinned until that anchor is cut. Two arms are fought this way.
+- **The giant's moves (rf441, R5A)**: its right click is, in order, a parry (a swat coming at it), a press to hold the
+  finger it has hold of (both at once on the beat), a throw of a rider along the look, or a grab at a finger's tip within
+  44 blocks. A player at their own size right-clicks a giant to ride a shoulder (`ShoulderSeat`, two at most), can fight
+  from there, and lands safely when thrown or getting down. A beat ring under the crosshair (`FingerFx.hud`) times it.
+- **The Fingers (rf441, R2A/R3A, replaces the Reach)**: one finger at a time comes in through the hole from the next
+  blighted arm, landing 90 to 220 blocks from the tear on the side toward someone's home, tip outward. It is real
+  blocks (`core/archivist/setpieces/FingerShape`): the forefinger of the sky's pointing hand at scale 0.265, about 28
+  wide at the base and 350 long at 45 degrees, from its base knuckle just over the build limit (the sky draws the hand
+  above, `client/archivist/FingerSky`) down to the claw sunk 3 into a trench. Its back climbs a hop at a time (tested).
+  It bucks every 2 beats (the tip sways up to 3 blocks), lurches 3 blocks on every 4 beats through spare ground (40
+  short of a home it pounds instead), and flicks every 4 beats: the beat before, its knuckles light; then whoever is
+  standing on the claw and not crouching is thrown off. It moves 7 ticks after each beat, once the wrestle's window has
+  closed. An Ascended player who grabs the tip holds it still (no buck, flick or lurch) for every beat they press
+  within 6 ticks of; 3 misses (or presses off the beat) and it tears free. Its blocks are rebuilt by difference, up to
+  2,500 a tick, sets before clears, and anyone a block lands in is lifted on top. Three seams sit across the back of
+  the middle joint; all cut, the middle and the claw fall and crumble, the stump is pulled back up, it screams, its eye
+  snaps to whoever cut it and it leans in. Fingers: 3 + players, at most 8. Every second finger severed frees a
+  blighted arm whose anchors are cut; the rest come free when the Fingers are won.
+- **The Archivist's attacks (rf441, R4A)**: the **stare** (every 26 s, two beats of a lit line on the ground through
+  someone, then a 6-wide column of light sweeps it a block a tick, 6 damage a second, scorching and latticing spare
+  ground; cover overhead or a giant standing in it shades anyone within 6 blocks of the giant, and the giant's share
+  burns 1.4 times as fast); the **swat** (every 18 s at the giant nearest the finger, one beat of warning, striking on
+  the beat; a parry in the 8 ticks before the strike leaves the finger stunned for 6 s with its seams taking double;
+  missed, 24 damage and the giant is knocked down to its own size); the **lean-in** (12 s after each finger severed:
+  its sun-eye comes down into the hole to 6300, a column of light 48 across under the hole carries giants and their
+  riders up under its face, three of its eyes hang there as real targets, one blow each; all struck, it reels back
+  early; after, the column lets everyone down gently). Blight rain is not in yet.
+- **The Font's motes (rf441, R6A)**: a seam drops one, a severed finger three (on the ground under the cut), a struck
+  eye three (at the column's foot). Only players at their own size pick them up; walking up to a giant's feet or riding
+  its shoulder gives it 5% of a share each. Carried motes drop where their carrier dies.
 - **The Rim**: the two stair Pillars nearest round the wall to the tear are the holds (two points either side of the
   tear if the wall is off). The meter fills by 1/150 a second for each Pillar with an Ascended player within 72 blocks,
   plus 1/600 for each freed arm. It slips by 1/400 a second when nobody holds, and each climber drags it back by 1/900.
@@ -3148,8 +3173,8 @@ Test with `/relicforge archivist`.
   are still its own, so they aren't fought).
 - **Lined up with the sky** (rf426, Jams's approved sky previews: arms hang from a ring of six hubs, the body comes close
   only once the dome is open): the arms are the sky's six (0-3 the Blight's, the anchors beyond the wall tie to those),
-  and `ReturnPacket` tells the client which arm the Reach is fighting, where each Falling Sky limb hangs, and which arms
-  are freed, so the sky draws each from its hub down to the part in the world.
+  and `ReturnPacket` tells the client the finger's pose, the stare, the lean and the beat (`ReturnClient.F_*`), where
+  each Falling Sky limb hangs, and which arms are freed, so the sky draws each from its hub down to the world.
 - **The Heart**: hangs over a disc of light at the top ring's middle, and the column now lands you on the disc. Its
   health is 1200 + 500 per extra player, times 1 + 0.25 per anchor still uncut. It lashes everyone within 48 blocks
   every 3 s. At a quarter health the **Recall (W6)** goes off: the server's Findings (each dossier's paid deeds) give a
@@ -3159,7 +3184,7 @@ Test with `/relicforge archivist`.
   `WritingService.reward` once per world (`ArchivistState.rewarded`), now or when they next log in. Taking part means
   hurting a part, Ascending, holding something, catching ground, or being within 400 blocks when a piece is won.
 - Every block the Return sets goes through `FightBlocks` (the Godbox's journal); its parts and creatures are marked.
-  Test with `/relicforge archivist return` (start, piece, win, ascend, cut, recall).
+  Test with `/relicforge archivist return` (start, piece, win, stare, swat, lean, motes, ascend, cut, recall).
 
 ## The Archivist finale: the sky (design /mnt/project-files/blight/archivist-finale-design.md, step 2; Jams 1A-16B, previews approved)
 - **The prelude tells** scale with the journal's corruption (`client/archivist/ArchivistSky`): the sun blinks shut for

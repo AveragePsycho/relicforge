@@ -30,13 +30,13 @@ import java.util.List;
 
 /**
  * A near part of the Archivist (design 6.2: "the near parts are real ... entities with part HP"): a blighted arm's wrist
- * on the ground, a thread-seam up its length, a pinned limb's tip, something climbing the wall, a sealed eye on one of
- * its rings, or the Heart. Each is a living thing so swords, arrows and relics all land on it; it never moves itself
+ * on the ground, a thread-seam across a finger's joint, a pinned limb's tip, something climbing the wall, a sealed eye
+ * on one of its rings, the Heart, or one of the eyes on its face that come into reach while it leans in. Each is a living thing so swords, arrows and relics all land on it; it never moves itself
  * ({@link SetPieces} places it), takes no knockback, effects or falls, and is only hurt while the set piece lets it be
  * ({@link #vulnerable}). Drawn by {@code client.archivist.setpieces.PartRenderer}.
  */
 public class ArchivistPart extends LivingEntity {
-    public static final int WRIST = 0, SEAM = 1, LIMB = 2, CLIMBER = 3, EYE = 4, HEART = 5;
+    public static final int WRIST = 0, SEAM = 1, LIMB = 2, CLIMBER = 3, EYE = 4, HEART = 5, SOCKET = 6;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(ArchivistPart.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> INDEX = SynchedEntityData.defineId(ArchivistPart.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(ArchivistPart.class, EntityDataSerializers.BOOLEAN);
@@ -112,6 +112,7 @@ public class ArchivistPart extends LivingEntity {
             case CLIMBER -> EntityDimensions.fixed(2.6f, 2.6f);
             case EYE -> EntityDimensions.fixed(5, 4);
             case HEART -> EntityDimensions.fixed(16, 16);
+            case SOCKET -> EntityDimensions.fixed(12, 9);
             default -> EntityDimensions.fixed(2, 2);
         };
     }
@@ -151,7 +152,7 @@ public class ArchivistPart extends LivingEntity {
             if (source.getDirectEntity() instanceof Projectile pr) pr.discard();
             return false;
         }
-        boolean hit = super.hurt(source, amount);
+        boolean hit = super.hurt(source, amount * SetPieces.takes(this));
         if (hit && by instanceof ServerPlayer sp) SetPieces.tookPart(sp);
         return hit;
     }

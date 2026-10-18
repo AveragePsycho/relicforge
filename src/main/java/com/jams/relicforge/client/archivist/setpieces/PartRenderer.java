@@ -83,6 +83,15 @@ public class PartRenderer extends EntityRenderer<ArchivistPart> {
                 float crack = 1 - e.getHealth() / e.getMaxHealth();
                 block(pose, buffers, plate, 0, 2.6f + crack * 0.8f, 0, 4.2f - crack * 1.5f, 1.2f, 4.2f - crack * 1.5f, t * 0.5f, light);
             }
+            case ArchivistPart.SOCKET -> {
+                // one of the eyes on its face, hanging under it in reach while it leans: a burning core looking down
+                // out of a gold-rimmed socket, plated over until struck open
+                float open = e.vulnerable() ? 1 : 0.3f;
+                block(pose, buffers, Blocks.GOLD_BLOCK.defaultBlockState(), 0, 8.2f, 0, 12.5f, 1.6f, 12.5f, 0, light);
+                block(pose, buffers, plate, 0, 6.6f, 0, 11, 2.4f, 11, t * 0.3f, light);
+                block(pose, buffers, Blocks.SHROOMLIGHT.defaultBlockState(), 0, 4f, 0, 7 * open + 2, 4.5f, 7 * open + 2, 0, LightTexture.FULL_BRIGHT);
+                block(pose, buffers, Blocks.OCHRE_FROGLIGHT.defaultBlockState(), 0, 1.6f + beat * 0.4f, 0, 3.5f * open + 1, 2, 3.5f * open + 1, -t, LightTexture.FULL_BRIGHT);
+            }
             case ArchivistPart.HEART -> {
                 float s = 1 + 0.06f * beat;
                 block(pose, buffers, Blocks.OCHRE_FROGLIGHT.defaultBlockState(), 0, 8, 0, 9 * s, 9 * s, 9 * s, t * 0.7f, LightTexture.FULL_BRIGHT);

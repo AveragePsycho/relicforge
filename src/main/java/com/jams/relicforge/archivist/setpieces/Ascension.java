@@ -51,7 +51,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link ReturnRules#FIGURE} blocks tall that flies. The body stays its own size underneath (the world's collisions,
  * reach and mining are a person's), but its eyes are up in the figure's head ({@link #size}) and its swing is the
  * figure's: a blow along the look that lands on the Archivist's parts {@link ReturnRules#BLOW_REACH} blocks off, or
- * throws the ground it's carrying. An Ascended player can't break or place blocks or hurt anything but the Archivist
+ * throws the ground it's carrying. Its right click is the rest of the giant's moves ({@link #use}): parry, wrestle,
+ * throw a rider; players at their own size ride its shoulders ({@link Carry}). An Ascended player can't break or place blocks or hurt anything but the Archivist
  * and what the fight brought: no griefing, no fighting each other. They take a quarter of any damage.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -191,6 +192,30 @@ public final class Ascension {
         }
     }
 
+    /**
+     * An Ascended player's right click (the giant's moves, Jams R5A): a parry if the finger is swatting at them, a press
+     * to hold it if they have hold of it (both at once on the beat), else a throw if they carry anyone, else a grab at a
+     * finger's tip in reach.
+     */
+    static void use(ServerPlayer p) {
+        if (!ascended(p)) return;
+        ServerLevel level = p.serverLevel();
+        ReturnData d = ReturnData.of(p.server);
+        boolean fingers = d.begun && d.piece == com.jams.relicforge.core.archivist.setpieces.SetPiece.FINGERS;
+        boolean parried = fingers && Attacks.parry(level, d, p);
+        boolean pressed = fingers && p.getUUID().equals(d.gripper) && Fingers.press(level, d, p);
+        if (parried || pressed) {
+            p.swing(InteractionHand.OFF_HAND, true);
+            return;
+        }
+        if (Carry.throwRider(p)) return;
+        if (fingers && Fingers.press(level, d, p)) {
+            p.swing(InteractionHand.OFF_HAND, true);
+            return;
+        }
+        p.displayClientMessage(Component.translatable("archivist.relicforge.return.nothing_to_grab"), true);
+    }
+
     // ---- while Ascended -------------------------------------------------------------------------------------------
 
     @SubscribeEvent
@@ -270,6 +295,7 @@ public final class Ascension {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && ascended(p)) descend(p, false);
         LAST_BLOW.remove(event.getEntity().getUUID());
+        Attacks.forget(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -311,7 +337,7 @@ public final class Ascension {
     static int[] points(MinecraftServer server, ReturnData d) {
         ArchivistState s = ArchivistState.of(server);
         return switch (d.piece) {
-            case REACH -> d.arm < 0 ? new int[0] : new int[] {d.wristX, d.wristY, d.wristZ, d.arm};
+            case FINGERS -> Fingers.points(server.overworld(), d);
             case RIM -> new int[] {d.pillarX[0], d.pillarZ[0], d.pillarX[1], d.pillarZ[1]};
             case FALLING_SKY -> FallingSky.points(server.overworld(), d);
             case WHEELS -> new int[] {s.tearX(), s.tearZ(), Wheels.ringY(d)};
