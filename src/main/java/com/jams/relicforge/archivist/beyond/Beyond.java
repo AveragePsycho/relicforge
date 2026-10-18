@@ -584,19 +584,18 @@ public final class Beyond {
     }
 
     private static void spike(ServerLevel level, ServerPlayer p, Throw t) {
-        // where they are headed by the time it lands (about a second and a half off)
-        double flight = Reach.SPIKE_START / Reach.SPIKE_SPEED;
-        double hx = Math.max(-8, Math.min(8, (p.getX() - p.xo) * flight * 0.7)), hz = Math.max(-8, Math.min(8, (p.getZ() - p.zo) * flight * 0.7));
-        double[] land = Reach.landing(new double[] {p.getX(), p.getY(), p.getZ()}, new double[] {hx, 0, hz}, t.k(), t.seed());
-        Vec3 to = new Vec3(land[0], ground(level, land[0], p.getY(), land[2]), land[2]);
         ArchivistState a = ArchivistState.of(level.getServer());
         double[] from = Reach.origin(a.tearX(), a.tearZ(), Dome.radius(), t.arm());
-        double[] start = Reach.start(from, new double[] {to.x, to.y, to.z}, level.getMaxBuildHeight());
+        // where they are headed by the time it comes down (it is a few seconds over the dome)
+        double[] here = {p.getX(), p.getY(), p.getZ()};
+        double flight = Reach.flight(from, Reach.pull(from, here), here, level.getMaxBuildHeight());
+        double hx = Math.max(-8, Math.min(8, (p.getX() - p.xo) * flight * 0.7)), hz = Math.max(-8, Math.min(8, (p.getZ() - p.zo) * flight * 0.7));
+        double[] land = Reach.landing(here, new double[] {hx, 0, hz}, t.k(), t.seed());
+        Vec3 to = new Vec3(land[0], ground(level, land[0], p.getY(), land[2]), land[2]);
         BlightSpike s = BeyondContent.SPIKE.get().create(level);
         if (s == null) return;
-        s.aim(new Vec3(start[0], start[1], start[2]), to);
+        s.aim(new Vec3(from[0], from[1], from[2]), to);
         level.addFreshEntity(s);
-        level.playSound(null, to.x, to.y + 6, to.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, 2.5f, 0.5f);
     }
 
     /** The ground under a column, looking down from a little over {@code fromY}; or just under it, out over the dark. */

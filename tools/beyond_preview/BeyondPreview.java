@@ -34,6 +34,8 @@ public final class BeyondPreview {
     final List<Object[]> agents = new ArrayList<>();
     /** Eyes in the shot: x, y, z, yaw, pitch, scale, stare. */
     final List<double[]> eyes = new ArrayList<>();
+    /** Spikes up in the sky: {from, pull, to, {t}}. */
+    final List<double[][]> streaks = new ArrayList<>();
     final float[] colour = new float[W * H * 3];
     final float[] depth = new float[W * H];
 
@@ -401,6 +403,7 @@ public final class BeyondPreview {
         m = new BeyondSky.Mesh(sink(), cx, cy, cz);
         BeyondSky.woundLight(m, v, time);
         BeyondSky.threads(m, v, 0.6, cam, 160);
+        for (double[][] st : streaks) BeyondSky.spike(m, st[0], st[1], st[2], st[3][0], cam);
         raster(true, false, 0);
         // the world's blocks are drawn over the sky, with their own depth, fogged at the render distance
         java.util.Arrays.fill(depth, 0f);
@@ -462,18 +465,23 @@ public final class BeyondPreview {
         double[] arm = com.jams.relicforge.core.archivist.beyond.Reach.origin(32000, -14000, 15000, 1);
         int tw = W / 2, th = H / 2;
         BufferedImage sheet = new BufferedImage(tw * 2, th * 2, BufferedImage.TYPE_INT_RGB);
-        String[] names = {"coming down", "landed", "looking up the line"};
+        String[] names = {"coming down", "landed", "the arc over the dome (from far out)"};
         for (int n = 0; n < 3; n++) {
             p.agents.clear();
+            p.streaks.clear();
             for (int k = 0; k < com.jams.relicforge.core.archivist.beyond.Reach.VOLLEY; k++) {
                 double[] land = com.jams.relicforge.core.archivist.beyond.Reach.landing(new double[] {is.x() + 0.5, is.top() + 1, is.z() + 0.5}, new double[] {2, 0, 0}, k, 11);
                 land[1] = groundAt((int) Math.floor(land[0]), (int) Math.floor(land[2]), is.top() + 1);
-                double[] d = norm3(new double[] {land[0] - arm[0], land[1] - arm[1], land[2] - arm[2]});
+                double[] pull = com.jams.relicforge.core.archivist.beyond.Reach.pull(arm, land);
+                double[] hd = com.jams.relicforge.core.archivist.beyond.Reach.heading(arm, pull, land, 1);
+                double[] d = norm3(hd);
                 if (n == 0 || n == 2) {
-                    // in flight, each further up the line than the one before
+                    // in flight, each further back along its arc than the one before; the last two still up over the dome
                     double back = 14 + k * 22;
-                    double[] at = {land[0] - d[0] * back, land[1] - d[1] * back, land[2] - d[2] * back};
-                    double yaw = Math.atan2(d[0], d[2]), pitch = -Math.asin(d[1]);
+                    double t = 1 - back / Math.sqrt(hd[0] * hd[0] + hd[1] * hd[1] + hd[2] * hd[2]);
+                    double[] at = com.jams.relicforge.core.archivist.beyond.Reach.arc(arm, pull, land, t);
+                    double[] dt = norm3(com.jams.relicforge.core.archivist.beyond.Reach.heading(arm, pull, land, t));
+                    double yaw = Math.atan2(dt[0], dt[2]), pitch = -Math.asin(dt[1]);
                     for (com.jams.relicforge.core.archivist.beyond.Reach.Box b : com.jams.relicforge.core.archivist.beyond.Reach.spike(0.5))
                         p.agents.add(new Object[] {tilt(b, pitch), at, yaw, 1.0});
                 } else {
@@ -492,13 +500,17 @@ public final class BeyondPreview {
                 p.yaw = Math.atan2(is.z() - p.cz, is.x() - p.cx);
                 p.pitch = -Math.atan2(p.cy - is.top() - (n == 0 ? 20 : 4), dist);
             } else {
-                // standing on the island, looking up the line the spikes come down, to the arm over the dome
-                double[] d = norm3(new double[] {arm[0] - is.x(), arm[1] - is.top(), arm[2] - is.z()});
-                p.cx = is.x() + 6;
-                p.cy = is.top() + 2.6;
-                p.cz = is.z() + 6;
-                p.yaw = Math.atan2(d[2], d[0]);
-                p.pitch = Math.asin(d[1]) - 0.05;
+                double[] land0 = {is.x() + 0.5, is.top() + 1, is.z() + 0.5};
+                double[] pull0 = com.jams.relicforge.core.archivist.beyond.Reach.pull(arm, land0);
+                for (double t : new double[] {0.12, 0.3, 0.5, 0.7, 0.86}) p.streaks.add(new double[][] {arm, pull0, land0, {t}});
+                // well out past the island and to one side, looking back at the arc over the dome
+                double out = Math.atan2(is.z(), is.x()) + 0.9;
+                p.cx = Math.cos(out) * (BeyondMap.DOME + 4200);
+                p.cz = Math.sin(out) * (BeyondMap.DOME + 4200);
+                p.cy = 500;
+                double[] mid = com.jams.relicforge.core.archivist.beyond.Reach.arc(arm, pull0, land0, 0.6);
+                p.yaw = Math.atan2(mid[2] - p.cz, mid[0] - p.cx);
+                p.pitch = Math.atan2(mid[1] - p.cy, Math.hypot(mid[0] - p.cx, mid[2] - p.cz));
             }
             String f = dir + "/spikes_" + n + ".png";
             p.render(f, 1200);
@@ -531,6 +543,7 @@ public final class BeyondPreview {
         g.drawString("eyes of the Witness (near: just found you; far: deep in its stare)", tw + 10, th + 20);
         g.dispose();
         p.eyes.clear();
+        p.streaks.clear();
         ImageIO.write(sheet, "png", new File(dir + "/reach_sheet.png"));
         System.out.println(dir + "/reach_sheet.png");
     }

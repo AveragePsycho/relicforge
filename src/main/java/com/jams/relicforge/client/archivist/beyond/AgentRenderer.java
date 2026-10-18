@@ -50,9 +50,10 @@ public class AgentRenderer extends EntityRenderer<BlightSpike> {
         return e.shouldRenderAtSqrDistance(e.distanceToSqr(x, y, z)) && frustum.isVisible(e.getBoundingBoxForCulling());
     }
 
-    /** A spike in flight, pointed the way it flies. */
+    /** A spike in flight, pointed the way it flies; up over the dome the sky draws it instead ({@code BeyondSky}). */
     @Override
     public void render(BlightSpike e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (e.inSky()) return;
         Vec3 d = e.dir();
         pose.pushPose();
         pose.translate(0, 0.6, 0);

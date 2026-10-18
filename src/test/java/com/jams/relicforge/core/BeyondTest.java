@@ -204,13 +204,26 @@ class BeyondTest {
         double[] arm = Reach.origin(150000, 0, 150000, 0), body = Reach.origin(150000, 0, 150000, -1);
         assertTrue(arm[1] > BeyondMap.WALL_TOP + 500 && body[1] > arm[1], "high over the dome: " + arm[1]);
         assertEquals(BeyondMap.DOME, body[0], 1e-6);
-        // they first show under the world's roof, on the line from the arm to the landing
-        double[] to = {BeyondMap.DOME + 400, 120, 30};
-        double[] start = Reach.start(arm, to, 320);
-        assertTrue(start[1] <= 316 && start[1] > to[1]);
-        double[] a = {arm[0] - to[0], arm[1] - to[1], arm[2] - to[2]}, s0 = {start[0] - to[0], start[1] - to[1], start[2] - to[2]};
-        double cos = (a[0] * s0[0] + a[1] * s0[1] + a[2] * s0[2]) / Math.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * (s0[0] * s0[0] + s0[1] * s0[1] + s0[2] * s0[2]));
-        assertTrue(cos > 0.9999, "on the line back to the arm");
+        // they arc up off the arm, over the dome's roof and down on their mark, never through it, from any arm onto
+        // anyone out in the debris; they come into the world under its roof close over the mark, in a few seconds
+        for (int tear = 0; tear < 4; tear++)
+            for (int ar = -1; ar < 4; ar++)
+                for (int m = 0; m < 12; m++) {
+                    double ang = m * Math.PI / 6 + 0.3, r = BeyondMap.GALLERY_OUT + 20 + m * 90;
+                    double[] from = Reach.origin(Math.cos(tear * 1.7) * 3500 * tear, Math.sin(tear * 1.7) * 3500 * tear, 15000, ar);
+                    double[] to = {Math.cos(ang) * r, 60 + m * 20, Math.sin(ang) * r}, c = Reach.pull(from, to);
+                    for (double t = 0; t <= 1; t += 0.002) {
+                        double[] p = Reach.arc(from, c, to, t);
+                        double pr = Math.hypot(p[0], p[2]);
+                        if (pr < BeyondMap.DOME + 6) assertTrue(p[1] > Math.max(BeyondMap.WALL_TOP, Reach.roofY(pr)) + 15, "over the dome, not through it: " + pr + " at y " + p[1]);
+                    }
+                    double u = Reach.under(from, c, to, 320);
+                    double[] in = Reach.arc(from, c, to, u);
+                    assertEquals(316, in[1], 0.5);
+                    assertTrue(Math.hypot(in[0] - to[0], in[2] - to[2]) < 140, "comes in over its mark");
+                    int ticks = Reach.flight(from, c, to, 320);
+                    assertTrue(ticks > 40 && ticks < 200, "in a few seconds: " + ticks);
+                }
         // the first lands where they're headed, the rest round it, none far
         double[] first = Reach.landing(new double[] {0, 0, 0}, new double[] {3, 0, 0}, 0, 5);
         assertEquals(3, first[0], 1e-9);

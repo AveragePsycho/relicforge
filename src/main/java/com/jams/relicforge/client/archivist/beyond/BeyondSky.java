@@ -10,6 +10,7 @@ import com.jams.relicforge.core.archivist.ArchivistClient;
 import com.jams.relicforge.dome.Dome;
 import com.jams.relicforge.core.archivist.beyond.BeyondClient;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
+import com.jams.relicforge.core.archivist.beyond.Reach;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.random.Seeds;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -225,6 +226,9 @@ public final class BeyondSky {
             Mesh m = new Mesh(b, view, cam.x, cam.y, cam.z);
             woundLight(m, v, time);
             threads(m, v, beat, cam, Math.max(64, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 0.85));
+            for (net.minecraft.world.entity.Entity e : level.entitiesForRendering())
+                if (e instanceof com.jams.relicforge.archivist.beyond.BlightSpike s && s.inSky())
+                    spike(m, s.from(), s.pull(), s.to(), s.along(partial), cam);
             BufferUploader.drawWithShader(b.end());
         } finally {
             popProjection();
@@ -450,6 +454,31 @@ public final class BeyondSky {
         double[] core = v.core();
         if (core != null) m.line(new double[] {f[0] + 0.5, f[1] + 2, f[2] + 0.5}, core, 3.0, 1f, 0.95f, 0.8f, 0.55f, cam, 0);
         m.billboard(new double[] {f[0] + 0.5, f[1] + 6, f[2] + 0.5}, 30, 1f, 0.97f, 0.88f, 0.6f, false);
+    }
+
+    /**
+     * A Blight spike up in the sky, {@code t} along its arc from its arm ({@code from}, pulled by {@code pull}) to its mark:
+     * a streak of the Blight's light with a bright head, and a flare off the arm as it is thrown.
+     */
+    public static void spike(Mesh m, double[] from, double[] pull, double[] to, double t, Vec3 cam) {
+        int c = Aspect.ANNEX.colour;
+        float lr = ((c >> 16) & 255) / 255f, lg = ((c >> 8) & 255) / 255f, lb = (c & 255) / 255f;
+        double[] h = Reach.heading(from, pull, to, t);
+        double speed = Math.sqrt(h[0] * h[0] + h[1] * h[1] + h[2] * h[2]);
+        double[] head = Reach.arc(from, pull, to, t), prev = head;
+        // wide enough to pick out from across the dark
+        double far = Math.sqrt(Math.pow(head[0] - cam.x, 2) + Math.pow(head[1] - cam.y, 2) + Math.pow(head[2] - cam.z, 2));
+        double w = Math.max(3.5, far * 0.006);
+        // the trail, some 160 blocks back along the arc, fading
+        int n = 6;
+        for (int i = 1; i <= n; i++) {
+            double[] p = Reach.arc(from, pull, to, Math.max(0, t - Math.max(160, far * 0.08) / Math.max(1e-6, speed) * i / n));
+            float f = 1 - (i - 1) / (float) n;
+            m.line(p, prev, w * (0.3 + 0.7 * f), lr, lg, lb, 0.85f * f, cam, 0);
+            prev = p;
+        }
+        m.billboard(head, Math.max(7, w * 1.6), 0.75f, 0.9f, 1f, 0.9f, false);
+        if (t < 0.06) m.billboard(from, 60 * (1 - t / 0.06) + 10, lr, lg, lb, 0.8f * (float) (1 - t / 0.06), false);
     }
 
     // ---- a mesh in blocks round a point ------------------------------------------------------------------------------

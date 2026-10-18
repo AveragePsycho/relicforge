@@ -8,7 +8,8 @@ import java.util.List;
  * during the beyond the wall phase"; 2026-10-18: "the archivist launches some of its blighted spikes at the players from
  * its actual model above the dome"). Whoever it has noticed (its {@link #regard}: cutting at its knots, cutting an
  * anchor, being stared at by one of its eyes, or just being out here long enough) draws a volley of Blight spikes,
- * shed from one of its taken arms in the sky over the dome ({@link #origin}). Each spike's landing is marked a moment
+ * shed from one of its taken arms in the sky over the dome ({@link #origin}) and arcing up over the roof and down on them
+ * ({@link #arc}; Jams, 2026-10-18: "curve over the dome rather than being shot through it"). Each spike's landing is marked a moment
  * before it comes down; it strikes like a falling pillar and stays driven into the debris, a thorned shaft pointing
  * back up at the arm that threw it ({@link #embed}). An arm whose anchors are all cut throws no more.
  *
@@ -41,8 +42,8 @@ public final class Reach {
 
     /** Spikes in a volley, ticks between them, and how long the first landing is marked before the first is thrown. */
     public static final int VOLLEY = 4, VOLLEY_GAP = 8, WARN = 30;
-    /** A spike's speed (blocks a tick), and how far up the line to its arm it first appears (the world's roof is lower than the sky). */
-    public static final double SPIKE_SPEED = 3.2, SPIKE_START = 110;
+    /** A spike's speed (blocks a tick) once it is down under the world's roof. */
+    public static final double SPIKE_SPEED = 3.4;
     /** Each spike after the first lands this far off its mark at most; the first goes where they are headed. */
     public static final double SPIKE_SPREAD = 4.5;
     /** Its strike: who is this close to where it lands is hurt this much and thrown. */
@@ -70,11 +71,70 @@ public final class Reach {
         return new double[] {cx + Math.cos(a) * HUB_OUT * k, (BODY_Y - HUB_DOWN) * k + yoff, cz + Math.sin(a) * HUB_OUT * k};
     }
 
-    /** Where a spike thrown from {@code from} at {@code to} first appears: back up the line toward its arm, under the world's roof. */
-    public static double[] start(double[] from, double[] to, int roof) {
-        double[] d = norm(new double[] {from[0] - to[0], from[1] - to[1], from[2] - to[2]});
-        double up = Math.min(SPIKE_START, (roof - 4 - to[1]) / Math.max(0.2, d[1]));
-        return new double[] {to[0] + d[0] * up, to[1] + d[1] * up, to[2] + d[2] * up};
+    // ---- a spike's flight: up off its arm, over the dome, down on its mark ----------------------------------------------
+
+    /** The dome's crown and rim, in the sky's units (as {@code DomeTear}): the roof a spike's arc must clear. */
+    static final double SKY_CROWN = 5200, SKY_RIM = 2400;
+    /** How far over its arm a spike's arc is pulled (blocks out here), and how far past its mark it leans in from (of its drop). */
+    public static final double ARC_LIFT = 900, ARC_LEAN = 0.3;
+    /** A spike flies this fast high in the sky (blocks a tick), slowing to {@link #SPIKE_SPEED} over this far above the world's roof. */
+    public static final double SKY_SPEED = 60, SLOW_OVER = 400;
+
+    /** The dome's roof out here, {@code r} blocks from its middle (0, 0): its paraboloid in the sky's numbers, shrunk. */
+    public static double roofY(double r) {
+        double k = BeyondMap.DOME / SKY_WALL, d = r / k;
+        double curve = SKY_WALL * SKY_WALL / (2 * (SKY_CROWN - SKY_RIM));
+        return (SKY_CROWN - d * d / (2 * curve)) * k + BeyondMap.WALL_TOP + 1 - SKY_RIM * k;
+    }
+
+    /**
+     * What pulls a spike's arc thrown from {@code from} at {@code to}: high over its arm, and over its mark, a little out
+     * from the dome, so it goes up off the arm, over the roof, and comes down on the mark leaning in from the dark.
+     */
+    public static double[] pull(double[] from, double[] to) {
+        double y = Math.max(from[1], to[1]) + ARC_LIFT, l = Math.hypot(to[0], to[2]);
+        double lean = (y - to[1]) * ARC_LEAN / Math.max(1e-6, l);
+        return new double[] {to[0] + to[0] * lean, y, to[2] + to[2] * lean};
+    }
+
+    /** The point {@code t} (0 to 1) along the arc from {@code a}, pulled by {@code c}, to {@code b}. */
+    public static double[] arc(double[] a, double[] c, double[] b, double t) {
+        double u = 1 - t;
+        return new double[] {u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], u * u * a[2] + 2 * u * t * c[2] + t * t * b[2]};
+    }
+
+    /** The arc's way at {@code t} (not unit: its length is how fast {@code t} runs along it). */
+    public static double[] heading(double[] a, double[] c, double[] b, double t) {
+        double u = 1 - t;
+        return new double[] {2 * u * (c[0] - a[0]) + 2 * t * (b[0] - c[0]), 2 * u * (c[1] - a[1]) + 2 * t * (b[1] - c[1]), 2 * u * (c[2] - a[2]) + 2 * t * (b[2] - c[2])};
+    }
+
+    /** Where along its arc ({@code t}) a spike comes down under the world's roof, and is a thing in the world from there on. */
+    public static double under(double[] a, double[] c, double[] b, int roof) {
+        double den = a[1] - 2 * c[1] + b[1];
+        double lo = den == 0 ? 0 : Math.max(0, Math.min(1, (a[1] - c[1]) / den)), hi = 1, y = roof - 4;
+        if (arc(a, c, b, lo)[1] <= y) return lo;
+        for (int i = 0; i < 48; i++) {
+            double mid = (lo + hi) / 2;
+            if (arc(a, c, b, mid)[1] > y) lo = mid;
+            else hi = mid;
+        }
+        return hi;
+    }
+
+    /** Where a spike at {@code t} on its arc is a tick later: fast up in the sky, slowing as it comes down to the world. */
+    public static double step(double[] a, double[] c, double[] b, double t, int roof) {
+        double y = arc(a, c, b, t)[1];
+        double v = SPIKE_SPEED + (SKY_SPEED - SPIKE_SPEED) * Math.max(0, Math.min(1, (y - roof) / SLOW_OVER));
+        double[] h = heading(a, c, b, t);
+        return Math.min(1, t + v / Math.max(1e-6, Math.sqrt(h[0] * h[0] + h[1] * h[1] + h[2] * h[2])));
+    }
+
+    /** Ticks a spike takes from its arm to its mark. */
+    public static int flight(double[] a, double[] c, double[] b, int roof) {
+        int n = 0;
+        for (double t = 0; t < 1 && n < 1000; n++) t = step(a, c, b, t, roof);
+        return n;
     }
 
     /** Where spike {@code k} of a volley lands: the first where its mark is headed, the rest round it ({@code seed} fixes them). */
