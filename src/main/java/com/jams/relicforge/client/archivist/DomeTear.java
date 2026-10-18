@@ -64,6 +64,12 @@ public final class DomeTear {
          */
         public boolean knock;
         public float gap = KNOCK_2, scale = 1, heal;
+        /**
+         * rf437: real ticks since each blow landed (negative before it), when the blows come at the server's pace and
+         * not {@link #t}'s. {@link #t} waits at the next blow while the server is still winding up to it; what the blows
+         * already threw down (panels, sparks, flashes) falls on by these. Null: by {@link #t}.
+         */
+        public double[] landed;
 
         /** A copy to build from on another thread (its own memo). */
         public State copy() {
@@ -81,6 +87,7 @@ public final class DomeTear {
             c.gap = gap;
             c.scale = scale;
             c.heal = heal;
+            c.landed = landed == null ? null : landed.clone();
             return c;
         }
 
@@ -90,6 +97,11 @@ public final class DomeTear {
 
         public boolean burst() {
             return !knock && t >= BURST;
+        }
+
+        /** Ticks since blow {@code i} landed (negative before). */
+        public double since(int i) {
+            return landed != null && i < landed.length ? landed[i] : t - blow(i);
         }
 
         /** When blow {@code i} (0, 1, 2) lands. */
@@ -413,7 +425,7 @@ public final class DomeTear {
         float[] white = rgb(0xFFF8EC);
         int around = 48;
         for (int i = 0; i < 3; i++) {
-            double since = s.t - s.blow(i);
+            double since = s.since(i);
             if (since < 0 || since >= 12) continue;
             float R = Math.max(s.web(), HOLE * s.scale) * 0.8f;
             float a = (float) (1 - since / 5) * 0.95f;
@@ -452,8 +464,8 @@ public final class DomeTear {
     static void fallout(State s, SkySink out) {
         for (int b = 0; b < 3; b++) {
             if (!s.knock && b == 2) break;
-            double since = s.t - s.blow(b);
-            if (since < 0 || since > 400) continue;
+            double since = s.since(b);
+            if (since < 0) continue;
             int n = s.knock ? 7 : 16;
             float R = HOLE * 0.35f * s.scale * (b + 1);
             for (int i = 0; i < n; i++) {
@@ -466,6 +478,7 @@ public final class DomeTear {
                     float q = size * 0.9f;
                     out.quad(onDome(s, x - q, z - q, 5), onDome(s, x + q, z - q, 5), onDome(s, x + q, z + q, 5), onDome(s, x - q, z + q, 5), rgb(0x040406), 0.97f);
                 }
+                if (since > 400) continue;
                 float tt = (float) since;
                 float[] start = onDome(s, x, z, 0);
                 float vy = -3 - 5 * hash(id, s.seed, 213);
@@ -483,7 +496,7 @@ public final class DomeTear {
 
     /** A spray of sparks off the inside of the screens where each blow lands, and off each rip as it tears. */
     static void blowSparks(State s, SkySink out) {
-        for (int b = 0; b < 3; b++) sparkBurst(s, out, s.blow(b), s.cx, s.cz, 0, s.knock ? 30 : 60, 300 + b);
+        for (int b = 0; b < 3; b++) sparkBurst(s, out, (float) (s.t - s.since(b)), s.cx, s.cz, 0, s.knock ? 30 : 60, 300 + b);
         if (!s.burst()) return;
         float[][] rips = rips(s);
         for (int i = 0; i < rips.length; i++) {

@@ -8338,3 +8338,9 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   flaps also swung past and back as they tore and shuddered on a 7-tick sine; taken arms tugged and their hubs jumped
   on the beat. Now a held flap's hinge follows the edge eased over 10 ticks (`DomeTear.heldEdge`), is hauled up with no
   swing or shudder, and a holding arm's hub, arm and fingers stay still on the beat. Not playtested.
+
+## rf437: panels keep falling between the server's blows
+- In the real OPENING the server's blows come `Pace.STRIKE_GAP` (400 ticks) apart, but the tear's clock waits at
+  each next blow (the tear's own blows are 120 apart), so panels knocked out by a blow froze in midair until the
+  next. `DomeTear.State.landed` now carries real ticks since each blow; flashes, sparks and falling panels run on it
+  (`State.since(i)`), and knocked-out holes stay black however long the wait. Not playtested.

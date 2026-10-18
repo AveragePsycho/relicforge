@@ -291,6 +291,9 @@ public final class ArchivistSky {
         } else {
             s.t = blowTime(now);
             s.wound = woundNow(now);
+            // rf437: the server's blows come further apart than the tear's own; what each threw down keeps falling
+            s.landed = new double[3];
+            for (int i = 0; i < 3; i++) s.landed[i] = Double.isNaN(BLOWS[i]) ? -1 : now - BLOWS[i];
         }
         if (s.t < 0) return;
         f.tear = s;
