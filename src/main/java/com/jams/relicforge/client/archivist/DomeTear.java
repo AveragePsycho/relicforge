@@ -704,14 +704,15 @@ public final class DomeTear {
         boolean back = held || hash(i, s.seed, 152) < 0.3f;
         float L = (held ? 700 + 500 * hash(i, s.seed, 153) : 900 + 1200 * hash(i, s.seed, 153)) * (1 + 0.6f * clamp(s.wound));
         // torn down in one wrench: it swings past hanging, whips back, and settles
-        float tear = (float) (1 - Math.exp(-since / 5) * Math.cos(since * 0.42));
+        // (rf436: a held one is pulled up and over without swinging back, so the hand on it doesn't whip about)
+        float tear = held ? (float) (1 - Math.exp(-since / 4) * (1 + since / 4)) : (float) (1 - Math.exp(-since / 5) * Math.cos(since * 0.42));
         // the repair: every so often it heaves back up, flickering, and falls
         float period = 500 + 300 * hash(i, s.seed, 154);
         double ph = (since + hash(i, s.seed, 155) * period) % period;
         float lift = ph < 60 ? smooth((float) ph / 40) * (1 - smooth((float) (ph - 40) / 20)) * 0.6f : 0;
         if (held) lift = 0;
-        // twitching (a held flap only shudders with the hand's tug)
-        float tw = held ? 0.03f * (float) Math.sin(s.t * 0.9f + i * 3) : 0.04f * (float) Math.sin(s.t * 0.7f + i * 3) + (hash(i, (int) (s.t / 7), 156) < 0.08f ? 0.08f : 0);
+        // twitching (a held flap is held still)
+        float tw = held ? 0 : 0.04f * (float) Math.sin(s.t * 0.7f + i * 3) + (hash(i, (int) (s.t / 7), 156) < 0.08f ? 0.08f : 0);
         float bend = (back ? 0.9f : 1.9f) * tear * (1 - lift) + tw;
         if (since < 3) bend *= 1 + 0.4f * (float) (1 - since / 3);
         float curl = (back ? 0.9f : 0.9f + 0.8f * hash(i, s.seed, 157)) * tear;
@@ -720,7 +721,7 @@ public final class DomeTear {
         for (int j = 0; j <= STRIP_ACROSS; j++) {
             float f = -1 + 2f * j / STRIP_ACROSS;
             float a = th + f * halfW;
-            float e = edge(s, a);
+            float e = held ? heldEdge(s, a) : edge(s, a);
             float[] hinge = onDome(s, s.cx + e * (float) Math.cos(a), s.cz + e * (float) Math.sin(a), 0);
             // inward along the screens (toward the centre), and down
             float[] in = norm(new float[] {s.cx - hinge[0], 0, s.cz - hinge[2]});
@@ -753,6 +754,17 @@ public final class DomeTear {
             }
         }
         return grid;
+    }
+
+    /**
+     * rf436: where a held flap's hinge sits: the edge, eased over the last 10 ticks. Each rip widens the whole hole in
+     * a snap that overshoots and rings; a flap riding that edge jerked its hand back and forth with every rip after its
+     * own, so a held one is dragged out to the new edge instead.
+     */
+    static float heldEdge(State s, float a) {
+        float sum = 0;
+        for (int k = 0; k < 10; k++) sum += k == 0 ? edge(s, a) : edgeAt(s, a, s.t - k);
+        return sum / 10;
     }
 
     /** The back of a screen: dark panel, ribbed with its frame. */

@@ -581,8 +581,10 @@ public final class WitnessMesh {
         float[][] fr = hubFrame(c);
         float th = (float) (Math.PI * 2 * j / ARMS);
         float[] out = add(mul(fr[1], (float) Math.cos(th)), mul(fr[2], (float) Math.sin(th)));
-        float t = armTaken(c, j) ? c.beat * BEAT : (float) c.look.time;
-        float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * 160;
+        // rf436: a hub whose hand holds a flap keeps still on the beat, so the arm doesn't jolt the flap about
+        boolean holds = holding(c, j) != null;
+        float t = armTaken(c, j) && !holds ? c.beat * BEAT : (float) c.look.time;
+        float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * (holds ? 40 : 160);
         return add(mul(out, HUB_R), mul(fr[0], bob));
     }
 
@@ -715,7 +717,7 @@ public final class WitnessMesh {
         float[] target = folded;
         float reach = clamp(l.reach * 1.3f - 0.3f * hash(j, 1, 52));
         if (l.reachTo != null && j < l.reachTo.length && l.reachTo[j] != null) target = lerp(folded, l.reachTo[j], reach);
-        if (taken && reach > 0) {
+        if (taken && reach > 0 && holding(c, j) == null) {
             // the Blight's arms tug at what they hold on the beat
             target = add(target, mul(new float[] {0, 1, 0}, 220 * c.pulse));
         }
@@ -795,8 +797,8 @@ public final class WitnessMesh {
         float[] side = norm(cross(a, n));
         float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
         float[] c0 = taken ? chitin : gold, c1 = taken ? edge : deep;
-        // it tugs: the fingers press in and ease on the beat (taken) or now and then (its own)
-        float tug = taken ? c.pulse : 0.5f + 0.5f * (float) Math.sin(c.look.time * 0.01 + j);
+        // rf436: held fast, no tugging, so the hand stays put on the flap
+        float tug = 0.7f;
         float hp = 230 * sc, g = (110 + 20 * (1 - tug)) * sc;
         float[] wrist = holdWrist(hold);
         float[] palmEnd = add(mad(e, a, hp), mul(n, 0.15f * 420 * sc));

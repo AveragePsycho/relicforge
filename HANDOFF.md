@@ -8331,3 +8331,10 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   behind it (orange-streaked iris, Annex-blue rim, a pupil that looks round and then down at the world) and flickers
   back (10 ticks), 46 ticks in all. `Frame.blink` is now ticks into it (-1 for none); `TornSky.sunOut` replaces
   `lid` and is laid on the painted sun exactly as rf428's lid was. `/archivistsky blink` shows it. Not playtested.
+
+## rf436: hands hold their flaps still
+- Jams: once the dome is open the hands gyrated back and forth on the flaps. Causes: every later rip widened the
+  hole in an overshooting snap and each held flap's hinge rode that edge (per-tick jumps up to ~3300 dome units); held
+  flaps also swung past and back as they tore and shuddered on a 7-tick sine; taken arms tugged and their hubs jumped
+  on the beat. Now a held flap's hinge follows the edge eased over 10 ticks (`DomeTear.heldEdge`), is hauled up with no
+  swing or shudder, and a holding arm's hub, arm and fingers stay still on the beat. Not playtested.
