@@ -8344,3 +8344,13 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   each next blow (the tear's own blows are 120 apart), so panels knocked out by a blow froze in midair until the
   next. `DomeTear.State.landed` now carries real ticks since each blow; flashes, sparks and falling panels run on it
   (`State.since(i)`), and knocked-out holes stay black however long the wait. Not playtested.
+
+## rf438: reaches come in through the hole, point, tap, and carry the ground on a fingertip
+- Jams: Act 1 arms clipped through the dome and the world (into players), the hands came down to the ground, and the
+  lifted ground rose far slower than the arm. Now `ReachPath` (client/archivist) is the one path both use: the wrist
+  goes over the hole, down through it and under the screens (`Look.via`, the arm is a spline through those points),
+  then out over the target with the hand pointing straight down (`Look.point`, `WitnessMesh.pointHand`) so only the
+  forefinger's tip comes down; it taps the ground and goes back up the same way. `LiftedGround` finds the TAKE reach
+  that tapped a core (`reachFor`) and hangs it from that fingertip (`ReachPath.carried`) until it is out of the dome.
+  Act 3's Reach and Falling Sky arms also come in through the hole (`ReachPath.into`). Every free hand's fingers now
+  ripple; a pointing hand's curled fingers flex and the forefinger flicks on the tap. Not playtested.

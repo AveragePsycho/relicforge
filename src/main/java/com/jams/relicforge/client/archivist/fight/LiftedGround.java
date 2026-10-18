@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.archivist.fight;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.archivist.ReachPath;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -171,6 +172,16 @@ public final class LiftedGround {
                 || !s[at - w * d].canOcclude() || !s[at + w * d].canOcclude();
     }
 
+    /** The taking reach that tapped this core: one come down on it, acting when it was captured. */
+    static FightClient.Reach reachFor(Lift l) {
+        double mx = l.x + l.width / 2.0, mz = l.z + l.depth / 2.0;
+        for (FightClient.Reach r : FightClient.reaches()) {
+            if (r.kind() != 0 || Math.abs(r.start() + r.lower() - l.start) > 60) continue;
+            if (Math.abs(r.x() - mx) <= l.width / 2.0 + 4 && Math.abs(r.z() - mz) <= l.depth / 2.0 + 4) return r;
+        }
+        return null;
+    }
+
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || LIFTS.isEmpty()) return;
@@ -188,10 +199,20 @@ public final class LiftedGround {
                 it.remove();
                 continue;
             }
-            double up = l.risen(now, partial);
+            // rf438: it hangs from the fingertip that tapped it, all the way up and out of the dome
+            double[] by = {0, l.risen(now, partial), 0};
+            FightClient.Reach reach = reachFor(l);
+            if (reach != null) {
+                by = ReachPath.carried(reach, now, partial);
+                if (by == null) {
+                    l.close();
+                    it.remove();
+                    continue;
+                }
+            }
             float k = Math.min(1, age / RISE);
             Matrix4f mv = new Matrix4f(event.getPoseStack().last().pose());
-            mv.translate((float) (l.x - cam.x + l.width / 2.0), (float) (l.y - cam.y + up), (float) (l.z - cam.z + l.depth / 2.0));
+            mv.translate((float) (l.x - cam.x + l.width / 2.0 + by[0]), (float) (l.y - cam.y + by[1]), (float) (l.z - cam.z + l.depth / 2.0 + by[2]));
             // turning slowly and tipping a little as it goes, roots trailing
             mv.rotateY(k * k * 0.6f + (l.id % 5) * 0.1f * k);
             mv.rotateX(0.12f * k * ((l.id & 1) == 0 ? 1 : -1));

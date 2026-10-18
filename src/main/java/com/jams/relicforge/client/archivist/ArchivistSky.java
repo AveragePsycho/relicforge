@@ -2,7 +2,6 @@ package com.jams.relicforge.client.archivist;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.archivist.fight.FightClient;
-import com.jams.relicforge.client.archivist.fight.LiftedGround;
 import com.jams.relicforge.client.vfx.ScreenFx;
 import com.jams.relicforge.core.archivist.ArchivistClient;
 import com.jams.relicforge.core.archivist.Stage;
@@ -322,6 +321,9 @@ public final class ArchivistSky {
         float[] built = {s.cx, coreY(s.t + 0.5, s.wound), s.cz};
         WitnessMesh.placeHands(s, l, built);
         for (int j = 0; j < WitnessMesh.ARMS; j++) l.reachTo[j] = add(l.reachTo[j], built);
+        l.via = new float[WitnessMesh.ARMS][][];
+        l.point = new float[WitnessMesh.ARMS];
+        java.util.Arrays.fill(l.point, -1);
         float[][] was = l.reachTo.clone();
         if (stage != Stage.AFTERMATH) {
             if (test == null && stage == Stage.OPENING) reaches(s, l, now, mc);
@@ -331,6 +333,9 @@ public final class ArchivistSky {
             // an arm sent elsewhere has let go of its flap
             if (l.reachTo[j] != was[j]) l.hold[j] = null;
             l.reachTo[j] = new float[] {l.reachTo[j][0] - built[0], l.reachTo[j][1] - built[1], l.reachTo[j][2] - built[2]};
+            if (l.via[j] != null) {
+                for (int k = 0; k < l.via[j].length; k++) l.via[j][k] = new float[] {l.via[j][k][0] - built[0], l.via[j][k][1] - built[1], l.via[j][k][2] - built[2]};
+            }
         }
         aim(l, built, eye);
         f.look = l;
@@ -367,7 +372,11 @@ public final class ArchivistSky {
     /** Ticks the body takes to come down to the hole. */
     static final float DESCENT = 600;
 
-    /** Act 1's reaches: an arm lets go of its flap and comes down to the ground, and goes back up with what it took. */
+    /**
+     * Act 1's reaches: an arm lets go of its flap, comes in over the hole and down through it, and hovers its hand
+     * over the ground with one finger down; it taps, and goes back up the way it came with what it took hanging from
+     * that fingertip ({@link ReachPath}, which the lifted ground follows too).
+     */
     private static void reaches(DomeTear.State s, WitnessMesh.Look l, double now, Minecraft mc) {
         long tick = (long) Math.floor(now);
         float partial = (float) (now - tick);
@@ -375,14 +384,10 @@ public final class ArchivistSky {
             float ph = r.phase(tick, partial);
             if (ph >= 2) continue;
             int j = Math.floorMod(r.id(), WitnessMesh.ARMS);
-            float[] ground = com.jams.relicforge.client.sky.TornSky.toDome(r.x(), r.groundY(), r.z());
-            float[] from = l.reachTo[j];
-            // what it lifts goes up with it
-            double lift = 0;
-            for (LiftedGround.Lift g : LiftedGround.lifts()) if (g.id == r.id()) lift = g.risen(tick, partial);
-            float k = ph < 1 ? V.smooth(ph) : 1 - V.smooth(ph - 1);
-            float[] to = {ground[0], ground[1] + 60 + (float) lift, ground[2]};
-            l.reachTo[j] = new float[] {from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k};
+            ReachPath.Pose p = ReachPath.pose(r, ph, l.reachTo[j]);
+            l.reachTo[j] = p.wrist;
+            l.via[j] = p.via;
+            l.point[j] = p.flick;
         }
     }
 
@@ -398,6 +403,7 @@ public final class ArchivistSky {
         if (piece == SetPiece.REACH && p.length >= 3) {
             int arm = p.length >= 4 ? Math.floorMod(p[3], WitnessMesh.ARMS) : 0;
             l.reachTo[arm] = com.jams.relicforge.client.sky.TornSky.toDome(p[0], p[1], p[2]);
+            l.via[arm] = ReachPath.into(l.reachTo[arm]);
         } else if (piece == SetPiece.RIM && p.length >= 4) {
             // it heaves at the rim where they hold it: two hands under the dome's edge there, lifting
             int[] arms = freedFirst(2);
@@ -411,6 +417,7 @@ public final class ArchivistSky {
             for (int i = 3; i + 3 < p.length; i += 4) {
                 int arm = Math.floorMod(p[i], WitnessMesh.ARMS);
                 l.reachTo[arm] = com.jams.relicforge.client.sky.TornSky.toDome(p[i + 1], p[i + 2], p[i + 3]);
+                l.via[arm] = ReachPath.into(l.reachTo[arm]);
             }
         }
     }

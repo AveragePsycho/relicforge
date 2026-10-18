@@ -36,6 +36,11 @@ public final class TornSky {
     private static Parts parts;
 
     /** A world position in the dome's units: unstretched, from the dome's floor, round 0,0 or the camera. */
+    /** How much the dome is stretched to the real wall (world blocks per dome unit across). */
+    public static float stretch() {
+        return anchored() ? spread() : 1;
+    }
+
     public static float[] toDome(double x, double y, double z) {
         float floor = (float) (y - FLOOR_Y);
         if (anchored()) {
