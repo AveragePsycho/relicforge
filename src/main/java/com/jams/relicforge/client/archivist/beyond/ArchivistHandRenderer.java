@@ -154,21 +154,28 @@ public class ArchivistHandRenderer extends EntityRenderer<ArchivistHand> {
                     float[] c = colour(m);
                     if (m == Reach.Mat.IRIS) c = mix(c, colour(Reach.Mat.LIT), (float) stare);
                     float k = m == Reach.Mat.CHITIN ? 1.07f : 1f;
-                    VertexConsumer vc = m == Reach.Mat.IRIS ? lit : solid;
+                    // the iris is solid and lit from inside (an additive glow alone let what was behind the ball show through)
                     int l = m == Reach.Mat.IRIS ? ThreadTenderRenderer.FULL : seen;
-                    quad(pose, vc, sph(a0, p0, R * k), sph(a1, p0, R * k), sph(a1, p1, R * k), sph(a0, p1, R * k), n, c, l, overlay);
+                    quad(pose, solid, sph(a0, p0, R * k), sph(a1, p0, R * k), sph(a1, p1, R * k), sph(a0, p1, R * k), n, c, l, overlay);
+                    if (m == Reach.Mat.IRIS && stare > 0) {
+                        float g = (float) (0.35 * stare);
+                        float[] h = {c[0] * g, c[1] * g, c[2] * g};
+                        double o = R * 1.012;
+                        quad(pose, lit, sph(a0, p0, o), sph(a1, p0, o), sph(a1, p1, o), sph(a0, p1, o), n, h, l, overlay);
+                    }
                 }
             }
             // its crown of spines behind, and veins trailing out of the dark it came from
             List<Reach.Box> back = new java.util.ArrayList<>();
             for (int s = 0; s < 6; s++) {
                 double a = s * Math.PI / 3 + 0.3;
-                double[] from = {Math.cos(a) * 0.35, Math.sin(a) * 0.35, -0.42};
+                // rooted on the ball's back, all of it outside the ball
+                double[] from = {Math.cos(a) * 0.36, Math.sin(a) * 0.36, -0.52};
                 back.add(Reach.seg(from, new double[] {Math.cos(a) * 0.75, Math.sin(a) * 0.75, -0.95}, 0.06, Reach.Mat.CHITIN));
             }
             for (int v = 0; v < 3; v++) {
                 double a = v * 2.1 + 0.5;
-                double[] p = {Math.cos(a) * 0.2, Math.sin(a) * 0.2, -0.55};
+                double[] p = {Math.cos(a) * 0.2, Math.sin(a) * 0.2, -0.64};
                 for (int k = 0; k < 4; k++) {
                     double sway = Math.sin(time * 0.12 + v * 2 + k * 0.9) * 0.18 * (k + 1);
                     double[] q = {p[0] + Math.cos(a) * 0.08 + sway, p[1] + Math.sin(a) * 0.08 - 0.05, p[2] - 0.38};
