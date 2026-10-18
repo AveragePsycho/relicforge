@@ -30,7 +30,7 @@ import net.minecraftforge.fml.common.Mod;
  * screens ({@link DomeTear}) and the far body over it ({@link WitnessMesh}), for {@code client.sky.TornSky} to draw.
  *
  * <ul>
- *   <li>PRELUDE: glitches that come oftener as the journal surfaces: the stepped sun blinks; a screen repairs itself
+ *   <li>PRELUDE: glitches that come oftener as the journal surfaces: the sun flickers out and the Archivist's eye looks in through its hole; a screen repairs itself
  *   and then un-repairs in the Annex's blue; something knocks on the dome from outside, three times on the beat; and,
  *   late, for a frame or two the screens thin and far behind them is a dark shape with a few eyes in it.</li>
  *   <li>OPENING: the three blows as the server lands them, the burst, the claws ripping it open and holding the flaps;
@@ -56,8 +56,8 @@ public final class ArchivistSky {
         public float[] core;
         /** How far the screens have thinned (a glimpse), 0..1. */
         public float glimpse;
-        /** How far the stepped sun's lid is down, 0..1. */
-        public float blink;
+        /** Ticks into the sun going out (flickering off, the eye behind it, flickering back), or negative for none. */
+        public float blink = -1;
         /** Ticks into the blue un-repair of the screen the last repair picked, or negative for none. */
         public float blue = -1;
         /** The game time this frame was made for. */
@@ -69,7 +69,7 @@ public final class ArchivistSky {
         public float[] built;
 
         public boolean any() {
-            return tear != null || look != null || blink > 0 || blue >= 0;
+            return tear != null || look != null || blink >= 0 || blue >= 0;
         }
     }
 
@@ -93,7 +93,7 @@ public final class ArchivistSky {
     /** Where the camera was when the look began (dome units): the look stays put there, shake or walk as you will. */
     private record Test(String what, double at, float x, float z) {}
 
-    static final float KNOCK_LEN = 330, GLIMPSE_LEN = 14, BLINK_LEN = 26, BLUE_LEN = 360;
+    static final float KNOCK_LEN = 330, GLIMPSE_LEN = 14, BLINK_LEN = 46, BLUE_LEN = 360;
 
     /** Wound for {@code strikes} blows: 0 at the burst, toward 1 as later blows widen it (the agreed 1 - 0.85^n). */
     static float wound(int strikes) {
@@ -228,13 +228,9 @@ public final class ArchivistSky {
     private static void prelude(Frame f, double now, float[] eye) {
         double t0 = test != null ? test.at : 0;
         String what = test != null ? test.what : "";
-        // the sun's lid: down in steps, held, up
+        // rf435: the sun flickers out, the eye shows behind it, and the sun flickers back
         double bt = test != null && what.equals("blink") ? now - t0 : now - blinkAt;
-        if (bt >= 0 && bt < BLINK_LEN) {
-            float t = (float) bt;
-            f.blink = t < 6 ? (float) Math.floor(t / 1.5f) / 4 : t < 16 ? 1 : 1 - (float) Math.floor((t - 16) / 2.5f) / 4;
-            f.blink = Math.max(0, Math.min(1, f.blink));
-        }
+        if (bt >= 0 && bt < BLINK_LEN) f.blink = (float) bt;
         double ut = test != null && what.equals("blue") ? now - t0 - 190 : now - blueAt - 190;
         if (ut >= 0 && ut < BLUE_LEN - 190) f.blue = (float) ut;
         // knocks

@@ -8325,3 +8325,9 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - rf428's `SkyScreens.cutAt` was set to the build's game tick, which the cut read as the tear's time: the screens were
   cut to the finished hole from the first blow, while the torn rim and the hands played out inside it. `Parts.tearT`
   now carries the tear's own time. A build more than 2 ticks old is never drawn (a new look waits for its own).
+
+## rf435: the blink is the sun flickering out over the Archivist's eye
+- Jams wanted the prelude blink reworked: the sun now flickers off (8 ticks), stays out with the Archivist's eye
+  behind it (orange-streaked iris, Annex-blue rim, a pupil that looks round and then down at the world) and flickers
+  back (10 ticks), 46 ticks in all. `Frame.blink` is now ticks into it (-1 for none); `TornSky.sunOut` replaces
+  `lid` and is laid on the painted sun exactly as rf428's lid was. `/archivistsky blink` shows it. Not playtested.
