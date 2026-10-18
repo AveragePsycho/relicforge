@@ -356,7 +356,106 @@ final class WallPaint {
             pillars(b, IDENTITY, at, radius, spread, top, lit, fog, hazeLen);
             leaks(b, IDENTITY, at, radius, apron, lit, fog, hazeLen);
         }, pose, SkyShaders::color);
+        cracks(level, pose, cam, radius, apron, top, lit, fog, hazeLen);
         RenderSystem.setShader(SkyShaders::tex);
+    }
+
+    /** The Annex blue the cracks' light is (WitnessMesh.HIVE). */
+    static final int RIFT_BLUE = 0x2E9BFF;
+
+    /**
+     * rf439 (Jams: couldn't find the split, nor see it on the wall): every split crack in the wall, painted as the
+     * jagged black split it is, a blue light round its edges and a thin blue streak of it running up the wall and the
+     * band above to the rim, so it can be found from anywhere in the dish. Far off it is drawn bigger than it is (up to
+     * six times), or it would be a pixel; up close it is its real size, and the real blocks are in front of it anyway.
+     */
+    private static void cracks(ClientLevel level, Matrix4f pose, Vec3 cam, float radius, float apron, float top, float lit, float[] fog, float hazeLen) {
+        java.util.List<com.jams.relicforge.client.archivist.fight.FightClient.Crack> list = com.jams.relicforge.client.archivist.fight.FightClient.cracks();
+        if (list.isEmpty()) return;
+        float[] dark = rgb(0x05040A), blue = rgb(RIFT_BLUE);
+        float pulse = 0.8f + 0.2f * (float) Math.sin(level.getGameTime() * 0.08);
+        BufferBuilder b = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
+        RenderSystem.setShader(SkyShaders::color);
+        // the split itself
+        b.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (var c : list) {
+            if (!c.split()) continue;
+            CrackPaint p = new CrackPaint(c.shape(), cam, radius, apron, top);
+            float a = haze(cam, p.th, radius, hazeLen) * 0.6f;
+            float[] k = {dark[0] + (fog[0] - dark[0]) * a, dark[1] + (fog[1] - dark[1]) * a, dark[2] + (fog[2] - dark[2]) * a};
+            for (int i = 0; i < p.steps; i++) {
+                p.strip(b, pose, i, -1, 1, k, 1, 1);
+            }
+        }
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.end());
+        // and its light, added on
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        b.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (var c : list) {
+            if (!c.split()) continue;
+            CrackPaint p = new CrackPaint(c.shape(), cam, radius, apron, top);
+            float glow = (1 - 0.5f * haze(cam, p.th, radius, hazeLen)) * pulse;
+            for (int i = 0; i < p.steps; i++) {
+                // a rim of light either side, fading out from the edge
+                p.strip(b, pose, i, -3.5f, -1, blue, 0, 0.55f * glow);
+                p.strip(b, pose, i, 1, 3.5f, blue, 0.55f * glow, 0);
+            }
+            // the streak up the wall and the band, fading as it climbs
+            float w = Math.max(1.5f, p.dist * 0.0009f) / radius;
+            float y0 = apron + p.top, y1 = RIM;
+            float t0 = p.th - w, t1 = p.th + w;
+            int n = 8;
+            for (int i = 0; i < n; i++) {
+                float ya = y0 + (y1 - y0) * i / n, yb = y0 + (y1 - y0) * (i + 1) / n;
+                float aa = 0.45f * glow * (1 - (float) i / n), ab = 0.45f * glow * (1 - (float) (i + 1) / n);
+                float[] a0 = point(t0, ya), a1 = point(t1, ya), b0 = point(t0, yb), b1 = point(t1, yb);
+                b.vertex(pose, a0[0] * K, a0[1] * K, a0[2] * K).color(blue[0], blue[1], blue[2], aa).endVertex();
+                b.vertex(pose, b0[0] * K, b0[1] * K, b0[2] * K).color(blue[0], blue[1], blue[2], ab).endVertex();
+                b.vertex(pose, b1[0] * K, b1[1] * K, b1[2] * K).color(blue[0], blue[1], blue[2], ab).endVertex();
+                b.vertex(pose, a1[0] * K, a1[1] * K, a1[2] * K).color(blue[0], blue[1], blue[2], aa).endVertex();
+            }
+        }
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.end());
+        RenderSystem.defaultBlendFunc();
+    }
+
+    /** A crack laid out on the painted wall: its middle and half-width up it, grown with distance. */
+    private static final class CrackPaint {
+        final com.jams.relicforge.core.archivist.fight.CrackShape s;
+        final float th, dist, grow, top, radius, apron;
+        final int steps;
+
+        CrackPaint(com.jams.relicforge.core.archivist.fight.CrackShape s, Vec3 cam, float radius, float apron, float wallTop) {
+            this.s = s;
+            this.radius = radius;
+            this.apron = apron;
+            th = (s.u() + 0.5f) / radius;
+            dist = (float) Math.hypot(radius * Math.cos(th) - cam.x, radius * Math.sin(th) - cam.z);
+            grow = Math.max(1, Math.min(6, dist / 2500));
+            top = Math.min(s.height() * grow, wallTop - apron);
+            steps = Math.max(8, Math.min(60, s.height() / 3));
+        }
+
+        /** Across strip {@code i} up it, from {@code f0} to {@code f1} half-widths off its middle, alphas at each side. */
+        void strip(BufferBuilder b, Matrix4f pose, int i, float f0, float f1, float[] c, float a0, float a1) {
+            float va = top * i / steps, vb = top * (i + 1) / steps;
+            float[] lo = at(va), hi = at(vb);
+            float[] p00 = point((lo[0] + f0 * lo[1]) / radius, apron + va), p01 = point((lo[0] + f1 * lo[1]) / radius, apron + va);
+            float[] p11 = point((hi[0] + f1 * hi[1]) / radius, apron + vb), p10 = point((hi[0] + f0 * hi[1]) / radius, apron + vb);
+            b.vertex(pose, p00[0] * K, p00[1] * K, p00[2] * K).color(c[0], c[1], c[2], a0).endVertex();
+            b.vertex(pose, p01[0] * K, p01[1] * K, p01[2] * K).color(c[0], c[1], c[2], a1).endVertex();
+            b.vertex(pose, p11[0] * K, p11[1] * K, p11[2] * K).color(c[0], c[1], c[2], a1).endVertex();
+            b.vertex(pose, p10[0] * K, p10[1] * K, p10[2] * K).color(c[0], c[1], c[2], a0).endVertex();
+        }
+
+        /** {middle, half-width} along the wall in blocks, {@code v} up the painted crack. */
+        float[] at(float v) {
+            int sv = (int) Math.floor(v / grow);
+            float mid = (float) (s.u() + (s.middle(sv) - s.u()) * grow);
+            float half = (float) Math.max(0.5, s.half(Math.min(sv, s.height() - 1))) * grow;
+            return new float[] {mid, half};
+        }
     }
 
     /** rf334: the stair pillars, as plain boxes standing out of the painted wall, hazed like it. */

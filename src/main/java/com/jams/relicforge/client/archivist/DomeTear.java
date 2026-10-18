@@ -473,8 +473,9 @@ public final class DomeTear {
                 float a = (float) (Math.PI * 2 * hash(id, s.seed, 210)), d = R * (float) Math.sqrt(hash(id, s.seed, 211));
                 float x = s.cx + d * (float) Math.cos(a), z = s.cz + d * (float) Math.sin(a);
                 float size = (s.knock ? 45 : 80) + 90 * s.scale * hash(id, s.seed, 212);
-                // the hole it left: black, with a dead-pixel edge
-                if (s.heal < hash(id, s.seed, 219)) {
+                // the hole it left: black, with a dead-pixel edge (rf439: gone once the tear's own hole has it, or it
+                // hangs as a black box in front of whatever is behind the screens)
+                if (s.heal < hash(id, s.seed, 219) && !(s.burst() && hole(s, x, z) > -size)) {
                     float q = size * 0.9f;
                     out.quad(onDome(s, x - q, z - q, 5), onDome(s, x + q, z - q, 5), onDome(s, x + q, z + q, 5), onDome(s, x - q, z + q, 5), rgb(0x040406), 0.97f);
                 }

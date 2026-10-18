@@ -115,6 +115,8 @@ public final class ArchivistFight {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.getServer() == null) return;
         if (ArchivistState.of(p.getServer()).stage().fighting()) Arms.sync(p, FightData.of(p.getServer()));
+        // the wall stays split after the fight too, until the Godbox mends it
+        WallCracks.sync(p, FightData.of(p.getServer()));
     }
 
     @SubscribeEvent
@@ -123,6 +125,7 @@ public final class ArchivistFight {
             Arms.clear();
             Arms.sync(event.server(), FightData.of(event.server()));
         }
+        WallCracks.sync(event.server(), FightData.of(event.server()));
     }
 
     @SubscribeEvent

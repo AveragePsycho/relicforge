@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.archivist.fight;
 
+import com.jams.relicforge.core.archivist.fight.CrackShape;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.fight.Arms;
 import com.jams.relicforge.archivist.fight.FightPacket;
@@ -44,6 +45,16 @@ public final class FightClient {
     }
 
     private static List<Reach> reaches = List.of();
+
+    /** rf439: a crack in the wall, as the server laid it out; {@code split} once its arm has struck. */
+    public record Crack(int id, CrackShape shape, boolean split) {}
+
+    private static List<Crack> cracks = List.of();
+
+    /** Every crack in the wall (they stay after the fight, until the Godbox). */
+    public static List<Crack> cracks() {
+        return cracks;
+    }
     private static float tear;
     private static int strikes;
 
@@ -79,6 +90,12 @@ public final class FightClient {
             }
             case FightPacket.CAPTURE -> LiftedGround.capture(m.ints(), m.time());
             case FightPacket.STRIKE -> strike(m);
+            case FightPacket.CRACKS -> {
+                List<Crack> out = new ArrayList<>();
+                int[] v = m.ints();
+                for (int i = 0; i + 5 < v.length; i += 6) out.add(new Crack(v[i], new CrackShape(v[i + 1], v[i + 2], v[i + 3], v[i + 4]), v[i + 5] != 0));
+                cracks = List.copyOf(out);
+            }
             default -> {}
         }
     }

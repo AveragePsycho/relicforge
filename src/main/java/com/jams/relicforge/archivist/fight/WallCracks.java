@@ -90,6 +90,7 @@ public final class WallCracks {
         c.shape = CrackShape.pick((int) Math.floor(angle * radius), level.getRandom().nextLong());
         d.cracks.add(c);
         d.setDirty();
+        sync(level.getServer(), d);
         Arms.reach(level, Arms.CRACK, Math.cos(angle) * radius, Math.sin(angle) * radius, Dome.APRON_Y, LOWER, true, c.shape.width(), c.id);
     }
 
@@ -119,10 +120,41 @@ public final class WallCracks {
         for (ServerPlayer p : level.players()) {
             double dist = p.position().distanceTo(at);
             if (dist < 400) p.playNotifySound(SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.3f);
-            p.displayClientMessage(Component.translatable(dist < 1500 ? "archivist.relicforge.crack_near" : "archivist.relicforge.crack_far"), true);
+            // rf439: which way, and where its foot is, so it can be found
+            int dir = Math.floorMod((int) Math.round(c.angle / (Math.PI / 4)), 8);
+            BlockPos foot = foot(level, c.angle);
+            p.displayClientMessage(Component.translatable(dist < 1500 ? "archivist.relicforge.crack_near" : "archivist.relicforge.crack_far",
+                    Component.translatable("archivist.relicforge.dir." + dir)), true);
+            p.sendSystemMessage(Component.translatable("archivist.relicforge.crack_at", Component.translatable("archivist.relicforge.dir." + dir),
+                    foot.getX(), foot.getZ()));
         }
         Bleeds.start(d, Bleed.tongue(Dome.radius(), c.angle, level.getRandom().nextLong()), Integer.MIN_VALUE);
         d.setDirty();
+        sync(level.getServer(), d);
+    }
+
+    /** rf439: every crack, for the painted wall ({@link FightPacket#CRACKS}). */
+    static FightPacket packet(FightData d) {
+        int[] ints = new int[d.cracks.size() * 6];
+        for (int i = 0; i < d.cracks.size(); i++) {
+            FightData.Crack c = d.cracks.get(i);
+            int o = i * 6;
+            ints[o] = c.id;
+            ints[o + 1] = c.shape.u();
+            ints[o + 2] = c.shape.height();
+            ints[o + 3] = c.shape.width();
+            ints[o + 4] = c.shape.seed();
+            ints[o + 5] = c.split ? 1 : 0;
+        }
+        return new FightPacket(FightPacket.CRACKS, ints, new long[0], 0, 0);
+    }
+
+    static void sync(MinecraftServer server, FightData d) {
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.ALL.noArg(), packet(d));
+    }
+
+    static void sync(ServerPlayer p, FightData d) {
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), packet(d));
     }
 
     /** Splits whichever of the cracks' chunks are loaded and not split yet, one chunk a tick. */

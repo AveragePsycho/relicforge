@@ -8354,3 +8354,13 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   that tapped a core (`reachFor`) and hangs it from that fingertip (`ReachPath.carried`) until it is out of the dome.
   Act 3's Reach and Falling Sky arms also come in through the hole (`ReachPath.into`). Every free hand's fingers now
   ripple; a pointing hand's curled fingers flex and the forefinger flicks on the tap. Not playtested.
+
+## rf439: black boxes gone; wall cracks show on the painted wall and say where they are
+- rf437 kept the black squares knocked-out panels leave for the whole wait, and once the dome burst they hung in
+  front of the Archivist. They now go once the tear's own hole covers them (`DomeTear.fallout`).
+- Wall cracks (Jams: couldn't find the split or see it): the split is carved in real blocks only once its chunks
+  load, 15,000 out, and nothing showed it from the dish. Now `FightPacket.CRACKS` sends every crack
+  (`WallCracks.sync`: on begin, split, login and stage change) to `FightClient.cracks()`, and `WallPaint.cracks` paints
+  each split one on the far wall: the jagged black split (grown up to 6x with distance so it reads), an Annex-blue
+  rim of light, and a blue streak up the wall and the band to the rim. The split message names the direction, and a
+  chat line gives the foot's x, z (`archivist.relicforge.crack_at`, `dir.0-7`). Not playtested.
