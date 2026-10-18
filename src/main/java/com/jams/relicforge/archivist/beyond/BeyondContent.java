@@ -19,7 +19,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * What the dark between adds to the game's registers (Act 2): its generator, the threads, knots and the Font's light,
- * the thread-tenders, and the Archivist's hands and eyes that come for players out here. Registered into the shared
+ * the thread-tenders, and the Archivist's eyes and spikes that come for players out here. Registered into the shared
  * registers when {@link #init} loads this class.
  */
 public final class BeyondContent {
@@ -52,15 +52,15 @@ public final class BeyondContent {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("thread_tender").toString()));
 
-    /** One of the Archivist's hands, reaching down for a player it has noticed. */
-    public static final RegistryObject<EntityType<ArchivistHand>> HAND = ModEntities.ENTITIES.register("archivist_hand",
-            () -> EntityType.Builder.<ArchivistHand>of(ArchivistHand::new, MobCategory.MISC)
-                    .sized(9f, 2.6f)
+    /** A Blight spike thrown down out of the sky by one of the Archivist's taken arms. */
+    public static final RegistryObject<EntityType<BlightSpike>> SPIKE = ModEntities.ENTITIES.register("blight_spike",
+            () -> EntityType.Builder.<BlightSpike>of(BlightSpike::new, MobCategory.MISC)
+                    .sized(1.2f, 1.2f)
                     .fireImmune()
                     .noSave()
-                    .clientTrackingRange(16)
-                    .updateInterval(1)
-                    .build(RelicForge.id("archivist_hand").toString()));
+                    .clientTrackingRange(12)
+                    .updateInterval(2)
+                    .build(RelicForge.id("blight_spike").toString()));
 
     /** An eye of the Witness: finds players out here for the Archivist. */
     public static final RegistryObject<EntityType<WitnessEye>> EYE = ModEntities.ENTITIES.register("witness_eye",

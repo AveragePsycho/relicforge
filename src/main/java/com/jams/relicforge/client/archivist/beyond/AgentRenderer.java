@@ -1,8 +1,8 @@
 package com.jams.relicforge.client.archivist.beyond;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.archivist.beyond.ArchivistHand;
 import com.jams.relicforge.archivist.beyond.BeyondContent;
+import com.jams.relicforge.archivist.beyond.BlightSpike;
 import com.jams.relicforge.archivist.beyond.WitnessEye;
 import com.jams.relicforge.client.blight.BlightClock;
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -28,34 +29,38 @@ import org.joml.Matrix4f;
 import java.util.List;
 
 /**
- * Draws the Archivist's agents out in the dark between from their shapes in {@link Reach}: its hand ({@link ArchivistHand},
- * Blight chitin over the Archivist's own gold, lit seams on the Blight's beat, eyes open on its back) and its loose eyes
+ * Draws the Archivist's agents out in the dark between from their shapes in {@link Reach}: its spikes ({@link BlightSpike},
+ * a barbed chitin thorn with a lit seam, dragging the Blight's light down out of the sky behind it) and its loose eyes
  * ({@link WitnessEye}: a ball under chitin lids that open as it stares, its iris burning toward the Annex's blue as the
  * stare runs on, a crown of spines and trailing lit veins behind).
  */
-public class ArchivistHandRenderer extends EntityRenderer<ArchivistHand> {
-    public ArchivistHandRenderer(EntityRendererProvider.Context ctx) {
+public class AgentRenderer extends EntityRenderer<BlightSpike> {
+    public AgentRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         shadowRadius = 0;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(ArchivistHand e) {
+    public ResourceLocation getTextureLocation(BlightSpike e) {
         return RelicRenderTypes.WHITE;
     }
 
     @Override
-    public boolean shouldRender(ArchivistHand e, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(BlightSpike e, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
         return e.shouldRenderAtSqrDistance(e.distanceToSqr(x, y, z)) && frustum.isVisible(e.getBoundingBoxForCulling());
     }
 
+    /** A spike in flight, pointed the way it flies. */
     @Override
-    public void render(ArchivistHand e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        double t = e.age(partial);
-        List<Reach.Box> boxes = Reach.hand(Reach.close(t), BlightClock.beat(partial));
+    public void render(BlightSpike e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        Vec3 d = e.dir();
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
-        draw(pose, buffers, boxes, light);
+        pose.translate(0, 0.6, 0);
+        pose.mulPose(Axis.YP.rotationDegrees((float) -Math.toDegrees(Math.atan2(-d.x, d.z))));
+        pose.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(-Math.asin(Math.max(-1, Math.min(1, d.y))))));
+        // it turns as it falls
+        pose.mulPose(Axis.ZP.rotationDegrees((e.tickCount + partial) * 23));
+        draw(pose, buffers, Reach.spike(BlightClock.beat(partial)), light);
         pose.popPose();
         super.render(e, yaw, partial, pose, buffers, light);
     }
@@ -216,7 +221,7 @@ public class ArchivistHandRenderer extends EntityRenderer<ArchivistHand> {
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(BeyondContent.HAND.get(), ArchivistHandRenderer::new);
+            event.registerEntityRenderer(BeyondContent.SPIKE.get(), AgentRenderer::new);
             event.registerEntityRenderer(BeyondContent.EYE.get(), Eye::new);
         }
     }

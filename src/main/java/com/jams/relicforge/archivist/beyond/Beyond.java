@@ -54,7 +54,7 @@ import java.util.UUID;
  * puts you back inside the wall ({@link #backToWall}). Out here you cut the Blight's anchors ({@link #knotBroken}),
  * fight the thread-tenders that mend them ({@link ThreadTender}), and take a share of the Font ({@link #inFont}) for
  * Act 3's Ascension ({@link #share}, {@link #spendShare}). And the Archivist fights back ({@link #interventions}): its
- * eyes drift out to find players, and its hands reach down for whoever it has noticed.
+ * eyes drift out to find players, and its taken arms throw Blight spikes down at whoever it has noticed.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Beyond {
@@ -69,9 +69,12 @@ public final class Beyond {
     private static final Map<UUID, Integer> LAST_DRAW = new HashMap<>();
     /** The last share sent to each player, to send again only when it moved. */
     private static final Map<UUID, Integer> SENT_SHARE = new HashMap<>();
-    /** How far each player has drawn the Archivist's notice ({@link Reach}), and when a hand last came for them. */
+    /** How far each player has drawn the Archivist's notice ({@link Reach}), and when a volley last came for them. */
     private static final Map<UUID, Double> REGARD = new HashMap<>();
-    private static final Map<UUID, Integer> LAST_HAND = new HashMap<>();
+    private static final Map<UUID, Integer> LAST_VOLLEY = new HashMap<>();
+    /** Spikes still to be thrown: at whom, on which server tick, which of its volley, the volley's seed, the arm throwing. */
+    private record Throw(UUID player, int at, int k, long seed, int arm) {}
+    private static final List<Throw> THROWS = new java.util.ArrayList<>();
 
     static void init() {
         DimensionTravel.register(LEVEL, Beyond::rescue);
@@ -510,7 +513,7 @@ public final class Beyond {
         REGARD.merge(p.getUUID(), add, (a, b) -> Math.min(Reach.REGARD_FULL + 0.5, a + b));
     }
 
-    /** An eye held a player in its stare to the end: they are marked, and its hand will come. */
+    /** An eye held a player in its stare to the end: they are marked, and its spikes will come. */
     static void seen(ServerPlayer p, WitnessEye eye) {
         notice(p, Reach.REGARD_STARE);
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 240, 0, false, false));
@@ -520,7 +523,7 @@ public final class Beyond {
 
     /**
      * Every second while players are out here: their notice grows (away from the wall), eyes drift out to find them, and
-     * a hand comes for whoever has drawn enough of it.
+     * a volley of spikes comes down on whoever has drawn enough of it.
      */
     static void interventions(ServerLevel level) {
         MinecraftServer server = level.getServer();
@@ -535,10 +538,10 @@ public final class Beyond {
             }
             double r = Reach.regard(REGARD.getOrDefault(id, 0.0), 1, 0);
             REGARD.put(id, r);
-            Integer last = LAST_HAND.get(id);
+            Integer last = LAST_VOLLEY.get(id);
             boolean rested = last == null || now - last > Reach.COOLDOWN;
-            if (r >= Reach.REGARD_FULL && rested && !handFor(level, p)) {
-                reach(p);
+            if (r >= Reach.REGARD_FULL && rested) {
+                volley(p);
                 REGARD.put(id, 0.0);
             }
             List<WitnessEye> eyes = level.getEntitiesOfClass(WitnessEye.class, p.getBoundingBox().inflate(48));
@@ -546,20 +549,75 @@ public final class Beyond {
         }
     }
 
-    private static boolean handFor(ServerLevel level, ServerPlayer p) {
-        return !level.getEntitiesOfClass(ArchivistHand.class, p.getBoundingBox().inflate(48, 160, 48)).isEmpty();
+    /**
+     * Sends a volley of spikes down at a player now (also the test command): from one of the taken arms whose anchors
+     * still hold (the body itself once every arm is loose), a spike every {@link Reach#VOLLEY_GAP} ticks.
+     */
+    public static boolean volley(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        java.util.List<Integer> arms = new java.util.ArrayList<>();
+        for (int a = 0; a < 4; a++) if (!armLoose(server, a)) arms.add(a);
+        int arm = arms.isEmpty() ? -1 : arms.get(p.getRandom().nextInt(arms.size()));
+        int now = server.getTickCount();
+        long seed = p.getRandom().nextLong();
+        for (int k = 0; k < Reach.VOLLEY; k++) THROWS.add(new Throw(p.getUUID(), now + Reach.WARN + k * Reach.VOLLEY_GAP, k, seed, arm));
+        LAST_VOLLEY.put(p.getUUID(), now);
+        p.displayClientMessage(Component.translatable("message.relicforge.beyond.spikes"), true);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 3f, 0.5f);
+        return true;
     }
 
-    /** Sends a hand down for a player now (also the test command). */
-    public static boolean reach(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
-        ArchivistHand hand = BeyondContent.HAND.get().create(level);
-        if (hand == null) return false;
-        hand.reachFor(p);
-        level.addFreshEntity(hand);
-        LAST_HAND.put(p.getUUID(), p.server.getTickCount());
-        p.displayClientMessage(Component.translatable("message.relicforge.beyond.reach"), true);
-        return true;
+    /** Throws the spikes that are due. */
+    static void throwTick(MinecraftServer server) {
+        if (THROWS.isEmpty()) return;
+        int now = server.getTickCount();
+        ServerLevel level = server.getLevel(LEVEL);
+        java.util.Iterator<Throw> it = THROWS.iterator();
+        while (it.hasNext()) {
+            Throw t = it.next();
+            if (t.at() > now) continue;
+            it.remove();
+            ServerPlayer p = server.getPlayerList().getPlayer(t.player());
+            if (level == null || p == null || p.level() != level || p.isSpectator()) continue;
+            spike(level, p, t);
+        }
+    }
+
+    private static void spike(ServerLevel level, ServerPlayer p, Throw t) {
+        // where they are headed by the time it lands (about a second and a half off)
+        double flight = Reach.SPIKE_START / Reach.SPIKE_SPEED;
+        double hx = Math.max(-8, Math.min(8, (p.getX() - p.xo) * flight * 0.7)), hz = Math.max(-8, Math.min(8, (p.getZ() - p.zo) * flight * 0.7));
+        double[] land = Reach.landing(new double[] {p.getX(), p.getY(), p.getZ()}, new double[] {hx, 0, hz}, t.k(), t.seed());
+        Vec3 to = new Vec3(land[0], ground(level, land[0], p.getY(), land[2]), land[2]);
+        ArchivistState a = ArchivistState.of(level.getServer());
+        double[] from = Reach.origin(a.tearX(), a.tearZ(), Dome.radius(), t.arm());
+        double[] start = Reach.start(from, new double[] {to.x, to.y, to.z}, level.getMaxBuildHeight());
+        BlightSpike s = BeyondContent.SPIKE.get().create(level);
+        if (s == null) return;
+        s.aim(new Vec3(start[0], start[1], start[2]), to);
+        level.addFreshEntity(s);
+        level.playSound(null, to.x, to.y + 6, to.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, 2.5f, 0.5f);
+    }
+
+    /** The ground under a column, looking down from a little over {@code fromY}; or just under it, out over the dark. */
+    private static double ground(ServerLevel level, double x, double fromY, double z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int y = (int) Math.floor(fromY) + 2; y > fromY - 16 && y > level.getMinBuildHeight(); y--) {
+            at.set(Math.floor(x), y - 1, Math.floor(z));
+            if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return y;
+        }
+        return Math.floor(fromY);
+    }
+
+    /** A spike's thorned tip hurts whoever touches it. */
+    static void thorns(ServerPlayer p) {
+        AABB box = p.getBoundingBox().inflate(0.08);
+        for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (p.level().getBlockState(at).is(com.jams.relicforge.registry.ModBlocks.BLIGHT_THORN.get())) {
+                p.hurt(p.damageSources().cactus(), Reach.THORN_DAMAGE);
+                return;
+            }
+        }
     }
 
     /** Sends an eye out of the dark to find a player (also the test command). */
@@ -599,7 +657,8 @@ public final class Beyond {
         SENT_SHARE.clear();
         DRIFTS.clear();
         REGARD.clear();
-        LAST_HAND.clear();
+        LAST_VOLLEY.clear();
+        THROWS.clear();
     }
 
     @SubscribeEvent
@@ -612,6 +671,7 @@ public final class Beyond {
         if (event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
         driftTick(server);
+        throwTick(server);
         if (server.getTickCount() % 20 != 0) return;
         reconcile(server);
         if (server.getTickCount() % 100 == 0) takenCores(server);
@@ -630,6 +690,7 @@ public final class Beyond {
             backToWall(player);
             return;
         }
+        if (player.tickCount % 10 == 0 && !player.isCreative() && !player.isSpectator()) thorns(player);
         // the fight ended while they were out here: the dark lets them go
         if (player.tickCount % 100 == 0 && !open(player.server) && !player.isCreative()) backToWall(player);
     }

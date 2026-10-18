@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 /**
  * An eye of the Witness (Act 2): one of the Archivist's eyes, drifted loose of its wheels to find players out in the dark
  * for it. It hangs off from whoever it watches, swinging in and out, and stares; a stare held to the end
- * ({@link Reach#STARE_TICKS}) marks them, and the Archivist's hand comes for whoever is marked ({@link Beyond#seen}).
+ * ({@link Reach#STARE_TICKS}) marks them, and the Archivist's spikes come down on whoever is marked ({@link Beyond#seen}).
  * Breaking its line of sight or hurting it breaks the stare off. It goes back into the dark after marking twice.
  */
 public class WitnessEye extends Monster {

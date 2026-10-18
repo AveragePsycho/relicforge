@@ -199,26 +199,33 @@ class BeyondTest {
     }
 
     @Test
-    void theArchivistsHandComesDownSlowlyClosesOnceAndGoes() {
-        // it starts far up, hangs low before it closes, closes to a fist at the strike, then goes back up out of sight
-        assertTrue(Reach.height(0) > 60);
-        assertTrue(Math.abs(Reach.height(Reach.DESCEND)
-                - Reach.HANG_UP) < 1e-9);
-        assertTrue(Reach.height(Reach.STRIKE) < 5);
-        assertTrue(Reach.height(Reach.END) > 60);
-        for (int t = 1; t <= Reach.DESCEND; t++)
-            assertTrue(Reach.height(t) < Reach.height(t - 1) + 1e-9, "only ever comes down until it closes");
-        assertEquals(1, Reach.close(Reach.STRIKE), 1e-9);
-        assertTrue(Reach.close(Reach.DESCEND) < 0, "spread wide just before it closes");
-        // it stops following long enough before it closes to get out from under it at a run (about 0.28 blocks a tick)
-        assertTrue((Reach.STRIKE - Reach.LOCK) * 0.28
-                > Reach.GRASP_R);
-        assertTrue(Reach.caught(0, 0, 0));
-        assertFalse(Reach.caught(Reach.GRASP_R + 1, 0, 0));
-        assertTrue(Reach.torn(0, -1, 0, 7));
-        assertFalse(Reach.torn(0, 6, 0, 7));
-        assertFalse(Reach.hand(0.5, 0.5).isEmpty());
-        // a full stare's worth of notice brings a hand; lingering does too, in a few minutes
+    void theArchivistsSpikesComeFromItsArmsAndStayDrivenIn() {
+        // thrown from high over the dome, its arms out round the tear's middle, the body higher still
+        double[] arm = Reach.origin(150000, 0, 150000, 0), body = Reach.origin(150000, 0, 150000, -1);
+        assertTrue(arm[1] > BeyondMap.WALL_TOP + 500 && body[1] > arm[1], "high over the dome: " + arm[1]);
+        assertEquals(BeyondMap.DOME, body[0], 1e-6);
+        // they first show under the world's roof, on the line from the arm to the landing
+        double[] to = {BeyondMap.DOME + 400, 120, 30};
+        double[] start = Reach.start(arm, to, 320);
+        assertTrue(start[1] <= 316 && start[1] > to[1]);
+        double[] a = {arm[0] - to[0], arm[1] - to[1], arm[2] - to[2]}, s0 = {start[0] - to[0], start[1] - to[1], start[2] - to[2]};
+        double cos = (a[0] * s0[0] + a[1] * s0[1] + a[2] * s0[2]) / Math.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * (s0[0] * s0[0] + s0[1] * s0[1] + s0[2] * s0[2]));
+        assertTrue(cos > 0.9999, "on the line back to the arm");
+        // the first lands where they're headed, the rest round it, none far
+        double[] first = Reach.landing(new double[] {0, 0, 0}, new double[] {3, 0, 0}, 0, 5);
+        assertEquals(3, first[0], 1e-9);
+        for (int k = 1; k < Reach.VOLLEY; k++) {
+            double[] l = Reach.landing(new double[] {0, 0, 0}, new double[] {0, 0, 0}, k, 5);
+            assertTrue(Math.hypot(l[0], l[2]) <= Reach.SPIKE_SPREAD + 1e-9);
+        }
+        // a spike left standing: into the ground, out of it back up the line, a seam up its middle and a thorned tip
+        java.util.List<Reach.Part> parts = Reach.embed(new double[] {0.5, 64, 0.5}, new double[] {0.3, -0.9, 0.1});
+        assertTrue(parts.stream().anyMatch(p -> p.kind() == 2) && parts.stream().anyMatch(p -> p.kind() == 1));
+        assertTrue(parts.stream().anyMatch(p -> p.y() < 64), "driven in");
+        assertTrue(parts.stream().filter(p -> p.kind() == 2).allMatch(p -> p.y() >= 68), "its tip stands up out of the ground");
+        assertTrue(parts.size() < 260, "a spike, not a hill: " + parts.size());
+        assertFalse(Reach.spike(0.5).isEmpty());
+        // a full stare's worth of notice brings a volley; lingering does too, in a few minutes
         assertTrue(Reach.regard(0, 0, Reach.REGARD_STARE)
                 >= Reach.REGARD_FULL);
         double r = 0;

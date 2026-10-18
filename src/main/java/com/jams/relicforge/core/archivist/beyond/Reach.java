@@ -5,175 +5,143 @@ import java.util.List;
 
 /**
  * The Archivist reaching into the dark between (Act 2; Jams, 2026-10-17: "intervention from the archivist or agents of it
- * during the beyond the wall phase"). Whoever it has noticed (its {@link #regard}: cutting at its knots, cutting an
- * anchor, being stared at by one of its eyes, or just being out here long enough) draws one of its Blight-taken hands
- * down out of the dark. It comes down over them slowly enough to see and run from, follows them for a while, then
- * stops following and closes: whoever is still under it is crushed and flung, and the debris under it is torn away in
- * its fist. Then it draws back up into the dark.
+ * during the beyond the wall phase"; 2026-10-18: "the archivist launches some of its blighted spikes at the players from
+ * its actual model above the dome"). Whoever it has noticed (its {@link #regard}: cutting at its knots, cutting an
+ * anchor, being stared at by one of its eyes, or just being out here long enough) draws a volley of Blight spikes,
+ * shed from one of its taken arms in the sky over the dome ({@link #origin}). Each spike's landing is marked a moment
+ * before it comes down; it strikes like a falling pillar and stays driven into the debris, a thorned shaft pointing
+ * back up at the arm that threw it ({@link #embed}). An arm whose anchors are all cut throws no more.
  *
- * <p>Its timing and shape are pure, here, so the server, the renderer and the offline preview agree. The hand is built
- * as boxes in blocks, origin at the middle of its palm, palm down, fingers toward +z; the forearm goes up and back out
- * of sight.
+ * <p>Its numbers and shapes are pure, here, so the server, the renderer and the offline preview agree.
  */
 public final class Reach {
     private Reach() {}
 
-    // ---- regard: what draws the hand -----------------------------------------------------------------------------------
+    // ---- regard: what draws a volley -----------------------------------------------------------------------------------
 
-    /** A hand comes for a player whose regard reaches 1. */
+    /** A volley comes for a player whose regard reaches 1. */
     public static final double REGARD_FULL = 1;
     /** Breaking one of its knots (a knot's breaker, and anyone close), cutting an anchor (everyone near it). */
     public static final double REGARD_KNOT = 0.45, REGARD_CUT = 1;
     /** An eye's stare held to the end marks a player outright. */
     public static final double REGARD_STARE = 1;
-    /** Just being out here, away from the wall: a hand every few minutes for anyone who lingers. */
+    /** Just being out here, away from the wall: a volley every few minutes for anyone who lingers. */
     public static final double REGARD_PER_SECOND = 1.0 / 240;
     /** Close to the gallery it doesn't bother; a player is noticed only this far out from the wall's foot. */
     public static final double QUIET_NEAR_WALL = 48;
-    /** After a hand, a player has this long (ticks) before the next can come for them. */
-    public static final int COOLDOWN = 900;
+    /** After a volley, a player has this long (ticks) before the next can come for them. */
+    public static final int COOLDOWN = 600;
 
-    /** A player's regard after {@code seconds} out here, from {@code now}, never over a full hand's worth. */
+    /** A player's regard after {@code seconds} out here, from {@code now}, never far over a volley's worth. */
     public static double regard(double now, double seconds, double add) {
         return Math.max(0, Math.min(REGARD_FULL + 0.5, now + seconds * REGARD_PER_SECOND + add));
     }
 
-    // ---- the reach, tick by tick -----------------------------------------------------------------------------------------
+    // ---- Blight spikes ----------------------------------------------------------------------------------------------
 
-    /** Ticks: it comes down until DESCEND, stops following at LOCK, closes from DESCEND to STRIKE, holds, rises, gone at END. */
-    public static final int LOCK = 70, DESCEND = 100, STRIKE = 108, HOLD = 130, END = 200;
-    /** Its palm starts this far over its mark, and hangs this far over it before it closes. */
-    public static final double START_UP = 90, HANG_UP = 13;
-    /** Whoever is this close to the middle of its grasp (across, and up or down) when it closes is caught. */
-    public static final double GRASP_R = 8, GRASP_UP = 7;
-    /** What it does to them, and how hard it flings them. */
-    public static final float DAMAGE = 12f;
-    public static final double FLING = 1.6;
-    /** It tears away the debris under its fist this far round, below its palm. */
-    public static final double TEAR_R = 6.5;
-    /** It follows its mark this fast (blocks a tick) until it stops following. */
-    public static final double FOLLOW = 0.45;
+    /** Spikes in a volley, ticks between them, and how long the first landing is marked before the first is thrown. */
+    public static final int VOLLEY = 4, VOLLEY_GAP = 8, WARN = 30;
+    /** A spike's speed (blocks a tick), and how far up the line to its arm it first appears (the world's roof is lower than the sky). */
+    public static final double SPIKE_SPEED = 3.2, SPIKE_START = 110;
+    /** Each spike after the first lands this far off its mark at most; the first goes where they are headed. */
+    public static final double SPIKE_SPREAD = 4.5;
+    /** Its strike: who is this close to where it lands is hurt this much and thrown. */
+    public static final double SPIKE_HIT_R = 2.6, SPIKE_THROW = 1.0;
+    public static final float SPIKE_DAMAGE = 10f;
+    /** A spike left standing is this long out of the ground and goes this deep into it. */
+    public static final int SPIKE_LEN = 9, SPIKE_DEPTH = 2;
+    /** Touching a spike's thorned tip hurts. */
+    public static final float THORN_DAMAGE = 3f;
 
-    /** How far over the ground its palm is at {@code t}. */
-    public static double height(double t) {
-        if (t <= DESCEND) {
-            double u = t / DESCEND;
-            return HANG_UP + (START_UP - HANG_UP) * Math.pow(1 - u, 2.2);
-        }
-        if (t <= STRIKE) return HANG_UP - (HANG_UP - 3.5) * ease((t - DESCEND) / (STRIKE - DESCEND));
-        if (t <= HOLD) return 3.5 + 0.4 * Math.sin((t - STRIKE) * 0.9) * Math.max(0, 1 - (t - STRIKE) / 10.0);
-        double u = Math.min(1, (t - HOLD) / (END - HOLD));
-        return 3.5 + (START_UP + 20) * u * u;
-    }
-
-    /** How closed its hand is at {@code t}: 0 spread wide (reaching), 1 a fist. */
-    public static double close(double t) {
-        if (t < DESCEND - 20) return 0.1 * Math.sin(t * 0.08);
-        if (t < DESCEND) return -0.25 * (t - (DESCEND - 20)) / 20.0;
-        if (t <= STRIKE) return -0.25 + 1.25 * ease((t - DESCEND) / (STRIKE - DESCEND));
-        return 1;
-    }
-
-    /** Whether it still follows its mark at {@code t}. */
-    public static boolean following(double t) {
-        return t < LOCK;
-    }
-
-    /** Whether a point {@code dx, dy, dz} from the middle of its grasp (the ground under its palm) is caught when it closes. */
-    public static boolean caught(double dx, double dy, double dz) {
-        return dx * dx + dz * dz <= GRASP_R * GRASP_R && dy >= -2 && dy <= GRASP_UP;
-    }
-
-    /** Whether a block {@code dx, dy, dz} from the middle of its grasp is torn away in its fist: a bowl under the palm, ragged. */
-    public static boolean torn(int dx, int dy, int dz, long seed) {
-        if (dy > 3) return false;
-        double r = TEAR_R * (0.82 + 0.3 * BeyondPlan.hash(seed, dx, dz));
-        double down = dy < 0 ? -dy * 1.5 : 0;
-        return dx * dx + dz * dz + down * down <= r * r;
-    }
-
-    static double ease(double u) {
-        u = Math.max(0, Math.min(1, u));
-        return u * u * (3 - 2 * u);
-    }
-
-    // ---- its shape -------------------------------------------------------------------------------------------------------
+    /** The dome's units to the overworld's blocks (the sky's numbers), and its body's height and arms' spread, in those units. */
+    static final double SKY_WALL = 15000, BODY_Y = 13500, HUB_OUT = 6500, HUB_DOWN = 1500;
 
     /**
-     * What a box of it is: the Blight's chitin over it, its plates' edges, the Archivist's own gold where the chitin split,
-     * the Blight's lit seams, and the eyes on the back of its hand.
+     * Where arm {@code arm}'s spikes come from, out here: over the tear's middle ({@code tearX, tearZ}, overworld blocks,
+     * in a dome {@code domeRadius} across), out along the arm's hub; arm -1 is the body itself. The dark between draws the
+     * dish at {@code BeyondMap.DOME / SKY_WALL} of the sky's size, its rim on the wall's top.
      */
+    public static double[] origin(double tearX, double tearZ, int domeRadius, int arm) {
+        double k = BeyondMap.DOME / SKY_WALL;
+        double cx = tearX * BeyondMap.DOME / Math.max(1, domeRadius), cz = tearZ * BeyondMap.DOME / Math.max(1, domeRadius);
+        double yoff = BeyondMap.WALL_TOP + 1 - 2400 * k;
+        if (arm < 0) return new double[] {cx, BODY_Y * k + yoff, cz};
+        double a = arm * Math.PI / 3 + Math.PI / 6;
+        return new double[] {cx + Math.cos(a) * HUB_OUT * k, (BODY_Y - HUB_DOWN) * k + yoff, cz + Math.sin(a) * HUB_OUT * k};
+    }
+
+    /** Where a spike thrown from {@code from} at {@code to} first appears: back up the line toward its arm, under the world's roof. */
+    public static double[] start(double[] from, double[] to, int roof) {
+        double[] d = norm(new double[] {from[0] - to[0], from[1] - to[1], from[2] - to[2]});
+        double up = Math.min(SPIKE_START, (roof - 4 - to[1]) / Math.max(0.2, d[1]));
+        return new double[] {to[0] + d[0] * up, to[1] + d[1] * up, to[2] + d[2] * up};
+    }
+
+    /** Where spike {@code k} of a volley lands: the first where its mark is headed, the rest round it ({@code seed} fixes them). */
+    public static double[] landing(double[] at, double[] heading, int k, long seed) {
+        if (k == 0) return new double[] {at[0] + heading[0], at[1], at[2] + heading[2]};
+        double a = BeyondPlan.hash(seed, k, 1) * 2 * Math.PI, r = SPIKE_SPREAD * (0.4 + 0.6 * BeyondPlan.hash(seed, k, 2));
+        return new double[] {at[0] + heading[0] + Math.cos(a) * r, at[1], at[2] + heading[2] + Math.sin(a) * r};
+    }
+
+    /** One block of a spike left standing: its place, and what it is (0 its chitin, 1 its lit seam, 2 its thorned tip). */
+    public record Part(int x, int y, int z, int kind) {}
+
+    /**
+     * The blocks of a spike driven in at {@code at} along {@code dir} (the way it was flying, unit): {@link #SPIKE_DEPTH}
+     * into the ground, {@link #SPIKE_LEN} standing out of it back up the line, thick at the ground and narrowing to its
+     * tip. The lit seam runs up its middle.
+     */
+    public static List<Part> embed(double[] at, double[] dir) {
+        java.util.Map<Long, Part> parts = new java.util.LinkedHashMap<>();
+        double[] d = norm(dir);
+        for (double t = -SPIKE_DEPTH; t <= SPIKE_LEN; t += 0.35) {
+            double[] c = {at[0] - d[0] * t, at[1] - d[1] * t, at[2] - d[2] * t};
+            double u = Math.max(0, t) / SPIKE_LEN, r = 1.8 * (1 - u) + 0.3;
+            boolean tip = t > SPIKE_LEN - 1.4;
+            int ri = (int) Math.ceil(r);
+            for (int x = -ri; x <= ri; x++)
+                for (int y = -ri; y <= ri; y++)
+                    for (int z = -ri; z <= ri; z++) {
+                        int bx = (int) Math.floor(c[0]) + x, by = (int) Math.floor(c[1]) + y, bz = (int) Math.floor(c[2]) + z;
+                        // the block's distance from the line
+                        double px = bx + 0.5 - c[0], py = by + 0.5 - c[1], pz = bz + 0.5 - c[2];
+                        double along = px * d[0] + py * d[1] + pz * d[2];
+                        double qx = px - along * d[0], qy = py - along * d[1], qz = pz - along * d[2];
+                        double off = Math.sqrt(qx * qx + qy * qy + qz * qz);
+                        if (off > r || Math.abs(along) > 0.6) continue;
+                        int kind = tip ? 2 : off < 0.5 && t > 0 ? 1 : 0;
+                        long key = ((long) bx & 0x3FFFFFF) << 38 | ((long) bz & 0x3FFFFFF) << 12 | (by & 0xFFF);
+                        Part was = parts.get(key);
+                        if (was == null || kind > was.kind() && !(was.kind() == 1 && kind == 2)) parts.put(key, new Part(bx, by, bz, kind));
+                    }
+        }
+        return new ArrayList<>(parts.values());
+    }
+
+    /** How a spike in flight looks, along +z (its tip at the front, z 0), a trail of the Blight's light behind it. */
+    public static List<Box> spike(double beat) {
+        List<Box> out = new ArrayList<>();
+        double[][] ring = {{0, 0, 0}, {0, 0, -1.2}, {0, 0, -3.2}, {0, 0, -5.6}};
+        double[] r = {0.12, 0.42, 0.62, 0.5};
+        for (int i = 0; i + 1 < ring.length; i++) out.add(seg(ring[i + 1], ring[i], r[i + 1], i == 0 ? Mat.EDGE : Mat.CHITIN));
+        out.add(seg(new double[] {0, 0, -5.4}, new double[] {0, 0, -0.9}, 0.18 + 0.06 * beat, Mat.LIT));
+        // barbs back along it
+        for (int k = 0; k < 4; k++) {
+            double a = k * Math.PI / 2 + 0.4;
+            double[] base = {Math.cos(a) * 0.5, Math.sin(a) * 0.5, -3.6};
+            out.add(seg(base, new double[] {Math.cos(a) * 1.1, Math.sin(a) * 1.1, -4.9}, 0.12, Mat.EDGE));
+        }
+        // the light it drags down out of the sky
+        for (int k = 0; k < 5; k++) out.add(seg(new double[] {0, 0, -6 - k * 7}, new double[] {0, 0, -6 - (k + 1) * 7}, 0.22 * (1 - k * 0.18), Mat.LIT));
+        return out;
+    }
+
+    /** What a box of it is: the Blight's chitin, its plates' edges, the Archivist's own gold, the Blight's lit seams, an eye's parts. */
     public enum Mat { CHITIN, EDGE, GOLD, LIT, SCLERA, IRIS, PUPIL }
 
     /** A box: its middle, its three unit axes, half its size along each. */
     public record Box(double[] c, double[] ax, double[] ay, double[] az, double hx, double hy, double hz, Mat mat) {}
-
-    /** How much bigger than its drawn numbers the hand is: a palm fifteen blocks across. */
-    public static final double SIZE = 1.6;
-
-    /** The hand and forearm with its fingers {@code close} closed (see {@link #close}), {@code beat} the Blight's swell (0 to 1). */
-    public static List<Box> hand(double close, double beat) {
-        List<Box> out = new ArrayList<>();
-        for (Box b : handDrawn(close, beat)) {
-            out.add(new Box(scale(b.c(), SIZE), b.ax(), b.ay(), b.az(), b.hx() * SIZE, b.hy() * SIZE, b.hz() * SIZE, b.mat()));
-        }
-        return out;
-    }
-
-    private static List<Box> handDrawn(double close, double beat) {
-        List<Box> out = new ArrayList<>();
-        // the palm: a broad plate, gold showing at its split edges, a seam down the back
-        out.add(box(0, 0, 0, 4.6, 1.3, 5.0, Mat.CHITIN));
-        out.add(box(0, 1.25, -0.5, 3.6, 0.35, 3.8, Mat.EDGE));
-        out.add(box(0, -0.2, 0, 4.75, 0.6, 4.6, Mat.GOLD));
-        double glow = 0.12 + 0.1 * beat;
-        out.add(box(0, 1.62, -0.5, 0.3, glow, 3.4, Mat.LIT));
-        // eyes of the Witness opened through the chitin on the back of its hand
-        eye(out, new double[] {-1.9, 1.5, 1.6}, 0.95);
-        eye(out, new double[] {1.7, 1.5, 2.2}, 0.75);
-        eye(out, new double[] {0.2, 1.55, -2.6}, 1.15);
-        // the wrist and the forearm going up and back into the dark, ringed with lit seams
-        double[] wrist = {0, 1.4, -5.2};
-        double[][] arm = {wrist, {0, 9, -12}, {0, 24, -20}, {0, 44, -27}, {0, 70, -32}};
-        for (int i = 0; i + 1 < arm.length; i++) {
-            double r = 2.6 + 0.5 * i;
-            out.add(seg(arm[i], arm[i + 1], r, Mat.CHITIN));
-            out.add(seg(lerp(arm[i], arm[i + 1], 0.48), lerp(arm[i], arm[i + 1], 0.52), r + 0.15, Mat.LIT));
-            out.add(seg(lerp(arm[i], arm[i + 1], 0.2), lerp(arm[i], arm[i + 1], 0.35), r + 0.1, Mat.EDGE));
-        }
-        // four fingers and a thumb, three joints each, the last a claw; curled down by close (up and spread below 0)
-        double[] xs = {-3.45, -1.15, 1.15, 3.45};
-        for (int f = 0; f < 5; f++) {
-            boolean thumb = f == 4;
-            double[] p = thumb ? new double[] {-4.4, -0.3, -1.2} : new double[] {xs[f], -0.1, 4.6};
-            double spread = thumb ? 0 : (f - 1.5) * (0.07 + Math.max(0, -close) * 0.4);
-            double[] d = thumb ? norm(new double[] {-1, 0, 0.55}) : norm(new double[] {Math.sin(spread), 0, Math.cos(spread)});
-            double[] lens = thumb ? new double[] {3.4, 2.8, 2.4} : f == 0 || f == 3 ? new double[] {4.0, 3.2, 2.8} : new double[] {4.6, 3.6, 3.0};
-            double w = thumb ? 1.2 : 1.05;
-            for (int k = 0; k < 3; k++) {
-                // each joint bends down (about the finger's own side axis) by its share of the curl
-                double bend = (thumb ? 0.35 : 0.18) + close * (thumb ? 0.55 : 0.62);
-                double[] side = norm(cross(d, new double[] {0, 1, 0}));
-                if (thumb) side = norm(cross(d, new double[] {0, 0.3, 1}));
-                d = norm(rot(d, side, -bend));
-                double[] q = add(p, scale(d, lens[k]));
-                boolean claw = k == 2;
-                out.add(seg(p, q, claw ? w * 0.55 : w, claw ? Mat.EDGE : Mat.CHITIN));
-                // the knuckle: gold where the Blight's plates part over the joint
-                if (!claw) out.add(seg(add(p, scale(d, lens[k] - 0.35)), add(q, scale(d, 0.25)), w * 1.08, Mat.GOLD));
-                if (k == 0) out.add(seg(add(p, scale(d, 0.8)), add(p, scale(d, lens[k] - 0.9)), w * 0.25 + glow, Mat.LIT));
-                p = q;
-                w *= 0.82;
-            }
-        }
-        return out;
-    }
-
-    private static void eye(List<Box> out, double[] at, double r) {
-        out.add(box(at[0], at[1], at[2], r, r * 0.55, r * 0.8, Mat.SCLERA));
-        out.add(box(at[0], at[1] + r * 0.08, at[2] + r * 0.05, r * 0.5, r * 0.55, r * 0.5, Mat.IRIS));
-        out.add(box(at[0], at[1] + r * 0.12, at[2] + r * 0.05, r * 0.16, r * 0.56, r * 0.32, Mat.PUPIL));
-    }
 
     // ---- the eyes it sends --------------------------------------------------------------------------------------------
 

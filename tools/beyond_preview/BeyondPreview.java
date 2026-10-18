@@ -304,8 +304,8 @@ public final class BeyondPreview {
             com.jams.relicforge.core.archivist.beyond.Reach.Box b = (com.jams.relicforge.core.archivist.beyond.Reach.Box) a[0];
             double[] at = (double[]) a[1];
             double yaw = (Double) a[2], k = (Double) a[3];
-            float[] c = ArchivistHandRenderer.colour(b.mat());
-            boolean glow = ArchivistHandRenderer.glows(b.mat());
+            float[] c = AgentRenderer.colour(b.mat());
+            boolean glow = AgentRenderer.glows(b.mat());
             double[][] axes = {b.ax(), b.ay(), b.az()};
             double[] h = {b.hx(), b.hy(), b.hz()};
             for (int ax = 0; ax < 3; ax++) {
@@ -331,12 +331,12 @@ public final class BeyondPreview {
                 for (int j = 0; j < lat; j++) {
                     double a0 = i * 2 * Math.PI / lon, a1 = (i + 1) * 2 * Math.PI / lon;
                     double p0 = -Math.PI / 2 + j * Math.PI / lat, p1 = -Math.PI / 2 + (j + 1) * Math.PI / lat;
-                    double[] n = ArchivistHandRenderer.Eye.sph((a0 + a1) / 2, (p0 + p1) / 2, 1);
+                    double[] n = AgentRenderer.Eye.sph((a0 + a1) / 2, (p0 + p1) / 2, 1);
                     com.jams.relicforge.core.archivist.beyond.Reach.Mat m = com.jams.relicforge.core.archivist.beyond.Reach.eyeAt(n, e[6], 0);
-                    float[] c = ArchivistHandRenderer.colour(m);
-                    if (m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.IRIS) c = ArchivistHandRenderer.Eye.mix(c, ArchivistHandRenderer.colour(com.jams.relicforge.core.archivist.beyond.Reach.Mat.LIT), (float) e[6]);
-                    double r = ArchivistHandRenderer.Eye.R * (m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.CHITIN ? 1.07 : 1);
-                    double[][] q = {ArchivistHandRenderer.Eye.sph(a0, p0, r), ArchivistHandRenderer.Eye.sph(a1, p0, r), ArchivistHandRenderer.Eye.sph(a1, p1, r), ArchivistHandRenderer.Eye.sph(a0, p1, r)};
+                    float[] c = AgentRenderer.colour(m);
+                    if (m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.IRIS) c = AgentRenderer.Eye.mix(c, AgentRenderer.colour(com.jams.relicforge.core.archivist.beyond.Reach.Mat.LIT), (float) e[6]);
+                    double r = AgentRenderer.Eye.R * (m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.CHITIN ? 1.07 : 1);
+                    double[][] q = {AgentRenderer.Eye.sph(a0, p0, r), AgentRenderer.Eye.sph(a1, p0, r), AgentRenderer.Eye.sph(a1, p1, r), AgentRenderer.Eye.sph(a0, p1, r)};
                     double[] wn = eyeTurn(n, e[3], e[4]);
                     boolean glow = m == com.jams.relicforge.core.archivist.beyond.Reach.Mat.IRIS;
                     float sh = glow ? 1 : (float) (0.4 + 0.6 * Math.max(0, wn[0] * sun[0] + wn[1] * sun[1] + wn[2] * sun[2]));
@@ -455,35 +455,59 @@ public final class BeyondPreview {
         System.out.println(name);
     }
 
-    /** The Archivist's hand coming down on a piece of the grounds, closing, rising; and an eye of the Witness up close. */
+    /** A volley of the Archivist's spikes coming down on a piece of the grounds, and the spikes left standing; an eye up close. */
     static void reach(BeyondPreview p, String dir) throws Exception {
         BeyondMap.Island is = null;
         for (BeyondMap.Island i : BeyondMap.islands()) if (i.kind() == BeyondMap.Debris.GROUNDS && !i.stop() && i.r() >= 12) { is = i; break; }
-        int[] shots = {30, 96, 108, 150};
-        String[] names = {"coming", "over", "closed", "rising"};
+        double[] arm = com.jams.relicforge.core.archivist.beyond.Reach.origin(32000, -14000, 15000, 1);
         int tw = W / 2, th = H / 2;
-        BufferedImage sheet = new BufferedImage(tw * 3, th * 2, BufferedImage.TYPE_INT_RGB);
-        double yaw = 0.6;
-        for (int n = 0; n < shots.length; n++) {
-            double t = shots[n];
+        BufferedImage sheet = new BufferedImage(tw * 2, th * 2, BufferedImage.TYPE_INT_RGB);
+        String[] names = {"coming down", "landed", "looking up the line"};
+        for (int n = 0; n < 3; n++) {
             p.agents.clear();
-            for (com.jams.relicforge.core.archivist.beyond.Reach.Box b : com.jams.relicforge.core.archivist.beyond.Reach.hand(
-                    com.jams.relicforge.core.archivist.beyond.Reach.close(t), 0.5))
-                p.agents.add(new Object[] {b, new double[] {is.x() + 0.5, is.top() + 1 + com.jams.relicforge.core.archivist.beyond.Reach.height(t), is.z() + 0.5}, yaw, 1.0});
-            double a = 2.4, dist = 62;
-            p.cx = is.x() + Math.cos(a) * dist;
-            p.cz = is.z() + Math.sin(a) * dist;
-            p.cy = is.top() + 22;
-            p.yaw = Math.atan2(is.z() - p.cz, is.x() - p.cx);
-            p.pitch = -Math.atan2(p.cy - is.top() - 12, dist) + 0.12;
-            String f = dir + "/reach_" + n + "_" + names[n] + ".png";
+            for (int k = 0; k < com.jams.relicforge.core.archivist.beyond.Reach.VOLLEY; k++) {
+                double[] land = com.jams.relicforge.core.archivist.beyond.Reach.landing(new double[] {is.x() + 0.5, is.top() + 1, is.z() + 0.5}, new double[] {2, 0, 0}, k, 11);
+                land[1] = groundAt((int) Math.floor(land[0]), (int) Math.floor(land[2]), is.top() + 1);
+                double[] d = norm3(new double[] {land[0] - arm[0], land[1] - arm[1], land[2] - arm[2]});
+                if (n == 0 || n == 2) {
+                    // in flight, each further up the line than the one before
+                    double back = 14 + k * 22;
+                    double[] at = {land[0] - d[0] * back, land[1] - d[1] * back, land[2] - d[2] * back};
+                    double yaw = Math.atan2(d[0], d[2]), pitch = -Math.asin(d[1]);
+                    for (com.jams.relicforge.core.archivist.beyond.Reach.Box b : com.jams.relicforge.core.archivist.beyond.Reach.spike(0.5))
+                        p.agents.add(new Object[] {tilt(b, pitch), at, yaw, 1.0});
+                } else {
+                    for (com.jams.relicforge.core.archivist.beyond.Reach.Part part : com.jams.relicforge.core.archivist.beyond.Reach.embed(land, d)) {
+                        com.jams.relicforge.core.archivist.beyond.Reach.Mat m = part.kind() == 2 ? com.jams.relicforge.core.archivist.beyond.Reach.Mat.EDGE
+                                : part.kind() == 1 ? com.jams.relicforge.core.archivist.beyond.Reach.Mat.LIT : com.jams.relicforge.core.archivist.beyond.Reach.Mat.CHITIN;
+                        p.agents.add(new Object[] {com.jams.relicforge.core.archivist.beyond.Reach.box(part.x() + 0.5, part.y() + 0.5, part.z() + 0.5, 0.5, 0.5, 0.5, m), new double[3], 0.0, 1.0});
+                    }
+                }
+            }
+            if (n < 2) {
+                double a = n == 0 ? 2.4 : 2.4 + Math.PI * 0.8, dist = n == 0 ? 46 : 26;
+                p.cx = is.x() + Math.cos(a) * dist;
+                p.cz = is.z() + Math.sin(a) * dist;
+                p.cy = is.top() + (n == 0 ? 14 : 9);
+                p.yaw = Math.atan2(is.z() - p.cz, is.x() - p.cx);
+                p.pitch = -Math.atan2(p.cy - is.top() - (n == 0 ? 20 : 4), dist);
+            } else {
+                // standing on the island, looking up the line the spikes come down, to the arm over the dome
+                double[] d = norm3(new double[] {arm[0] - is.x(), arm[1] - is.top(), arm[2] - is.z()});
+                p.cx = is.x() + 6;
+                p.cy = is.top() + 2.6;
+                p.cz = is.z() + 6;
+                p.yaw = Math.atan2(d[2], d[0]);
+                p.pitch = Math.asin(d[1]) - 0.05;
+            }
+            String f = dir + "/spikes_" + n + ".png";
             p.render(f, 1200);
             BufferedImage img = ImageIO.read(new File(f));
             java.awt.Graphics2D g = sheet.createGraphics();
             g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(img, (n % 3) * tw, (n / 3) * th, tw, th, null);
+            g.drawImage(img, (n % 2) * tw, (n / 2) * th, tw, th, null);
             g.setColor(java.awt.Color.WHITE);
-            g.drawString(names[n] + " (tick " + (int) t + ")", (n % 3) * tw + 10, (n / 3) * th + 20);
+            g.drawString(names[n], (n % 2) * tw + 10, (n / 2) * th + 20);
             g.dispose();
         }
         // an eye of the Witness up close, mid-stare, over the island
@@ -497,7 +521,7 @@ public final class BeyondPreview {
         p.eyes.add(new double[] {ex - 5, ey + 2, ez - 6, look - 0.3, 0.2, 1.0, 0.7});
         p.yaw = Math.atan2(ez - p.cz, ex - p.cx) + 0.2;
         p.pitch = 0.08;
-        String f = dir + "/reach_4_eye.png";
+        String f = dir + "/reach_3_eye.png";
         p.render(f, 1200);
         BufferedImage img = ImageIO.read(new File(f));
         java.awt.Graphics2D g = sheet.createGraphics();
@@ -509,6 +533,25 @@ public final class BeyondPreview {
         p.eyes.clear();
         ImageIO.write(sheet, "png", new File(dir + "/reach_sheet.png"));
         System.out.println(dir + "/reach_sheet.png");
+    }
+
+    /** The top of the generated blocks in a column, or {@code or} with none. */
+    static double groundAt(int x, int z, double or) {
+        int[] top = {Integer.MIN_VALUE};
+        BeyondPlan.fill(x, z, 1, 1, 0, 320, (bx, by, bz, f, tag) -> top[0] = Math.max(top[0], by));
+        return top[0] == Integer.MIN_VALUE ? or : top[0] + 1;
+    }
+
+    static double[] norm3(double[] v) {
+        double l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        return new double[] {v[0] / l, v[1] / l, v[2] / l};
+    }
+
+    /** A box of a spike's own frame pitched down by {@code pitch} (about x), so its +z runs along its flight. */
+    static com.jams.relicforge.core.archivist.beyond.Reach.Box tilt(com.jams.relicforge.core.archivist.beyond.Reach.Box b, double pitch) {
+        double c = Math.cos(pitch), s = Math.sin(pitch);
+        java.util.function.UnaryOperator<double[]> r = v -> new double[] {v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c};
+        return new com.jams.relicforge.core.archivist.beyond.Reach.Box(r.apply(b.c()), r.apply(b.ax()), r.apply(b.ay()), r.apply(b.az()), b.hx(), b.hy(), b.hz(), b.mat());
     }
 
     public static void main(String[] args) throws Exception {
