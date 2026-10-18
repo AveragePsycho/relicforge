@@ -152,7 +152,7 @@ public final class BeyondSky {
         v.eye(cam.x, cam.y, cam.z);
         // the still parts (stars, dishes, the dome) baked round a point near the camera, rebuilt every 256 blocks
         double ax = Math.floor(cam.x / 256) * 256, ay = Math.floor(cam.y / 256) * 256, az = Math.floor(cam.z / 256) * 256;
-        long key = Seeds.combine(Seeds.combine((long) ax, (long) az), Seeds.combine((long) ay, v.roofKey()));
+        long key = Seeds.combine(Seeds.combine(Seeds.combine((long) ax, (long) az), Seeds.combine((long) ay, v.roofKey())), cracksKey());
         if (still == null || key != stillKey) {
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
@@ -160,6 +160,7 @@ public final class BeyondSky {
             stars(m);
             dishes(m);
             dome(m, v);
+            cracks(m, ax, az, false, 0);
             if (still == null) still = new VertexBuffer(VertexBuffer.Usage.STATIC);
             still.bind();
             still.upload(b.end());
@@ -225,6 +226,7 @@ public final class BeyondSky {
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Mesh m = new Mesh(b, view, cam.x, cam.y, cam.z);
             woundLight(m, v, time);
+            cracks(m, stillAt[0], stillAt[2], true, time);
             threads(m, v, beat, cam, Math.max(64, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 0.85));
             for (net.minecraft.world.entity.Entity e : level.entitiesForRendering())
                 if (e instanceof com.jams.relicforge.archivist.beyond.BlightSpike s && s.inSky())
@@ -362,6 +364,70 @@ public final class BeyondSky {
                 m.quad(q00, q10, q11, q01, k, k * 0.98f, k * 0.95f, 1);
             }
         }
+    }
+
+    // ---- rf439: Act 1's cracks, from outside -------------------------------------------------------------------------
+
+    /** What the split cracks are, for the still mesh's key. */
+    static long cracksKey() {
+        long k = 0;
+        for (var c : com.jams.relicforge.client.archivist.fight.FightClient.cracks()) if (c.split()) k = Seeds.combine(k, c.id() * 31L + c.shape().u());
+        return k;
+    }
+
+    /**
+     * Every split crack on the wall's outside, where you come out of it onto the gallery: the black split (its near
+     * stretch is cut in the real wall too, this shows it the rest of the way round, grown up to four times far off)
+     * or, with {@code glow}, its blue rim and a streak of it up the wall to the roof.
+     */
+    static void cracks(Mesh m, double ax, double az, boolean glow, float time) {
+        int radius = Math.max(1, com.jams.relicforge.dome.Dome.clientRadius());
+        double R = BeyondMap.DOME + BeyondMap.WALL - 0.4;
+        double base = BeyondMap.GALLERY_Y + 1, room = BeyondMap.WALL_TOP - base;
+        float pulse = 0.8f + 0.2f * (float) Math.sin(time * 0.08);
+        for (var c : com.jams.relicforge.client.archivist.fight.FightClient.cracks()) {
+            if (!c.split()) continue;
+            com.jams.relicforge.core.archivist.fight.CrackShape s = c.shape();
+            double th = (s.u() + 0.5) / radius;
+            double dist = Math.hypot(Math.cos(th) * R - ax, Math.sin(th) * R - az);
+            double g = Math.max(1, Math.min(4, dist / 600));
+            double H = Math.min(s.height() * g, room);
+            int steps = Math.max(8, Math.min(60, s.height() / 3));
+            for (int i = 0; i < steps; i++) {
+                double va = H * i / steps, vb = H * (i + 1) / steps;
+                double[] lo = across(s, va, g), hi = across(s, vb, g);
+                if (!glow) {
+                    m.quad(wallAt(R, th, lo[0] - lo[1], base + va), wallAt(R, th, lo[0] + lo[1], base + va),
+                            wallAt(R, th, hi[0] + hi[1], base + vb), wallAt(R, th, hi[0] - hi[1], base + vb), 0.02f, 0.016f, 0.04f, 1);
+                } else {
+                    float a = 0.6f * pulse;
+                    for (int side = -1; side <= 1; side += 2) {
+                        m.quad(wallAt(R + 0.1, th, lo[0] + side * lo[1], base + va), wallAt(R + 0.1, th, lo[0] + side * lo[1] * 3.5, base + va),
+                                wallAt(R + 0.1, th, hi[0] + side * hi[1] * 3.5, base + vb), wallAt(R + 0.1, th, hi[0] + side * hi[1], base + vb),
+                                0.18f, 0.61f, 1f, a, 0.18f, 0.61f, 1f, 0);
+                    }
+                }
+            }
+            if (glow) {
+                // up the wall to the roof, fading as it climbs
+                double w = Math.max(1, dist * 0.002);
+                double y0 = base + H, y1 = BeyondMap.WALL_TOP + 1;
+                m.quad(wallAt(R + 0.1, th, -w, y0), wallAt(R + 0.1, th, w, y0), wallAt(R + 0.1, th, w, y1), wallAt(R + 0.1, th, -w, y1),
+                        0.18f, 0.61f, 1f, 0.45f * pulse, 0.18f, 0.61f, 1f, 0);
+            }
+        }
+    }
+
+    /** {middle offset, half-width} along the wall in blocks, {@code v} up a crack drawn {@code g} times its size. */
+    static double[] across(com.jams.relicforge.core.archivist.fight.CrackShape s, double v, double g) {
+        int sv = (int) Math.floor(v / g);
+        return new double[] {(s.middle(sv) - s.u() - 0.5) * g, Math.max(0.5, s.half(Math.min(sv, s.height() - 1))) * g};
+    }
+
+    /** A point on the wall's outside at angle {@code th}, {@code along} blocks round from it, {@code y} up. */
+    static double[] wallAt(double R, double th, double along, double y) {
+        double a = th + along / R;
+        return new double[] {Math.cos(a) * R, y, Math.sin(a) * R};
     }
 
     /** A point on the roof {@code f} of the way from the wall's top (0) in to the tear's edge (1), along direction (c, s). */

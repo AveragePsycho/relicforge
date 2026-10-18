@@ -90,6 +90,7 @@ public final class WallCracks {
         c.shape = CrackShape.pick((int) Math.floor(angle * radius), level.getRandom().nextLong());
         d.cracks.add(c);
         d.setDirty();
+        sync(level.getServer(), d);
         Arms.reach(level, Arms.CRACK, Math.cos(angle) * radius, Math.sin(angle) * radius, Dome.APRON_Y, LOWER, true, c.shape.width(), c.id);
     }
 
@@ -119,10 +120,41 @@ public final class WallCracks {
         for (ServerPlayer p : level.players()) {
             double dist = p.position().distanceTo(at);
             if (dist < 400) p.playNotifySound(SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.3f);
-            p.displayClientMessage(Component.translatable(dist < 1500 ? "archivist.relicforge.crack_near" : "archivist.relicforge.crack_far"), true);
+            // rf439: which way, and where its foot is, so it can be found
+            int dir = Math.floorMod((int) Math.round(c.angle / (Math.PI / 4)), 8);
+            BlockPos foot = foot(level, c.angle);
+            p.displayClientMessage(Component.translatable(dist < 1500 ? "archivist.relicforge.crack_near" : "archivist.relicforge.crack_far",
+                    Component.translatable("archivist.relicforge.dir." + dir)), true);
+            p.sendSystemMessage(Component.translatable("archivist.relicforge.crack_at", Component.translatable("archivist.relicforge.dir." + dir),
+                    foot.getX(), foot.getZ()));
         }
         Bleeds.start(d, Bleed.tongue(Dome.radius(), c.angle, level.getRandom().nextLong()), Integer.MIN_VALUE);
         d.setDirty();
+        sync(level.getServer(), d);
+    }
+
+    /** rf439: every crack, for the painted wall ({@link FightPacket#CRACKS}). */
+    static FightPacket packet(FightData d) {
+        int[] ints = new int[d.cracks.size() * 6];
+        for (int i = 0; i < d.cracks.size(); i++) {
+            FightData.Crack c = d.cracks.get(i);
+            int o = i * 6;
+            ints[o] = c.id;
+            ints[o + 1] = c.shape.u();
+            ints[o + 2] = c.shape.height();
+            ints[o + 3] = c.shape.width();
+            ints[o + 4] = c.shape.seed();
+            ints[o + 5] = c.split ? 1 : 0;
+        }
+        return new FightPacket(FightPacket.CRACKS, ints, new long[0], 0, 0);
+    }
+
+    static void sync(MinecraftServer server, FightData d) {
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.ALL.noArg(), packet(d));
+    }
+
+    static void sync(ServerPlayer p, FightData d) {
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), packet(d));
     }
 
     /** Splits whichever of the cracks' chunks are loaded and not split yet, one chunk a tick. */
@@ -138,6 +170,57 @@ public final class WallCracks {
                 c.done.add(chunk);
                 d.setDirty();
                 return;
+            }
+            // rf439: and the same split in the dark between's wall, where it comes out onto the gallery
+            ServerLevel beyond = level.getServer().getLevel(com.jams.relicforge.archivist.beyond.Beyond.LEVEL);
+            if (beyond == null) continue;
+            for (long chunk : beyondChunks(c)) {
+                if (c.doneBeyond.contains(chunk) || !beyond.hasChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))) continue;
+                carveBeyond(beyond, c, chunk);
+                c.doneBeyond.add(chunk);
+                d.setDirty();
+                return;
+            }
+        }
+    }
+
+    /** The dark between's wall chunks a crack comes out through. */
+    static Set<Long> beyondChunks(FightData.Crack c) {
+        Set<Long> out = new LinkedHashSet<>();
+        int r0 = com.jams.relicforge.core.archivist.beyond.BeyondMap.DOME;
+        int span = c.shape.width() * 3 + 2;
+        for (int du = -span; du <= span; du += 4) {
+            double th = c.angle + du / (double) r0;
+            for (int r = r0 - 2; r <= r0 + com.jams.relicforge.core.archivist.beyond.BeyondMap.WALL + 2; r += 2) {
+                out.add(ChunkPos.asLong((int) Math.floor(Math.cos(th) * r) >> 4, (int) Math.floor(Math.sin(th) * r) >> 4));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Splits the dark between's wall where a crack comes out: the same jagged split, its foot on the gallery, cut
+     * through the wall with the rift at its inner end (stepping into it from out there takes you back in).
+     */
+    static void carveBeyond(ServerLevel level, FightData.Crack c, long chunk) {
+        int inner = com.jams.relicforge.core.archivist.beyond.BeyondMap.DOME;
+        int face = inner + com.jams.relicforge.core.archivist.beyond.BeyondMap.WALL;
+        int base = com.jams.relicforge.core.archivist.beyond.BeyondMap.GALLERY_Y + 1, top = com.jams.relicforge.core.archivist.beyond.BeyondMap.WALL_TOP;
+        int x0 = ChunkPos.getX(chunk) << 4, z0 = ChunkPos.getZ(chunk) << 4;
+        BlockState rift = FightRegistry.RIFT.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = x0; x < x0 + 16; x++) {
+            for (int z = z0; z < z0 + 16; z++) {
+                double r = Math.sqrt((x + 0.5) * (x + 0.5) + (z + 0.5) * (z + 0.5));
+                if (r < inner || r >= face) continue;
+                double a = Math.atan2(z + 0.5, x + 0.5) - c.angle;
+                a = Math.atan2(Math.sin(a), Math.cos(a));
+                int u = c.shape.u() + (int) Math.floor(a * inner);
+                boolean back = r < inner + 1;
+                for (int v = 0; v < c.shape.height() && base + v <= top; v++) {
+                    if (!c.shape.covers(u, v)) continue;
+                    level.setBlock(p.set(x, base + v, z), back ? rift : air, 3);
+                }
             }
         }
     }

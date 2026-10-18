@@ -68,6 +68,16 @@ public final class WitnessMesh {
          * core, as {@link #reachTo}). The hand closes over the edge instead of curling in the air.
          */
         public float[][] hold;
+        /**
+         * rf438: points each arm runs through on its way to {@link #reachTo} (body units, shoulder first), or null: in
+         * over the hole and down through it, so an arm reaching into the dish never cuts through the screens.
+         */
+        public float[][][] via;
+        /**
+         * rf438: each hand pointing straight down, one finger out (negative: not), and how far that finger is flicked
+         * in a tap, 0..1. {@link #reachTo} is then the wrist, {@link #POINT_LEN} over the fingertip.
+         */
+        public float[] point;
         /** How hard each hand grips (0 open, 1 a fist of claws). */
         public float grip = 0.35f;
         /** The light coming up from the dish below (the screens' brightness), 0..1. */
@@ -581,8 +591,10 @@ public final class WitnessMesh {
         float[][] fr = hubFrame(c);
         float th = (float) (Math.PI * 2 * j / ARMS);
         float[] out = add(mul(fr[1], (float) Math.cos(th)), mul(fr[2], (float) Math.sin(th)));
-        float t = armTaken(c, j) ? c.beat * BEAT : (float) c.look.time;
-        float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * 160;
+        // rf436: a hub whose hand holds a flap keeps still on the beat, so the arm doesn't jolt the flap about
+        boolean holds = holding(c, j) != null;
+        float t = armTaken(c, j) && !holds ? c.beat * BEAT : (float) c.look.time;
+        float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * (holds ? 40 : 160);
         return add(mul(out, HUB_R), mul(fr[0], bob));
     }
 
@@ -715,7 +727,7 @@ public final class WitnessMesh {
         float[] target = folded;
         float reach = clamp(l.reach * 1.3f - 0.3f * hash(j, 1, 52));
         if (l.reachTo != null && j < l.reachTo.length && l.reachTo[j] != null) target = lerp(folded, l.reachTo[j], reach);
-        if (taken && reach > 0) {
+        if (taken && reach > 0 && holding(c, j) == null && !(l.point != null && j < l.point.length && l.point[j] >= 0)) {
             // the Blight's arms tug at what they hold on the beat
             target = add(target, mul(new float[] {0, 1, 0}, 220 * c.pulse));
         }
@@ -724,9 +736,19 @@ public final class WitnessMesh {
         float[] c1 = add(root, add(mul(outward, span * (0.62f - 0.44f * reach)), new float[] {0, -span * (0.05f + 0.07f * reach), 0}));
         float[] c2 = add(target, new float[] {0, span * 0.35f, 0});
         float[][] joints = new float[ARM_SEGS + 1][];
+        float[][] via = l.via != null && j < l.via.length && reach >= 0.999f ? l.via[j] : null;
+        float[][] through = null;
+        if (via != null && via.length > 0) {
+            // in over the hole and down through it: out from the hub, through each point, to the hand
+            through = new float[via.length + 3][];
+            through[0] = root;
+            through[1] = add(root, add(mul(outward, span * 0.15f), new float[] {0, -span * 0.04f, 0}));
+            System.arraycopy(via, 0, through, 2, via.length);
+            through[via.length + 2] = target;
+        }
         for (int k = 0; k <= ARM_SEGS; k++) {
             float s = (float) k / ARM_SEGS;
-            float[] p = bezier(root, c1, c2, target, s);
+            float[] p = through != null ? spline(through, s, null) : bezier(root, c1, c2, target, s);
             // many-jointed: each joint kinks a little off the curve
             float kink = (k == 0 || k == ARM_SEGS) ? 0 : (hash(j, k, 53) - 0.5f) * span * 0.03f;
             joints[k] = add(p, mul(side, kink));
@@ -765,8 +787,12 @@ public final class WitnessMesh {
         float[] tipDir = norm(sub(joints[ARM_SEGS], joints[ARM_SEGS - 1]));
         float[] hold = holding(c, j);
         if (hold != null) holdHand(c, hold, taken, j);
+        else if (c.look.point != null && j < c.look.point.length && c.look.point[j] >= 0) pointHand(c, joints[ARM_SEGS], side, taken, j, c.look.point[j]);
         else hand(c, joints[ARM_SEGS], tipDir, side, taken, j, Math.min(sc, 1.2f));
     }
+
+    /** How big a pointing hand is, and how far its fingertip is under the wrist. */
+    public static final float POINT_SC = 1.2f, POINT_LEN = (420 + 560 + 460 + 380) * POINT_SC;
 
     /** How big a hand that holds a flap is. */
     static final float HOLD_SC = 1.2f;
@@ -795,8 +821,8 @@ public final class WitnessMesh {
         float[] side = norm(cross(a, n));
         float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
         float[] c0 = taken ? chitin : gold, c1 = taken ? edge : deep;
-        // it tugs: the fingers press in and ease on the beat (taken) or now and then (its own)
-        float tug = taken ? c.pulse : 0.5f + 0.5f * (float) Math.sin(c.look.time * 0.01 + j);
+        // rf436: held fast, no tugging, so the hand stays put on the flap
+        float tug = 0.7f;
         float hp = 230 * sc, g = (110 + 20 * (1 - tug)) * sc;
         float[] wrist = holdWrist(hold);
         float[] palmEnd = add(mad(e, a, hp), mul(n, 0.15f * 420 * sc));
@@ -934,6 +960,8 @@ public final class WitnessMesh {
         float grip = clamp(c.look.grip + (taken ? 0.25f * c.pulse : 0.1f * (float) Math.sin(c.look.time * 0.01 + j)));
         for (int f = 0; f < 5; f++) {
             boolean thumb = f == 4;
+            // rf438: the fingers aren't still: a slow ripple runs across them, each a beat behind the last
+            float fg = clamp(grip + 0.14f * (float) Math.sin(c.look.time * 0.11 - f * 0.9 + j * 1.3));
             float across = thumb ? -1.4f : -0.75f + 0.5f * f;
             float[] p = thumb ? mad(mad(at, fwd, 150 * sc), side, -200 * sc) : mad(palmEnd, side, across * 150 * sc);
             float[] d = norm(add(fwd, mul(side, across * (thumb ? 0.9f : 0.18f))));
@@ -941,7 +969,7 @@ public final class WitnessMesh {
             float[] lens = thumb ? new float[] {380, 300, 260} : new float[] {560, 460, 380};
             float w = (thumb ? 120 : 105) * sc;
             for (int k = 0; k < 3; k++) {
-                d = norm(V.rot(d, bend, grip * 0.62f));
+                d = norm(V.rot(d, bend, fg * 0.62f));
                 float[] q = mad(p, d, lens[k] * sc);
                 boolean claw = k == 2;
                 prism(c, p, q, w, claw ? 4 : w * 0.85f, 5, claw ? chitin : c0, claw ? edge : c1, claw ? 0 : 0.06f, j * 10 + f * 3 + k);
@@ -951,4 +979,43 @@ public final class WitnessMesh {
             }
         }
     }
+
+    /**
+     * rf438: a hand pointing straight down at what it's after, the forefinger out, the others curled under and
+     * flexing, the thumb tucked; its fingertip exactly {@link #POINT_LEN} under the wrist. {@code flick}: the
+     * forefinger bent back for the tap.
+     */
+    static void pointHand(Ctx c, float[] at, float[] side0, boolean taken, int j, float flick) {
+        float sc = POINT_SC;
+        float[] fwd = {0, -1, 0};
+        float[] side = norm(new float[] {side0[0], 0, side0[2]});
+        if (len(side) < 0.5f) side = new float[] {1, 0, 0};
+        // curling toward the palm's own side
+        float[] up = norm(cross(side, fwd));
+        float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
+        float[] c0 = taken ? chitin : gold, c1 = taken ? edge : deep;
+        prism(c, at, mad(at, fwd, 420 * sc), 300 * sc, 360 * sc, 6, c0, c1, 0.06f, j);
+        float[] palmEnd = mad(at, fwd, 420 * sc);
+        for (int f = 0; f < 5; f++) {
+            boolean thumb = f == 4, fore = f == 1;
+            float across = thumb ? -1.4f : fore ? 0 : f == 0 ? -0.6f : f == 2 ? 0.5f : 0.95f;
+            float[] p = thumb ? mad(mad(at, fwd, 150 * sc), side, -200 * sc) : mad(palmEnd, side, across * 150 * sc);
+            float[] d = fore ? fwd.clone() : norm(add(fwd, mul(side, across * (thumb ? 0.9f : 0.18f))));
+            float[] bend = norm(cross(d, up));
+            float[] lens = thumb ? new float[] {380, 300, 260} : new float[] {560, 460, 380};
+            // the forefinger straight but for the tap; the rest curled, flexing one after another
+            float g = fore ? -0.12f * flick : thumb ? 0.75f : clamp(0.82f + 0.12f * (float) Math.sin(c.look.time * 0.14 - f * 1.1 + j));
+            float w = (thumb ? 120 : 105) * sc;
+            for (int k = 0; k < 3; k++) {
+                if (!fore || k > 0) d = norm(V.rot(d, bend, g * 0.62f));
+                float[] q = mad(p, d, lens[k] * sc);
+                boolean claw = k == 2;
+                prism(c, p, q, w, claw ? 4 : w * 0.85f, 5, claw ? chitin : c0, claw ? edge : c1, claw ? 0 : 0.06f, j * 10 + f * 3 + k);
+                if (taken && claw) seamLine(c, p, q, w, 4, k);
+                p = q;
+                w *= 0.85f;
+            }
+        }
+    }
+
 }

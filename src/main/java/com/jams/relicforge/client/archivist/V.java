@@ -68,6 +68,29 @@ final class V {
         return lerp(a, b, t);
     }
 
+    /**
+     * rf438: a smooth curve through {@code p} (Catmull-Rom, ends held), {@code u} 0..1 by the length of the legs
+     * between them; {@code leg}, if given, gets the leg it is on (0 = between p[0] and p[1]).
+     */
+    static float[] spline(float[][] p, float u, int[] leg) {
+        int n = p.length;
+        if (n == 1) return p[0].clone();
+        float[] at = new float[n];
+        for (int i = 1; i < n; i++) at[i] = at[i - 1] + Math.max(1e-3f, len(sub(p[i], p[i - 1])));
+        float want = Math.max(0, Math.min(1, u)) * at[n - 1];
+        int i = 0;
+        while (i < n - 2 && want > at[i + 1]) i++;
+        if (leg != null) leg[0] = i;
+        float t = (want - at[i]) / (at[i + 1] - at[i]);
+        float[] a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n - 1, i + 2)];
+        float t2 = t * t, t3 = t2 * t;
+        float[] out = new float[3];
+        for (int k = 0; k < 3; k++) {
+            out[k] = 0.5f * (2 * b[k] + (-a[k] + c[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * t3);
+        }
+        return out;
+    }
+
     static float clamp(float v) {
         return Math.max(0, Math.min(1, v));
     }

@@ -36,6 +36,11 @@ public final class TornSky {
     private static Parts parts;
 
     /** A world position in the dome's units: unstretched, from the dome's floor, round 0,0 or the camera. */
+    /** How much the dome is stretched to the real wall (world blocks per dome unit across). */
+    public static float stretch() {
+        return anchored() ? spread() : 1;
+    }
+
     public static float[] toDome(double x, double y, double z) {
         float floor = (float) (y - FLOOR_Y);
         if (anchored()) {
@@ -150,10 +155,10 @@ public final class TornSky {
                     bb -> p.bodyThroughS.draw(sink(bb)), glide(pose, f, p), SkyShaders::color);
             FRONT.draw(key(p, 4), DefaultVertexFormat.POSITION_COLOR, bb -> p.insideS.draw(sink(bb)), pose, SkyShaders::color);
         }
-        if (f.blink > 0 || f.blue >= 0) {
+        if (f.blink >= 0 || f.blue >= 0) {
             RenderSystem.setShader(SkyShaders::color);
             BufferBuilder b = SkyScreens.begin(DefaultVertexFormat.POSITION_COLOR);
-            if (f.blink > 0) lid(b, pose, eye, level, f.blink, light);
+            if (f.blink >= 0) sunOut(b, pose, f.blink, light);
             if (f.blue >= 0) blue(b, pose, f.blue);
             BufferUploader.drawWithShader(b.end());
         }
@@ -316,13 +321,23 @@ public final class TornSky {
 
     // ---- the prelude's tells --------------------------------------------------------------------------------------
 
+    /** When the sun is out, through the flicker: off on these ticks of the first 8, on for the rest. */
+    private static final boolean[] FLICKER_OUT = {false, true, true, false, true, false, true, true};
+    /** And going back: on on these ticks of the last 10. */
+    private static final boolean[] FLICKER_BACK = {false, false, true, false, false, true, false, true, true, false};
+    static final float SUN_OUT = 8, SUN_BACK = 36, SUN_GONE = 46;
+
     /**
-     * The stepped sun's lid: the painted sun is the lens and the lids close over it. Laid exactly where the paint on
-     * the screens has the sun (the last finished repaint, from where it was painted, not where the hour has got to
-     * since), flush on the screens, an upper lid down and a lower one up to meet a little below the middle, stepped in
-     * the screens' coarse steps.
+     * rf435: the sun goes out. The painted sun is a hole in the screens and the light behind it fails: it flickers off,
+     * stays off, and where it was there is the Archivist's eye, looking in through the sun's hole, until the light
+     * flickers back over it. Laid exactly where the paint on the screens has the sun (the last finished repaint, from
+     * where it was painted, not where the hour has got to since), flush on the screens, in the screens' steps.
      */
-    private static void lid(BufferBuilder b, Matrix4f pose, float[] eye, ClientLevel level, float blink, IndoorSky.Light light) {
+    private static void sunOut(BufferBuilder b, Matrix4f pose, float t, IndoorSky.Light light) {
+        int tick = (int) t;
+        boolean out = t < SUN_OUT ? FLICKER_OUT[Math.min(tick, FLICKER_OUT.length - 1)]
+                : t < SUN_BACK || !FLICKER_BACK[Math.min(tick - (int) SUN_BACK, FLICKER_BACK.length - 1)];
+        if (!out || t >= SUN_GONE) return;
         SkyScreens.PaintJob paint = SkyScreens.onScreens;
         if (paint == null || paint.sunUp <= 0) return;
         float sp = paint.sp;
@@ -330,9 +345,9 @@ public final class TornSky {
         // the ray the sun was painted along, from where it was painted, in the dome's units
         float[] o = {paint.vx / sp, paint.vy, paint.vz / sp};
         float[] dd = norm(new float[] {d[0] / sp, d[1], d[2] / sp});
-        float t = hitVault(o, dd);
-        if (t <= 0) return;
-        float[] p = {o[0] + dd[0] * t, o[1] + dd[1] * t, o[2] + dd[2] * t};
+        float hit = hitVault(o, dd);
+        if (hit <= 0) return;
+        float[] p = {o[0] + dd[0] * hit, o[1] + dd[1] * hit, o[2] + dd[2] * hit};
         // sized and shaped in the world, as the paint is, then back into the dome's units
         float dist = (float) Math.sqrt(sq(p[0] * sp - paint.vx) + sq(p[1] - paint.vy) + sq(p[2] * sp - paint.vz));
         float rad = dist * (float) Math.tan(paint.sunR) * 1.35f;
@@ -341,21 +356,39 @@ public final class TornSky {
         float[] up = cross(d, east);
         // a hair off the screens toward where it was painted from
         float[] centre = {p[0] * sp - d[0] * dist * 0.002f, p[1] - d[1] * dist * 0.002f, p[2] * sp - d[2] * dist * 0.002f};
-        float[] lid = rgb(0xC08A50), dark = rgb(0x8A5A2C), lash = rgb(0x3A1C08);
-        float lit = 0.55f + 0.45f * light.day;
-        int n = 14;
-        float open = 1 - clamp(blink);
+
+        // how much of the eye is there: a glimpse in the flicker, then it comes up out of the dark and stays
+        float seen = t < SUN_OUT ? 0.25f : clamp((t - SUN_OUT) / 8);
+        // it looks round, then down at the world, the pupil widening as it finds it
+        float look = clamp((t - SUN_OUT - 10) / 6);
+        float px = 0.12f * (float) Math.sin(t * 0.35f) * (1 - look), py = -0.18f * look;
+        float pupil = 0.2f + 0.08f * look;
+        float[] voidC = rgb(0x07060A), hot = rgb(0xFF8A30), deep = rgb(0x9A2A10), hive = rgb(WitnessMesh.HIVE);
+        float lit = 0.75f + 0.25f * light.day;
+        int n = 22;
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 float u0 = -1 + 2f * i / n, u1 = -1 + 2f * (i + 1) / n, v0 = -1 + 2f * j / n, v1 = -1 + 2f * (j + 1) / n;
                 float um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
-                if (um * um + vm * vm > 1) continue;
-                float curve = 1 - 0.4f * um * um;
-                float top = -0.1f + 1.15f * open * curve, bottom = -0.1f - 0.95f * open * curve;
-                float[] c;
-                if (vm > top) c = vm - top < 0.15f ? lash : mix(lid, dark, clamp((vm - top) * 1.5f));
-                else if (vm < bottom) c = bottom - vm < 0.15f ? lash : mix(lid, dark, clamp((bottom - vm) * 2));
-                else continue;
+                float rr = (float) Math.sqrt(um * um + vm * vm);
+                if (rr > 1) continue;
+                float[] c = voidC;
+                // the iris fills the sun's hole: a blue rim, then orange streaks round a black pupil
+                float er = 0.86f;
+                if (rr < er) {
+                    float dx = um - px, dy = vm - py, pr = (float) Math.sqrt(dx * dx + dy * dy);
+                    float[] iris;
+                    if (pr < pupil) iris = pr < pupil * 0.35f && dx < 0 && dy > 0 ? rgb(0x6A5A50) : rgb(0x020203);
+                    else if (rr > er - 0.08f) iris = hive;
+                    else {
+                        float ang = (float) Math.atan2(dy, dx);
+                        int spoke = (int) Math.floor((ang + Math.PI) / (Math.PI * 2) * 28);
+                        float streak = hash(spoke, 0, 435);
+                        float k = clamp((pr - pupil) / (er - 0.08f - pupil));
+                        iris = mix(hot, deep, clamp(k * 0.8f + streak * 0.5f - 0.15f));
+                    }
+                    c = mix(voidC, iris, seen);
+                }
                 c = new float[] {c[0] * lit, c[1] * lit, c[2] * lit};
                 SkyScreens.put(b, pose, dome(centre, east, u0 * rad, up, v0 * rad, sp), c, 1);
                 SkyScreens.put(b, pose, dome(centre, east, u1 * rad, up, v0 * rad, sp), c, 1);

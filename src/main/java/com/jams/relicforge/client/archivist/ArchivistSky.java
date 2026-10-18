@@ -2,7 +2,6 @@ package com.jams.relicforge.client.archivist;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.archivist.fight.FightClient;
-import com.jams.relicforge.client.archivist.fight.LiftedGround;
 import com.jams.relicforge.client.vfx.ScreenFx;
 import com.jams.relicforge.core.archivist.ArchivistClient;
 import com.jams.relicforge.core.archivist.Stage;
@@ -30,7 +29,7 @@ import net.minecraftforge.fml.common.Mod;
  * screens ({@link DomeTear}) and the far body over it ({@link WitnessMesh}), for {@code client.sky.TornSky} to draw.
  *
  * <ul>
- *   <li>PRELUDE: glitches that come oftener as the journal surfaces: the stepped sun blinks; a screen repairs itself
+ *   <li>PRELUDE: glitches that come oftener as the journal surfaces: the sun flickers out and the Archivist's eye looks in through its hole; a screen repairs itself
  *   and then un-repairs in the Annex's blue; something knocks on the dome from outside, three times on the beat; and,
  *   late, for a frame or two the screens thin and far behind them is a dark shape with a few eyes in it.</li>
  *   <li>OPENING: the three blows as the server lands them, the burst, the claws ripping it open and holding the flaps;
@@ -56,8 +55,8 @@ public final class ArchivistSky {
         public float[] core;
         /** How far the screens have thinned (a glimpse), 0..1. */
         public float glimpse;
-        /** How far the stepped sun's lid is down, 0..1. */
-        public float blink;
+        /** Ticks into the sun going out (flickering off, the eye behind it, flickering back), or negative for none. */
+        public float blink = -1;
         /** Ticks into the blue un-repair of the screen the last repair picked, or negative for none. */
         public float blue = -1;
         /** The game time this frame was made for. */
@@ -69,7 +68,7 @@ public final class ArchivistSky {
         public float[] built;
 
         public boolean any() {
-            return tear != null || look != null || blink > 0 || blue >= 0;
+            return tear != null || look != null || blink >= 0 || blue >= 0;
         }
     }
 
@@ -93,7 +92,7 @@ public final class ArchivistSky {
     /** Where the camera was when the look began (dome units): the look stays put there, shake or walk as you will. */
     private record Test(String what, double at, float x, float z) {}
 
-    static final float KNOCK_LEN = 330, GLIMPSE_LEN = 14, BLINK_LEN = 26, BLUE_LEN = 360;
+    static final float KNOCK_LEN = 330, GLIMPSE_LEN = 14, BLINK_LEN = 46, BLUE_LEN = 360;
 
     /** Wound for {@code strikes} blows: 0 at the burst, toward 1 as later blows widen it (the agreed 1 - 0.85^n). */
     static float wound(int strikes) {
@@ -228,13 +227,9 @@ public final class ArchivistSky {
     private static void prelude(Frame f, double now, float[] eye) {
         double t0 = test != null ? test.at : 0;
         String what = test != null ? test.what : "";
-        // the sun's lid: down in steps, held, up
+        // rf435: the sun flickers out, the eye shows behind it, and the sun flickers back
         double bt = test != null && what.equals("blink") ? now - t0 : now - blinkAt;
-        if (bt >= 0 && bt < BLINK_LEN) {
-            float t = (float) bt;
-            f.blink = t < 6 ? (float) Math.floor(t / 1.5f) / 4 : t < 16 ? 1 : 1 - (float) Math.floor((t - 16) / 2.5f) / 4;
-            f.blink = Math.max(0, Math.min(1, f.blink));
-        }
+        if (bt >= 0 && bt < BLINK_LEN) f.blink = (float) bt;
         double ut = test != null && what.equals("blue") ? now - t0 - 190 : now - blueAt - 190;
         if (ut >= 0 && ut < BLUE_LEN - 190) f.blue = (float) ut;
         // knocks
@@ -295,6 +290,9 @@ public final class ArchivistSky {
         } else {
             s.t = blowTime(now);
             s.wound = woundNow(now);
+            // rf437: the server's blows come further apart than the tear's own; what each threw down keeps falling
+            s.landed = new double[3];
+            for (int i = 0; i < 3; i++) s.landed[i] = Double.isNaN(BLOWS[i]) ? -1 : now - BLOWS[i];
         }
         if (s.t < 0) return;
         f.tear = s;
@@ -323,6 +321,9 @@ public final class ArchivistSky {
         float[] built = {s.cx, coreY(s.t + 0.5, s.wound), s.cz};
         WitnessMesh.placeHands(s, l, built);
         for (int j = 0; j < WitnessMesh.ARMS; j++) l.reachTo[j] = add(l.reachTo[j], built);
+        l.via = new float[WitnessMesh.ARMS][][];
+        l.point = new float[WitnessMesh.ARMS];
+        java.util.Arrays.fill(l.point, -1);
         float[][] was = l.reachTo.clone();
         if (stage != Stage.AFTERMATH) {
             if (test == null && stage == Stage.OPENING) reaches(s, l, now, mc);
@@ -332,6 +333,9 @@ public final class ArchivistSky {
             // an arm sent elsewhere has let go of its flap
             if (l.reachTo[j] != was[j]) l.hold[j] = null;
             l.reachTo[j] = new float[] {l.reachTo[j][0] - built[0], l.reachTo[j][1] - built[1], l.reachTo[j][2] - built[2]};
+            if (l.via[j] != null) {
+                for (int k = 0; k < l.via[j].length; k++) l.via[j][k] = new float[] {l.via[j][k][0] - built[0], l.via[j][k][1] - built[1], l.via[j][k][2] - built[2]};
+            }
         }
         aim(l, built, eye);
         f.look = l;
@@ -368,7 +372,11 @@ public final class ArchivistSky {
     /** Ticks the body takes to come down to the hole. */
     static final float DESCENT = 600;
 
-    /** Act 1's reaches: an arm lets go of its flap and comes down to the ground, and goes back up with what it took. */
+    /**
+     * Act 1's reaches: an arm lets go of its flap, comes in over the hole and down through it, and hovers its hand
+     * over the ground with one finger down; it taps, and goes back up the way it came with what it took hanging from
+     * that fingertip ({@link ReachPath}, which the lifted ground follows too).
+     */
     private static void reaches(DomeTear.State s, WitnessMesh.Look l, double now, Minecraft mc) {
         long tick = (long) Math.floor(now);
         float partial = (float) (now - tick);
@@ -376,14 +384,10 @@ public final class ArchivistSky {
             float ph = r.phase(tick, partial);
             if (ph >= 2) continue;
             int j = Math.floorMod(r.id(), WitnessMesh.ARMS);
-            float[] ground = com.jams.relicforge.client.sky.TornSky.toDome(r.x(), r.groundY(), r.z());
-            float[] from = l.reachTo[j];
-            // what it lifts goes up with it
-            double lift = 0;
-            for (LiftedGround.Lift g : LiftedGround.lifts()) if (g.id == r.id()) lift = g.risen(tick, partial);
-            float k = ph < 1 ? V.smooth(ph) : 1 - V.smooth(ph - 1);
-            float[] to = {ground[0], ground[1] + 60 + (float) lift, ground[2]};
-            l.reachTo[j] = new float[] {from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k};
+            ReachPath.Pose p = ReachPath.pose(r, ph, l.reachTo[j]);
+            l.reachTo[j] = p.wrist;
+            l.via[j] = p.via;
+            l.point[j] = p.flick;
         }
     }
 
@@ -399,6 +403,7 @@ public final class ArchivistSky {
         if (piece == SetPiece.REACH && p.length >= 3) {
             int arm = p.length >= 4 ? Math.floorMod(p[3], WitnessMesh.ARMS) : 0;
             l.reachTo[arm] = com.jams.relicforge.client.sky.TornSky.toDome(p[0], p[1], p[2]);
+            l.via[arm] = ReachPath.into(l.reachTo[arm]);
         } else if (piece == SetPiece.RIM && p.length >= 4) {
             // it heaves at the rim where they hold it: two hands under the dome's edge there, lifting
             int[] arms = freedFirst(2);
@@ -412,6 +417,7 @@ public final class ArchivistSky {
             for (int i = 3; i + 3 < p.length; i += 4) {
                 int arm = Math.floorMod(p[i], WitnessMesh.ARMS);
                 l.reachTo[arm] = com.jams.relicforge.client.sky.TornSky.toDome(p[i + 1], p[i + 2], p[i + 3]);
+                l.via[arm] = ReachPath.into(l.reachTo[arm]);
             }
         }
     }

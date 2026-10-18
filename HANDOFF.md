@@ -8325,3 +8325,46 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - rf428's `SkyScreens.cutAt` was set to the build's game tick, which the cut read as the tear's time: the screens were
   cut to the finished hole from the first blow, while the torn rim and the hands played out inside it. `Parts.tearT`
   now carries the tear's own time. A build more than 2 ticks old is never drawn (a new look waits for its own).
+
+## rf435: the blink is the sun flickering out over the Archivist's eye
+- Jams wanted the prelude blink reworked: the sun now flickers off (8 ticks), stays out with the Archivist's eye
+  behind it (orange-streaked iris, Annex-blue rim, a pupil that looks round and then down at the world) and flickers
+  back (10 ticks), 46 ticks in all. `Frame.blink` is now ticks into it (-1 for none); `TornSky.sunOut` replaces
+  `lid` and is laid on the painted sun exactly as rf428's lid was. `/archivistsky blink` shows it. Not playtested.
+
+## rf436: hands hold their flaps still
+- Jams: once the dome is open the hands gyrated back and forth on the flaps. Causes: every later rip widened the
+  hole in an overshooting snap and each held flap's hinge rode that edge (per-tick jumps up to ~3300 dome units); held
+  flaps also swung past and back as they tore and shuddered on a 7-tick sine; taken arms tugged and their hubs jumped
+  on the beat. Now a held flap's hinge follows the edge eased over 10 ticks (`DomeTear.heldEdge`), is hauled up with no
+  swing or shudder, and a holding arm's hub, arm and fingers stay still on the beat. Not playtested.
+
+## rf437: panels keep falling between the server's blows
+- In the real OPENING the server's blows come `Pace.STRIKE_GAP` (400 ticks) apart, but the tear's clock waits at
+  each next blow (the tear's own blows are 120 apart), so panels knocked out by a blow froze in midair until the
+  next. `DomeTear.State.landed` now carries real ticks since each blow; flashes, sparks and falling panels run on it
+  (`State.since(i)`), and knocked-out holes stay black however long the wait. Not playtested.
+
+## rf438: reaches come in through the hole, point, tap, and carry the ground on a fingertip
+- Jams: Act 1 arms clipped through the dome and the world (into players), the hands came down to the ground, and the
+  lifted ground rose far slower than the arm. Now `ReachPath` (client/archivist) is the one path both use: the wrist
+  goes over the hole, down through it and under the screens (`Look.via`, the arm is a spline through those points),
+  then out over the target with the hand pointing straight down (`Look.point`, `WitnessMesh.pointHand`) so only the
+  forefinger's tip comes down; it taps the ground and goes back up the same way. `LiftedGround` finds the TAKE reach
+  that tapped a core (`reachFor`) and hangs it from that fingertip (`ReachPath.carried`) until it is out of the dome.
+  Act 3's Reach and Falling Sky arms also come in through the hole (`ReachPath.into`). Every free hand's fingers now
+  ripple; a pointing hand's curled fingers flex and the forefinger flicks on the tap. Not playtested.
+
+## rf439: black boxes gone; wall cracks show on the painted wall and say where they are
+- rf437 kept the black squares knocked-out panels leave for the whole wait, and once the dome burst they hung in
+  front of the Archivist. They now go once the tear's own hole covers them (`DomeTear.fallout`).
+- Wall cracks (Jams: couldn't find the split or see it): the split is carved in real blocks only once its chunks
+  load, 15,000 out, and nothing showed it from the dish. Now `FightPacket.CRACKS` sends every crack
+  (`WallCracks.sync`: on begin, split, login and stage change) to `FightClient.cracks()`, and `WallPaint.cracks` paints
+  each split one on the far wall: the jagged black split (grown up to 6x with distance so it reads), an Annex-blue
+  rim of light, and a blue streak up the wall and the band to the rim. The split message names the direction, and a
+  chat line gives the foot's x, z (`archivist.relicforge.crack_at`, `dir.0-7`). Not playtested.
+- rf439 (cont., Jams: the wall wasn't cracked on the beyond side): `WallCracks.tick` also splits the dark between's
+  wall where each crack comes out (`beyondChunks`/`carveBeyond`, `Crack.doneBeyond` saved), foot on the gallery, rift
+  at its inner end; stepping into that rift takes you back in (`Beyond.throughCrack` -> `backToWall`). `BeyondSky`
+  paints each split crack on the wall's outside (black split in the still mesh, blue rim and streak in the glow pass).

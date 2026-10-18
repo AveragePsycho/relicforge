@@ -64,6 +64,12 @@ public final class DomeTear {
          */
         public boolean knock;
         public float gap = KNOCK_2, scale = 1, heal;
+        /**
+         * rf437: real ticks since each blow landed (negative before it), when the blows come at the server's pace and
+         * not {@link #t}'s. {@link #t} waits at the next blow while the server is still winding up to it; what the blows
+         * already threw down (panels, sparks, flashes) falls on by these. Null: by {@link #t}.
+         */
+        public double[] landed;
 
         /** A copy to build from on another thread (its own memo). */
         public State copy() {
@@ -81,6 +87,7 @@ public final class DomeTear {
             c.gap = gap;
             c.scale = scale;
             c.heal = heal;
+            c.landed = landed == null ? null : landed.clone();
             return c;
         }
 
@@ -90,6 +97,11 @@ public final class DomeTear {
 
         public boolean burst() {
             return !knock && t >= BURST;
+        }
+
+        /** Ticks since blow {@code i} landed (negative before). */
+        public double since(int i) {
+            return landed != null && i < landed.length ? landed[i] : t - blow(i);
         }
 
         /** When blow {@code i} (0, 1, 2) lands. */
@@ -413,7 +425,7 @@ public final class DomeTear {
         float[] white = rgb(0xFFF8EC);
         int around = 48;
         for (int i = 0; i < 3; i++) {
-            double since = s.t - s.blow(i);
+            double since = s.since(i);
             if (since < 0 || since >= 12) continue;
             float R = Math.max(s.web(), HOLE * s.scale) * 0.8f;
             float a = (float) (1 - since / 5) * 0.95f;
@@ -452,8 +464,8 @@ public final class DomeTear {
     static void fallout(State s, SkySink out) {
         for (int b = 0; b < 3; b++) {
             if (!s.knock && b == 2) break;
-            double since = s.t - s.blow(b);
-            if (since < 0 || since > 400) continue;
+            double since = s.since(b);
+            if (since < 0) continue;
             int n = s.knock ? 7 : 16;
             float R = HOLE * 0.35f * s.scale * (b + 1);
             for (int i = 0; i < n; i++) {
@@ -461,11 +473,13 @@ public final class DomeTear {
                 float a = (float) (Math.PI * 2 * hash(id, s.seed, 210)), d = R * (float) Math.sqrt(hash(id, s.seed, 211));
                 float x = s.cx + d * (float) Math.cos(a), z = s.cz + d * (float) Math.sin(a);
                 float size = (s.knock ? 45 : 80) + 90 * s.scale * hash(id, s.seed, 212);
-                // the hole it left: black, with a dead-pixel edge
-                if (s.heal < hash(id, s.seed, 219)) {
+                // the hole it left: black, with a dead-pixel edge (rf439: gone once the tear's own hole has it, or it
+                // hangs as a black box in front of whatever is behind the screens)
+                if (s.heal < hash(id, s.seed, 219) && !(s.burst() && hole(s, x, z) > -size)) {
                     float q = size * 0.9f;
                     out.quad(onDome(s, x - q, z - q, 5), onDome(s, x + q, z - q, 5), onDome(s, x + q, z + q, 5), onDome(s, x - q, z + q, 5), rgb(0x040406), 0.97f);
                 }
+                if (since > 400) continue;
                 float tt = (float) since;
                 float[] start = onDome(s, x, z, 0);
                 float vy = -3 - 5 * hash(id, s.seed, 213);
@@ -483,7 +497,7 @@ public final class DomeTear {
 
     /** A spray of sparks off the inside of the screens where each blow lands, and off each rip as it tears. */
     static void blowSparks(State s, SkySink out) {
-        for (int b = 0; b < 3; b++) sparkBurst(s, out, s.blow(b), s.cx, s.cz, 0, s.knock ? 30 : 60, 300 + b);
+        for (int b = 0; b < 3; b++) sparkBurst(s, out, (float) (s.t - s.since(b)), s.cx, s.cz, 0, s.knock ? 30 : 60, 300 + b);
         if (!s.burst()) return;
         float[][] rips = rips(s);
         for (int i = 0; i < rips.length; i++) {
@@ -704,14 +718,15 @@ public final class DomeTear {
         boolean back = held || hash(i, s.seed, 152) < 0.3f;
         float L = (held ? 700 + 500 * hash(i, s.seed, 153) : 900 + 1200 * hash(i, s.seed, 153)) * (1 + 0.6f * clamp(s.wound));
         // torn down in one wrench: it swings past hanging, whips back, and settles
-        float tear = (float) (1 - Math.exp(-since / 5) * Math.cos(since * 0.42));
+        // (rf436: a held one is pulled up and over without swinging back, so the hand on it doesn't whip about)
+        float tear = held ? (float) (1 - Math.exp(-since / 4) * (1 + since / 4)) : (float) (1 - Math.exp(-since / 5) * Math.cos(since * 0.42));
         // the repair: every so often it heaves back up, flickering, and falls
         float period = 500 + 300 * hash(i, s.seed, 154);
         double ph = (since + hash(i, s.seed, 155) * period) % period;
         float lift = ph < 60 ? smooth((float) ph / 40) * (1 - smooth((float) (ph - 40) / 20)) * 0.6f : 0;
         if (held) lift = 0;
-        // twitching (a held flap only shudders with the hand's tug)
-        float tw = held ? 0.03f * (float) Math.sin(s.t * 0.9f + i * 3) : 0.04f * (float) Math.sin(s.t * 0.7f + i * 3) + (hash(i, (int) (s.t / 7), 156) < 0.08f ? 0.08f : 0);
+        // twitching (a held flap is held still)
+        float tw = held ? 0 : 0.04f * (float) Math.sin(s.t * 0.7f + i * 3) + (hash(i, (int) (s.t / 7), 156) < 0.08f ? 0.08f : 0);
         float bend = (back ? 0.9f : 1.9f) * tear * (1 - lift) + tw;
         if (since < 3) bend *= 1 + 0.4f * (float) (1 - since / 3);
         float curl = (back ? 0.9f : 0.9f + 0.8f * hash(i, s.seed, 157)) * tear;
@@ -720,7 +735,7 @@ public final class DomeTear {
         for (int j = 0; j <= STRIP_ACROSS; j++) {
             float f = -1 + 2f * j / STRIP_ACROSS;
             float a = th + f * halfW;
-            float e = edge(s, a);
+            float e = held ? heldEdge(s, a) : edge(s, a);
             float[] hinge = onDome(s, s.cx + e * (float) Math.cos(a), s.cz + e * (float) Math.sin(a), 0);
             // inward along the screens (toward the centre), and down
             float[] in = norm(new float[] {s.cx - hinge[0], 0, s.cz - hinge[2]});
@@ -753,6 +768,17 @@ public final class DomeTear {
             }
         }
         return grid;
+    }
+
+    /**
+     * rf436: where a held flap's hinge sits: the edge, eased over the last 10 ticks. Each rip widens the whole hole in
+     * a snap that overshoots and rings; a flap riding that edge jerked its hand back and forth with every rip after its
+     * own, so a held one is dragged out to the new edge instead.
+     */
+    static float heldEdge(State s, float a) {
+        float sum = 0;
+        for (int k = 0; k < 10; k++) sum += k == 0 ? edge(s, a) : edgeAt(s, a, s.t - k);
+        return sum / 10;
     }
 
     /** The back of a screen: dark panel, ribbed with its frame. */
