@@ -78,6 +78,16 @@ public final class WitnessMesh {
          * in a tap, 0..1. {@link #reachTo} is then the wrist, {@link #POINT_LEN} over the fingertip.
          */
         public float[] point;
+        /**
+         * Act 3's Fingers: which way each pointing hand's forefinger points (unit, body units), or null for straight
+         * down; the hand's scale ({@code 0}: {@link #POINT_SC}); and the height (body units) under which a pointing
+         * forefinger isn't drawn at all, because the world's own blocks carry it on from there (NaN: drawn whole).
+         */
+        public float[][] aim;
+        public float[] handSc;
+        public float worldTop = Float.NaN;
+        /** How much of each pointing forefinger is left from its base knuckle, body units (severed past it), or null. */
+        public float[] severAt;
         /** How hard each hand grips (0 open, 1 a fist of claws). */
         public float grip = 0.35f;
         /** The light coming up from the dish below (the screens' brightness), 0..1. */
@@ -767,8 +777,16 @@ public final class WitnessMesh {
         float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
         // the shoulder: a socket on the hub's underside
         prism(c, add(joints[0], new float[] {0, HUB * 0.5f, 0}), joints[0], HUB * 0.8f, 330 * sc, 8, taken ? chitin : rgb(STONE), taken ? edge : rgb(STONE_DEEP), 0.06f, j + 90);
+        // a small hand (Act 3's Fingers) gets a wrist to match: the last joints taper down to it
+        float hs = handSc(c.look, j);
+        float wrist = hs < POINT_SC ? 420 * hs : Float.MAX_VALUE;
         for (int k = 0; k < ARM_SEGS; k++) {
             float w0 = (300 - 170 * (float) k / ARM_SEGS) * sc, w1 = (300 - 170 * (float) (k + 1) / ARM_SEGS) * sc;
+            if (wrist < w1) {
+                int from = ARM_SEGS - 4;
+                w0 = k < from ? w0 : w0 + (wrist - w0) * (float) (k - from) / 4;
+                w1 = k + 1 < from ? w1 : w1 + (wrist - w1) * (float) (k + 1 - from) / 4;
+            }
             float[] a = joints[k], b = joints[k + 1];
             if (taken) {
                 // parts that hover apart, held by threads of light
@@ -789,6 +807,11 @@ public final class WitnessMesh {
         if (hold != null) holdHand(c, hold, taken, j);
         else if (c.look.point != null && j < c.look.point.length && c.look.point[j] >= 0) pointHand(c, joints[ARM_SEGS], side, taken, j, c.look.point[j]);
         else hand(c, joints[ARM_SEGS], tipDir, side, taken, j, Math.min(sc, 1.2f));
+    }
+
+    /** Arm {@code j}'s hand scale this frame. */
+    static float handSc(Look l, int j) {
+        return l.handSc != null && j < l.handSc.length && l.handSc[j] > 0 ? l.handSc[j] : POINT_SC;
     }
 
     /** How big a pointing hand is, and how far its fingertip is under the wrist. */
@@ -986,9 +1009,10 @@ public final class WitnessMesh {
      * forefinger bent back for the tap.
      */
     static void pointHand(Ctx c, float[] at, float[] side0, boolean taken, int j, float flick) {
-        float sc = POINT_SC;
-        float[] fwd = {0, -1, 0};
-        float[] side = norm(new float[] {side0[0], 0, side0[2]});
+        float sc = handSc(c.look, j);
+        float[] aim = c.look.aim != null && j < c.look.aim.length ? c.look.aim[j] : null;
+        float[] fwd = aim != null ? norm(aim) : new float[] {0, -1, 0};
+        float[] side = aim != null ? norm(cross(fwd, new float[] {0, 1, 0})) : norm(new float[] {side0[0], 0, side0[2]});
         if (len(side) < 0.5f) side = new float[] {1, 0, 0};
         // curling toward the palm's own side
         float[] up = norm(cross(side, fwd));
@@ -1006,10 +1030,28 @@ public final class WitnessMesh {
             // the forefinger straight but for the tap; the rest curled, flexing one after another
             float g = fore ? -0.12f * flick : thumb ? 0.75f : clamp(0.82f + 0.12f * (float) Math.sin(c.look.time * 0.14 - f * 1.1 + j));
             float w = (thumb ? 120 : 105) * sc;
+            float left = fore && c.look.severAt != null && j < c.look.severAt.length ? c.look.severAt[j] : Float.MAX_VALUE;
             for (int k = 0; k < 3; k++) {
                 if (!fore || k > 0) d = norm(V.rot(d, bend, g * 0.62f));
                 float[] q = mad(p, d, lens[k] * sc);
                 boolean claw = k == 2;
+                if (left < lens[k] * sc) {
+                    // severed: a stump, its end raw and lit where the threads tore out
+                    float[] e = mad(p, d, Math.max(0, left));
+                    float we = w + (w * 0.85f - w) * Math.max(0, left) / (lens[k] * sc);
+                    if (left > 0) prism(c, p, e, w, we, 5, c0, c1, 0.06f, j * 10 + f * 3 + k);
+                    prism(c, mad(e, d, -1.5f), e, we * 0.8f, we * 0.55f, 5, c.seam(1.8f), c.seam(1.4f), 1, j * 10 + f * 3 + k + 7);
+                    break;
+                }
+                left -= lens[k] * sc;
+                if (fore && !Float.isNaN(c.look.worldTop) && q[1] < c.look.worldTop) {
+                    // the world's blocks carry it on from here: stop exactly at the build limit, at the width there
+                    if (p[1] <= c.look.worldTop) break;
+                    float cut = (p[1] - c.look.worldTop) / (p[1] - q[1]);
+                    q = lerp(p, q, cut);
+                    prism(c, p, q, w, w + (w * 0.85f - w) * cut, 5, c0, c1, 0.06f, j * 10 + f * 3 + k);
+                    break;
+                }
                 prism(c, p, q, w, claw ? 4 : w * 0.85f, 5, claw ? chitin : c0, claw ? edge : c1, claw ? 0 : 0.06f, j * 10 + f * 3 + k);
                 if (taken && claw) seamLine(c, p, q, w, 4, k);
                 p = q;
