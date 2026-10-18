@@ -8364,3 +8364,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   each split one on the far wall: the jagged black split (grown up to 6x with distance so it reads), an Annex-blue
   rim of light, and a blue streak up the wall and the band to the rim. The split message names the direction, and a
   chat line gives the foot's x, z (`archivist.relicforge.crack_at`, `dir.0-7`). Not playtested.
+- rf439 (cont., Jams: the wall wasn't cracked on the beyond side): `WallCracks.tick` also splits the dark between's
+  wall where each crack comes out (`beyondChunks`/`carveBeyond`, `Crack.doneBeyond` saved), foot on the gallery, rift
+  at its inner end; stepping into that rift takes you back in (`Beyond.throughCrack` -> `backToWall`). `BeyondSky`
+  paints each split crack on the wall's outside (black split in the still mesh, blue rim and streak in the glow pass).

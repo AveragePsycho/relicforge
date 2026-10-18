@@ -71,6 +71,8 @@ public final class FightData extends SavedData {
         /** Whether the arm has struck and split it (its bleed started). */
         public boolean split;
         public final Set<Long> done = new HashSet<>();
+        /** rf439: the chunks of the dark between's wall already split where this crack comes out. */
+        public final Set<Long> doneBeyond = new HashSet<>();
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -79,6 +81,7 @@ public final class FightData extends SavedData {
             t.putIntArray("Shape", new int[]{shape.u(), shape.height(), shape.width(), shape.seed()});
             t.putBoolean("Split", split);
             t.putLongArray("Done", done.stream().mapToLong(Long::longValue).toArray());
+            t.putLongArray("DoneBeyond", doneBeyond.stream().mapToLong(Long::longValue).toArray());
             return t;
         }
 
@@ -90,6 +93,7 @@ public final class FightData extends SavedData {
             c.shape = s.length == 4 ? new CrackShape(s[0], s[1], s[2], s[3]) : CrackShape.pick(0, 0);
             c.split = t.getBoolean("Split");
             for (long l : t.getLongArray("Done")) c.done.add(l);
+            for (long l : t.getLongArray("DoneBeyond")) c.doneBeyond.add(l);
             return c;
         }
     }

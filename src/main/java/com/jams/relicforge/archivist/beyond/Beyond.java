@@ -106,6 +106,11 @@ public final class Beyond {
     /** Through one of Act 1's rifts, at {@code angle} round the wall (radians from +x). */
     static void throughCrack(ServerPlayer player, double angle) {
         if (cooling(player)) return;
+        // rf439: from out here, a crack's rift takes you back in through it
+        if (inside(player.level())) {
+            backToWall(player);
+            return;
+        }
         if (!open(player.server) || !send(player, Math.cos(angle) * Dome.radius(), Math.sin(angle) * Dome.radius())) {
             player.displayClientMessage(Component.translatable("archivist.relicforge.rift_closed"), true);
             player.setDeltaMovement(new Vec3(-Math.cos(angle), 0.3, -Math.sin(angle)).scale(0.8));
