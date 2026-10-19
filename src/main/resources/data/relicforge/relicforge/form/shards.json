@@ -1,5 +1,5 @@
 {
-  "order": 562,
+  "order": 566,
   "weight": 6,
   "provides": ["orbit:shards"],
   "requires_any": ["orbiting"],

@@ -1,5 +1,5 @@
 {
-  "order": 641,
+  "order": 645,
   "weight": 6,
   "provides": ["boon", "boon:senses", "minimap"],
   "words": ["Chart", "Atlas", "Map", "Mappa"]

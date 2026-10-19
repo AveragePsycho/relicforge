@@ -1,0 +1,182 @@
+package com.jams.relicforge.archivist.inside;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.archivist.beyond.Beyond;
+import com.jams.relicforge.core.archivist.inside.InsideRules;
+import com.jams.relicforge.core.archivist.inside.RingPlan;
+import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
+import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
+import com.jams.relicforge.core.archivist.inside.RingProgress;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Spending the Font inside (I7A): hold use on an iris door, a battery, a spawner or a great eye's lid and a beam of
+ * white light pours your share into it ({@link InsideRules#POUR} each time the hand repeats). Sneak and use to splash
+ * yourself (or the player you're facing) and wash a Marker's tag off. Out in the overworld while the Return is fought
+ * inside, sneak and use on the ground to call a taking under yourself ({@link Boarding#call}).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Pouring {
+    private Pouring() {}
+
+    /** A hand free to pour: nothing in it, or nothing that places a block. */
+    static boolean free(ItemStack held) {
+        return held.isEmpty() || !(held.getItem() instanceof BlockItem);
+    }
+
+    @SubscribeEvent
+    public static void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getHand() != InteractionHand.MAIN_HAND || p.isSpectator()) return;
+        if (!free(p.getMainHandItem())) return;
+        if (!Inside.in(p.level())) {
+            if (p.isShiftKeyDown() && p.getMainHandItem().isEmpty() && Boarding.call(p)) {
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+            }
+            return;
+        }
+        if (p.isShiftKeyDown()) {
+            splash(p, p);
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
+        BlockPos pos = event.getPos();
+        if (pos.getY() < RingPlan.FLOOR - 1 || pos.getY() > RingPlan.FLOOR + RingPlan.BULKHEAD) return;
+        Feature f = RingPlan.at(RingPlan.wrap(pos.getX()) + 0.5, pos.getZ() + 0.5, 1.0);
+        if (f == null || f.kind() == Kind.WELL || f.kind() == Kind.PAD) return;
+        pour(p, f, pos);
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    @SubscribeEvent
+    public static void onUseEntity(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getHand() != InteractionHand.MAIN_HAND || !Inside.in(p.level())) return;
+        if (!p.isShiftKeyDown() || !(event.getTarget() instanceof ServerPlayer other) || !free(p.getMainHandItem())) return;
+        splash(p, other);
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    /** {@code p} pours into feature {@code f} (the block they're pouring at is {@code pos}). */
+    static void pour(ServerPlayer p, Feature f, BlockPos pos) {
+        MinecraftServer server = p.server;
+        double have = Beyond.share(server, p.getUUID());
+        if (have <= 1e-6) {
+            if (server.getTickCount() % 10 < 4) p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            return;
+        }
+        InsideState s = InsideState.of(server);
+        RingProgress.Poured r = s.progress.pour(f, Math.min(have, InsideRules.POUR), s.time);
+        ServerLevel level = p.serverLevel();
+        if (r.used() > 0) {
+            Beyond.spendShare(p, r.used());
+            s.setDirty();
+            beam(level, p, pos);
+        }
+        String key = "message.relicforge.inside." + switch (r.outcome()) {
+            case POURED -> "poured_" + f.kind().name().toLowerCase(java.util.Locale.ROOT);
+            case OPENED -> "door_opened";
+            case CLEANSED -> "spawner_cleansed";
+            case LIT -> "battery_lit";
+            case EYE_OPENED -> "eye_opened";
+            case NOT_YET -> "eye_not_yet";
+            case FULL -> "full_" + f.kind().name().toLowerCase(java.util.Locale.ROOT);
+            case NOTHING -> "no_font";
+        };
+        int pct = (int) Math.round(100 * progressOf(s.progress, f));
+        int need = InsideRules.spokeNeeds(Inside.insideCount(server), s.progress.battery.length);
+        switch (r.outcome()) {
+            case OPENED -> {
+                level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 3f, 0.5f);
+                level.playSound(null, pos, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2f, 0.8f);
+                p.displayClientMessage(Component.translatable(key), true);
+            }
+            case CLEANSED -> {
+                level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 1.2f);
+                level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 60, 2, 2, 2, 0.1);
+                tellAll(server, Component.translatable(key, f.district() + 1));
+                if (s.progress.districtClean(f.district())) tellAll(server, Component.translatable("message.relicforge.inside.district_clean", f.district() + 1));
+            }
+            case LIT -> {
+                level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.0f);
+                tellAll(server, Component.translatable(key, s.progress.lit(), need));
+            }
+            case EYE_OPENED -> {
+                for (ServerPlayer o : server.getPlayerList().getPlayers()) {
+                    o.serverLevel().playSound(null, o.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 0.7f, 0.5f);
+                }
+                tellAll(server, Component.translatable(key, f.district() + 1, s.progress.eyesOpen()));
+            }
+            default -> p.displayClientMessage(Component.translatable(key, pct, s.progress.lit(), need), true);
+        }
+        if (r.outcome() != RingProgress.Outcome.POURED && r.outcome() != RingProgress.Outcome.NOT_YET
+                && r.outcome() != RingProgress.Outcome.FULL && r.outcome() != RingProgress.Outcome.NOTHING) {
+            Inside.refresh(level, s);
+            Inside.syncAll(server, true);
+        }
+    }
+
+    /** How far a feature has come, 0..1 (a battery its charge). */
+    static double progressOf(RingProgress g, Feature f) {
+        int d = f.district(), i = f.index();
+        return switch (f.kind()) {
+            case DOOR -> g.doorOpen[d] ? 1 : g.doorPoured[d] / InsideRules.DOOR;
+            case BATTERY -> g.battery(d, i);
+            case SPAWNER -> g.spawnerClean(d, i) ? 1 : g.spawnerPoured[d * RingPlan.SPAWNERS.length + i] / InsideRules.SPAWNER;
+            case SOCKET -> g.eyeOpen[d] ? 1 : g.eyePoured[d] / InsideRules.EYE;
+            default -> 0;
+        };
+    }
+
+    /** A beam of white light from the hand to where it pours. */
+    static void beam(ServerLevel level, ServerPlayer p, BlockPos pos) {
+        Vec3 from = p.getEyePosition().add(p.getLookAngle().scale(0.6)).add(0, -0.35, 0);
+        Vec3 to = Vec3.atCenterOf(pos);
+        Vec3 d = to.subtract(from);
+        int n = Math.max(4, (int) (d.length() * 2));
+        for (int i = 0; i <= n; i++) {
+            Vec3 at = from.add(d.scale(i / (double) n));
+            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0);
+        }
+        level.sendParticles(ParticleTypes.GLOW, to.x, to.y, to.z, 4, 0.3, 0.3, 0.3, 0.02);
+        if (level.getGameTime() % 8 < 4) level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8f, 1.6f);
+    }
+
+    /** A splash of Font over {@code who}: a Marker's tag washes off. */
+    static void splash(ServerPlayer p, ServerPlayer who) {
+        if (!Inside.marked(who)) {
+            if (who == p) p.displayClientMessage(Component.translatable("message.relicforge.inside.splash_unneeded"), true);
+            return;
+        }
+        if (Beyond.spendShare(p, InsideRules.SPLASH) < InsideRules.SPLASH - 1e-6) {
+            p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            return;
+        }
+        Inside.unmark(who);
+        ServerLevel level = who.serverLevel();
+        level.sendParticles(ParticleTypes.END_ROD, who.getX(), who.getY() + 1, who.getZ(), 30, 0.4, 0.8, 0.4, 0.08);
+        level.playSound(null, who.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1f, 1.4f);
+        who.displayClientMessage(Component.translatable("message.relicforge.inside.washed"), true);
+    }
+
+    static void tellAll(MinecraftServer server, Component c) {
+        for (ServerPlayer o : Inside.players(server)) o.displayClientMessage(c, false);
+    }
+}

@@ -8413,3 +8413,47 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## Inside the Archivist: boarding and ring one (blight/archivist-inside-design.md, Jams I1-I14 A; build notes at its end)
+- The Return starts with `SetPiece.INSIDE` (then the Heart; Fingers/Rim/Falling Sky/Wheels only by test command). During it
+  `archivist.inside.Boarding` keeps Act 1's arms taking ground (`ArchivistFight.returnTick/takeNear/gripped`), reaching for
+  the top Font carrier; riders sit on a `BoardingSeat` that follows the lifted mesh (`LiftedGround.carry`), then land on
+  their ground grafted onto ring one (`InsideWork.graft`).
+- Ring one = dimension `relicforge:witness`: `core/archivist/inside` RingPlan (layout), InsidePlan (blocks, periodic),
+  RingProgress + InsideRules (pouring, slipping back, wells, spoke), InsideClient (synced by InsidePacket). Server:
+  Inside (travel, seam wrap, wells, pads, death motes, protection), InsideWork (restamps as state changes, grafts),
+  Pouring, InsideState (saved), cells in `archivist/inside/cells` (CellSpawning, CellMix). Client: `client/archivist/inside`
+  InsideSky/InsideView (worlds = 1 sky with bend), InsideHud, BoardingClient; ArchivistSky shows ring worlds during INSIDE.
+- Test: `/relicforge archivist inside` (go [1-6] / go eye n / board / share / open n / eye n / spoke / mark / out / reset).
+- Next: Jams plays it; then rings two and three, the Heart inside with Ascension, Ledger/guide pages.
+
+## rf443: Mimicry, a cornerstone rite (copy library)
+- Design: DESIGN.md "Cornerstone: Mimicry"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 2.
+- Core `core/mimicry/`: `Technique` (one copy), `Library` (copies, readied order, next; JSON on the stack),
+  `MimicrySpec` (rite params), `MimicryRules` (sightings, mastery power, elements, fusion), `MoveBook` (every copyable
+  move as delivery + payloads + elements), `LibraryPanel` (panel page). `core/rite/MimicryRite` (registered in `Rites`;
+  `actions` for the cast/sneak-cast bindings). Tests: `MimicryTest` (12).
+- MC `rite/MimicryService`: the handler (cast fires the copy as a synthesized genome via `EffectRunner.fire`, hit trigger
+  answers with it, panel), watching (Forge events for vanilla shots/blasts/strikes/blinks; calls from
+  `FacsimileCombat.start`, `BlightHegemon` move pick, `Leviathan.start`, `DepartmentHead` startTell x2,
+  `EffectRunner.fire/fireAt` for relic casts), `read` payload (`PayloadApplier`), Mythic kill copy. Sightings, read
+  marks and last moves are in memory; a 10-tick watcher scan gates everything, so it costs nothing with no mimic equipped.
+- Pool: delivery `mimic`, payload `read`, motif `counterfeit`, modifier `perfect_copy` (`DefaultAxisPool.mimicry`, last).
+  Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
+- Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
+
+## rf444: Release, a cornerstone rite (sealed blade, spirit duels)
+- Design: DESIGN.md "Cornerstone: Release"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 5.
+- Core `core/release/`: `ReleaseRules` (all numbers, technique pools, forms by element), `SpiritNames`, `SpiritBond`
+  (stages, wins, techniques, picks, rest; JSON on the stack), `SpiritPanel` (page). `core/rite/ReleaseRite`
+  (registered in `Rites`; `actions(Press)` for the bindings). Tests: `ReleaseTest` (8).
+- MC `release/ReleaseService` (handler: draw, release, techniques, seal, attribute modifiers, Union ally, Spirit Cut and
+  Kindred Edge hooks, expiry) and `release/SpiritTrials` (spirit duels on `DuelService`, a HIGHEST death cancel spares
+  the challenger, `DuelService.yieldFight` ends the arena). `Doppelganger.makeSpirit(rgb, foe)` (synced light, own
+  fight); `DoppelgangerRenderer` draws spirits translucent and tinted. `Martial.fire(ctx, art)` overload. PowerCues
+  RELEASE, SEAL, RELEASE_AURA, SPIRIT_CUT.
+- Pool: delivery `release`, modifiers `quick_release`/`sustained_release`, motif `kindred_edge` (the spec's
+  "resonance" id was taken), payload `spirit_cut` (effects `spirit_cut`, `resonate`); `DefaultAxisPool.release`, after
+  mimicry. Shipped JSON re-exported. Player-only for bearers.
+- Try it: `/relicforge relic release water mythic`, cast to draw, G for the spirit page, challenge, win, cast with the blade
+  in hand to release, sneak-cast to climb. Not playtested.
