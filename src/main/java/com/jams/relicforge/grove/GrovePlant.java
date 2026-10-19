@@ -69,6 +69,7 @@ public class GrovePlant extends Entity {
     private static final EntityDataAccessor<Boolean> TREE = SynchedEntityData.defineId(GrovePlant.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> AIM = SynchedEntityData.defineId(GrovePlant.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(GrovePlant.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<java.util.Optional<UUID>> OWNER = SynchedEntityData.defineId(GrovePlant.class, EntityDataSerializers.OPTIONAL_UUID);
 
     /** Ticks between rereads of its grove (neighbours, keeper, tree) and roll calls. */
     static final int SURVEY = 40;
@@ -97,6 +98,7 @@ public class GrovePlant extends Entity {
      */
     void setup(UUID owner, long relic, Seed seed, GroveSpec spec, double damage, String element, boolean tree, long expires) {
         this.owner = owner;
+        entityData.set(OWNER, java.util.Optional.ofNullable(owner));
         this.relic = relic;
         this.seed = seed;
         this.maxHealth = tree ? GroveSpec.TREE_HEALTH : spec.health(seed);
@@ -121,6 +123,7 @@ public class GrovePlant extends Entity {
         entityData.define(TREE, false);
         entityData.define(AIM, 0f);
         entityData.define(COLOR, 0x7FD36B);
+        entityData.define(OWNER, java.util.Optional.empty());
     }
 
     // --- what the client draws ---------------------------------------------------------------------
@@ -185,7 +188,19 @@ public class GrovePlant extends Entity {
 
     @Override
     public boolean isPickable() {
-        return !isRemoved();
+        if (isRemoved()) return false;
+        // Your own swings go through your plants to what's behind them (Jams, rf463); sneak to look one over.
+        if (level().isClientSide) {
+            Player me = net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> com.jams.relicforge.client.ClientHooks::localPlayer);
+            return me == null || me.isShiftKeyDown() || !keptBy(me);
+        }
+        return true;
+    }
+
+    /** Whether {@code p} keeps this plant (known on both sides). */
+    public boolean keptBy(Entity p) {
+        return entityData.get(OWNER).map(p.getUUID()::equals).orElse(false);
     }
 
     @Override
@@ -559,7 +574,7 @@ public class GrovePlant extends Entity {
     }
 
     @Nullable
-    private ServerPlayer keeper() {
+    ServerPlayer keeper() {
         if (owner == null || level().getServer() == null) return null;
         return level().getServer().getPlayerList().getPlayer(owner);
     }
@@ -714,6 +729,7 @@ public class GrovePlant extends Entity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        entityData.set(OWNER, java.util.Optional.ofNullable(owner));
         relic = tag.getLong("Relic");
         Seed s = Seed.decode(tag.getString("Seed"));
         if (s != null) seed = s;
