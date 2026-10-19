@@ -74,7 +74,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>Ping (cast): a sonar wave rolls out; every creature in reach and every block the library knows shows through
  *       walls; whatever you look at is heard once.</li>
  *   <li>Strike (sneak-cast, or cast when nothing else wants it): the chord sounds. Creatures of a struck kind are hurt
- *       as sonic damage (through armour) and stunned; blocks of a struck kind shatter (within the rite's hardness, never
+ *       as sonic damage and stunned; blocks of a struck kind shatter (within the rite's hardness, never
  *       a block entity, never where the world or a claim refuses). A strike that finds its kind builds resonance.</li>
  *   <li>The world's note (Mythic, sneak-cast at full resonance): a quake that hurts and throws every foe around and
  *       shatters every kind the library knows.</li>

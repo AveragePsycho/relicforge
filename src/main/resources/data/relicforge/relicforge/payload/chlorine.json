@@ -1,5 +1,5 @@
 {
-  "order": 296,
+  "order": 299,
   "weight": 5,
   "min_rarity": "rare",
   "provides": ["cleanse", "debuff"],

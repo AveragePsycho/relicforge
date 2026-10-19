@@ -61,6 +61,9 @@ public final class Rites {
         register(new PossessionRite()); // rf127
         register(new SiegeEngineRite());
         register(new SlipStreamRite());
+        register(new MimicryRite());    // rf443: a cornerstone
+        register(new PuppetryRite());   // cornerstone puppetry
+        register(new NullspaceRite()); // rf445: a cornerstone
         register(new SonanceRite()); // Sonance cornerstone
     }
 

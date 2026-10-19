@@ -103,12 +103,44 @@ public final class ArchivistFight {
 
     static void act(ServerLevel level, FightData d, Arms.Reach r) {
         switch (r.kind) {
-            case Arms.TAKE -> Takings.grip(level, d, r.payload);
+            case Arms.TAKE -> {
+                FightData.Core core = d.core(r.payload);
+                if (core != null && !core.lifted) gripped.accept(level, core);
+                Takings.grip(level, d, r.payload);
+            }
             case Arms.PUT_BACK -> Takings.setDown(level, d, r.payload, (int) Math.floor(r.x), (int) Math.floor(r.z));
             case Arms.DROP -> FieldStations.plant(level, d, r.payload);
             case Arms.CRACK -> WallCracks.split(level, d, r.payload);
             default -> {}
         }
+    }
+
+    // ---- the Return (inside the Archivist): it keeps taking ground, and whoever stands on it rides up ---------------
+
+    /** Told when a taking arm closes on its core, before the ground goes (whoever stands on it then rides up with it). */
+    public static java.util.function.BiConsumer<ServerLevel, FightData.Core> gripped = (level, core) -> {};
+
+    /** While the Return is fought inside it: its arms and takings carry on (the rest of Act 1 doesn't). */
+    public static void returnTick(ServerLevel level) {
+        FightData d = FightData.of(level.getServer());
+        d.clock++;
+        if (d.clock % 20 == 0) d.setDirty();
+        Arms.tick(level, r -> act(level, d, r));
+        Takings.tick(level, d);
+        if (d.clock % 100 == 0) Arms.sync(level.getServer(), d);
+    }
+
+    /** Sends an arm down to take ground {@code near} to {@code far} blocks from {@code p}; the core's id, or -1 if nowhere would do. */
+    public static int takeNear(ServerLevel level, ServerPlayer p, int near, int far) {
+        FightData d = FightData.of(level.getServer());
+        int before = d.cores.size();
+        if (!Takings.begin(level, d, p, true, near, far)) return -1;
+        return d.cores.size() > before ? d.cores.get(d.cores.size() - 1).id : -1;
+    }
+
+    /** Whether any taking or setting-down is still under way. */
+    public static boolean taking() {
+        return Takings.working() > 0;
     }
 
     @SubscribeEvent

@@ -21,7 +21,7 @@ import java.util.Map;
  *   <li><b>ping</b> (cast): a sonar pulse shows every creature around, and the blocks the library knows, through walls;
  *       it listens to whatever you look at (a creature or a block), one hearing toward learning it.</li>
  *   <li><b>strike</b> (sneak-cast, once a note is set on the panel): plays the chord. Creatures of a struck kind
- *       nearby are hurt through their armour and stunned; blocks of a struck kind shatter. Rare plays one note;
+ *       nearby take sonic damage and are stunned; blocks of a struck kind shatter. Rare plays one note;
  *       Fabled chords of two, Mythic of three, harder the more consonant they are.</li>
  *   <li><b>the world's note</b> (Mythic, sneak-cast once struck chords have filled the resonance): a quake that hurts
  *       and throws everything around and shatters every kind the library knows.</li>
