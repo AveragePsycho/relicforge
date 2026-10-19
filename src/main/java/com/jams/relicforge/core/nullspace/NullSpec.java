@@ -3,7 +3,7 @@ package com.jams.relicforge.core.nullspace;
 import com.jams.relicforge.core.rite.Rite;
 
 /**
- * A Nullspace rite's numbers as the runtime reads them (rf444, {@link com.jams.relicforge.core.rite.NullspaceRite}).
+ * A Nullspace rite's numbers as the runtime reads them (rf445, {@link com.jams.relicforge.core.rite.NullspaceRite}).
  *
  * @param field         whether the relic carries the field (its cast toggles it: the {@code null_field} delivery)
  * @param radius        the field's reach, blocks from your chest

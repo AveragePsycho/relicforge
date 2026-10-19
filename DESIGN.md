@@ -870,7 +870,7 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
   between doors far apart. Access and the guest limit apply to doorways as to the threshold.
 
-## Nullspace: a cornerstone rite (built in rf444)
+## Nullspace: a cornerstone rite (built in rf445)
 
 Jams approved it from the cornerstone brainstorm (2026-10-19, idea 9): the space around you, made yours. Like the fold
 and necromancy it's a rite with something you collect, a panel page, entries on other relics that only matter with it,

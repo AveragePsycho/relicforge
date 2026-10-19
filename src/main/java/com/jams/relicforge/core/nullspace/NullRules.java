@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.nullspace;
 
 /**
- * The Nullspace's rules as plain numbers (rf444), so the field and its points can be tested without a world.
+ * The Nullspace's rules as plain numbers (rf445), so the field and its points can be tested without a world.
  *
  * <p><b>The field.</b> Anything coming at you inside it keeps only part of its approach each tick, less the
  * deeper it is ({@link #keep}): a shot slows to a crawl and hangs short of you, a charging creature wades.
@@ -18,7 +18,7 @@ public final class NullRules {
 
     /** Nothing coming at you gets closer than this (blocks from your chest). */
     public static final double INNER = 1.25;
-    /** Stops it takes before the field knows a kind of thing (rf444 default; a rite may say otherwise). */
+    /** Stops it takes before the field knows a kind of thing (rf445 default; a rite may say otherwise). */
     public static final int KNOW = 12;
     /** Seconds an unbroken field takes to reach full poise. */
     public static final double POISE_SECONDS = 20;

@@ -1230,7 +1230,7 @@ public final class DefaultAxisPool {
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
         mimicry(pool);   // rf443
-        nullspace(pool);   // rf444
+        nullspace(pool);   // rf445
         return pool;
     }
 
@@ -1253,7 +1253,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf444: Nullspace, a cornerstone rite (core.rite.NullspaceRite), last so every earlier entry keeps its order. The
+     * rf445: Nullspace, a cornerstone rite (core.rite.NullspaceRite), last so every earlier entry keeps its order. The
      * field's toggle; a payload whose hits open points (and so carry the rite on any relic); a motif that bends your own
      * shots round your points; a modifier that widens the field.
      */

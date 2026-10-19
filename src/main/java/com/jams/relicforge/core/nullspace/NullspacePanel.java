@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A Nullspace relic's page on its relic panel (rf444): the field's state and poise, how it's tuned (what it lets
+ * A Nullspace relic's page on its relic panel (rf445): the field's state and poise, how it's tuned (what it lets
  * through, whether known shots go back, which point sneak-cast sets) and the Hush, every kind it has stopped, with
  * the one picked shown against what it takes to be known and a button to forget it. Pure: the runtime passes what it
  * knows and carries out the returned {@link Hush}.

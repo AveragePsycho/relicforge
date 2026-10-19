@@ -105,7 +105,7 @@ public final class CastingService {
             com.jams.relicforge.nav.Survey.mark(player);
             return;
         }
-        // rf444: sneak-cast with a Nullspace relic sets a pull or push point, field up or not (it pays its own Mana).
+        // rf445: sneak-cast with a Nullspace relic sets a pull or push point, field up or not (it pays its own Mana).
         if (com.jams.relicforge.core.rite.NullspaceRite.POINT_ACTION.equals(action)) {
             com.jams.relicforge.nullspace.NullspaceService.point(player, core, slot, genome);
             return;
@@ -547,7 +547,7 @@ public final class CastingService {
             double drain = profile.costPerSecond() / 20.0;
             // rf122: a metamorph relic's upkeep grows with the shapes out, and Biomass pays it first.
             if (genome.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) drain = com.jams.relicforge.shape.ShapeService.upkeep(player, drain);
-            // rf444: a Nullspace field costs less the longer it has held unbroken (its poise).
+            // rf445: a Nullspace field costs less the longer it has held unbroken (its poise).
             if (genome.delivery().equals(com.jams.relicforge.core.rite.NullspaceRite.DELIVERY)) drain = com.jams.relicforge.nullspace.NullspaceService.upkeep(player, genome, drain);
             if (drain > 0 && !pool.trySpend(drain)) {
                 endSustained(player, core, slot, profile,

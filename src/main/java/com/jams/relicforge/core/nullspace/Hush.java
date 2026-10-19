@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A Nullspace relic's memory, kept on its stack (rf444): the Hush, every kind of thing its field has brought to a
+ * A Nullspace relic's memory, kept on its stack (rf445): the Hush, every kind of thing its field has brought to a
  * stop and how often, and how the field is tuned. Like the ossuary it's what makes one Nullspace yours: a kind
  * stopped {@link NullSpec#know} times is <b>known</b>, and the field holds it harder, blunts its blows more and (if
  * you let it) sends its shots straight back. The Hush only keeps {@link NullSpec#hush} kinds; once full, a new kind

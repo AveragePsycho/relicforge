@@ -8442,7 +8442,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
 - Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
 
-## rf444: Nullspace, a cornerstone rite (field, Hush, points, erasure)
+## rf445: Nullspace, a cornerstone rite (field, Hush, points, erasure)
 - Pitch: Jams approved idea 9 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (2026-10-19). Built
   on the fold/necromancy pattern: a rite kind, something collected on the relic, a panel page, companion entries, and
   Mythic changing the rules. Full description in DESIGN.md "Nullspace".

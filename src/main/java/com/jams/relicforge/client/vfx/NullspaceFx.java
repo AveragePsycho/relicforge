@@ -22,7 +22,7 @@ import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
 
 /**
- * The Nullspace on the client (rf444, nullspace.NullspaceService). The field is a sphere of the relic's colour you
+ * The Nullspace on the client (rf445, nullspace.NullspaceService). The field is a sphere of the relic's colour you
  * barely see: glints drifting slowly over its skin, and a ring round your chest that fills in as the field poises.
  * What it stops sparks where it hangs; a shot sent back leaves a bright streak; a poise broken shivers outward.
  * A pull point drinks streaks in on a spiral with the air bent over it, a push point breathes rings out, and an

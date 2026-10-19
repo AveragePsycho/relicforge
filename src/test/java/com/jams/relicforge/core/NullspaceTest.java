@@ -32,7 +32,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Nullspace (rf444): its tiers, the field's slowing, poise, points, the Hush and its panel page. */
+/** Nullspace (rf445): its tiers, the field's slowing, poise, points, the Hush and its panel page. */
 class NullspaceTest {
     private static final PanelLayout.Sizer SIZER = (t, w) -> {
         int chars = Math.max(1, Txt.plain(t).length());

@@ -128,7 +128,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         /** A singularity collapsing: a its centre, radius how hard it pulled (and so how hard it throws back). */
         SINGULARITY_COLLAPSE,
         /**
-         * A Nullspace field (rf444, nullspace.NullspaceService), repeated while it's up: a its centre, b.x the bearer's
+         * A Nullspace field (rf445, nullspace.NullspaceService), repeated while it's up: a its centre, b.x the bearer's
          * entity id, b.y its poise (0 to 1), radius its reach, strength ticks to keep it (0: it drops).
          */
         NULL_FIELD,
