@@ -418,6 +418,10 @@ public final class EffectPrimitives {
             // rf220: items (core.compose.ItemRules, effect.ItemWorks), players only.
             case "steal" -> com.jams.relicforge.effect.ItemWorks.steal(ctx, e, target);
             case "transmute" -> com.jams.relicforge.effect.ItemWorks.transmute(ctx, e, target != null ? target.position() : point);
+            // The Transmutation cornerstone's deconstruct payload: armour broken into what it was made of.
+            case "deconstruct" -> {
+                if (target != null) com.jams.relicforge.transmute.TransmuteService.deconstruct(ctx, target, e.num("share", 0.1));
+            }
             case "enchant" -> com.jams.relicforge.effect.ItemWorks.enchant(ctx, e, ticks(ctx, e, 20));
             case "repair" -> com.jams.relicforge.effect.ItemWorks.repair(ctx, e, recipients(ctx, e, target));
             case "give" -> com.jams.relicforge.effect.ItemWorks.give(ctx, e);

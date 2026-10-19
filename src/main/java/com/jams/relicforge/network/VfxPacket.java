@@ -225,7 +225,13 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * A Gatehouse's membrane (rf401, rune.Gatehouses): a standing portal filling a rectangular frame, a its centre, b
          * one block along its facing, radius and strength its half width and height. Closed with PORTAL_CLOSE.
          */
-        FRAME_PORTAL
+        FRAME_PORTAL,
+        /**
+         * A transmutation circle (the Transmutation cornerstone, transmute.TransmuteService): a its centre on the ground,
+         * b the way it faces, radius its radius, strength the ground's index (core.transmute.Ground) plus 16 once the
+         * ground answers (0: the circle being drawn by the clap).
+         */
+        TRANSMUTE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

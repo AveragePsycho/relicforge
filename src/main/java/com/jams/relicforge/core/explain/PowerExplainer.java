@@ -1316,6 +1316,7 @@ public final class PowerExplainer {
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
+            case "deconstruct" -> Key.of("effect.deconstruct", pct(e.num("share", 0.1)));
             case "flare" -> Key.of("effect.flare", secs(Primitives.seconds(e, 20, sus) * 20));
             case "sense" -> {
                 // rf109: what it shows on a survey and where it leads a waymark.

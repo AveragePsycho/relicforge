@@ -148,6 +148,7 @@ public final class RelicVfx {
             case POSSESSION -> RideFx.possession(f, a, b, r, s >= 0.5f);
             case BEHEMOTH -> RideFx.behemoth(f, a, b, r, (int) s);
             case SIEGE -> SiegeFx.play(f, a, b, r, (int) s);
+            case TRANSMUTE -> TransmuteFx.play(f, a, b, r, (int) s);
             case SLIP -> SlipFx.play(f, a, b, r, (int) s);
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
             case SHOT -> shot(f, a, b, r, Math.round(s));

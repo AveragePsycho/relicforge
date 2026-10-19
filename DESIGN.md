@@ -3207,3 +3207,19 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Transmutation (cornerstone rite; HANDOFF rf443)
+
+Jams 2026-10-19 approved the cornerstone pitch's idea 3: clap your hands to the ground and turn it into spears, walls or
+cannons; you design the circles on the panel, and what you can make depends on the ground under you.
+- **Equivalent exchange:** a shape is made of exactly the blocks of ground taken for it, and they grow back when it
+  crumbles. Thin ground makes a smaller shape; too little and the circle fizzles. The ground decides the bite (metal
+  blades, sand glass shards, ice, wood snares, nether fire, crystal, earth heave).
+- **The book (the collection):** shapes learned with insight, circles drawn from them (shape, size 1-3, round you or
+  out where you aim), one ready at a time (sneak-cast for the next). Insight comes from new grounds, mastering a ground
+  (12 uses, +25%) and kills by shapes.
+- **Ranks:** Rare spears, wall, pillar; Fabled lance, cannon, dome; Mythic the forbidden circles Petrify (a creature
+  shut in stone) and Rebuild (the ground healing you), each taking an arm, a leg or the heart while the relic is worn.
+- **Supporting entries:** motif exchange (blood makes up short ground), modifier circleless (no clap, airborne),
+  payload deconstruct (armour broken into its materials).
+

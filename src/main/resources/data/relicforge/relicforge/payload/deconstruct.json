@@ -1,0 +1,11 @@
+{
+  "order": 313,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["debuff", "exotic"],
+  "excludes": ["self_only"],
+  "words": ["Deconstruction", "Unmaking"],
+  "effects": [
+    {"type": "deconstruct", "share": 0.1}
+  ]
+}

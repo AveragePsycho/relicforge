@@ -110,6 +110,11 @@ public final class CastingService {
             com.jams.relicforge.shape.ShapeService.special(player, core, slot);
             return;
         }
+        // Transmutation: sneak-cast readies the next circle drawn in the relic's book (free, even while it rests).
+        if (com.jams.relicforge.core.rite.TransmutationRite.NEXT.equals(action)) {
+            com.jams.relicforge.transmute.TransmuteService.next(player, genome);
+            return;
+        }
         // The martial set: an air strike after a launch, rupturing rend's marks, calling a thrown weapon home. Free and
         // available while the relic recharges: the cast that set them up paid.
         if (com.jams.relicforge.core.martial.MartialRules.FOLLOW_ACTION.equals(action)) {
@@ -156,6 +161,13 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.cooldown",
                     genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
             refuse(player, slot, JuiceRules.Refusal.COOLDOWN);
+            return;
+        }
+        // Transmutation: no circle drawn, a clap off the ground or nobody to petrify: no cast, nothing spent.
+        Component unclapped = com.jams.relicforge.transmute.TransmuteService.refusal(player, genome);
+        if (unclapped != null) {
+            actionBar(player, unclapped.copy().withStyle(ChatFormatting.GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
         // rf99: kinesis needs its material near (Jams): no water by a water relic, no cast, nothing spent.

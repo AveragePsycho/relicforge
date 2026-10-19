@@ -1229,7 +1229,26 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        transmutation(pool);   // the Transmutation cornerstone
         return pool;
+    }
+
+    /**
+     * Transmutation (2026-10-19, a cornerstone rite: core.rite.TransmutationRite): the delivery that claps a circle
+     * into the ground, and its supporting entries. Exchange and circleless only roll on a relic that transmutes (they
+     * change how its circles work); deconstruct stands on its own (it breaks armour off what it hits) and teaches a
+     * transmuting relic's book. Last, so every earlier entry keeps its order.
+     */
+    private static void transmutation(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.TransmutationRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "ground", "area", "terrain", "rite:transmutation"), "Circle", "Array", "Exchange");
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.TransmutationRite.EXCHANGE, AxisType.MOTIF, 10, Rarity.FABLED, none(),
+                tags("rite:transmutation"), none(), List.of("of Exchange", "of the Red Stone")));
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.TransmutationRite.CIRCLELESS, AxisType.MODIFIER, 8, Rarity.RARE, none(),
+                tags("rite:transmutation"), none(), List.of()));
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.TransmutationRite.DECONSTRUCT, AxisType.PAYLOAD, 3, Rarity.RARE,
+                tags("debuff", "exotic"), none(), tags("self_only"), List.of("Deconstruction", "Unmaking"),
+                List.of(fx("deconstruct", "share", 0.1)), List.of(), ""));
     }
 
     /**

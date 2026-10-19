@@ -171,7 +171,9 @@ public final class Primitives {
             // rf282: the Parkade's
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
-            "silence");
+            "silence",
+            // the Transmutation cornerstone: armour broken into what it was made of
+            "deconstruct");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

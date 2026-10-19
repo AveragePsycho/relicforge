@@ -8413,3 +8413,35 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rf443: Transmutation, a cornerstone rite (clap the ground into what you drew)
+Idea 3 of the 2026-10-19 cornerstone pitch (/mnt/project-files/relic-powers/cornerstone-rites-ideas.md), built to the
+necromancy/fold pattern: a collection shaped over time, a panel page, supporting entries, Mythic changing the rules.
+- Core `core/transmute`: `Ground` (what a block is: stone, earth, sand, metal, ice, wood, nether, crystal; flesh only
+  from the exchange motif; `classify` by id and tags, `madeAs`: sand rises as glass, other falling blocks firm),
+  `Shape` (spear, wall, pillar from Rare; lance, cannon, dome from Fabled; petrify, rebuild forbidden at Mythic; sizes
+  1-3, `cost` in blocks of ground), `Plan` (cells in the circle's frame, rise delays, `truncate` for thin ground,
+  harvest order), `CircleBook` (on the relic stack as NBT `relicforge_circles`: known shapes, drawn circles with one
+  ready, insight, codex of grounds worked, tolls taken), `Toll` (arm: -15% attack speed, leg: -10% speed, heart: -2
+  hearts, while the relic sits in the core), `TransmuteSpec`, `TransmutePanel` (page "circles": draw each circle's
+  shape, size and near/far, make one ready, learn shapes for insight, codex).
+- Rite `core.rite.TransmutationRite` (from Rare): cast trigger on the new delivery `transmute`; by affinity (earth,
+  force, ice) a hit trigger on other relics (chance, 8 s rest, 0.7 power). Slots 2/3/4 (+1 alone), size cap 2/3/3,
+  starting insight 0/3/8. Insight: +2 a new ground, +3 at 12 uses (mastered: shapes hit 1.25x), +1 a kill by a shape.
+- Server `transmute/TransmuteService`: clap (8 ticks, no clap with circleless; needs the ground under you), the circle
+  opens round you or crawls out to your aim, takes ground (Earthworks: claims hold, top layer ring by ring then the
+  layer under it, never under the shape, you or its target), the shape rises from exactly those blocks (CONJURE_RISE)
+  and stands the rite's seconds, then crumbles and the ground regrows. Shape blocks never drop: breaking or blowing one
+  up just removes it, and a server stopping puts every shape back into its ground. At most 4 shapes per player. The
+  ground bites (`bite`): sand shreds, ice slows, nether burns, wood roots, earth heaves, crystal glows, metal hits 1.4x.
+  Sneak-cast readies the next circle for free (`CastingService` -> `TransmuteService.next`); `refusal` stops a cast
+  with no circle, off the ground or with nobody to petrify before it's paid for. Creature bearers raise spikes instead.
+- Supporting entries (end of `DefaultAxisPool`, shipped data re-exported, so later `order` numbers moved): delivery
+  `transmute`, motif `exchange` (Fabled; short ground is bled from the nearest enemy as blood blocks, conjured ramparts
+  that melt by themselves), modifier `circleless` (Rare; no clap, works airborne, +4 reach), payload `deconstruct`
+  (effect `deconstruct`: a mob's armour piece falls off as a little of its material, a player's pieces lose 10%
+  durability; teaches a transmuting relic's book). Both rite-only entries require `rite:transmutation`.
+- VFX kind `TRANSMUTE` (protocol 85): `client/vfx/TransmuteFx` chalks two rings and a hexagram in the ground's colour,
+  then flares and jets dust when the ground answers. Demos `transmute`, `transmute_mythic`. Tests: `TransmuteTest` (11).
+- Not playtested. Known gaps: pistons can still push a shape's blocks; Petrify's shell is sized for creatures up to a
+  block wide.
