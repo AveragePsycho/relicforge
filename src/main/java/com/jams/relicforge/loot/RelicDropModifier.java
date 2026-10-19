@@ -82,7 +82,7 @@ public class RelicDropModifier extends LootModifier {
             codecStart(inst).and(Config.CODEC.forGetter(m -> m.config)).apply(inst, RelicDropModifier::new)));
 
     private final Config config;
-    /** A cat's eye's second roll (rf446) is at this many times the odds. */
+    /** A cat's eye's second roll (rf448) is at this many times the odds. */
     static final double CATS_EYE_ODDS = 3;
 
     public RelicDropModifier(LootItemCondition[] conditions, Config config) {
@@ -107,7 +107,7 @@ public class RelicDropModifier extends LootModifier {
         // rf396: rolled on the creature's own health, not what scaling to nearby players added (that would lift rarity
         // past the Uncommon cap scaling keeps everywhere else).
         Optional<DropTable.Drop> drop = DropTable.roll(rng, s, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier());
-        // rf446: a Fortune relic's cat's eye may roll a kill that gave nothing again.
+        // rf448: a Fortune relic's cat's eye may roll a kill that gave nothing again.
         if (drop.isEmpty() && (s.relicChance() > 0 || s.shardChance() > 0)) {
             DropTable.Settings eye = new DropTable.Settings(s.relicChance() * CATS_EYE_ODDS, s.shardChance() * CATS_EYE_ODDS, s.lootingBonus());
             drop = com.jams.relicforge.rite.FortuneService.treasure(context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER), living,

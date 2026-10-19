@@ -1232,7 +1232,9 @@ public final class DefaultAxisPool {
         mimicry(pool);   // rf443
         puppetry(pool);   // cornerstone puppetry
         nullspace(pool);   // rf445
-        fortune(pool);   // rf446: cornerstone 18
+        manifest(pool);   // the Manifest cornerstone
+        covenant(pool);   // rf447
+        fortune(pool);   // rf448: cornerstone 18
         return pool;
     }
 
@@ -1284,7 +1286,25 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * The Fortune rite's entries (rf446, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * rf447: the Covenant, a cornerstone rite (core.rite.CovenantRite): the delivery that performs it, and the entries
+     * that only matter beside it. Kindred and inheritance only roll on a covenant relic; a trial mark rolls on any relic
+     * and makes creatures easier to win for whoever also carries a covenant. Last, so every earlier entry keeps its order.
+     */
+    private static void covenant(AxisPool pool) {
+        delivery(pool, "covenant", 3, Rarity.RARE, tags("rite_cast", "summon", "self_only", "covenant", "rite:covenant"),
+                "Covenant", "Accord", "Kinship");
+        // One more spirit out at once.
+        pool.add(new AxisEntry("kindred", AxisType.MODIFIER, 5, Rarity.RARE, none(), tags("covenant"), none(), List.of()));
+        // A fallen spirit's whole bond passes on, and the strongest left takes one of its traits.
+        pool.add(new AxisEntry("inheritance", AxisType.MOTIF, 6, Rarity.FABLED, none(), tags("covenant"), none(),
+                List.of("of Inheritance", "of the Ancestors", "of Heirlooms")));
+        // What it hits gives in sooner to a taming trial (core.covenant.Trials).
+        pool.add(new AxisEntry("trial_mark", AxisType.PAYLOAD, 3, Rarity.RARE, tags("control"), none(), tags("self_only", "covenant"),
+                List.of("Trial-Mark", "Challenge"), List.of(fx("trial_mark", "seconds", 15)), List.of(), ""));
+    }
+
+    /**
+     * The Fortune rite's entries (rf448, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
      * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
      */
     private static void fortune(AxisPool pool) {
@@ -2056,5 +2076,21 @@ public final class DefaultAxisPool {
     private static void dataElement(AxisPool p, String id, int weight, ElementSpec spec, String... adjectives) {
         p.add(new AxisEntry(id, AxisType.ELEMENT, weight, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives))
                 .withElement(spec));
+    }
+
+    /**
+     * The Manifest cornerstone (core.rite.ManifestRite): its delivery, and the entries that only matter beside a spirit:
+     * the in_sync payload (more of a hit on what your spirit just struck, or you, for its blow), the remote motif
+     * (with the spirit away from your side, powers leave from where it stands) and the automatic modifier (the spirit
+     * fights alone and farther out, but can't be steered; it only rolls on a Manifest relic).
+     */
+    private static void manifest(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.ManifestRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "manifest", "rite:" + com.jams.relicforge.core.rite.ManifestRite.ID), "Stand", "Spirit", "Manifest");
+        composed(pool, "in_sync", 3, tags("damage"), tags("projectile", "touch", "channel", "manifest", "melee", "missile"), tags("self_only"),
+                fx("in_sync", "share", 0.6));
+        pool.add(new AxisEntry("remote", AxisType.MOTIF, 3, Rarity.COMMON, none(), tags("projectile", "channel", "ground", "area", "missile"),
+                tags("self_only", "centered", "conjured", "rite_cast", "toggle", "touch", "dash", "blink"), List.of("of Proxies", "of the Far Hand")));
+        modifier(pool, "automatic", 5, none(), tags("manifest"));
     }
 }

@@ -1,5 +1,5 @@
 {
-  "order": 371,
+  "order": 375,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of Skyfall", "of the Falling Star"],
