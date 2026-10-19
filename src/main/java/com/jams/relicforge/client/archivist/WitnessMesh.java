@@ -48,17 +48,18 @@ public final class WitnessMesh {
      */
     public static final int WORLDS = 3, DISTRICTS = 6;
     /** Each ring world's width in blocks inside (index = mesh ring), and its walls' height. */
-    public static final float[] WORLD_WIDTH = {72, 96, 192};
+    public static final float[] WORLD_WIDTH = {64, 88, 192};
     public static final float WALL = 48;
     /** The back of a great eye in a district's floor (blocks across, on ring one) and the bulkheads between districts. */
     public static final float SOCKET = 24, BULKHEAD = 40;
     /** Blocks inside per body unit: ring one's inner face is 2,048 blocks round (I3A). */
     /**
      * Where the ring worlds sit once they show (Jams: spread out, so ring two no longer hangs a stone's throw over ring
-     * one): ring one pushed out toward ring four, ring two drawn in toward ring three. Ring two then passes 130 blocks or
-     * more over ring one's floor, and the sun-eye about 205.
+     * one): ring one pushed out toward ring four, ring three eased off the sun-eye, ring two between. No ring world's
+     * band reaches the next ring or the core (SetPiecesTest checks), ring two passes 95 blocks or more over ring
+     * one's floor, and the sun-eye about 205.
      */
-    static final float[] WORLD_R = {1500, 1850, 3500};
+    static final float[] WORLD_R = {1700, 2200, 3500};
     public static final float INSIDE = 2048f / (float) (Math.PI * 2 * (3500 - 680 * 0.42f / 2));
 
     /** Ring {@code i}'s middle radius, body units, as far as the ring worlds show. */
@@ -401,6 +402,18 @@ public final class WitnessMesh {
         return i < WORLDS && c.look.worlds > 0;
     }
 
+    /** How far a ring world's spines may stand off its outer face before they'd reach the next ring out. */
+    static float spineRoom(Ctx c, int i, float ro) {
+        float next = ringR(c.look, i + 1) - RING_W[i + 1] * RING_T / 2;
+        return Math.max(0, (next - ro) * 0.7f);
+    }
+
+    /** The farthest any part of ring {@code i}'s band reaches from the core, and the nearest its floor comes. */
+    public static float reachOut(int i) {
+        float ro = WORLD_R[i] + RING_W[i] * RING_T / 2, half = WORLD_WIDTH[i] / INSIDE / 2;
+        return (float) Math.sqrt(ro * ro + half * half);
+    }
+
     static int district(float f) {
         return Math.floorMod((int) Math.floor(f * DISTRICTS), DISTRICTS);
     }
@@ -442,7 +455,7 @@ public final class WitnessMesh {
                 c.lit(o01, i01, i11, o11, stoneDeep, 0.04f);
                 if (k % 2 == 0) engraving(c, e0, e1, axis, ro, W, i, k);
             } else {
-                comb(c, e0, e1, axis, ro, ri, W, RING_W[i], i, k, segs, !world);
+                comb(c, e0, e1, axis, ro, ri, W, RING_W[i], i, k, segs, !world, world ? spineRoom(c, i, ro) : Float.MAX_VALUE);
             }
             if (world) {
                 floor(c, e0, e1, axis, ri, W, i, f0, f1);
@@ -598,7 +611,7 @@ public final class WitnessMesh {
      * An arc the Blight has re-printed: the ring's shape kept in black comb, plates on a backing of lit resin so the
      * seams between them glow, a few cells full of light, and a crown of spines that flexes on the beat.
      */
-    static void comb(Ctx c, float[] e0, float[] e1, float[] axis, float ro, float ri, float W, float size, int ring, int k, int segs, boolean inner) {
+    static void comb(Ctx c, float[] e0, float[] e1, float[] axis, float ro, float ri, float W, float size, int ring, int k, int segs, boolean inner, float room) {
         float[] chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
         float[] lo = mul(axis, -W / 2), hi = mul(axis, W / 2);
         float[] o00 = add(mul(e0, ro), lo), o01 = add(mul(e0, ro), hi), o11 = add(mul(e1, ro), hi), o10 = add(mul(e1, ro), lo);
@@ -629,7 +642,7 @@ public final class WitnessMesh {
         // spines, flexing on the beat
         if (k % (3 * Math.max(1, c.look.detail)) == 0) {
             float flex = 0.25f * c.pulse;
-            float len = size * (1.4f + 1.6f * hash(ring, k, 14));
+            float len = Math.min(size * (1.4f + 1.6f * hash(ring, k, 14)), room * (0.6f + 0.4f * hash(ring, k, 14)));
             float[] e = norm(lerp(e0, e1, 0.5f));
             float across = W > size * 1.5f ? (hash(ring, k, 16) - 0.5f) * (W - size) : 0;
             float[] base = add(mul(e, ro), mul(axis, across));
@@ -819,7 +832,7 @@ public final class WitnessMesh {
             boolean b = armTaken(c, near) && off < 0.32f + 0.1f * hash(near, k, 60);
             float ro = HUB_R + T / 2, ri = HUB_R - T / 2;
             if (b) {
-                comb(c, e0, e1, axis, ro, ri, HOOP_W, HOOP_W, 6 + near, k, segs, true);
+                comb(c, e0, e1, axis, ro, ri, HOOP_W, HOOP_W, 6 + near, k, segs, true, Float.MAX_VALUE);
                 continue;
             }
             float[] lo = mul(axis, -HOOP_W / 2), hi = mul(axis, HOOP_W / 2);
