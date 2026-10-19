@@ -1229,8 +1229,27 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        mimicry(pool);   // rf443
         puppetry(pool);   // cornerstone puppetry
         return pool;
+    }
+
+    /**
+     * rf443: Mimicry, a cornerstone rite (core.rite.MimicryRite): the mimic delivery fires the moves its library copied,
+     * and three entries that only matter beside it. The read payload and the counterfeit motif bind a relic to the rite
+     * (a read relic's hits answer with its copies); perfect_copy rolls only on a relic that already mimics. Last, so
+     * every earlier entry keeps its order.
+     */
+    private static void mimicry(AxisPool pool) {
+        delivery(pool, "mimic", 4, Rarity.RARE, tags("rite_cast", "area", "mimicry", "rite:mimicry"), "Mimic", "Copycat", "Understudy");
+        // read: a hit marks the creature; sightings of it count three times for a while (rite.MimicryService.read).
+        pool.add(new AxisEntry("read", AxisType.PAYLOAD, 3, Rarity.RARE, tags("read", "mimicry", "rite:mimicry"), none(), tags("self_only"),
+                List.of()));
+        // counterfeit: copies are cast with the relic's own lead element too, a little harder (core.mimicry.MimicryRules).
+        pool.add(new AxisEntry("counterfeit", AxisType.MOTIF, 3, Rarity.RARE, tags("counterfeit", "mimicry", "rite:mimicry"), none(), none(),
+                List.of("of Counterfeits", "of the Forger", "of Borrowed Arts")));
+        // perfect_copy: copies fire at full mastery and take one fewer sighting to learn.
+        pool.add(new AxisEntry("perfect_copy", AxisType.MODIFIER, 4, Rarity.RARE, none(), tags("mimicry"), none(), List.of()));
     }
 
     /**

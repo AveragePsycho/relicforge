@@ -29,6 +29,7 @@ public final class EffectRunner {
     public static void fire(CastContext ctx) {
         // Inside a nullification zone nothing fires, whoever casts it (rf97e).
         if (com.jams.relicforge.effect.NullZones.nullified(ctx.caster())) return;
+        com.jams.relicforge.rite.MimicryService.castSeen(ctx); // rf443: a Mimicry relic watching can copy the cast
         // Composed motifs: a real cast is counted and may be empowered; pulses take the simple rules.
         if (ctx.sustained()) ctx = MotifRuntime.onPulse(ctx);
         else if (!ctx.echo() && ctx.depth() == 0) ctx = MotifRuntime.onCast(ctx);
@@ -69,6 +70,7 @@ public final class EffectRunner {
      */
     public static void fireAt(CastContext ctx, Vec3 at) {
         if (com.jams.relicforge.effect.NullZones.nullified(ctx.caster())) return;
+        com.jams.relicforge.rite.MimicryService.castSeen(ctx); // rf443
         ctx = MotifRuntime.onCast(ctx);
         Visuals.cast(ctx, ctx.hand(), at.subtract(ctx.hand()).normalize());
         if (ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.juice.Juice.cast(sp, ctx.genome().rarity(), ctx.intensity());

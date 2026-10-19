@@ -15,6 +15,8 @@ import net.minecraft.world.level.Level;
 public class FontMote extends Entity {
     /** How long (ticks) a mote lasts before it fades. */
     static final int LASTS = 2400;
+    /** Font this mote gives back to whoever picks it up (dropped inside the Archivist; 0: a giant's mote, carried to them). */
+    float share;
 
     public FontMote(EntityType<? extends FontMote> type, Level level) {
         super(type, level);
@@ -41,10 +43,26 @@ public class FontMote extends Entity {
         if (tickCount % 2 != 0 || tickCount < 10) return;
         for (net.minecraft.world.entity.player.Player p : level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, getBoundingBox().inflate(1.4))) {
             if (!(p instanceof ServerPlayer sp) || sp.isSpectator() || !sp.isAlive() || Ascension.ascended(sp)) continue;
+            if (share > 0) {
+                com.jams.relicforge.archivist.ArchivistState.addShare(sp.server, sp.getUUID(), share);
+                com.jams.relicforge.archivist.beyond.Beyond.sync(sp);
+                level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.4f);
+                discard();
+                return;
+            }
             Motes.carry(sp, 1);
             discard();
             return;
         }
+    }
+
+    /** A mote of {@code amount} share at (x, y, z), for anyone at their own size to walk into (inside the Archivist: a fallen player's Font, a cell's). */
+    public static void share(net.minecraft.server.level.ServerLevel level, double x, double y, double z, float amount) {
+        FontMote m = SetPieceContent.MOTE.get().create(level);
+        if (m == null) return;
+        m.share = amount;
+        m.moveTo(x, y, z, 0, 0);
+        level.addFreshEntity(m);
     }
 
     @Override
