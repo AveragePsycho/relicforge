@@ -7,7 +7,6 @@ import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.explain.PowerExplainer;
 import com.jams.relicforge.core.fusion.Fusion;
-import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Mutation;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;

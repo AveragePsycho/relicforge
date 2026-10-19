@@ -13,8 +13,6 @@ import com.jams.relicforge.core.ui.panel.PanelAction;
 import com.jams.relicforge.core.ui.panel.Txt;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

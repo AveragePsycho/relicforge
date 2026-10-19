@@ -6,7 +6,6 @@ import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.data.PoolLoader;
-import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;

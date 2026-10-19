@@ -8,8 +8,6 @@ import com.jams.relicforge.core.ui.StackEntry;
 import com.jams.relicforge.core.ui.StackGlyphs;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
