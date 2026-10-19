@@ -73,6 +73,8 @@ public final class Rites {
         register(new UmbralRite());     // cornerstone: Umbral
         register(new FortuneRite());    // rf453: cornerstone 18
         register(new HemomancyRite()); // rf454: a cornerstone (blood instead of Mana)
+        register(new ReleaseRite());    // the Release cornerstone (2026-10-19)
+        register(new ArcanaRite());     // rf456: a deck of cards
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

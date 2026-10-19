@@ -1,5 +1,5 @@
 {
-  "order": 550,
+  "order": 556,
   "weight": 6,
   "requires_any": ["blood_rite"]
 }

@@ -56,7 +56,14 @@ public final class Martial {
 
     /** Fires the art for this firing (a cast, a channel pulse, a charged release). Hits resolve themselves. */
     public static Targeting.Hit fire(CastContext ctx) {
-        MartialArt art = art(ctx.genome());
+        return fire(ctx, art(ctx.genome()));
+    }
+
+    /**
+     * Fires {@code art} for this firing whatever the relic's own delivery is: a Release blade's techniques (release.ReleaseService)
+     * are arts its spirit taught, swung with the blade in hand and carrying the blade relic's payloads.
+     */
+    public static Targeting.Hit fire(CastContext ctx, @Nullable MartialArt art) {
         if (art == null) return Targeting.Hit.none();
         // Only the crescent wave leaves the blade: an afterimage can't swing your weapon for you.
         if (ctx.fromAfar() && art != MartialArt.CRESCENT_WAVE) return Targeting.Hit.none();

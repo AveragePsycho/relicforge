@@ -1,5 +1,5 @@
 {
-  "order": 712,
+  "order": 721,
   "weight": 3,
   "provides": ["trigger:class_dismissed"],
   "words": ["Dismissed", "Bell-Rung", "Let Out"],

@@ -8668,3 +8668,37 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   `PowerExplainer`, `DemoRelics` (bloodshaping, bloodshaping_mythic, exsanguinate), `RelicItem` hint.
 - The id is `bloodshaping` because a `bloodletting` modifier already exists.
 - Test in game: the demo relics Bloodshaping (Rare) and the Mythic one in the creative test tab. Not playtested.
+
+## rf455: Release, a cornerstone rite (sealed blade, spirit duels)
+- Design: DESIGN.md "Cornerstone: Release"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 5.
+- Core `core/release/`: `ReleaseRules` (all numbers, technique pools, forms by element), `SpiritNames`, `SpiritBond`
+  (stages, wins, techniques, picks, rest; JSON on the stack), `SpiritPanel` (page). `core/rite/ReleaseRite`
+  (registered in `Rites`; `actions(Press)` for the bindings). Tests: `ReleaseTest` (8).
+- MC `release/ReleaseService` (handler: draw, release, techniques, seal, attribute modifiers, Union ally, Spirit Cut and
+  Kindred Edge hooks, expiry) and `release/SpiritTrials` (spirit duels on `DuelService`, a HIGHEST death cancel spares
+  the challenger, `DuelService.yieldFight` ends the arena). `Doppelganger.makeSpirit(rgb, foe)` (synced light, own
+  fight); `DoppelgangerRenderer` draws spirits translucent and tinted. `Martial.fire(ctx, art)` overload. PowerCues
+  RELEASE, SEAL, RELEASE_AURA, SPIRIT_CUT.
+- Pool: delivery `release`, modifiers `quick_release`/`sustained_release`, motif `kindred_edge` (the spec's
+  "resonance" id was taken), payload `spirit_cut` (effects `spirit_cut`, `resonate`); `DefaultAxisPool.release`, after
+  mimicry. Shipped JSON re-exported. Player-only for bearers.
+- Try it: `/relicforge relic release water mythic`, cast to draw, G for the spirit page, challenge, win, cast with the blade
+  in hand to release, sneak-cast to climb. Not playtested.
+
+## rf456: Arcana, a cornerstone rite (a deck of cards)
+- Design: DESIGN.md "Cornerstone: Arcana"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 4.
+- Core `core/arcana/`: `Card`, `Suit`, `Deck` (cards, pile, hand; JSON on the stack), `Combo` (hand evaluation,
+  jokers), `MajorArcana` (22 majors as composed effects + 3 rule majors), `ArcanaRules` (card effects, element riders,
+  flush bonuses, play plan, shard/part cards, starter deck, presses), `ArcanaPanel` (panel page). `core/rite/ArcanaRite`
+  (registered in `Rites`). Tests: `ArcanaTest` (14).
+- MC `arcana/ArcanaService`: the handler (draw/play/cut through `PressBindings`, hit and kill triggers, panel with the
+  pack's shards and parts), `drawFor` behind the new `draw_card` primitive, jokers from equipped `wild_card` relics.
+  `client/ArcanaHud` draws the hand. `SpatialCore.markContentsDirty` resyncs the core after a draw so the HUD sees it.
+  Panel strips now draw a tile's text colour (`PanelScreen.strip`).
+- Pool: delivery `deal`, payload `draw` (projectile/missile only), motif `stacked_deck`, modifier `wild_card`
+  (`DefaultAxisPool.arcana`, last). Shipped JSON re-exported. Arcana is player-only for bearer casts.
+- Generator: `generateWith` for a motif now favours payloads that give what the motif needs (report_card's stacks),
+  so FloorStock's placement test no longer rides on seed luck; BoilerBossTest no longer expects a placed bridge to
+  name steam (it deals no damage).
+- Try it: `/relicforge relic deal psychic rare`, equip it, cast three times, cast again to play; G builds the deck
+  from shards and Facsimile parts in your pack. Not playtested.

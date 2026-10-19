@@ -1,5 +1,5 @@
 {
-  "order": 520,
+  "order": 526,
   "weight": 4,
   "requires_any": ["role:passive"],
   "tweaks": [
