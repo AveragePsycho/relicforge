@@ -164,7 +164,7 @@ public final class CastingService {
             return;
         }
         // Transmutation: no circle drawn, a clap off the ground or nobody to petrify: no cast, nothing spent.
-        Component unclapped = com.jams.relicforge.transmute.TransmuteService.refusal(player, genome);
+        Component unclapped = com.jams.relicforge.transmute.TransmuteService.refusal(player, genome, action);
         if (unclapped != null) {
             actionBar(player, unclapped.copy().withStyle(ChatFormatting.GRAY));
             refuse(player, slot, JuiceRules.Refusal.OTHER);

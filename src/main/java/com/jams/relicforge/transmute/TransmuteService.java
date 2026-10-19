@@ -224,14 +224,21 @@ public final class TransmuteService {
      * reach to petrify.
      */
     @Nullable
-    public static Component refusal(ServerPlayer p, RelicGenome genome) {
+    public static Component refusal(ServerPlayer p, RelicGenome genome, @Nullable String action) {
+        if (action != null && !action.equals(TransmutationRite.CLAP)) return null; // another move of the relic's own
         Rite rite = genome.signature().rite();
         if (!rite.kind().equals(TransmutationRite.ID) || !rite.trigger().equals(Rite.CAST)) return null;
         TransmuteSpec spec = TransmuteSpec.of(rite);
-        Circle c = book(ThrallService.relicStack(p, genome.seed()), spec).ready();
+        ItemStack stack = ThrallService.relicStack(p, genome.seed());
+        if (stack.isEmpty()) return null; // not a relic in hand or core: nothing here to refuse
+        Circle c = book(stack, spec).ready();
         if (c.empty()) return Component.translatable("message.relicforge.transmute.no_circle");
+        if (!p.mayBuild()) return Component.translatable("message.relicforge.transmute.cannot");
         if (!spec.circleless() && !p.onGround() && !p.isInWater()) return Component.translatable("message.relicforge.transmute.airborne");
-        if (c.kind() == Shape.PETRIFY && aimedAt(p, PETRIFY_REACH) == null) return Component.translatable("message.relicforge.transmute.no_one");
+        if (c.kind() == Shape.PETRIFY) {
+            LivingEntity t = aimedAt(p, PETRIFY_REACH);
+            if (t == null || t == p || !t.isAlive() || Casters.spares(p, t)) return Component.translatable("message.relicforge.transmute.no_one");
+        }
         return null;
     }
 
@@ -580,7 +587,7 @@ public final class TransmuteService {
 
         /** Hits {@code e} once per shape with the relic's payloads, as hard as the ground and the shape say. */
         boolean strike(LivingEntity e, double mult) {
-            if (e == p || !e.isAlive() || !Targeting.isValidTarget(ctx, e) || !struck.add(e.getId())) return false;
+            if (live.done || e == p || !e.isAlive() || !Targeting.isValidTarget(ctx, e) || !struck.add(e.getId())) return false;
             PayloadApplier.applyTo(ctx.withIntensity(power * mult), e);
             bite(ctx, e, ground);
             if (!e.isAlive() && !killed) {
@@ -739,13 +746,113 @@ public final class TransmuteService {
         live.done = true;
         Map<Long, Live> at = AT.get(live.level.dimension());
         for (Made m : live.made) {
-            if (at != null) at.remove(m.pos().asLong(), live);
-            if (live.level.getBlockState(m.pos()).equals(m.state())) {
-                live.level.removeBlock(m.pos(), false);
-                if (!(m.state().getBlock() instanceof RelicSpikeBlock)) Visuals.crumble(live.level, m.pos(), m.state());
-            }
+            // Still the shape's (even stripped, tilled or lit): it goes. Broken already (off the books): whatever's there now
+            // is someone else's.
+            if (at == null || !at.remove(m.pos().asLong(), live)) continue;
+            BlockState now = live.level.getBlockState(m.pos());
+            if (now.isAir()) continue;
+            live.level.removeBlock(m.pos(), false);
+            if (!(now.getBlock() instanceof RelicSpikeBlock)) Visuals.crumble(live.level, m.pos(), now);
         }
         Earthworks.regrow(live.ctx, live.taken, 4);
+        REGROWING.add(live);
+        mend(live, 4 + live.taken.size() / 60 + 1 + 20, MEND_TRIES);
+    }
+
+    /** Shapes whose ground is still growing back: a server stopping puts what's left straight back. */
+    private static final Set<Live> REGROWING = ConcurrentHashMap.newKeySet();
+    static final int MEND_TRIES = 15, MEND_EVERY = 40;
+
+    /**
+     * After the ground's grown back: anything that couldn't (a creature stood in the hole, water ran in) tries again
+     * every couple of seconds. A hole someone has built in since is theirs, and is left.
+     */
+    static void mend(Live live, int delay, int tries) {
+        RelicScheduler.later(delay, () -> {
+            if (!REGROWING.contains(live)) return;
+            boolean left = false;
+            for (Earthworks.Taken t : live.taken) {
+                BlockPos pos = t.pos();
+                if (!live.level.isLoaded(pos)) {
+                    left = true;
+                    continue;
+                }
+                if (tracked(live.level, pos)) { // another shape stands in the hole for now
+                    left = true;
+                    continue;
+                }
+                if (!open(live.level, pos)) continue; // back, or built in
+                if (!live.level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), LivingEntity::isAlive).isEmpty()) {
+                    left = true;
+                    continue;
+                }
+                live.level.setBlock(pos, t.state(), Block.UPDATE_ALL);
+            }
+            if (left && tries > 1) mend(live, MEND_EVERY, tries - 1);
+            else REGROWING.remove(live);
+        });
+    }
+
+    /** Nothing's been put in a hole the ground was taken from: air, fire, or water or lava that ran in (not a source). */
+    static boolean open(ServerLevel level, BlockPos pos) {
+        BlockState now = level.getBlockState(pos);
+        if (now.isAir() || now.is(net.minecraft.world.level.block.Blocks.FIRE)) return true;
+        return now.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock && !now.getFluidState().isSource();
+    }
+
+    private static boolean tracked(ServerLevel level, BlockPos pos) {
+        Map<Long, Live> at = AT.get(level.dimension());
+        return at != null && at.containsKey(pos.asLong());
+    }
+
+    /** No stripping, tilling or pathing a shape's block into something it can keep. */
+    @SubscribeEvent
+    public static void onToolUse(BlockEvent.BlockToolModificationEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && tracked(level, event.getPos())) event.setCanceled(true);
+    }
+
+    /** Nor pushing one off its place with a piston. */
+    @SubscribeEvent
+    public static void onPiston(net.minecraftforge.event.level.PistonEvent.Pre event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        Map<Long, Live> at = AT.get(level.dimension());
+        if (at == null || at.isEmpty()) return;
+        var helper = event.getStructureHelper();
+        if (helper == null || !helper.resolve()) return;
+        for (BlockPos pos : helper.getToPush()) if (at.containsKey(pos.asLong())) {
+            event.setCanceled(true);
+            return;
+        }
+        for (BlockPos pos : helper.getToDestroy()) if (at.containsKey(pos.asLong())) {
+            event.setCanceled(true);
+            return;
+        }
+    }
+
+    /** A creature breaking one (a wither, a ravager) takes it away dropping nothing, like a hand. */
+    @SubscribeEvent
+    public static void onMobBreak(net.minecraftforge.event.entity.living.LivingDestroyBlockEvent event) {
+        if (!(event.getEntity().level() instanceof ServerLevel level)) return;
+        Map<Long, Live> at = AT.get(level.dimension());
+        if (at == null || at.remove(event.getPos().asLong()) == null) return;
+        event.setCanceled(true);
+        level.removeBlock(event.getPos(), false);
+    }
+
+    /** Endermen don't carry one off (picking a block up fires no break event). */
+    @SubscribeEvent
+    public static void onGriefing(net.minecraftforge.event.entity.EntityMobGriefingEvent event) {
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.monster.EnderMan man) || !(man.level() instanceof ServerLevel level)) return;
+        Map<Long, Live> at = AT.get(level.dimension());
+        if (at == null || at.isEmpty()) return;
+        BlockPos c = man.blockPosition();
+        // The reach of EnderMan's take-block goal: two each way, and up to two above its feet.
+        for (BlockPos pos : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 2, 2))) {
+            if (at.containsKey(pos.asLong())) {
+                event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+                return;
+            }
+        }
     }
 
     /** Breaking a shape's block takes it away, dropping nothing (its ground grows back with the rest). */
@@ -781,10 +888,15 @@ public final class TransmuteService {
             for (Live live : mine) {
                 if (live.done) continue;
                 live.done = true;
-                for (Made m : live.made) if (live.level.getBlockState(m.pos()).equals(m.state())) live.level.removeBlock(m.pos(), false);
-                Earthworks.restore(live.level, live.taken);
+                Map<Long, Live> at = AT.get(live.level.dimension());
+                for (Made m : live.made) if (at != null && at.remove(m.pos().asLong(), live)) live.level.removeBlock(m.pos(), false);
+                REGROWING.add(live);
             }
         }
+        for (Live live : REGROWING) {
+            for (Earthworks.Taken t : live.taken) if (open(live.level, t.pos())) live.level.setBlock(t.pos(), t.state(), Block.UPDATE_ALL);
+        }
+        REGROWING.clear();
         BY_OWNER.clear();
         AT.clear();
     }
@@ -818,23 +930,27 @@ public final class TransmuteService {
             if (slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.ARMOR && !target.getItemBySlot(slot).isEmpty()) armour.add(slot);
         }
         if (armour.isEmpty()) return;
+        boolean off = false;
         if (target instanceof Player victim) {
             for (net.minecraft.world.entity.EquipmentSlot slot : armour) {
                 ItemStack piece = victim.getItemBySlot(slot);
-                if (piece.isDamageableItem()) piece.hurtAndBreak(Math.max(1, (int) Math.round(piece.getMaxDamage() * share)), victim,
-                        v -> v.broadcastBreakEvent(slot));
+                if (!piece.isDamageableItem()) continue;
+                piece.hurtAndBreak(Math.max(1, (int) Math.round(piece.getMaxDamage() * share)), victim, v -> v.broadcastBreakEvent(slot));
+                if (piece.isEmpty()) off = true; // worn through
             }
         } else {
             var slot = armour.get(target.getRandom().nextInt(armour.size()));
             ItemStack piece = target.getItemBySlot(slot);
             target.setItemSlot(slot, ItemStack.EMPTY);
+            off = true;
             ItemStack material = materialOf(piece);
             if (!material.isEmpty()) target.spawnAtLocation(material, 0.5f);
         }
         Vec3 c = target.getBoundingBox().getCenter();
         RelicSounds.play(ctx.level(), c.x, c.y, c.z, SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 1.0f, 0.7f);
         Visuals.send(ctx.level(), VfxPacket.Kind.SHATTER, ctx.genome(), c, Vec3.ZERO, 0.8f, 1);
-        if (ctx.caster() instanceof ServerPlayer p && ctx.genome().signature().rite().kind().equals(TransmutationRite.ID)) learnKill(p, ctx.genome());
+        // Only a piece that came off teaches the book (wearing a player's armour down, hit after hit, doesn't).
+        if (off && ctx.caster() instanceof ServerPlayer p && ctx.genome().signature().rite().kind().equals(TransmutationRite.ID)) learnKill(p, ctx.genome());
     }
 
     /** A little of what a piece of armour was made of: a couple of ingots, leather, a diamond, a scrap. */

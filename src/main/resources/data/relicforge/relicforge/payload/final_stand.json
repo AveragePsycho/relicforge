@@ -1,5 +1,5 @@
 {
-  "order": 220,
+  "order": 221,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["buff", "defense"],

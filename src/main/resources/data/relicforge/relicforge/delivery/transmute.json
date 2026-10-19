@@ -1,5 +1,5 @@
 {
-  "order": 104,
+  "order": 105,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["area", "ground", "rite:transmutation", "rite_cast", "terrain"],

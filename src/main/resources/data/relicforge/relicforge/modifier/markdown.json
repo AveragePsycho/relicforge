@@ -1,5 +1,5 @@
 {
-  "order": 502,
+  "order": 505,
   "weight": 4,
   "tweaks": [
     {"stat": "cost", "multiply": 0.75},

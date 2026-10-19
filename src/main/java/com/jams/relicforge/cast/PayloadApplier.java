@@ -156,6 +156,7 @@ public final class PayloadApplier {
                     case "drain_mana" -> drain(ctx, target, ResourceKind.MANA);
                     case "drain_stamina" -> drain(ctx, target, ResourceKind.STAMINA);
                     case "usurp" -> com.jams.relicforge.rank.Usurp.hit(ctx, target); // rf124: borrow the relic it bears
+                    case "read" -> com.jams.relicforge.rite.MimicryService.read(ctx, target); // rf443: copy its moves faster
                     default -> {}
                 }
             }

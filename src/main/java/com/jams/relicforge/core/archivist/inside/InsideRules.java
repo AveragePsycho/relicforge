@@ -1,0 +1,105 @@
+package com.jams.relicforge.core.archivist.inside;
+
+/**
+ * The numbers of the fight inside the Archivist (blight/archivist-inside-design.md, Jams I1-I14 all A): what pouring
+ * Font into a door, battery, spawner or great eye asks, how fast what's won slips back (I11A), the Font wells, the
+ * cells' numbers and how they scale with who's inside, and its adaptive immunity (I5A). Pure, so the numbers are tested.
+ * Font is the share players carry from beyond the wall (0..its cap, about 1).
+ */
+public final class InsideRules {
+    private InsideRules() {}
+
+    // ---- pouring (I7A: hold right-click on a socket) --------------------------------------------------------------
+
+    /** Share poured each time the hand's use repeats on a socket (every 4 ticks, so 0.15 a second). */
+    public static final double POUR = 0.03;
+    /** What it takes to open an iris door, cleanse a spawner, open a district's great eye. */
+    public static final double DOOR = 0.15, SPAWNER = 0.45, EYE = 0.6;
+    /** A battery's charge per share poured, and when it counts as lit (powers its district, counts toward the spoke). */
+    public static final double CHARGE_PER_SHARE = 2.5, LIT = 0.8;
+    /** A sneak-splash that washes a Marker's tag off you. */
+    public static final double SPLASH = 0.05;
+
+    // ---- slipping back (I11A) ---------------------------------------------------------------------------------------
+
+    /** An open door nobody powers is resealed this long after it opened (Menders do it sooner). */
+    public static final int DOOR_HOLD = 20 * 120;
+    /** A battery's charge the Blight takes back each tick nobody tops it up: full to empty in eight minutes. */
+    public static final double BATTERY_DECAY = 1.0 / (20 * 60 * 8);
+    /** A battery a Mender sits on loses this much more a tick. */
+    public static final double MENDER_DRAIN = 1.0 / (20 * 30);
+    /** Ticks a Mender sits on an open, unpowered door before it reseals it. */
+    public static final int MENDER_SEAL = 100;
+
+    /** Whether a district's door stays open on its own: its first battery is lit. */
+    public static boolean powered(double doorBattery) {
+        return doorBattery >= LIT;
+    }
+
+    /** Lit batteries the ring needs at once before its spoke inward opens: more with more people inside. */
+    public static int spokeNeeds(int inside, int batteries) {
+        return Math.min(batteries, Math.max(6, 3 + 3 * Math.max(1, inside)));
+    }
+
+    // ---- Font wells (Jams: pools of Font well up inside, so players backtrack less) --------------------------------
+
+    /** Share a well holds, what you drink from it each half second standing in it (a full share in 20 s), how fast it refills. */
+    public static final double WELL = 1.0, DRINK = 0.025, REFILL = 1.0 / (20 * 120);
+    /** A well in a district the Blight still holds refills slower: its cells drink from it too. */
+    public static final double CONTESTED = 0.4;
+
+    public static double refill(boolean contested) {
+        return REFILL * (contested ? CONTESTED : 1);
+    }
+
+    // ---- the cells (I4A) ------------------------------------------------------------------------------------------
+
+    /** Cells a blighted spawner keeps about it, more with more people inside; a cleansed one's gold cells. */
+    public static int spawnerCap(int inside) {
+        return Math.min(10, 4 + 2 * Math.max(1, inside));
+    }
+
+    public static final int GOLD_CAP = 4;
+    /** Ticks between a spawner putting out cells while it's short. */
+    public static final int SPAWN_EVERY = 100;
+    /** How near someone must be for a spawner to wake. */
+    public static final double WAKE = 64;
+    /** A Marker's tag lasts this long. */
+    public static final int MARK = 20 * 20;
+    /** An Engulfer frees whoever it holds after this much damage from outside, or this much from inside. */
+    public static final float FREED_BY = 20, CUT_OUT_BY = 30;
+    /** A swallowed player's damage a second inside an Engulfer. */
+    public static final float DIGEST = 2;
+
+    // ---- adaptive immunity (I5A: per server) ------------------------------------------------------------------------
+
+    /** The most a learned resistance takes off, and how fast what it has learned fades (a share a tick). */
+    public static final double RESIST_MAX = 0.5, FORGET = 1.0 / (20 * 60 * 3);
+    /** Damage it takes to learn a type fully. */
+    public static final double LEARN_BY = 400;
+
+    /** The share of damage of a type its cells shrug off, from how much of it they've taken (decayed). */
+    public static double resist(double learned) {
+        return RESIST_MAX * Math.min(1, Math.max(0, learned) / LEARN_BY);
+    }
+
+    // ---- dying inside (I10A) ----------------------------------------------------------------------------------------
+
+    /** Share dropped where you fall, out of what you carried. */
+    public static final double DEATH_DROP = 0.75;
+    /** A dropped share is split into motes of about this much. */
+    public static final double MOTE = 0.1;
+
+    // ---- boarding (I1A) ---------------------------------------------------------------------------------------------
+
+    /** Share it takes to call a taking under yourself at a crater's edge, and the least someone must carry to be reached for. */
+    public static final double CALL = 0.1, SMELLS = 0.05;
+    /** Ticks between it reaching for whoever carries the most Font, while anyone carries any. */
+    public static final int BOARD_EVERY = 20 * 75;
+    /** How near the carrier a boarding core is taken, so they can walk onto it while the arm lowers. */
+    public static final int BOARD_NEAR = 14, BOARD_FAR = 36;
+    /** Ticks a boarder rides the ground up before the white takes them in. */
+    public static final int RIDE = 280;
+    /** Ticks between put-back pads lighting up in a district, and how long one stays lit. */
+    public static final int PAD_EVERY = 20 * 40, PAD_LIT = 20 * 30;
+}
