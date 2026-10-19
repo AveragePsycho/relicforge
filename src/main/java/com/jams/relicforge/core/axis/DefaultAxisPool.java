@@ -1230,6 +1230,8 @@ public final class DefaultAxisPool {
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
         mimicry(pool);   // rf443
+        puppetry(pool);   // cornerstone puppetry
+        nullspace(pool);   // rf445
         transmutation(pool);   // the Transmutation cornerstone
         return pool;
     }
@@ -1253,7 +1255,36 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf444: Transmutation (2026-10-19, a cornerstone rite: core.rite.TransmutationRite): the delivery that claps a circle
+     * Cornerstone puppetry (core.rite.PuppetryRite): the delivery that works the strings, the payload that ties a
+     * creature on as a puppet for a while, and two entries that only mean anything on a puppeteer's relic (they
+     * need the {@code puppetry} tag the other two provide).
+     */
+    private static void puppetry(AxisPool pool) {
+        delivery(pool, "pull_strings", 3, Rarity.RARE, tags("rite_cast", "puppetry", "rite:puppetry"), "Strings", "Marionettes", "Troupe");
+        composed(pool, "string", 3, tags("control", "exotic", "puppetry", "rite:puppetry"), none(), tags("self_only"),
+                fx("string_up", "seconds", 8));
+        pool.add(new AxisEntry("hidden_blade", AxisType.MOTIF, 4, Rarity.RARE, none(), tags("puppetry"), none(),
+                List.of("of Hidden Blades", "of the Sleeve-Knife")));
+        modifier(pool, "nimble_fingers", 5, none(), tags("puppetry"));
+    }
+
+    /**
+     * rf445: Nullspace, a cornerstone rite (core.rite.NullspaceRite), last so every earlier entry keeps its order. The
+     * field's toggle; a payload whose hits open points (and so carry the rite on any relic); a motif that bends your own
+     * shots round your points; a modifier that widens the field.
+     */
+    private static void nullspace(AxisPool pool) {
+        delivery(pool, "null_field", 3, Rarity.RARE, tags("rite_cast", "self_only", "toggle", "nullspace", "rite:nullspace"),
+                "Hush", "Margin", "Null");
+        composed(pool, "gravity_point", 3, tags("control", "exotic", "nullspace", "rite:nullspace"), none(), tags("self_only"),
+                fx("gravity_well", "radius", 3, "seconds", 1.5, "strength", 0.6, "target", "point"));
+        pool.add(new AxisEntry("refraction", AxisType.MOTIF, 10, Rarity.RARE, none(), tags("rite:nullspace"), none(),
+                List.of("of Refraction", "of Bent Paths")));
+        modifier(pool, "vast", 6, none(), tags("nullspace"));
+    }
+
+    /**
+     * rf446: Transmutation (2026-10-19, a cornerstone rite: core.rite.TransmutationRite): the delivery that claps a circle
      * into the ground, and its supporting entries. Exchange and circleless only roll on a relic that transmutes (they
      * change how its circles work); deconstruct stands on its own (it breaks armour off what it hits) and teaches a
      * transmuting relic's book. Last, so every earlier entry keeps its order.

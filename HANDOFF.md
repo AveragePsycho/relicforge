@@ -8442,7 +8442,58 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
 - Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
 
-## rf444: Transmutation, a cornerstone rite (clap the ground into what you drew)
+## rf444: Puppetry, a cornerstone rite (cornerstone idea 7)
+- Rite `core/rite/PuppetryRite` (from Rare; psychic leans 3, force and spatial 1). Bound by the new `pull_strings`
+  delivery (cast; Rare) and the `string` payload (any delivery: trigger HIT, the relic's hits unfurl the troupe and send
+  it at what was hit). Fingers 2/5/10 (Rare/Fabled/Mythic, +1 alone, +1 `nimble_fingers`, cap 10), power 0.45/0.55/0.65
+  (+0.1 alone, cap 0.85), string range 12/16/20 (x1.25 nimble), bench 4/6/10 frames (+2 cast), parts 1/2/3 (+1 alone).
+  Mythic: bosses leave frames and one puppet may be a boss.
+- The troupe (`core/puppet/Troupe`, JSON on the relic stack under `RelicTroupe`): frames (`Frame` = necromancy `Remains`
+  + boss flag) filed by every kill of the player, their puppets or anything on their strings, deduped, oldest out; puppets
+  (`Puppet`: id, name, frame, body JSON, rig, condition). Building spends the base frame and every graft donor (unlike the
+  ossuary, which never spends). Scrapping returns the frame. Broken puppets (condition 0) are mended with string (1 per
+  10% missing) from the panel.
+- Panel page `core/puppet/TroupePanel` (G / sneak-use): tabs Puppets (name input, rig, condition gauge, mend, scrap,
+  3D look) and Bench (ossuary-style grafting, rig, Build). Mend/scrap/refit come back as `Outcome` for the server.
+- Rigs (`core/puppet/Rigs`): blades x1.3 attack, launcher (arrows every 1.5 s to 18 blocks, credited to the owner, x0.6
+  melee), Fabled poison tank (poison cloud every 5 s on hit) and shield (x1.5 health, guarding within 4 blocks takes 40%
+  of the owner's hurt), Mythic grapnel (hauls the struck target in once per order).
+- Runtime `puppet/PuppetService`: puppets are Facsimile thralls with `RelicforgePuppet` in persistent data and a
+  never-ending lifetime; `Facsimile.isPuppet()` turns off their HurtByTarget, DefendOwner and FollowOwner goals and
+  hands their tick to `PuppetService.tick` (string drag past range, reeled in past 2x, guard slot fan behind the owner,
+  hold spot, steering from the owner's last attacker / last victim). CastBindings: none out -> CAST unfurl; out -> CAST
+  strike (aimed creature, or hold the aimed block), SNEAK_CAST recall (again at your side: fold away). A puppet at 0 health
+  breaks (death cancelled, condition 0, back into the relic). Logout, death, dimension change, server stop all fold the
+  troupe back; a puppet left in the world after a crash discards itself. Hidden blade motif: a second hit for 50% 4 ticks
+  later. `string_up` primitive (the `string` payload, 8 s): PUPPETED plus following the owner's troupe orders.
+- Strings: `network/PuppetStringsPacket` (protocol 86) every 5 ticks to trackers; `client/vfx/PuppetStrings` draws three
+  sagging glowing threads per puppet (head, both shoulders) from the owner's fingers (right hand 0-4, left 5-9), tight
+  while striking. Demos `pull_strings`, `pull_strings_mythic`, `string`. Tests `PuppetryTest` (10). Not playtested.
+
+## rf445: Nullspace, a cornerstone rite (field, Hush, points, erasure)
+- Pitch: Jams approved idea 9 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (2026-10-19). Built
+  on the fold/necromancy pattern: a rite kind, something collected on the relic, a panel page, companion entries, and
+  Mythic changing the rules. Full description in DESIGN.md "Nullspace".
+- Core: `core/rite/NullspaceRite` (tiers, alone bonus, affinity spatial 3 / void 2 / force 2 / psychic 1),
+  `core/nullspace/NullRules` (keep share by depth, damp only the approach, poise and upkeep, blunting, point pull/push,
+  refraction bend, fusing), `NullSpec`, `Hush` (the relic's memory and tune, JSON on the stack under
+  `RelicforgeHush`), `NullspacePanel` (the G page). Test: `NullspaceTest`.
+- Server: `nullspace/NullspaceService` is the rite handler, the field (player tick: shots slowed and hung, creatures
+  slowed by a transient MOVEMENT_SPEED modifier plus damped motion, foe players by Slowness, banked own shots, known
+  shots sent back), points (server tick), blows blunted and poise broken (`LivingHurtEvent`), and the Hush flush every
+  2 s. `CastingService`: sneak-cast `null_point` sets a point (field up or not), and the field's upkeep goes through
+  `NullspaceService.upkeep` (poise). `RiteRuntime.PLAYER_ONLY` gains nullspace (no bearer casts the field).
+- Entries (appended last in `DefaultAxisPool.nullspace`): delivery `null_field` (Rare, toggle, rite_cast), payload
+  `gravity_point` (binds the rite on any relic: hits open points), motif `refraction` (rite:nullspace only), modifier
+  `vast` (field relics and gravity_point). Shipped data re-exported (orders shift).
+- Client: `client/vfx/NullspaceFx` (VfxPacket `NULL_FIELD`, `NULL_STOP`, `NULL_POINT`; an erasure borrows
+  `SingularityFx`'s black heart). Demos: `null_field`, `null_field_fabled`, `null_field_mythic`, `gravity_point`.
+- `BoilerBossTest`'s steam check now skips relics that explain no damage (a conjured bridge); the new entries shifted
+  its rolls onto one.
+- Not playtested. Watch: whether Rare's slowing is too strong against skeletons (`SLOW`), creature wading with the
+  speed modifier, fireballs released from the field (they sink and burst), and the poise discount.
+
+## rf446: Transmutation, a cornerstone rite (clap the ground into what you drew)
 Idea 3 of the 2026-10-19 cornerstone pitch (/mnt/project-files/relic-powers/cornerstone-rites-ideas.md), built to the
 necromancy/fold pattern: a collection shaped over time, a panel page, supporting entries, Mythic changing the rules.
 - Core `core/transmute`: `Ground` (what a block is: stone, earth, sand, metal, ice, wood, nether, crystal; flesh only
