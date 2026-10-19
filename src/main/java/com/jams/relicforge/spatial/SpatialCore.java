@@ -589,8 +589,12 @@ public final class SpatialCore {
         return d;
     }
 
-    /** A relic stack in the core changed in place (an Arcana deck drew, rf456): send the contents again. */
+    /**
+     * A relic stack in the core changed in place (an Arcana deck drew, rf456): send the contents again. An emblem
+     * member's stack is a copy, so it goes back into the emblem first, or the client would still see the old one.
+     */
     public void markContentsDirty() {
+        keepMemberState();
         contentsDirty = true;
     }
 

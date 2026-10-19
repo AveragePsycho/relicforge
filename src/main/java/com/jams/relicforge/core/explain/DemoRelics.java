@@ -440,6 +440,8 @@ public final class DemoRelics {
             spec("gravity_point", Rarity.FABLED, "bolt", p("burst_damage", "gravity_point"), mo("refraction"), none(), e("spatial")),
             // --- Arcana (rf456) ---------------------------------------------------------------------------
             spec("deal", Rarity.RARE, "deal", p("burst_damage"), mo("stacked_deck"), none(), e("psychic")),
+            spec("deal_fabled", Rarity.FABLED, "deal", p("burst_damage"), none(), none(), e("fire")),
+            spec("deal_mythic", Rarity.MYTHIC, "deal", p("burst_damage"), mo("stacked_deck"), m("wild_card"), e("psychic")),
             spec("draw", Rarity.RARE, "bolt", p("burst_damage", "draw"), none(), m("wild_card"), e("fire")),
             // --- the Sonance cornerstone ----------------------------------------------------------------
             spec("sonar", Rarity.RARE, "sonar", p("burst_damage"), none(), none(), e("sound")),

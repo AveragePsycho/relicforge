@@ -157,14 +157,13 @@ public final class ArcanaRules {
         boolean magician = hand.stream().anyMatch(c -> MajorArcana.rule(c) == MajorArcana.Rule.MAGICIAN);
         boolean wheel = hand.stream().anyMatch(c -> MajorArcana.rule(c) == MajorArcana.Rule.WHEEL);
         List<Strike> out = new ArrayList<>();
-        // The minors as they counted (a joker as the card it stood for), each with its own trump.
+        // The minors as they counted (a joker as the card it stood for, never a trump: a joker copying a
+        // trump's suit and rank doesn't play as one), each with its own trump.
         List<Card> counted = combo.cards();
-        List<Card> trumps = hand.stream().filter(c -> c.isMinor() && c.trump()).toList();
         for (int pass = 0; pass < (magician ? 2 : 1); pass++) {
             for (int i = 0; i < counted.size(); i++) {
                 Card c = counted.get(i);
-                boolean trump = trumps.stream().anyMatch(t -> t.suit().equals(c.suit()) && t.rank() == c.rank());
-                double p = power * rankPower(c.rank()) * PLAY_SHARE * mult * (trump ? TRUMP_POWER : 1);
+                double p = power * rankPower(c.rank()) * PLAY_SHARE * mult * (c.trump() ? TRUMP_POWER : 1);
                 out.add(new Strike(effects(c), p, combo.kind().run() ? i : 0, combo.kind() == Combo.Kind.TRIPS, c));
             }
         }
