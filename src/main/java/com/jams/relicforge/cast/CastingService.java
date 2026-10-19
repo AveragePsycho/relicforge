@@ -142,6 +142,13 @@ public final class CastingService {
             com.jams.relicforge.manifest.ManifestService.command(player, genome, action);
             return;
         }
+        // The Swarm cornerstone: calling squads back, redirecting them, and using or letting go of a shape are free and
+        // ignore the cooldown; sending a squad from home and taking a shape are casts.
+        if (action != null && com.jams.relicforge.core.swarm.SwarmRules.ACTIONS.contains(action)
+                && com.jams.relicforge.swarm.SwarmService.free(player, genome, action)) {
+            com.jams.relicforge.swarm.SwarmService.act(player, genome, action);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);

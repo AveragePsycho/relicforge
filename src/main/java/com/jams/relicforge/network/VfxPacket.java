@@ -248,6 +248,17 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         BLOOD_POOL,
         /**
+         * The Swarm cornerstone (swarm.SwarmService), one cloud's state, sent every few ticks: a its centre, b (the entity
+         * it hangs on, or -1; squad + 16 * mode, core.swarm.SwarmLook; motes), radius its size, strength the entity it is
+         * stinging (or -1). The client keeps it until it hears nothing for a while.
+         */
+        SWARM,
+        /**
+         * A swarm moment (swarm.SwarmService): a where, b a second point (where a lance lands, where a mote flies from),
+         * radius a size, strength which (core.swarm.SwarmLook's FX_ codes).
+         */
+        SWARM_FX,
+        /**
          * A transmutation circle (the Transmutation cornerstone, transmute.TransmuteService): a its centre on the ground,
          * b the way it faces, radius its radius, strength the ground's index (core.transmute.Ground) plus 16 once the
          * ground answers (0: the circle being drawn by the clap).

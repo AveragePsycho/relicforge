@@ -75,6 +75,8 @@ public final class Rites {
         register(new HemomancyRite()); // rf454: a cornerstone (blood instead of Mana)
         register(new ReleaseRite());    // the Release cornerstone (2026-10-19)
         register(new ArcanaRite());     // rf456: a deck of cards
+        register(new SwarmRite());      // the Swarm cornerstone
+        register(new LookingGlassRite()); // cornerstone: the mirror world
         register(new TransmutationRite()); // the Transmutation cornerstone
     }
 

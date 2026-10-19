@@ -1,0 +1,5 @@
+{
+  "order": 569,
+  "weight": 6,
+  "requires_any": ["rite:swarm"]
+}

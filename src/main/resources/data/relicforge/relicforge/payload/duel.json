@@ -1,5 +1,5 @@
 {
-  "order": 162,
+  "order": 164,
   "weight": 2,
   "provides": ["control", "duel"],
   "requires_any": ["dash", "projectile", "touch"],
