@@ -1229,6 +1229,7 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        PatronEntries.add(pool);   // cornerstone 16: the Patron
         return pool;
     }
 

@@ -8413,3 +8413,15 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rfNNN: the Patron, cornerstone 16 (relic-powers/cornerstone-rites-ideas-2.md; Jams approved 2026-10-19)
+- Design: DESIGN.md "The Patron, a cornerstone rite". Core: `core/patron/` (PatronKind, Pact, PatronRequest,
+  PatronSpec, PatronPanel), `core/rite/PatronRite`, `core/axis/PatronEntries` (beseech, offering, invocation,
+  faithful, appended last in DefaultAxisPool). Game: `patron/PatronService` (handler, events, tick).
+- Defaults picked where the spec forked: six patrons (the three named plus Ash Tyrant, Green Crone, Hungering Dark);
+  added a `beseech` delivery so the boon has a cast; pure passives get a fatal trigger; gifts are vanilla effects;
+  the Mythic call is a big thrall (reuses ThrallService); the pact lives on the relic stack like the ossuary.
+  Not wired yet: Bargains, Vows, Research/Titles deeds and Ledger errands (the spec's "reuses").
+- **Verified:** `PatronTest` (14) and the whole suite; whole mod compiles (`tools/compile_check.sh`). **Check in game:**
+  a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
+  page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.

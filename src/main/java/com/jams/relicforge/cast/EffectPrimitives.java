@@ -347,6 +347,15 @@ public final class EffectPrimitives {
                     com.jams.relicforge.summon.ThrallService.graveMark(target, caster, ctx.genome(), ticks(ctx, e, 8));
                 }
             }
+            // The Patron (cornerstone 16): patron.PatronService.
+            case "offering_mark" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.patron.PatronService.markOffering(target, caster, ctx.genome(), ticks(ctx, e, 8));
+                }
+            }
+            case "invoke_patron" -> {
+                if (target != null && target != caster) com.jams.relicforge.patron.PatronService.invoke(ctx, target, e.num("share", 0.6));
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }

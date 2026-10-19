@@ -1,0 +1,10 @@
+{
+  "order": 313,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["exotic", "patron", "rite:patron"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "offering_mark", "seconds": 8}
+  ]
+}
