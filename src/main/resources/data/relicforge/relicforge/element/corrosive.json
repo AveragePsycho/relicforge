@@ -1,5 +1,5 @@
 {
-  "order": 539,
+  "order": 559,
   "weight": 10,
   "provides": ["element:corrosive"],
   "words": ["Caustic", "Bleaching", "Dissolving"]

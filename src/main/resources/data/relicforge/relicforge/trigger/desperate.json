@@ -1,5 +1,5 @@
 {
-  "order": 681,
+  "order": 701,
   "weight": 4,
   "min_rarity": "uncommon",
   "provides": ["trigger:desperate"],

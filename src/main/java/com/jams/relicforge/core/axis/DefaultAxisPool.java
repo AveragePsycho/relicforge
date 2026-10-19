@@ -1236,6 +1236,11 @@ public final class DefaultAxisPool {
         covenant(pool);   // rf447
         PatronEntries.add(pool);   // cornerstone 16: the Patron
         exosuit(pool);   // the Exosuit cornerstone
+        grove(pool);   // cornerstone: the Grove
+        contagion(pool);   // cornerstone 20
+        umbral(pool);   // cornerstone: Umbral
+        fortune(pool);   // rf453: cornerstone 18
+        hemomancy(pool);   // rf454
         lookingGlass(pool);   // cornerstone: the mirror world
         return pool;
     }
@@ -1324,23 +1329,76 @@ public final class DefaultAxisPool {
     }
 
     /**
+     * Contagion, cornerstone idea 20 (core.rite.ContagionRite): a plague of the relic's own that spreads between creatures
+     * and evolves. The delivery sows it where you aim; patient zero infects what the relic hits (both bind the rite); the
+     * outbreak motif bursts dying hosts over everything near; the dormant modifier lets a new infection sleep, then bite.
+     */
+    private static void contagion(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.ContagionRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "plague", "rite:" + com.jams.relicforge.core.rite.ContagionRite.ID), "Plague", "Contagion", "Pestilence");
+        pool.add(new AxisEntry("patient_zero", AxisType.PAYLOAD, 3, Rarity.RARE, tags("exotic", "plague", "rite:contagion"), none(),
+                tags("self_only", "toggle", "channel"), List.of(), List.of(fx("infect")), List.of(), ""));
+        pool.add(new AxisEntry("outbreak", AxisType.MOTIF, 8, Rarity.RARE, none(), tags("rite:contagion"), none(),
+                List.of("of Outbreaks", "of the Spreading")));
+        pool.add(new AxisEntry("dormant", AxisType.MODIFIER, 6, Rarity.RARE, none(), tags("rite:contagion"), none(), List.of()));
+    }
+
+    /**
+     * Umbral, a cornerstone rite (core.rite.UmbralRite): the delivery that casts it, and the entries around it. Each
+     * provides "shadow" so the deep_shadow modifier finds the relics that care about the dark.
+     */
+    private static void umbral(AxisPool pool) {
+        delivery(pool, "umbral", 3, Rarity.RARE, tags("rite_cast", "mobility", "shadow", "set_piece", "rite:umbral"),
+                "Shade", "Umbra", "Gloaming");
+        // A creature's shadow is pinned under it: it can't move, and an Umbral shadow can swallow it whatever its health.
+        composed(pool, "shadow_bind", 3, tags("control", "exotic", "shadow"), none(), tags("self_only"), fx("shadow_bind", "seconds", 3));
+        // Your hits darken where they land: a patch of night that counts as dark for sinking, and blinds creatures in it.
+        ruleProviding(pool, "nightfall", 4, tags("shadow"), tags("damage", "area", "projectile", "ground"), none(),
+                new String[]{"of Nightfall", "of the Gloaming"}, MotifRule.of("hit", Map.of(), fx("nightfall", "radius", 2.5, "seconds", 6)));
+        // Needs less dark: an Umbral relic sinks into light four levels brighter.
+        modifier(pool, "deep_shadow", 5, none(), tags("shadow", "element:shadow"));
+    }
+
+    /**
+     * The Fortune rite's entries (rf453, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
+     */
+    private static void fortune(AxisPool pool) {
+        delivery(pool, "roll_the_bones", 3, Rarity.RARE, tags("rite_cast", "self_only", "luck", "rite:fortune"), "Bones", "Dice", "Lots");
+        composed(pool, "jinx", 4, tags("debuff", "luck", "rite:fortune"), none(), tags("self_only"),
+                fx("jinx", "seconds", 8, "strength", 0.25));
+        motif(pool, "double_or_nothing", 4, tags("luck", "rite:fortune"), tags("damage"), "of Double or Nothing", "of the Coin Toss");
+        modifier(pool, "loaded_dice", 5, none(), tags("luck"));
+    }
+
+    /**
+     * rf454: hemomancy, a cornerstone (core.rite.HemomancyRite). The bloodshaping delivery casts it; exsanguinate and
+     * crimson_tide work on any relic but feed a hemomancer's reservoir and pools; clotting (bloodshaping only) heals
+     * back a share of the health its casts take.
+     */
+    private static void hemomancy(AxisPool pool) {
+        delivery(pool, "bloodshaping", 3, Rarity.RARE, tags("rite_cast", "blood_rite", "rite:hemomancy"), "Vein", "Bloodshaper", "Haemorrhage");
+        composed(pool, "exsanguinate", 4, tags("exotic", "blood"), none(), tags("self_only"), fx("exsanguinate", "share", 0.25));
+        ruleProviding(pool, "crimson_tide", 4, tags("blood"), tags("damage", "blood_rite"), none(),
+                new String[]{"of the Crimson Tide", "of Red Tides"}, MotifRule.of("kill", Map.of(), fx("blood_burst", "radius", 3, "share", 0.5)));
+        modifier(pool, "clotting", 6, none(), tags("blood_rite"));
+    }
+
+    /**
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
     /**
-     * Looking-Glass (cornerstone, 2026-10-19; core.rite.LookingGlassRite): a delivery whose cast steps you into the
-     * mirror world, and its supporting entries. Last, so every earlier entry keeps its order.
+     * The Grove (cornerstone, Jams 2026-10-19): sow plants the picked seed where you aim, a seedling hit plants one in
+     * what it hits, overgrowth makes every hit tend the groves near it, fast bloom halves the time they take to grow.
+     * The "garden" tag is what the motif and the modifier need.
      */
-    private static void lookingGlass(AxisPool pool) {
-        delivery(pool, com.jams.relicforge.core.rite.LookingGlassRite.DELIVERY, 3, Rarity.RARE,
-                tags("rite_cast", "mirror", "self_only", "mobility", "rite:looking_glass"), "Glass", "Mirror", "Reflection");
-        // Anyone's payload: what it hits is pushed halfway into the glass (slowed, its blows weaker; a Looking-Glass relic pulls it from farther).
-        pool.add(new AxisEntry("reflect", AxisType.PAYLOAD, 3, Rarity.RARE, tags("control", "exotic"), none(), tags("self_only"), List.of(),
-                List.of(fx("reflect", "seconds", 4)), List.of(), ""));
-        // Your casts reach out of the glass; you stay half again as long.
-        pool.add(new AxisEntry(com.jams.relicforge.core.rite.LookingGlassRite.THROUGH, AxisType.MOTIF, 10, Rarity.FABLED, none(),
-                tags("mirror"), none(), List.of("of the Other Side", "of Reflections")));
-        modifier(pool, com.jams.relicforge.core.rite.LookingGlassRite.SILVERED, 8, none(), tags("mirror"));
+    private static void grove(AxisPool pool) {
+        delivery(pool, "sow", 3, Rarity.RARE, tags("rite_cast", "ground", "area", "garden", "rite:grove"), "Grove", "Garden", "Thicket");
+        composed(pool, "seedling", 3, tags("garden", "exotic", "rite:grove"), none(), tags("self_only"), fx("plant_seed", "seconds", 8));
+        rule(pool, "overgrowth", 4, tags("garden"), none(), new String[]{"of Overgrowth", "of the Thicket"},
+                MotifRule.of("hit", Map.of(), fx("tend_grove", "share", 0.04, "radius", 16)));
+        modifier(pool, "fast_bloom", 5, none(), tags("garden"));
     }
 
     private static void minimap(AxisPool pool) {
@@ -2116,5 +2174,21 @@ public final class DefaultAxisPool {
         pool.add(new AxisEntry("remote", AxisType.MOTIF, 3, Rarity.COMMON, none(), tags("projectile", "channel", "ground", "area", "missile"),
                 tags("self_only", "centered", "conjured", "rite_cast", "toggle", "touch", "dash", "blink"), List.of("of Proxies", "of the Far Hand")));
         modifier(pool, "automatic", 5, none(), tags("manifest"));
+    }
+
+    /**
+     * Looking-Glass (cornerstone, 2026-10-19; core.rite.LookingGlassRite): a delivery whose cast steps you into the
+     * mirror world, and its supporting entries. Last, so every earlier entry keeps its order.
+     */
+    private static void lookingGlass(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.LookingGlassRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "mirror", "self_only", "mobility", "rite:looking_glass"), "Glass", "Mirror", "Reflection");
+        // Anyone's payload: what it hits is pushed halfway into the glass (slowed, its blows weaker; a Looking-Glass relic pulls it from farther).
+        pool.add(new AxisEntry("reflect", AxisType.PAYLOAD, 3, Rarity.RARE, tags("control", "exotic"), none(), tags("self_only"), List.of(),
+                List.of(fx("reflect", "seconds", 4)), List.of(), ""));
+        // Your casts reach out of the glass; you stay half again as long.
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.LookingGlassRite.THROUGH, AxisType.MOTIF, 10, Rarity.FABLED, none(),
+                tags("mirror"), none(), List.of("of the Other Side", "of Reflections")));
+        modifier(pool, com.jams.relicforge.core.rite.LookingGlassRite.SILVERED, 8, none(), tags("mirror"));
     }
 }
