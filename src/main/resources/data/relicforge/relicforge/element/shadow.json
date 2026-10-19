@@ -1,5 +1,5 @@
 {
-  "order": 524,
+  "order": 528,
   "weight": 5,
   "provides": ["element:shadow"],
   "words": ["Shadowed", "Duskbound", "Lightless"],

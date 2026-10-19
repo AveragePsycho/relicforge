@@ -25,6 +25,7 @@ import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -182,6 +183,44 @@ public final class LiftedGround {
         return null;
     }
 
+    /**
+     * How lift {@code l}, {@code age} ticks old and carried {@code by} blocks, is placed round its corner (l.x, l.y, l.z):
+     * risen or hanging from its reach, turning slowly and tipping a little as it goes about its middle, roots trailing.
+     */
+    private static Matrix4f turn(Lift l, float age, double[] by) {
+        float k = Math.min(1, age / RISE);
+        return new Matrix4f()
+                .translate((float) (l.width / 2.0 + by[0]), (float) by[1], (float) (l.depth / 2.0 + by[2]))
+                .rotateY(k * k * 0.6f + (l.id % 5) * 0.1f * k)
+                .rotateX(0.12f * k * ((l.id & 1) == 0 ? 1 : -1))
+                .translate(-l.width / 2.0f, 0, -l.depth / 2.0f);
+    }
+
+    /**
+     * Where the point (x, y, z) of lifted core {@code id}, as it stood before the lift, is drawn now (world blocks), with
+     * exactly {@link #render}'s carry and turn; null when that lift isn't drawn (never copied here, or gone). For a
+     * boarder's seat ({@code archivist.inside.BoardingSeat#follow}), so the rider is carried with the ground they stood on.
+     */
+    public static Vec3 carry(int id, double x, double y, double z, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return null;
+        long now = mc.level.getGameTime();
+        for (Lift l : LIFTS) {
+            if (l.id != id) continue;
+            float age = now - l.start + partial;
+            if (age > RISE * 1.25f || age < -40) return null;
+            double[] by = {0, l.risen(now, partial), 0};
+            FightClient.Reach reach = reachFor(l);
+            if (reach != null) {
+                by = ReachPath.carried(reach, now, partial);
+                if (by == null) return null;
+            }
+            Vector3f p = turn(l, age, by).transformPosition(new Vector3f((float) (x - l.x), (float) (y - l.y), (float) (z - l.z)));
+            return new Vec3(l.x + p.x, l.y + p.y, l.z + p.z);
+        }
+        return null;
+    }
+
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || LIFTS.isEmpty()) return;
@@ -210,13 +249,8 @@ public final class LiftedGround {
                     continue;
                 }
             }
-            float k = Math.min(1, age / RISE);
             Matrix4f mv = new Matrix4f(event.getPoseStack().last().pose());
-            mv.translate((float) (l.x - cam.x + l.width / 2.0 + by[0]), (float) (l.y - cam.y + by[1]), (float) (l.z - cam.z + l.depth / 2.0 + by[2]));
-            // turning slowly and tipping a little as it goes, roots trailing
-            mv.rotateY(k * k * 0.6f + (l.id % 5) * 0.1f * k);
-            mv.rotateX(0.12f * k * ((l.id & 1) == 0 ? 1 : -1));
-            mv.translate(-l.width / 2.0f, 0, -l.depth / 2.0f);
+            mv.translate((float) (l.x - cam.x), (float) (l.y - cam.y), (float) (l.z - cam.z)).mul(turn(l, age, by));
             for (RenderType layer : RenderType.chunkBufferLayers()) {
                 VertexBuffer vb = l.mesh.get(layer);
                 if (vb == null) continue;

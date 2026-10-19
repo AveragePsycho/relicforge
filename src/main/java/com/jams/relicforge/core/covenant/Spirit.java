@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One spirit in a covenant (rf443): a creature that lost a taming trial to you and chose to stay. Unlike a thrall it
+ * One spirit in a covenant (rf444): a creature that lost a taming trial to you and chose to stay. Unlike a thrall it
  * is someone: it has a name, keeps its wounds between callings, grows its bond as it fights beside you, and when it
  * dies it is gone for good.
  *

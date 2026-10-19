@@ -8414,8 +8414,36 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
 
-## rf443: the Covenant (tame spirits through trials; the dead stay dead)
-Cornerstone rite #10 from the 2026-10-19 set-piece brainstorm (`/mnt/project-files/relic-powers/cornerstone-rites-ideas.md`),
+## Inside the Archivist: boarding and ring one (blight/archivist-inside-design.md, Jams I1-I14 A; build notes at its end)
+- The Return starts with `SetPiece.INSIDE` (then the Heart; Fingers/Rim/Falling Sky/Wheels only by test command). During it
+  `archivist.inside.Boarding` keeps Act 1's arms taking ground (`ArchivistFight.returnTick/takeNear/gripped`), reaching for
+  the top Font carrier; riders sit on a `BoardingSeat` that follows the lifted mesh (`LiftedGround.carry`), then land on
+  their ground grafted onto ring one (`InsideWork.graft`).
+- Ring one = dimension `relicforge:witness`: `core/archivist/inside` RingPlan (layout), InsidePlan (blocks, periodic),
+  RingProgress + InsideRules (pouring, slipping back, wells, spoke), InsideClient (synced by InsidePacket). Server:
+  Inside (travel, seam wrap, wells, pads, death motes, protection), InsideWork (restamps as state changes, grafts),
+  Pouring, InsideState (saved), cells in `archivist/inside/cells` (CellSpawning, CellMix). Client: `client/archivist/inside`
+  InsideSky/InsideView (worlds = 1 sky with bend), InsideHud, BoardingClient; ArchivistSky shows ring worlds during INSIDE.
+- Test: `/relicforge archivist inside` (go [1-6] / go eye n / board / share / open n / eye n / spoke / mark / out / reset).
+- Next: Jams plays it; then rings two and three, the Heart inside with Ascension, Ledger/guide pages.
+
+## rf443: Mimicry, a cornerstone rite (copy library)
+- Design: DESIGN.md "Cornerstone: Mimicry"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 2.
+- Core `core/mimicry/`: `Technique` (one copy), `Library` (copies, readied order, next; JSON on the stack),
+  `MimicrySpec` (rite params), `MimicryRules` (sightings, mastery power, elements, fusion), `MoveBook` (every copyable
+  move as delivery + payloads + elements), `LibraryPanel` (panel page). `core/rite/MimicryRite` (registered in `Rites`;
+  `actions` for the cast/sneak-cast bindings). Tests: `MimicryTest` (12).
+- MC `rite/MimicryService`: the handler (cast fires the copy as a synthesized genome via `EffectRunner.fire`, hit trigger
+  answers with it, panel), watching (Forge events for vanilla shots/blasts/strikes/blinks; calls from
+  `FacsimileCombat.start`, `BlightHegemon` move pick, `Leviathan.start`, `DepartmentHead` startTell x2,
+  `EffectRunner.fire/fireAt` for relic casts), `read` payload (`PayloadApplier`), Mythic kill copy. Sightings, read
+  marks and last moves are in memory; a 10-tick watcher scan gates everything, so it costs nothing with no mimic equipped.
+- Pool: delivery `mimic`, payload `read`, motif `counterfeit`, modifier `perfect_copy` (`DefaultAxisPool.mimicry`, last).
+  Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
+- Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
+
+## rf444: the Covenant (tame spirits through trials; the dead stay dead)
+Cornerstone rite (idea 10) from the 2026-10-19 set-piece brainstorm (`/mnt/project-files/relic-powers/cornerstone-rites-ideas.md`),
 built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
 - **Core** (`core/covenant`, `core/rite/CovenantRite`; `CovenantTest`, 12): `Trials` (Strength for monsters, Patience for
   the rest, Worth for bosses at Mythic; ring, timers, trial-mark easing), `SpiritTraits` (8 traits read off the creature,
@@ -8431,9 +8459,13 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   broken by any attack, spurn 60 s), spirits are thralls underneath (perk `spirit`, tagged `RelicforgeSpirit`) with bond
   and traits in their numbers; hooks in `ThrallService` (death = gone for good, hit = bond + burning/venomous, crumble =
   drift back); deaths while the owner is away wait in `Pending` saved data; warding spirits heal; mantle 30 s / rest 60 s,
-  dies in your place. `sacrifice_thrall` skips spirits.
+  dies in your place. `sacrifice_thrall` skips spirits. Which spirits are out (and as which entity) is kept on the stack
+  (`RelicCovenantOut`), so a spirit in another dimension or an unloaded chunk still counts; recall calls those home and
+  their stale bodies fade when they load (`onRejoin`); deaths and drifts while nobody carrying the relic is online wait in
+  `Pending` (by relic) and only count for the current copy. The Ender Dragon and multipart bosses can't be tried.
+  `Facsimile.die` now only reports a thrall's death when the death wasn't cancelled.
 - **Check in game:** challenge a zombie (beat below 30%), a cow (wait 12 s), fail by walking off; call and recall
   (wounds carry, mend in the relic); a spirit dying (gone, name on the panel, bond to the rest); fusion preview on the
-  panel (Fabled); mantle and dying in it (Mythic). **Known gaps:** a spirit left in another dimension or an unloaded
-  chunk isn't counted as out, so it can be called twice; spirits use the Facsimile renderer with a tint, not translucency.
+  panel (Fabled); mantle and dying in it (Mythic); with two allowed out, cast calls the second and sneak-cast calls both
+  back. **Known gaps:** spirits use the Facsimile renderer with a tint, not translucency; no Smith's Guide page yet.
   Not playtested.

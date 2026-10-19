@@ -3,7 +3,7 @@ package com.jams.relicforge.core.covenant;
 import com.jams.relicforge.core.rite.Rite;
 
 /**
- * A covenant rite's numbers ({@code core.rite.CovenantRite}, rf443).
+ * A covenant rite's numbers ({@code core.rite.CovenantRite}, rf444).
  *
  * @param capacity    spirits the covenant can hold
  * @param called      spirits out at once

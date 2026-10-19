@@ -83,7 +83,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Covenant in play (rf443, core.rite.CovenantRite).
+ * The Covenant in play (rf444, core.rite.CovenantRite).
  *
  * <ul>
  *   <li><b>Trials:</b> sneak-cast at a creature to challenge it (core.covenant.Trials). It glows while the trial lasts

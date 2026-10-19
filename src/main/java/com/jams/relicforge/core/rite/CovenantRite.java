@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Covenant (rf443): a cornerstone rite like necromancy and the fold. You win creatures over in taming trials
+ * The Covenant (rf444): a cornerstone rite like necromancy and the fold. You win creatures over in taming trials
  * ({@code core.covenant.Trials}) and they join the relic's covenant as spirits: named, lasting companions that grow
  * their bond fighting beside you, keep their wounds, and die for good. From Fabled two spirits fuse into a new one on
  * the panel; at Mythic you can wear a called spirit as a mantle (its traits become yours, and it dies in your place),

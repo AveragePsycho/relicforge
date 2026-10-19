@@ -227,6 +227,7 @@ final class FacsimileCombat {
         public void start() {
             move = pending;
             used = move;
+            com.jams.relicforge.rite.MimicryService.witnessFacsimile(f, move.id); // rf443: a Mimicry relic can copy it
             pending = null;
             victim = f.getTarget();
             lag = victim instanceof ServerPlayer sp ? Math.min(3, Math.max(0, sp.latency) / 50) : 0;
