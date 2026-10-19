@@ -55,17 +55,23 @@ public final class WitnessMesh {
     /** Blocks inside per body unit: ring one's inner face is 2,048 blocks round (I3A). */
     /**
      * Where the ring worlds sit once they show (Jams: spread out, so ring two no longer hangs a stone's throw over ring
-     * one): ring one pushed out toward ring four, ring three eased off the sun-eye, ring two between. No ring world's
-     * band reaches the next ring or the core (SetPiecesTest checks), ring two passes 95 blocks or more over ring
-     * one's floor, and the sun-eye about 205.
+     * one). Jams 2026-10-19: the ring next to the sun-eye a quarter larger and farther off it, the others pushed out to
+     * match, and the body grown round them: rings four to six and the hubs move out too. No band reaches the next ring
+     * or the core (RingWorldsTest checks).
      */
-    static final float[] WORLD_R = {1700, 2200, 3500};
-    public static final float INSIDE = 2048f / (float) (Math.PI * 2 * (3500 - 680 * 0.42f / 2));
+    static final float[] WORLD_R = {2125, 2900, 4375, 5050, 6150, 7350};
+    static final float WORLD_HUB_R = 8900;
+    public static final float INSIDE = 2048f / (float) (Math.PI * 2 * (4375 - 680 * 0.42f / 2));
 
     /** Ring {@code i}'s middle radius, body units, as far as the ring worlds show. */
     static float ringR(Look l, int i) {
-        if (i >= WORLDS || l.worlds <= 0) return RING_R[i];
+        if (l.worlds <= 0) return RING_R[i];
         return RING_R[i] + (WORLD_R[i] - RING_R[i]) * clamp(l.worlds);
+    }
+
+    /** The hub ring's radius, body units, grown with the ring worlds. */
+    static float hubR(Look l) {
+        return l.worlds <= 0 ? HUB_R : HUB_R + (WORLD_HUB_R - HUB_R) * clamp(l.worlds);
     }
 
     /** Ring world {@code i}'s floor (its inner face) radius, body units, as it is inside. */
@@ -410,7 +416,7 @@ public final class WitnessMesh {
 
     /** The farthest any part of ring {@code i}'s band reaches from the core, and the nearest its floor comes. */
     public static float reachOut(int i) {
-        float ro = WORLD_R[i] + RING_W[i] * RING_T / 2, half = WORLD_WIDTH[i] / INSIDE / 2;
+        float ro = WORLD_R[i] + RING_W[i] * RING_T / 2, half = (i < WORLDS ? WORLD_WIDTH[i] / INSIDE : RING_W[i]) / 2;
         return (float) Math.sqrt(ro * ro + half * half);
     }
 
@@ -447,7 +453,16 @@ public final class WitnessMesh {
                 float[] m0 = add(mul(e0, ro), mul(axis, -W * 0.3f)), m1 = add(mul(e0, ro), mul(axis, W * 0.3f));
                 float[] n0 = add(mul(e1, ro), mul(axis, -W * 0.3f)), n1 = add(mul(e1, ro), mul(axis, W * 0.3f));
                 c.lit(o00, m0, n0, o10, deep, 0.08f);
-                c.lit(m0, m1, n1, n0, gold, 0.18f);
+                if (world) {
+                    // a wide band in strips across, so the sky's painter's sort can't lift one long quad over its neighbours
+                    int n = Math.max(1, Math.round(W * 0.6f / RING_W[i]) * 2);
+                    for (int a = 0; a < n; a++) {
+                        float s0 = -0.3f + 0.6f * a / n, s1 = -0.3f + 0.6f * (a + 1) / n;
+                        c.lit(add(mul(e0, ro), mul(axis, W * s0)), add(mul(e0, ro), mul(axis, W * s1)), add(mul(e1, ro), mul(axis, W * s1)), add(mul(e1, ro), mul(axis, W * s0)), gold, 0.18f);
+                    }
+                } else {
+                    c.lit(m0, m1, n1, n0, gold, 0.18f);
+                }
                 c.lit(m1, o01, o11, n1, deep, 0.08f);
                 // the inner face, lit by the core, and the sides
                 if (!world) c.lit(i00, i10, i11, i01, stone, 0.05f);
@@ -617,7 +632,11 @@ public final class WitnessMesh {
         float[] o00 = add(mul(e0, ro), lo), o01 = add(mul(e0, ro), hi), o11 = add(mul(e1, ro), hi), o10 = add(mul(e1, ro), lo);
         float[] i00 = add(mul(e0, ri), lo), i01 = add(mul(e0, ri), hi), i11 = add(mul(e1, ri), hi), i10 = add(mul(e1, ri), lo);
         // the lit backing, then plates over it
-        c.quad(o00, o01, o11, o10, c.seam(0.8f), 1);
+        int strips = Math.max(1, Math.round(W / size));
+        for (int a = 0; a < strips; a++) {
+            float s0 = -0.5f + (float) a / strips, s1 = -0.5f + (float) (a + 1) / strips;
+            c.quad(add(mul(e0, ro), mul(axis, W * s0)), add(mul(e0, ro), mul(axis, W * s1)), add(mul(e1, ro), mul(axis, W * s1)), add(mul(e1, ro), mul(axis, W * s0)), c.seam(0.8f), 1);
+        }
         if (inner) c.lit(i00, i10, i11, i01, chitin, 0);
         c.lit(o00, o10, i10, i00, edge, 0);
         c.lit(o01, i01, i11, o11, edge, 0);
@@ -807,7 +826,7 @@ public final class WitnessMesh {
         boolean holds = holding(c, j) != null;
         float t = armTaken(c, j) && !holds ? c.beat * BEAT : (float) c.look.time;
         float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * (holds ? 40 : 160);
-        return add(mul(out, HUB_R), mul(fr[0], bob));
+        return add(mul(out, hubR(c.look)), mul(fr[0], bob));
     }
 
     /**
@@ -830,7 +849,7 @@ public final class WitnessMesh {
             int near = Math.round((f0 + f1) / 2 * ARMS) % ARMS;
             float off = Math.abs(((f0 + f1) / 2 * ARMS) - Math.round((f0 + f1) / 2 * ARMS));
             boolean b = armTaken(c, near) && off < 0.32f + 0.1f * hash(near, k, 60);
-            float ro = HUB_R + T / 2, ri = HUB_R - T / 2;
+            float ro = hubR(c.look) + T / 2, ri = hubR(c.look) - T / 2;
             if (b) {
                 comb(c, e0, e1, axis, ro, ri, HOOP_W, HOOP_W, 6 + near, k, segs, true, Float.MAX_VALUE);
                 continue;

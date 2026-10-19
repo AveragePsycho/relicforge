@@ -17,8 +17,12 @@ class RingWorldsTest {
             float gap = (WitnessMesh.floorR(i + 1) - WitnessMesh.reachOut(i)) * k;
             assertTrue(gap > GAP, "ring world " + i + " clears the next out by " + gap);
         }
-        float ringFour = WitnessMesh.RING_R[3] - WitnessMesh.RING_W[3] * WitnessMesh.RING_T / 2;
-        assertTrue(ringFour > WitnessMesh.reachOut(2), "ring one stays inside ring four");
+        // and the body grown round them: each outer ring clear of the one inside it, the hubs clear of ring six
+        for (int i = WitnessMesh.WORLDS; i < 6; i++) {
+            float inner = WitnessMesh.WORLD_R[i] - WitnessMesh.RING_W[i] * WitnessMesh.RING_T / 2;
+            assertTrue(inner > WitnessMesh.reachOut(i - 1) + 100, "ring " + i + " clears the ring inside it");
+        }
+        assertTrue(WitnessMesh.WORLD_HUB_R - WitnessMesh.HUB > WitnessMesh.reachOut(5) + 100, "the hubs clear ring six");
     }
 
     @Test
