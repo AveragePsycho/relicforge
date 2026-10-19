@@ -1,5 +1,5 @@
 {
-  "order": 394,
+  "order": 400,
   "weight": 3,
   "requires_any": ["finisher"],
   "words": ["of the Finale", "of the Last Word"],

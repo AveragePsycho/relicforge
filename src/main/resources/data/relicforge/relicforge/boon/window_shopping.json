@@ -1,5 +1,5 @@
 {
-  "order": 668,
+  "order": 680,
   "weight": 3,
   "provides": ["boon", "boon:senses"],
   "words": ["Window Shopping", "Browsing"],

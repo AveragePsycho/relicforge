@@ -1,0 +1,9 @@
+{
+  "order": 333,
+  "weight": 4,
+  "provides": ["debuff", "luck", "rite:fortune"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "jinx", "seconds": 8, "strength": 0.25}
+  ]
+}

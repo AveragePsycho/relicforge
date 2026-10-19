@@ -3434,7 +3434,128 @@ handler `grove.GroveService`) on the necromancy and fold pattern.
   `fast_bloom` (halves growing time). All three, and sow, carry the `garden` tag; plants are a player's (bearers never
   carry them).
 
-## Cornerstone: Release (built in rf451)
+## Contagion, a plague you design (cornerstone idea 20, rf451)
+
+Jams's ask (2026-10-19): a set piece that is the cornerstone of a plague-bearer's power set. Infect a creature with your
+strain; it spreads between creatures on its own, wearing them down, and the strain evolves as it spreads.
+
+- **The rite** (`contagion`, from Rare). The `sow_plague` delivery's cast infects the creature you aim at (20 blocks)
+  and lands the relic's payloads on it. Other relics roll it by affinity (corrosive, verdant, necrotic) or through the
+  `patient_zero` payload: then a share of hits infect (18% up, rests 4 s), or what the relic kills bursts over what's
+  within 4 blocks.
+- **Hosts.** Rare 8 at once for 20 s, Fabled 16 for 30 s, Mythic 24 for 40 s (alone: half again, +10 s). A host that
+  recovers can't catch the same strain for a minute.
+- **Symptoms** (tier I-III, every second): Rot (5/8/12% of a relic hit), Fever (3/5/8% as heat, Weakness I/I/II),
+  Madness (12/20/30% a second to turn on the nearest creature), Wasting (Vulnerable I-III), Lethargy (Slowness I-III).
+- **Ways to spread:** Airborne (2.5/3.5/4.5 blocks, 12/20/30% a second), Touch (50/75/100% per blow either way, brushing
+  15/25/35% a second), Waterborne (while wet, to wet creatures within 5/7/9 blocks, 20/30/40%), Bloodborne (a wounded
+  host spatters 2/3/4 blocks at 30/45/60%; a dying one infects everything one block farther). At most two new hosts per
+  host a second.
+- **Every strain differs.** The rite rolls one symptom and one way to spread (Mythic: three symptoms, one at II, and two
+  ways), leaning on the relic's elements: corrosive and necrotic rot, fire fevers, psychic maddens, blood wastes, ice
+  slows; wind carries it on the air, water in water, blood in blood.
+- **Evolution (Fabled up).** Each new host earns a point (1.5 alone). The relic panel's Strain page (G) shows every
+  symptom and way to spread with its numbers and buys the next tier: 2, 5 and 10 points. Reset gives half the points
+  back. Ending the outbreak cures every host at once.
+- **Pandemic (Mythic).** A switch on the panel: three times the hosts, spreading half again as often, 1.5 blocks
+  farther, three new hosts a second each. Off again whenever you like.
+- **Flare-up (Fabled up, sneak-cast).** Every host within 24 blocks wakes, its symptoms bite twice as hard once, and it
+  sheds the plague. Rests 12 s.
+- **Supporting entries.** Payload `patient_zero` (what it hits catches the strain; binds the rite). Motif `outbreak`
+  (a dying host bursts over 4 blocks, infecting all of it and hurting it for half a hit). Modifier `dormant` (a new
+  infection sleeps unseen for 8 s, spreading half as well, then its symptoms come on half again as hard).
+- **Who's safe.** Never the owner, allies, pets, thralls or servants, armour stands, or anything under Blightward (a dose
+  cures a host and keeps it clean for two minutes). Players and villagers only with the `relicforgeContagionPeople` game
+  rule (off by default), and players only where PvP allows. Bosses catch it, suffer half and never go mad.
+- **How it reads.** Hosts breathe a sickly puff of the element's colour tinted green (red in a pandemic); a new
+  infection draws a thread from its source; dormant ones show nothing. Symptom damage has no attacker, so sick creatures
+  don't know who made them sick, but your kill still counts.
+
+## Umbral (cornerstone idea 12, built in rf452)
+
+Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19): living in
+shadows. Built on the fold/necromancy pattern: a rite kind, a collection shaped over time (the shadow's hold), a panel
+page, entries on other axes, Rare/Fabled/Mythic tiers and a lone-rite bonus. It sits near necromancy but nothing in it
+is dead: the hold keeps living creatures as they were, and a servant that falls sinks back wounded rather than crumbling.
+
+- **Which relics.** The `umbral` delivery (Rare, rite_cast) always casts it. From Rare up a relic leaning into the dark
+  rolls it by affinity (shadow element 4, otherwise void 2, psychic 1); such a relic doesn't cast it, its hits do
+  (trigger `hit`, 12-16% chance, rests 6 s): standing in the dark, a hit steps you through the target's shadow to come up
+  behind it, or swallows it when it's worn down and the hold has room.
+- **Sink** (cast, Rare up). Where the light is at or below the rite's `dark` (7; 11 with `deep_shadow`; +1 alone), or in
+  a nightfall or eclipse patch, you sink into your shadow for 8/12/16 s (x1.5 alone): hidden whole (the vanish packet:
+  armour and held items too), Speed II, and nothing hunts you from more than 1.5 blocks. Only an ink shadow sliding over
+  the floor shows where you are. Stepping into light, a blow, your own swing or the time running out bring you up.
+- **Come up** (cast while under). Looking at a creature up to `reach` blocks off (16/24/32, x1.5 alone) you come up out
+  of its shadow, behind its back (else beside it), facing it, and the cast's payloads land on it. The way there must be
+  connected darkness: sampled a block apart, one bright block in eight is let through, never two in a row
+  (`UmbralSpec.connected`). Not looking at anything: you come up where you are. The first blow within 2 s of coming up
+  is an ambush, x1.5.
+- **The hold** (Fabled up; relic panel G, page "Shadow"). Stacks: 6 (Mythic 12, +3 alone), sunk from your main hand and
+  taken back from the page (never a relic). Creatures: 2 (Mythic 4, +1 alone), swallowed with a sneak-cast at one within
+  6 blocks under 30% health (Mythic 40%), or at any health once shadow-bound, up to 60 max health (Mythic 150). Your own
+  pets go in at any health (a pet carrier). Bosses, players, thralls and others' servants or pets never.
+- **Servants.** Sneak-cast (or Raise on the page) raises the next creature out of a dark spot (where you look, or your
+  feet from the page) for 30/45 s (+15 alone). It is the creature itself, gear, name and all, fighting for you as a
+  dominated creature does (`DominionService.bind`). Every 3 kills it makes deepen its bond (up to 5): +10% health and
+  attack each, transient. When its time is up it sinks back as it is now; if it falls it sinks back at half health and
+  rests 60 s. The page picks which one rises next, raises any, calls one back, or lets one go free at your feet.
+- **Eclipse** (Mythic). Sneak-cast while under: the light is swallowed 14 blocks around you (17.5 alone) for 15 s,
+  rests 90 s (60 alone). Inside, everything counts as dark, your foes get Darkness and lose any target more than 4
+  blocks off, and you stay under as long as it lasts.
+- **Entries.** Payload `shadow_bind` (roots for 3 s and pins the shadow: swallowable at any health). Motif `nightfall`
+  (hits leave a 2.5-block patch of night for 6 s: dark enough to sink into or rise from, creatures inside lose targets
+  past 4 blocks, players get Darkness). Modifier `deep_shadow` (needs less dark: +4 light). New primitives
+  `shadow_bind` and `nightfall`.
+- **Presses** (core.cast.CastBindings): above ground cast sinks; sneak-cast swallows the creature aimed at when it can be
+  taken, else raises from the hold, else is left to the relic's secondary. Under, cast comes up; sneak-cast is the
+  eclipse when it's ready.
+- **Saved.** The hold is JSON on the relic stack (`RelicShadowHold`), creature and stack data as the game saves them.
+  Sinking, ambushes, patches and servants live in memory; a servant out when the server stops (or its owner logs out)
+  sinks back. The hold keeps each creature as it was when it rose, so Call back restores a servant that can't be found.
+
+## Fortune (built in rf453; cornerstone 18)
+
+Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `relic-powers/cornerstone-rites-ideas-2.md`,
+18). A luck meter you spend to bend chances; luck spent short turns into debt that comes back as bad luck.
+
+- **The rite** (`fortune`, from Rare). Any relic can roll it by affinity (radiance leans most; psychic, void and metal a
+  little). The `roll_the_bones` delivery (Rare) performs it on a cast; the `jinx` payload and `double_or_nothing` motif
+  bind it. Its state lives on the relic stack (`RelicFortune`): luck, debt, the charm case, the charms set, borrowing,
+  rerolls used.
+- **Luck.** Meter 50/75/100 (+0-5), one point every 3/2.5/2 s while equipped, +2 a kill (+3 more when a kill-fed relic
+  makes it). Alone: x1.25 meter, x1.5 refill, bends 20% cheaper, one slot more, x1.5 streaks.
+- **Charms**, each bending one chance and spending luck when it does (odds and cost by grade tin/silver/gold at 1/3/6
+  copies):
+  - Rabbit's Foot: a blow that didn't crit crits (20/30/40%, 4/4/3 luck). Any stat crit: relic hits and melee.
+  - Horseshoe: a blow aimed at you misses (10/15/20%, 6/5/5).
+  - Four-Leaf Clover: a kill drops its loot twice (25/40/55%, 5/5/4). Plain stacks only; tagged items never double, nor
+    anything a creature carried (chested mounts, inventory carriers, mobs that pick things up); no luck is spent on a kill
+    with nothing to double.
+  - Lucky Coin: a failed chance of your relic comes up (hit rites, chance rules, a double-or-nothing toss; 20/30/40%, 3/3/2).
+  - Cat's Eye: a kill that dropped no relic or shard rolls again at 3x the odds (15/25/35%, 10/9/8); luck is only spent
+    when the second roll draws something.
+  - Wishbone: a killing blow leaves you on 20% health with a second's grace (30/25/20 luck; rests 180/120/90 s, kept
+    across relogs). Never against /kill, the void or a duel, and only after free saves (undying, a fatal rite) pass.
+  A relic starts with a tin rabbit's foot, horseshoe and clover. Each kill has a 4/5/6% chance to turn up a charm (x1.5
+  from a Facsimile, sure from a boss); monsters lean to horseshoes, cat's eyes and coins, animals to feet and clovers,
+  fliers to wishbones. Rare relics only find the starter three. Thralls, minions and summons bring no luck or charms, and a
+  farmed chunk turns up charms as rarely as it gives relics (ChunkRelicBudget). Jinxes never take on bosses.
+- **Slots**: 2/3/4 (+1 alone), set on the panel page (G).
+- **Debt.** Short of luck, a bend borrows the shortfall (toggle on the panel) up to 50/75/100% of the meter. Luck
+  gained pays debt first. While in debt, misfortune (5% up to 30% at the cap): your crits and chances fail and blows
+  at you land half again as hard. Pay it with experience on the panel (10 a level), or sneak-cast `roll_the_bones` at a
+  foe (a monster, something after you, a player you may fight; never a boss) to pass the curse: it's jinxed for 6-20 s
+  at 20-50% strength and the debt goes with it, but if it outlives the jinx the debt comes back.
+- **Lucky Streak** (casting `roll_the_bones`): 6/8/10 s in which every set charm is sure to bend (still paying).
+- **Mythic**: once, with a full meter (spent), reroll one of the relic's own dormant shifts on the panel: a new shift at
+  the same level as generation could roll it, never the old one or an entry the relic already has.
+- **Entries.** Payload `jinx` (8 s, 25%: its blows miss that often, blows on it crit that much likelier, it drops twice
+  if it dies jinxed). Motif `double_or_nothing` (every hit tosses a coin: heads x2, tails x0.1; a lucky coin turns
+  tails). Modifier `loaded_dice` (bends 25% cheaper, +10% odds on every charm, 60% heads).
+- Code: `core/rite/FortuneRite`, `core/fortune/*`, `rite/FortuneService`.
+
+## Cornerstone: Release (built in rf454)
 
 User's ask (Jams, 2026-10-19): idea 5 of `relic-powers/cornerstone-rites-ideas.md`, a sealed blade with a spirit inside;
 each release stage is learned by beating the spirit in a duel. Rite kind `release` (`core.rite.ReleaseRite`), delivery

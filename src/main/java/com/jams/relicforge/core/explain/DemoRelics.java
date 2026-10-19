@@ -495,6 +495,7 @@ public final class DemoRelics {
             spec("exosuit_light", Rarity.FABLED, "exosuit", p("burst_damage"), none(), m("light_frame"), e("fire")),
             spec("afterburner", Rarity.RARE, "bolt", p("burst_damage"), mo("afterburner"), none(), e("fire")),
             spec("sow", Rarity.RARE, "sow", p("seedling"), mo("overgrowth"), none(), e("verdant")), // cornerstone: the Grove
+            spec("contagion", Rarity.FABLED, "sow_plague", p("patient_zero"), mo("outbreak"), none(), e("corrosive")), // cornerstone 20
             spec("release", Rarity.RARE, "release", p("burst_damage"), none(), none(), e("water")), // Release cornerstone
             spec("release_union", Rarity.MYTHIC, "release", p("burst_damage"), none(), m("quick_release"), e("fire")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
@@ -569,7 +570,16 @@ public final class DemoRelics {
             passive("minimap_prospector", Rarity.RARE, "minimap", mo("map_lodes", "map_hoards", "map_contours"), e("earth")),
             passive("minimap_nightwatch", Rarity.FABLED, "minimap", mo("map_shadows", "map_cages", "map_warning", "map_herd", "map_horizons"), e("void")),
             passive("minimap_wayfarer", Rarity.MYTHIC, "minimap", mo("map_helm", "map_kin", "map_fallen", "map_hearth", "map_footsteps", "map_charts"),
-                    e("spatial"))
+                    e("spatial")),
+            // Umbral (core.rite.UmbralRite): the umbral delivery at Fabled (sink, step, the hold), Mythic (the eclipse), and the
+            // entries around it.
+            spec("umbral", Rarity.FABLED, "umbral", p("burst_damage"), none(), none(), e("shadow")),
+            spec("umbral_eclipse", Rarity.MYTHIC, "umbral", p("burst_damage", "shadow_bind"), none(), List.of("deep_shadow"), e("shadow")),
+            spec("shadow_bind", Rarity.RARE, "bolt", p("shadow_bind"), none(), none(), e("void")),
+            spec("nightfall", Rarity.RARE, "bolt", p("burst_damage"), mo("nightfall"), none(), e("shadow")),
+            // rf453: Fortune (cornerstone 18).
+            spec("roll_the_bones", Rarity.MYTHIC, "roll_the_bones", p("haste"), none(), m("loaded_dice"), e("radiance")),
+            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

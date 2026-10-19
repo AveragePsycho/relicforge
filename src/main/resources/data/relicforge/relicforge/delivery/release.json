@@ -1,5 +1,5 @@
 {
-  "order": 112,
+  "order": 115,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["melee", "physical", "release", "rite:release", "rite_cast"],
