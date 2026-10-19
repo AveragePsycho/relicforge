@@ -1,0 +1,10 @@
+{
+  "type": "relicforge:witness",
+  "generator": {
+    "type": "relicforge:witness",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "relicforge:witness"
+    }
+  }
+}
