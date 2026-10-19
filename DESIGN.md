@@ -3207,3 +3207,33 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Cornerstone: Mimicry (built in rf443)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 2 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `mimicry` (`core.rite.MimicryRite`), from Rare.
+
+- **Copying.** With the relic equipped, look at a creature (within 24-32 blocks, about 30 degrees of your eye line,
+  in sight) while it uses a move. Each sighting counts once per 2 s per creature and move; after 3 (a boss 4, alone 2,
+  Perfect Copy one fewer) the move is copied into the relic's **library**. Copyable moves are written down in
+  `core.mimicry.MoveBook`: 30 vanilla moves (shots, blasts, strikes, blinks), every Facsimile kit move, the Blight
+  Hegemon's and the Leviathan's moves, every Department Head room move (read against the pool: a move that is also a
+  delivery is cast as itself, a payload rides a bolt), and any other relic's cast (not a rite's or a set piece's).
+- **A copy** (`core.mimicry.Technique`) is a small relic: delivery, form, up to 3 payloads, elements. It is cast as the
+  mimic relic, at its rarity, level, potency and modifiers, through the normal cast path, and at 75-100% of its power
+  by mastery (0-12; +1 each cast and each fresh sighting). Trophies x1.15, fused x1.2, counterfeit x1.1. A copy of a
+  slower move keeps the copy's cooldown.
+- **The library** (on the stack, `RelicMimicry`, `core.mimicry.Library`): 6/9/12 copies (Rare/Fabled/Mythic, +3
+  alone); the oldest unreadied copy is forgotten for a new one. **Readied** copies: 3 (5 Mythic, +1 alone). Cast fires
+  the current copy; sneak-cast steps on to the next and fires it (`MimicryRite.actions`, CastBindings).
+- **Ranks.** Rare copies creatures; **Fabled** also bosses (their moves are **trophies**: up to 8 more, never forgotten)
+  and other players' relic casts; **Mythic** readies five, fuses two copies with mastery 6+ into a new move (the
+  first's delivery, both payloads alternating, both lead elements; up to 3 fused), and a kill copies its victim's last
+  move at once.
+- **Panel page** (G, `core.mimicry.LibraryPanel`): ready/put away each copy, which readied copy is next, forget one,
+  the moves still being learned (sightings so far), and fusion at Mythic.
+- **Supporting entries** (from Rare; each binds a relic to the rite, so a non-mimic relic with them answers its hits
+  with the current copy, 21-27% chance, rests 3 s): payload **Read** (a hit marks the creature for 10 s; sightings of
+  it count 3 times), motif **Counterfeit** (copies are also cast in this relic's lead element, 10% harder), modifier
+  **Perfect Copy** (only on a mimicking relic: copies fire at full mastery, one sighting fewer).
+- **Alone:** +3 library, +1 readied, one sighting fewer, +10% power. Psychic leans to it, spatial and shadow a little.

@@ -1,0 +1,7 @@
+{
+  "order": 452,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["counterfeit", "mimicry", "rite:mimicry"],
+  "words": ["of Counterfeits", "of the Forger", "of Borrowed Arts"]
+}

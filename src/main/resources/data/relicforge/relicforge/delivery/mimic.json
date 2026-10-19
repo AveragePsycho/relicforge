@@ -1,0 +1,7 @@
+{
+  "order": 104,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["area", "mimicry", "rite:mimicry", "rite_cast"],
+  "words": ["Mimic", "Copycat", "Understudy"]
+}

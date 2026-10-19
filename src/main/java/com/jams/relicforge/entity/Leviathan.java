@@ -876,6 +876,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                 return false;
             }
         }
+        com.jams.relicforge.rite.MimicryService.witnessLeviathan(this, move); // rf443: a Mimicry relic can copy it
         return true;
     }
 
