@@ -22,8 +22,8 @@ public final class Arms {
     private Arms() {}
 
     public static final int TAKE = 0, PUT_BACK = 1, DROP = 2, CRACK = 3;
-    /** How long an arm draws back after it has done its work. */
-    static final long RISE = 240;
+    /** How long an arm draws back after it has done its work (FightClient.Reach#phase keeps in step; Jams 2026-10-19: slower, so boarders ride it). */
+    static final long RISE = 360;
 
     public static final class Reach {
         public final int id, kind;

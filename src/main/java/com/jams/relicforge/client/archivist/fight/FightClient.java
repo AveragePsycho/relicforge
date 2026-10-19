@@ -40,7 +40,7 @@ public final class FightClient {
         public float phase(long now, float partial) {
             float t = now - start + partial;
             if (t < lower) return Math.max(0, t / lower);
-            return 1 + Math.min(1.01f, (t - lower) / 240f);
+            return 1 + Math.min(1.01f, (t - lower) / 360f);
         }
     }
 

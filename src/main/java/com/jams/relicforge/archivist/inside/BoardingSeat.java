@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.core.archivist.inside.InsideClient;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -40,6 +41,9 @@ public class BoardingSeat extends Entity {
 
     /** Let go: the rider may get off (they're being taken inside). */
     boolean releasing;
+    /** On the client: where the lifted mesh last carried it, once it has (it never falls back to the server's climb). */
+    @Nullable
+    private Vec3 carried;
 
     public BoardingSeat(EntityType<? extends BoardingSeat> type, Level level) {
         super(type, level);
@@ -77,8 +81,17 @@ public class BoardingSeat extends Entity {
         Vec3 s = start();
         if (level().isClientSide) {
             Follow f = follow;
-            Vec3 at = f == null ? null : f.at(core(), s.x, s.y, s.z, 0);
-            if (at != null) setPos(at.x, at.y, at.z);
+            // a tick ahead: the rider is drawn between last tick's place and this one's, so this keeps them on the
+            // ground as the mesh draws it now instead of a tick behind it
+            Vec3 at = f == null ? null : f.at(core(), s.x, s.y, s.z, 1);
+            if (at != null) {
+                carried = at;
+                setPos(at.x, at.y, at.z);
+            } else if (carried != null) {
+                // the ground has gone out through the tear: hold here in the white until the server takes them in
+                setPos(carried.x, carried.y, carried.z);
+                if (InsideClient.white() <= 0) InsideClient.white(180);
+            }
             return;
         }
         if (tickCount > 5 && getPassengers().isEmpty()) {
@@ -97,7 +110,7 @@ public class BoardingSeat extends Entity {
     /** On the client, where the mesh is drawn, the seat goes by it rather than the server's straight climb. */
     @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-        if (follow != null && follow.at(core(), entityData.get(X0), entityData.get(Y0), entityData.get(Z0), 0) != null) return;
+        if (carried != null) return;
         super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
     }
 

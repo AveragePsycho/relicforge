@@ -206,6 +206,7 @@ public final class Boarding {
             if (p.isSpectator() || p.isPassenger() || !on(c, p)) continue;
             BoardingSeat seat = InsideContent.SEAT.get().create(level);
             if (seat == null) continue;
+            offMiddle(c, p);
             seat.on(c.id, p.getX(), p.getY(), p.getZ());
             level.addFreshEntity(seat);
             if (!p.startRiding(seat, true)) {
@@ -219,6 +220,28 @@ public final class Boarding {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.riding"), true);
         }
     }
+
+    /**
+     * The ground hangs from the arm's fingertip, right over its middle: anyone stood there would ride up looking into
+     * the finger, so they're stepped out from under it first.
+     */
+    static void offMiddle(FightData.Core c, ServerPlayer p) {
+        double mx = c.shape.cx() + 0.5, mz = c.shape.cz() + 0.5, dx = p.getX() - mx, dz = p.getZ() - mz;
+        double d = Math.hypot(dx, dz), want = Math.min(UNDER_FINGER, c.shape.radius() - 1.5);
+        if (want <= 0 || d >= want) return;
+        if (d < 0.1) {
+            double yaw = Math.toRadians(p.getYRot());
+            dx = -Math.sin(yaw);
+            dz = Math.cos(yaw);
+            d = 1;
+        }
+        double x = mx + dx / d * want, z = mz + dz / d * want;
+        if (c.shape.depthAt((int) Math.floor(x), (int) Math.floor(z)) <= 0) return;
+        p.teleportTo(x, p.getY(), z);
+    }
+
+    /** How far from the middle a boarder is stepped, clear of the fingertip. */
+    static final double UNDER_FINGER = 5;
 
     /** Boarders rising: the ground is grafted inside as they near the top; the white takes them; they're in. */
     static void rides(ServerLevel level) {

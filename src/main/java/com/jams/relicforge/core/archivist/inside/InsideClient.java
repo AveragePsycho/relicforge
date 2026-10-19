@@ -46,7 +46,15 @@ public final class InsideClient {
     /** A white fade over the view for {@code ticks} (boarding, the way home). */
     public static void white(int ticks) {
         if (ticks <= 0) return;
-        whiteFrom = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
+        if (white() >= 1) {
+            // already white (a boarder's ground left the dome first): stay white, and clear when this one would
+            long from = now - (long) (ticks * 50L * 0.3f);
+            whiteUntil = Math.max(whiteUntil, from + ticks * 50L);
+            whiteFrom = Math.min(whiteFrom, from);
+            return;
+        }
+        whiteFrom = now;
         whiteUntil = whiteFrom + ticks * 50L;
     }
 
