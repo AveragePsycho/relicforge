@@ -68,7 +68,7 @@ public final class Rites {
         register(new CovenantRite());   // rf447
         register(new PatronRite());     // cornerstone 16
         register(new ExosuitRite());     // a cornerstone: the Exosuit (core.exo)
-        register(new ArcanaRite());     // rf450: a deck of cards
+        register(new ArcanaRite());     // rf455: a deck of cards
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

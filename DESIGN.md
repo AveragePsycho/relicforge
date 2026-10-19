@@ -3394,7 +3394,7 @@ A cornerstone rite like necromancy and the fold: a suit of modules the player fo
   first-person arms: a gunmetal frame with the relic's colour, each module's own shape in its colour, glowing parts
   full-bright (dark while offline). Previews: `tools/exo_preview.py`.
 
-## Cornerstone: Arcana (built in rf450)
+## Cornerstone: Arcana (built in rf455)
 
 User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
 idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.rite.ArcanaRite`), from Rare.

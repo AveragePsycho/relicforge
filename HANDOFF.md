@@ -8580,7 +8580,7 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   `ExoPreviewDump` (test sources); stills in /mnt/project-files/relic-powers/exosuit/.
 - Demos `exosuit`, `exosuit_light`, `afterburner`. Tests `ExoTest` (7). Not playtested.
 
-## rf450: Arcana, a cornerstone rite (a deck of cards)
+## rf455: Arcana, a cornerstone rite (a deck of cards)
 - Design: DESIGN.md "Cornerstone: Arcana"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 4.
 - Core `core/arcana/`: `Card`, `Suit`, `Deck` (cards, pile, hand; JSON on the stack), `Combo` (hand evaluation,
   jokers), `MajorArcana` (22 majors as composed effects + 3 rule majors), `ArcanaRules` (card effects, element riders,

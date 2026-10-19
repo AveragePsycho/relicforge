@@ -1236,7 +1236,7 @@ public final class DefaultAxisPool {
         covenant(pool);   // rf447
         PatronEntries.add(pool);   // cornerstone 16: the Patron
         exosuit(pool);   // the Exosuit cornerstone
-        arcana(pool);   // rf450
+        arcana(pool);   // rf455
         return pool;
     }
 
@@ -1324,7 +1324,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf450, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
+     * rf455, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
      * matter beside one. draw (on shots: a hit draws a card for the deck you carry), stacked_deck (on the deck: the next card
      * shows, and an empty hand's sneak-cast cuts it) and wild_card (each relic carrying it deals a joker into the deck).
      */

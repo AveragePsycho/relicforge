@@ -143,7 +143,7 @@ import java.util.Set;
  *   decoy         [seconds, radius, hits, count] a double of the caster draws the creatures hunting them (self or
  *                                               point); with count, a ring of them, each drawing those nearest it
  *   images        [count, seconds]              mirror images circle the caster; blows may strike one instead
- * Arcana (rf450; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
+ * Arcana (rf455; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
  *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
  *                                               card into its hand, if it has room (nothing without one)
  * Motif actions only:
@@ -186,7 +186,7 @@ public final class Primitives {
             "trial_mark",
             // cornerstone 16: the Patron's offering payload and invocation motif
             "offering_mark", "invoke_patron",
-            // rf450: Arcana's companion (a hit draws a card for the deck the caster carries)
+            // rf455: Arcana's companion (a hit draws a card for the deck the caster carries)
             "draw_card");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
