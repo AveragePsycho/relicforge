@@ -76,19 +76,20 @@ class WorksGearTest {
 
     @Test
     void eachEtchingCostsHalfAgainTheLast() {
-        Etching.Cost first = Etching.cost(Rarity.RARE, 0), third = Etching.cost(Rarity.RARE, 2);
-        assertEquals(160, first.mana(), 1e-9);
-        assertEquals(2, first.shards());
-        assertEquals(Rarity.RARE, first.shardRank());
-        assertEquals(360, third.mana(), 1e-9);
-        assertEquals(5, third.shards());
-        assertEquals(0, third.lattice());
-        Etching.Cost fabled = Etching.cost(Rarity.FABLED, 0);
-        assertEquals(Rarity.RARE, fabled.shardRank(), "Fabled and Mythic pieces take Rare shards");
-        assertEquals(8, fabled.shards());
-        assertEquals(1, fabled.lattice());
-        assertEquals(2, Etching.handChoices(0));
-        assertEquals(3, Etching.handChoices(2));
+        for (Rarity r : Rarity.values()) {
+            for (int n = 0; n < 5; n++) {
+                Etching.Cost a = Etching.cost(r, n), b = Etching.cost(r, n + 1);
+                assertEquals(a.mana() * 1.5, b.mana(), 1e-9, r + " etching " + n);
+                assertTrue(b.shards() >= a.shards() && b.shards() <= Math.ceil(a.shards() * 1.5), r + " etching " + n);
+                assertEquals(a.shardRank(), b.shardRank());
+                assertEquals(a.lattice(), b.lattice());
+            }
+            if (r.ordinal() > 0) assertTrue(Etching.cost(r, 0).mana() > Etching.cost(Rarity.values()[r.ordinal() - 1], 0).mana(), r.toString());
+            boolean high = r.atLeast(Rarity.FABLED);
+            assertEquals(high ? Rarity.RARE : r, Etching.cost(r, 0).shardRank(), "Fabled and Mythic pieces take Rare shards");
+            assertEquals(high ? 1 : 0, Etching.cost(r, 0).lattice(), "and a lattice");
+        }
+        assertTrue(Etching.handChoices(2) > Etching.handChoices(0), "a Resonant Etcher offers more");
     }
 
     @Test

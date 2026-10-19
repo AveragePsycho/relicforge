@@ -2,8 +2,7 @@ package com.jams.relicforge.core.archivist;
 
 import com.jams.relicforge.core.blight.ledger.Board;
 import com.jams.relicforge.core.blight.ledger.LedgerView;
-import com.jams.relicforge.core.guide.Canvas;
-import com.jams.relicforge.core.guide.Icon;
+import com.jams.relicforge.core.TestCanvas;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -27,7 +26,6 @@ class ArchivistTest {
         Gate g = new Gate(heads, true, true);
         assertFalse(g.met());
         assertEquals(List.of("library"), g.headsLeft());
-        assertEquals(8, Gate.HEADS.size());
     }
 
     @Test
@@ -52,16 +50,6 @@ class ArchivistTest {
         assertFalse(JournalText.misprint(1, 0, 10, 0, 1), "no glitches before the prelude");
     }
 
-    private static final class Blank implements Canvas {
-        public void fill(int x0, int y0, int x1, int y1, int argb) {}
-        public int text(String key, int x, int y, int argb, Object... args) { return width(key, args); }
-        public int width(String key, Object... args) { return key.length() * 6; }
-        public void scaled(String key, float x, float y, float scale, int argb, Object... args) {}
-        public int paragraph(String key, int x, int y, int w, int argb) { return 30; }
-        public void icon(Icon icon, int x, int y, float scale) {}
-        public void tip(int x, int y, int w, int h, String key, Object... args) {}
-    }
-
     private static LedgerView.Data book(JournalPage j) {
         Board.HoldFact h = new Board.HoldFact(1, OW, 0, 60, 0, 30, 3, 0, 7, false, false, false, -1);
         List<Board.Offer> os = Board.offers(new Board.Facts(List.of(), List.of(h), List.of(), List.of()));
@@ -76,7 +64,7 @@ class ArchivistTest {
     @Test
     void anEntryOnTheBoardIsReadOnlyOnceItHasBeenOnShowAWhile() {
         LedgerView v = new LedgerView(book(new JournalPage(2, List.of(1, 2), 0, false, false)));
-        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
         assertTrue(v.tabs().contains(LedgerView.Tab.JOURNAL), "entries waiting: the journal tab shows");
         v.click(20, row(0)); // entry 1 on show
         v.tick();
@@ -88,7 +76,7 @@ class ArchivistTest {
         assertNotNull(a);
         assertEquals(LedgerView.Action.Kind.READ, a.kind());
         assertEquals("2", a.key());
-        v.draw(new Blank(), 0, 0, -1, -1, 0); // the page burning away draws
+        v.draw(new TestCanvas(), 0, 0, -1, -1, 0); // the page burning away draws
         // The server's answer: entry 2 off the board, into the scraps; the offer stays chosen.
         v.update(book(new JournalPage(2, List.of(1), 0b10, false, false)));
         assertTrue(v.tabs().contains(LedgerView.Tab.JOURNAL));
@@ -104,7 +92,7 @@ class ArchivistTest {
     void theKernelIsSentFromItsRowOnlyWhenCarried() {
         LedgerView v = new LedgerView(book(new JournalPage(0, List.of(), 0, true, false)));
         v.click(20, row(0));
-        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
         assertNull(v.click(200, LedgerView.H - 20));
         v.update(book(new JournalPage(0, List.of(), 0, true, true)));
         LedgerView.Action a = v.click(200, LedgerView.H - 20);
@@ -121,7 +109,7 @@ class ArchivistTest {
         assertEquals(new JournalPage.Crack(-300, 14990), j.nearest(0, 14000));
         LedgerView v = new LedgerView(book(j));
         v.click(20, row(0)); // outside. on show
-        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
         for (int i = 0; i < 45; i++) v.tick();
         // It isn't an entry: putting it down reads nothing, and its panel has nothing to press.
         assertNull(v.click(20, row(1)));
@@ -157,13 +145,18 @@ class ArchivistTest {
 
     @Test
     void theCuredLedgerDrawsInItsNewVoice() {
-        JournalPage j = new JournalPage(0, List.of(), 0b1, false, false, List.of(), true);
-        LedgerView.Data d = new LedgerView.Data(0, List.of(), List.of(), null, Map.of(), List.of(), OW, 0, 0, "").withJournal(j);
-        LedgerView v = new LedgerView(d);
-        v.draw(new Blank(), 0, 0, -1, -1, 0); // the empty board, in the margins
-        v.tab(LedgerView.Tab.RESEARCH);
-        v.draw(new Blank(), 0, 0, -1, -1, 0);
-        v.tab(LedgerView.Tab.JOURNAL);
-        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        for (boolean cured : new boolean[]{false, true}) {
+            JournalPage j = new JournalPage(0, List.of(), 0b1, false, false, List.of(), cured);
+            LedgerView v = new LedgerView(new LedgerView.Data(0, List.of(), List.of(), null, Map.of(), List.of(), OW, 0, 0, "").withJournal(j));
+            TestCanvas board = new TestCanvas(), research = new TestCanvas();
+            v.draw(board, 0, 0, -1, -1, 0);
+            v.tab(LedgerView.Tab.RESEARCH);
+            v.draw(research, 0, 0, -1, -1, 0);
+            v.tab(LedgerView.Tab.JOURNAL);
+            v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
+            assertEquals(cured, board.keys.contains("archivist.relicforge.cured.board_empty"), "the empty board, in its margins");
+            assertEquals(!cured, board.keys.contains("ledger.relicforge.board_empty_more"));
+            assertEquals(cured, research.keys.stream().anyMatch(k -> k.startsWith("archivist.relicforge.cured.note.")), "its note on the Research page");
+        }
     }
 }

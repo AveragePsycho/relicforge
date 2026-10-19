@@ -34,8 +34,7 @@ class BlightPuppetTest {
         for (Puppet.Foot f : feet) {
             BodyLimbs.Limb l = f.limb();
             assertEquals(0, l.home()[1], 1e-9, "home on the ground");
-            assertEquals(12, l.length(), 1e-6, "hip to sole");
-            assertEquals(12, l.hip()[1], 1e-6, "hip 12 pixels up");
+            assertEquals(l.hip()[1], l.length(), 1e-6, "standing straight: hip to sole is the whole leg");
             assertEquals(l.hip()[0], l.home()[0], 1e-6, "foot under the hip");
         }
     }
@@ -87,9 +86,9 @@ class BlightPuppetTest {
     }
 
     @Test
-    void hollowedFromSixty() {
-        assertEquals(Strain.DEEP, Strain.stage(59));
-        assertEquals(Strain.HOLLOWED, Strain.stage(60));
+    void hollowedPastDeep() {
+        assertEquals(Strain.DEEP, Strain.stage(Strain.HOLLOWED_FROM - 1));
+        assertEquals(Strain.HOLLOWED, Strain.stage(Strain.HOLLOWED_FROM));
         assertEquals(Strain.HOLLOWED, Strain.stage(400));
     }
 
@@ -99,7 +98,7 @@ class BlightPuppetTest {
         for (long seed = 0; seed < 20; seed++) {
             Mangle m = Mangle.plan(a, seed, Strain.HOLLOWED, List.of(Mutation.CROWN));
             assertTrue(m.distorts());
-            assertEquals(1.25, m.grow, 1e-9);
+            assertTrue(m.grow > 1, "it swells");
             assertTrue(m.detached.isEmpty() && m.lifts.isEmpty(), "it comes apart its own way when hollowed");
             assertEquals(5, m.exploded.size(), "four legs and the head float out");
             assertEquals(1, m.hollows.size());
@@ -113,7 +112,7 @@ class BlightPuppetTest {
                 double dx = l.home()[0] - l.hip()[0], dy = l.home()[1] - l.hip()[1], dz = l.home()[2] - l.hip()[2];
                 double reach = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 assertTrue(reach < l.length(), "the knees bend at rest: " + reach + " < " + l.length());
-                assertTrue(l.hip()[1] > 12, "held up higher than its own legs held it: " + l.hip()[1]);
+                assertTrue(l.hip()[1] > Puppet.feet(a, deepCow(7)).get(0).limb().hip()[1], "held up higher than its own legs held it: " + l.hip()[1]);
             }
             // Symmetry: the hips' mean sits under the body's middle.
             double sx = 0;

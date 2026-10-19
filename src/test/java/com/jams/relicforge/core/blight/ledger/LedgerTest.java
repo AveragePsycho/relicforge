@@ -1,7 +1,6 @@
 package com.jams.relicforge.core.blight.ledger;
 
-import com.jams.relicforge.core.guide.Canvas;
-import com.jams.relicforge.core.guide.Icon;
+import com.jams.relicforge.core.TestCanvas;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
@@ -144,11 +143,11 @@ class LedgerTest {
         Board.Offer forge = null;
         for (Board.Offer o : Errands.daily(40, 1234)) if (o.kind() == QuestKind.FORGE) forge = o;
         LedgerView v = new LedgerView(new LedgerView.Data(0, List.of(forge), List.of(), null, Map.of(), List.of(), OW, 0, 0, ""));
-        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
         // Click down the side panel: only one risk row turns anything on, and it's the rush.
         for (int y = 46; y < LedgerView.H - 30; y++) {
             v.click(200, y);
-            v.draw(new Blank(), 0, 0, -1, -1, 0);
+            v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
         }
         assertTrue(v.risks().stream().allMatch(m -> m == Modifier.RUSHED), "only the rush: " + v.risks());
         assertFalse(v.risks().isEmpty(), "the rush row is there");
@@ -180,27 +179,17 @@ class LedgerTest {
     }
 
     /** A canvas that only measures (text 6 px a letter). */
-    private static final class Blank implements Canvas {
-        public void fill(int x0, int y0, int x1, int y1, int argb) {}
-        public int text(String key, int x, int y, int argb, Object... args) { return width(key, args); }
-        public int width(String key, Object... args) { return key.length() * 6; }
-        public void scaled(String key, float x, float y, float scale, int argb, Object... args) {}
-        public int paragraph(String key, int x, int y, int w, int argb) { return 30; }
-        public void icon(Icon icon, int x, int y, float scale) {}
-        public void tip(int x, int y, int w, int h, String key, Object... args) {}
-    }
-
     @Test
     void theBooksClicksTakeAContractWithItsRisks() {
         Board.HoldFact h = new Board.HoldFact(1, OW, 0, 60, 0, 30, 3, 0, 7, false, false, false, -1);
         List<Board.Offer> os = offers(new Board.Facts(List.of(), List.of(h), List.of(), List.of()));
         LedgerView v = new LedgerView(new LedgerView.Data(0, os, List.of(), null, Map.of(), List.of(), OW, 0, 0, ""));
-        v.draw(new Blank(), 0, 0, -1, -1, 0);
+        v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
         // The first risk row: toggle it, then take the contract.
         Integer riskY = null;
         for (int y = 46; y < LedgerView.H && riskY == null; y++) {
             v.click(200, y);
-            v.draw(new Blank(), 0, 0, -1, -1, 0);
+            v.draw(new TestCanvas(), 0, 0, -1, -1, 0);
             if (!v.risks().isEmpty()) riskY = y;
         }
         assertNotNull(riskY, "a risk row to click");
@@ -214,7 +203,7 @@ class LedgerTest {
         Board.HoldFact strong = new Board.HoldFact(2, OW, 0, 60, 0, 300, 3, 0, 7, false, false, false, -1);
         LedgerView w = new LedgerView(new LedgerView.Data(0, offers(new Board.Facts(List.of(), List.of(strong), List.of(), List.of())), List.of(), null,
                 Map.of(), List.of(), OW, 0, 0, ""));
-        w.draw(new Blank(), 0, 0, -1, -1, 0);
+        w.draw(new TestCanvas(), 0, 0, -1, -1, 0);
         assertNull(w.click(200, LedgerView.H - 20));
         // Tabs switch.
         v.click(6 + 82 + 10, 30);

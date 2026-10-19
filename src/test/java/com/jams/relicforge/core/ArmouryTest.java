@@ -140,18 +140,17 @@ class ArmouryTest {
 
     @Test
     void everyMeleeWeaponHasABetterCombatMovesetAModelAndAName() throws IOException {
-        String lang = Files.readString(Path.of(RES, "assets/relicforge/lang/en_us.json"));
         for (ArtifactKind k : ArtifactKind.values()) {
             String item = "artifact_" + k.id();
             assertTrue(Files.exists(Path.of(RES, "assets/relicforge/models/item/" + item + ".json")), item + " has no model");
-            assertTrue(lang.contains("\"item.relicforge." + item + "\""), item + " has no name");
-            assertTrue(lang.contains("\"artifact.relicforge.kind." + k.id() + "\""), k.id() + " has no kind name");
+            assertTrue(TestLang.has("item.relicforge." + item), item + " has no name");
+            assertTrue(TestLang.has("artifact.relicforge.kind." + k.id()), k.id() + " has no kind name");
             if (k.category != ArtifactCategory.WEAPON || k == ArtifactKind.BOW) continue;
             Path attrs = Path.of(RES, "data/relicforge/weapon_attributes/" + item + ".json");
             assertTrue(Files.exists(attrs), item + " has no Better Combat moveset");
             assertTrue(Files.readString(attrs).contains("\"bettercombat:"), item);
         }
-        for (ArmorClass c : ArmorClass.values()) assertTrue(lang.contains("\"artifact.relicforge.class." + c.id() + "\""), c.id());
+        for (ArmorClass c : ArmorClass.values()) assertTrue(TestLang.has("artifact.relicforge.class." + c.id()), c.id());
     }
 
     @Test

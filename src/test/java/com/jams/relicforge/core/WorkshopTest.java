@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static com.jams.relicforge.core.TestRelics.relic;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The forge workshop (depth pass, step 4): tiers, stages, the five minigames, grading, and forging outcomes. */
@@ -280,7 +281,7 @@ class WorkshopTest {
                 > Grading.potency(1.0, Grading.grade(scored(0.5, Rarity.RARE, WorkshopTier.TEMPERED))));
         assertTrue(Grading.xp(Rarity.MYTHIC, Quality.PERFECT) > Grading.xp(Rarity.COMMON, Quality.FLAWED));
         assertEquals(2, Grading.shatterShards(5));
-        assertTrue(WorkState.class != null && JobKind.FUSION.relic() && !JobKind.ARTIFACT.relic());
+        assertTrue(JobKind.FUSION.relic() && !JobKind.ARTIFACT.relic());
     }
 
     @Test
@@ -385,7 +386,4 @@ class WorkshopTest {
         return d.map(e -> Set.copyOf(e.provides())).orElse(Set.of());
     }
 
-    private RelicGenome relic(Rarity r, long seed) {
-        return generator.generate(r, Seeds.mix(seed), Set.of());
-    }
 }

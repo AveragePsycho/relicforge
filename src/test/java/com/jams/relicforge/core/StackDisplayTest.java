@@ -8,8 +8,6 @@ import com.jams.relicforge.core.ui.StackEntry;
 import com.jams.relicforge.core.ui.StackGlyphs;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -75,21 +73,20 @@ class StackDisplayTest {
 
     @Test
     void newPartsAreExplainedAndNamed() throws Exception {
-        String lang = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
-        for (String f : SignatureParts.AFFLICTION_FACETS) assertTrue(lang.contains("\"signature.relicforge.facet." + f + "\""), f);
-        for (String f : SignatureParts.BLESSING_FACETS) assertTrue(lang.contains("\"signature.relicforge.facet." + f + "\""), f);
-        for (String t : SignatureParts.AFFLICTION_TRIGGERS) assertTrue(lang.contains("\"signature.relicforge.affliction.gain." + t + "\""), t);
-        for (String t : SignatureParts.BLESSING_TRIGGERS) assertTrue(lang.contains("\"signature.relicforge.blessing.gain." + t + "\""), t);
+        for (String f : SignatureParts.AFFLICTION_FACETS) assertTrue(TestLang.has("signature.relicforge.facet." + f), f);
+        for (String f : SignatureParts.BLESSING_FACETS) assertTrue(TestLang.has("signature.relicforge.facet." + f), f);
+        for (String t : SignatureParts.AFFLICTION_TRIGGERS) assertTrue(TestLang.has("signature.relicforge.affliction.gain." + t), t);
+        for (String t : SignatureParts.BLESSING_TRIGGERS) assertTrue(TestLang.has("signature.relicforge.blessing.gain." + t), t);
         for (String c : SignatureParts.AFFLICTION_CONSUMES) {
-            assertTrue(lang.contains("\"signature.relicforge.consume." + c + "\""), c);
-            assertTrue(lang.contains("\"message.relicforge.signature." + c + "\""), c);
+            assertTrue(TestLang.has("signature.relicforge.consume." + c), c);
+            assertTrue(TestLang.has("message.relicforge.signature." + c), c);
         }
         for (String c : SignatureParts.BLESSING_CONSUMES) {
-            assertTrue(lang.contains("\"signature.relicforge.consume." + c + "\""), c);
-            assertTrue(lang.contains("\"message.relicforge.signature." + c + "\""), c);
+            assertTrue(TestLang.has("signature.relicforge.consume." + c), c);
+            assertTrue(TestLang.has("message.relicforge.signature." + c), c);
         }
         for (StackEntry.Kind k : StackEntry.Kind.values()) {
-            assertTrue(lang.contains("\"stack.relicforge." + k.name().toLowerCase(java.util.Locale.ROOT) + "\""), k.name());
+            assertTrue(TestLang.has("stack.relicforge." + k.name().toLowerCase(java.util.Locale.ROOT)), k.name());
         }
         // Every facet has a reference and a cap, and every consume rule too.
         Stream.concat(SignatureParts.AFFLICTION_FACETS.stream(), SignatureParts.BLESSING_FACETS.stream()).forEach(f -> {

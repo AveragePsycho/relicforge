@@ -44,13 +44,13 @@ class SeedsAndLevelingTest {
     }
 
     @Test
-    void sacrificeCostsFollowTheBook() {
-        assertEquals(5, Leveling.sacrificesToAdvance(1));
-        assertEquals(5, Leveling.sacrificesToAdvance(4));
-        assertEquals(10, Leveling.sacrificesToAdvance(5));
-        assertEquals(10, Leveling.sacrificesToAdvance(9));
-        assertEquals(20, Leveling.sacrificesToAdvance(10));
-        assertEquals(20, Leveling.sacrificesToAdvance(30));
+    void sacrificeCostsNeverFallAsALevelRises() {
+        assertThrows(IllegalArgumentException.class, () -> Leveling.sacrificesToAdvance(0));
+        for (int l = 1; l < Leveling.MAX_LEVEL; l++) {
+            assertTrue(Leveling.sacrificesToAdvance(l) > 0);
+            if (l > 1) assertTrue(Leveling.sacrificesToAdvance(l) >= Leveling.sacrificesToAdvance(l - 1), "level " + l);
+        }
+        assertTrue(Leveling.sacrificesToAdvance(Leveling.MAX_LEVEL - 1) > Leveling.sacrificesToAdvance(1), "late levels cost more");
     }
 
     @Test

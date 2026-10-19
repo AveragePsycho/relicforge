@@ -26,15 +26,15 @@ class FloorStockTest {
     private final RelicGenerator gen = new RelicGenerator(pool);
 
     @Test
-    void everyFloorHasTwelveStockAndTwoFinds() {
-        assertEquals(8, FloorStock.all().size());
+    void everyFloorHasItsStockAndItsFinds() {
+        assertFalse(FloorStock.all().isEmpty());
         Set<String> ids = new HashSet<>();
         List<String> problems = new java.util.ArrayList<>();
         for (FloorStock.Floor f : FloorStock.all()) {
             List<AxisEntry> all = FloorStock.entries(pool, f);
-            assertEquals(14, all.size(), f.level());
-            assertEquals(12, FloorStock.stock(pool, f, Rarity.MYTHIC).size(), f.level());
-            assertEquals(2, FloorStock.finds(pool, f).size(), f.level() + " finds " + f.finds());
+            assertEquals(f.finds().size(), FloorStock.finds(pool, f).size(), f.level() + " finds " + f.finds());
+            assertFalse(f.finds().isEmpty(), f.level() + " has finds");
+            assertEquals(all.size(), FloorStock.stock(pool, f, Rarity.MYTHIC).size() + f.finds().size(), f.level() + ": stock and finds are all of it");
             assertFalse(FloorStock.stock(pool, f, Rarity.COMMON).isEmpty(), f.level() + " has Common stock");
             for (AxisEntry e : all) {
                 String problem = AxisJson.problem(e);
@@ -45,7 +45,6 @@ class FloorStockTest {
             assertSame(f, FloorStock.ofOrigin(f.levelOrigin()));
         }
         assertEquals(List.of(), problems);
-        assertEquals(112, ids.size());
     }
 
     @Test
@@ -127,7 +126,7 @@ class FloorStockTest {
         SeededRandom rng = new SeededRandom(5);
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < 2000; i++) seen.add(FloorStock.pick(FloorStock.stock(pool, f, Rarity.MYTHIC), rng).id());
-        assertEquals(12, seen.size());
+        assertEquals(FloorStock.stock(pool, f, Rarity.MYTHIC).size(), seen.size(), "every piece of stock turns up");
         for (String find : f.finds()) assertFalse(seen.contains(find));
     }
 

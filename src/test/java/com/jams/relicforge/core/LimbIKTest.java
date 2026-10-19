@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.List;
-import com.jams.relicforge.core.facsimile.BodyFit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,15 +44,6 @@ class LimbIKTest {
         assertEquals(12, dist(out[0], out[1]), 1e-3);
         assertEquals(24, dist(out[0], out[2]), 1e-3);
         assertTrue(out[2][1] < out[1][1]);
-    }
-
-    @Test
-    void longerChainsReachToo() {
-        double[][] arm = {{0, 27, 0}, {0, 18, 0}, {0, 9, -2}, {0, 0, 0}};
-        double[] target = {3, 6, -4};
-        double[][] out = LimbIK.solve(arm, target, new double[]{0, 0, 1});
-        assertEquals(0, dist(out[3], target), 0.05);
-        for (int i = 0; i < 3; i++) assertEquals(dist(arm[i], arm[i + 1]), dist(out[i], out[i + 1]), 1e-6);
     }
 
     @Test

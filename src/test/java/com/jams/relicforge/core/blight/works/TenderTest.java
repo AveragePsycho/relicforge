@@ -11,9 +11,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TenderTest {
     @Test
     void capsRiseWithStrain() {
-        assertEquals(24, Tender.awakeCap(0));
-        assertEquals(48, Tender.awakeCap(1000));
+        for (int strain = 0; strain < 2000; strain += 10) {
+            assertTrue(Tender.awakeCap(strain + 10) >= Tender.awakeCap(strain) && Tender.seers(strain + 10) >= Tender.seers(strain), "strain " + strain);
+        }
         assertTrue(Tender.awakeCap(60) > Tender.awakeCap(10));
+        assertEquals(Tender.awakeCap(1000), Tender.awakeCap(100_000), "capped");
         assertTrue(Tender.seers(0) >= 2 && Tender.seers(10000) <= 6);
     }
 

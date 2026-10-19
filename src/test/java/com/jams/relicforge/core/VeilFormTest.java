@@ -7,6 +7,7 @@ import com.jams.relicforge.core.form.FormWorld;
 import com.jams.relicforge.core.form.MeshSink;
 import com.jams.relicforge.core.form.VeilForm;
 import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.stats.Stats;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -19,10 +20,7 @@ class VeilFormTest {
 
     @Test
     void everyElementPicksAForm() {
-        for (String e : List.of("water", "fire", "ice", "earth", "corrosive", "force", "psychic", "lightning", "blood", "void",
-                "spatial", "necrotic")) {
-            assertNotNull(VeilForm.of(e), e);
-        }
+        for (String e : Stats.ELEMENTS) assertNotNull(VeilForm.of(e), e);
         assertEquals(VeilForm.SHADE, VeilForm.of("void"));
         assertEquals(VeilForm.GASEOUS, VeilForm.of("fire"));
         assertEquals(VeilForm.LIGHTNING, VeilForm.of("lightning"));

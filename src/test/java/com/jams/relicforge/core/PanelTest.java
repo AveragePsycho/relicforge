@@ -241,7 +241,6 @@ class PanelTest {
 
     @Test
     void everyPanelTextIsTranslated() throws Exception {
-        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         Set<String> keys = new TreeSet<>();
         Map<String, String> view = new HashMap<>();
         List<Page> pages = List.of(
@@ -267,7 +266,7 @@ class PanelTest {
         keys.add("panel.relicforge.confirm");
         keys.add("panel.relicforge.input.hint");
         keys.add("key.relicforge.panel");
-        for (String k : keys) assertTrue(lang.contains("\"" + k + "\""), "missing lang key " + k);
+        TestLang.assertHas(keys);
     }
 
     @Test

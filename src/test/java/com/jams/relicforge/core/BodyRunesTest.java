@@ -8,14 +8,12 @@ import com.jams.relicforge.core.rune.Ground;
 import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.Program;
 import com.jams.relicforge.core.rune.RuneBook;
-import com.jams.relicforge.core.rune.RuneDef;
 import com.jams.relicforge.core.rune.SlatePanel;
 import com.jams.relicforge.core.rune.Stroke;
 import com.jams.relicforge.core.ui.panel.PanelAction;
 import com.jams.relicforge.core.ui.panel.Txt;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,18 +27,8 @@ class BodyRunesTest {
     private static final Focus FIRE = new Focus(Set.of("relic", "bolt", "projectile", "element:fire"), 20);
     private static final Awl IRON = new Awl(2, 2, Set.of()), RED = new Awl(2, 2, Set.of(BodyRunes.FLESH_FAMILY));
 
-    private static List<Stroke> carve(RuneBook book, String... ids) {
-        List<Stroke> out = new ArrayList<>();
-        for (int i = 0; i < ids.length; i++) {
-            RuneDef r = book.get(ids[i]);
-            assertNotNull(r, ids[i]);
-            out.add(Stroke.draw(r.shape(), new Hex(0, i * 3), i % 6));
-        }
-        return out;
-    }
-
     private static ArrayCompiler.Result compile(RuneBook book, Awl awl, Focus focus, Ground g, String... ids) {
-        return ArrayCompiler.compile(carve(book, ids), book, awl, focus, g);
+        return ArrayCompiler.compile(RuneTest.carve(book, ids), book, awl, focus, g);
     }
 
     private static Set<String> keys(ArrayCompiler.Result r) {
@@ -111,7 +99,7 @@ class BodyRunesTest {
     void theFleshSlateNeedsTheRightAwlAndAStrongEnoughBody() throws Exception {
         RuneBook book = RuneTest.shipped();
         Map<String, String> view = new HashMap<>();
-        SlatePanel.setDraft(view, carve(book, "wounded", "mend"));
+        SlatePanel.setDraft(view, RuneTest.carve(book, "wounded", "mend"));
         SlatePanel.State plain = flesh(IRON, 20, 20);
         assertEquals("flesh_awl", SlatePanel.carveProblem(plain, SlatePanel.draft(view), book));
         assertNull(SlatePanel.carveProblem(flesh(RED, 20, 20), SlatePanel.draft(view), book));

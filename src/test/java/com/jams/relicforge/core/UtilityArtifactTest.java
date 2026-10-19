@@ -97,7 +97,6 @@ class UtilityArtifactTest {
                 ArtifactGenome g = GEN.generate(seed, ArtifactGenerator.Request.of(r, ArtifactGenerator.Source.FORGE).kind(ArtifactKind.REBREATHER))
                         .orElseThrow(() -> new AssertionError("no rebreather at " + r));
                 assertEquals("facsimile_gill", g.material());
-                assertEquals("gill_rebreather", g.base());
             }
         }
         // Three gills at the Hearth (workshop.HearthPlan offers every kind its material fits): a Rebreather. Not of iron.

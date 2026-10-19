@@ -5,8 +5,6 @@ import com.jams.relicforge.core.ui.StackEntry;
 import com.jams.relicforge.core.ui.StackGlyphs;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,17 +13,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Lasting status on the stack display (rf258). */
 class LastingStatusTest {
 
-    private static String lang() throws Exception {
-        return Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
-    }
-
     @Test
-    void everyStatusHasItsOwnGlyphAndAName() throws Exception {
-        String lang = lang();
+    void everyStatusHasItsOwnGlyphAndAName() {
         for (LastingStatus s : LastingStatus.values()) {
             assertTrue(StackGlyphs.has(s.glyph()), "no glyph for " + s);
             assertNotSame(StackGlyphs.glyph("stacks"), StackGlyphs.glyph(s.glyph()), s + " falls back to the bars");
-            assertTrue(lang.contains("\"" + s.langKey() + "\""), "no lang line for " + s);
+            assertTrue(TestLang.has(s.langKey()), "no lang line for " + s);
             assertEquals(s.harmful() ? StackEntry.Kind.HEX : StackEntry.Kind.STATUS, s.kind());
             assertEquals(s.harmful(), s.kind().harmful(), "the frame matches");
         }
@@ -34,7 +27,7 @@ class LastingStatusTest {
     }
 
     @Test
-    void namesCarryTheirArguments() throws Exception {
+    void namesCarryTheirArguments() {
         String text = LastingStatus.RESIST.text(LastingStatus.damageArgs(List.of("fire", "#minecraft:is_explosion", "relicforge:shock")));
         List<String> parts = LastingStatus.parts(text);
         assertEquals(List.of("status.relicforge.resist", "#status.relicforge.damage.fire", "Is Explosion", "Shock"), parts);
@@ -45,13 +38,12 @@ class LastingStatusTest {
         assertEquals("Armor Toughness", LastingStatus.fallback("attribute.name.generic.armor_toughness"));
         assertEquals("Wolf", LastingStatus.fallback("entity.minecraft.wolf"));
         // Every plain damage word resist knows has a line; so does every reveal.
-        String lang = lang();
         for (String w : List.of("any", "fire", "freezing", "lightning", "explosion", "fall", "projectile", "magic", "wither", "drowning",
                 "melee", "relic")) {
-            assertTrue(lang.contains("\"status.relicforge.damage." + w + "\""), w);
+            assertTrue(TestLang.has("status.relicforge.damage." + w), w);
         }
         for (String what : com.jams.relicforge.core.compose.IllusionRules.REVEAL) {
-            assertTrue(lang.contains("\"" + LastingStatus.key(LastingStatus.revealArg(what)) + "\""), what);
+            assertTrue(TestLang.has(LastingStatus.key(LastingStatus.revealArg(what))), what);
         }
     }
 

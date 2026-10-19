@@ -2,6 +2,7 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.hegemon.Hegemon;
+import com.jams.relicforge.core.blight.hegemon.HegemonBoxes;
 import com.jams.relicforge.core.blight.hegemon.HegemonGen;
 import com.jams.relicforge.core.blight.hegemon.HegemonGenome;
 import com.jams.relicforge.core.blight.hegemon.HegemonHealth;
@@ -64,6 +65,9 @@ class BlightHegemonFightTest {
             assertTrue(h.cores() < before, "hitting it hurt its core");
             assertTrue(HegemonMoves.options(g, h.alive()).stream().noneMatch(o -> o.parts().stream().anyMatch(p -> !h.alive()[p])),
                     "its moves went with it");
+            for (HegemonBoxes.Box b : HegemonBoxes.of(HegemonPose.at(g, HegemonPose.Act.REST, 0, 0), h.alive(), 32)) {
+                assertTrue(h.alive()[b.index()], "no box on a fallen part");
+            }
         }
     }
 

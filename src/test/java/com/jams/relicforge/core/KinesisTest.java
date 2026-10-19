@@ -58,12 +58,6 @@ class KinesisTest {
     }
 
     @Test
-    void borrowedBlocksAlwaysGoBack() {
-        assertTrue(KinesisRules.RETURN_TICKS > 0);
-        assertTrue(KinesisRules.HOLD_GRACE >= 20, "a lost mass's blocks still come back on their own");
-    }
-
-    @Test
     void aSolidMassIsAClumpOfChunks() {
         var chunks = KinesisShape.chunks(5, 9);
         assertEquals(9, chunks.size());

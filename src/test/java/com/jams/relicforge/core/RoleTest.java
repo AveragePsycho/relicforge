@@ -7,8 +7,6 @@ import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.explain.PowerExplainer;
 import com.jams.relicforge.core.fusion.Fusion;
-import com.jams.relicforge.core.generation.RelicGenerator;
-import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Mutation;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -25,17 +23,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.jams.relicforge.core.TestRelics.relic;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The role axis: active, reactive and passive relics, hybrids, boons and triggers. */
 class RoleTest {
     private final AxisPool pool = DefaultAxisPool.create();
-    private final RelicGenerator gen = new RelicGenerator(pool);
     private final Fusion fusion = new Fusion(pool);
-
-    private RelicGenome relic(Rarity r, long seed) {
-        return gen.generate(r, Seeds.mix(seed), Set.of());
-    }
 
     @Test
     void everyRoleRollsMostAreCastAndHybridsStartAtRare() {

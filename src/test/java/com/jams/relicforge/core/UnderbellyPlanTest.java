@@ -18,15 +18,13 @@ class UnderbellyPlanTest {
             assertTrue(i >= 0 && i < UnderbellyPlan.STRETCH, "floor " + n);
             assertEquals(n, UnderbellyPlan.floor(k, i));
         }
-        assertEquals(1, UnderbellyPlan.floor(1, 0));
-        assertEquals(5, UnderbellyPlan.floor(1, 4));
-        assertEquals(6, UnderbellyPlan.floor(2, 0));
+        assertEquals(1, UnderbellyPlan.floor(1, 0), "floors count from one");
+        for (int k = 1; k < 20; k++) assertEquals(UnderbellyPlan.floor(k, UnderbellyPlan.STRETCH - 1) + 1, UnderbellyPlan.floor(k + 1, 0));
     }
 
     @Test
     void everyOtherStretchEndsInACrucible() {
-        for (int k = 1; k <= 20; k++)
-            assertEquals(UnderbellyPlan.floor(k, UnderbellyPlan.STRETCH - 1) % 10 == 0, UnderbellyPlan.crucible(k), "stretch " + k);
+        for (int k = 1; k <= 20; k++) assertNotEquals(UnderbellyPlan.crucible(k), UnderbellyPlan.crucible(k + 1), "stretch " + k);
     }
 
     @Test
@@ -39,7 +37,7 @@ class UnderbellyPlanTest {
 
     @Test
     void strainClimbsAFloorAtATime() {
-        assertEquals(201, UnderbellyPlan.strain(200, 1));
-        assertEquals(250, UnderbellyPlan.strain(200, 50));
+        for (int n = 1; n < 60; n++) assertEquals(UnderbellyPlan.strain(200, n) + 1, UnderbellyPlan.strain(200, n + 1));
+        assertTrue(UnderbellyPlan.strain(200, 1) > 200);
     }
 }

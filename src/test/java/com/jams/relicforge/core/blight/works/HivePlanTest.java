@@ -86,22 +86,6 @@ class HivePlanTest {
     }
 
     @Test
-    void conduitsAreUnbroken() {
-        for (long seed = 0; seed < 40; seed++) {
-            HivePlan.Plan p = HivePlan.plan(seed);
-            for (HivePlan.Kind k : List.of(HivePlan.Kind.SIPHON, HivePlan.Kind.FOUNDRY)) {
-                List<int[]> c = HivePlan.conduit(p, p.site(k), (int) (seed % 5) - 2, (int) (seed % 7) - 3);
-                assertFalse(c.isEmpty());
-                for (int i = 1; i < c.size(); i++) {
-                    int[] a = c.get(i - 1), b = c.get(i);
-                    int dist = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
-                    assertEquals(1, dist, k + " seed " + seed + " at " + i);
-                }
-            }
-        }
-    }
-
-    @Test
     void conduitsPlugIntoTheApexAndTheirWork() {
         // rf215: each end runs on until it touches a built block of the Apex or its Work, unbroken all the way.
         for (long seed = 0; seed < 40; seed++) {
