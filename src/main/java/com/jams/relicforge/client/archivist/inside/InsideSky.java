@@ -42,9 +42,10 @@ import java.util.concurrent.Executors;
  * inside has them ({@link InsideClient}), rings two and three the Blight's and sealed until they are fought.
  *
  * <p>The body is some 60k quads at the detail the inside needs, so it is built and sorted off the render thread and
- * kept on the GPU, rebuilt every half second (its seams pulse on the beat and its eyes open and close slowly), when
- * the masks change, or once you have moved a dozen blocks; between builds the last one is drawn where it was built
- * (on the ring copy nearest you, since the band repeats every {@link RingPlan#LEN} blocks). The dark behind it and the
+ * kept on the GPU, rebuilt as often as the worker keeps up (up to every tick, at the game time a tick or so ahead, so
+ * its rings turn and its seams pulse smoothly); between builds the last one is turned about ring one's axis by how far
+ * you have walked round from where it was built (on the ring copy nearest you, since the band repeats every
+ * {@link RingPlan#LEN} blocks), so the band ahead and the horizon move with you instead of sliding and snapping. The dark behind it and the
  * haze low over the horizon are a few hundred quads drawn each frame. The blocks fog into the same haze.
  */
 public final class InsideSky {
@@ -52,9 +53,14 @@ public final class InsideSky {
 
     /** The sky's far plane: past the farthest of the body (some 1,500 blocks off at the most). */
     static final float FAR = 6000;
-    /** How often the body is rebuilt, ticks; how far you may move before it is rebuilt sooner, blocks. */
-    static final int EVERY = 10;
+    /**
+     * How often the body is rebuilt at the most, ticks (as soon as the last build is up, so it moves as smoothly as the
+     * worker keeps up); how far you may move before it is rebuilt for where you stand, blocks.
+     */
+    static final double EVERY = 1;
     static final double MOVE = 12, MOVE_ACROSS = 16, MOVE_UP = 8;
+    /** Builds are asked for this far ahead, ticks, as one is drawn a tick or two after it was asked for. */
+    static final double AHEAD = 1.5;
 
     static final class Effects extends DimensionSpecialEffects {
         Effects() {
@@ -110,9 +116,9 @@ public final class InsideSky {
     private static final SkyQuads WORK_QUADS = new SkyQuads();
 
     /** What a build was asked for. */
-    private record Ask(double x, double eyeH, double z, long time, int clean, int eyes, float cut) {
+    private record Ask(double x, double eyeH, double z, double time, int clean, int eyes, float cut) {
         boolean stale(Ask now) {
-            return now.clean != clean || now.eyes != eyes || Math.abs(now.cut - cut) > 4 || now.time - time >= EVERY || now.time < time
+            return now.clean != clean || now.eyes != eyes || Math.abs(now.cut - cut) > 4 || now.time - time >= EVERY || now.time < time - 2 * AHEAD
                     || Math.abs(near(now.x) - now.x) > MOVE || Math.abs(now.z - z) > MOVE_ACROSS || Math.abs(now.eyeH - eyeH) > MOVE_UP;
         }
 
@@ -202,10 +208,10 @@ public final class InsideSky {
 
     static void draw(ClientLevel level, float partial, PoseStack stack, Camera camera, boolean ownDepth) {
         Vec3 cam = camera.getPosition();
-        long time = level.getGameTime();
+        double time = level.getGameTime() + partial + AHEAD;
         double eyeH = Math.max(-16, Math.min(400, cam.y - (RingPlan.FLOOR + 1)));
-        if (!failed) keep(new Ask(cam.x, eyeH, Math.max(-240, Math.min(240, cam.z)), time - Math.floorMod(time, EVERY),
-                InsideClient.cleanMask(), InsideClient.eyeMask(), cut()));
+        if (!failed) keep(new Ask(cam.x, eyeH, Math.max(-240, Math.min(240, cam.z)), time, InsideClient.cleanMask(),
+                InsideClient.eyeMask(), cut()));
         Matrix4f view = new Matrix4f(stack.last().pose());
         pushProjection();
         try {
@@ -227,8 +233,12 @@ public final class InsideSky {
                     RenderSystem.depthFunc(515);
                     RenderSystem.depthMask(true);
                 }
-                double x = shown.near(cam.x);
-                Matrix4f pose = new Matrix4f(view).translate((float) (x - cam.x), (float) (RingPlan.FLOOR + 1 - cam.y), (float) -cam.z);
+                // walked on from where it was built: ring one curves up under you, so the body turns about ring one's
+                // axis (the core, R over the floor) rather than sliding, and the horizon keeps up with you
+                double r = WitnessMesh.floorR(InsideView.RING) * InsideView.K;
+                float turn = (float) ((cam.x - shown.near(cam.x)) / r);
+                Matrix4f pose = new Matrix4f(view).translate(0, (float) (RingPlan.FLOOR + 1 - cam.y), (float) -cam.z)
+                        .translate(0, (float) r, 0).rotateZ(-turn).translate(0, (float) -r, 0);
                 body.bind();
                 body.drawWithShader(pose, RenderSystem.getProjectionMatrix(), SkyShaders.color());
                 VertexBuffer.unbind();

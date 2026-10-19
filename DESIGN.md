@@ -831,6 +831,25 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
   a bearer with a fatal hourglass cheats death too.
 
+## The Covenant (built in rf447)
+
+A cornerstone rite like necromancy and the fold: you win creatures over in taming trials and they join the relic's
+covenant as named spirits that grow with you and die for good. Necromancy takes from the dead, many at once and for a
+while; a covenant is won from the living, one or two at a time, for keeps.
+- **Trials** (sneak-cast at a creature, 16 blocks): Strength for monsters (below 30% of its health in 30 s; it can't die
+  meanwhile), Patience for anything else (stay within 8 blocks and strike nothing for 12 s), Worth for bosses at Mythic
+  (below 15% in 60 s, 18-block ring). A trial-marked creature gives in sooner (45% / 6 s / 25%). Losing spurns that kind
+  for 60 s and angers a monster.
+- **Spirits:** an epithet ("Briar the Zombie"), up to 2 traits from what it was (winged, tidal, burning, venomous,
+  fierce, sturdy, swift, warding), bond levels 0-10 (+6% health and attack each; a hit 1, a kill 6), vigour that carries
+  between callings and mends 0.4%/s at rest (under 15% it won't come). Power 60/70/80% of what it was (Rare/Fabled/Mythic).
+- **Death** is final: its name goes on the panel's Remembered list and half its bond passes to the rest (Inheritance:
+  all of it, and the strongest takes a trait). Setting one free passes nothing.
+- **Fusion** (Fabled+): two become one, the stronger of each's numbers +10%, both traits (3 max, 4 at Mythic), 75% of
+  their bond, a body grafted from both.
+- **Mythic** changes the rules: wear a called spirit as a mantle for 30 s (its traits become your effects, venomous
+  poisons your blows), and a blow that would kill you kills it instead; bosses can be tried.
+
 ## Rite polish: storm clouds, ossuary, dominion, quilted and regrowing folds (built in rf64)
 
 - **Call storm** is a cloud, not a light show: a low dark cloud of smoke puffs over the target (about 2.4 blocks up),
@@ -3288,7 +3307,27 @@ a while and think for themselves; puppets are **built once, kept for good and st
   troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
 - **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
   changes the rules: bosses leave frames and one puppet can be a fallen boss.
-## The Grove: a garden that fights (cornerstone rite, built rf446; Jams 2026-10-19, idea 14)
+
+## Manifest, a cornerstone rite (cornerstone idea 2)
+A spirit stands behind you and fights with you. Casting a `manifest` relic (Rare and up) calls it out. With it out, a
+cast at a creature in its reach sends it rushing in with a barrage of blows, each carrying the relic's payloads at a
+share set by its Power; a cast anywhere else sends it to that spot to fight what comes near, and casting again calls it
+back. Sneak-cast has it guard you (it takes a share of each blow on you); again, it withdraws. Blows on the spirit hurt
+you instead.
+- **Stat sheet** (the relic's "Spirit" panel page): Power (each blow's weight), Speed (blows per rush, how fast they come
+  and how fast it travels), Range (how far from you it goes), Durability (how much it takes on guard, how little of its
+  hurts reach you), each E to A. Points come from the rank (Rare 3, Fabled 4, Mythic 5; 2 more standing alone), one per
+  8 relic levels, and one each time its own kills reach 10, 25, 50, 100 and 200. Points can be taken back any time.
+- **Fabled**: an ability from its lead element, landed by each rush's last blow (fire's Embers, psychic's Time Skip,
+  spatial's Rift pulling things to you, ...).
+- **Mythic**: a named deed (Giant Slayer, A Thousand Blows, Guardian, The Long Arm, Reaper). Done, the spirit evolves
+  for good ("Requiem"): its ability takes its absolute form, its stats can reach S, it has 2 more points, and it
+  strikes back at whatever hits you by itself.
+- **Entries beside it**: payload In Sync (hits harder on what your spirit just struck, or you, for its blow), motif
+  Remote (with the spirit away, the relic is cast from where it stands), modifier Automatic (Manifest relics only: it
+  fights alone and reaches farther but takes no orders).
+
+## The Grove: a garden that fights (cornerstone rite, built rf448; Jams 2026-10-19, idea 14)
 Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 14. A rite kind (`core.rite.GroveRite`,
 handler `grove.GroveService`) on the necromancy and fold pattern.
 - **Who gets it.** From Rare. Bound by the `sow` delivery (Rare, cast: plant the picked seed where you aim) and the
