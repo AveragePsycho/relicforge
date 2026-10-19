@@ -41,6 +41,25 @@ public final class WitnessMesh {
     static final float[] HUB_TILT = {0.2f, -0.12f};
     static final float HUB_SPIN = 0.0003f;
 
+    /**
+     * The Return fought inside it (Jams 2026-10-19, I2A/I3A): the three inner rings, which the Blight takes first, are
+     * the ring worlds players ride into. Ring one is mesh ring 2, two is 1, three is 0. Each is wider than a plain
+     * ring so its inner face is a band of land, walled at both edges, in six districts round six great eyes.
+     */
+    public static final int WORLDS = 3, DISTRICTS = 6;
+    /** Each ring world's width in blocks inside (index = mesh ring), and its walls' height. */
+    public static final float[] WORLD_WIDTH = {72, 96, 192};
+    public static final float WALL = 48;
+    /** The back of a great eye in a district's floor (blocks across, on ring one) and the bulkheads between districts. */
+    public static final float SOCKET = 24, BULKHEAD = 40;
+    /** Blocks inside per body unit: ring one's inner face is 2,048 blocks round (I3A). */
+    public static final float INSIDE = 2048f / (float) (Math.PI * 2 * (3100 - 680 * 0.42f / 2));
+
+    /** Mesh ring {@code i}'s inner face radius, body units. */
+    public static float floorR(int i) {
+        return RING_R[i] - RING_W[i] * RING_T / 2;
+    }
+
     static final int GOLD = 0xE6CF96, GOLD_DEEP = 0xA6864C, STONE = 0x948D7E, STONE_DEEP = 0x5A554C, LID = 0xD9BD8C,
             SCLERA = 0xFFF2D6, IRIS_IN = 0xFFE58A, IRIS_OUT = 0xE07A1C, LIMBUS = 0x5A2A08, PUPIL = 0x0C0705,
             CHITIN = 0x0D0E12, CHITIN_EDGE = 0x22252E, SUN = 0xFFF5D8, SUN_EDGE = 0xFFC060, SUN_IRIS = 0xE8561A, SUN_PUPIL = 0x0A0610;
@@ -109,6 +128,17 @@ public final class WitnessMesh {
          * behind the screens should give away no more than that).
          */
         public float dim;
+        /** How far the inner rings show as the ring worlds they are inside (I2A), 0 plain rings .. 1. */
+        public float worlds;
+        /** Per ring world (index = mesh ring 0..2), by district bit: spawners cleansed (gold again), great eye opened. */
+        public int[] cleansed = new int[WORLDS], eyesOpen = new int[WORLDS];
+        /**
+         * Taken ground grafted onto the ring worlds' floors: {ring, f round it 0..1, across -1..1, radius in blocks}.
+         * Act 1's cores, and the ones people board on.
+         */
+        public float[][] grafts;
+        /** More segments round the rings and across their floors (seen from inside, close to). */
+        public int detail = 1;
     }
 
     /** The body for {@code look}, into {@code out}, in body units. */
@@ -347,18 +377,35 @@ public final class WitnessMesh {
 
     /** Whether the part of ring {@code i} at {@code f} (0..1 round it) is the Blight's: it takes arcs, not specks. */
     static boolean blighted(Ctx c, int i, float f) {
+        // a ring world is the Blight's district by district, until that district's spawners are cleansed
+        if (world(c, i)) return (c.look.cleansed[i] >> district(f) & 1) == 0;
         float share = taken(c, i);
         if (share <= 0) return false;
         float n = 0.65f * loop(f, 7 + i, 30 + i) + 0.35f * loop(f, 19 + i, 40 + i);
         return n < share * 0.95f + (share >= 1 ? 1 : 0);
     }
 
+    static boolean world(Ctx c, int i) {
+        return i < WORLDS && c.look.worlds > 0;
+    }
+
+    static int district(float f) {
+        return Math.floorMod((int) Math.floor(f * DISTRICTS), DISTRICTS);
+    }
+
+    /** Ring {@code i}'s width along its axis: a ring world's floor, widened as it shows. */
+    static float ringW(Ctx c, int i) {
+        if (!world(c, i)) return RING_W[i];
+        return RING_W[i] + (WORLD_WIDTH[i] / INSIDE - RING_W[i]) * clamp(c.look.worlds);
+    }
+
     static void ring(Ctx c, int i) {
         float[][] fr = frame(c, i);
         float[] axis = fr[0], uu = fr[1], vv = fr[2];
-        float R = RING_R[i], W = RING_W[i], T = W * RING_T;
+        float R = RING_R[i], W = ringW(c, i), T = RING_W[i] * RING_T;
         float ro = R + T / 2, ri = R - T / 2;
-        int segs = 64 + 12 * i;
+        boolean world = world(c, i);
+        int segs = (64 + 12 * i) * Math.max(1, c.look.detail);
         int eyes = RING_EYES[i];
         float[] gold = rgb(GOLD), deep = rgb(GOLD_DEEP), stone = rgb(STONE), stoneDeep = rgb(STONE_DEEP);
         for (int k = 0; k < segs; k++) {
@@ -378,22 +425,149 @@ public final class WitnessMesh {
                 c.lit(m0, m1, n1, n0, gold, 0.18f);
                 c.lit(m1, o01, o11, n1, deep, 0.08f);
                 // the inner face, lit by the core, and the sides
-                c.lit(i00, i10, i11, i01, stone, 0.05f);
+                if (!world) c.lit(i00, i10, i11, i01, stone, 0.05f);
                 c.lit(o00, o10, i10, i00, stoneDeep, 0.04f);
                 c.lit(o01, i01, i11, o11, stoneDeep, 0.04f);
                 if (k % 2 == 0) engraving(c, e0, e1, axis, ro, W, i, k);
             } else {
-                comb(c, e0, e1, axis, ro, ri, W, i, k, segs);
+                comb(c, e0, e1, axis, ro, ri, W, RING_W[i], i, k, segs, !world);
+            }
+            if (world) {
+                floor(c, e0, e1, axis, ri, W, i, f0, f1);
+                walls(c, e0, e1, axis, ri, W, b);
+            }
+        }
+        if (world) {
+            // six great eyes, one at the heart of each district, and the ring's own small eyes between them
+            for (int d = 0; d < DISTRICTS; d++) {
+                float f = (d + 0.5f) / DISTRICTS;
+                float th = (float) (Math.PI * 2 * f);
+                float[] er = add(mul(uu, (float) Math.cos(th)), mul(vv, (float) Math.sin(th)));
+                float[] et = add(mul(uu, (float) -Math.sin(th)), mul(vv, (float) Math.cos(th)));
+                float gw = lerp1(RING_W[i], W * 0.6f, clamp(c.look.worlds));
+                // a bulkhead across the floor where the district before gives on to this one, its iris door lit
+                float fb = (float) d / DISTRICTS, tb = (float) (Math.PI * 2 * fb);
+                bulkhead(c, add(mul(uu, (float) Math.cos(tb)), mul(vv, (float) Math.sin(tb))), axis, ri, W, blighted(c, i, fb + 1e-3f));
+                if ((c.look.eyesOpen[i] >> d & 1) != 0) eye(c, mul(er, ro + 6), er, et, axis, gw, i, 100 + d);
+                else sealed(c, mul(er, ro + 6), er, et, axis, gw, i, 100 + d);
             }
         }
         for (int e = 0; e < eyes; e++) {
             float f = (e + 0.5f) / eyes;
+            if (world) {
+                float gap = Math.abs(f * DISTRICTS - district(f) - 0.5f);
+                if (gap < 0.3f) continue;
+            }
             float th = (float) (Math.PI * 2 * f);
             float[] er = add(mul(uu, (float) Math.cos(th)), mul(vv, (float) Math.sin(th)));
             float[] et = add(mul(uu, (float) -Math.sin(th)), mul(vv, (float) Math.cos(th)));
             float[] at = mul(er, ro + 6);
             if (blighted(c, i, f)) sealed(c, at, er, et, axis, W, i, e);
             else eye(c, at, er, et, axis, W, i, e);
+        }
+    }
+
+    static float lerp1(float a, float b, float t) {
+        return a + (b - a) * t;
+    }
+
+    static final int TISSUE = 0xD8C3A2, TISSUE_DEEP = 0xA88B6A, GRASS = 0x4E7A2E, SOIL = 0x6B4A2E, PLATE = 0xC9AE74;
+
+    /**
+     * A ring world's floor, its inner face: pale tissue in six districts, each round the back of its great eye (a
+     * sealed socket, or open on the dark outside); the Blight's lattice veins through districts it holds and gold ones
+     * through cleansed districts; and the ground it took from the world, grafted in.
+     */
+    static void floor(Ctx c, float[] e0, float[] e1, float[] axis, float ri, float W, int i, float f0, float f1) {
+        int across = 8 * Math.max(1, c.look.detail);
+        float circ = (float) (Math.PI * 2 * ri);
+        for (int a = 0; a < across; a++) {
+            float a0 = -1 + 2f * a / across, a1 = -1 + 2f * (a + 1) / across;
+            float[] p0 = add(mul(e0, ri), mul(axis, a0 * W / 2)), p1 = add(mul(e1, ri), mul(axis, a0 * W / 2));
+            float[] p2 = add(mul(e1, ri), mul(axis, a1 * W / 2)), p3 = add(mul(e0, ri), mul(axis, a1 * W / 2));
+            float[] col = floorColour(c, i, (f0 + f1) / 2, (a0 + a1) / 2, circ, W);
+            if (col.length > 3) c.quad(p0, p1, p2, p3, col, 1);
+            else c.lit(p0, p1, p2, p3, col, 0.12f);
+        }
+    }
+
+    /** The floor's colour at {@code f} round, {@code a} across; a fourth value means it glows of itself. */
+    static float[] floorColour(Ctx c, int i, float f, float a, float circ, float W) {
+        int d = district(f);
+        boolean clean = (c.look.cleansed[i] >> d & 1) != 0;
+        // body units from the district's heart, along and across
+        float ds = (f - (d + 0.5f) / DISTRICTS) * circ, da = a * W / 2;
+        float socket = SOCKET / INSIDE * W / (WORLD_WIDTH[2] / INSIDE);
+        float r = (float) Math.hypot(ds, da);
+        if (r < socket) {
+            if ((c.look.eyesOpen[i] >> d & 1) != 0) {
+                // open: the iris's back is a window on the dark below
+                return r > socket * 0.86f ? new float[] {1f, 0.86f, 0.5f, 1} : new float[] {0.05f, 0.04f, 0.06f, 1};
+            }
+            if (r > socket * 0.9f) return rgb(PLATE);
+            if (r > socket * 0.84f) { float[] s = c.seam(1.2f); return new float[] {s[0], s[1], s[2], 1}; }
+            if (Math.abs(da) < W * 0.012f) { float[] s = c.seam(1.5f); return new float[] {s[0], s[1], s[2], 1}; }
+            return rgb(CHITIN);
+        }
+        if (c.look.grafts != null) {
+            for (float[] g : c.look.grafts) {
+                if ((int) g[0] != i) continue;
+                float gs = g[1] - f;
+                gs -= Math.round(gs);
+                float gr = g[3] / INSIDE;
+                float dx = gs * circ, dz = g[2] * W / 2 - da;
+                float q = (float) Math.hypot(dx, dz);
+                if (q < gr) return q > gr * 0.85f ? rgb(SOIL) : mix(rgb(GRASS), rgb(0x2E5A22), hash((int) (dx / 40), (int) (dz / 40), 31));
+            }
+        }
+        // veins: thin lines along a warped grid
+        float u = ds / (W * 0.18f) + 0.6f * loop(f, 24 + i, 50) * 3, v = da / (W * 0.18f) + 0.6f * loop(f, 31, 51 + i) * 3;
+        float line = Math.min(Math.abs(u - Math.round(u)), Math.abs(v - Math.round(v)));
+        if (line < 0.035f) {
+            if (clean) return new float[] {1f, 0.85f, 0.45f, 1};
+            float[] s = c.seam(1.1f);
+            return new float[] {s[0], s[1], s[2], 1};
+        }
+        float sw = (float) (Math.sin(ds / (W * 0.11f) + 1.7f * Math.sin(da / (W * 0.13f))) * Math.sin(da / (W * 0.09f) + 1.3f * Math.sin(ds / (W * 0.17f))));
+        float[] t = mix(rgb(TISSUE), rgb(TISSUE_DEEP), 0.3f + 0.3f * sw);
+        // the Blight crusts what it holds
+        if (!clean && sw > 0.55f) t = mix(rgb(CHITIN_EDGE), rgb(CHITIN), (sw - 0.55f) * 2);
+        return t;
+    }
+
+    /** The wall across a ring world between two districts, with the iris door through its middle. */
+    static void bulkhead(Ctx c, float[] e, float[] axis, float ri, float W, boolean blighted) {
+        float h = BULKHEAD / INSIDE * clamp(c.look.worlds), door = 6 / INSIDE;
+        float[] col = blighted ? rgb(CHITIN_EDGE) : rgb(PLATE);
+        float[] t = norm(cross(axis, e));
+        float thick = 4 / INSIDE;
+        for (int side = -1; side <= 1; side += 2) {
+            float[] a = add(mul(e, ri), mul(axis, side * door)), b = add(mul(e, ri), mul(axis, side * W / 2));
+            float[] a1 = add(a, mul(e, -h)), b1 = add(b, mul(e, -h));
+            c.lit(add(a, mul(t, -thick)), add(b, mul(t, -thick)), add(b1, mul(t, -thick)), add(a1, mul(t, -thick)), col, 0.35f);
+            c.lit(add(a, mul(t, thick)), add(a1, mul(t, thick)), add(b1, mul(t, thick)), add(b, mul(t, thick)), col, 0.35f);
+        }
+        // over the door, and the door's lit rim
+        float[] l0 = add(mul(e, ri - door * 2), mul(axis, -door)), l1 = add(mul(e, ri - door * 2), mul(axis, door));
+        float[] h0 = add(mul(e, ri - h), mul(axis, -door)), h1 = add(mul(e, ri - h), mul(axis, door));
+        c.lit(l0, l1, h1, h0, col, 0.35f);
+        float[] d0 = add(mul(e, ri), mul(axis, -door)), d1 = add(mul(e, ri), mul(axis, door));
+        c.quad(add(d0, mul(t, -thick * 1.2f)), add(d1, mul(t, -thick * 1.2f)), add(l1, mul(t, -thick * 1.2f)), add(l0, mul(t, -thick * 1.2f)),
+                blighted ? c.seam(1.2f) : new float[] {1f, 0.92f, 0.65f}, 1);
+    }
+
+    /** A ring world's walls: gold plate standing in from both edges of its floor, crusted where the Blight holds. */
+    static void walls(Ctx c, float[] e0, float[] e1, float[] axis, float ri, float W, boolean blighted) {
+        float h = WALL / INSIDE * clamp(c.look.worlds);
+        float[] col = blighted ? rgb(CHITIN_EDGE) : rgb(PLATE);
+        for (int side = -1; side <= 1; side += 2) {
+            float[] off = mul(axis, side * W / 2), in = mul(axis, -side * W * 0.03f);
+            float[] b0 = add(mul(e0, ri), off), b1 = add(mul(e1, ri), off);
+            float[] t0 = add(add(mul(e0, ri - h), off), in), t1 = add(add(mul(e1, ri - h), off), in);
+            c.lit(b0, b1, t1, t0, col, 0.35f);
+            // a lit band along the top
+            float[] u0 = add(mul(e0, ri - h * 0.92f), add(off, mul(in, 0.92f))), u1 = add(mul(e1, ri - h * 0.92f), add(off, mul(in, 0.92f)));
+            c.quad(u0, u1, t1, t0, blighted ? c.seam(1.0f) : new float[] {1f, 0.9f, 0.6f}, 1);
         }
     }
 
@@ -412,23 +586,25 @@ public final class WitnessMesh {
      * An arc the Blight has re-printed: the ring's shape kept in black comb, plates on a backing of lit resin so the
      * seams between them glow, a few cells full of light, and a crown of spines that flexes on the beat.
      */
-    static void comb(Ctx c, float[] e0, float[] e1, float[] axis, float ro, float ri, float W, int ring, int k, int segs) {
+    static void comb(Ctx c, float[] e0, float[] e1, float[] axis, float ro, float ri, float W, float size, int ring, int k, int segs, boolean inner) {
         float[] chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
         float[] lo = mul(axis, -W / 2), hi = mul(axis, W / 2);
         float[] o00 = add(mul(e0, ro), lo), o01 = add(mul(e0, ro), hi), o11 = add(mul(e1, ro), hi), o10 = add(mul(e1, ro), lo);
         float[] i00 = add(mul(e0, ri), lo), i01 = add(mul(e0, ri), hi), i11 = add(mul(e1, ri), hi), i10 = add(mul(e1, ri), lo);
         // the lit backing, then plates over it
         c.quad(o00, o01, o11, o10, c.seam(0.8f), 1);
-        c.lit(i00, i10, i11, i01, chitin, 0);
+        if (inner) c.lit(i00, i10, i11, i01, chitin, 0);
         c.lit(o00, o10, i10, i00, edge, 0);
         c.lit(o01, i01, i11, o11, edge, 0);
         // a pointy hex comb laid round the whole ring, so the cells run on across segments
-        float rad = W / 4.5f, dx = (float) Math.sqrt(3) * rad;
+        // cells and spines keep a plain ring's size; a wider ring world's band just has more rows of them
+        float rad = size / 4.5f, dx = (float) Math.sqrt(3) * rad;
+        int rows = Math.max(3, Math.round(W / (1.5f * rad)));
         float s0 = (float) (Math.PI * 2 * k / segs) * ro, s1 = (float) (Math.PI * 2 * (k + 1) / segs) * ro;
         float[] along = norm(sub(e1, e0));
-        for (int row = 0; row < 3; row++) {
+        for (int row = 0; row < rows; row++) {
             float off = (row % 2) * dx / 2;
-            float y = (row - 1) * 1.5f * rad;
+            float y = (row - (rows - 1) / 2f) * 1.5f * rad;
             for (int col = (int) Math.ceil((s0 - off) / dx); col * dx + off < s1; col++) {
                 float cs = col * dx + off;
                 float fs = (cs - s0) / Math.max(1, s1 - s0);
@@ -439,13 +615,14 @@ public final class WitnessMesh {
             }
         }
         // spines, flexing on the beat
-        if (k % 3 == 0) {
+        if (k % (3 * Math.max(1, c.look.detail)) == 0) {
             float flex = 0.25f * c.pulse;
-            float len = W * (1.4f + 1.6f * hash(ring, k, 14));
+            float len = size * (1.4f + 1.6f * hash(ring, k, 14));
             float[] e = norm(lerp(e0, e1, 0.5f));
-            float[] base = mul(e, ro);
+            float across = W > size * 1.5f ? (hash(ring, k, 16) - 0.5f) * (W - size) : 0;
+            float[] base = add(mul(e, ro), mul(axis, across));
             float[] tip = add(base, add(mul(e, len), mul(axis, len * (flex + 0.3f * (hash(ring, k, 15) - 0.5f)))));
-            float w = W * 0.12f;
+            float w = size * 0.12f;
             float[] side = norm(sub(e1, e0));
             float[] b0 = add(base, mul(side, -w)), b1 = add(base, mul(side, w));
             float[] b2 = add(base, mul(axis, w)), b3 = add(base, mul(axis, -w));
@@ -630,7 +807,7 @@ public final class WitnessMesh {
             boolean b = armTaken(c, near) && off < 0.32f + 0.1f * hash(near, k, 60);
             float ro = HUB_R + T / 2, ri = HUB_R - T / 2;
             if (b) {
-                comb(c, e0, e1, axis, ro, ri, HOOP_W, 6 + near, k, segs);
+                comb(c, e0, e1, axis, ro, ri, HOOP_W, HOOP_W, 6 + near, k, segs, true);
                 continue;
             }
             float[] lo = mul(axis, -HOOP_W / 2), hi = mul(axis, HOOP_W / 2);
