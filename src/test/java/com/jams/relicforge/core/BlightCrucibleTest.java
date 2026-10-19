@@ -25,32 +25,28 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Part 3, step 5: the Crucible, what the Hegemon builds in it, its conduits and its set pieces. */
 class BlightCrucibleTest {
     @Test
-    void itsSizeFollowsStrain() {
-        assertEquals(50, CruciblePlan.radius(100));
-        assertEquals(64, CruciblePlan.radius(400));
-        assertEquals(32, CruciblePlan.height(100));
-        assertEquals(48, CruciblePlan.height(1000));
-        assertEquals(3, CruciblePlan.conduits(100));
-        assertEquals(6, CruciblePlan.conduits(900));
+    void itGrowsWithStrain() {
+        for (int s = 0; s < 1500; s += 25) {
+            assertTrue(CruciblePlan.radius(s + 25) >= CruciblePlan.radius(s), "radius at " + s);
+            assertTrue(CruciblePlan.height(s + 25) >= CruciblePlan.height(s), "height at " + s);
+            assertTrue(CruciblePlan.conduits(s + 25) >= CruciblePlan.conduits(s), "conduits at " + s);
+        }
+        assertTrue(CruciblePlan.radius(400) > CruciblePlan.radius(100));
+        assertTrue(CruciblePlan.height(1000) > CruciblePlan.height(100));
+        assertTrue(CruciblePlan.conduits(900) > CruciblePlan.conduits(100));
     }
 
+    /** Walled all round, floored and roofed, the rooms and the undercroft too: nothing open touches the void. You come in on open floor. */
     @Test
-    void theHallIsClosedAndItsEntryOpen() {
+    void theHallTheRoomsAndTheUndercroftAreClosedAndItsEntryOpen() {
         for (int strain : new int[]{100, 250, 400}) {
             CruciblePlan.Plan p = CruciblePlan.plan(strain, strain * 31L);
-            // Walled all round, floored and roofed: every open block has hall blocks on every side.
             int r = p.radius(), w = CruciblePlan.WALL;
-            for (int x = p.cx() - r - w; x <= p.cx() + r + w; x += 3) {
-                for (int z = -r - w; z <= r + w; z += 3) {
-                    for (int y = 0; y < p.height(); y += 3) {
-                        if (p.block(x, y, z) != CruciblePlan.Block.AIR) continue;
-                        for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
-                            assertNotEquals(CruciblePlan.Block.NONE, p.block(x + d[0], y + d[1], z + d[2]), "open to the void at " + x + "," + y + "," + z);
-                        }
-                    }
-                }
-            }
-            // You come in on open floor.
+            LevelWalk.Probe open = (x, y, z) -> p.block(x, y, z) == CruciblePlan.Block.AIR, none = (x, y, z) -> p.block(x, y, z) == CruciblePlan.Block.NONE;
+            String at = "strain " + strain;
+            LevelWalk.assertSealed(p.cx() - r - w, p.cx() + r + w, 3, 0, p.height() - 1, 3, -r - w, r + w, 3, open, none, at + " hall");
+            LevelWalk.assertSealed(CruciblePlan.ROOM_X0 - 3, -1, 1, -CruciblePlan.UNDER - 1, CruciblePlan.GALLERY_TOP + 2, 1, -r - 3, r + 3, 1, open, none, at + " rooms");
+            LevelWalk.assertSealed(0, p.cx() + r + 3, 1, -CruciblePlan.UNDER - 1, -1, 1, -r - 3, r + 3, 2, open, none, at + " undercroft");
             for (int y = 0; y < 3; y++) assertEquals(CruciblePlan.Block.AIR, p.block(1, y, 0));
             assertNotEquals(CruciblePlan.Block.AIR, p.block(1, -1, 0));
         }
@@ -59,7 +55,7 @@ class BlightCrucibleTest {
     @Test
     void conduitsRunEdgeToEdgeFromTheWallInward() {
         CruciblePlan.Plan p = CruciblePlan.plan(300, 7);
-        assertEquals(5, p.conduits().size());
+        assertEquals(CruciblePlan.conduits(300), p.conduits().size());
         for (CruciblePlan.Conduit c : p.conduits()) {
             int[] s = c.socket(), in = c.inner();
             assertTrue(p.hexDistance(s[0], s[1]) > p.radius() - 2.5, "starts at the wall");
@@ -285,30 +281,6 @@ class BlightCrucibleTest {
 
     // --- rf263: the Crucible reworked (Jams's answers 64B-71A) -------------------------------------------------------
 
-    private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-
-    private static boolean open(CruciblePlan.Block b) {
-        return b == CruciblePlan.Block.AIR;
-    }
-
-    @Test
-    void theRoomsAndTheUndercroftAreClosed() {
-        for (int strain : new int[]{100, 300}) {
-            CruciblePlan.Plan p = CruciblePlan.plan(strain, strain * 17L);
-            int r = p.radius();
-            for (int x = CruciblePlan.ROOM_X0 - 3; x <= p.cx() + r + 3; x++) {
-                for (int z = -r - 3; z <= r + 3; z += (x < 0 ? 1 : 2)) {
-                    for (int y = -CruciblePlan.UNDER - 1; y < (x < 0 ? CruciblePlan.GALLERY_TOP + 3 : 0); y++) {
-                        if (!open(p.block(x, y, z))) continue;
-                        for (int[] d : SIDES) {
-                            assertNotEquals(CruciblePlan.Block.NONE, p.block(x + d[0], y + d[1], z + d[2]), "open to the void at " + x + "," + y + "," + z);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     @Test
     void theAntechamberLeadsInAndTheGalleryLooksIn() {
         CruciblePlan.Plan p = CruciblePlan.plan(200, 5);
@@ -368,7 +340,7 @@ class BlightCrucibleTest {
                 assertEquals(CruciblePlan.Block.LENS, p.block(l[0], l[1], l[2]));
                 assertTrue(p.hexDistance(l[0], l[2]) > p.radius(), "in the wall");
                 boolean faces = false;
-                for (int[] d : SIDES) faces |= p.block(l[0] + d[0], l[1] + d[1], l[2] + d[2]) == CruciblePlan.Block.AIR;
+                for (int[] d : LevelWalk.SIDES) faces |= p.block(l[0] + d[0], l[1] + d[1], l[2] + d[2]) == CruciblePlan.Block.AIR;
                 assertTrue(faces, "it faces into the hall");
                 assertFalse(p.entry(l[0], l[2]));
             }

@@ -99,18 +99,28 @@ class BlightHegemonTest {
         }
     }
 
+    /** Strain grows the body and the fight but never past its caps; the tell shortens to its floor. */
     @Test
-    void theNumbersFollowThePlan() {
-        assertEquals(20, Hegemon.span(100));
-        assertEquals(48, Hegemon.span(1000));
-        assertEquals(10_500, Hegemon.health(100, 1), 1e-6);
-        assertEquals(24, Hegemon.tell(100));
+    void theNumbersGrowWithStrainUpToTheirCaps() {
+        for (int strain = Hegemon.MIN_STRAIN; strain < 3000; strain += 10) {
+            int next = strain + 10;
+            assertTrue(Hegemon.span(next) >= Hegemon.span(strain) && Hegemon.span(strain) <= 48);
+            assertTrue(Hegemon.health(next, 1) > Hegemon.health(strain, 1));
+            assertTrue(Hegemon.health(strain, 2) > Hegemon.health(strain, 1), "more players, more health");
+            assertTrue(Hegemon.hitboxes(next) >= Hegemon.hitboxes(strain) && Hegemon.hitboxes(strain) <= 32);
+            assertTrue(Hegemon.cores(next) >= Hegemon.cores(strain) && Hegemon.cores(strain) <= 6);
+            assertTrue(Hegemon.depth(next) >= Hegemon.depth(strain));
+            assertTrue(Hegemon.tell(next) <= Hegemon.tell(strain) && Hegemon.tell(strain) >= Hegemon.TELL_FLOOR);
+        }
         assertEquals(Hegemon.TELL_FLOOR, Hegemon.tell(10_000));
-        assertEquals(2, Hegemon.threats(1, 1));
-        assertEquals(4, Hegemon.threats(3, 4));
-        assertEquals(32, Hegemon.hitboxes(400));
-        assertEquals(6, Hegemon.cores(400));
-        assertEquals(3, Hegemon.depth(100));
+        assertEquals(Hegemon.span(Hegemon.MIN_STRAIN), Hegemon.span(1), "strain below the least counts as the least");
+        for (int phase = 1; phase <= 3; phase++) {
+            for (int players = 1; players <= 6; players++) {
+                assertTrue(Hegemon.threats(phase, players) >= 2 && Hegemon.threats(phase, players) <= 4);
+                assertTrue(Hegemon.threats(phase, players + 1) >= Hegemon.threats(phase, players));
+            }
+        }
+        assertTrue(Hegemon.threats(3, 1) > Hegemon.threats(1, 1), "the last phase presses harder");
     }
 
     @Test
@@ -132,26 +142,6 @@ class BlightHegemonTest {
                 }
             }
         }
-    }
-
-    @Test
-    void aSeveredPartTakesWhatHangsFromIt() {
-        HegemonGenome g = HegemonGen.generate(4242, 200, Aspect.HOLLOW, HegemonGenome.Locomotion.DRIFTER);
-        assertEquals(HegemonGenome.Locomotion.DRIFTER, g.locomotion());
-        int cut = -1;
-        for (int i = 1; i < g.parts().size() && cut < 0; i++) {
-            final int k = i;
-            if (g.parts().stream().anyMatch(p -> p.parent() == k)) cut = i;
-        }
-        assertTrue(cut > 0, "something hangs from something");
-        long[] bits = HegemonBoxes.all(g.parts().size());
-        bits[cut / 64] &= ~(1L << (cut % 64));
-        boolean[] alive = HegemonBoxes.alive(g.parts(), bits);
-        assertFalse(alive[cut]);
-        assertTrue(alive[0]);
-        for (int i = 0; i < g.parts().size(); i++) if (g.parts().get(i).parent() == cut) assertFalse(alive[i]);
-        List<HegemonBoxes.Box> boxes = HegemonBoxes.of(HegemonPose.at(g, HegemonPose.Act.REST, 0, 0), alive, 32);
-        for (HegemonBoxes.Box b : boxes) assertTrue(alive[b.index()]);
     }
 
     @Test

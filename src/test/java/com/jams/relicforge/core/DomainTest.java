@@ -31,12 +31,6 @@ class DomainTest {
     void theExpansionDeliveryEstablishesADomainOnMythicRelicsOnly() {
         assertEquals(Set.of(DomainRite.ID), Rites.castKinds("domain_expansion"));
         assertEquals(Rarity.MYTHIC, DefaultAxisPool.create().require(AxisType.DELIVERY, "domain_expansion").minRarity());
-        String lang;
-        try {
-            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
-        } catch (Exception e) {
-            throw new AssertionError(e);
-        }
         for (long seed = 0; seed < 300; seed++) {
             RelicGenome g = relic(seed, Rarity.MYTHIC, "domain_expansion", List.of(seed % 2 == 0 ? "earth" : "void"));
             Rite rite = g.signature().rite();
@@ -49,7 +43,7 @@ class DomainTest {
             assertEquals(0, rite.cooldownSeconds());
             assertTrue(g.signature().name().toLowerCase(java.util.Locale.ROOT).startsWith("the "), g.signature().name());
             for (SignatureText.Line line : SignatureText.explain(g.signature(), 40)) {
-                assertTrue(lang.contains("\"" + line.key() + "\""), "missing lang key " + line.key());
+                assertTrue(TestLang.has(line.key()), "missing lang key " + line.key());
             }
             // Nothing else ever rolls it by affinity.
             Rite other = relic(seed, Rarity.MYTHIC, "bolt", List.of("earth")).signature().rite();

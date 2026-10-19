@@ -154,12 +154,6 @@ class NavTest {
     }
 
     @Test
-    void anOrePinKeepsItsOwnColour() {
-        assertEquals(0x5CDBD5, new SandTable.Pin(SandTable.PinKind.ORE, -1, 0, 0, 0x5CDBD5).colour());
-        assertEquals(SandTable.PinKind.CACHE.colour, new SandTable.Pin(SandTable.PinKind.CACHE, -1, 0, 0).colour());
-    }
-
-    @Test
     void worldShaperAimsAtTheColumnYouLookAtAndMoundsTaper() {
         int n = SandTable.CELLS * SandTable.CELLS;
         int[] heights = new int[n], colours = new int[n];

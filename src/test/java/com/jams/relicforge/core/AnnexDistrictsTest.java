@@ -75,7 +75,7 @@ class AnnexDistrictsTest {
     /** A region with each district, for the tests below. */
     private static AnnexPlan with(District d) {
         for (long seed = 0; seed < 400; seed++) {
-            AnnexPlan p = AnnexPlan.of(seed, 6, (int) (seed % 50));
+            AnnexPlan p = AnnexPlanTest.plan(seed);
             if (p.districts().contains(d)) return p;
         }
         throw new AssertionError("no region with " + d);
@@ -133,7 +133,7 @@ class AnnexDistrictsTest {
             boolean ok = true;
             for (int d = 0; d < 40; d++) {
                 int x = s.x() + (int) Math.round(Math.cos(ang) * d), z = s.z() + (int) Math.round(Math.sin(ang) * d);
-                int h = top(p, x, z);
+                int h = AnnexPlanTest.top(p, x, z);
                 if (last != Integer.MIN_VALUE && h - last > 1) {
                     ok = false;
                     break;
@@ -143,17 +143,6 @@ class AnnexDistrictsTest {
             ramp = ok && last >= AnnexPlan.GROUND;
         }
         assertTrue(ramp, "a way up out of the pit");
-    }
-
-    /** The highest block you could stand on in a column (pits and plinths; not what floats over them). */
-    private static int top(AnnexPlan p, int x, int z) {
-        for (int y = AnnexPlan.GROUND + AnnexPlan.MAX_RISE; y > AnnexPlan.FLOOR; y--) {
-            AnnexPlan.Cell c = p.at(x, y, z);
-            if (c == null || c.part() == Part.AIR) continue;
-            if (c.part() == Part.STRUT || c.part() == Part.PIPE || c.part() == Part.PILLAR || c.part() == Part.LENS || c.part() == Part.ROTOR) continue;
-            return y;
-        }
-        return AnnexPlan.FLOOR;
     }
 
     @Test

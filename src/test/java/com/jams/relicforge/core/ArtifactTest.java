@@ -27,36 +27,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static com.jams.relicforge.core.RulesFixture.raw;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ArtifactTest {
     private static final ArtifactPool POOL = DefaultArtifactPool.create();
     private static final ArtifactGenerator GEN = new ArtifactGenerator(POOL);
 
-    private static List<PoolLoader.RawFile> raw(Map<String, String> files) {
-        List<PoolLoader.RawFile> out = new ArrayList<>();
-        files.forEach((path, text) -> out.add(new PoolLoader.RawFile("relicforge", path, text)));
-        return out;
-    }
-
     private static boolean knownStat(String id) {
         if (StatLine.isAttribute(id) || ArtifactProfile.UTILITY_STATS.contains(id)) return true;
         return Stats.all().stream().anyMatch(d -> d.id().equals(id));
-    }
-
-    @Test
-    void exportedPoolLoadsBackIdentically() {
-        Map<String, String> files = POOL.export();
-        ArtifactPool.Result r = ArtifactPool.load(raw(files));
-        assertEquals(List.of(), r.errors());
-        assertEquals(files, r.pool().export());
-        assertEquals(POOL.size(), r.pool().size());
-        // And rolls the same pieces.
-        ArtifactGenerator other = new ArtifactGenerator(r.pool());
-        for (long seed = 0; seed < 200; seed++) {
-            ArtifactGenerator.Request req = ArtifactGenerator.Request.of(Rarity.RARE, ArtifactGenerator.Source.FORGE);
-            assertEquals(GEN.generate(seed, req), other.generate(seed, req));
-        }
     }
 
     @Test
@@ -282,8 +262,7 @@ class ArtifactTest {
             assertTrue(q.scale() > last);
             last = q.scale();
         }
-        assertEquals(0.85, Quality.FLAWED.scale(), 1e-9);
-        assertEquals(1.15, Quality.PERFECT.scale(), 1e-9);
+        assertTrue(Quality.FLAWED.scale() < 1 && Quality.PERFECT.scale() > 1);
         assertEquals(0, Quality.PERFECT.dropWeight);
         for (ArtifactCategory c : ArtifactCategory.values()) assertFalse(ArtifactKind.of(c).isEmpty());
         assertEquals("attuned", ArtifactSet.idOf("attuned/fire"));

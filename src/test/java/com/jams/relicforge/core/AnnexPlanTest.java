@@ -6,7 +6,9 @@ import com.jams.relicforge.core.blight.works.Part;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,10 +41,9 @@ class AnnexPlanTest {
     }
 
     @Test
-    void strainStartsWhereTheOverworldsWorstEnds() {
-        assertEquals(125, AnnexPlan.strain(1));
-        assertEquals(350, AnnexPlan.strain(10));
-        assertEquals(125, AnnexPlan.strain(0), "tier 1 at the least");
+    void strainRisesWithTier() {
+        assertEquals(AnnexPlan.strain(1), AnnexPlan.strain(0), "tier 1 at the least");
+        for (int tier = 1; tier < 10; tier++) assertTrue(AnnexPlan.strain(tier + 1) > AnnexPlan.strain(tier), "tier " + tier);
     }
 
     @Test
@@ -99,13 +100,27 @@ class AnnexPlanTest {
         assertEquals(AnnexPlan.GROUND, top(p, f.x() + p.reach(f) + 1, f.z()), "and it ends on the ground");
     }
 
-    /** The height of the highest solid block in a column, up to the Works' floors. */
-    private static int top(AnnexPlan p, int x, int z) {
-        for (int y = AnnexPlan.GROUND + AnnexPlan.MAX_RISE; y >= AnnexPlan.GROUND; y--) {
+    /** The highest block you could stand on in a column (pits and plinths; not the posts, pipes and what floats over them). */
+    static int top(AnnexPlan p, int x, int z) {
+        for (int y = AnnexPlan.GROUND + AnnexPlan.MAX_RISE; y > AnnexPlan.FLOOR; y--) {
             AnnexPlan.Cell c = p.at(x, y, z);
-            if (c != null && c.part() != Part.STRUT && c.part() != Part.PIPE) return y;
+            if (c == null || c.part() == Part.AIR) continue;
+            if (c.part() == Part.STRUT || c.part() == Part.PIPE || c.part() == Part.PILLAR || c.part() == Part.LENS || c.part() == Part.ROTOR) continue;
+            return y;
         }
-        return AnnexPlan.GROUND;
+        return AnnexPlan.FLOOR;
+    }
+
+    private static final Map<Long, AnnexPlan> PLANS = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, AnnexPlan> e) {
+            return size() > 24;
+        }
+    };
+
+    /** A tier 6 region keyed by its seed (mod 50), built once for the Annex tests that read it. */
+    static synchronized AnnexPlan plan(long seed) {
+        return PLANS.computeIfAbsent(seed, s -> AnnexPlan.of(s, 6, (int) (s % 50)));
     }
 
     @Test

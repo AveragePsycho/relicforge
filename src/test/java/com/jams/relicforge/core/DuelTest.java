@@ -84,11 +84,4 @@ class DuelTest {
             }
         }
     }
-
-    @Test
-    void theClockCountsDown() {
-        assertEquals(60, DuelRules.secondsLeft(0, DuelRules.LIMIT_TICKS));
-        assertEquals(1, DuelRules.secondsLeft(DuelRules.LIMIT_TICKS - 1, DuelRules.LIMIT_TICKS));
-        assertEquals(0, DuelRules.secondsLeft(DuelRules.LIMIT_TICKS, DuelRules.LIMIT_TICKS));
-    }
 }

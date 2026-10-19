@@ -3,7 +3,6 @@ package com.jams.relicforge.core;
 import com.jams.relicforge.core.form.BodyScale;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,13 +51,6 @@ class BodyScaleTest {
         assertTrue(BodyScale.tramples(2.5, 0.9, 4.5));
         assertFalse(BodyScale.tramples(1.5, 0.5, 2.7), "only giants trample");
         assertFalse(BodyScale.tramples(2.5, 2.4, 4.5), "not what reaches past its knee");
-    }
-
-    @Test
-    void elementPicksTheWay() {
-        assertTrue(BodyScale.grows(List.of("earth")));
-        assertFalse(BodyScale.grows(List.of("void")));
-        assertTrue(BodyScale.grows(List.of()));
     }
 
     @Test

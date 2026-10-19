@@ -4,12 +4,9 @@ import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
-import com.jams.relicforge.core.axis.Provenance;
 import com.jams.relicforge.core.backrooms.BoilerLevel;
 import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.Tile;
-import com.jams.relicforge.core.backrooms.boss.BossBodies;
-import com.jams.relicforge.core.backrooms.boss.BossSheet;
 import com.jams.relicforge.core.cast.DeliverySpec;
 import com.jams.relicforge.core.compose.BlockShapes;
 import com.jams.relicforge.core.compose.EffectSpec;
@@ -18,32 +15,19 @@ import com.jams.relicforge.core.data.AxisJson;
 import com.jams.relicforge.core.effect.EffectProfile;
 import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.explain.PowerExplainer;
-import com.jams.relicforge.core.facsimile.BodyAssembly;
-import com.jams.relicforge.core.facsimile.BodyPool;
-import com.jams.relicforge.core.facsimile.Mutant;
-import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** rf282: the Boiler Rooms' Department Head, the Foreman: its processing hall, its body, and its five entries. */
 class BoilerBossTest {
     private final AxisPool pool = DefaultAxisPool.create();
-    private static final List<String> BOILER = List.of("conveyor", "stamped", "scald", "overpressure", "quota");
 
     // --- the hall ---------------------------------------------------------------------------------
 
@@ -148,122 +132,17 @@ class BoilerBossTest {
         return k == Tile.PROCESS && (p == Tile.LINE_FORM || p == Tile.LINE_FORM_LOW || p == Tile.LINE_CURTAIN);
     }
 
-    // --- the Foreman ------------------------------------------------------------------------------
+    // --- its entries (the rest: BossContractTest) -------------------------------------------------
 
+    /** The conveyor's belt is explained, and a scald's hit is named as steam. */
     @Test
-    void foremanRolls() {
-        BossSheet sheet = BossSheet.BOILER;
-        assertSame(sheet, BossSheet.of("boiler_rooms"));
-        Set<String> crowns = new HashSet<>();
-        for (long seed = 0; seed < 500; seed++) {
-            List<String> parts = sheet.startParts(seed);
-            assertEquals(sheet.startParts(seed), parts);
-            assertTrue(sheet.crowns().contains(parts.get(0)), "crown first");
-            assertEquals(sheet.startParts(), parts.size());
-            Set<String> moves = sheet.moves(parts);
-            assertTrue(moves.contains(BossSheet.BoilerMoves.LINE_SPEED));
-            assertTrue(moves.size() >= 3, parts + " " + moves);
-            crowns.add(parts.get(0));
-            for (int stage = 1; stage <= 2; stage++) {
-                String p = sheet.pull(parts, stage);
-                if (p == null) break;
-                assertEquals("fixture", BossSheet.slot(p));
-                parts = new ArrayList<>(parts);
-                parts.add(p);
-            }
-        }
-        assertEquals(sheet.crowns().size(), crowns.size(), "every crown turns up");
-        assertEquals("the Foreman of Line %s", sheet.title());
-        assertEquals("relicforge:pressure_gauge", sheet.material());
-        assertEquals(Rarity.RARE, sheet.relic());
-    }
-
-    /** 100 Foremen: each wears every part it rolled (its crown always) and stands under its hall's roof. */
-    @Test
-    void foremanBodiesWearTheirPartsAndFit() throws IOException {
-        BodyPool bodies = FacsimileTest.pool();
-        BossSheet sheet = BossSheet.BOILER;
-        int lowest = Integer.MAX_VALUE;
-        for (int[] l : lairs(new BoilerLevel(1234), 6, 2)) lowest = Math.min(lowest, l[7] - l[4]);
-        for (String p : sheet.parts()) assertTrue(bodies.get(com.jams.relicforge.core.facsimile.BodyPart.Slot.byId(BossSheet.slot(p)), BossSheet.id(p)).isPresent(), "part " + p + " exists");
-        for (long seed = 0; seed < 100; seed++) {
-            List<String> want = sheet.startParts(seed);
-            BossBodies.Rolled r = BossBodies.roll(bodies, sheet, want, seed);
-            assertNotNull(r);
-            assertTrue(r.parts().contains(want.get(0)), "crown worn: " + want + " -> " + r.parts());
-            assertEquals(want.size(), r.parts().size(), "every part worn: " + want + " -> " + r.parts());
-            assertTrue(sheet.moves(r.parts()).size() >= 3);
-            BodyAssembly.Assembled a = BodyAssembly.assemble(bodies, r.body());
-            double h = Math.min(Mutant.MAX_HEIGHT, a.heightBlocks());
-            assertTrue(h < lowest, "fits under the hall's roof: " + h + " < " + lowest);
-        }
-    }
-
-    // --- its entries ------------------------------------------------------------------------------
-
-    @Test
-    void theBoilerRoomsFiveCarryTheirOriginAndAreValid() {
-        int n = 0;
-        for (AxisType axis : AxisType.values()) {
-            for (AxisEntry e : pool.entries(axis)) {
-                if (!e.hasOrigin() || !e.origin().equals(Provenance.BOILER_ROOMS)) continue;
-                n++;
-                assertTrue(BOILER.contains(e.id()), e.id());
-                assertEquals(Rarity.RARE, e.minRarity(), e.id());
-                assertFalse(e.words().isEmpty(), e.id() + " needs words");
-                assertNull(AxisJson.problem(e), e.id());
-                assertNull(DeliverySpec.problem(e), e.id());
-            }
-        }
-        assertEquals(BOILER.size(), n);
-    }
-
-    @Test
-    void aBoilerRelicCarriesItsEntriesAndIsExplained() throws IOException {
-        RelicGenerator gen = new RelicGenerator(pool);
-        Map<String, String> lang = lang();
-        int[] seen = new int[BOILER.size()];
-        for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
-            for (long seed = 0; seed < 600; seed++) {
-                RelicGenome g = gen.generate(r, seed, Set.of(), Provenance.BOILER_ROOMS);
-                // rf281 (94A): the level's floor stock may join its own entries.
-                assertTrue(Provenance.originsOf(g, pool).contains(Provenance.BOILER_ROOMS), "no boiler entry: " + g);
-                assertTrue(Set.of(Provenance.BOILER_ROOMS, Provenance.floorOf(Provenance.BOILER_ROOMS)).containsAll(Provenance.originsOf(g, pool)), "another origin: " + g);
-                for (int i = 0; i < BOILER.size(); i++) {
-                    String id = BOILER.get(i);
-                    if (g.delivery().equals(id) || g.payloads().contains(id) || g.motifs().contains(id)) seen[i]++;
-                }
-                List<PowerExplainer.Line> lines = PowerExplainer.explain(g, pool);
-                for (PowerExplainer.Line line : lines) {
-                    String template = lang.get(line.key());
-                    assertNotNull(template, "missing lang " + line.key());
-                    assertEquals(line.args().size(), template.replace("%%", "").split("%s", -1).length - 1, line.key());
-                }
-                if (g.delivery().equals("conveyor")) {
-                    assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
-                }
-                // A form that never strikes (a bridge to walk on) has no damage line to name it in.
-                if (g.payloads().contains("scald") && lines.stream().anyMatch(l -> l.section() == PowerExplainer.Section.DAMAGE)) {
-                    assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
-                            && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
-                }
-            }
-        }
-        for (int i = 0; i < BOILER.size(); i++) assertTrue(seen[i] > 0, BOILER.get(i) + " never came up");
-        for (String id : BOILER) {
-            String axis = pool.get(AxisType.DELIVERY, id).isPresent() ? "delivery" : pool.get(AxisType.PAYLOAD, id).isPresent() ? "payload" : "motif";
-            assertTrue(lang.containsKey("relicforge." + axis + "." + id), "lang name for " + id);
-        }
-    }
-
-    @Test
-    void ordinaryRelicsNeverRollThem() {
-        RelicGenerator gen = new RelicGenerator(pool);
-        for (Rarity r : Rarity.values())
-            for (long seed = 0; seed < 1500; seed++) {
-                RelicGenome g = gen.generate(r, seed * 7919 + r.ordinal(), Set.of());
-                assertTrue(Provenance.originsOf(g, pool).isEmpty(), g.toString());
-            }
+    void theBeltAndTheSteamAreExplained() {
+        RelicGenome belt = new RelicGenome(1, Rarity.RARE, 1, 1.0, "conveyor", List.of("burst_damage"), List.of(), List.of(), List.of("force"),
+                List.of(), List.of(), "x");
+        assertTrue(TestLang.flat(PowerExplainer.explain(belt, pool)).contains("delivery.shape.area.belt"));
+        RelicGenome scald = new RelicGenome(1, Rarity.RARE, 1, 1.0, "bolt", List.of("scald"), List.of(), List.of(), List.of("force"),
+                List.of(), List.of(), "x");
+        assertTrue(TestLang.flat(PowerExplainer.explain(scald, pool)).contains("damage_type.steam"));
     }
 
     /** The scald's hit is steam (not fire: nothing resists it as fire); a damage type has to be one of the mod's. */
@@ -293,13 +172,5 @@ class BoilerBossTest {
         assertNotNull(AxisJson.problem(fan.withSettings(DeliverySpec.of("cone", "", "belt", 4))), "a belt is an area's");
         assertNotNull(DeliverySpec.problem(DeliverySpec.of("area", "", "belt", 40)), "too long");
         assertNull(DeliverySpec.problem(DeliverySpec.of("area", "", "belt", 4)));
-    }
-
-    private static Map<String, String> lang() throws IOException {
-        String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
-        Map<String, String> out = new HashMap<>();
-        Matcher m = Pattern.compile("\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]++|\\\\.)*+)\"").matcher(json);
-        while (m.find()) out.put(m.group(1), m.group(2));
-        return out;
     }
 }

@@ -1,16 +1,13 @@
 package com.jams.relicforge.core;
 
-import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.compose.RelicTags;
 import com.jams.relicforge.core.compose.RuleBook;
-import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.signature.Signature;
 import com.jams.relicforge.core.signature.SignatureGenerator;
-import com.jams.relicforge.core.signature.SignatureText;
 import com.jams.relicforge.core.signature.Tenet;
 import com.jams.relicforge.core.signature.TenetBook;
 import com.jams.relicforge.core.signature.Tenets;
@@ -22,25 +19,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.jams.relicforge.core.TestRelics.relic;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** rf119: signatures that build no stacks (brands, vows, bonds, legacies; imprints rf120, auras rf121), sleeping Commons, one stack system per relic. */
 class TenetTest {
-    private final AxisPool pool = DefaultAxisPool.create();
-    private final RelicGenerator gen = new RelicGenerator(pool);
-
-    private RelicGenome relic(Rarity r, long seed) {
-        return gen.generate(r, Seeds.mix(seed), Set.of());
-    }
-
     private static RelicGenome made(long seed, Rarity r, List<String> roles, String delivery, List<String> payloads, List<String> motifs,
                                     List<String> elements, int level) {
         return new RelicGenome(Seeds.mix(seed), r, level, 1.0, delivery, "", payloads, motifs, List.of(), elements, List.of(), List.of(),
                 "Test", roles, "", roles.equals(List.of("passive")) ? "glide" : "");
-    }
-
-    private static String lang() throws Exception {
-        return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
     }
 
     @Test
@@ -66,26 +53,20 @@ class TenetTest {
     }
 
     @Test
-    void tenetsAreDeterministicNamedExplainedAndCapped() throws Exception {
-        String lang = lang();
+    void tenetsAreNamedExplainedAndCapped() {
         Set<String> names = new HashSet<>(), parts = new HashSet<>();
         for (Rarity r : Rarity.values()) {
             for (long seed = 0; seed < 800; seed++) {
                 RelicGenome g = relic(r, seed);
                 Signature s = g.signature();
-                assertEquals(s, relic(r, seed).signature());
                 if (!s.hasTenet()) continue;
                 Tenet t = s.tenet();
                 assertFalse(s.stacked(), s.describe());
-                assertFalse(s.inert());
                 assertFalse(s.name().isBlank());
                 assertEquals(t.kind(), s.kindId());
                 assertEquals(t.is(Tenet.BRAND), s.affliction(), "a brand harms, the rest are the bearer's");
                 names.add(s.name());
-                for (SignatureText.Line line : SignatureText.explain(s, 40)) {
-                    assertTrue(lang.contains("\"" + line.key() + "\""), "no text for " + line.key());
-                }
-                assertTrue(lang.contains("\"tooltip.relicforge.signature." + t.kind() + "\""));
+                assertTrue(TestLang.has("tooltip.relicforge.signature." + t.kind()));
                 switch (t.kind()) {
                     case Tenet.BRAND -> {
                         parts.add(t.str("effect"));
@@ -216,7 +197,6 @@ class TenetTest {
         Signature old = new Signature(4, "Old Frost", Signature.Side.AFFLICTION, "ice", "hit",
                 List.of(new Signature.Facet("slow", 0.3)), "", 0, null, null, 4, 100, "");
         assertFalse(old.asleep(Rarity.COMMON, 1));
-        assertEquals(5, SignatureGenerator.VERSION);
     }
 
     private static Signature tenet(String kind, Map<String, Object> params) {

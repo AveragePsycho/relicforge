@@ -31,9 +31,8 @@ class LeviathanCuesTest {
 
     @Test
     void itsCallAndMusicHaveTheirFiles() throws IOException {
-        String sounds = Files.readString(Path.of("src/main/resources/assets/relicforge/sounds.json"));
-        assertTrue(sounds.contains("\"leviathan.call\":"));
-        assertTrue(sounds.contains("\"music.abyss\":"));
+        BossFixture.assertSound("leviathan.call");
+        BossFixture.assertSound("music.abyss");
         for (String f : new String[] {"backrooms/leviathan_call_1", "backrooms/leviathan_call_2", "music/abyss_reservoir", "music/abyss_sounding"}) {
             assertTrue(Files.exists(Path.of("src/main/resources/assets/relicforge/sounds/" + f + ".ogg")), f);
         }

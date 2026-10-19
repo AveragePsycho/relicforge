@@ -11,7 +11,6 @@ import com.jams.relicforge.core.resource.ResourceRules;
 import com.jams.relicforge.core.role.DataBoons;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,10 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** rf246: datapack entries that used to load and then do nothing (or make a relic free) are refused at load. */
 class LoadValidationTest {
     private static List<PoolLoader.RawFile> base() {
-        List<PoolLoader.RawFile> out = new ArrayList<>();
-        PoolLoader.export(DefaultAxisPool.create(), DefaultAxisPool.synergies())
-                .forEach((path, text) -> out.add(new PoolLoader.RawFile("relicforge", path, text)));
-        return out;
+        return RulesFixture.raw(PoolLoader.export(DefaultAxisPool.create(), DefaultAxisPool.synergies()));
     }
 
     /** Loads the defaults plus {@code path -> json} in the "pack" namespace; returns the errors naming the pack's files. */
@@ -53,11 +49,6 @@ class LoadValidationTest {
 
     private static String only(String path, String json) {
         return only(KnownIds.ANY, path, json);
-    }
-
-    @Test
-    void theShippedDataStillLoadsClean() {
-        assertEquals(List.of(), load(KnownIds.ANY, Map.of(), null));
     }
 
     @Test

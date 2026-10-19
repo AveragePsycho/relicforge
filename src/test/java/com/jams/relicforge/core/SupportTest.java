@@ -1,5 +1,6 @@
 package com.jams.relicforge.core;
 
+import com.jams.relicforge.core.stats.Stats;
 import com.jams.relicforge.core.support.SupportRules;
 import com.jams.relicforge.core.ui.StackGlyphs;
 import com.jams.relicforge.core.visual.ShellShape;
@@ -145,11 +146,12 @@ class SupportTest {
 
     @Test
     void everyElementHasAMaterial() {
-        for (String e : List.of("", "water", "fire", "ice", "earth", "corrosive", "force", "psychic", "lightning", "blood",
-                "void", "spatial", "necrotic")) {
+        List<String> elements = new java.util.ArrayList<>(Stats.ELEMENTS);
+        elements.add("");
+        for (String e : elements) {
             ShellShape.Material m = ShellShape.material(e);
-            assertTrue(m.glass() || m.block().startsWith("minecraft:"));
-            assertTrue(List.of("stone", "glass", "metal", "bone", "flesh").contains(m.sound()));
+            assertTrue(m.glass() || m.block().startsWith("minecraft:"), e);
+            assertTrue(List.of("stone", "glass", "metal", "bone", "flesh", "wood").contains(m.sound()), e + " " + m.sound());
         }
     }
 

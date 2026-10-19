@@ -25,12 +25,16 @@ import static org.junit.jupiter.api.Assertions.*;
 /** rf259: rolls that would do nothing never happen, and the balance fixes from the player-side audit. */
 class DeadRollsTest {
     private final AxisPool pool = DefaultAxisPool.create();
-    private final RelicGenerator gen = new RelicGenerator(pool);
+    private static List<RelicGenome> many;
 
-    private Iterable<RelicGenome> many() {
-        List<RelicGenome> out = new java.util.ArrayList<>();
-        for (Rarity r : Rarity.values()) for (long seed = 0; seed < 1500; seed++) out.add(gen.generate(r, seed * 7919 + r.ordinal(), Set.of()));
-        return out;
+    /** Relics of every rank, rolled once for the tests that look for a dead roll. */
+    private static synchronized List<RelicGenome> many() {
+        if (many == null) {
+            RelicGenerator gen = new RelicGenerator(DefaultAxisPool.create());
+            many = new java.util.ArrayList<>();
+            for (Rarity r : Rarity.values()) for (long seed = 0; seed < 1500; seed++) many.add(gen.generate(r, seed * 7919 + r.ordinal(), Set.of()));
+        }
+        return many;
     }
 
     @Test
@@ -163,17 +167,19 @@ class DeadRollsTest {
     @Test
     void givesTopUpAndTransmutesHaveAnAllowance() {
         EffectSpec quiver = pool.require(AxisType.PAYLOAD, "quiver").effects().get(0);
-        assertEquals(8, ItemRules.toGive(quiver, 0));
-        assertEquals(3, ItemRules.toGive(quiver, 5));
+        int count = quiver.integer("count", 1);
+        assertEquals(count, ItemRules.toGive(quiver, 0));
+        assertEquals(count - 2, ItemRules.toGive(quiver, 2), "tops up");
         assertEquals(0, ItemRules.toGive(quiver, 40), "a full quiver gets nothing");
         assertEquals(8, ItemRules.toGive(EffectSpec.of("give", "item", "arrow", "count", 8, "top_up", false, "target", "self"), 40));
         assertNotNull(ItemRules.problem(EffectSpec.of("give", "item", "arrow", "top_up", "yes", "target", "self")));
-        assertTrue(ItemRules.giveCooling(0) && ItemRules.giveCooling(399));
-        assertFalse(ItemRules.giveCooling(400) || ItemRules.giveCooling(-5));
+        long gap = (long) (ItemRules.GIVE_GAP_SECONDS * 20);
+        assertTrue(ItemRules.giveCooling(0) && ItemRules.giveCooling(gap - 1));
+        assertFalse(ItemRules.giveCooling(gap) || ItemRules.giveCooling(-5));
 
         ItemRules.Budget b = new ItemRules.Budget();
         assertEquals(10, b.take(100, 10));
-        assertEquals(2, b.take(110, 10), "the allowance runs out");
+        assertEquals(ItemRules.TRANSMUTE_BUDGET - 10, b.take(110, 10), "the allowance runs out");
         assertEquals(0, b.take(120, 1));
         b.give(2);
         assertEquals(2, b.take(130, 5), "a stack that didn't turn gives its share back");

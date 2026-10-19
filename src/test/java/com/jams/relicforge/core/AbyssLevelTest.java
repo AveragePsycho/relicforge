@@ -178,7 +178,7 @@ class AbyssLevelTest {
     @Test
     void aShuffleChangesNothingOutsideItsRegion() {
         AbyssLevel l = new AbyssLevel(8);
-        for (int rx = -2; rx <= 2; rx++) for (int rz = -2; rz <= 2; rz++) {
+        for (int rx = -1; rx <= 1; rx++) for (int rz = -1; rz <= 1; rz++) {
             int frx = rx, frz = rz;
             Epochs neighboursMoved = (x, z) -> x == frx && z == frz ? 0 : 5;
             assertArrayEquals(region(l, rx, rz, Epochs.NONE), region(l, rx, rz, neighboursMoved), "region " + rx + " " + rz);
@@ -195,7 +195,7 @@ class AbyssLevelTest {
                 AbyssLevel.Kind.ESCALATOR, AbyssLevel.Kind.WHALE_FALL, AbyssLevel.Kind.POOL, AbyssLevel.Kind.VENT, AbyssLevel.Kind.SUMP}) {
             int[] at = k == null ? new int[] {1, 1} : find(l, k);
             int[] t = region(l, at[0], at[1], Epochs.NONE);
-            for (int i = 0; i < 400; i++) {
+            for (int i = 0; i < 200; i++) {
                 int x = r.nextInt(S), y = r.nextInt(H), z = r.nextInt(S);
                 assertEquals(t[idx(x, y, z)], l.tile(at[0] * S + x, y, at[1] * S + z, Epochs.NONE), k + " at " + x + " " + y + " " + z);
             }

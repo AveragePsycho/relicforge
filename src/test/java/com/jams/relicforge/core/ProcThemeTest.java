@@ -1,5 +1,6 @@
 package com.jams.relicforge.core;
 
+import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
@@ -11,7 +12,6 @@ import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.core.visual.ProcTheme;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,39 +20,28 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProcThemeTest {
     private final AxisPool pool = DefaultAxisPool.create();
 
-    private ProcTheme motif(String id) {
-        List<MotifRule> rules = pool.require(AxisType.MOTIF, id).rules();
-        assertFalse(rules.isEmpty(), id + " has rules");
-        return ProcTheme.of(rules.get(0));
-    }
-
     private ProcTheme modifier(String id) {
         return ProcTheme.of(pool.require(AxisType.MODIFIER, id).rules().get(0));
     }
 
     @Test
     void conditionMotifsGoOffInTheirOwnLook() {
-        assertEquals(ProcTheme.HOLY, motif("smiting"));
-        assertEquals(ProcTheme.SHADOW, motif("ambush"));
-        assertEquals(ProcTheme.GIANT, motif("giantsbane"));
-        assertEquals(ProcTheme.FIRE, motif("kindling"));
-        assertEquals(ProcTheme.BLOOD, motif("first_blood"));
-        assertEquals(ProcTheme.HUNT, motif("predation"));
-        assertEquals(ProcTheme.FARSIGHT, motif("long_shot"));
-        assertEquals(ProcTheme.POINT_BLANK, motif("point_blank"));
-        assertEquals(ProcTheme.SKY, motif("skyfall"));
-        assertEquals(ProcTheme.MOON, motif("nocturne"));
-        assertEquals(ProcTheme.SUN, motif("high_noon"));
-        assertEquals(ProcTheme.STORM, motif("squall"));
-        assertEquals(ProcTheme.TIDE, motif("riptide"));
-        assertEquals(ProcTheme.GLOOM, motif("gloom"));
+        int asked = 0;
+        for (AxisEntry m : pool.entries(AxisType.MOTIF)) {
+            if (m.rules().isEmpty() || m.hasOrigin()) continue;
+            MotifRule r = m.rules().get(0);
+            if (!r.asksTarget() && !r.conditions().containsKey("world")) continue;
+            asked++;
+            assertNotEquals(ProcTheme.NONE, ProcTheme.of(r), m.id());
+        }
+        assertTrue(asked > 0);
     }
 
     @Test
     void ruleModifiersTakeTheLookOfWhatTheyDo() {
-        assertEquals(ProcTheme.FIRE, modifier("smouldering"), "a chance carries no look; the ignite does");
-        assertEquals(ProcTheme.MANA, modifier("thrifty"));
-        assertEquals(ProcTheme.STAGGER, modifier("staggering"));
+        assertEquals(ProcTheme.FIRE, ProcTheme.of(MotifRule.of("hit", Map.of("chance", 0.5), EffectSpec.of("ignite", "seconds", 3))),
+                "a chance carries no look; the ignite does");
+        assertEquals(ProcTheme.FIRE, modifier("smouldering"));
     }
 
     @Test
@@ -82,8 +71,6 @@ class ProcThemeTest {
     void theNewLooksAreValidSettings() {
         assertNull(DeliverySpec.problem(DeliverySpec.of("arc", "swing", "angle", 220)));
         assertNull(DeliverySpec.problem(DeliverySpec.of("area", "cataclysm", "radius", 4)));
-        assertEquals("swing", pool.require(AxisType.DELIVERY, "cleave").settings().look());
-        assertEquals("cataclysm", pool.require(AxisType.DELIVERY, "cataclysm").settings().look());
     }
 
     @Test

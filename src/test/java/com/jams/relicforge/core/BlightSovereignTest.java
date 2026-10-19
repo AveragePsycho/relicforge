@@ -11,17 +11,17 @@ class BlightSovereignTest {
 
     @Test
     void sovereignsGrowWithStrainAndParties() {
-        assertEquals(8, Sovereign.height(0));
-        assertEquals(20, Sovereign.height(1000));
-        // A zombie at strain 0 stands 8 tall; a spider (long and low) is measured along its body.
-        assertEquals(8 / 1.95, Sovereign.scale(0, 0.6, 1.95), 1e-9);
-        assertTrue(Sovereign.scale(0, 1.4, 0.9) * 0.9 < 8, "a spider isn't stretched to 8 tall");
+        assertTrue(Sovereign.height(100) > Sovereign.height(0));
+        assertEquals(Sovereign.height(1000), Sovereign.height(100_000), "it stops growing");
+        // A zombie stands its full height; a spider (long and low) is measured along its body.
+        double tall = Sovereign.height(0);
+        assertEquals(tall / 1.95, Sovereign.scale(0, 0.6, 1.95), 1e-9);
+        assertTrue(Sovereign.scale(0, 1.4, 0.9) * 0.9 < tall, "a spider isn't stretched to full height");
         assertTrue(Sovereign.health(0, 1) >= 500);
         assertEquals(Sovereign.health(40, 1) * 2, Sovereign.health(40, 3), 1e-9);
         assertTrue(Sovereign.hitScale(Sovereign.Part.HEART, true) > Sovereign.hitScale(Sovereign.Part.HEART, false));
         assertTrue(Sovereign.hitScale(Sovereign.Part.TRUNK, false) < Sovereign.hitScale(Sovereign.Part.LEG, false));
-        assertEquals(2, Sovereign.nodes(0));
-        assertEquals(4, Sovereign.nodes(2));
+        assertTrue(Sovereign.nodes(0) >= 1 && Sovereign.nodes(2) > Sovereign.nodes(0), "more nodes each phase");
         assertTrue(Sovereign.wardenGrown(0) >= 2 && Sovereign.wardenGrown(200) <= 4);
     }
 

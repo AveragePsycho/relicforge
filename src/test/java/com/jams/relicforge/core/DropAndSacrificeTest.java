@@ -71,20 +71,21 @@ class DropAndSacrificeTest {
 
     @Test
     void sacrificesRollOverLevels() {
-        Leveling.Progress p = new Leveling.Progress(1, 0);
-        p = Leveling.sacrifice(p, 4);
+        int first = Leveling.sacrificesToAdvance(1);
+        Leveling.Progress p = Leveling.sacrifice(new Leveling.Progress(1, 0), first - 1);
         assertEquals(1, p.level());
-        assertEquals(4, p.sacrificed());
+        assertEquals(first - 1, p.sacrificed());
         p = Leveling.sacrifice(p, 1);
         assertEquals(2, p.level());
         assertEquals(0, p.sacrificed());
-        // From 1 to 5 takes 20; the 21st counts toward 5 -> 6 (which needs 10).
-        p = Leveling.sacrifice(new Leveling.Progress(1, 0), 21);
+        // Everything it takes to reach 5, and one more: that one counts toward 5 -> 6.
+        p = Leveling.sacrifice(new Leveling.Progress(1, 0), Leveling.totalToReach(5) + 1);
         assertEquals(5, p.level());
         assertEquals(1, p.sacrificed());
-        assertEquals(10, p.needed());
-        assertEquals(20, Leveling.totalToReach(5));
-        assertEquals(70, Leveling.totalToReach(10));
+        assertEquals(Leveling.sacrificesToAdvance(5), p.needed());
+        int sum = 0;
+        for (int l = 1; l < 10; l++) sum += Leveling.sacrificesToAdvance(l);
+        assertEquals(sum, Leveling.totalToReach(10));
     }
 
     @Test
@@ -96,6 +97,6 @@ class DropAndSacrificeTest {
         assertTrue(top.maxed());
         assertEquals(0, top.sacrificed());
         assertEquals(0, Leveling.accepted(top, 5));
-        assertEquals(3, Leveling.accepted(new Leveling.Progress(14, 0), 3));
+        assertEquals(3, Leveling.accepted(new Leveling.Progress(Leveling.MAX_LEVEL - 1, 0), 3));
     }
 }

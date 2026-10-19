@@ -3,11 +3,8 @@ package com.jams.relicforge.core;
 import com.jams.relicforge.core.data.PoolLoader;
 import com.jams.relicforge.core.rune.ArrayCompiler;
 import com.jams.relicforge.core.rune.Awl;
-import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.Program;
 import com.jams.relicforge.core.rune.RuneBook;
-import com.jams.relicforge.core.rune.RuneDef;
-import com.jams.relicforge.core.rune.Stroke;
 import com.jams.relicforge.core.rune.works.Cell;
 import com.jams.relicforge.core.rune.works.Grooves;
 import com.jams.relicforge.core.rune.works.ManaFlow;
@@ -314,7 +311,8 @@ class WorksTest {
         for (String op : List.of("mill", "press", "chill")) assertFalse(r.book().recipes(op).isEmpty(), op);
         com.jams.relicforge.core.rune.works.FocusTable.Result focus = com.jams.relicforge.core.rune.works.FocusTable.load(files);
         assertEquals(List.of(), focus.errors());
-        assertEquals(18, focus.table().size(), "a file for every element");
+        assertEquals(files.stream().filter(f -> f.path().startsWith("works_focus/")).count(), focus.table().size(), "a table for every file");
+        for (String e : com.jams.relicforge.core.stats.Stats.ELEMENTS) assertFalse(focus.table().of(e).isEmpty(), "nothing bent by " + e);
     }
 
     // --- the works grammar ---------------------------------------------------------------------------
@@ -322,13 +320,7 @@ class WorksTest {
     private static final Awl AWL = new Awl(4, 4, Set.of("lapidary", "wright", "verdant", "grave"));
 
     static ArrayCompiler.Result compile(RuneBook book, String... ids) {
-        List<Stroke> out = new ArrayList<>();
-        for (int i = 0; i < ids.length; i++) {
-            RuneDef r = book.get(ids[i]);
-            assertNotNull(r, ids[i]);
-            out.add(Stroke.draw(r.shape(), new Hex(0, i * 3), i % 6));
-        }
-        return ArrayCompiler.compile(out, book, AWL, null);
+        return ArrayCompiler.compile(RuneTest.carve(book, ids), book, AWL, null);
     }
 
     private static Set<String> problems(ArrayCompiler.Result r) {

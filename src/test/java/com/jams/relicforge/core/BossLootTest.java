@@ -1,5 +1,6 @@
 package com.jams.relicforge.core;
 
+import com.google.gson.JsonParser;
 import com.jams.relicforge.core.artifact.ArtifactCategory;
 import com.jams.relicforge.core.artifact.ArtifactGenerator;
 import com.jams.relicforge.core.artifact.ArtifactGenome;
@@ -45,7 +46,6 @@ class BossLootTest {
 
     @Test
     void everyBossMaterialIsAFixture() {
-        assertEquals(9, BossSheet.ALL.size());
         Set<String> seen = new HashSet<>();
         for (BossSheet sheet : BossSheet.ALL.values()) {
             ArtifactMaterial m = materialOf(sheet);
@@ -130,36 +130,39 @@ class BossLootTest {
         return Files.readString(Path.of(path));
     }
 
+    /** The source file with every space and line break taken out, so a reformat changes nothing. */
+    private static String code(String path) throws IOException {
+        return read(path).replaceAll("\\s+", "");
+    }
+
     @Test
     void everyRequisitionIsMadeAndNamedTheSameWay() throws IOException {
-        String lang = read("src/main/resources/assets/relicforge/lang/en_us.json");
-        String items = read("src/main/java/com/jams/relicforge/registry/ModItems.java");
-        String tabs = read("src/main/java/com/jams/relicforge/registry/ModCreativeTabs.java");
+        String items = code("src/main/java/com/jams/relicforge/registry/ModItems.java");
+        String tabs = code("src/main/java/com/jams/relicforge/registry/ModCreativeTabs.java");
         String lobby = read("src/main/resources/data/relicforge/recipes/requisition_lobby.json");
         for (BossSheet sheet : BossSheet.ALL.values()) {
             String lv = sheet.level(), mat = sheet.material().substring("relicforge:".length());
             String recipe = read("src/main/resources/data/relicforge/recipes/requisition_" + lv + ".json");
-            assertEquals(lobby.replace("ceiling_tile_scrap", mat).replace("requisition_lobby", "requisition_" + lv), recipe,
+            assertEquals(JsonParser.parseString(lobby.replace("ceiling_tile_scrap", mat).replace("requisition_lobby", "requisition_" + lv)),
+                    JsonParser.parseString(recipe),
                     lv + "'s Requisition is the Lobby's recipe with its own material");
-            for (String key : List.of("item.relicforge.requisition_" + lv, "item.relicforge.requisition_" + lv + ".desc",
+            TestLang.assertHas("item.relicforge.requisition_" + lv, "item.relicforge.requisition_" + lv + ".desc",
                     "item.relicforge.requisition_" + lv + ".wrong_level", "item.relicforge.name_badge.level." + lv,
                     "item.relicforge." + mat, "item.relicforge." + mat + ".desc", "artifact.relicforge.material." + mat,
                     "entity.relicforge.department_head." + sheet.role(),
                     "guide.relicforge.drop." + mat, "guide.relicforge.drop." + mat + ".name",
-                    "message.relicforge.backrooms.boss.wake." + lv)) {
-                assertTrue(lang.contains("\"" + key + "\":"), "lang " + key);
-            }
-            assertTrue(lang.contains("\"item.relicforge.requisition_" + lv + "\": \"Requisition (the "), lv + ": named by its place");
-            assertTrue(lang.contains("\"item.relicforge.requisition_" + lv + ".wrong_level\": \"This form is for the "), lv);
+                    "message.relicforge.backrooms.boss.wake." + lv);
+            assertTrue(TestLang.map().get("item.relicforge.requisition_" + lv).startsWith("Requisition (the "), lv + ": named by its place");
+            assertTrue(TestLang.map().get("item.relicforge.requisition_" + lv + ".wrong_level").startsWith("This form is for the "), lv);
             for (String model : List.of("requisition_" + lv, mat)) {
                 assertTrue(Files.exists(Path.of("src/main/resources/assets/relicforge/models/item/" + model + ".json")), model + " model");
             }
             assertTrue(items.contains("ITEMS.register(\"requisition_" + lv + "\""), lv);
-            assertTrue(items.contains("new com.jams.relicforge.item.RequisitionItem(\"" + lv + "\""), lv);
-            assertTrue(items.contains("ITEMS.register(\"" + mat + "\",\n            () -> new com.jams.relicforge.item.BossMaterialItem("), mat);
+            assertTrue(items.contains("newcom.jams.relicforge.item.RequisitionItem(\"" + lv + "\""), lv);
+            assertTrue(items.contains("ITEMS.register(\"" + mat + "\",()->newcom.jams.relicforge.item.BossMaterialItem("), mat);
             String req = "output.accept(ModItems.REQUISITION_" + lv.toUpperCase(Locale.ROOT) + ".get());";
             String m = "output.accept(ModItems." + mat.toUpperCase(Locale.ROOT) + ".get());";
-            assertTrue(tabs.contains(req + "\n                " + m), lv + ": its Requisition then its material in the creative tab");
+            assertTrue(tabs.contains(req + m), lv + ": its Requisition then its material in the creative tab");
             assertTrue(FloorStock.of(lv) != null || FloorStock.colour(lv) != FloorStock.LOBBY.colour(), lv + " has a colour for its badge");
         }
     }

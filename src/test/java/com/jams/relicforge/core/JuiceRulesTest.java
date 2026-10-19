@@ -92,18 +92,11 @@ class JuiceRulesTest {
         assertEquals(0, JuiceRules.wear(5, 0), "unbreakable");
     }
 
-    @Test
-    void shortCooldownsDontChatter() {
-        assertFalse(JuiceRules.pingsReady(10));
-        assertTrue(JuiceRules.pingsReady(JuiceRules.READY_PING_FROM));
-    }
-
     /** Every juice sound the rules or the client name is declared, subtitled and has its file. */
     @Test
     void everySoundIsDeclared() throws IOException {
         Path assets = Path.of("src/main/resources/assets/relicforge");
         JsonObject sounds = JsonParser.parseString(Files.readString(assets.resolve("sounds.json"))).getAsJsonObject();
-        JsonObject lang = JsonParser.parseString(Files.readString(assets.resolve("lang/en_us.json"))).getAsJsonObject();
         List<String> names = List.of("hit", "hit_heavy", "crit", "kill", "refuse", "ready", "charge_tick", "charge_full", "draw_ready",
                 "drop_rare", "drop_fabled", "drop_mythic", "pickup_uncommon", "pickup_rare", "pickup_fabled", "pickup_mythic",
                 "banner", "set_on", "set_off", "warn", "shatter");
@@ -113,7 +106,7 @@ class JuiceRulesTest {
         }
         for (String n : names) {
             assertTrue(sounds.has("juice." + n), n);
-            assertTrue(lang.has("subtitles.relicforge.juice." + n), n);
+            assertTrue(TestLang.has("subtitles.relicforge.juice." + n), n);
             assertTrue(Files.exists(assets.resolve("sounds/juice/" + n + ".ogg")), n);
         }
     }

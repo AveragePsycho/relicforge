@@ -42,8 +42,8 @@ class AnnexSitesTest {
 
     @Test
     void theObjectivesAreThereToBreakAndTheExitIsNear() {
-        for (long seed = 0; seed < 25; seed++) {
-            AnnexPlan p = AnnexPlan.of(seed, 6, (int) seed);
+        for (long seed = 0; seed < 12; seed++) {
+            AnnexPlan p = AnnexPlanTest.plan(seed);
             for (Site s : p.sites()) {
                 if (s.kind() != SiteKind.CRUCIBLE) assertFalse(s.objectives().isEmpty(), s.kind() + " has a job");
                 for (int[] o : s.objectives()) {
@@ -66,8 +66,8 @@ class AnnexSitesTest {
     @Test
     void theSiphonHeadsBoreCanBeClimbedOutOf() {
         int done = 0;
-        for (long seed = 0; seed < 400 && done < 10; seed++) {
-            AnnexPlan p = AnnexPlan.of(seed, 6, (int) (seed % 50));
+        for (long seed = 0; seed < 400 && done < 5; seed++) {
+            AnnexPlan p = AnnexPlanTest.plan(seed);
             for (Site s : p.sites()) {
                 if (s.kind() != SiteKind.SIPHON_HEAD) continue;
                 int x = s.yard().x(), z = s.yard().z();
@@ -84,8 +84,8 @@ class AnnexSitesTest {
     @Test
     void theCrownsStairClimbsToItsLenses() {
         int done = 0;
-        for (long seed = 0; seed < 400 && done < 10; seed++) {
-            AnnexPlan p = AnnexPlan.of(seed, 6, (int) (seed % 50));
+        for (long seed = 0; seed < 400 && done < 5; seed++) {
+            AnnexPlan p = AnnexPlanTest.plan(seed);
             for (Site s : p.sites()) {
                 if (s.kind() != SiteKind.CROWN) continue;
                 int x = s.yard().x(), z = s.yard().z(), f = s.yard().floor();

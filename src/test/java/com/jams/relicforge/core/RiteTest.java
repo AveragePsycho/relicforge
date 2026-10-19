@@ -6,7 +6,6 @@ import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.data.PoolLoader;
-import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -41,10 +40,6 @@ class RiteTest {
                                      List<String> modifiers, List<String> elements) {
         return new RelicGenome(Seeds.mix(seed), r, 1, 1.0, delivery, "", payloads, motifs, modifiers, elements, List.of(), List.of(),
                 "Test", List.of("active"), "", "");
-    }
-
-    private static String lang() throws Exception {
-        return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
     }
 
     @Test
@@ -158,7 +153,6 @@ class RiteTest {
 
     @Test
     void everyRiteLineHasText() throws Exception {
-        String lang = lang();
         int lines = 0;
         for (long seed = 0; seed < 200; seed++) {
             for (Rarity r : Rarity.values()) {
@@ -174,7 +168,7 @@ class RiteTest {
                         relic(seed, r, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("ice")));
                 for (RelicGenome g : relics) {
                     for (SignatureText.Line line : SignatureText.explain(g.signature(), 40)) {
-                        assertTrue(lang.contains("\"" + line.key() + "\""), "missing lang key " + line.key());
+                        assertTrue(TestLang.has(line.key()), "missing lang key " + line.key());
                         lines++;
                     }
                 }
@@ -183,15 +177,15 @@ class RiteTest {
         assertTrue(lines > 1000);
         // Every trigger and perk, explicitly.
         for (String t : Rite.TRIGGERS) {
-            assertTrue(lang.contains("\"rite.relicforge.composed.generic." + t + "\""));
+            assertTrue(TestLang.has("rite.relicforge.composed.generic." + t));
         }
-        for (String p : NecromancyRite.PERKS) assertTrue(lang.contains("\"rite.relicforge.necromancy.perk." + p + "\""));
-        for (String p : WaygateRite.PASSAGES) assertTrue(lang.contains("\"rite.relicforge.waygate.passage." + p + "\""));
-        assertTrue(lang.contains("\"tooltip.relicforge.signature.rite\""));
+        for (String p : NecromancyRite.PERKS) assertTrue(TestLang.has("rite.relicforge.necromancy.perk." + p));
+        for (String p : WaygateRite.PASSAGES) assertTrue(TestLang.has("rite.relicforge.waygate.passage." + p));
+        assertTrue(TestLang.has("tooltip.relicforge.signature.rite"));
         // A boon relic's fatal hourglass.
         for (long seed = 0; seed < 2000; seed++) {
             Signature s = SignatureGenerator.generate(Seeds.mix(seed), Rarity.MYTHIC, List.of("passive"), List.of("psychic"), "", List.of());
-            for (SignatureText.Line line : SignatureText.explain(s, 40)) assertTrue(lang.contains("\"" + line.key() + "\""), line.key());
+            for (SignatureText.Line line : SignatureText.explain(s, 40)) assertTrue(TestLang.has(line.key()), line.key());
         }
     }
 
@@ -444,7 +438,6 @@ class RiteTest {
 
     @Test
     void castBindingsNeverShareAnInputAndHighPriorityPicksFirst() {
-        var C = com.jams.relicforge.core.cast.CastBindings.class;
         var cast = com.jams.relicforge.core.cast.CastBindings.Input.CAST;
         var sneak = com.jams.relicforge.core.cast.CastBindings.Input.SNEAK_CAST;
         var a = com.jams.relicforge.core.cast.CastBindings.Action.of("a", 1, cast, sneak);
@@ -454,7 +447,6 @@ class RiteTest {
         assertEquals("b", bound.idFor(cast));
         assertEquals("a", bound.idFor(sneak), "a falls back to its second choice");
         assertEquals(List.of(c), bound.unbound());
-        assertNotNull(C);
     }
 
     @Test
