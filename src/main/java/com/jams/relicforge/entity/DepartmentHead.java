@@ -500,6 +500,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         roomMove = move;
         roomTicks = room().tellTicks(move);
         room().startTell(this, sl, move);
+        com.jams.relicforge.rite.MimicryService.witnessHead(this, sheet().level(), sheet().role(), move); // rf443
         return true;
     }
 
@@ -560,6 +561,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         roomMove = moves.get(getRandom().nextInt(moves.size()));
         roomTicks = room().tellTicks(roomMove);
         room().startTell(this, sl, roomMove);
+        com.jams.relicforge.rite.MimicryService.witnessHead(this, sheet().level(), sheet().role(), roomMove); // rf443
     }
 
     /** Back towards its lair if it has wandered off (or out of its room) with nobody to fight; put back if it's far gone. */

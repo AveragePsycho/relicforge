@@ -73,6 +73,7 @@ public final class SetPieces {
         d.clock++;
         if (d.clock % 20 == 0) d.setDirty();
         switch (d.piece) {
+            case INSIDE -> com.jams.relicforge.archivist.inside.Boarding.tick(level, d.clock);
             case FINGERS -> {
                 Fingers.tick(level, d);
                 if (d.fState == Fingers.LIVE) Attacks.stareTick(level, d);
@@ -99,13 +100,12 @@ public final class SetPieces {
 
     static void begin(ServerLevel level, ReturnData d) {
         d.begun = true;
-        d.piece = SetPiece.FINGERS;
+        d.piece = SetPiece.INSIDE;
         d.pieceAt = d.clock;
         d.setDirty();
         say(level.getServer(), Component.translatable("archivist.relicforge.return.begins"), false);
-        say(level.getServer(), Component.translatable("archivist.relicforge.return.ascend_hint",
-                Component.keybind("key.relicforge.ascend")), false);
-        start(level, d, SetPiece.FINGERS);
+        say(level.getServer(), Component.translatable("archivist.relicforge.return.inside_hint"), false);
+        start(level, d, SetPiece.INSIDE);
     }
 
     /** Sets {@code piece} going. */
@@ -118,6 +118,7 @@ public final class SetPieces {
             level.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.6f, 0.5f);
         }
         switch (piece) {
+            case INSIDE -> {}
             case FINGERS -> Fingers.start(level, d);
             case RIM -> Rim.start(level, d);
             case FALLING_SKY -> FallingSky.start(level, d);
@@ -147,6 +148,18 @@ public final class SetPieces {
         SetPiece next = was.next();
         if (next == null) finish(level, d);
         else start(level, d, next);
+    }
+
+    /**
+     * Ring one's spoke inward opened (inside the Archivist): the piece is won by everyone inside or who boarded. Rings two
+     * and three come next build; until then the Heart follows.
+     */
+    public static void insideWon(MinecraftServer server) {
+        ReturnData d = ReturnData.of(server);
+        if (ArchivistState.of(server).stage() != Stage.RETURN || d.piece != SetPiece.INSIDE) return;
+        for (ServerPlayer p : com.jams.relicforge.archivist.inside.Inside.players(server)) tookPart(p);
+        ArchivistState s = ArchivistState.of(server);
+        won(server.overworld(), d, s.tearX(), s.tearZ());
     }
 
     /** The Recall went home: the Blight comes off it all at once and the fight is over (Act 4 follows). */
@@ -299,6 +312,7 @@ public final class SetPieces {
     /** How far the piece on has come, 0 to 1. */
     static float progress(ServerLevel level, ReturnData d) {
         return switch (d.piece) {
+            case INSIDE -> com.jams.relicforge.archivist.inside.InsideCommands.progress(level.getServer());
             case FINGERS -> Fingers.progress(d);
             case RIM -> (float) d.meter;
             case FALLING_SKY -> FallingSky.progress(level, d);

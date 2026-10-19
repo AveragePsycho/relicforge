@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * An Arcana relic's deck as it stands (rf443): the cards it owns, the draw pile (top first) and the
+ * An Arcana relic's deck as it stands (rf446): the cards it owns, the draw pile (top first) and the
  * hand. Every card that is in neither is in the discard. Jokers (the wild_card modifier) are not owned:
  * {@link #JOKER} entries in the pile and hand stand for them, and each reshuffle deals in however many
  * the bearer has equipped now. Immutable: the relic stack keeps it as JSON and every change returns a

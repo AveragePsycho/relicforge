@@ -589,7 +589,7 @@ public final class SpatialCore {
         return d;
     }
 
-    /** A relic stack in the core changed in place (an Arcana deck drew, rf443): send the contents again. */
+    /** A relic stack in the core changed in place (an Arcana deck drew, rf446): send the contents again. */
     public void markContentsDirty() {
         contentsDirty = true;
     }

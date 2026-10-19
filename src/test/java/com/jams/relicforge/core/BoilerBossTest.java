@@ -242,8 +242,9 @@ class BoilerBossTest {
                 if (g.delivery().equals("conveyor")) {
                     assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
                 }
-                // A placed structure (a bridge) deals no damage of its own, so it has no damage type to name.
-                if (g.payloads().contains("scald") && lines.stream().noneMatch(l -> l.key().endsWith("conjured.placeable"))) {
+                // A bridge or dome strikes nothing, so it has no damage line to name steam in (rf443: the pool's new entries
+                // moved the seeds onto a scald bridge).
+                if (g.payloads().contains("scald") && !Set.of("bridge", "dome").contains(g.form())) {
                     assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
                             && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
                 }

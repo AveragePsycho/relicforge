@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The four minor suits, each a kind of card (rf443). Which suit a shard's card takes is its element's
+ * The four minor suits, each a kind of card (rf446). Which suit a shard's card takes is its element's
  * ({@link #ofElement}); a Facsimile part's is the part's ({@link ArcanaRules#PARTS}).
  *
  * <ul>

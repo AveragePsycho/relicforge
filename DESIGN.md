@@ -3207,3 +3207,89 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Cornerstone: Mimicry (built in rf443)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 2 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `mimicry` (`core.rite.MimicryRite`), from Rare.
+
+- **Copying.** With the relic equipped, look at a creature (within 24-32 blocks, about 30 degrees of your eye line,
+  in sight) while it uses a move. Each sighting counts once per 2 s per creature and move; after 3 (a boss 4, alone 2,
+  Perfect Copy one fewer) the move is copied into the relic's **library**. Copyable moves are written down in
+  `core.mimicry.MoveBook`: 30 vanilla moves (shots, blasts, strikes, blinks), every Facsimile kit move, the Blight
+  Hegemon's and the Leviathan's moves, every Department Head room move (read against the pool: a move that is also a
+  delivery is cast as itself, a payload rides a bolt), and any other relic's cast (not a rite's or a set piece's).
+- **A copy** (`core.mimicry.Technique`) is a small relic: delivery, form, up to 3 payloads, elements. It is cast as the
+  mimic relic, at its rarity, level, potency and modifiers, through the normal cast path, and at 75-100% of its power
+  by mastery (0-12; +1 each cast and each fresh sighting). Trophies x1.15, fused x1.2, counterfeit x1.1. A copy of a
+  slower move keeps the copy's cooldown.
+- **The library** (on the stack, `RelicMimicry`, `core.mimicry.Library`): 6/9/12 copies (Rare/Fabled/Mythic, +3
+  alone); the oldest unreadied copy is forgotten for a new one. **Readied** copies: 3 (5 Mythic, +1 alone). Cast fires
+  the current copy; sneak-cast steps on to the next and fires it (`MimicryRite.actions`, CastBindings).
+- **Ranks.** Rare copies creatures; **Fabled** also bosses (their moves are **trophies**: up to 8 more, never forgotten)
+  and other players' relic casts; **Mythic** readies five, fuses two copies with mastery 6+ into a new move (the
+  first's delivery, both payloads alternating, both lead elements; up to 3 fused), and a kill copies its victim's last
+  move at once.
+- **Panel page** (G, `core.mimicry.LibraryPanel`): ready/put away each copy, which readied copy is next, forget one,
+  the moves still being learned (sightings so far), and fusion at Mythic.
+- **Supporting entries** (from Rare; each binds a relic to the rite, so a non-mimic relic with them answers its hits
+  with the current copy, 21-27% chance, rests 3 s): payload **Read** (a hit marks the creature for 10 s; sightings of
+  it count 3 times), motif **Counterfeit** (copies are also cast in this relic's lead element, 10% harder), modifier
+  **Perfect Copy** (only on a mimicking relic: copies fire at full mastery, one sighting fewer).
+- **Alone:** +3 library, +1 readied, one sighting fewer, +10% power. Psychic leans to it, spatial and shadow a little.
+
+## Puppetry (cornerstone idea 7; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold, built so it can't be mistaken for necromancy: thralls are raised, last
+a while and think for themselves; puppets are **built once, kept for good and steered**.
+- **Collect:** every kill leaves a frame on the relic's bench. **Shape:** on the panel's Bench tab pick a frame, graft
+  parts from others (the ossuary's rules), pick a rig and build: the frames are spent. On the Puppets tab name each one,
+  refit its rig, mend it with string, or scrap it (its frame goes back).
+- **Play:** cast drops the troupe on its strings; cast at a creature sends them at it, at the ground holds that spot;
+  sneak-cast pulls them back to guard (they strike what hits you and what you hit), and again folds them away. Strings
+  drag stragglers back and reel them in past twice their length. A puppet at no health breaks and goes back in.
+- **Companions:** `string` payload (ties a creature on for 8 s; binds puppetry to its relic, whose hits then steer the
+  troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
+- **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
+  changes the rules: bosses leave frames and one puppet can be a fallen boss.
+
+## Cornerstone: Arcana (built in rf446)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.rite.ArcanaRite`), from Rare.
+
+- **The deck.** The relic is a deck of cards kept on its stack (`RelicArcana`, `core.arcana.Deck`): the cards, a draw
+  pile and a hand of 3. Its first use deals a starter deck: the 2-6 of its lead element's suit and a 3 of each other
+  suit (a lone rite 2-8; a Mythic deck also the Fool). The deck holds 20/26/30 cards (Rare/Fabled/Mythic, +4 alone),
+  never fewer than 5. When the pile runs dry the discard is shuffled back in.
+- **Cards** (`core.arcana.Card`, `Suit`): four suits, ranks ace (1) to king (14; Page, Knight, Queen, King).
+  Swords cut (damage, shredded armour), Wands force (damage, knockback), Cups mend (heal you and allies, slow the
+  target), Pentacles hold (ward you, root the target); from the Eight up the status is stronger. A card's power is
+  0.6 + 0.05 per rank. A card made from a shard carries its element, which adds a rider (fire sets alight, ice slows
+  hard, void leaves it vulnerable... `ArcanaRules.rider`).
+- **Presses** (`ArcanaRules.actions`, CastBindings): cast draws a card into the hand and it **flickers** at what you
+  aim at (35% of its power); with a full hand cast plays it; sneak-cast plays a hand early. With the stacked deck, an
+  empty hand's sneak-cast cuts the top card to the bottom.
+- **Combos** (`core.arcana.Combo`, minors only): high card x1, suited pair x1.25, pair x1.6, flush x1.8 (plus the
+  suit's bonus: swords amplify, wands a blast, cups cleanse and heal, pentacles ward allies), run x2 (each card leaps
+  to the next foe within 8 blocks), trips x2.6 (every card lands on everything within 4 of the target), straight flush
+  x3.2. Each played card plays at 80% of its power times the hand's multiplier.
+- **Building it** (panel page G, `core.arcana.ArcanaPanel`): the hand and what it makes, the deck ten cards a page
+  (pick a card to read it, take it out), a shuffle, and "Make a card" from what's in the pack: a **relic shard** makes
+  a card of its element's suit with a rank from its rarity's band (Common 1-5, Uncommon 4-8, Rare 7-11, Fabled 10-13,
+  Mythic 12-14); a **Facsimile part** makes a fixed card (fang the 5 of Swords, eye the Page of Cups, remains the
+  Knight of Pentacles... `ArcanaRules.PARTS`), so a deck can be built towards runs and flushes. One item per card.
+- **Ranks.** Rare: the deck. **Fabled**: Fabled and Mythic shards make **trumps** (play x1.5 and lift the hand's
+  multiplier by 0.5 each). **Mythic** changes the rules: Mythic shards make the **Major Arcana** (`MajorArcana`, 22,
+  each once per deck), which don't count towards the combo and play their own world-sized effect at the hand's
+  multiplier: the Tower calls lightning and a storm, the Moon brings night, the Sun noon, the World a gravity well,
+  Judgement gets fallen players up... Three bend the rules: the Fool is a joker, the Magician plays the minors twice,
+  the Wheel of Fortune deals a fresh hand.
+- **Other triggers.** By affinity (psychic, a little spatial and void) a non-deal relic can roll the rite on hit (30%,
+  rests 0.75 s) or kill: that draws, and a full hand plays on what was hit. Creatures bearing it flicker a card.
+- **Companions** (they only matter beside a deck): payload **Draw** (on shots: a hit draws a card for the first deck
+  you carry, flickering at what was hit), motif **Stacked Deck** (on a deal relic: the next card shows on the HUD and
+  panel, and the cut), modifier **Wild Card** (any relic: while carried, each reshuffle deals a joker into the deck,
+  which counts as whatever card makes the best hand).
+- **HUD** (`client.ArcanaHud`): the hand right of the hotbar as small cards in suit colours, empty places, the combo
+  it makes and its multiplier, the next card with the stacked deck.

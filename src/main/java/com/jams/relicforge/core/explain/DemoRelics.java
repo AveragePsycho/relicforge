@@ -429,7 +429,7 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
-            // --- Arcana (rf443) ---------------------------------------------------------------------------
+            // --- Arcana (rf446) ---------------------------------------------------------------------------
             spec("deal", Rarity.RARE, "deal", p("burst_damage"), mo("stacked_deck"), none(), e("psychic")),
             spec("draw", Rarity.RARE, "bolt", p("burst_damage", "draw"), none(), m("wild_card"), e("fire")),
             // --- intangible forms (rf87) -----------------------------------------------------------------
@@ -473,10 +473,16 @@ public final class DemoRelics {
             passive("foresight", Rarity.FABLED, "foresight", e("psychic")),
             spec("doppelganger", Rarity.FABLED, "doppelganger", p("burst_damage"), none(), none(), e("psychic")), // rf126
             spec("familiar", Rarity.FABLED, "familiar", p("burst_damage"), none(), none(), e("fire")),
+            // Cornerstone puppetry: the strings, a Mythic troupe (boss puppets, every rig), and a bolt that strings what it hits.
+            spec("pull_strings", Rarity.FABLED, "pull_strings", p("burst_damage"), mo("hidden_blade"), m("nimble_fingers"), e("psychic")),
+            spec("pull_strings_mythic", Rarity.MYTHIC, "pull_strings", p("burst_damage", "string"), mo("hidden_blade"), none(), e("psychic")),
+            spec("string", Rarity.RARE, "bolt", p("burst_damage", "string"), none(), none(), e("force")),
             spec("forge_heart", Rarity.MYTHIC, "bolt", p("burst_damage"), mo("forge_heart"), none(), e("fire")),
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
+            spec("mimic", Rarity.RARE, "mimic", p("burst_damage"), none(), none(), e("psychic")), // rf443
+            spec("read", Rarity.RARE, "bolt", p("burst_damage", "read"), mo("counterfeit"), none(), e("psychic")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

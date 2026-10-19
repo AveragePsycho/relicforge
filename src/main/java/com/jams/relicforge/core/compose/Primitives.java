@@ -47,6 +47,8 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
+ *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
+ *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
@@ -140,7 +142,7 @@ import java.util.Set;
  *   decoy         [seconds, radius, hits, count] a double of the caster draws the creatures hunting them (self or
  *                                               point); with count, a ring of them, each drawing those nearest it
  *   images        [count, seconds]              mirror images circle the caster; blows may strike one instead
- * Arcana (rf443; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
+ * Arcana (rf446; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
  *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
  *                                               card into its hand, if it has room (nothing without one)
  * Motif actions only:
@@ -175,7 +177,9 @@ public final class Primitives {
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
             "silence",
-            // rf443: Arcana's companion (a hit draws a card for the deck the caster carries)
+            // cornerstone puppetry: tie what it hits on as a puppet for a while
+            "string_up",
+            // rf446: Arcana's companion (a hit draws a card for the deck the caster carries)
             "draw_card");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
