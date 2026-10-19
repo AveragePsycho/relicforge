@@ -304,7 +304,7 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return !traits().winged() && !traits().fish() && !(traits().aquatic() && isInWater()) && super.canUse();
+                return !traits().winged() && !traits().fish() && !(traits().aquatic() && isInWater()) && !isPuppet() && super.canUse();
             }
         });
         goalSelector.addGoal(4, new SunkenForms.SchoolGoal(this));
@@ -2338,6 +2338,7 @@ public class Facsimile extends Monster {
     public void die(DamageSource source) {
         boolean wasDead = dead;
         super.die(source);
+        if (isRemoved()) return;   // a puppet that broke instead (puppet.PuppetService) is already back in its relic
         if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
         if (!level().isClientSide()) combat().onDeath();
         if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);

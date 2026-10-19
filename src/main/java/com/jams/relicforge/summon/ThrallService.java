@@ -363,7 +363,8 @@ public final class ThrallService {
         for (Map.Entry<String, ThrallRoster> e : ROSTERS.entrySet()) {
             if (!e.getKey().startsWith(prefix)) continue;
             for (ThrallRoster.Entry t : e.getValue().entries()) {
-                if (level.getEntity(UUID.fromString(t.id())) instanceof Facsimile f && f.isAlive()) out.add(f);
+                // Puppets share the roster but answer only their strings (puppet.PuppetService), never thrall commands.
+                if (level.getEntity(UUID.fromString(t.id())) instanceof Facsimile f && f.isAlive() && !f.isPuppet()) out.add(f);
             }
         }
         return out;

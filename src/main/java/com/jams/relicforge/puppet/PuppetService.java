@@ -409,7 +409,12 @@ public final class PuppetService {
                 e -> aimable(p, Targeting.living(e)), 0.4f);
         LivingEntity target = hit == null ? null : Targeting.living(hit.getEntity());
         if (target == null && block.getType() == HitResult.Type.MISS) return;
-        order(p, relic.seed(), target, target == null ? block.getLocation() : null);
+        Vec3 spot = block.getLocation();
+        if (spot.distanceTo(p.position()) > spec.range() - 1) {
+            // no further than the strings reach
+            spot = p.position().add(spot.subtract(p.position()).normalize().scale(spec.range() - 1));
+        }
+        order(p, relic.seed(), target, target == null ? spot : null);
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.7f, 1.4f);
     }
 
@@ -618,7 +623,13 @@ public final class PuppetService {
         double dist = f.distanceTo(target);
         if (a.rig.equals(Rigs.LAUNCHER) && now >= a.nextShot && dist <= Rigs.LAUNCH_RANGE && f.hasLineOfSight(target)) {
             a.nextShot = now + Rigs.LAUNCH_TICKS;
-            Arrow arrow = new Arrow(level, f);
+            Arrow arrow = new Arrow(level, f) {
+                @Override
+                protected boolean canHitEntity(Entity e) {
+                    // its bolts fly past its puppeteer, their allies and the rest of the troupe
+                    return super.canHitEntity(e) && e != owner && !f.isAlliedTo(e) && !owner.isAlliedTo(e);
+                }
+            };
             arrow.setOwner(owner);
             arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
             Vec3 from = f.getEyePosition().subtract(0, 0.3, 0);
@@ -649,14 +660,17 @@ public final class PuppetService {
         long now = level.getGameTime();
         if (a.rig.equals(Rigs.POISON_TANK) && now >= a.nextSpray) {
             a.nextSpray = now + Rigs.POISON_TICKS;
+            // A cloud to see, with nothing in it: the poison itself only finds the puppeteer's foes.
             AreaEffectCloud cloud = new AreaEffectCloud(level, target.getX(), target.getY(), target.getZ());
-            cloud.setOwner(owner);
             cloud.setRadius(2.2f);
-            cloud.setRadiusPerTick(-0.02f);
-            cloud.setDuration(70);
-            cloud.setWaitTime(4);
-            cloud.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
+            cloud.setRadiusPerTick(-0.03f);
+            cloud.setDuration(40);
+            cloud.setFixedColor(0x5E8F2A);
             level.addFreshEntity(cloud);
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(2.2),
+                    e -> e.isAlive() && e != owner && e != f && !f.isAlliedTo(e) && !(owner instanceof Player op && op.isAlliedTo(e)))) {
+                e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0), owner);
+            }
             RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.BREWING_STAND_BREW, SoundSource.PLAYERS, 0.8f, 1.6f);
         }
         Rite rite = riteOf(f);
@@ -714,16 +728,20 @@ public final class PuppetService {
     // --- events ---------------------------------------------------------------------------------------------
 
     /** A puppet at no health breaks instead of dying; anything a puppeteer or their puppets kill leaves a frame. */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onDeath(LivingDeathEvent event) {
-        LivingEntity dead = event.getEntity();
-        if (event.isCanceled() || !(dead.level() instanceof ServerLevel)) return;
-        if (dead instanceof Facsimile f && f.isPuppet()) {
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onBreak(LivingDeathEvent event) {
+        if (!event.isCanceled() && event.getEntity() instanceof Facsimile f && f.isPuppet() && f.level() instanceof ServerLevel) {
             event.setCanceled(true);
             f.setHealth(1);
             stow(f, true);
-            return;
         }
+    }
+
+    /** Last, so a death something else saved files no frame. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeath(LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        if (event.isCanceled() || !(dead.level() instanceof ServerLevel)) return;
         Entity killer = event.getSource().getEntity();
         ServerLevel sl = (ServerLevel) dead.level();
         Active byPuppet = killer == null ? null : ACTIVE.get(killer.getUUID());
@@ -755,7 +773,9 @@ public final class PuppetService {
             if (g != null) Visuals.send(p.serverLevel(), VfxPacket.Kind.TETHER, g, p.getBoundingBox().getCenter(), f.getBoundingBox().getCenter(), 0.3f, 1);
             RelicSounds.play(p.level(), f.getX(), f.getY(), f.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8f, 1.1f);
             com.jams.relicforge.effect.RelicScheduler.later(1, () -> {
-                if (f.isAlive()) f.hurt(p.serverLevel().damageSources().generic(), share);
+                if (!f.isAlive()) return;
+                f.invulnerableTime = 0;   // the share lands even on a puppet already in the thick of it
+                f.hurt(p.serverLevel().damageSources().generic(), share);
             });
             return;
         }
@@ -789,18 +809,20 @@ public final class PuppetService {
             List<Integer> ids = new ArrayList<>();
             List<Byte> fingers = new ArrayList<>(), taut = new ArrayList<>();
             int rgb = 0xD8D0C0;
-            int k = 0;
-            for (net.minecraft.world.entity.Mob mob : strungBy.getOrDefault(o.getKey(), List.of())) {
-                ids.add(mob.getId());
-                fingers.add((byte) (9 - (k++ % 5)));   // the left hand's, from the little finger in
-                taut.add((byte) 1);
-            }
+            List<net.minecraft.world.entity.Mob> strungHere = strungBy.getOrDefault(o.getKey(), List.of());
             for (Iterator<Map.Entry<UUID, Active>> it = o.getValue().iterator(); it.hasNext(); ) {
                 Map.Entry<UUID, Active> e = it.next();
                 Entity ent = owner == null ? null : owner.serverLevel().getEntity(e.getKey());
                 if (!(ent instanceof Facsimile f) || !f.isAlive() || f.isRemoved()) {
                     // Crumbled or pushed out some other way: it went back into the relic as it was.
                     if (owner == null || ent == null || ent.isRemoved()) ACTIVE.remove(e.getKey());
+                    continue;
+                }
+                // Its own tick does this, but not in a chunk that's loaded and no longer ticking (the owner pearled away).
+                Rite rite = riteOf(f);
+                if (rite == null || !owner.serverLevel().isPositionEntityTicking(f.blockPosition())
+                        || f.distanceTo(owner) > PuppetSpec.of(rite).range() * 2) {
+                    stow(f, false);
                     continue;
                 }
                 ids.add(f.getId());
@@ -810,6 +832,18 @@ public final class PuppetService {
                 if (g != null && !g.elements().isEmpty()) rgb = ElementStyle.of(g.elements().get(0)).color();
             }
             if (owner == null) continue;
+            int k = 0;
+            for (net.minecraft.world.entity.Mob mob : strungHere) {
+                if (ids.size() >= 16) break;   // the packet carries 16 strings; puppets' first
+                ids.add(mob.getId());
+                fingers.add((byte) (9 - (k++ % 5)));   // the left hand's, from the little finger in
+                taut.add((byte) 1);
+            }
+            while (ids.size() > 16) {
+                ids.remove(ids.size() - 1);
+                fingers.remove(fingers.size() - 1);
+                taut.remove(taut.size() - 1);
+            }
             int[] ps = new int[ids.size()];
             byte[] fs = new byte[ids.size()], ts = new byte[ids.size()];
             for (int i = 0; i < ps.length; i++) {
@@ -841,5 +875,6 @@ public final class PuppetService {
     public static void onServerStopping(ServerStoppingEvent event) {
         for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) stowAll(p);
         ACTIVE.clear();
+        STRUNG.clear();
     }
 }
