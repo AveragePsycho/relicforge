@@ -99,6 +99,8 @@ public final class StacksPlan {
         boolean clean = v.clean(d);
         if (u >= TWO_HALF) {
             wall(x, z, l, u, lo, hi, s);
+            // nobody walks the wall's top round a shut door
+            if (l == 1) for (int y = Math.max(lo, FLOOR + WALL + 1); y <= hi; y++) s.put(x, y, z, Fill.BARRIER, 0);
             return;
         }
         // the floor, ruled vellum over the deep tissue
@@ -293,19 +295,16 @@ public final class StacksPlan {
                 s.put(x, y, z, Fill.DOOR_LID, frac < 0.2 || rr < 0.8 ? 2 : ((int) Math.floor(k)) & 1);
             } else if (rr < door + 1.5) {
                 s.put(x, y, z, Fill.DOOR_RIM, open ? 1 : 0);
-            } else if ((y == G1 + 1 || y == G2 + 1) && u >= G1_IN && l == 1) {
-                // the galleries run through the bulkhead: arches over them
-                continue;
-            } else if ((y > G1 && y <= G1 + 4 && u >= G1_IN) || (y > G2 && y <= G2 + 4 && u >= G2_IN)) {
-                continue;
             } else if (y == topY) {
                 s.put(x, y, z, Fill.PLATE_DARK, 0);
             } else {
                 s.put(x, y, z, u % 12 == 0 ? Fill.PLATE_RIB : Fill.PLATE, 0);
             }
         }
+        // the galleries end at it: the iris door is the only way on (Jams: no way round it)
         if (u >= G1_IN && in(G1, lo, hi)) s.put(x, G1, z, Fill.PLATE, 0);
         if (u >= G2_IN && in(G2, lo, hi)) s.put(x, G2, z, Fill.PLATE, 0);
+        if (l == 1) for (int y = Math.max(lo, topY + 1); y <= hi; y++) s.put(x, y, z, Fill.BARRIER, 0);
     }
 
     static void socket(int x, int z, double rr, double zc, boolean open, int lo, int hi, Sink s) {

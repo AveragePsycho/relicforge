@@ -35,6 +35,8 @@ public final class InsideState extends SavedData {
     final Set<Integer> grafted = new HashSet<>();
     /** Chunks (packed) that were saved while what they show changed: put right when they next load. */
     final Set<Long> pending = new HashSet<>();
+    /** Which layout of ring two's bulkheads this world's blocks were laid with ({@link InsideWork#STACKS_LAYOUT}). */
+    int stacks;
 
     /** A taken core set into a graft slot: where, how wide and how deep its blocks go (they can be broken). */
     public record Graft(int slot, int core, int radius, int depth) {
@@ -164,6 +166,7 @@ public final class InsideState extends SavedData {
         t.put("Grafts", g);
         t.putIntArray("Grafted", grafted.stream().mapToInt(Integer::intValue).toArray());
         t.putLongArray("Pending", pending.stream().mapToLong(Long::longValue).toArray());
+        t.putInt("Stacks", stacks);
         return t;
     }
 
@@ -193,6 +196,7 @@ public final class InsideState extends SavedData {
         }
         for (int id : t.getIntArray("Grafted")) s.grafted.add(id);
         for (long c : t.getLongArray("Pending")) s.pending.add(c);
+        s.stacks = t.getInt("Stacks");
         return s;
     }
 

@@ -296,6 +296,7 @@ public final class Inside {
             if (s.time % 20 == 0) s.setDirty();
         }
         if (server.getTickCount() % 10 == 0) {
+            InsideWork.stacksLayout(level);
             refresh(level, s);
             Hazards.bridges(level, s);
             for (ServerPlayer p : inside) {

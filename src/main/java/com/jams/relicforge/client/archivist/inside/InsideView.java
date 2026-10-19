@@ -116,7 +116,8 @@ public final class InsideView {
         float fromCentre = (float) Math.sqrt(p[0] * p[0] + dy * dy);
         // the ring's own (its floor, walls and bulkheads, its band down to its outer face): the next ring in, some 62
         // blocks over ring one at the nearest, and the next ring out, under ring two's floor, stay true
-        float w = smooth((fromCentre - (R - OWN - 4)) / 8) * (1 - smooth((fromCentre - R - outside(ring)) / 8));
+        float w = smooth((fromCentre - (R - OWN - 4)) / 8) * (1 - smooth((fromCentre - R - outside(ring)) / 8))
+                * (1 - smooth((Math.abs(p[2]) - across(ring)) / 8));
         if (w <= 0) return 0;
         float s = R * (float) Math.abs(Math.atan2(p[0], dy));
         float yCut = R * (1 - (float) Math.cos(cut / R));
@@ -134,7 +135,16 @@ public final class InsideView {
     /** As {@link #own(float, float, float)}, standing on mesh ring {@code ring}. */
     public static boolean own(float x, float y, float z, int ring) {
         float R = WitnessMesh.floorR(ring) * K, dy = R - y, d2 = x * x + dy * dy, out = R + outside(ring);
-        return d2 >= (R - OWN) * (R - OWN) && d2 <= out * out;
+        return d2 >= (R - OWN) * (R - OWN) && d2 <= out * out && Math.abs(z) <= across(ring);
+    }
+
+    /**
+     * How far across from its middle a ring's own band reaches, blocks. Another ring world, tilted, can pass through
+     * the shell round this ring's axis well off to the side: without this it was bent and cut as if it were the floor
+     * (the broken panels of ring one seen from ring two, Jams 2026-10-19).
+     */
+    static float across(int ring) {
+        return WitnessMesh.WORLD_WIDTH[ring] / 2 + 12;
     }
 
     /** How far past a ring's floor its own band reaches (to its outer face and a little), blocks. */

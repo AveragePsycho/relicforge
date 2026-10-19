@@ -4,6 +4,8 @@ import com.jams.relicforge.archivist.fight.TakenGround;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
+import com.jams.relicforge.core.archivist.inside.Bands;
+import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -95,6 +97,22 @@ final class InsideWork {
             return;
         }
         restamp(level, f.r() - pad, f.z() - pad, f.r() + pad, f.z() + pad, LO, RingPlan.FLOOR + 10);
+    }
+
+    /** Ring two's bulkhead layout; 1 closed the gallery arches round its doors (Jams playtest 2026-10-19). */
+    static final int STACKS_LAYOUT = 1;
+
+    /** Ring two's bulkheads redrawn once in a world laid out before {@link #STACKS_LAYOUT}. */
+    static void stacksLayout(ServerLevel level) {
+        InsideState s = InsideState.of(level.getServer());
+        if (s.stacks >= STACKS_LAYOUT) return;
+        s.stacks = STACKS_LAYOUT;
+        s.setDirty();
+        int half = Bands.TWO_HALF + RingPlan.WALL_THICK;
+        for (int d = 0; d < StacksPlan.DISTRICTS; d++) {
+            int x = StacksPlan.start(d);
+            restamp(level, x - 1, Bands.TWO_Z - half, x + 3, Bands.TWO_Z + half, RingPlan.FLOOR, level.getMaxBuildHeight() - 1);
+        }
     }
 
     /** Redraws a whole district (its crust washing off once its spawners are cleansed). */

@@ -492,7 +492,7 @@ public final class WitnessMesh {
             }
             if (world) {
                 if (under) floor(c, e0, e1, axis, ri, W, i, f0, f1);
-                walls(c, e0, e1, axis, ri, W, b);
+                walls(c, e0, e1, axis, ri, W, b, i);
             }
         }
         if (world) {
@@ -531,6 +531,9 @@ public final class WitnessMesh {
     }
 
     static final int TISSUE = 0xD8C3A2, TISSUE_DEEP = 0xA88B6A, GRASS = 0x4E7A2E, SOIL = 0x6B4A2E, PLATE = 0xC9AE74;
+    /** Ring two, the Stacks (core.archivist.inside.StacksPlan): its ruled vellum nave, the gallery decks over the shelf
+     *  rows, the shelving walls and their caps, as the blocks have them, so its arch overhead matches the floor. */
+    static final int STACKS = WORLDS - 2, VELLUM = 0xE2D3AE, DECK = 0xB0915C, SHELF_TOP = 0x5A3A22, BOOKS = 0x6A3A2C, CAP = 0x3A3A44;
 
     /**
      * A ring world's floor, its inner face: pale tissue in six districts, each round the back of its great eye (a
@@ -568,6 +571,7 @@ public final class WitnessMesh {
             if (Math.abs(da) < W * 0.012f) { float[] s = c.seam(1.5f); return new float[] {s[0], s[1], s[2], 1}; }
             return rgb(CHITIN);
         }
+        if (i == STACKS) return stacksColour(ds * INSIDE, da * INSIDE);
         if (i == WORLDS - 1) {
             // ring one's rift across each district (RingPlan.RIFT_AT, 12 blocks, 78 before the great eye): the dark below
             float blocks = ds * INSIDE;
@@ -599,6 +603,18 @@ public final class WitnessMesh {
         return t;
     }
 
+    /** Ring two's floor seen from over it, {@code along} and {@code across} in blocks from a district's heart. */
+    static float[] stacksColour(float along, float across) {
+        float u = Math.abs(across);
+        // the nave: vellum, faintly lined with its writing, the ink rules at its edge
+        if (u < 12) return mix(rgb(VELLUM), rgb(0x2A2420), 0.1f);
+        if (u < 15) return mix(rgb(VELLUM), rgb(0x2A2420), 0.45f);
+        // the galleries' decks, the upper shelf rows' tops showing through the first (2 of every 12 along)
+        float rows = u >= 30 && u < 40 ? 2 / 12f : 0;
+        float[] deck = mix(rgb(DECK), rgb(SHELF_TOP), rows);
+        return u >= 29 ? mix(deck, rgb(0x000000), 0.08f) : deck;
+    }
+
     /** The wall across a ring world between two districts, with the iris door through its middle. */
     static void bulkhead(Ctx c, float[] e, float[] axis, float ri, float W, boolean blighted) {
         float h = BULKHEAD / INSIDE * clamp(c.look.worlds), door = 6 / INSIDE;
@@ -621,9 +637,11 @@ public final class WitnessMesh {
     }
 
     /** A ring world's walls: gold plate standing in from both edges of its floor, crusted where the Blight holds. */
-    static void walls(Ctx c, float[] e0, float[] e1, float[] axis, float ri, float W, boolean blighted) {
+    static void walls(Ctx c, float[] e0, float[] e1, float[] axis, float ri, float W, boolean blighted, int i) {
         float h = WALL / INSIDE * clamp(c.look.worlds);
-        float[] col = blighted ? rgb(CHITIN_EDGE) : rgb(PLATE);
+        boolean stacks = i == STACKS;
+        // ring two's walls are shelving: books under a dark cap (StacksPlan.wall)
+        float[] col = stacks ? rgb(BOOKS) : blighted ? rgb(CHITIN_EDGE) : rgb(PLATE);
         for (int side = -1; side <= 1; side += 2) {
             float[] off = mul(axis, side * W / 2), in = mul(axis, -side * W * 0.03f);
             float[] b0 = add(mul(e0, ri), off), b1 = add(mul(e1, ri), off);
@@ -631,7 +649,8 @@ public final class WitnessMesh {
             c.lit(b0, b1, t1, t0, col, 0.35f);
             // a lit band along the top
             float[] u0 = add(mul(e0, ri - h * 0.92f), add(off, mul(in, 0.92f))), u1 = add(mul(e1, ri - h * 0.92f), add(off, mul(in, 0.92f)));
-            c.quad(u0, u1, t1, t0, blighted ? c.seam(1.0f) : new float[] {1f, 0.9f, 0.6f}, 1);
+            if (stacks) c.lit(u0, u1, t1, t0, rgb(CAP), 0.1f);
+            else c.quad(u0, u1, t1, t0, blighted ? c.seam(1.0f) : new float[] {1f, 0.9f, 0.6f}, 1);
         }
     }
 
