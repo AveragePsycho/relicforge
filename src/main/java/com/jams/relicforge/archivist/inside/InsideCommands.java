@@ -7,6 +7,7 @@ import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.core.archivist.inside.RingProgress;
+import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -42,7 +43,7 @@ public final class InsideCommands {
                 .then(Commands.literal("go")
                         .executes(c -> go(c, 0, false))
                         .then(Commands.literal("two").executes(c -> {
-                            // ring two (its layout still to come): the sky from there
+                            // ring two, the Stacks, in its first district's nave
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             return Inside.send(p, Bands.TWO_OFFSET + 30.5, Bands.TWO_Z + 0.5, -90f) ? 1 : fail(c, "The inside of the Archivist isn't loaded");
                         }))
@@ -77,9 +78,59 @@ public final class InsideCommands {
                             return describe(c);
                         })))
                 .then(Commands.literal("spoke").executes(c -> {
-                    openSpoke(c.getSource().getServer());
+                    openSpoke(c.getSource().getServer(), 1);
                     return describe(c);
                 }))
+                .then(Commands.literal("two")
+                        .executes(InsideCommands::describe)
+                        .then(Commands.literal("go").then(Commands.argument("district", IntegerArgumentType.integer(1, StacksPlan.DISTRICTS))
+                                .executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    return Stacks.arrive(p, IntegerArgumentType.getInteger(c, "district") - 1) ? 1 : fail(c, "The inside of the Archivist isn't loaded");
+                                })))
+                        .then(Commands.literal("open").then(Commands.argument("district", IntegerArgumentType.integer(1, StacksPlan.DISTRICTS))
+                                .executes(c -> {
+                                    winTwo(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "district") - 1, false);
+                                    return describe(c);
+                                })))
+                        .then(Commands.literal("eye").then(Commands.argument("district", IntegerArgumentType.integer(1, StacksPlan.DISTRICTS))
+                                .executes(c -> {
+                                    winTwo(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "district") - 1, true);
+                                    return describe(c);
+                                })))
+                        .then(Commands.literal("index").then(Commands.argument("district", IntegerArgumentType.integer(1, StacksPlan.DISTRICTS))
+                                .executes(c -> {
+                                    MinecraftServer server = c.getSource().getServer();
+                                    InsideState s = InsideState.of(server);
+                                    s.stacks.indexLit[IntegerArgumentType.getInteger(c, "district") - 1] = true;
+                                    s.setDirty();
+                                    ServerLevel level = Inside.level(server);
+                                    if (level != null) Stacks.refresh(level, s);
+                                    return describe(c);
+                                })))
+                        .then(Commands.literal("page").executes(c -> {
+                            // the rings' clock on to just before the Page-turn's warning
+                            InsideState s = InsideState.of(c.getSource().getServer());
+                            long in = InsideRules.pageIn(s.time);
+                            if (in > InsideRules.PAGE_WARN + 40) s.time += in - InsideRules.PAGE_WARN - 40;
+                            s.setDirty();
+                            Inside.syncAll(c.getSource().getServer(), true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("lift").executes(c -> {
+                            // ring one's spoke open, and its lift about to rise
+                            MinecraftServer server = c.getSource().getServer();
+                            InsideState s = InsideState.of(server);
+                            openSpoke(server, 1);
+                            if (s.spokeAt >= 0) s.spokeAt = s.time - InsideRules.SPOKE_EVERY + 100;
+                            s.setDirty();
+                            Inside.syncAll(server, true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("spoke").executes(c -> {
+                            openSpoke(c.getSource().getServer(), 2);
+                            return describe(c);
+                        })))
                 .then(Commands.literal("fever").executes(c -> {
                     // the ring's clock on to just before the fever rises in your district
                     ServerPlayer p = c.getSource().getPlayerOrException();
@@ -112,7 +163,10 @@ public final class InsideCommands {
                     s.reset();
                     s.publish();
                     ServerLevel level = Inside.level(server);
-                    if (level != null) for (int d = 0; d < RingPlan.DISTRICTS; d++) InsideWork.restampDistrict(level, d);
+                    if (level != null) {
+                        for (int d = 0; d < RingPlan.DISTRICTS; d++) InsideWork.restampDistrict(level, d);
+                        for (int d = 0; d < StacksPlan.DISTRICTS; d++) InsideWork.restampDistrictTwo(level, d);
+                    }
                     Inside.syncAll(server, true);
                     return describe(c);
                 }));
@@ -139,26 +193,53 @@ public final class InsideCommands {
         Inside.syncAll(server, true);
     }
 
-    /** Every battery lit at once: the spoke opens on the ring's next tick (the Return's test command uses this too). */
-    public static void openSpoke(MinecraftServer server) {
+    /** Test: ring two's district d won, or its great eye opened too. */
+    static void winTwo(MinecraftServer server, int d, boolean eye) {
         InsideState s = InsideState.of(server);
-        java.util.Arrays.fill(s.progress.battery, 1);
+        RingProgress g = s.stacks;
+        g.open(d, s.time);
+        for (int i = 0; i < g.BATTERIES; i++) g.battery[d * g.BATTERIES + i] = 1;
+        for (int i = 0; i < g.SPAWNERS; i++) g.spawnerClean[d * g.SPAWNERS + i] = true;
+        g.indexLit[d] = true;
+        if (eye) g.eyeOpen[d] = true;
         s.setDirty();
-        if (Inside.insideCount(server) == 0) {
+        ServerLevel level = Inside.level(server);
+        if (level != null) Stacks.refresh(level, s);
+        Inside.syncAll(server, true);
+    }
+
+    /** Every battery on ring {@code ring} lit at once: its spoke opens on the rings' next tick. */
+    public static void openSpoke(MinecraftServer server, int ring) {
+        InsideState s = InsideState.of(server);
+        RingProgress g = s.ring(ring);
+        java.util.Arrays.fill(g.battery, 1);
+        s.setDirty();
+        if (Inside.insideCount(server) == 0 && !g.spokeOpen) {
             // nobody inside to run its clock: open it now
-            if (!s.progress.spokeOpen) {
-                s.progress.spokeOpen = true;
-                Inside.spokeOpened(server);
-            }
+            g.spokeOpen = true;
+            if (ring == 2) Inside.ringTwoWon(server);
+            else Inside.spokeOpened(server);
         }
         Inside.syncAll(server, true);
     }
 
+    /** The Return's test win: both rings' spokes open (ring two's wins the piece). */
+    public static void winPiece(MinecraftServer server) {
+        openSpoke(server, 1);
+        openSpoke(server, 2);
+    }
+
     /** How far ring one has come, 0..1: its batteries lit against what the spoke needs, and its great eyes. */
     public static float progress(MinecraftServer server) {
-        RingProgress g = InsideState.of(server).progress;
+        InsideState s = InsideState.of(server);
+        if (s.stacks.spokeOpen) return 1;
+        // ring one is the first half, ring two the second
+        return Math.min(0.99f, 0.5f * ring(server, s.progress, 1) + 0.5f * ring(server, s.stacks, 2));
+    }
+
+    private static float ring(MinecraftServer server, RingProgress g, int ring) {
         if (g.spokeOpen) return 1;
-        int need = InsideRules.spokeNeeds(Inside.insideCount(server), g.battery.length);
+        int need = InsideRules.spokeNeeds(Inside.onRing(server, ring).size(), g.battery.length);
         float lit = Math.min(1, g.lit() / (float) need), eyes = g.eyesOpen() / (float) RingPlan.DISTRICTS;
         return Math.min(0.99f, 0.7f * lit + 0.3f * eyes);
     }
@@ -181,6 +262,20 @@ public final class InsideCommands {
         }
         b.append("\n  lit ").append(g.lit()).append('/').append(InsideRules.spokeNeeds(Inside.insideCount(server), g.battery.length))
                 .append(" for the spoke").append(g.spokeOpen ? " (open)" : "");
+        RingProgress t = s.stacks;
+        b.append("\nRing two, the Stacks (").append(Inside.onRing(server, 2).size()).append(" on it)");
+        if (s.spokeAt >= 0) b.append(", ring one's lift rises in ").append(Stacks.liftIn(s) / 20).append(" s");
+        for (int d = 0; d < StacksPlan.DISTRICTS; d++) {
+            b.append("\n  district ").append(d + 1).append(": door ").append(t.doorOpen[d] ? "open" : Math.round(t.doorPoured[d] / InsideRules.DOOR * 100) + "%");
+            b.append(", lamps");
+            for (int i = 0; i < t.BATTERIES; i++) b.append(' ').append(Math.round(t.battery(d, i) * 100)).append('%');
+            b.append(", desks");
+            for (int i = 0; i < t.SPAWNERS; i++) b.append(t.spawnerClean(d, i) ? " gold" : " blighted");
+            b.append(", index ").append(t.indexLit[d] ? "lit" : "dark");
+            b.append(", eye ").append(t.eyeOpen[d] ? "open" : t.eyeReady(d) ? "ready" : "sealed");
+        }
+        b.append("\n  lit ").append(t.lit()).append('/').append(InsideRules.spokeNeeds(Inside.onRing(server, 2).size(), t.battery.length))
+                .append(" for its spoke").append(t.spokeOpen ? " (open)" : "").append(", the Page turns in ").append(InsideRules.pageIn(s.time) / 20).append(" s");
         String fav = g.favourite();
         if (fav != null) b.append("\n  its cells have learned ").append(fav).append(" (").append(Math.round(g.resist(fav) * 100)).append("% off)");
         b.append("\n  grafted ground: ").append(s.grafts.size()).append('/').append(RingPlan.graftSlots().size()).append(" slots");

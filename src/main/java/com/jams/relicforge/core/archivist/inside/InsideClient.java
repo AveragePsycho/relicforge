@@ -114,9 +114,9 @@ public final class InsideClient {
         return (int) Math.max(0, Math.ceil(left / 1000.0));
     }
 
-    /** The rings' clock now, in (fractional) ticks, run on from the last sync. */
+    /** The rings' clock now, in (fractional) ticks, run on from the last sync (it runs while anyone is inside, as you are). */
     public static double time() {
-        return time + Math.min(20 * 60, (System.currentTimeMillis() - timeAt) / 50.0);
+        return time + Math.max(0, (System.currentTimeMillis() - timeAt) / 50.0);
     }
 
     public static int eyesOpen() {

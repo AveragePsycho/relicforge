@@ -4,6 +4,7 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.HudCorners;
 import com.jams.relicforge.core.archivist.beyond.BeyondClient;
 import com.jams.relicforge.core.archivist.inside.InsideClient;
+import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.ui.ForgeFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,7 +19,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The HUD inside the Archivist (blight/archivist-inside-design.md I7A, I9A): a plaque at the top left with the Font you
- * carry (a white bar to your cap) and the ring's batteries lit against how many the spoke inward needs at once; a
+ * carry (a white bar to your cap), the ring you're on and its batteries lit against how many its spoke inward needs at once
+ * (or, once ring one's is open, when its lift next rises), and its great eyes open; ring two's Page-turn coming; a
  * warning across the top while you are Marked; and, in any dimension, the white the view fades to as you board and as
  * you are put back ({@link InsideClient#white}).
  */
@@ -42,6 +44,7 @@ public final class InsideHud {
         if (!mc.level.dimension().location().equals(WITNESS)) return;
         if (mc.screen == null) plaque(g, mc, width, height);
         if (InsideClient.marked()) marked(g, mc, width);
+        if (InsideClient.ring() == 2) page(g, mc, width, height);
         int fever = InsideClient.fever();
         if (fever > 0) fever(g, mc, width, height, fever);
     }
@@ -66,12 +69,18 @@ public final class InsideHud {
     }
 
     private static void plaque(GuiGraphics g, Minecraft mc, int width, int height) {
+        boolean two = InsideClient.ring() == 2;
         double share = BeyondClient.share(), cap = Math.max(1e-6, BeyondClient.cap());
+        Component ring = Component.translatable(two ? "hud.relicforge.inside.ring_two" : "hud.relicforge.inside.ring_one");
         Component font = Component.translatable("hud.relicforge.inside.font", Math.round(share * 100), Math.round(cap * 100));
-        Component spoke = InsideClient.spokeOpen() ? Component.translatable("hud.relicforge.inside.spoke_open")
-                : Component.translatable("hud.relicforge.inside.batteries", InsideClient.lit(), InsideClient.needs());
+        int lift = InsideClient.liftSeconds();
+        Component spoke = !InsideClient.spokeOpen() ? Component.translatable("hud.relicforge.inside.batteries", InsideClient.lit(), InsideClient.needs())
+                : !two && lift >= 0 ? (lift <= InsideRules.SPOKE_GATHER / 20 ? Component.translatable("hud.relicforge.inside.lift_now")
+                        : Component.translatable("hud.relicforge.inside.lift_in", lift))
+                : Component.translatable("hud.relicforge.inside.spoke_open");
+        Component eyes = Component.translatable("hud.relicforge.inside.eyes", InsideClient.eyesOpen());
         int bar = 72;
-        int w = Math.max(Math.max(mc.font.width(font), mc.font.width(spoke)), bar);
+        int w = Math.max(Math.max(Math.max(mc.font.width(font), mc.font.width(spoke)), Math.max(mc.font.width(ring), mc.font.width(eyes))), bar);
         int x, y;
         if (HudCorners.panelInCorner(mc, width, height)) {
             x = width - w - 12;
@@ -80,7 +89,9 @@ public final class InsideHud {
             x = 6;
             y = HudCorners.leftTop();
         }
-        ForgeFrame.plaque(g::fill, x - 5, y - 4, w + 10, 37, InsideClient.spokeOpen() ? GOLD : BLUE);
+        ForgeFrame.plaque(g::fill, x - 5, y - 4, w + 10, 57, InsideClient.spokeOpen() ? GOLD : BLUE);
+        g.drawString(mc.font, ring, x, y, 0xFF000000 | GOLD, true);
+        y += 10;
         g.drawString(mc.font, font, x, y, ForgeFrame.INK, true);
         // the share as a bar to the cap
         int by = y + 10;
@@ -94,6 +105,22 @@ public final class InsideHud {
             if (px + 3 > x + w) break;
             g.fill(px, y + 27, px + 3, y + 30, i < lit ? 0xFF000000 | FONT : 0xFF3A4A5A);
         }
+        g.drawString(mc.font, eyes, x, y + 33, ForgeFrame.INK, true);
+    }
+
+    /** Ring two's Page-turn: a count down as it nears, and a banner while it sweeps. */
+    private static void page(GuiGraphics g, Minecraft mc, int width, int height) {
+        long t = (long) Math.floor(InsideClient.time());
+        long in = InsideRules.pageIn(t);
+        if (in > InsideRules.PAGE_WARN) return;
+        boolean now = in == 0;
+        Component line = now ? Component.translatable("hud.relicforge.inside.page_now")
+                : Component.translatable("hud.relicforge.inside.page_in", (int) Math.ceil(in / 20.0));
+        Component hint = Component.translatable("hud.relicforge.inside.page_hint");
+        float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / (now ? 140.0 : 300.0)));
+        int a = (int) (pulse * 255) << 24;
+        g.drawCenteredString(mc.font, line, width / 2, height - 84, a | 0xF4EEDC);
+        g.drawCenteredString(mc.font, hint, width / 2, height - 72, ForgeFrame.INK);
     }
 
     /** "Marked": a pulsing banner across the top, under the boss bars. */

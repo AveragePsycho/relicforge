@@ -153,7 +153,7 @@ public final class SetPieceCommands {
         ReturnData d = ReturnData.of(server);
         ArchivistState s = ArchivistState.of(server);
         switch (d.piece) {
-            case INSIDE -> com.jams.relicforge.archivist.inside.InsideCommands.openSpoke(server);
+            case INSIDE -> com.jams.relicforge.archivist.inside.InsideCommands.winPiece(server);
             case FINGERS -> Fingers.severNow(level, d, null);
             case RIM -> d.meter = 1;
             case FALLING_SKY -> FallingSky.strikeAll(level, d);
