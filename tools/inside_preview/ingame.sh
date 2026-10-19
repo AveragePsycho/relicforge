@@ -1,7 +1,7 @@
 #!/bin/bash
 # What a player sees standing on ring one in game, the sky from the game's own InsideView (client/archivist/inside),
 # and the overworld's sky in the Return's INSIDE piece (the body as ring worlds over the tear).
-#   tools/inside_preview/ingame.sh held|won|overworld   -> build/inside_preview/ingame-<name>.png
+#   tools/inside_preview/ingame.sh held|won|two|three|overworld   -> build/inside_preview/ingame-<name>.png
 set -e
 cd "$(dirname "$0")/../.."
 O=build/inside_preview
@@ -17,6 +17,8 @@ fi
 for n in "$@"; do
   if [ "$n" = two ]; then
     java -Djava.awt.headless=true -cp $O/ingame RingTwoSky $O/ingame-$n.png
+  elif [ "$n" = three ]; then
+    java -Djava.awt.headless=true -cp $O/ingame RingTwoSky $O/ingame-$n.png 3
   elif [ "$n" = overworld ]; then
     java -Djava.awt.headless=true -cp $O/ingame OverworldPreview $O/ingame-$n.png
   else

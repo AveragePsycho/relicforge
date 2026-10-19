@@ -131,8 +131,13 @@ public final class InsidePlan {
     }
 
     static void column(int x, int z, int minY, int maxY, View v, Sink s) {
-        if (Bands.ring(z) == 2) {
+        int band = Bands.ring(z);
+        if (band == 2) {
             Bands.two(x, z, minY, maxY, v.stacks(), s);
+            return;
+        }
+        if (band == 3) {
+            Bands.three(x, z, minY, maxY, s);
             return;
         }
         int r = wrap(x), u = across(z);

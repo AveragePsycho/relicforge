@@ -9,20 +9,22 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 
 /**
- * The sky as the game paints it standing on ring two (the Stacks), from the game's own {@link InsideView}: four looks
- * (along the band, up along it, across, straight up). No blocks; a flat floor line only. Run through ingame.sh two.
+ * The sky as the game paints it standing on ring two (the Stacks) or three, from the game's own {@link InsideView}: four
+ * looks (along the band, up along it, across, straight up). No blocks; a flat floor line only. Run through ingame.sh
+ * two|three (the ring is the second argument, two by default).
  */
 public class RingTwoSky {
     static final int W = ArchivistPreview.W, H = ArchivistPreview.H;
 
     public static void main(String[] args) throws Exception {
         ArchivistPreview.setHour(0.08f);
-        int ring = 2, mesh = Bands.meshRing(ring);
-        double x = Bands.TWO_OFFSET + 300;
+        int ring = args.length > 1 ? Integer.parseInt(args[1]) : 2, mesh = Bands.meshRing(ring);
+        double x = Bands.offset(ring) + 300;
         float f = Bands.meshF(ring, x), eyeH = 1.62f + 13, camZ = 0;
         double tick = 1200;
         float[][] cams = {{0, eyeH, camZ, 200, 30, 0, 80}, {0, eyeH, camZ, 160, 200, 0, 95}, {0, eyeH, camZ, 0, 120, 200, 95}, {0, eyeH, camZ, 1, 200, 0.5f, 110}};
-        String[] names = {"ring two: along the band", "ring two: up along the band", "ring two: across", "ring two: straight up"};
+        String n = ring == 3 ? "ring three" : "ring two";
+        String[] names = {n + ": along the band", n + ": up along the band", n + ": across", n + ": straight up"};
         BufferedImage sheet = new BufferedImage(W * 2, H * 2, BufferedImage.TYPE_INT_RGB);
         Graphics2D gr = sheet.createGraphics();
         for (int i = 0; i < cams.length; i++) {

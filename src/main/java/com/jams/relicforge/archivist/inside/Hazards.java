@@ -72,6 +72,12 @@ final class Hazards {
     }
 
     static void spitOut(ServerLevel level, ServerPlayer p) {
+        if (Bands.ring(p.getZ()) == 3) {
+            // off ring three's edge: down to ring two below it, by the same district (T6A)
+            int d = Math.floorMod((int) Math.floor(p.getX()) - Bands.THREE_OFFSET, Bands.THREE_LEN) * 6 / Bands.THREE_LEN;
+            Stacks.arrive(p, Math.min(5, d));
+            return;
+        }
         if (Bands.ring(p.getZ()) != 1) {
             // ring two has no rifts yet: whoever falls off it is put back on its floor where they were
             p.teleportTo(level, p.getX(), RingPlan.FLOOR + 1, Math.max(Bands.TWO_Z - Bands.TWO_HALF + 2, Math.min(Bands.TWO_Z + Bands.TWO_HALF - 3, p.getZ())),

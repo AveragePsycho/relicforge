@@ -111,8 +111,13 @@ public final class Inside {
     /** Players inside on ring {@code ring} (2 ring two; anything else ring one). */
     public static List<ServerPlayer> onRing(MinecraftServer server, int ring) {
         List<ServerPlayer> out = new ArrayList<>();
-        for (ServerPlayer p : players(server)) if ((Bands.ring(p.getZ()) == 2) == (ring == 2)) out.add(p);
+        for (ServerPlayer p : players(server)) if (ringOf(p) == Math.max(1, ring)) out.add(p);
         return out;
+    }
+
+    /** The ring an entity in here stands on: 1, 2 or 3 (between the bands counts as ring one). */
+    public static int ringOf(Entity e) {
+        return Math.max(1, Bands.ring(e.getZ()));
     }
 
     public static InsideState state(MinecraftServer server) {
@@ -198,8 +203,9 @@ public final class Inside {
         // the fight is over: nobody stays inside
         if (level == null || !ArchivistState.of(player.server).stage().fighting()) return null;
         double z = Math.max(-RingPlan.HALF + 2, Math.min(RingPlan.HALF - 2, player.getZ()));
-        if (player.level() == level && Math.abs(player.getZ() - Bands.TWO_Z) < 200) {
-            z = Math.max(Bands.TWO_Z - Bands.TWO_HALF + 2, Math.min(Bands.TWO_Z + Bands.TWO_HALF - 3, player.getZ()));
+        for (int ring = 2; ring <= 3; ring++) {
+            int m = Bands.middle(ring), h = Bands.half(ring);
+            if (player.level() == level && Math.abs(player.getZ() - m) < 200) z = Math.max(m - h + 2, Math.min(m + h - 3, player.getZ()));
         }
         double x = player.getX();
         if (player.level() != level) {
@@ -464,6 +470,8 @@ public final class Inside {
         if (ArchivistState.of(server).stage() == Stage.RETURN) leaveAt = server.getTickCount() + LEAVE_AFTER;
     }
 
+    private static final RingProgress THREE_EMPTY = new RingProgress();
+
     /** Ticks after the spoke opens that everyone inside is set back down for the Heart; and when (server ticks, or -1). */
     static final int LEAVE_AFTER = 200;
     private static int leaveAt = -1;
@@ -473,8 +481,9 @@ public final class Inside {
     /** Sends {@code p} where ring one stands, and a white fade lasting {@code fade} ticks (0: none). */
     public static void sync(ServerPlayer p, int fade) {
         InsideState s = InsideState.of(p.server);
-        int ring = in(p.level()) && Stacks.on(p) ? 2 : 1;
-        RingProgress g = s.ring(ring);
+        int ring = in(p.level()) ? ringOf(p) : 1;
+        // ring three keeps no progress yet (its layout waits on T1-T8): an empty one
+        RingProgress g = ring == 3 ? THREE_EMPTY : s.ring(ring);
         RingProgress one = s.progress;
         float[] charge = new float[g.battery.length];
         for (int i = 0; i < charge.length; i++) charge[i] = (float) g.battery[i];
