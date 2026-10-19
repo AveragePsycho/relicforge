@@ -469,6 +469,10 @@ public final class DemoRelics {
             spec("tidal_wall", Rarity.FABLED, "tidal_wall", p("burst_damage"), none(), none(), e("water")),
             passive("foresight", Rarity.FABLED, "foresight", e("psychic")),
             spec("doppelganger", Rarity.FABLED, "doppelganger", p("burst_damage"), none(), none(), e("psychic")), // rf126
+            // The Looking-Glass cornerstone: the mirror world at Rare and Mythic, and its payload on anyone's bolt.
+            spec("looking_glass", Rarity.RARE, "looking_glass", p("haste"), none(), none(), e("ice")),
+            spec("looking_glass_mythic", Rarity.MYTHIC, "looking_glass", p("haste"), m("through_the_glass"), m("silvered"), e("psychic")),
+            spec("reflect", Rarity.RARE, "bolt", p("reflect"), none(), none(), e("ice")),
             spec("familiar", Rarity.FABLED, "familiar", p("burst_damage"), none(), none(), e("fire")),
             spec("forge_heart", Rarity.MYTHIC, "bolt", p("burst_damage"), mo("forge_heart"), none(), e("fire")),
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127

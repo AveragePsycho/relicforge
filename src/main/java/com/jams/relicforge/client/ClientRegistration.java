@@ -200,6 +200,7 @@ public final class ClientRegistration {
         event.enqueueWork(() -> {
             com.jams.relicforge.client.vfx.AirDistortion.register();
             com.jams.relicforge.client.vfx.StillTimeShader.register(); // rf124
+            com.jams.relicforge.client.glass.GlassShader.register(); // Looking-Glass
             MenuScreens.register(ModMenus.RELIC_FORGE.get(), RelicForgeScreen::new);
             MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
             MenuScreens.register(ModMenus.POCKET.get(), com.jams.relicforge.client.pocket.PocketScreen::new);

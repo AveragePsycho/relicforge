@@ -76,6 +76,9 @@ public final class ModCreativeTabs {
                 output.accept(com.jams.relicforge.item.GritItem.of(ModItems.PURE_DUST.get(), "minecraft:iron_ingot", 1));
                 output.accept(ModItems.RUBBING.get());
                 output.accept(ModItems.BEARING.get());
+                // Looking-Glass: a trapped reflection, shown holding a Wither.
+                output.accept(com.jams.relicforge.glass.TrappedReflectionItem.of(new com.jams.relicforge.core.glass.GlassCollection.Trophy(
+                        "item", "minecraft:wither", "entity.minecraft.wither", false, "", true)));
                 for (String metal : java.util.List.of("minecraft:gold_ingot", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:netherite_ingot"))
                     output.accept(com.jams.relicforge.item.EmblemBlankItem.of(metal));
                 for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {

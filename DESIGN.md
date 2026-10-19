@@ -3207,3 +3207,40 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Looking-Glass, the mirror world (cornerstone rite, RFLG; spec /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11)
+Jams approved it as a cornerstone ("set piece": a build-enabling power at the heart of a power set, like necromancy or
+the fold).
+- **What it is.** `core.rite.LookingGlassRite`, bound to the `looking_glass` delivery (Rare, the fold's way; cost 0.35).
+  Cast beside, or looking at, a mirror surface and you step behind the glass: glass of every kind, ice, still water,
+  polished stone and a few shiny blocks (`core.glass.MirrorSurfaces`; packs add blocks with the tag
+  `relicforge:mirror_surfaces`).
+- **The mirror world is a side, not a place.** Whoever is in the glass (you, and a creature you pulled in) can see,
+  target and hurt only each other; the world can't see, target or touch them, and they can't break, place, use, pick
+  up or hit anything on the world's side. They walk the same ground, faster. Their screen shows the world flipped left
+  to right and drained to silver with a frosted rim (`client/glass/GlassShader`, `shaders/program/looking_glass.fsh`;
+  client setting `lookingGlassFlip` keeps it the right way round); everyone else's draws nothing where they are but
+  their shadow (`client/glass/ClientGlass`). Chosen over a copied dimension so it costs nothing to load and every place
+  in every dimension has its reflection.
+- **Stepping out.** Cast beside any other surface; or sneak-cast to step out at the relic's home anchor at any distance
+  (Mythic: any dimension). Time up (`seconds`), the glass lets you go where you stand, a moment slowed. Then it rests
+  (`cooldown`). A death, log-out, dimension change or restart puts you back on the world's side.
+- **The collection** (on the relic stack, `core.glass.GlassCollection`, tag `RelicGlass`):
+  - *Anchors*: shards left in mirror surfaces from the panel (G) while standing beside one, listed like waygate
+    checkpoints: name, make home, step out at it from inside, take it back. A broken mirror loses its shard.
+  - *Trophies* (Fabled up): a creature you pulled in and beat in there leaves its reflection (the creature as it was,
+    Facsimile bodies included). Pick one on the panel; sneak-cast outside sends it out as a decoy where you aim: it
+    stands silent, draws the foes around it onto itself and breaks like glass after three blows or its time.
+- **Ranks** (`core.glass.GlassSpec`): Rare step in and out (12-14 s inside, 20-22 s rest, 2 anchors, +20-25% speed).
+  Fabled pull: aim at a creature within 6 blocks as you step in and it's yanked in front of you to fight you alone
+  (18-20 s, 4 anchors, 4 trophies, 8 s decoys); bosses refuse. Mythic trap: step out with your foe at half health or
+  less and it stays in the glass for good (it dies at your hand, its reflection kept); bosses can be pulled, and a
+  boss beaten or trapped also leaves a **Trapped Reflection** item (use: its reflection as a 15 s decoy, rests 60 s).
+  25-27 s, 8 anchors, 8 trophies, 12 s decoys.
+- **Lone rite**: stays 1.4x longer, rests 0.75x, two more anchors (and trophies), decoys 1.5x longer.
+- **Supporting entries**: payload `reflect` (Rare, anyone's: what it hits is half in the glass for 4 s, slowed, its
+  blows 25% weaker, and a Looking-Glass relic pulls it from 16 blocks); motif `through_the_glass` (Fabled, Looking-Glass
+  relics: relic hits from inside reach the world's side, so you strike unseen); modifier `silvered` (stay 1.5x longer).
+- **Presses** (`LookingGlassRite.actions`, through CastBindings): outside, cast steps in (or pulls the creature you aim
+  at in with you), sneak-cast sends a trophy (only when one is ready, else the relic's secondary keeps it); inside, cast
+  steps out, sneak-cast steps out at the home anchor (only when there is one).

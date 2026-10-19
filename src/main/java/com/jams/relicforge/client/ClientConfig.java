@@ -144,7 +144,21 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.dropBeams")
             .define("dropBeams", true);
 
+    public static final ForgeConfigSpec.BooleanValue LOOKING_GLASS_FLIP = BUILDER
+            .comment("Accessibility: behind a Looking-Glass relic's mirror the world is drawn flipped left to right. Turn off to keep",
+                    "it drained of colour but the right way round (easier on the stomach).")
+            .translation("relicforge.configgui.client.lookingGlassFlip")
+            .define("lookingGlassFlip", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean lookingGlassFlip() {
+        try {
+            return LOOKING_GLASS_FLIP.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
 
     public static boolean hitFeedback() {
         try {

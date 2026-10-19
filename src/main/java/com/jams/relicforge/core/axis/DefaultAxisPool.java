@@ -1229,6 +1229,7 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        lookingGlass(pool);   // cornerstone: the mirror world
         return pool;
     }
 
@@ -1236,6 +1237,22 @@ public final class DefaultAxisPool {
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
+    /**
+     * Looking-Glass (cornerstone, 2026-10-19; core.rite.LookingGlassRite): a delivery whose cast steps you into the
+     * mirror world, and its supporting entries. Last, so every earlier entry keeps its order.
+     */
+    private static void lookingGlass(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.LookingGlassRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "mirror", "self_only", "mobility", "rite:looking_glass"), "Glass", "Mirror", "Reflection");
+        // Anyone's payload: what it hits is pushed halfway into the glass (slowed, its blows weaker; a Looking-Glass relic pulls it from farther).
+        pool.add(new AxisEntry("reflect", AxisType.PAYLOAD, 3, Rarity.RARE, tags("control", "exotic"), none(), tags("self_only"), List.of(),
+                List.of(fx("reflect", "seconds", 4)), List.of(), ""));
+        // Your casts reach out of the glass; you stay half again as long.
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.LookingGlassRite.THROUGH, AxisType.MOTIF, 10, Rarity.FABLED, none(),
+                tags("mirror"), none(), List.of("of the Other Side", "of Reflections")));
+        modifier(pool, com.jams.relicforge.core.rite.LookingGlassRite.SILVERED, 8, none(), tags("mirror"));
+    }
+
     private static void minimap(AxisPool pool) {
         pool.add(new AxisEntry("minimap", AxisType.BOON, 6, Rarity.COMMON,
                 tags("boon", "boon:senses", com.jams.relicforge.core.nav.MapMotif.TAG), none(), none(),

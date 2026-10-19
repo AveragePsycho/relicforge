@@ -242,9 +242,17 @@ class BoilerBossTest {
                 if (g.delivery().equals("conveyor")) {
                     assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
                 }
+                // Its hits are steam, whatever the element; a form that strikes nothing (a bridge, a dome) names no type at all.
                 if (g.payloads().contains("scald")) {
-                    assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
-                            && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
+                    for (PowerExplainer.Line l : lines) for (Object a : l.args()) {
+                        if (a instanceof PowerExplainer.Key k && k.key().contains("damage_type.") && l.key().contains(".damage.")) {
+                            assertTrue(k.key().endsWith("damage_type.steam"), "steam is named: " + g);
+                        }
+                    }
+                    if (!List.of("bridge", "dome").contains(g.form())) {
+                        assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
+                                && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
+                    }
                 }
             }
         }

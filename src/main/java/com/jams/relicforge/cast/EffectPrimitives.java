@@ -353,6 +353,10 @@ public final class EffectPrimitives {
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
+            // Looking-Glass: half into the glass (glass.GlassService).
+            case "reflect" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.glass.GlassService.halfIn(target, ticks(ctx, e, 4));
+            }
             // Quicksand (rf97d): effect.Quicksand.
             case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
                     com.jams.relicforge.core.control.QuicksandRules.ticks(Primitives.seconds(e, 6, ctx.sustained())));

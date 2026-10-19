@@ -8413,3 +8413,25 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## RFLG: Looking-Glass, the mirror world (cornerstone rite)
+- Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11 (Jams approved 2026-10-19). Full write-up
+  in DESIGN.md "Looking-Glass, the mirror world".
+- Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,
+  `GlassSpec`, `GlassCollection` anchors + trophies, `GlassPanel` the G page). `LookingGlassTest` (9 tests).
+- Runtime: `glass/GlassService` (handler, the in-glass side, pulls, traps, trophies, decoys, reflect payload, every
+  event that keeps the sides apart), `glass/GlassPacket` (protocol 85), `glass/TrappedReflectionItem` (+
+  `ModItems.TRAPPED_REFLECTION`, art from `tools/gen_looking_glass.py`). `PayloadApplier.applyTo` skips targets across
+  the glass. Client: `client/glass/ClientGlass` (hides what's in the glass from outside, silver flakes off half-in
+  creatures), `client/glass/GlassShader` (post chain `looking_glass`), client setting `lookingGlassFlip`.
+- Entries: delivery `looking_glass` (Rare), payload `reflect` (primitive `reflect`), motif `through_the_glass`,
+  modifier `silvered` (all in `DefaultAxisPool.lookingGlass`, last). Demos `looking_glass`, `looking_glass_mythic`,
+  `reflect`.
+- Defaults picked where the spec forked: the mirror world is a side of the real world (not a copied dimension);
+  anchors are shards left from the panel beside a mirror (no shard item); trapping kills the foe at your hand (loot
+  drops) and keeps its reflection; a decoy is the creature itself, frozen and silent.
+- **Check in game:** step in beside glass/ice/still water/polished stone; mobs lose you, can't hit you; other players
+  see only your shadow; the flipped silver screen (and lookingGlassFlip off); step out beside another surface; time up;
+  anchors on the panel and sneak-cast out at home; Fabled pull, fight, trophy, decoy lures mobs; Mythic trap under half
+  health, boss item; reflect payload slows and sheds silver; through_the_glass relic hits land from inside. Not
+  playtested.
