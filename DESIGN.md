@@ -831,6 +831,25 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
   a bearer with a fatal hourglass cheats death too.
 
+## The Covenant (built in rf447)
+
+A cornerstone rite like necromancy and the fold: you win creatures over in taming trials and they join the relic's
+covenant as named spirits that grow with you and die for good. Necromancy takes from the dead, many at once and for a
+while; a covenant is won from the living, one or two at a time, for keeps.
+- **Trials** (sneak-cast at a creature, 16 blocks): Strength for monsters (below 30% of its health in 30 s; it can't die
+  meanwhile), Patience for anything else (stay within 8 blocks and strike nothing for 12 s), Worth for bosses at Mythic
+  (below 15% in 60 s, 18-block ring). A trial-marked creature gives in sooner (45% / 6 s / 25%). Losing spurns that kind
+  for 60 s and angers a monster.
+- **Spirits:** an epithet ("Briar the Zombie"), up to 2 traits from what it was (winged, tidal, burning, venomous,
+  fierce, sturdy, swift, warding), bond levels 0-10 (+6% health and attack each; a hit 1, a kill 6), vigour that carries
+  between callings and mends 0.4%/s at rest (under 15% it won't come). Power 60/70/80% of what it was (Rare/Fabled/Mythic).
+- **Death** is final: its name goes on the panel's Remembered list and half its bond passes to the rest (Inheritance:
+  all of it, and the strongest takes a trait). Setting one free passes nothing.
+- **Fusion** (Fabled+): two become one, the stronger of each's numbers +10%, both traits (3 max, 4 at Mythic), 75% of
+  their bond, a body grafted from both.
+- **Mythic** changes the rules: wear a called spirit as a mantle for 30 s (its traits become your effects, venomous
+  poisons your blows), and a blow that would kill you kills it instead; bosses can be tried.
+
 ## Rite polish: storm clouds, ossuary, dominion, quilted and regrowing folds (built in rf64)
 
 - **Call storm** is a cloud, not a light show: a low dark cloud of smoke puffs over the target (about 2.4 blocks up),
@@ -3289,7 +3308,65 @@ a while and think for themselves; puppets are **built once, kept for good and st
 - **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
   changes the rules: bosses leave frames and one puppet can be a fallen boss.
 
-## Transmutation (cornerstone rite; HANDOFF rf446)
+## Manifest, a cornerstone rite (cornerstone idea 2)
+A spirit stands behind you and fights with you. Casting a `manifest` relic (Rare and up) calls it out. With it out, a
+cast at a creature in its reach sends it rushing in with a barrage of blows, each carrying the relic's payloads at a
+share set by its Power; a cast anywhere else sends it to that spot to fight what comes near, and casting again calls it
+back. Sneak-cast has it guard you (it takes a share of each blow on you); again, it withdraws. Blows on the spirit hurt
+you instead.
+- **Stat sheet** (the relic's "Spirit" panel page): Power (each blow's weight), Speed (blows per rush, how fast they come
+  and how fast it travels), Range (how far from you it goes), Durability (how much it takes on guard, how little of its
+  hurts reach you), each E to A. Points come from the rank (Rare 3, Fabled 4, Mythic 5; 2 more standing alone), one per
+  8 relic levels, and one each time its own kills reach 10, 25, 50, 100 and 200. Points can be taken back any time.
+- **Fabled**: an ability from its lead element, landed by each rush's last blow (fire's Embers, psychic's Time Skip,
+  spatial's Rift pulling things to you, ...).
+- **Mythic**: a named deed (Giant Slayer, A Thousand Blows, Guardian, The Long Arm, Reaper). Done, the spirit evolves
+  for good ("Requiem"): its ability takes its absolute form, its stats can reach S, it has 2 more points, and it
+  strikes back at whatever hits you by itself.
+- **Entries beside it**: payload In Sync (hits harder on what your spirit just struck, or you, for its blow), motif
+  Remote (with the spirit away, the relic is cast from where it stands), modifier Automatic (Manifest relics only: it
+  fights alone and reaches farther but takes no orders).
+
+## The Patron, a cornerstone rite (built in rf448; idea 16 in relic-powers/cornerstone-rites-ideas-2.md)
+
+Jams's ask: a pact with something bound to the relic, strong boons paid for with favour, earned by offerings and
+by doing what it asks. Built on the rite pattern (necromancy, the fold).
+
+- **Who it is** (`core.patron.PatronKind`): six patrons, each drawn by elements: the Drowned God (water, ice), the
+  Starved Saint (radiance, blood), the Archivist's Echo (psychic, void), the Ash Tyrant (fire), the Green Crone
+  (verdant) and the Hungering Dark (shadow, necrotic). Each has two kinds of kill it likes, the offerings it takes,
+  a boon, four gifts in order and the deeds it asks for. Every relic's patron also gets its own name ("Ulmarrow, the
+  Drowned God"); the signature is named for it ("the Oath of the Drowned God").
+- **Which relics** (`core.rite.PatronRite`, from Rare): the `beseech` delivery performs it on cast; the `offering`
+  payload and `invocation` motif bind it; radiance, psychic and shadow relics (water a little) roll it by
+  affinity. Trigger: cast (beseech), kill (a relic kill may draw the boon, 20-50%, rests 20 s), or fatal on a pure
+  passive (a killing blow turned aside for twice a boon's favour, rests 300 s).
+- **The pact** (`core.patron.Pact`, on the relic's stack as `RelicPact`, so it goes with the relic): favour 0-100,
+  fading 12 a day untended (6 with `faithful`), worked out lazily from when it was last settled. Mood is favour less
+  15 per grievance: wrathful (below 0: answers nothing, gifts withheld), restless (gifts withheld), content, pleased,
+  exalted (boons last x0.6/x0.85/x1/x1.15/x1.3).
+- **Favour comes from** kills it likes, by any means while the relic is equipped (max health / 10, within 0.5-6, x2.5),
+  kills the `offering` payload marked within 8 s (x3 more, whoever made the kill; bosses +20), offerings handed over
+  on the panel (an item table per patron; it takes only what fills it, or what an offering deed still needs), and deeds.
+- **Spent on** a boon (cast or the panel): its effects for 10/12/15/18 s by rank, costing 30/25/20/15 favour; Mythic
+  adds a level. **Mythic** sneak-cast (or the panel) with 70 favour calls the patron itself: a great thrall (1.6x
+  body, its colour, kin perk, 85% power) for 15 s.
+- **Deeds** (`core.patron.PatronRequest`, Fabled and up): sneak-cast (or the panel) asks for one; take it on or refuse
+  it (-5). Slay N of a kind, go to a place (Nether, End, Backrooms, below y 0, above y 150, the ocean), keep a rule
+  for minutes (no damage, no eating, no armour; breaking it starts the count over) or bring N of an item. Three in-game
+  days to do it; it asks more each time and pays 20-44 favour. Done: a grievance forgiven and, while it has any left
+  (2 at Fabled, 4 at Mythic), a gift. Failed or abandoned: -15 favour and a grievance.
+- **Gifts** are its passive effects, kept up every 5 s (16 s each, so night vision never flickers) while it's content.
+- **Lone rite**: boons cost x0.8 and last x1.5, everything given is worth x1.25, one more gift, kill chance +10%.
+- **The panel page (G)**: favour gauge and mood, beseech and call, its boon, what it likes and offer buttons for what
+  you carry, the deed (take on, refuse, progress, time left, abandon) and its gifts (granted, withheld, locked).
+- **Presses** (`PatronRite.actions`, through CastBindings): cast is the boon; sneak-cast calls it when it can come,
+  else petitions it (Fabled+). With neither, sneak-cast stays free for the relic's secondary.
+- **Entries**: delivery `beseech`, payload `offering` (primitive `offering_mark`), motif `invocation` (on 20% of hits
+  a content patron strikes for 60% of a relic hit, 2 favour; primitive `invoke_patron`), modifier `faithful`.
+- Players only: a bearer's patron relic does nothing (`RiteRuntime.PLAYER_ONLY`).
+
+## Transmutation (cornerstone rite; HANDOFF rf449)
 
 Jams 2026-10-19 approved the cornerstone pitch's idea 3: clap your hands to the ground and turn it into spears, walls or
 cannons; you design the circles on the panel, and what you can make depends on the ground under you.

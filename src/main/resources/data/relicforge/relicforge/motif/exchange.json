@@ -1,5 +1,5 @@
 {
-  "order": 461,
+  "order": 470,
   "weight": 10,
   "min_rarity": "fabled",
   "requires_any": ["rite:transmutation"],
