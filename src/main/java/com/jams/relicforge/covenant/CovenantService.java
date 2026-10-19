@@ -132,13 +132,15 @@ public final class CovenantService {
             ItemStack stack = ThrallService.relicStack(p, ctx.genome().seed());
             if (stack.isEmpty()) return Targeting.Hit.none();
             String action = com.jams.relicforge.cast.PressBindings.taken(p, ctx.genome());
-            if (action == null) action = p.isShiftKeyDown() ? CovenantRite.CHALLENGE : CovenantRite.CALL;
+            // Nothing bound to the press (nothing aimed, nothing out): a sneak-cast still means a challenge, to say why not.
+            if (action == null) action = com.jams.relicforge.cast.PressBindings.input(p) == CastBindings.Input.SNEAK_CAST
+                    ? CovenantRite.CHALLENGE : CovenantRite.CALL;
             switch (action) {
                 case CovenantRite.RECALL -> recallAll(p, stack, ctx.genome().seed());
                 case CovenantRite.MANTLE -> wear(p, stack, ctx.genome(), rite);
                 case CovenantRite.CHALLENGE -> {
                     LivingEntity t = aimed(p);
-                    if (t == null) bar(p, Component.translatable("message.relicforge.covenant.no_target"), ChatFormatting.GRAY);
+                    if (t == null) refuse(p, Component.translatable("message.relicforge.covenant.no_target"));
                     else challenge(p, stack, ctx.genome(), rite, t);
                 }
                 default -> call(p, stack, ctx.genome(), rite);
@@ -315,7 +317,7 @@ public final class CovenantService {
         Covenant c = settle(p, stack, genome.seed());
         CovenantSpec spec = CovenantSpec.of(rite);
         if (c.size() == 0) {
-            bar(p, Component.translatable("message.relicforge.covenant.empty"), ChatFormatting.GRAY);
+            refuse(p, Component.translatable("message.relicforge.covenant.empty"));
             return;
         }
         Set<Integer> already = outIds(p, stack, genome.seed());
@@ -333,7 +335,7 @@ public final class CovenantService {
             if (summon(p, stack, genome, spec, s, p.position().add(side.scale(1.5))) != null) called++;
         }
         if (called == 0 && weak != null) {
-            bar(p, Component.translatable("message.relicforge.covenant.too_weak", name(weak)), ChatFormatting.GRAY);
+            refuse(p, Component.translatable("message.relicforge.covenant.too_weak", name(weak)));
         }
     }
 
@@ -519,8 +521,10 @@ public final class CovenantService {
         else if (boss && !spec.worthy()) refusal = "boss";
         else if (c.size() >= spec.capacity()) refusal = "full";
         else if (now < SPURNED.getOrDefault(key(p, genome.seed()) + "|" + type, 0L)) refusal = "spurned";
+        // Bound in an emblem, the relic is a time-locked copy (SpatialCore.seatStack): a spirit taken into it would be lost.
+        else if (ThrallService.keptStack(p, genome.seed()).isEmpty()) refusal = "emblem";
         if (refusal != null) {
-            bar(p, Component.translatable("message.relicforge.covenant.refused." + refusal, target.getName()), ChatFormatting.GRAY);
+            refuse(p, Component.translatable("message.relicforge.covenant.refused." + refusal, target.getName()));
             return;
         }
         String kind = Trials.kindFor(target instanceof Enemy, boss);
@@ -802,6 +806,11 @@ public final class CovenantService {
 
     private static void bar(ServerPlayer p, Component message, ChatFormatting colour) {
         p.displayClientMessage(message.copy().withStyle(colour), true);
+    }
+
+    /** A press that did nothing: why, with the refused thunk (Juice). */
+    private static void refuse(ServerPlayer p, Component why) {
+        com.jams.relicforge.juice.Juice.refused(p, why.copy().withStyle(ChatFormatting.GRAY));
     }
 
     // --- deaths kept while their owner was away ----------------------------------------------------

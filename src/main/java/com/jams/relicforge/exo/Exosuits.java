@@ -294,6 +294,8 @@ public final class Exosuits {
             Juice.refused(p, slot, JuiceRules.Refusal.OTHER);
             return;
         }
+        // Silenced or in a null zone the suit's weapons are powers like any cast (stowing it stays free).
+        if (com.jams.relicforge.cast.CastingService.stilled(p, slot)) return;
         if (now < s.nextVolley) {
             Juice.refused(p, slot, JuiceRules.Refusal.COOLDOWN);
             return;

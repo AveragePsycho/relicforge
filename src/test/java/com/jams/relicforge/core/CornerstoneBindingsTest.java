@@ -1,0 +1,145 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.arcana.ArcanaRules;
+import com.jams.relicforge.core.cast.CastBindings;
+import com.jams.relicforge.core.cast.CastBindings.Action;
+import com.jams.relicforge.core.cast.CastBindings.Input;
+import com.jams.relicforge.core.rite.ContagionRite;
+import com.jams.relicforge.core.rite.CovenantRite;
+import com.jams.relicforge.core.rite.FortuneRite;
+import com.jams.relicforge.core.rite.GroveRite;
+import com.jams.relicforge.core.rite.LookingGlassRite;
+import com.jams.relicforge.core.rite.MimicryRite;
+import com.jams.relicforge.core.rite.NullspaceRite;
+import com.jams.relicforge.core.rite.PatronRite;
+import com.jams.relicforge.core.rite.PuppetryRite;
+import com.jams.relicforge.core.rite.SonanceRite;
+import com.jams.relicforge.core.rite.UmbralRite;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The cornerstone rites' presses, side by side (polish/cornerstone-consistency.md): RiteTest's
+ * everyFoldActionIsReachableFromWhereItMatters for each cornerstone whose bindings are pure. Every action a cornerstone
+ * lists for a state can be reached from that state by a cast or a sneak-cast, with or without the relic's own sneak-cast
+ * secondary beside it, and nothing it lists is left unbound. (Release, Swarm and Manifest have their own such tests.)
+ */
+class CornerstoneBindingsTest {
+
+    private static final boolean[] TF = {false, true};
+
+    /** Every boolean state of {@code n} flags. */
+    private static List<boolean[]> states(int n) {
+        List<boolean[]> out = new ArrayList<>();
+        for (int bits = 0; bits < 1 << n; bits++) {
+            boolean[] s = new boolean[n];
+            for (int i = 0; i < n; i++) s[i] = (bits & (1 << i)) != 0;
+            out.add(s);
+        }
+        return out;
+    }
+
+    private static Map<String, List<Action>> cases(int flags, Function<boolean[], List<Action>> actions) {
+        Map<String, List<Action>> out = new LinkedHashMap<>();
+        for (boolean[] s : states(flags)) out.put(java.util.Arrays.toString(s), actions.apply(s));
+        return out;
+    }
+
+    private static Map<String, Map<String, List<Action>>> everyCornerstone() {
+        Map<String, Map<String, List<Action>>> all = new LinkedHashMap<>();
+        Map<String, List<Action>> mimicry = new LinkedHashMap<>();
+        for (int readied = 0; readied <= 6; readied++) mimicry.put("readied " + readied, MimicryRite.actions(readied));
+        all.put("mimicry", mimicry);
+        all.put("puppetry", cases(2, s -> PuppetryRite.actions(s[0], s[1])));
+        all.put("nullspace", cases(1, s -> NullspaceRite.actions(s[0])));
+        all.put("patron", cases(2, s -> PatronRite.actions(s[0], s[1])));
+        all.put("contagion", cases(2, s -> ContagionRite.actions(s[0], s[1])));
+        all.put("umbral", cases(4, s -> UmbralRite.actions(new UmbralRite.Where(s[0], s[1], s[2], s[3]))));
+        all.put("fortune", cases(1, s -> FortuneRite.actions(s[0])));
+        all.put("sonance", cases(2, s -> SonanceRite.actions(s[0], s[1])));
+        all.put("grove", cases(2, s -> GroveRite.actions(s[0], s[1])));
+        all.put("looking_glass", cases(4, s -> LookingGlassRite.actions(new LookingGlassRite.Where(s[0], s[1], s[2], s[3]))));
+        Map<String, List<Action>> arcana = new LinkedHashMap<>();
+        for (boolean peek : TF) {
+            for (int hand = 0; hand <= ArcanaRules.HAND; hand++) {
+                arcana.put("hand " + hand + " peek " + peek, ArcanaRules.actions(hand, ArcanaRules.HAND, peek));
+            }
+        }
+        all.put("arcana", arcana);
+        return all;
+    }
+
+    @Test
+    void everyCornerstoneActionIsReachableFromWhereItIsListed() {
+        List<String> failures = new ArrayList<>();
+        everyCornerstone().forEach((rite, byState) -> byState.forEach((state, acts) -> {
+            for (boolean secondary : TF) {
+                List<Action> with = new ArrayList<>(acts);
+                if (secondary) with.add(Action.of(CastBindings.SECONDARY, 1, Input.SNEAK_CAST));
+                CastBindings.Bindings b = CastBindings.assign(with);
+                for (Action a : acts) {
+                    // Sonance at full resonance: the world's note takes the sneak-cast and the ping keeps the cast, so the
+                    // chord can't strike until the note is spent (pinned in sonanceShadowIsTheKnownOne; for Jams).
+                    if (rite.equals("sonance") && a.id().equals(SonanceRite.STRIKE) && state.equals("[true, true]")) continue;
+                    if (!b.reachable(a.id())) failures.add(rite + " " + state + (secondary ? " +secondary" : "") + ": " + a.id());
+                }
+            }
+        }));
+        assertEquals(List.of(), failures, "listed but unreachable");
+    }
+
+    @Test
+    void aRelicsSecondaryKeepsTheSneakCastWhenTheRiteHasNoSneakMove() {
+        everyCornerstone().forEach((rite, byState) -> byState.forEach((state, acts) -> {
+            boolean wantsSneakOnly = acts.stream().anyMatch(a -> a.wants().equals(List.of(Input.SNEAK_CAST)));
+            if (wantsSneakOnly) return;
+            List<Action> with = new ArrayList<>(acts);
+            with.add(Action.of(CastBindings.SECONDARY, 1, Input.SNEAK_CAST));
+            String sneak = CastBindings.assign(with).idFor(Input.SNEAK_CAST);
+            // A rite action that takes either press may still fill the sneak-cast when the cast is taken; otherwise it's the secondary's.
+            boolean either = acts.stream().anyMatch(a -> a.wants().contains(Input.SNEAK_CAST));
+            if (!either) assertEquals(CastBindings.SECONDARY, sneak, rite + " " + state);
+        }));
+    }
+
+    /** Sonance: with a chord set and the world's note ready, cast pings and sneak-cast sounds the note; strike waits. */
+    @Test
+    void sonanceShadowIsTheKnownOne() {
+        CastBindings.Bindings b = CastBindings.assign(SonanceRite.actions(true, true));
+        assertEquals(SonanceRite.PING, b.idFor(Input.CAST));
+        assertEquals(SonanceRite.WORLD, b.idFor(Input.SNEAK_CAST));
+        assertEquals(SonanceRite.STRIKE, CastBindings.assign(SonanceRite.actions(true, false)).idFor(Input.SNEAK_CAST));
+    }
+
+    /**
+     * Covenant shadows on purpose: looking at a creature makes sneak-cast a challenge, and at Mythic, with room to call
+     * another spirit, the mantle takes the sneak-cast over the recall (cast calls, so recall waits until every spirit
+     * allowed is out). Pinned here so a change is a decision (polish/cornerstone-consistency.md lists it for Jams).
+     */
+    @Test
+    void covenantShadowsAreTheKnownOnes() {
+        for (boolean[] s : states(4)) {
+            boolean out = s[0], more = s[1], aimed = s[2], mantle = s[3];
+            List<Action> acts = CovenantRite.actions(out, more, aimed, mantle);
+            CastBindings.Bindings b = CastBindings.assign(acts);
+            String state = java.util.Arrays.toString(s);
+            if (aimed) assertEquals(CovenantRite.CHALLENGE, b.idFor(Input.SNEAK_CAST), state);
+            if (more) assertEquals(CovenantRite.CALL, b.idFor(Input.CAST), state);
+            for (Action a : acts) {
+                boolean known = (a.id().equals(CovenantRite.MANTLE) && aimed)
+                        || (a.id().equals(CovenantRite.RECALL) && more && (aimed || mantle));
+                assertTrue(known || b.reachable(a.id()), a.id() + " unreachable at " + state);
+            }
+            // With nothing to call, recall is always on a press.
+            if (out && !more) assertTrue(b.reachable(CovenantRite.RECALL), state);
+        }
+    }
+}

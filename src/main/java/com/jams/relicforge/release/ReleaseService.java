@@ -243,7 +243,7 @@ public final class ReleaseService {
         Active a = ACTIVE.get(p.getUUID());
         if (a != null && a.seed != g.seed()) return;
         if (a == null && !rested(p, g.seed())) {
-            p.displayClientMessage(Component.translatable("message.relicforge.release.resting").withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.refused(p, Component.translatable("message.relicforge.release.resting").withStyle(ChatFormatting.GRAY));
             return;
         }
         if (a != null && stage <= a.stage) return;
@@ -308,8 +308,8 @@ public final class ReleaseService {
         long now = p.level().getGameTime();
         Map<String, Long> ready = TECH_READY.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
         if (now < ready.getOrDefault(id, 0L)) {
-            p.displayClientMessage(Component.translatable("message.relicforge.release.technique_resting",
-                    Component.translatable("relicforge.delivery." + id), (ready.get(id) - now + 19) / 20).withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.refused(p, Component.translatable("message.relicforge.release.technique_resting",
+                    Component.translatable("relicforge.delivery." + id), (ready.get(id) - now + 19) / 20).withStyle(ChatFormatting.GRAY));
             return;
         }
         if (!toHand(p, a.seed)) return;

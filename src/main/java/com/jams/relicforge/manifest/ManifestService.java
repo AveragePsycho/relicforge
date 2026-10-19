@@ -602,6 +602,9 @@ public final class ManifestService {
         RelicSounds.play(s.level(), s.getX(), s.getY(), s.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
         RelicSounds.play(s.level(), s.getX(), s.getY(), s.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.4f, 1.6f);
         p.displayClientMessage(Component.translatable("message.relicforge.manifest.evolved", n).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        // Evolving is the Stand's Mythic moment: a banner, as the other cornerstones' big moments are (rf442).
+        com.jams.relicforge.juice.Juice.banner(p, Component.translatable("message.relicforge.manifest.evolved", n), null,
+                com.jams.relicforge.effect.Statuses.colour(run.genome), "banner");
     }
 
     // --- hurts ----------------------------------------------------------------------------------

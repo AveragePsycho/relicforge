@@ -604,7 +604,7 @@ public final class PatronService {
     }
 
     private static void refuse(ServerPlayer p, Component text) {
-        tell(p, text, ChatFormatting.GRAY);
+        com.jams.relicforge.juice.Juice.refused(p, text.copy().withStyle(ChatFormatting.GRAY));
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.8f, 0.6f);
     }
 

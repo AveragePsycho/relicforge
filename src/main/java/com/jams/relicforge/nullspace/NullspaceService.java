@@ -242,14 +242,12 @@ public final class NullspaceService {
         NullSpec spec = NullSpec.of(rite);
         if (spec.points() <= 0) return;
         long now = player.level().getGameTime();
-        if (com.jams.relicforge.effect.NullZones.silenced(player) || com.jams.relicforge.effect.NullZones.nullified(player)) {
-            player.displayClientMessage(Component.translatable("message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY), true);
-            return;
-        }
+        // Silence and null zones are asked by CastingService before this (CastingService.stilled).
         if (now < NEXT_POINT.getOrDefault(player.getUUID(), 0L)) return;
         if (!core.pool(ResourceKind.MANA).trySpend(spec.pointCost())) {
             player.displayClientMessage(Component.translatable("message.relicforge.rite.nullspace.no_mana", (int) Math.ceil(spec.pointCost()))
                     .withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.refused(player, slot, com.jams.relicforge.core.juice.JuiceRules.Refusal.MANA);
             return;
         }
         NEXT_POINT.put(player.getUUID(), now + POINT_GAP);
@@ -704,7 +702,8 @@ public final class NullspaceService {
                     continue;
                 }
                 if (e instanceof LivingEntity le && (now - p.start) % 10 == 0 && Targeting.isValidTarget(p.ctx, le)) {
-                    PayloadApplier.applyTo(p.ctx.withIntensity(0.4), le);
+                    // Twice a second while it stays in the heart: over time, so it never confirms as a blow (rf442).
+                    com.jams.relicforge.juice.Juice.quietly(() -> PayloadApplier.applyTo(p.ctx.withIntensity(0.4), le));
                     Visuals.send(p.level, VfxPacket.Kind.NULL_STOP, p.ctx.genome(), le.getBoundingBox().getCenter(), p.centre, 0.9f, 2);
                 }
             }
