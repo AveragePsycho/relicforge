@@ -1229,7 +1229,20 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        fortune(pool);   // rf443: cornerstone 18
         return pool;
+    }
+
+    /**
+     * The Fortune rite's entries (rf443, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
+     */
+    private static void fortune(AxisPool pool) {
+        delivery(pool, "roll_the_bones", 3, Rarity.RARE, tags("rite_cast", "self_only", "luck", "rite:fortune"), "Bones", "Dice", "Lots");
+        composed(pool, "jinx", 4, tags("debuff", "luck", "rite:fortune"), none(), tags("self_only"),
+                fx("jinx", "seconds", 8, "strength", 0.25));
+        motif(pool, "double_or_nothing", 4, tags("luck", "rite:fortune"), tags("damage"), "of Double or Nothing", "of the Coin Toss");
+        modifier(pool, "loaded_dice", 5, none(), tags("luck"));
     }
 
     /**

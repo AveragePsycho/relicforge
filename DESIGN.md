@@ -3207,3 +3207,38 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Fortune (built in rf443; cornerstone 18)
+
+Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `relic-powers/cornerstone-rites-ideas-2.md`,
+18). A luck meter you spend to bend chances; luck spent short turns into debt that comes back as bad luck.
+
+- **The rite** (`fortune`, from Rare). Any relic can roll it by affinity (radiance leans most; psychic, void and metal a
+  little). The `roll_the_bones` delivery (Rare) performs it on a cast; the `jinx` payload and `double_or_nothing` motif
+  bind it. Its state lives on the relic stack (`RelicFortune`): luck, debt, the charm case, the charms set, borrowing,
+  rerolls used.
+- **Luck.** Meter 50/75/100 (+0-5), one point every 3/2.5/2 s while equipped, +2 a kill (+3 more when a kill-fed relic
+  makes it). Alone: x1.25 meter, x1.5 refill, bends 20% cheaper, one slot more, x1.5 streaks.
+- **Charms**, each bending one chance and spending luck when it does (odds and cost by grade tin/silver/gold at 1/3/6
+  copies):
+  - Rabbit's Foot: a blow that didn't crit crits (20/30/40%, 4/4/3 luck). Any stat crit: relic hits and melee.
+  - Horseshoe: a blow aimed at you misses (10/15/20%, 6/5/5).
+  - Four-Leaf Clover: a kill drops its loot twice (25/40/55%, 5/5/4). Plain stacks only; tagged items never double.
+  - Lucky Coin: a failed chance of your relic comes up (hit rites, chance rules, a double-or-nothing toss; 20/30/40%, 3/3/2).
+  - Cat's Eye: a kill that dropped no relic or shard rolls again at 3x the odds (15/25/35%, 10/9/8).
+  - Wishbone: a killing blow leaves you on 20% health (30/25/20 luck; rests 180/120/90 s).
+  A relic starts with a tin rabbit's foot, horseshoe and clover. Each kill has a 4/5/6% chance to turn up a charm (x1.5
+  from a Facsimile, sure from a boss); monsters lean to horseshoes, cat's eyes and coins, animals to feet and clovers,
+  fliers to wishbones. Rare relics only find the starter three.
+- **Slots**: 2/3/4 (+1 alone), set on the panel page (G).
+- **Debt.** Short of luck, a bend borrows the shortfall (toggle on the panel) up to 50/75/100% of the meter. Luck
+  gained pays debt first. While in debt, misfortune (5% up to 30% at the cap): your crits and chances fail and blows
+  at you land half again as hard. Pay it with experience on the panel (10 a level), or sneak-cast `roll_the_bones` at a
+  creature to pass the curse: it's jinxed for 6-20 s at 20-50% strength, and the debt is gone.
+- **Lucky Streak** (casting `roll_the_bones`): 6/8/10 s in which every set charm is sure to bend (still paying).
+- **Mythic**: once, with a full meter (spent), reroll one of the relic's own dormant shifts on the panel: a new shift at
+  the same level as generation could roll it, never the old one or an entry the relic already has.
+- **Entries.** Payload `jinx` (8 s, 25%: its blows miss that often, blows on it crit that much likelier, it drops twice
+  if it dies jinxed). Motif `double_or_nothing` (every hit tosses a coin: heads x2, tails x0.1; a lucky coin turns
+  tails). Modifier `loaded_dice` (bends 25% cheaper, +10% odds on every charm, 60% heads).
+- Code: `core/rite/FortuneRite`, `core/fortune/*`, `rite/FortuneService`.

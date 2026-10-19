@@ -79,6 +79,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.TidalWallRite.ID, com.jams.relicforge.rank.TidalWall.HANDLER);
         register(com.jams.relicforge.core.rite.DoppelgangerRite.ID, com.jams.relicforge.rank.Doppelgangers.HANDLER); // rf126
         register(com.jams.relicforge.core.rite.FamiliarRite.ID, com.jams.relicforge.rank.Familiar.HANDLER);
+        register(com.jams.relicforge.core.rite.FortuneRite.ID, FortuneService.HANDLER); // rf443
     }
 
     public static void register(String kind, RiteHandler handler) {
@@ -126,7 +127,8 @@ public final class RiteRuntime {
         Rite rite = ctx.genome().signature().rite();
         if (rite.none() || !rite.trigger().equals(Rite.HIT) || ctx.depth() > 0 || !target.isAlive()) return;
         if (!ready(ctx.caster(), ctx.genome(), rite)) return;
-        if (ctx.level().getRandom().nextDouble() >= handler(rite.kind()).hitChance(rite, target)) return;
+        boolean rolled = ctx.level().getRandom().nextDouble() < handler(rite.kind()).hitChance(rite, target);
+        if (!FortuneService.proc(ctx.caster(), rolled, true)) return; // rf443: luck bends it
         fire(ctx, rite, Rite.HIT, target);
     }
 

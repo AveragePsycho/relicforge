@@ -1,5 +1,5 @@
 {
-  "order": 446,
+  "order": 448,
   "weight": 5,
   "min_rarity": "uncommon",
   "provides": ["boon_motif"],

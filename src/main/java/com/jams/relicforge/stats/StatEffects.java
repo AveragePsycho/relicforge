@@ -30,7 +30,7 @@ public final class StatEffects {
         double mult = 1;
         double pen = StatValues.effective(p, Stats.ARMOR_PEN);
         if (pen > 0) mult *= 1 + Math.min(0.8, 0.04 * target.getArmorValue()) * pen;
-        if (crit(p)) {
+        if (crit(p, target)) {
             mult *= StatBook.critMultiplier(StatValues.derived(p));
             critFlourish(ctx.level(), target);
             com.jams.relicforge.cast.MotifRuntime.onCrit(ctx, target);
@@ -40,8 +40,14 @@ public final class StatEffects {
 
     /** Rolls a player's crit chance. */
     public static boolean crit(Player p) {
+        return crit(p, null);
+    }
+
+    /** Rolls a player's crit chance on {@code target} (null: none known); a Fortune relic's luck bends it (rf443). */
+    public static boolean crit(Player p, @javax.annotation.Nullable LivingEntity target) {
         double chance = StatValues.effective(p, Stats.CRIT_CHANCE);
-        return chance > 0 && p.getRandom().nextDouble() < chance;
+        boolean rolled = chance > 0 && p.getRandom().nextDouble() < chance;
+        return com.jams.relicforge.rite.FortuneService.crit(p, target, rolled);
     }
 
     public static void critFlourish(ServerLevel level, LivingEntity target) {

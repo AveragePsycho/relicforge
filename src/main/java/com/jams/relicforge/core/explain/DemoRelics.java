@@ -546,7 +546,10 @@ public final class DemoRelics {
             passive("minimap_prospector", Rarity.RARE, "minimap", mo("map_lodes", "map_hoards", "map_contours"), e("earth")),
             passive("minimap_nightwatch", Rarity.FABLED, "minimap", mo("map_shadows", "map_cages", "map_warning", "map_herd", "map_horizons"), e("void")),
             passive("minimap_wayfarer", Rarity.MYTHIC, "minimap", mo("map_helm", "map_kin", "map_fallen", "map_hearth", "map_footsteps", "map_charts"),
-                    e("spatial"))
+                    e("spatial")),
+            // rf443: Fortune (cornerstone 18).
+            spec("roll_the_bones", Rarity.MYTHIC, "roll_the_bones", p("haste"), none(), m("loaded_dice"), e("radiance")),
+            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {
