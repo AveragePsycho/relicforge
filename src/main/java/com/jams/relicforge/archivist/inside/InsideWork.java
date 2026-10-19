@@ -1,0 +1,265 @@
+package com.jams.relicforge.archivist.inside;
+
+import com.jams.relicforge.archivist.fight.TakenGround;
+import com.jams.relicforge.core.archivist.inside.InsidePlan;
+import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
+import com.jams.relicforge.core.archivist.inside.RingPlan;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Ring one's blocks kept in step with the fight: a door that opens or reseals, a battery's crystal as its charge moves,
+ * a spawner turning gold, a district's crust washing off ({@link #restamp}), redrawn from {@link InsidePlan} a slice a
+ * tick where its chunks are loaded and marked to be redrawn when they next load where not. And taken ground grafted on
+ * ({@link #graft}). Both repeat on the copies a ring's length either side, where players near the seam see them.
+ */
+final class InsideWork {
+    private InsideWork() {}
+
+    /** Blocks looked at a tick (most need nothing). */
+    static final int BUDGET = 8192;
+    /** Graft blocks set a tick. */
+    static final int GRAFT_BUDGET = 4096;
+    /** The heights a restamp redraws: the floor's underside to the walls' caps. */
+    static final int LO = InsidePlan.BASE, HI = RingPlan.FLOOR + RingPlan.WALL;
+    /** Taken ground is cut to this far from its middle, so it never runs into the district's organs. */
+    static final int GRAFT_R = 18;
+
+    /** A box to redraw (inclusive). */
+    private record Box(int x0, int z0, int x1, int z1, int y0, int y1) {}
+
+    private static final class Pass {
+        final Box box;
+        int x, z;
+
+        Pass(Box box) {
+            this.box = box;
+            this.x = box.x0;
+            this.z = box.z0;
+        }
+    }
+
+    private static final Deque<Pass> PASSES = new ArrayDeque<>();
+
+    /** Ground being grafted: where each block goes. */
+    private record Setting(Deque<Map.Entry<BlockPos, BlockState>> blocks) {}
+
+    private static final Deque<Setting> SETTING = new ArrayDeque<>();
+
+    static void clear() {
+        PASSES.clear();
+        SETTING.clear();
+    }
+
+    static boolean busy() {
+        return !PASSES.isEmpty() || !SETTING.isEmpty();
+    }
+
+    // ---- redrawing --------------------------------------------------------------------------------------------------
+
+    /** Redraws the ring's blocks in ring box [r0, r1] by [z0, z1] (and its copies either side). */
+    static void restamp(ServerLevel level, int r0, int z0, int r1, int z1, int y0, int y1) {
+        InsideState s = InsideState.of(level.getServer());
+        for (int k = -1; k <= 1; k++) {
+            int x0 = r0 + k * RingPlan.LEN, x1 = r1 + k * RingPlan.LEN;
+            for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+                for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                    if (level.hasChunk(cx, cz)) {
+                        PASSES.add(new Pass(new Box(Math.max(x0, cx << 4), Math.max(z0, cz << 4), Math.min(x1, (cx << 4) + 15),
+                                Math.min(z1, (cz << 4) + 15), y0, y1)));
+                    } else if (s.pending.add(ChunkPos.asLong(cx, cz))) {
+                        s.setDirty();
+                    }
+                }
+            }
+        }
+    }
+
+    /** Redraws a feature's footprint. */
+    static void restamp(ServerLevel level, RingPlan.Feature f) {
+        int pad = f.radius() + 2;
+        if (f.kind() == RingPlan.Kind.DOOR) {
+            restamp(level, f.r() - RingPlan.BULKHEAD_THICK, -RingPlan.DOOR_R - 3, f.r() + RingPlan.BULKHEAD_THICK, RingPlan.DOOR_R + 3,
+                    RingPlan.FLOOR, RingPlan.FLOOR + RingPlan.DOOR_R * 2 + 4);
+            return;
+        }
+        restamp(level, f.r() - pad, f.z() - pad, f.r() + pad, f.z() + pad, LO, RingPlan.FLOOR + 10);
+    }
+
+    /** Redraws a whole district (its crust washing off once its spawners are cleansed). */
+    static void restampDistrict(ServerLevel level, int d) {
+        int s = RingPlan.start(d), e = RingPlan.start((d + 1) % RingPlan.DISTRICTS);
+        int len = Math.floorMod(e - s, RingPlan.LEN);
+        restamp(level, s, -RingPlan.HALF - RingPlan.WALL_THICK, s + len - 1, RingPlan.HALF + RingPlan.WALL_THICK - 1, LO, HI);
+    }
+
+    /** A chunk that was marked while unloaded has loaded: redraw it. */
+    static void loaded(ServerLevel level, ChunkPos cp) {
+        InsideState s = InsideState.of(level.getServer());
+        if (!s.pending.remove(cp.toLong())) return;
+        s.setDirty();
+        PASSES.add(new Pass(new Box(cp.getMinBlockX(), cp.getMinBlockZ(), cp.getMaxBlockX(), cp.getMaxBlockZ(), LO, HI)));
+    }
+
+    static void tick(MinecraftServer server) {
+        ServerLevel level = Inside.level(server);
+        if (level == null) {
+            clear();
+            return;
+        }
+        int budget = BUDGET;
+        InsideState s = InsideState.of(server);
+        InsidePlan.View view = s.view();
+        Set<Block> ours = InsideChunkGenerator.palette();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        while (budget > 0 && !PASSES.isEmpty()) {
+            Pass pass = PASSES.peek();
+            Box b = pass.box;
+            if (!level.hasChunk(b.x0 >> 4, b.z0 >> 4)) {
+                // unloaded since: redraw it when it loads
+                if (s.pending.add(ChunkPos.asLong(b.x0 >> 4, b.z0 >> 4))) s.setDirty();
+                PASSES.poll();
+                continue;
+            }
+            while (budget > 0 && pass.x <= b.x1) {
+                int x = pass.x, z = pass.z;
+                if (!grafted(s, x, z)) {
+                    Fill[] fills = new Fill[b.y1 - b.y0 + 1];
+                    int[] tags = new int[fills.length];
+                    InsidePlan.fill(x, z, 1, 1, b.y0, b.y1 + 1, view, (bx, by, bz, f, t) -> {
+                        fills[by - b.y0] = f;
+                        tags[by - b.y0] = t;
+                    });
+                    for (int i = 0; i < fills.length; i++) {
+                        p.set(x, b.y0 + i, z);
+                        BlockState want = fills[i] == null ? null : InsideChunkGenerator.state(fills[i], tags[i]);
+                        BlockState have = level.getBlockState(p);
+                        if (want == null) {
+                            // only what the plan put there is cleared, never what someone built
+                            if (!have.isAir() && ours.contains(have.getBlock())) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                        } else if (have != want) {
+                            level.setBlock(p, want, 2);
+                        }
+                    }
+                    budget -= fills.length;
+                } else {
+                    budget--;
+                }
+                if (++pass.z > b.z1) {
+                    pass.z = b.z0;
+                    pass.x++;
+                }
+            }
+            if (pass.x > b.x1) PASSES.poll();
+        }
+        graftTick(level);
+    }
+
+    /** Whether column (x, z) lies in grafted ground (left as the core was; its blocks are the players' to break). */
+    static boolean grafted(InsideState s, int x, int z) {
+        int r = RingPlan.wrap(x);
+        for (InsideState.Graft g : s.grafts) {
+            int[] at = g.at();
+            int dr = RingPlan.toward(at[0], r), dz = z - at[1];
+            if (dr * dr + dz * dz <= (g.radius() + 1) * (g.radius() + 1)) return true;
+        }
+        return false;
+    }
+
+    /** Whether block (x, y, z) may be broken: in grafted ground above the floor's underside, or not the body's at all. */
+    static boolean breakable(MinecraftServer server, BlockPos pos) {
+        InsideState s = InsideState.of(server);
+        for (InsideState.Graft g : s.grafts) {
+            int[] at = g.at();
+            int dr = RingPlan.toward(at[0], RingPlan.wrap(pos.getX())), dz = pos.getZ() - at[1];
+            if (dr * dr + dz * dz <= g.radius() * g.radius() && pos.getY() > RingPlan.FLOOR - g.depth()) return true;
+        }
+        return !InsidePlan.solid(InsidePlan.at(pos.getX(), pos.getY(), pos.getZ(), s.view()));
+    }
+
+    // ---- grafting ---------------------------------------------------------------------------------------------------
+
+    /**
+     * Grafts taken core {@code core} (kept by Act 1's taking, {@code surface} its old ground level) into the next slot,
+     * a slice a tick, its old surface level with the floor. Returns the slot's {r, z}, or null if it can't be (no kept
+     * blocks, or every slot taken: then it's not grafted, and boarders land on the slot it would have had).
+     */
+    static int[] graft(ServerLevel level, int core, int surface) {
+        MinecraftServer server = level.getServer();
+        InsideState s = InsideState.of(server);
+        java.util.List<int[]> slots = RingPlan.graftSlots();
+        if (s.grafted.contains(core)) {
+            for (InsideState.Graft g : s.grafts) if (g.core() == core) return g.at();
+        }
+        if (s.nextSlot() >= slots.size()) return null;
+        TakenGround.Snapshot g = TakenGround.load(server, core);
+        if (g == null || g.size() == 0) return null;
+        int slot = s.nextSlot();
+        int[] at = slots.get(slot);
+        long sx = 0, sz = 0;
+        for (int i = 0; i < g.size(); i++) {
+            sx += g.dx(i);
+            sz += g.dz(i);
+        }
+        int cx = (int) (sx / g.size()), cz = (int) (sz / g.size());
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        Map<Long, Boolean> open = new HashMap<>();
+        InsidePlan.View view = s.view();
+        int radius = 0, depth = 0;
+        for (int i = 0; i < g.size(); i++) {
+            int ox = g.dx(i) - cx, oz = g.dz(i) - cz, oy = g.y0() + g.dy(i) - surface;
+            if (ox * ox + oz * oz > GRAFT_R * GRAFT_R || oy < -(RingPlan.FLOOR - InsidePlan.BASE - 1)) continue;
+            int x = at[0] + ox, z = at[1] + oz;
+            // only onto open floor, never over the district's organs or into its walls
+            boolean free = open.computeIfAbsent(((long) x << 32) ^ (z & 0xFFFFFFFFL), k -> openFloor(view, x, z));
+            if (!free) continue;
+            BlockState b = g.state(i);
+            if (b.isAir()) continue;
+            blocks.put(new BlockPos(x, RingPlan.FLOOR + oy, z), b);
+            radius = Math.max(radius, (int) Math.ceil(Math.hypot(ox, oz)));
+            depth = Math.max(depth, -oy);
+        }
+        if (blocks.isEmpty()) return null;
+        s.grafts.add(new InsideState.Graft(slot, core, radius, depth + 1));
+        s.grafted.add(core);
+        s.setDirty();
+        SETTING.add(new Setting(new ArrayDeque<>(blocks.entrySet())));
+        return at;
+    }
+
+    private static boolean openFloor(InsidePlan.View view, int x, int z) {
+        Fill f = InsidePlan.at(x, InsidePlan.top(x, z), z, view);
+        return f == Fill.TISSUE || f == Fill.CRUST || f == Fill.VEIN;
+    }
+
+    private static void graftTick(ServerLevel level) {
+        int budget = GRAFT_BUDGET;
+        while (budget > 0 && !SETTING.isEmpty()) {
+            Setting st = SETTING.peek();
+            while (budget-- > 0 && !st.blocks().isEmpty()) {
+                Map.Entry<BlockPos, BlockState> e = st.blocks().poll();
+                level.setBlock(e.getKey(), e.getValue(), 2 | 16);
+            }
+            if (st.blocks().isEmpty()) SETTING.poll();
+        }
+    }
+
+    /** Sets down all the ground still being grafted, now (someone is about to land on it). */
+    static void finishGrafts(ServerLevel level) {
+        while (!SETTING.isEmpty()) {
+            Setting st = SETTING.poll();
+            for (Map.Entry<BlockPos, BlockState> e : st.blocks()) level.setBlock(e.getKey(), e.getValue(), 2 | 16);
+        }
+    }
+}
