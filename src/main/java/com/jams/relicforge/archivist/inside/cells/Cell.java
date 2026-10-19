@@ -58,6 +58,55 @@ public abstract class Cell extends Monster {
         return entityData.get(GOLD);
     }
 
+    /** Client side only: its pose (see {@link #posing}) eased 0..1 for the renderer, this tick and last. */
+    private float pose, poseO;
+
+    /** Whether it's in its kind's pose: an Engulfer holding someone, a Lancer lunging, a Mender latched, a Scribe writing. */
+    protected boolean posing() {
+        return false;
+    }
+
+    /** How far into its pose it is (0..1), eased, between ticks. */
+    public float pose(float partial) {
+        return poseO + (pose - poseO) * partial;
+    }
+
+    /**
+     * Client side only: how far it has walked forward (backing up runs it back), as BlightConstruct keeps it, so the
+     * renderer's planted feet step with the ground it covers and never slide. Wrapped by a whole number of every
+     * cell's stride.
+     */
+    private float strode, strodeO;
+
+    public static final float STRIDE_WRAP = 60;
+
+    public float strode(float partial) {
+        return strodeO + (strode - strodeO) * partial;
+    }
+
+    /** How fast it eases into its pose each tick (a lunge snaps, the rest settle). */
+    protected float poseRate() {
+        return 0.25f;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            poseO = pose;
+            pose += ((posing() ? 1 : 0) - pose) * poseRate();
+            double a = Math.toRadians(yBodyRot), dx = getX() - xo, dz = getZ() - zo;
+            float moved = Math.hypot(dx, dz) > 2 ? 0 : (float) (dx * -Math.sin(a) + dz * Math.cos(a));
+            strodeO = strode;
+            strode += moved;
+            if (Math.abs(strode) > 1e4) {
+                float k = (float) Math.rint(strode / STRIDE_WRAP) * STRIDE_WRAP;
+                strode -= k;
+                strodeO -= k;
+            }
+        }
+    }
+
     /** Turns gold (its spawner cleansed) or back: it drops whatever it was after, as that changes. */
     public void setGold(boolean gold) {
         if (gold == gold()) return;

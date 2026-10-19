@@ -3,6 +3,12 @@ package com.jams.relicforge.client.archivist.inside.cells;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.inside.cells.Cell;
 import com.jams.relicforge.archivist.inside.cells.CellContent;
+import com.jams.relicforge.archivist.inside.cells.Engulfer;
+import com.jams.relicforge.archivist.inside.cells.Lancer;
+import com.jams.relicforge.archivist.inside.cells.Marker;
+import com.jams.relicforge.archivist.inside.cells.Mender;
+import com.jams.relicforge.archivist.inside.cells.Scribe;
+import com.jams.relicforge.archivist.inside.cells.Swarmer;
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -21,21 +27,23 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * Draws ring one's cells from their shapes ({@link CellModels}): untextured boxes, the tissue lit by the world and the
- * lattice (the Blight's blue, or gold once cleansed) at full brightness. Hurt, they flash red like any creature; dying,
- * they topple.
+ * Draws ring one's cells from their meshes ({@link CellModels} into a {@link CellMesh}, the same code the offline roster
+ * draws with): untextured boxes, the tissue lit by the world, see-through shells sorted with the world's translucent,
+ * the inlaid lattice (the Blight's blue, or gold once cleansed) at full brightness. Walkers' feet step by the distance
+ * the cell has walked ({@code Cell#strode}), so they stay planted. Hurt, they flash red like any creature;
+ * dying, they topple. One mesh is reused for every cell, frame after frame.
  */
 public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
     static final int FULL = 0xF000F0;
 
-    /** Builds a cell's boxes for this frame: the cell, its age in ticks, how far it has walked. */
+    /** Builds a cell's mesh for this frame: the cell, its age in ticks (with the partial tick), the partial tick. */
     interface Shape<T> {
-        void build(List<CellModels.Part> out, T cell, float age, float walk);
+        void build(CellMesh out, T cell, float age, float partial);
     }
+
+    /** Rendering is on one thread: every cell's mesh is built into this one in turn. */
+    private static final CellMesh MESH = new CellMesh();
 
     private final Shape<T> shape;
 
@@ -52,8 +60,9 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
 
     @Override
     public void render(T e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        List<CellModels.Part> parts = new ArrayList<>();
-        shape.build(parts, e, e.tickCount + partial, e.walkAnimation.position(partial));
+        CellMesh m = MESH;
+        m.clear();
+        shape.build(m, e, e.tickCount + partial, partial);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)));
         if (e.deathTime > 0) {
@@ -61,45 +70,31 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
             pose.mulPose(Axis.ZP.rotationDegrees(f * 90f));
         }
         int overlay = LivingEntityRenderer.getOverlayCoords(e, 0);
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
-        for (CellModels.Part p : parts) {
-            int c = p.rgb();
-            float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f;
-            part(pose, vc, p, r, g, b, p.glow() ? FULL : light, overlay);
-        }
+        Matrix4f mat = pose.last().pose();
+        Matrix3f nm = pose.last().normal();
+        // solid first (tissue lit, lattice full bright), then the see-through membranes
+        VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
+        emit(solid, m, CellMesh.TISSUE, mat, nm, light, overlay);
+        emit(solid, m, CellMesh.GLOW, mat, nm, FULL, overlay);
+        if (m.vertices(CellMesh.MEMBRANE) > 0)
+            emit(buffers.getBuffer(RelicRenderTypes.GLASSY), m, CellMesh.MEMBRANE, mat, nm, light, overlay);
         pose.popPose();
         super.render(e, yaw, partial, pose, buffers, light);
     }
 
-    /** One box: moved to its centre, turned (x toward z by its yaw), sized, a unit cube. */
-    private static void part(PoseStack pose, VertexConsumer vc, CellModels.Part p, float r, float g, float b, int light, int overlay) {
-        pose.pushPose();
-        pose.translate(p.cx(), p.cy(), p.cz());
-        pose.mulPose(Axis.YP.rotation(-p.yaw()));
-        pose.scale(p.hx() * 2, p.hy() * 2, p.hz() * 2);
-        cube(pose, vc, r, g, b, light, overlay);
-        pose.popPose();
-    }
-
-    /** A unit cube centred on the origin, in the pose's frame. */
-    private static void cube(PoseStack pose, VertexConsumer vc, float r, float g, float b, int light, int overlay) {
-        Matrix4f m = pose.last().pose();
-        Matrix3f n = pose.last().normal();
-        float h = 0.5f;
-        face(vc, m, n, r, g, b, light, overlay, 0, -1, 0, -h, -h, -h, h, -h, -h, h, -h, h, -h, -h, h);
-        face(vc, m, n, r, g, b, light, overlay, 0, 1, 0, -h, h, h, h, h, h, h, h, -h, -h, h, -h);
-        face(vc, m, n, r, g, b, light, overlay, 0, 0, -1, -h, h, -h, h, h, -h, h, -h, -h, -h, -h, -h);
-        face(vc, m, n, r, g, b, light, overlay, 0, 0, 1, -h, -h, h, h, -h, h, h, h, h, -h, h, h);
-        face(vc, m, n, r, g, b, light, overlay, -1, 0, 0, -h, -h, -h, -h, -h, h, -h, h, h, -h, h, -h);
-        face(vc, m, n, r, g, b, light, overlay, 1, 0, 0, h, h, -h, h, h, h, h, -h, h, h, -h, -h);
-    }
-
-    private static void face(VertexConsumer vc, Matrix4f m, Matrix3f n, float r, float g, float b, int light, int overlay,
-                             float nx, float ny, float nz, float... p) {
-        float[][] uv = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-        for (int i = 0; i < 4; i++) {
-            vc.vertex(m, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).color(r, g, b, 1f).uv(uv[i][0], uv[i][1])
-                    .overlayCoords(overlay).uv2(light).normal(n, nx, ny, nz).endVertex();
+    /**
+     * One layer's vertices. The lattice faces straight up for the shader: the entity shader shades by normal even at full
+     * light, and both of its lights reach an upward face fully, so the glow stays unshaded (as the roster draws it).
+     */
+    private static void emit(VertexConsumer vc, CellMesh m, int layer, Matrix4f mat, Matrix3f nm, int light, int overlay) {
+        float[] d = m.data(layer);
+        int n = m.vertices(layer) * CellMesh.STRIDE;
+        boolean glow = layer == CellMesh.GLOW;
+        for (int o = 0; o < n; o += CellMesh.STRIDE) {
+            vc.vertex(mat, d[o], d[o + 1], d[o + 2]).color(d[o + 6], d[o + 7], d[o + 8], d[o + 9]).uv(0.5f, 0.5f)
+                    .overlayCoords(overlay).uv2(light);
+            if (glow) vc.normal(nm, 0, 1, 0).endVertex();
+            else vc.normal(nm, d[o + 3], d[o + 4], d[o + 5]).endVertex();
         }
     }
 
@@ -109,12 +104,18 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(CellContent.ENGULFER.get(), c -> new CellRenderer<>(c, (o, e, t, w) -> CellModels.engulfer(o, e, t), 2.2f));
-            event.registerEntityRenderer(CellContent.SWARMER.get(), c -> new CellRenderer<>(c, CellModels::swarmer, 0.5f));
-            event.registerEntityRenderer(CellContent.MARKER.get(), c -> new CellRenderer<>(c, (o, e, t, w) -> CellModels.marker(o, e, t), 0.3f));
-            event.registerEntityRenderer(CellContent.LANCER.get(), c -> new CellRenderer<>(c, (o, e, t, w) -> CellModels.lancer(o, e, t), 0.6f));
-            event.registerEntityRenderer(CellContent.MENDER.get(), c -> new CellRenderer<>(c, (o, e, t, w) -> CellModels.mender(o, e, t), 0.6f));
-            event.registerEntityRenderer(CellContent.SCRIBE.get(), c -> new CellRenderer<>(c, (o, e, t, w) -> CellModels.scribe(o, e, t), 1.0f));
+            event.registerEntityRenderer(CellContent.ENGULFER.get(), c -> new CellRenderer<Engulfer>(c,
+                    (m, e, t, p) -> CellModels.engulfer(m, e.gold(), t, e.pose(p), e.getId()), 2.2f));
+            event.registerEntityRenderer(CellContent.SWARMER.get(), c -> new CellRenderer<Swarmer>(c,
+                    (m, e, t, p) -> CellModels.swarmer(m, e.gold(), t, e.strode(p), e.getId()), 0.5f));
+            event.registerEntityRenderer(CellContent.MARKER.get(), c -> new CellRenderer<Marker>(c,
+                    (m, e, t, p) -> CellModels.marker(m, e.gold(), t, e.getId()), 0.3f));
+            event.registerEntityRenderer(CellContent.LANCER.get(), c -> new CellRenderer<Lancer>(c,
+                    (m, e, t, p) -> CellModels.lancer(m, e.gold(), t, e.strode(p), e.pose(p), e.getAttackAnim(p), e.getId()), 0.6f));
+            event.registerEntityRenderer(CellContent.MENDER.get(), c -> new CellRenderer<Mender>(c,
+                    (m, e, t, p) -> CellModels.mender(m, e.gold(), t, e.pose(p), e.getId()), 0.6f));
+            event.registerEntityRenderer(CellContent.SCRIBE.get(), c -> new CellRenderer<Scribe>(c,
+                    (m, e, t, p) -> CellModels.scribe(m, e.gold(), t, e.pose(p), e.getId()), 1.0f));
         }
     }
 }

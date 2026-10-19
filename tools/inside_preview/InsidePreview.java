@@ -24,7 +24,8 @@ import java.util.Map;
  *   body <png>       the body now, and its inner rings as ring worlds (all held, then partly won back), close on ring one
  *   ring <png>       standing on ring one: along the band, and looking up at the sun-eye and the rings inside
  *   district <png>   a district round its sealed great eye: bulkhead and iris door, batteries, spawners, a Font well, cells
- *   cells <png>      the cell roster, blighted and won back
+ *   cells <png>      the cell roster, blighted and won back (the first boxes)
+ *   cells2 <png>     the cell roster from the game's own cell meshes (CellSheet): blocks moved by IK, close on an Engulfer, motion frames
  */
 public class InsidePreview {
     static final int W = ArchivistPreview.W, H = ArchivistPreview.H;
@@ -874,6 +875,7 @@ public class InsidePreview {
             case "ring" -> ring(args[1]);
             case "district" -> district(args[1]);
             case "cells" -> cells(args[1]);
+            case "cells2" -> CellSheet.render(args[1]);
             default -> throw new IllegalArgumentException(args[0]);
         }
     }

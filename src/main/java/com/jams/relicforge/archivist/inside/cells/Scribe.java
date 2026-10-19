@@ -67,6 +67,11 @@ public class Scribe extends Cell {
         return entityData.get(WRITING);
     }
 
+    @Override
+    protected boolean posing() {
+        return writing();
+    }
+
     void wrote() {
         if (writing <= 0) level().playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.0f, 0.6f);
         writing = 30;

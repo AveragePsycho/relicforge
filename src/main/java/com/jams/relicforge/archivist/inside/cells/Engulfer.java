@@ -78,6 +78,11 @@ public class Engulfer extends Cell {
         return entityData.get(HOLDING);
     }
 
+    @Override
+    protected boolean posing() {
+        return holding();
+    }
+
     @Nullable
     public ServerPlayer held() {
         return getFirstPassenger() instanceof ServerPlayer p ? p : null;
