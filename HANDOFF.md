@@ -8559,13 +8559,34 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
   page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.
 
-## rf449: Looking-Glass, the mirror world (cornerstone rite)
+## rf449: the Exosuit, a cornerstone rite (cornerstone idea 8)
+- Rite `core/rite/ExosuitRite` (from Rare, only on the `exosuit` delivery): rank, rack 4/6/8 (+1 alone), power
+  1 + 0.1/step (+0.1 alone, ±0.05), vent 3 + step (+1 alone), Mythic mode siege or phantom, light from `light_frame`.
+  Spec `core/exo/ExoSpec`; numbers in `core/exo/ExoRules` (Loadout, Weapon, share/heat by mode).
+- Frame `core/exo/ExoFrame` (rack of `ModuleStack` + slot fitting, JSON on the relic stack under `RelicExoFrame`),
+  slots `ExoSlot`, modules `ExoModule` (colour, weapon, minimum suit rank, slots). Panel page `core/exo/ExoPanel`
+  (rack choice, Load, Eject, a cycle per slot, suit summary and volley-heat gauge).
+- Runtime `exo/Exosuits` (handler registered in RiteRuntime; `press` hooked into CastingService after SiegeEngine):
+  deploy/stow, CastBindings FIRE (CAST, when armed) and STOW (SNEAK_CAST, CAST), Heat through `Resources.gain` and
+  the core's resource spend, attributes (armour, toughness, speed, knockback in siege; UUIDs 6b1f9a7e-...301-304),
+  mayfly thrusters with heat debt, servos jump/fall, drone heals, blade on outgoing hits, frontal shield on incoming,
+  beam (`Targeting.alongRay`) and missiles (`RelicProjectile.launchArms`), siege/phantom by crouching still 20 ticks.
+  `ResourceRules.uses` shows Heat on the HUD for an exosuit relic. `self: suited` condition (Conditions, RuleFacts).
+- Items `exo/ExoRegistry` (own DeferredRegister): `exo_module` (NBT `ExoModule`, model by `relicforge:module`
+  property), `exo_schematic` (shapeless recipe). Hearth: one schematic + 3 metal = JobKind.MODULE (HearthPlan,
+  WorkshopService, anvil pattern = module; `JobKind.patternKey`).
+- Client: `ExoPacket` (protocol 87) to trackers; `client/exo/ClientExo`, `ExoDraw`, `ExoLayer` (player skins),
+  first person on RenderArmEvent. Item models `tools/gen_exo_items.py`; previews `tools/exo_preview.py` with
+  `ExoPreviewDump` (test sources); stills in /mnt/project-files/relic-powers/exosuit/.
+- Demos `exosuit`, `exosuit_light`, `afterburner`. Tests `ExoTest` (7). Not playtested.
+
+## rf450: Looking-Glass, the mirror world (cornerstone rite)
 - Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11 (Jams approved 2026-10-19). Full write-up
   in DESIGN.md "Looking-Glass, the mirror world".
 - Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,
   `GlassSpec`, `GlassCollection` anchors + trophies, `GlassPanel` the G page). `LookingGlassTest` (9 tests).
 - Runtime: `glass/GlassService` (handler, the in-glass side, pulls, traps, trophies, decoys, reflect payload, every
-  event that keeps the sides apart), `glass/GlassPacket` (protocol 87), `glass/TrappedReflectionItem` (+
+  event that keeps the sides apart), `glass/GlassPacket` (protocol 88), `glass/TrappedReflectionItem` (+
   `ModItems.TRAPPED_REFLECTION`, art from `tools/gen_looking_glass.py`). `PayloadApplier.applyTo` skips targets across
   the glass. Client: `client/glass/ClientGlass` (hides what's in the glass from outside, silver flakes off half-in
   creatures), `client/glass/GlassShader` (post chain `looking_glass`), client setting `lookingGlassFlip`.

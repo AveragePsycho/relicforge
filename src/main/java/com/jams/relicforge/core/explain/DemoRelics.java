@@ -494,6 +494,10 @@ public final class DemoRelics {
             spec("manifest", Rarity.RARE, "manifest", p("burst_damage"), none(), none(), e("force")),
             spec("manifest_mythic", Rarity.MYTHIC, "manifest", p("burst_damage", "in_sync"), none(), none(), e("psychic")),
             spec("beseech", Rarity.FABLED, "beseech", p("haste"), none(), none(), e("radiance")), // cornerstone 16: the Patron
+            // The Exosuit cornerstone: a Mythic suit (a mode), a light Fabled one, and a motif that wakes inside one.
+            spec("exosuit", Rarity.MYTHIC, "exosuit", p("burst_damage"), none(), none(), e("lightning")),
+            spec("exosuit_light", Rarity.FABLED, "exosuit", p("burst_damage"), none(), m("light_frame"), e("fire")),
+            spec("afterburner", Rarity.RARE, "bolt", p("burst_damage"), mo("afterburner"), none(), e("fire")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),
