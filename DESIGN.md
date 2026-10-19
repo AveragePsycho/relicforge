@@ -3207,3 +3207,40 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Contagion, a plague you design (cornerstone idea 20, rf443)
+
+Jams's ask (2026-10-19): a set piece that is the cornerstone of a plague-bearer's power set. Infect a creature with your
+strain; it spreads between creatures on its own, wearing them down, and the strain evolves as it spreads.
+
+- **The rite** (`contagion`, from Rare). The `sow_plague` delivery's cast infects the creature you aim at (20 blocks)
+  and lands the relic's payloads on it. Other relics roll it by affinity (corrosive, verdant, necrotic) or through the
+  `patient_zero` payload: then a share of hits infect (18% up, rests 4 s), or what the relic kills bursts over what's
+  within 4 blocks.
+- **Hosts.** Rare 8 at once for 20 s, Fabled 16 for 30 s, Mythic 24 for 40 s (alone: half again, +10 s). A host that
+  recovers can't catch the same strain for a minute.
+- **Symptoms** (tier I-III, every second): Rot (5/8/12% of a relic hit), Fever (3/5/8% as heat, Weakness I/I/II),
+  Madness (12/20/30% a second to turn on the nearest creature), Wasting (Vulnerable I-III), Lethargy (Slowness I-III).
+- **Ways to spread:** Airborne (2.5/3.5/4.5 blocks, 12/20/30% a second), Touch (50/75/100% per blow either way, brushing
+  15/25/35% a second), Waterborne (while wet, to wet creatures within 5/7/9 blocks, 20/30/40%), Bloodborne (a wounded
+  host spatters 2/3/4 blocks at 30/45/60%; a dying one infects everything one block farther). At most two new hosts per
+  host a second.
+- **Every strain differs.** The rite rolls one symptom and one way to spread (Mythic: three symptoms, one at II, and two
+  ways), leaning on the relic's elements: corrosive and necrotic rot, fire fevers, psychic maddens, blood wastes, ice
+  slows; wind carries it on the air, water in water, blood in blood.
+- **Evolution (Fabled up).** Each new host earns a point (1.5 alone). The relic panel's Strain page (G) shows every
+  symptom and way to spread with its numbers and buys the next tier: 2, 5 and 10 points. Reset gives half the points
+  back. Ending the outbreak cures every host at once.
+- **Pandemic (Mythic).** A switch on the panel: three times the hosts, spreading half again as often, 1.5 blocks
+  farther, three new hosts a second each. Off again whenever you like.
+- **Flare-up (Fabled up, sneak-cast).** Every host within 24 blocks wakes, its symptoms bite twice as hard once, and it
+  sheds the plague. Rests 12 s.
+- **Supporting entries.** Payload `patient_zero` (what it hits catches the strain; binds the rite). Motif `outbreak`
+  (a dying host bursts over 4 blocks, infecting all of it and hurting it for half a hit). Modifier `dormant` (a new
+  infection sleeps unseen for 8 s, spreading half as well, then its symptoms come on half again as hard).
+- **Who's safe.** Never the owner, allies, pets, thralls or servants, armour stands, or anything under Blightward (a dose
+  cures a host and keeps it clean for two minutes). Players and villagers only with the `relicforgeContagionPeople` game
+  rule (off by default), and players only where PvP allows. Bosses catch it, suffer half and never go mad.
+- **How it reads.** Hosts breathe a sickly puff of the element's colour tinted green (red in a pandemic); a new
+  infection draws a thread from its source; dormant ones show nothing. Symptom damage has no attacker, so sick creatures
+  don't know who made them sick, but your kill still counts.

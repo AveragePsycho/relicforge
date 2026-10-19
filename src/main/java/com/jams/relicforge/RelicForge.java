@@ -73,6 +73,7 @@ public class RelicForge {
         modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> com.jams.relicforge.compat.DistantHorizonsCompat.init()); // rf341
         com.jams.relicforge.rank.SingularMythics.init(); // rf124: the singular-Mythics game rule
         com.jams.relicforge.blight.Blight.init(); // the Blight's spread game rule
+        com.jams.relicforge.plague.ContagionService.init(); // cornerstone 20: whether plagues reach players and villagers
         com.jams.relicforge.effect.SkyWorks.init(); // rf218: the sky powers' game rule
         com.jams.relicforge.realm.RealmService.init(); // registers the pocket dimension's keeper with DimensionTravel
         com.jams.relicforge.backrooms.Backrooms.init(); // the Backrooms generator and keeper

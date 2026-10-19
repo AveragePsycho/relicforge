@@ -474,6 +474,7 @@ public final class DemoRelics {
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
+            spec("contagion", Rarity.FABLED, "sow_plague", p("patient_zero"), mo("outbreak"), none(), e("corrosive")), // cornerstone 20
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

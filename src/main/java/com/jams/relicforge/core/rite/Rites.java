@@ -61,6 +61,7 @@ public final class Rites {
         register(new PossessionRite()); // rf127
         register(new SiegeEngineRite());
         register(new SlipStreamRite());
+        register(new ContagionRite()); // cornerstone 20
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

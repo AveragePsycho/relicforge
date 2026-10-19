@@ -242,7 +242,9 @@ class BoilerBossTest {
                 if (g.delivery().equals("conveyor")) {
                     assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
                 }
-                if (g.payloads().contains("scald")) {
+                // A bridge or dome structure strikes nothing, so it has no damage line to name steam in (seen once the pool grew, cornerstone 20).
+                boolean strikes = !(g.delivery().equals("conjured_structure") && List.of("bridge", "dome").contains(g.form()));
+                if (g.payloads().contains("scald") && strikes) {
                     assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
                             && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
                 }

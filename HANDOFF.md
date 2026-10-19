@@ -8413,3 +8413,20 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rf443: Contagion, a plague you design (cornerstone idea 20)
+- Spec: `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` section 20 (Jams approved it 2026-10-19).
+- Core: `core/rite/ContagionRite` (kind `contagion`, Rare up; cast, hit, kill, marked triggers; affinity corrosive 4,
+  verdant 2, necrotic 2; alone: hosts x1.5, +10 s, one more symptom, a better way to spread, points x1.5),
+  `core/plague/PlagueRules` (every number, who can catch it), `Strain` (tiers, points, count, pandemic; encode/decode),
+  `StrainPanel` (the panel's Strain page and its changes). Tests: `ContagionTest`.
+- Runtime: `plague/ContagionService` (handler, hosts in memory, one pulse a second staggered by entity id, LivingHurt for
+  touch and blood, LivingDeath for blood and outbreak bursts, Blightward cures on the next pulse), `plague/StrainBook`
+  (SavedData `relicforge_strains`, per owner and relic seed). Game rule `relicforgeContagionPeople` (off): players (where
+  PvP allows) and villagers only catch it when on. Owner, allies, pets, thralls and servants never.
+- Entries: delivery `sow_plague` (Rare, cast sows, sneak-cast flares, CastBindings `contagion.sow`/`contagion.flare`),
+  payload `patient_zero` (Rare, primitive `infect`), motif `outbreak`, modifier `dormant` (both need `rite:contagion`).
+  Demo relic `contagion`. Player-only (`RiteRuntime.PLAYER_ONLY`; a bearer's contagion does nothing).
+- Defaults picked where the spec forked: symptom damage has no attacker (sick mobs don't hunt you; `setLastHurtByPlayer`
+  keeps the kill), infections are in memory only (a restart or unloaded chunk ends them), an outbreak ends when its owner
+  logs out, Rare strains are fixed. Not playtested.

@@ -347,6 +347,10 @@ public final class EffectPrimitives {
                     com.jams.relicforge.summon.ThrallService.graveMark(target, caster, ctx.genome(), ticks(ctx, e, 8));
                 }
             }
+            // Contagion (cornerstone 20): what it hits catches the relic's strain (plague.ContagionService).
+            case "infect" -> {
+                if (target != null && target != caster) com.jams.relicforge.plague.ContagionService.infectFrom(ctx, target);
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }
