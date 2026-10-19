@@ -90,6 +90,11 @@ public final class Ascension {
             p.displayClientMessage(Component.translatable("archivist.relicforge.return.cant_ascend"), true);
             return;
         }
+        // inside the Archivist the giant can't fit (I7A): it comes back at the Heart
+        if (ReturnData.of(server).piece == com.jams.relicforge.core.archivist.setpieces.SetPiece.INSIDE) {
+            p.displayClientMessage(Component.translatable("archivist.relicforge.return.cant_ascend_inside"), true);
+            return;
+        }
         if (Beyond.share(server, p.getUUID()) < ReturnRules.MIN_TO_ASCEND) {
             p.displayClientMessage(Component.translatable("archivist.relicforge.return.no_share"), true);
             return;
@@ -337,6 +342,7 @@ public final class Ascension {
     static int[] points(MinecraftServer server, ReturnData d) {
         ArchivistState s = ArchivistState.of(server);
         return switch (d.piece) {
+            case INSIDE -> new int[] {s.tearX(), s.tearZ()};
             case FINGERS -> Fingers.points(server.overworld(), d);
             case RIM -> new int[] {d.pillarX[0], d.pillarZ[0], d.pillarX[1], d.pillarZ[1]};
             case FALLING_SKY -> FallingSky.points(server.overworld(), d);

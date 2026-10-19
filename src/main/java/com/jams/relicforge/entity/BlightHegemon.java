@@ -1219,6 +1219,7 @@ public class BlightHegemon extends Monster {
         readyAt[pick.move().ordinal()] = now + pick.move().cooldown;
         int tell = Hegemon.tell(strain);
         Active a = new Active(pick.move(), part, pick.copies(), now, now + tell, target, target.position());
+        com.jams.relicforge.rite.MimicryService.witnessHegemon(this, pick.move().name().toLowerCase(java.util.Locale.ROOT)); // rf443
         active.add(a);
         entityData.set(FOCUS, part);
         entityData.set(FOCUS_TICK, (int) now);
