@@ -474,6 +474,8 @@ public final class DemoRelics {
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
+            spec("mimic", Rarity.RARE, "mimic", p("burst_damage"), none(), none(), e("psychic")), // rf443
+            spec("read", Rarity.RARE, "bolt", p("burst_damage", "read"), mo("counterfeit"), none(), e("psychic")),
             // --- the Manifest cornerstone ----------------------------------------------------------------
             spec("manifest", Rarity.RARE, "manifest", p("burst_damage"), none(), none(), e("force")),
             spec("manifest_mythic", Rarity.MYTHIC, "manifest", p("burst_damage", "in_sync"), none(), none(), e("psychic")),

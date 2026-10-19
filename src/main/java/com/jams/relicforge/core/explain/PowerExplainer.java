@@ -468,7 +468,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "manifest" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -989,6 +989,8 @@ public final class PowerExplainer {
                         secs(com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity()))));
                 case "usurp" -> out.add(Line.of(Section.EFFECT, "payload.usurp", secs(com.jams.relicforge.core.rank.RankRules.USURP_TICKS),
                         secs(com.jams.relicforge.core.rank.RankRules.USURP_REST)));
+                case "read" -> out.add(Line.of(Section.EFFECT, "payload.read", String.valueOf(com.jams.relicforge.core.mimicry.MimicryRules.READ_WEIGHT),
+                        secs(com.jams.relicforge.core.mimicry.MimicryRules.READ_TICKS))); // rf443
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
             }
         }
@@ -1646,6 +1648,7 @@ public final class PowerExplainer {
                 pct(com.jams.relicforge.core.rank.RankRules.CONDUIT_POWER), secs(com.jams.relicforge.core.rank.RankRules.CONDUIT_STEP)));
         if (g.activeMotifs().contains(com.jams.relicforge.core.rank.ForgeHeart.ID)) out.add(Line.of(Section.MOTIF, "motif.forge_heart",
                 String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
+        if (g.activeMotifs().contains("counterfeit")) out.add(Line.of(Section.MOTIF, "motif.counterfeit", pct(0.1))); // rf443
         formMotifLines(g, out);
         shotMotifLines(g, out);
         ruleLines(g, cp, fx, out);
