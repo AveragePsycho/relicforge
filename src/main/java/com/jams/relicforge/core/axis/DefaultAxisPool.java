@@ -1235,7 +1235,8 @@ public final class DefaultAxisPool {
         manifest(pool);   // the Manifest cornerstone
         covenant(pool);   // rf447
         PatronEntries.add(pool);   // cornerstone 16: the Patron
-        fortune(pool);   // rf449: cornerstone 18
+        exosuit(pool);   // the Exosuit cornerstone
+        fortune(pool);   // rf450: cornerstone 18
         return pool;
     }
 
@@ -1305,7 +1306,25 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * The Fortune rite's entries (rf449, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * The Exosuit, a cornerstone rite (core.exo, core.rite.ExosuitRite): its delivery, the light frame that only means
+     * something on a suit, and two motifs any relic can carry that only wake while you wear one (the "suited" state).
+     * Last, so every earlier entry keeps its order.
+     */
+    private static void exosuit(AxisPool pool) {
+        delivery(pool, "exosuit", 3, Rarity.RARE, tags("rite_cast", "construct", "projectile", "set_piece", "rite:exosuit"),
+                "Exosuit", "Frame", "Rig");
+        modifier(pool, com.jams.relicforge.core.rite.ExosuitRite.LIGHT_FRAME, 6, none(), tags("rite:exosuit"));
+        // Afterburner: while suited, this relic's casts hit harder and warm the suit.
+        rule(pool, "afterburner", 2, none(), tags("toggle", "channel"), new String[]{"of the Afterburner", "of Overdrive"},
+                MotifRule.of("cast", Map.of("self", "suited"), fx("power", "multiplier", 1.3),
+                        fx("gain", "resource", com.jams.relicforge.core.exo.ExoRules.HEAT, "amount", 12, "target", "self")));
+        // Salvage: while suited, what this relic kills patches the suit (and you) up.
+        rule(pool, "salvage", 2, none(), none(), new String[]{"of Salvage", "of the Scrapyard"},
+                MotifRule.of("kill", Map.of("self", "suited"), fx("heal", "share", 0.15, "target", "self")));
+    }
+
+    /**
+     * The Fortune rite's entries (rf450, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
      * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
      */
     private static void fortune(AxisPool pool) {

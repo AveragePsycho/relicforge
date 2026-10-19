@@ -70,7 +70,7 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
             this(roll, castCount, healthFraction, stillTicks, 0);
         }
 
-        /** The same moment with another roll (rf449: whether only the chance failed a rule). */
+        /** The same moment with another roll (rf450: whether only the chance failed a rule). */
         public Situation withRoll(double r) {
             return new Situation(r, castCount, healthFraction, stillTicks, stacks, self, target, world);
         }

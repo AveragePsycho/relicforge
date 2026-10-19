@@ -45,6 +45,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.PossessionRite.ID, com.jams.relicforge.rank.Possession.HANDLER); // rf127
         register(com.jams.relicforge.core.rite.SiegeEngineRite.ID, com.jams.relicforge.rank.SiegeEngine.HANDLER);
         register(com.jams.relicforge.core.rite.SlipStreamRite.ID, com.jams.relicforge.rank.SlipStream.HANDLER);
+        register(com.jams.relicforge.core.rite.ExosuitRite.ID, com.jams.relicforge.exo.Exosuits.HANDLER); // a cornerstone
         register(PocketRealmRite.ID, new RiteHandler() {
             @Override
             public Targeting.Hit cast(CastContext ctx, Rite rite) {
@@ -89,7 +90,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.ManifestRite.ID, com.jams.relicforge.manifest.ManifestService.HANDLER);
         register(com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.covenant.CovenantService.HANDLER); // rf447
         register(com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.patron.PatronService.HANDLER); // cornerstone 16
-        register(com.jams.relicforge.core.rite.FortuneRite.ID, FortuneService.HANDLER); // rf449
+        register(com.jams.relicforge.core.rite.FortuneRite.ID, FortuneService.HANDLER); // rf450
     }
 
     public static void register(String kind, RiteHandler handler) {
@@ -139,7 +140,7 @@ public final class RiteRuntime {
         if (!ready(ctx.caster(), ctx.genome(), rite)) return;
         double chance = handler(rite.kind()).hitChance(rite, target);
         boolean rolled = ctx.level().getRandom().nextDouble() < chance;
-        if (!FortuneService.proc(ctx.caster(), rolled, chance > 0)) return; // rf449: luck bends it
+        if (!FortuneService.proc(ctx.caster(), rolled, chance > 0)) return; // rf450: luck bends it
         fire(ctx, rite, Rite.HIT, target);
     }
 

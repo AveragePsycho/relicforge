@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What a Fortune relic carries (rf449), kept on its stack: the luck meter, the debt it has run up, its
+ * What a Fortune relic carries (rf450), kept on its stack: the luck meter, the debt it has run up, its
  * charm case (copies of each charm found), the charms set, whether it borrows, and the shifts it has
  * rerolled. Pure and immutable: the runtime asks it what a moment comes to and saves what comes back.
  *

@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A charm a Fortune relic keeps in its case (the Fortune rite, rf449): each bends one kind of chance in
+ * A charm a Fortune relic keeps in its case (the Fortune rite, rf450): each bends one kind of chance in
  * the bearer's favour, spending luck when it does. Copies of a charm raise its grade: tin, then silver
  * at {@link #SILVER} copies, gold at {@link #GOLD}.
  *

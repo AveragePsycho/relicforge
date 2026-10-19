@@ -366,7 +366,7 @@ public final class EffectPrimitives {
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }
-            // Fortune (rf449): the creature's luck turns bad (rite.FortuneService).
+            // Fortune (rf450): the creature's luck turns bad (rite.FortuneService).
             case "jinx" -> {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.rite.FortuneService.jinx(caster, target,
                         ticks(ctx, e, 8), e.num("strength", com.jams.relicforge.core.rite.FortuneRite.JINX_STRENGTH));

@@ -183,7 +183,7 @@ public final class Primitives {
             "trial_mark",
             // cornerstone 16: the Patron's offering payload and invocation motif
             "offering_mark", "invoke_patron",
-            // rf449: the Fortune rite's jinx (rite.FortuneService)
+            // rf450: the Fortune rite's jinx (rite.FortuneService)
             "jinx");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
