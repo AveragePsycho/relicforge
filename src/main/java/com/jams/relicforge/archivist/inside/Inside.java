@@ -598,7 +598,8 @@ public final class Inside {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            double px = nearestCopy(p.getX(), x);
+            int len = Bands.len(Bands.ring(z));
+            double px = p.getX() + Math.round((x - p.getX()) / len) * (double) len;
             if (Math.hypot(px - x, p.getZ() - z) <= range) out.add(p);
         }
         return out;
