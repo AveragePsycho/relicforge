@@ -101,6 +101,8 @@ public final class NullStones {
 
     /** Is a relic dead at this point? (The local player's own boons ask.) */
     public static boolean nullified(Vec3 at) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && com.jams.relicforge.effect.NullZones.held(level, at)) return true; // a Censor's blank
         for (Zone z : ZONES) {
             if (z.age < z.life && NullRules.inside(at.x - z.center.x, at.y - z.center.y, at.z - z.center.z, z.radius)) return true;
         }

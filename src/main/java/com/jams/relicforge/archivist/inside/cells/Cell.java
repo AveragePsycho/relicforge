@@ -33,13 +33,19 @@ import java.util.EnumSet;
  * under its blue lattice) unless its spawner was cleansed, when it's {@link #gold} and the Archivist's own again. A
  * blighted cell goes for players (the Marked first) and for gold cells; a gold cell ignores players and goes for the
  * blighted. Blighted cells crowd round the Font wells and drink from them (I8A). Each is tagged with the district and
- * spawner it came from ({@link CellSpawning}); ring one's spawning takes it away when nobody's near.
+ * spawner it came from ({@link CellSpawning}), or with ring two's desk ({@link StacksSpawning}); ring one's spawning
+ * takes it away when nobody's near, on either ring.
  */
 public abstract class Cell extends Monster {
     private static final EntityDataAccessor<Boolean> GOLD = SynchedEntityData.defineId(Cell.class, EntityDataSerializers.BOOLEAN);
 
     /** The district and spawner (its feature id) it came from: -1 for one summoned by hand. */
     private int district = -1, spawner = -1;
+    /**
+     * Ring two's copying desk (its feature id in StacksPlan) it came from, -1 for none. Kept apart from {@link #spawner}:
+     * feature ids repeat between the rings, and ring one's code looks its spawner up in ring one's plan.
+     */
+    private int desk = -1;
 
     protected Cell(EntityType<? extends Cell> type, Level level) {
         super(type, level);
@@ -78,7 +84,7 @@ public abstract class Cell extends Monster {
      */
     private float strode, strodeO;
 
-    public static final float STRIDE_WRAP = 60;
+    public static final float STRIDE_WRAP = 120;
 
     public float strode(float partial) {
         return strodeO + (strode - strodeO) * partial;
@@ -126,6 +132,17 @@ public abstract class Cell extends Monster {
     void tag(int district, int spawner) {
         this.district = district;
         this.spawner = spawner;
+    }
+
+    public int desk() {
+        return desk;
+    }
+
+    /** Tags it as one of ring two's, from desk {@code desk} of district {@code district} (it has no ring one spawner). */
+    void tagDesk(int district, int desk) {
+        this.district = district;
+        this.spawner = -1;
+        this.desk = desk;
     }
 
     /** Its spawner, where it stands round the ring nearest this cell; null if it has none. */
@@ -271,6 +288,7 @@ public abstract class Cell extends Monster {
         t.putBoolean("Gold", gold());
         t.putInt("District", district);
         t.putInt("Spawner", spawner);
+        t.putInt("Desk", desk);
     }
 
     @Override
@@ -279,6 +297,7 @@ public abstract class Cell extends Monster {
         entityData.set(GOLD, t.getBoolean("Gold"));
         district = t.contains("District") ? t.getInt("District") : -1;
         spawner = t.contains("Spawner") ? t.getInt("Spawner") : -1;
+        desk = t.contains("Desk") ? t.getInt("Desk") : -1;
     }
 
     /** Picks its foe every half second by {@link #pickFoe}, and keeps it while it's a foe in reach. */

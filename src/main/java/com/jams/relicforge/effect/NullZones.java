@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -26,7 +27,9 @@ import java.util.List;
  * Nullification zones (rf97e), server side: where they stand, no relic works. The cast paths ask
  * {@link #nullified} before anything fires (EffectRunner, CastingService, BearerService, relic
  * projectiles, a telekinetic grip). The stones themselves are drawn by client.vfx.NullStones from
- * {@link VfxPacket.Kind#NULL_ZONE}, re-sent every so often for anyone who walks up late.
+ * {@link VfxPacket.Kind#NULL_ZONE}, re-sent every so often for anyone who walks up late. Some creatures blank the
+ * ground round them too while they live ({@link Holder}: ring two's Censors), a sphere that goes where they go; that
+ * part is answered on both sides, so a player's own movement boons hear of it (client.vfx.NullStones asks {@link #held}).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class NullZones {
@@ -51,6 +54,27 @@ public final class NullZones {
 
     private static final List<Zone> ZONES = new ArrayList<>();
 
+    /** A creature that blanks a sphere round itself while it lives: no relic works within {@link #nullRadius} of {@link #nullCenter}. */
+    public interface Holder {
+        double nullRadius();
+
+        Vec3 nullCenter();
+    }
+
+    /** The widest a {@link Holder}'s sphere may be (how far round a point to look for one). */
+    public static final double HELD_REACH = 16;
+
+    /** Is {@code at} within a live {@link Holder}'s sphere? (Either side.) */
+    public static boolean held(Level level, Vec3 at) {
+        AABB box = new AABB(at, at).inflate(HELD_REACH);
+        for (Entity e : level.getEntities((Entity) null, box, e -> e instanceof Holder && e.isAlive())) {
+            Holder h = (Holder) e;
+            double r = Math.min(HELD_REACH, h.nullRadius());
+            if (r > 0 && h.nullCenter().distanceToSqr(at) <= r * r) return true;
+        }
+        return false;
+    }
+
     /** Raises a zone at {@code point}. The same relic casting again near its own zone renews it rather than stacking rings. */
     public static void open(CastContext ctx, Vec3 point, double radius, int ticks) {
         ServerLevel level = ctx.level();
@@ -70,7 +94,9 @@ public final class NullZones {
 
     /** Does a relic fail here? */
     public static boolean nullified(Level level, Vec3 at) {
-        if (ZONES.isEmpty() || level.isClientSide()) return false;
+        if (level.isClientSide()) return false;
+        if (held(level, at)) return true;
+        if (ZONES.isEmpty()) return false;
         for (Zone z : ZONES) {
             if (z.dimension == level.dimension()
                     && NullRules.inside(at.x - z.center.x, at.y - z.center.y, at.z - z.center.z, z.radius)) return true;
