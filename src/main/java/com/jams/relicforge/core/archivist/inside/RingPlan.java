@@ -127,12 +127,13 @@ public final class RingPlan {
         return null;
     }
 
-    /** The feature a block at (r, z) belongs to, within {@code slack} of its footprint; null if none. */
+    /** The feature at ring position (r, z) (a block's middle is its index + 0.5), within {@code slack} of its footprint; null if none. */
     public static Feature at(double r, double z, double slack) {
         Feature best = null;
         double bestD = Double.MAX_VALUE;
         for (Feature f : FEATURES) {
-            double dr = toward(f.r, (int) Math.floor(r)) + (r - Math.floor(r)) - 0.5, dz = z - f.z - 0.5;
+            // from the feature's middle (a block's middle is at its index + 0.5)
+            double dr = toward(f.r, (int) Math.floor(r)) + (r - Math.floor(r)), dz = z - f.z;
             double d;
             if (f.kind == Kind.DOOR) {
                 // a door is a disc standing across the band: near it along r, round its middle across
@@ -150,9 +151,15 @@ public final class RingPlan {
 
     /** Graft slots round the ring {r, z}, in the order taken ground fills them. */
     public static List<int[]> graftSlots() {
+        return SLOTS;
+    }
+
+    private static final List<int[]> SLOTS = slots();
+
+    private static List<int[]> slots() {
         List<int[]> out = new ArrayList<>();
         for (int[] g : GRAFTS) for (int d = 0; d < DISTRICTS; d++) out.add(new int[] {wrap(start(d) + g[0]), g[1]});
-        return out;
+        return Collections.unmodifiableList(out);
     }
 
     /** Clear of the seam: nothing that matters lies within the seam's band, so the world on both sides of it is the plan's alone. */
@@ -163,29 +170,33 @@ public final class RingPlan {
 
     // ---- the ground ------------------------------------------------------------------------------------------------
 
-    /** The floor's height over {@link #FLOOR} at (r, z): low folds in the tissue running across, repeating round the ring. */
-    public static int fold(int r, int z) {
+    /** The tissue's slow swirl, -1..1 (whole cycles round the ring, so it meets itself at the seam): the mesh's floor pattern. */
+    public static double swirl(int r, int z) {
         r = wrap(r);
-        // whole cycles round the ring, so the fold meets itself at the seam
         double a = Math.PI * 2 * r / LEN;
-        double f = Math.sin(a * 117 + Math.sin(z * 0.05) * 1.5) * 0.5 + 0.5;
-        return f > 0.82 ? 1 : 0;
+        return Math.sin(a * 41 + 1.7 * Math.sin(z / 13.0)) * Math.sin(z / 9.0 + 1.3 * Math.sin(a * 29));
     }
 
-    /** The Blight's veins in the floor: a warped grid of lit lines. */
+    /** The floor's height over {@link #FLOOR} at (r, z): a low ridge of tissue round each pale swirl. */
+    public static int fold(int r, int z) {
+        double sw = swirl(r, z);
+        return sw > 0.2 && sw < 0.36 ? 1 : 0;
+    }
+
+    /** The Blight's veins in the floor: a gently warped grid of lines about 34 blocks apart, as the mesh draws them. */
     public static boolean vein(int r, int z) {
         r = wrap(r);
         double a = Math.PI * 2 * r / LEN;
-        // 120 whole cells round the ring, so the grid meets itself at the seam
-        double u = r * (120.0 / LEN) + 0.8 * Math.sin(z * 0.07), v = z / 17.0 + 0.8 * Math.sin(a * 122);
-        double lu = Math.abs(u - Math.round(u)), lv = Math.abs(v - Math.round(v));
-        return Math.min(lu, lv) < 0.045;
+        // 60 whole cells round the ring, so the grid meets itself at the seam
+        double cells = 60, size = LEN / cells;
+        double u = (r + 0.5) / size + 0.22 * Math.sin((z + 0.5) / 15.0), v = (z + 0.5) / size + 0.22 * Math.sin(a * 23);
+        double lu = Math.abs(u - Math.round(u)) * size, lv = Math.abs(v - Math.round(v)) * size;
+        return Math.min(lu, lv) < 0.62;
     }
 
-    /** A crust of chitin on the floor here (blotches, repeating round the ring). */
+    /** The Blight's crust on the floor here (on the swirl's crests, edges broken up a little). */
     public static boolean crust(int r, int z) {
-        r = wrap(r);
-        return hash(r / 8, Math.floorDiv(z, 8), 24) > 0.8 && hash(r / 4, Math.floorDiv(z, 4), 25) > 0.35;
+        return swirl(r, z) + 0.1 * (hash(wrap(r), z, 24) - 0.5) > 0.55;
     }
 
     /** 0..1 from two ints and a seed (the sky's hash). */

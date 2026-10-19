@@ -191,17 +191,11 @@ public final class InsidePlan {
         }
         double sw = swirl(r, z);
         if (!clean && crust(r, z)) {
-            s.put(x, y, z, Fill.CRUST, hash(r, z, 26) < 0.3 ? 1 : 0);
+            s.put(x, y, z, Fill.CRUST, sw < 0.62 ? 1 : 0);
             return;
         }
-        int variant = sw > 0.35 ? 1 : sw < -0.45 ? 2 : 0;
+        int variant = sw > 0.36 ? 1 : sw < -0.4 ? 2 : 0;
         s.put(x, y, z, Fill.TISSUE, variant);
-    }
-
-    /** The tissue's slow swirl, -1..1 (whole cycles round the ring, so it meets itself at the seam). */
-    static double swirl(int r, int z) {
-        double a = Math.PI * 2 * r / LEN;
-        return Math.sin(a * 41 + 1.7 * Math.sin(z / 13.0)) * Math.sin(z / 9.0 + 1.3 * Math.sin(a * 29));
     }
 
     /** A wall: gold plate ribbed every 16 round, lamps, a vein band, the Blight's streaks on what it holds; capped. */
