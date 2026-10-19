@@ -1,5 +1,5 @@
 {
-  "order": 339,
+  "order": 343,
   "weight": 4,
   "excludes": ["channel", "toggle"],
   "words": ["of Attunement", "of the Prism"],

@@ -46,6 +46,7 @@ import java.util.Set;
  *   raise_thrall  []                            if the target is dead (this hit killed it), it rises as the caster's thrall
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
+ *   trial_mark    [seconds]                     rf447: for seconds the target gives in sooner to a covenant's taming trial
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
  *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
  *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
@@ -175,7 +176,11 @@ public final class Primitives {
             // rf289: the Hotel's (Silenced: no relic casting)
             "silence",
             // cornerstone puppetry: tie what it hits on as a puppet for a while
-            "string_up");
+            "string_up",
+            // Manifest: more of the hit on what your spirit struck a moment ago (or you, for its blow)
+            "in_sync",
+            // rf447: the Covenant's
+            "trial_mark");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

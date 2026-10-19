@@ -8493,7 +8493,60 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not playtested. Watch: whether Rare's slowing is too strong against skeletons (`SLOW`), creature wading with the
   speed modifier, fireballs released from the field (they sink and burst), and the poise discount.
 
-## rfSONANCE: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
+## rf446: Manifest, a cornerstone rite (a Stand that fights beside you)
+- Design: cornerstone idea 2 in `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (Jams approved all ten).
+- Core: `core/rite/ManifestRite` (Rare up, only the `manifest` delivery performs it; params points, ability (Fabled+),
+  deed (Mythic), automatic), `core/manifest/StandRules` (grades E..A, S once evolved; what each grade means; points
+  from rank + level/8 + training at 10/25/50/100/200 spirit kills; element abilities with absolute forms; the five
+  deeds; press actions), `StandState` (on the relic stack as `RelicManifest`, one string), `StandPanel` (the "Spirit"
+  panel page: +/- per stat, reset, what the grades come to, training, ability, deed gauge). `ManifestTest`.
+- Play: `manifest/ManifestService` (rite handler, actions via PressBindings: cast = summon / rush aimed creature /
+  send to spot / call back; sneak-cast = guard / withdraw; automatic: cast only withdraws). Blows run the relic's
+  payloads through `PayloadApplier.applyTo` at Power's share (`STRIKING` marks them), the rush's last blow lands the
+  ability, kills train it, the deed evolves it (stats to S, +2 points, absolute ability, counters what hits you).
+  Hurts on the spirit go to its owner (Durability's share); guarding takes a share of hurts on you (LivingHurtEvent).
+  One spirit per player; never saved; withdrawn on logout, dimension change, death or the relic leaving them.
+- Entity `entity/ManifestSpirit` (no physics/gravity, moved by the service each tick, pickable only when sent, sent
+  spirits draw nearby monsters). Renderer `client/ManifestSpiritRenderer`: player model in the element colour,
+  emissive and see-through, a faint shell (pale when evolved), barrage arms. Texture from `tools/gen_manifest_spirit.py`.
+- Entries beside it: payload `in_sync` (new primitive: extra hit on what the spirit struck in the last 1.5 s, or you,
+  for its blow), motif `remote` (`EffectRunner.fire` casts from the spirit when it's away), modifier `automatic`
+  (only rolls on a Manifest relic). Your own spirit is never a target of your powers (`Targeting.isValidTarget`).
+- Review fixes: steering commands (send, call back, guard, withdraw) are free and work on cooldown (`StandRules.FREE`,
+  `CastingService`); `/kill` and the void withdraw the spirit instead of reaching its owner; it takes no potion effects;
+  `Allies.pvp` treats a spirit as its owner; guard only covers blows with an attacker; automatic/sent spirits need line
+  of sight; `remote` only within reach and sight; a player-tick check brings a stranded spirit home.
+- Not playtested. Things to watch: rush numbers (`StandRules.blowPower/blows`), whether blows laying stacks every hit
+  is too strong, the spirit's look.
+
+## rf447: the Covenant (tame spirits through trials; the dead stay dead)
+Cornerstone rite (idea 10) from the 2026-10-19 set-piece brainstorm (`/mnt/project-files/relic-powers/cornerstone-rites-ideas.md`),
+built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
+- **Core** (`core/covenant`, `core/rite/CovenantRite`; `CovenantTest`, 12): `Trials` (Strength for monsters, Patience for
+  the rest, Worth for bosses at Mythic; ring, timers, trial-mark easing), `SpiritTraits` (8 traits read off the creature,
+  mantle effects), `Spirit` (name, bond levels 0-10, vigour, fused count), `Covenant` (roster on the stack as JSON: join,
+  fall + inheritance + remembered names, fuse, release, mend at rest), `CovenantSpec` (numbers), `SpiritBodies` (pale
+  spirit-blue tint, fused bodies grafted with `Grafting`), `CovenantPanel` (the G panel page). Tiers: Rare 3 spirits /
+  1 out, Fabled 5 / 2 + fusion, Mythic 7 / 2 + fusion + mantle + bosses; lone +1 spirit and +5% power.
+- **Entries** (end of `DefaultAxisPool`, shipped data re-exported): delivery `covenant` (Rare, `rite:covenant`),
+  modifier `kindred` (+1 out, covenant only), motif `inheritance` (Fabled, covenant only: whole bond passes, heir takes a
+  trait), payload `trial_mark` (Rare, any other relic: primitive `trial_mark`, eases trials for 15 s). Demo relic `covenant`.
+- **Runtime** `covenant/CovenantService`: presses (cast calls / recalls, sneak-cast at a creature challenges, Mythic
+  sneak-cast with one out wears it), trials (glow + soul-fire ring, can't die mid-trial via LivingDamageEvent, patience
+  broken by any attack, spurn 60 s), spirits are thralls underneath (perk `spirit`, tagged `RelicforgeSpirit`) with bond
+  and traits in their numbers; hooks in `ThrallService` (death = gone for good, hit = bond + burning/venomous, crumble =
+  drift back); deaths while the owner is away wait in `Pending` saved data; warding spirits heal; mantle 30 s / rest 60 s,
+  dies in your place. `sacrifice_thrall` skips spirits. Which spirits are out (and as which entity) is kept on the stack
+  (`RelicCovenantOut`), so a spirit in another dimension or an unloaded chunk still counts; recall calls those home and
+  their stale bodies fade when they load (`onRejoin`); deaths and drifts while nobody carrying the relic is online wait in
+  `Pending` (by relic) and only count for the current copy. The Ender Dragon and multipart bosses can't be tried.
+  `Facsimile.die` now only reports a thrall's death when the death wasn't cancelled.
+- **Check in game:** challenge a zombie (beat below 30%), a cow (wait 12 s), fail by walking off; call and recall
+  (wounds carry, mend in the relic); a spirit dying (gone, name on the panel, bond to the rest); fusion preview on the
+  panel (Fabled); mantle and dying in it (Mythic); with two allowed out, cast calls the second and sneak-cast calls both
+  back. **Known gaps:** spirits use the Facsimile renderer with a tint, not translucency; no Smith's Guide page yet.
+  Not playtested.
+## rf448: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
 - Pitch: Jams approved idea 17 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Built on
   the fold/necromancy pattern: a rite kind, a collection shaped on the relic (the tuning library), a panel page (G),
   companion entries, and Rare/Fabled/Mythic tiers. Full description in DESIGN.md "Sonance".
