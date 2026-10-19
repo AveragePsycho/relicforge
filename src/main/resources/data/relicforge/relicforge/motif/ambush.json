@@ -1,5 +1,5 @@
 {
-  "order": 356,
+  "order": 362,
   "weight": 3,
   "requires_any": ["damage"],
   "excludes": ["area", "aura", "centered", "zone"],

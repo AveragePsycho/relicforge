@@ -1,5 +1,5 @@
 {
-  "order": 516,
+  "order": 528,
   "weight": 6,
   "provides": ["element:wind"],
   "words": ["Gusting", "Windswept", "Squalling"],

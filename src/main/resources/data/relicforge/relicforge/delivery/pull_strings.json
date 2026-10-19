@@ -1,0 +1,7 @@
+{
+  "order": 105,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["puppetry", "rite:puppetry", "rite_cast"],
+  "words": ["Strings", "Marionettes", "Troupe"]
+}
