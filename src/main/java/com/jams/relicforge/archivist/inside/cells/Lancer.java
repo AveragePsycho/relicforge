@@ -69,6 +69,16 @@ public class Lancer extends Cell {
         return entityData.get(DASHING);
     }
 
+    @Override
+    protected boolean posing() {
+        return dashing();
+    }
+
+    @Override
+    protected float poseRate() {
+        return 0.6f;
+    }
+
     /** The Marked it sees from right across a district; anyone else only near. */
     @Override
     protected double noticeRange(LivingEntity e) {

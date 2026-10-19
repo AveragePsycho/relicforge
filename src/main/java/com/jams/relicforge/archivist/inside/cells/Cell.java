@@ -58,6 +58,33 @@ public abstract class Cell extends Monster {
         return entityData.get(GOLD);
     }
 
+    /** Client side only: its pose (see {@link #posing}) eased 0..1 for the renderer, this tick and last. */
+    private float pose, poseO;
+
+    /** Whether it's in its kind's pose: an Engulfer holding someone, a Lancer lunging, a Mender latched, a Scribe writing. */
+    protected boolean posing() {
+        return false;
+    }
+
+    /** How far into its pose it is (0..1), eased, between ticks. */
+    public float pose(float partial) {
+        return poseO + (pose - poseO) * partial;
+    }
+
+    /** How fast it eases into its pose each tick (a lunge snaps, the rest settle). */
+    protected float poseRate() {
+        return 0.25f;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            poseO = pose;
+            pose += ((posing() ? 1 : 0) - pose) * poseRate();
+        }
+    }
+
     /** Turns gold (its spawner cleansed) or back: it drops whatever it was after, as that changes. */
     public void setGold(boolean gold) {
         if (gold == gold()) return;

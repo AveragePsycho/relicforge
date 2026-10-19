@@ -85,6 +85,11 @@ public class Mender extends Cell {
     }
 
     @Override
+    protected boolean posing() {
+        return sitting();
+    }
+
+    @Override
     protected PathNavigation createNavigation(Level level) {
         FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
         nav.setCanOpenDoors(false);
