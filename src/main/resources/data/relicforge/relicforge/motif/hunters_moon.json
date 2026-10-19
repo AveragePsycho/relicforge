@@ -1,5 +1,5 @@
 {
-  "order": 392,
+  "order": 398,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of the Hunter's Moon", "of the Harvest Moon"],

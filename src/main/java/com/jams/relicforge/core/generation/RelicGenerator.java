@@ -106,12 +106,15 @@ public final class RelicGenerator {
         // delivery it can ride, a landing payload one that lands).
         Set<String> needs = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.requiresAny();
         Set<String> shuns = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.excludes();
+        // A motif or modifier that needs a tag a payload gives (report_card's stacks) leans on those payloads the same way.
+        boolean viaPayload = entry.axis() == AxisType.MOTIF || entry.axis() == AxisType.MODIFIER;
         ToIntFunction<AxisEntry> fitted = e -> {
             int w = base.applyAsInt(e);
-            // rf449: a motif that needs something of a payload (report_card's stacks) gets a payload that gives it.
-            if (w > 0 && e.axis() == AxisType.PAYLOAD && entry.axis() == AxisType.MOTIF && !needs.isEmpty()
-                    && !java.util.Collections.disjoint(e.provides(), needs)) return w * FITTING;
-            if (w <= 0 || e.axis() != AxisType.DELIVERY) return w;
+            if (w <= 0) return w;
+            if (e.axis() == AxisType.PAYLOAD && viaPayload) {
+                return !needs.isEmpty() && !java.util.Collections.disjoint(e.provides(), needs) ? w * FITTING : w;
+            }
+            if (e.axis() != AxisType.DELIVERY) return w;
             if (!java.util.Collections.disjoint(e.provides(), shuns)) return 1;
             return !needs.isEmpty() && !java.util.Collections.disjoint(e.provides(), needs) ? w * FITTING : w;
         };

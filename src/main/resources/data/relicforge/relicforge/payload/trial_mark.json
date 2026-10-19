@@ -1,0 +1,11 @@
+{
+  "order": 323,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control"],
+  "excludes": ["covenant", "self_only"],
+  "words": ["Trial-Mark", "Challenge"],
+  "effects": [
+    {"type": "trial_mark", "seconds": 15}
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "order": 354,
+  "order": 360,
   "weight": 5,
   "requires_any": ["conjured"],
   "words": ["of Last Rites", "of Farewells"]
