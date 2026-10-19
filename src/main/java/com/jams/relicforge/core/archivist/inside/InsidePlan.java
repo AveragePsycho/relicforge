@@ -46,6 +46,9 @@ public final class InsidePlan {
         PAD, PAD_RING, PAD_CORE,
         /** A rift's lip (tag 1 the Blight's lit seam along it), and its light bridge while powered (tag 1 the rails). */
         RIFT_LIP, BRIDGE,
+        /** Ring two, the Stacks: the ruled vellum floor and its ink; shelf boards, books on them (tag 0..3) and specimens
+         *  in glass (tag 0..3); gallery rails (tag 1 once cleansed); an index stone (tag 1 lit); a copying desk's top. */
+        VELLUM, INK, SHELF, BOOKS, SPECIMEN, RAIL, INDEX, DESK,
         /** Cleared on purpose (the open eye's window well): air over what the floor would have been. */
         HOLLOW
     }

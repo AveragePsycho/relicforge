@@ -93,6 +93,15 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case PAD_CORE -> InsideBlocks.PAD_CORE.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
             case RIFT_LIP -> riftLip(tag);
             case BRIDGE -> bridge(tag);
+            // ring two's own blocks wait on Jams's look at the Stacks previews (R8A); vanilla stand-ins until then
+            case VELLUM -> Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+            case INK -> Blocks.BLACK_CONCRETE.defaultBlockState();
+            case SHELF -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            case BOOKS -> Blocks.BOOKSHELF.defaultBlockState();
+            case SPECIMEN -> Blocks.GLASS.defaultBlockState();
+            case RAIL -> Blocks.DARK_OAK_FENCE.defaultBlockState();
+            case INDEX -> tag == 1 ? Blocks.LODESTONE.defaultBlockState() : Blocks.CHISELED_STONE_BRICKS.defaultBlockState();
+            case DESK -> Blocks.DARK_OAK_SLAB.defaultBlockState();
             case HOLLOW -> null;
         };
     }

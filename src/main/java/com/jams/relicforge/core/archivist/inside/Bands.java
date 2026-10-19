@@ -3,8 +3,7 @@ package com.jams.relicforge.core.archivist.inside;
 /**
  * The ring worlds laid side by side in the witness dimension: ring one's band round z 0 ({@link RingPlan}), ring two's
  * round {@link #TWO_Z}, far enough off that neither is ever drawn from the other. Each loops along x by its own length
- * (the sky's mesh measures ring two at 1,514 blocks round, 88 wide). Ring two's own layout waits on Jams's answers to
- * R1-R8 (blight/archivist-inside-design.md); until then it is a plain band of tissue between its walls.
+ * (the sky's mesh measures ring two at 1,514 blocks round, 88 wide). Ring two is the Stacks ({@link StacksPlan}).
  */
 public final class Bands {
     private Bands() {}
@@ -48,28 +47,8 @@ public final class Bands {
         return (float) (u / TWO_LEN);
     }
 
-    /** Ring two's column at (x, z): until its layout is settled, tissue floor between gold walls, barriers past them. */
+    /** Ring two's column at (x, z): the Stacks ({@link StacksPlan}). */
     static void two(int x, int z, int minY, int maxY, InsidePlan.Sink s) {
-        int zl = z - TWO_Z, u = InsidePlan.across(zl);
-        int lo = Math.max(minY, InsidePlan.BASE), hi = maxY - 1;
-        int r = Math.floorMod(x, TWO_LEN);
-        if (u > TWO_HALF + RingPlan.WALL_THICK) return;
-        if (u == TWO_HALF + RingPlan.WALL_THICK) {
-            for (int y = lo; y <= hi; y++) s.put(x, y, z, InsidePlan.Fill.BARRIER, 0);
-            return;
-        }
-        int topY = RingPlan.FLOOR + RingPlan.WALL;
-        if (u >= TWO_HALF) {
-            for (int y = lo; y <= Math.min(hi, topY); y++) {
-                InsidePlan.Fill f = y <= RingPlan.FLOOR || u > TWO_HALF ? InsidePlan.Fill.TISSUE_DEEP
-                        : y == topY ? InsidePlan.Fill.PLATE_DARK : r % 16 == 0 ? InsidePlan.Fill.PLATE_RIB : InsidePlan.Fill.PLATE;
-                s.put(x, y, z, f, 0);
-            }
-            return;
-        }
-        for (int y = lo; y <= Math.min(hi, RingPlan.FLOOR); y++) {
-            if (y < RingPlan.FLOOR) s.put(x, y, z, InsidePlan.Fill.TISSUE_DEEP, 0);
-            else s.put(x, y, z, r % 36 == 0 || Math.floorMod(zl, 36) == 0 ? InsidePlan.Fill.VEIN : InsidePlan.Fill.TISSUE, 0);
-        }
+        StacksPlan.column(x, z, minY, maxY, StacksPlan.FRESH, s);
     }
 }
