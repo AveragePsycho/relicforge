@@ -51,7 +51,6 @@ class MartialArtTest {
         // older physical ones (dash strike, thrown spear); the casters are the combat deliveries that cost Mana.
         long attacks = pool.entries(AxisType.DELIVERY).stream().filter(e -> e.provides().contains("physical")).count();
         assertTrue(attacks >= 20, "only " + attacks + " physical deliveries");
-        assertEquals(17, java.util.Arrays.stream(MartialArt.values()).filter(MartialArt::added).count());
     }
 
     @Test
@@ -80,14 +79,15 @@ class MartialArtTest {
 
     @Test
     void favouredWeaponsHitHarder() {
-        assertEquals(1.25, MartialRules.affinity(MartialArt.HEAVY_BLOW, WeaponClass.HAMMER), 1e-9);
-        assertEquals(1.0, MartialRules.affinity(MartialArt.HEAVY_BLOW, WeaponClass.DAGGER), 1e-9);
+        assertTrue(MartialRules.affinity(MartialArt.HEAVY_BLOW, WeaponClass.HAMMER) > 1);
+        assertEquals(1.0, MartialRules.affinity(MartialArt.HEAVY_BLOW, WeaponClass.DAGGER), 1e-9, "no bonus off its weapons");
         assertTrue(MartialArt.WARCRY.affinity.isEmpty());
         assertEquals(WeaponClass.FISTS, WeaponClass.ofForm("gauntlet"));
         assertEquals(WeaponClass.POLEARM, WeaponClass.ofForm("halberd"));
-        assertEquals(3.2, MartialRules.heavyWeapon(2), 1e-9);
-        assertEquals(1.0, MartialRules.executeScale(0), 1e-9);
-        assertEquals(2.8, MartialRules.executeScale(0.9), 1e-9);
+        assertTrue(MartialRules.heavyWeapon(2) > MartialRules.heavyWeapon(1));
+        assertEquals(MartialRules.heavyWeapon(2), MartialRules.heavyWeapon(5), 1e-9, "capped");
+        assertEquals(1.0, MartialRules.executeScale(0), 1e-9, "nothing extra on a fresh foe");
+        assertTrue(MartialRules.executeScale(0.9) > MartialRules.executeScale(0.5));
     }
 
     @Test

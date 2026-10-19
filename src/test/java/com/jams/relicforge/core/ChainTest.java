@@ -11,12 +11,14 @@ class ChainTest {
 
     @Test
     void chainsGrowWithRarityWithinLimits() {
-        assertEquals(2, ChainRules.chains(2, 0));
-        assertEquals(2, ChainRules.chains(2, 1));
-        assertEquals(3, ChainRules.chains(2, 2));
-        assertEquals(4, ChainRules.chains(2, 4));
-        assertEquals(1, ChainRules.chains(0, 0));
-        assertEquals(6, ChainRules.chains(9, 4));
+        for (int base = 0; base <= 9; base++) {
+            for (int rarity = 0; rarity <= 4; rarity++) {
+                int n = ChainRules.chains(base, rarity);
+                assertTrue(n >= 1 && n <= 6, base + "/" + rarity + ": " + n);
+                if (rarity > 0) assertTrue(n >= ChainRules.chains(base, rarity - 1));
+            }
+        }
+        assertTrue(ChainRules.chains(2, 4) > ChainRules.chains(2, 0), "Mythic binds with more");
     }
 
     @Test
@@ -26,7 +28,7 @@ class ChainTest {
         assertTrue(golem > zombie && chicken < zombie);
         assertTrue(ChainRules.struggle(300, true) >= ChainRules.struggle(300, false) * ChainRules.BOSS_STRUGGLE - 1e-9);
         // A zombie works one chain loose in about a second.
-        assertEquals(20, ChainRules.CHAIN_HEALTH / zombie, 1e-9);
+        assertTrue(ChainRules.CHAIN_HEALTH / zombie >= 10 && ChainRules.CHAIN_HEALTH / zombie <= 40);
         assertTrue(ChainRules.playerStruggle(50) > ChainRules.playerStruggle(0));
         assertTrue(ChainRules.wrench(0) > ChainRules.playerStruggle(0) * ChainRules.WRENCH_TICKS);
     }

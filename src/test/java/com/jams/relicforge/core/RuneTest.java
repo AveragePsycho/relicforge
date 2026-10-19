@@ -48,7 +48,8 @@ class RuneTest {
     }
 
     /** The strokes for these runes, drawn one under another. */
-    private static List<Stroke> carve(RuneBook book, String... ids) {
+    /** The runes drawn one after another down the slate, each at its own turn. */
+    static List<Stroke> carve(RuneBook book, String... ids) {
         List<Stroke> out = new ArrayList<>();
         for (int i = 0; i < ids.length; i++) {
             RuneDef r = book.get(ids[i]);

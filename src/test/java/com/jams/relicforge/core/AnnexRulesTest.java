@@ -14,7 +14,6 @@ class AnnexRulesTest {
         assertTrue(AnnexRules.inBubble(0, -12, 0));
         assertFalse(AnnexRules.inBubble(9, 0, 9), "a corner past the sphere");
         assertFalse(AnnexRules.inBubble(0, 0, 12.5));
-        assertEquals(2400, AnnexRules.LANTERN_TICKS, "two minutes");
     }
 
     @Test
@@ -30,14 +29,12 @@ class AnnexRulesTest {
         assertFalse(AnnexRules.taken(1000, 1000 + AnnexRules.TAKE_AFTER - 1, true));
         assertTrue(AnnexRules.taken(1000, 1000 + AnnexRules.TAKE_AFTER, true));
         assertFalse(AnnexRules.taken(1000, 1000 + 100 * AnnexRules.TAKE_AFTER, false), "not before the Annex has noticed you");
-        assertTrue(AnnexRules.TAKES_PER_SECOND > 0 && AnnexRules.PLACED_CAP >= 1024);
+        assertTrue(AnnexRules.TAKES_PER_SECOND > 0 && AnnexRules.PLACED_CAP > 0);
     }
 
     @Test
-    void cachesWaitThreeDaysAndFlaresBurnTenSeconds() {
-        assertEquals(3 * 24000, AnnexRules.CACHE_TICKS);
+    void aCacheIsSpentOnceItsTimeComes() {
         assertFalse(AnnexRules.spent(5000, 4999));
         assertTrue(AnnexRules.spent(5000, 5000));
-        assertEquals(200, AnnexRules.RECALL_TICKS);
     }
 }

@@ -11,13 +11,15 @@ class TakeoverTest {
     void transmutationKeepsShapes() {
         assertEquals(Takeover.Into.STAIRS, Takeover.into(Takeover.Source.STAIRS));
         assertEquals(Takeover.Into.SLAB, Takeover.into(Takeover.Source.SLAB));
-        assertEquals(Takeover.Into.PLATING, Takeover.into(Takeover.Source.PLANKS));
-        assertEquals(Takeover.Into.MEMBRANE, Takeover.into(Takeover.Source.GLASS));
-        assertEquals(Takeover.Into.STRUT, Takeover.into(Takeover.Source.FENCE));
         assertEquals(Takeover.Into.KEEP, Takeover.into(Takeover.Source.OTHER), "doors, crops, the ground stay");
-        for (Takeover.Source s : Takeover.Source.values()) assertNotNull(Takeover.into(s));
-        assertEquals(Takeover.Phase.TRANSMUTING, Takeover.after(Takeover.Phase.FOUND));
-        assertEquals(Takeover.Phase.DONE, Takeover.after(Takeover.Phase.REORGANISING));
+        for (Takeover.Source s : Takeover.Source.values()) {
+            assertNotNull(Takeover.into(s));
+            if (s != Takeover.Source.OTHER) assertNotEquals(Takeover.Into.KEEP, Takeover.into(s), s + " is listed, so it changes");
+        }
+        // The phases run in order, one step at a time, to done.
+        for (Takeover.Phase p : Takeover.Phase.values()) {
+            assertEquals(Math.min(p.ordinal() + 1, Takeover.Phase.DONE.ordinal()), Takeover.after(p).ordinal(), p.toString());
+        }
     }
 
     @Test

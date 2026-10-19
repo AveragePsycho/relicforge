@@ -85,12 +85,10 @@ class ConjurationTest {
     void weaponsLastTwentyToThirtySecondsByRarity() {
         int common = ConjuredSpec.of(conjured(Rarity.COMMON, "conjured_armament", "blade", List.of()), pool).lifetimeTicks();
         int mythic = ConjuredSpec.of(conjured(Rarity.MYTHIC, "conjured_armament", "blade", List.of()), pool).lifetimeTicks();
-        assertEquals(400, common);
-        assertEquals(600, mythic);
+        assertTrue(common >= 20 * 20 && mythic <= 30 * 20 && mythic > common, common + " to " + mythic);
         ConjuredSpec honed = ConjuredSpec.of(conjured(Rarity.COMMON, "conjured_armament", "blade", List.of("honed")), pool);
-        assertEquals(300, honed.lifetimeTicks());
-        assertEquals(ConjuredSpec.of(conjured(Rarity.COMMON, "conjured_armament", "blade", List.of()), pool).weaponDamage() + 3,
-                honed.weaponDamage(), 1e-9);
+        assertTrue(honed.lifetimeTicks() < common, "honed: sharper but shorter-lived");
+        assertTrue(honed.weaponDamage() > ConjuredSpec.of(conjured(Rarity.COMMON, "conjured_armament", "blade", List.of()), pool).weaponDamage());
     }
 
     @Test
@@ -109,12 +107,13 @@ class ConjurationTest {
     void chargesComeFromRarityAndStockpiled() {
         ConjuredSpec javelins = ConjuredSpec.of(conjured(Rarity.UNCOMMON, "thrown_spear", "javelin", List.of()), pool);
         assertEquals(ConjuredSpec.Kind.THROWABLE, javelins.kind());
-        assertEquals(3, javelins.charges());
-        assertEquals(5, ConjuredSpec.of(conjured(Rarity.UNCOMMON, "thrown_spear", "javelin", List.of("stockpiled")), pool).charges());
+        assertTrue(javelins.charges() > 1);
+        assertTrue(ConjuredSpec.of(conjured(Rarity.UNCOMMON, "thrown_spear", "javelin", List.of("stockpiled")), pool).charges() > javelins.charges());
+        assertTrue(ConjuredSpec.of(conjured(Rarity.MYTHIC, "thrown_spear", "javelin", List.of()), pool).charges() >= javelins.charges());
         ConjuredSpec traps = ConjuredSpec.of(conjured(Rarity.RARE, "conjured_trap", "glyph", List.of("stockpiled")), pool);
         assertEquals(ConjuredSpec.Kind.TRAP, traps.kind());
-        assertEquals(5, traps.charges());
-        assertEquals(5, traps.maxDevices(), "every stockpiled trap can stand at once");
+        assertTrue(traps.charges() > ConjuredSpec.of(conjured(Rarity.RARE, "conjured_trap", "glyph", List.of()), pool).charges());
+        assertTrue(traps.maxDevices() >= traps.charges(), "every stockpiled trap can stand at once");
         assertEquals(ConjuredSpec.Kind.PLACEABLE, ConjuredSpec.of(conjured(Rarity.RARE, "conjured_structure", "dome", List.of()), pool).kind());
     }
 

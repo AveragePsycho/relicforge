@@ -121,15 +121,23 @@ class EmblemTest {
     }
 
     @Test
-    void seatsAreFixed() {
-        assertEquals(60, Seats.SEATS);
-        assertEquals(18, Seats.seat(3, 0));
-        assertEquals(3, Seats.slot(23));
-        assertEquals(5, Seats.member(23));
-        assertEquals(Seats.bit(0) | Seats.bit(12), Seats.fromSlotMask(0b101));
-        assertEquals(0b111111L << 6, Seats.slotMask(1));
-        long reactive = Seats.bit(6) | Seats.bit(8) | Seats.bit(13);
-        assertEquals(List.of(8), EmblemRules.reactiveSiblings(6, true, reactive));
-        assertEquals(List.of(), EmblemRules.reactiveSiblings(6, false, reactive));
+    void everySeatHasOneSlotAndMemberAndFitsInAMask() {
+        assertTrue(Seats.SEATS <= 64, "a mask is one long");
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int slot = 0; slot < Seats.SLOTS; slot++) {
+            for (int m = 0; m < Seats.MEMBERS; m++) {
+                int seat = Seats.seat(slot, m);
+                assertTrue(Seats.valid(seat) && seen.add(seat), slot + "/" + m);
+                assertEquals(slot, Seats.slot(seat));
+                assertEquals(m, Seats.member(seat));
+                assertNotEquals(0, Seats.slotMask(slot) & Seats.bit(seat));
+                assertEquals(0, Seats.slotMask(slot == 0 ? 1 : 0) & Seats.bit(seat), "masks don't overlap");
+            }
+        }
+        assertEquals(Seats.bit(Seats.first(0)) | Seats.bit(Seats.first(2)), Seats.fromSlotMask(0b101));
+        int a = Seats.seat(1, 0), b = Seats.seat(1, 2), other = Seats.seat(2, 1);
+        long reactive = Seats.bit(a) | Seats.bit(b) | Seats.bit(other);
+        assertEquals(List.of(b), EmblemRules.reactiveSiblings(a, true, reactive), "only its own slot's");
+        assertEquals(List.of(), EmblemRules.reactiveSiblings(a, false, reactive));
     }
 }
