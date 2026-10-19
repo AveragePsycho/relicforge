@@ -8832,3 +8832,17 @@ necromancy/fold pattern: a collection shaped over time, a panel page, supporting
   New widget text should go through `fit`, never a bare `drawString`.
 - `PanelLayout.GAUGE` 14 -> 16 so a gauge's label sits inside its bar. Exosuit labels shortened ("Load", "needs %s").
 - From Jams's Exosuit panel screenshot (2026-10-19). Not playtested.
+
+## Cornerstone consistency pass (after rf461)
+- Matrix of all eighteen cornerstones and what is left for Jams: `polish/cornerstone-consistency.md`.
+- Shared: `CastingService.stilled` (silence / null zone refusal, also asked by a Nullspace point, a Swarm shape used and
+  an Exosuit volley, which ran before it); `Juice.refused(player, why)` for handler refusals (Mimicry, Nullspace,
+  Covenant, Patron, Contagion, Umbral, Fortune, Release, Swarm, Looking-Glass now thunk); `ThrallService.keptStack`
+  (empty for an emblem's time-locked copy: Umbral won't swallow and Covenant won't bind into one; Fortune uses it).
+- Fixes: Covenant's handler no longer reads `isShiftKeyDown`; `Juice.quietly` on Contagion symptoms, Nullspace's
+  erasure ticks and the swarm's follow-up stings; banners for Manifest evolving, Mimicry trophies, a new queen, a ground
+  mastered; server stop clears Mimicry, Fortune and Sonance state; `RiteRuntime.PLAYER_ONLY` gains Covenant, Exosuit,
+  Fortune; PvP: Hemomancy's grip and Transmutation's bites/petrify ask `Allies.pvp`; Looking-Glass never pulls your own
+  (`Allies.of`); `Targeting.isValidTarget` lets you hit a Release spirit you challenged (`Doppelganger.foe`).
+- Test `CornerstoneBindingsTest` (reachability for every pure cornerstone binding; pins Sonance's and Covenant's shadows).
+  Not playtested.

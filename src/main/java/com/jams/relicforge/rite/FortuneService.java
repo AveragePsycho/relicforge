@@ -185,14 +185,7 @@ public final class FortuneService {
      * time-locked copy (SpatialCore.seatStack), so a Fortune relic bound in an emblem keeps no luck and bends nothing.
      */
     static ItemStack stackFor(Player p, long seed) {
-        SpatialCore core = SpatialCore.get(p).orElse(null);
-        if (core != null) {
-            for (int seat = 0; seat < SpatialCore.SEATS; seat++) {
-                RelicGenome g = core.genome(seat);
-                if (g != null && g.seed() == seed && core.timeLocked(seat)) return ItemStack.EMPTY;
-            }
-        }
-        return ThrallService.relicStack(p, seed);
+        return ThrallService.keptStack(p, seed);
     }
 
     @Nullable
@@ -315,7 +308,7 @@ public final class FortuneService {
         boolean foe = aimed instanceof Enemy || (aimed instanceof Mob m && m.getTarget() == player)
                 || (aimed instanceof Player other && com.jams.relicforge.support.Allies.foe(player, other));
         if (aimed == null || aimed == player || !foe || EffectPrimitives.boss(aimed) || aimed.distanceTo(player) > PASS_RANGE) {
-            tell(player, Component.translatable("message.relicforge.rite.fortune.pass_none").withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.refused(player, Component.translatable("message.relicforge.rite.fortune.pass_none").withStyle(ChatFormatting.GRAY));
             return;
         }
         FortuneRite.Curse curse = FortuneRite.curse(f.debt(), spec.debtCap());
@@ -659,7 +652,7 @@ public final class FortuneService {
             }
         }
         if (fresh == null) {
-            tell(player, Component.translatable("message.relicforge.rite.fortune.reroll_none").withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.refused(player, Component.translatable("message.relicforge.rite.fortune.reroll_none").withStyle(ChatFormatting.GRAY));
             return;
         }
         List<Mutation> dormant = new ArrayList<>(g.dormant());
@@ -698,5 +691,13 @@ public final class FortuneService {
     static void forget(UUID who) {
         STREAKS.remove(who);
         TOLD.remove(who);
+    }
+
+    /** Nothing here outlives the server (a single-player world closed and another opened). */
+    @SubscribeEvent
+    public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        JINXED.clear();
+        STREAKS.clear();
+        TOLD.clear();
     }
 }

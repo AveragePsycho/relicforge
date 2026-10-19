@@ -213,12 +213,12 @@ public final class ContagionService {
         trail(ctx.level(), o, Targeting.handPos(player), along.isEmpty() ? end : along.get(0).getBoundingBox().getCenter(), 10);
         RelicSounds.play(ctx.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.PUFFER_FISH_BLOW_OUT, SoundSource.PLAYERS, 0.7f, 0.6f);
         if (along.isEmpty()) {
-            tell(player, Component.translatable("message.relicforge.rite.contagion.nothing"));
+            refuse(player, Component.translatable("message.relicforge.rite.contagion.nothing"));
             return Targeting.Hit.none();
         }
         LivingEntity target = along.get(0);
         String why = refusal(o, target);
-        if (why != null) tell(player, Component.translatable(why));
+        if (why != null) refuse(player, Component.translatable(why));
         else if (infect(o, target, Targeting.handPos(player))) {
             tell(player, Component.translatable("message.relicforge.rite.contagion.sown", target.getDisplayName(), ctx.genome().signature().name(),
                     o.hosts.size(), o.cap()).withStyle(ChatFormatting.GREEN));
@@ -231,7 +231,7 @@ public final class ContagionService {
         Outbreak o = outbreak(ctx, rite);
         long now = ctx.level().getGameTime();
         if (now < o.flareReady) {
-            tell(player, Component.translatable("message.relicforge.rite.contagion.flare_rest", (int) Math.ceil((o.flareReady - now) / 20.0)));
+            refuse(player, Component.translatable("message.relicforge.rite.contagion.flare_rest", (int) Math.ceil((o.flareReady - now) / 20.0)));
             return;
         }
         int n = 0;
@@ -246,7 +246,7 @@ public final class ContagionService {
             n++;
         }
         if (n == 0) {
-            tell(player, Component.translatable("message.relicforge.rite.contagion.no_hosts"));
+            refuse(player, Component.translatable("message.relicforge.rite.contagion.no_hosts"));
             return;
         }
         o.flareReady = now + PlagueRules.FLARE_REST * 20L;
@@ -454,7 +454,8 @@ public final class ContagionService {
         e.invulnerableTime = 0;
         selfHarm = true;
         try {
-            VariantHealth.hurt(e, ModDamageTypes.source(e.level(), type, null), amount);
+            // Symptoms are damage over time: they never confirm as a blow (rf442).
+            com.jams.relicforge.juice.Juice.quietly(() -> VariantHealth.hurt(e, ModDamageTypes.source(e.level(), type, null), amount));
         } finally {
             selfHarm = false;
             if (e instanceof Player) e.invulnerableTime = Math.max(e.invulnerableTime, frames);
@@ -688,5 +689,10 @@ public final class ContagionService {
 
     private static void tell(ServerPlayer player, Component c) {
         player.displayClientMessage(c, true);
+    }
+
+    /** A press that did nothing: why, with the refused thunk (Juice). */
+    private static void refuse(ServerPlayer player, Component why) {
+        com.jams.relicforge.juice.Juice.refused(player, why);
     }
 }

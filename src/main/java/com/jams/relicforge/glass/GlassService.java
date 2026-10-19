@@ -328,7 +328,8 @@ public final class GlassService {
 
     /** Whether {@code e} can be pulled in: a creature, not a player or another's partner; a boss only by a Mythic relic. */
     private static boolean pullable(LivingEntity e, Player p, GlassSpec spec) {
-        if (!(e instanceof Mob) || !e.isAlive() || inside(e) || com.jams.relicforge.effect.Summons.serves(e, p)) return false;
+        // Never your own (Allies.of: pets, thralls, puppets, covenant spirits, servants, summons): a Mythic trap would kill them.
+        if (!(e instanceof Mob) || !e.isAlive() || inside(e) || com.jams.relicforge.support.Allies.of(p, e)) return false;
         return !EffectPrimitives.boss(e) || spec.trap();
     }
 
@@ -641,7 +642,7 @@ public final class GlassService {
     }
 
     private static void refuse(ServerPlayer p, Component why) {
-        p.displayClientMessage(why, true);
+        com.jams.relicforge.juice.Juice.refused(p, why);
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.6f, 0.7f);
     }
 

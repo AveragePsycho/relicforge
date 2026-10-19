@@ -510,7 +510,8 @@ public final class Targeting {
         // Nor are the creatures it summoned (rf204).
         if (com.jams.relicforge.effect.Summons.serves(e, caster)) return false;
         // Nor its own doubles and decoys (rf249): they stand in for it, not against it.
-        if (e instanceof com.jams.relicforge.entity.Doppelganger d && d.ownerId().map(caster.getUUID()::equals).orElse(false)) return false;
+        // A Release spirit you challenged is bound to you but fights you (Doppelganger.foe): your powers must reach it.
+        if (e instanceof com.jams.relicforge.entity.Doppelganger d && !d.foe() && d.ownerId().map(caster.getUUID()::equals).orElse(false)) return false;
         // Nor its Manifest spirit, which is part of it.
         if (com.jams.relicforge.manifest.ManifestService.serves(e, caster)) return false;
         if (ctx.profile().enemiesOnly()) {

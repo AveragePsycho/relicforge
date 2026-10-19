@@ -107,8 +107,10 @@ public final class CastingService {
             com.jams.relicforge.nav.Survey.mark(player);
             return;
         }
-        // rf445: sneak-cast with a Nullspace relic sets a pull or push point, field up or not (it pays its own Mana).
+        // rf445: sneak-cast with a Nullspace relic sets a pull or push point, field up or not (it pays its own Mana and
+        // ignores the cooldown; but a point is a power, so silence and null zones stop it as they stop any cast).
         if (com.jams.relicforge.core.rite.NullspaceRite.POINT_ACTION.equals(action)) {
+            if (stilled(player, slot)) return;
             com.jams.relicforge.nullspace.NullspaceService.point(player, core, slot, genome);
             return;
         }
@@ -149,9 +151,11 @@ public final class CastingService {
             return;
         }
         // The Swarm cornerstone: calling squads back, redirecting them, and using or letting go of a shape are free and
-        // ignore the cooldown; sending a squad from home and taking a shape are casts.
+        // ignore the cooldown; sending a squad from home and taking a shape are casts. Steering stays free under silence,
+        // but using a shape (the spear, the shield's bash, the wings, the scattered surge) is a power and is stopped.
         if (action != null && com.jams.relicforge.core.swarm.SwarmRules.ACTIONS.contains(action)
                 && com.jams.relicforge.swarm.SwarmService.free(player, genome, action)) {
+            if (com.jams.relicforge.core.swarm.SwarmRules.USE.equals(action) && stilled(player, slot)) return;
             com.jams.relicforge.swarm.SwarmService.act(player, genome, action);
             return;
         }
@@ -169,20 +173,7 @@ public final class CastingService {
             endSustained(player, core, slot, profile, null);
             return;
         }
-        if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf289: Do Not Disturb
-            actionBar(player, Component.translatable("message.relicforge.silenced").withStyle(ChatFormatting.DARK_GRAY));
-            refuse(player, slot, JuiceRules.Refusal.OTHER);
-            com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
-                    .add(player.getLookAngle().scale(0.6)));
-            return;
-        }
-        if (com.jams.relicforge.effect.NullZones.nullified(player)) {
-            actionBar(player, Component.translatable("message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY));
-            refuse(player, slot, JuiceRules.Refusal.OTHER);
-            com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
-                    .add(player.getLookAngle().scale(0.6)));
-            return;
-        }
+        if (stilled(player, slot)) return; // rf289: Do Not Disturb, or a null zone
         if (core.cooldown(slot) > 0) {
             actionBar(player, Component.translatable("message.relicforge.cooldown",
                     genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
@@ -715,6 +706,22 @@ public final class CastingService {
         actionBar(player, cost > max + 1e-6
                 ? Component.translatable("message.relicforge.not_enough.max", (int) Math.ceil(cost), resourceName(kind), (int) Math.floor(max))
                 : Component.translatable("message.relicforge.not_enough", resourceName(kind)));
+    }
+
+    /**
+     * rf289: Silenced (Do Not Disturb) or in a null zone, no relic power goes off: says which, thunks and fizzles, and
+     * answers true. Also asked by the presses handled before the cooldown that still make something happen (a Nullspace
+     * point, a swarm's shape used, an Exosuit's volley); steering what is already out stays free.
+     */
+    public static boolean stilled(ServerPlayer player, int slot) {
+        boolean silenced = com.jams.relicforge.effect.NullZones.silenced(player);
+        if (!silenced && !com.jams.relicforge.effect.NullZones.nullified(player)) return false;
+        actionBar(player, Component.translatable(silenced ? "message.relicforge.silenced" : "message.relicforge.nullified")
+                .withStyle(ChatFormatting.DARK_GRAY));
+        refuse(player, slot, JuiceRules.Refusal.OTHER);
+        com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
+                .add(player.getLookAngle().scale(0.6)));
+        return true;
     }
 
     /** rf442: the press did nothing; the HUD points at why (the short bar, the cooling slot) with a thunk. */

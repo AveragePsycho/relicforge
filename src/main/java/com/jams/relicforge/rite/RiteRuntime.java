@@ -39,7 +39,12 @@ public final class RiteRuntime {
             com.jams.relicforge.core.rite.ManifestRite.ID,
             com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.core.rite.GroveRite.ID, com.jams.relicforge.core.rite.ContagionRite.ID, com.jams.relicforge.core.rite.UmbralRite.ID,
             com.jams.relicforge.core.rite.ReleaseRite.ID, com.jams.relicforge.core.rite.ArcanaRite.ID,
-            com.jams.relicforge.core.rite.LookingGlassRite.ID, com.jams.relicforge.core.rite.SonanceRite.ID);
+            com.jams.relicforge.core.rite.LookingGlassRite.ID, com.jams.relicforge.core.rite.SonanceRite.ID,
+            // Their handlers do nothing for a creature's cast (a covenant's trials, a suit to wear, luck on the stack), so a
+            // bearer shouldn't pick them: the rest of the cornerstones that don't give a bearer its own version (Hemomancy's
+            // plain lance, the Swarm's sortie, Transmutation's spikes).
+            com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.core.rite.ExosuitRite.ID,
+            com.jams.relicforge.core.rite.FortuneRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 

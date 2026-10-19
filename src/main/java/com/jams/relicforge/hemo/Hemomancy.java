@@ -451,7 +451,10 @@ public final class Hemomancy {
     static LivingEntity gripTarget(CastContext ctx) {
         Vec3 eye = ctx.eye();
         Vec3 end = Targeting.blockEnd(ctx, eye, ctx.look(), HemoSpec.GRIP_REACH);
-        for (LivingEntity e : Targeting.alongRay(ctx, eye, end)) if (bloodOf(e) != null) return e;
+        // Allies.pvp: the grip roots and stuns without a blow, so a player PvP spares can't be gripped.
+        for (LivingEntity e : Targeting.alongRay(ctx, eye, end)) {
+            if (bloodOf(e) != null && com.jams.relicforge.support.Allies.pvp(ctx.caster(), e)) return e;
+        }
         return null;
     }
 

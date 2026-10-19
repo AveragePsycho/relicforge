@@ -184,9 +184,9 @@ public final class MimicryService {
         if (t == null || RelicContent.pool().get(AxisType.DELIVERY, t.delivery()).isEmpty()) {
             if (aim != null) return; // a hit with nothing to answer with just doesn't
             // Nothing readied (or a datapack took the copy's delivery away): say so, and don't make the press wait.
-            p.displayClientMessage(t == null
+            com.jams.relicforge.juice.Juice.refused(p, t == null
                     ? Component.translatable(lib.isEmpty() ? "message.relicforge.mimicry.empty" : "message.relicforge.mimicry.none_ready")
-                    : Component.translatable("message.relicforge.mimicry.lost", component(t.label())), true);
+                    : Component.translatable("message.relicforge.mimicry.lost", component(t.label())));
             if (step) {
                 setLibrary(stack, lib);
                 SpatialCore.get(p).ifPresent(SpatialCore::markAllDirty);
@@ -402,6 +402,10 @@ public final class MimicryService {
                 sl.sendParticles(p, ParticleTypes.ENCHANT, true, q.x, q.y, q.z, 2, 0.05, 0.05, 0.05, 0.2);
             }
         }
+        if (t.trophy()) { // a boss's move, Mythic only: a milestone, as the other cornerstones' big moments are (rf442)
+            com.jams.relicforge.juice.Juice.banner(p, Component.translatable("message.relicforge.mimicry.trophy", component(t.label())),
+                    null, com.jams.relicforge.effect.Statuses.colour(com.jams.relicforge.item.RelicNbt.fromStack(stack).orElse(null)), "banner");
+        }
         p.displayClientMessage(Component.translatable(t.trophy() ? "message.relicforge.mimicry.trophy" : "message.relicforge.mimicry.learned",
                 component(t.label())).withStyle(t.trophy() ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE), false);
     }
@@ -492,6 +496,16 @@ public final class MimicryService {
         WATCHERS.remove(id);
         LAST_SIGHTING.remove(id);
         SEEN.remove(id);
+    }
+
+    /** Sightings, marks and last moves are in memory only: none outlive the server. */
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        WATCHERS.clear();
+        LAST_SIGHTING.clear();
+        SEEN.clear();
+        READ.clear();
+        LAST_MOVE.clear();
     }
 
     // --- text ------------------------------------------------------------------------------------

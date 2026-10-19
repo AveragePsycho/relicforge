@@ -250,8 +250,10 @@ public final class SwarmService {
                 ServerLevel level = player.serverLevel();
                 fx(level, s == null ? genome : s.genome, player.getEyePosition(), player.getEyePosition(), 1.5f, SwarmLook.FX_QUEEN);
                 level.playSound(null, player.blockPosition(), SoundEvents.BEEHIVE_ENTER, SoundSource.PLAYERS, 1f, 0.7f);
-                player.displayClientMessage(Component.translatable("message.relicforge.swarm.queen",
-                        after.queens().get(after.queens().size() - 1).name()), true);
+                // A new queen is the colony's milestone: a banner, as the other cornerstones' big moments are (rf442).
+                com.jams.relicforge.juice.Juice.banner(player, Component.translatable("message.relicforge.swarm.queen",
+                        after.queens().get(after.queens().size() - 1).name()), null,
+                        com.jams.relicforge.effect.Statuses.colour(s == null ? genome : s.genome), "banner");
             }
         }
     };
@@ -549,7 +551,8 @@ public final class SwarmService {
         CastContext c = base.deeper(share);
         boolean first = q == null || q.stung.add(e.getId());
         if (s.spec.hive() || first) PayloadApplier.applyTo(c, e);
-        else AfflictionService.damage(c, e, base.profile().damage() * share);
+        // The cloud's steady stinging after that is damage over time: it never confirms as a blow (rf442).
+        else com.jams.relicforge.juice.Juice.quietly(() -> AfflictionService.damage(c, e, base.profile().damage() * share));
         int venom = SwarmRules.venomSeconds(s.colony), glow = SwarmRules.glowSeconds(s.colony);
         if (e.isAlive() && venom > 0 && !EffectPrimitives.boss(e)) e.addEffect(new MobEffectInstance(MobEffects.POISON, venom * 20, 0), p);
         if (e.isAlive() && glow > 0) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, glow * 20, 0), p);
@@ -685,7 +688,7 @@ public final class SwarmService {
     /** Sends the next squad home where you aim; with every squad out, redirects them all there. */
     private static void sendNext(ServerPlayer p, Swarm s) {
         if (s.colony.motes() <= 0) {
-            p.displayClientMessage(Component.translatable("message.relicforge.swarm.empty"), true);
+            com.jams.relicforge.juice.Juice.refused(p, Component.translatable("message.relicforge.swarm.empty"));
             return;
         }
         Aim aim = aim(p, s.spec.range());
@@ -741,7 +744,7 @@ public final class SwarmService {
         String shape = s.colony.shape();
         if (!s.spec.shapeList().contains(shape) || s.colony.motes() <= 0) return;
         if (shape.equals(SwarmSpec.SCATTER) && s.colony.fullness(s.spec) <= SwarmRules.SCATTER_FLOOR * 2) {
-            p.displayClientMessage(Component.translatable("message.relicforge.swarm.too_few"), true);
+            com.jams.relicforge.juice.Juice.refused(p, Component.translatable("message.relicforge.swarm.too_few"));
             return;
         }
         // Every squad comes home into the shape.

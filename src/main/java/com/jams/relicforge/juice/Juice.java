@@ -63,6 +63,16 @@ public final class Juice {
         send(player, new JuicePacket(JuicePacket.Kind.REFUSED, seat, why.ordinal(), 0, 0));
     }
 
+    /**
+     * A press a rite handler took did nothing (no target, nothing readied, too bright...): {@code why} on the action bar
+     * and the refused thunk and shake, as CastingService's own refusals do. For the cornerstone rites' handlers, which
+     * don't know the seat.
+     */
+    public static void refused(ServerPlayer player, Component why) {
+        player.displayClientMessage(why, true);
+        refused(player, -1, JuiceRules.Refusal.OTHER);
+    }
+
     /** An overcharge on {@code seat} started (filling over {@code fullTicks}) or ended. */
     public static void charge(ServerPlayer player, int seat, boolean on, int fullTicks) {
         send(player, new JuicePacket(JuicePacket.Kind.CHARGE, seat, on ? 1 : 0, fullTicks, 0));

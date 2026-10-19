@@ -442,6 +442,14 @@ public final class SonanceService {
         if (HEARD.size() > 4096) HEARD.clear();
     }
 
+    /** Waves and echoes hold their level and caster: none outlive the server (a single-player world closed). */
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        WAVES.clear();
+        ECHOES.clear();
+        HEARD.clear();
+    }
+
     /** One step of a wave rolling out: a ring of sculk pops (a ping) or of coloured dust (a strike). */
     private static void drawWave(Wave w, double t) {
         double r = Math.max(0.6, w.radius() * t);

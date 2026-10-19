@@ -260,7 +260,7 @@ public final class UmbralService {
         ServerLevel level = p.serverLevel();
         if (!dark(level, p.position(), spec.dark())) {
             int light = level.getMaxLocalRawBrightness(p.blockPosition());
-            bar(p, Component.translatable("message.relicforge.umbral.bright", light, spec.dark()));
+            refuse(p, Component.translatable("message.relicforge.umbral.bright", light, spec.dark()));
             return;
         }
         if (p.isPassenger()) p.stopRiding();
@@ -286,12 +286,12 @@ public final class UmbralService {
         }
         Vec3 from = p.position();
         if (!connected(level, spec, from, target.position())) {
-            bar(p, Component.translatable("message.relicforge.umbral.unconnected", target.getDisplayName()));
+            refuse(p, Component.translatable("message.relicforge.umbral.unconnected", target.getDisplayName()));
             return Targeting.Hit.none();
         }
         Vec3 to = behind(level, p, target);
         if (to == null) {
-            bar(p, Component.translatable("message.relicforge.umbral.no_room", target.getDisplayName()));
+            refuse(p, Component.translatable("message.relicforge.umbral.no_room", target.getDisplayName()));
             return Targeting.Hit.none();
         }
         step(p, target, to);
@@ -429,8 +429,12 @@ public final class UmbralService {
 
     private static void swallow(ServerPlayer p, RelicGenome genome, UmbralSpec spec, LivingEntity e) {
         if (!takeable(p, spec, e) || !(e instanceof Mob mob)) return;
-        ItemStack stack = ThrallService.relicStack(p, genome.seed());
-        if (stack.isEmpty()) return;
+        // A relic bound in an emblem is a time-locked copy: a creature saved into it would be gone at the next rebuild.
+        ItemStack stack = ThrallService.keptStack(p, genome.seed());
+        if (stack.isEmpty()) {
+            if (!ThrallService.relicStack(p, genome.seed()).isEmpty()) refuse(p, Component.translatable("message.relicforge.umbral.emblem"));
+            return;
+        }
         mob.getPersistentData().remove(BOUND);
         mob.ejectPassengers();
         mob.stopRiding();
@@ -446,7 +450,7 @@ public final class UmbralService {
                 mob.getHealth(), mob.getMaxHealth(), 0, data.toString(), "", 0);
         ShadowHold next = hold(stack).withCreature(kept, spec.creatures());
         if (next == null) {
-            bar(p, Component.translatable("message.relicforge.umbral.full"));
+            refuse(p, Component.translatable("message.relicforge.umbral.full"));
             return;
         }
         setHold(p, stack, next);
@@ -471,12 +475,12 @@ public final class UmbralService {
         ShadowHold.Kept k = key == null ? hold.next(now) : hold.creature(key);
         if (k == null || k.isOut() || !k.rested(now)) return;
         if (at == null || !dark(level, at, spec.dark())) {
-            bar(p, Component.translatable("message.relicforge.umbral.raise_dark", spec.dark()));
+            refuse(p, Component.translatable("message.relicforge.umbral.raise_dark", spec.dark()));
             return;
         }
         Mob mob = spawn(level, k, at, p.getYRot());
         if (mob == null) {
-            bar(p, Component.translatable("message.relicforge.umbral.raise_failed"));
+            refuse(p, Component.translatable("message.relicforge.umbral.raise_failed"));
             return;
         }
         double boost = UmbralSpec.bondBoost(k.kills());
@@ -689,6 +693,11 @@ public final class UmbralService {
 
     private static void bar(@Nullable ServerPlayer p, Component message) {
         if (p != null) p.displayClientMessage(message.copy().withStyle(ChatFormatting.DARK_PURPLE), true);
+    }
+
+    /** A press that did nothing: why, with the refused thunk (Juice). */
+    private static void refuse(ServerPlayer p, Component why) {
+        com.jams.relicforge.juice.Juice.refused(p, why.copy().withStyle(ChatFormatting.DARK_PURPLE));
     }
 
     // --- events ----------------------------------------------------------------------------------------------------------

@@ -99,7 +99,7 @@ public final class SpiritTrials {
         SpiritPanel.Info info = ReleaseService.info(p, genome);
         String why = spar ? SpiritPanel.sparRefusal(bond, rite, info) : SpiritPanel.challengeRefusal(bond, rite, info);
         if (!why.isEmpty() || stage < ReleaseRules.RELEASE || stage > ReleaseRite.stages(rite) || of(p.getUUID()) != null) {
-            p.displayClientMessage(Component.translatable("message.relicforge.spirit.refused").withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.refused(p, Component.translatable("message.relicforge.spirit.refused").withStyle(ChatFormatting.GRAY));
             return;
         }
         ServerLevel level = p.serverLevel();
@@ -127,7 +127,7 @@ public final class SpiritTrials {
         if (!DuelService.challenge(CastContext.of(p, genome, 1.0), d, DuelRules.LIMIT_TICKS + 200)) {
             TRIALS.remove(d.getUUID());
             d.discard();
-            p.displayClientMessage(Component.translatable("message.relicforge.spirit.refused").withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.refused(p, Component.translatable("message.relicforge.spirit.refused").withStyle(ChatFormatting.GRAY));
             return;
         }
         com.jams.relicforge.juice.Juice.banner(p, Component.translatable(spar ? "message.relicforge.spirit.spar" : "message.relicforge.spirit.challenge",

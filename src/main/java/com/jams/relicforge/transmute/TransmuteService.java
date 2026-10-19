@@ -237,9 +237,20 @@ public final class TransmuteService {
         if (!spec.circleless() && !p.onGround() && !p.isInWater()) return Component.translatable("message.relicforge.transmute.airborne");
         if (c.kind() == Shape.PETRIFY) {
             LivingEntity t = aimedAt(p, PETRIFY_REACH);
-            if (t == null || t == p || !t.isAlive() || Casters.spares(p, t)) return Component.translatable("message.relicforge.transmute.no_one");
+            // The same test the clap makes, so a petrify that would find nobody is refused before it's paid for.
+            if (t == null || t == p || !t.isAlive() || !mayStrike(CastContext.of(p, genome, 1.0), t)) {
+                return Component.translatable("message.relicforge.transmute.no_one");
+            }
         }
         return null;
+    }
+
+    /**
+     * Whether a shape may strike or encase {@code e}: a valid target (never your own thralls, servants, summons or spirit)
+     * and, for a player, one PvP allows (the bite, the shell and the throw land without an attacker: Allies.pvp).
+     */
+    static boolean mayStrike(CastContext ctx, LivingEntity e) {
+        return Targeting.isValidTarget(ctx, e) && com.jams.relicforge.support.Allies.pvp(ctx.caster(), e);
     }
 
     // --- clapping --------------------------------------------------------------------------------------
@@ -266,7 +277,7 @@ public final class TransmuteService {
         ServerLevel level = ctx.level();
         Direction facing = p.getDirection();
         LivingEntity target = shape == Shape.PETRIFY ? (at != null ? at : aimedAt(p, PETRIFY_REACH)) : at;
-        if (shape == Shape.PETRIFY && (target == null || !Targeting.isValidTarget(ctx, target))) {
+        if (shape == Shape.PETRIFY && (target == null || !mayStrike(ctx, target))) {
             if (!onHit) p.displayClientMessage(Component.translatable("message.relicforge.transmute.no_one").withStyle(ChatFormatting.GRAY), true);
             return;
         }
@@ -365,8 +376,10 @@ public final class TransmuteService {
         if (!stack.isEmpty()) save(p, stack, studied.book());
         if (studied.firstTime()) p.displayClientMessage(Component.translatable("message.relicforge.transmute.studied",
                 Component.translatable("panel.relicforge.ground." + ground.id()), studied.gained()).withStyle(ChatFormatting.GOLD), true);
-        else if (studied.masteredNow()) p.displayClientMessage(Component.translatable("message.relicforge.transmute.mastered",
-                Component.translatable("panel.relicforge.ground." + ground.id()), studied.gained()).withStyle(ChatFormatting.GOLD), true);
+        // A ground mastered is the book's milestone: a banner, as the other cornerstones' big moments are (rf442).
+        else if (studied.masteredNow()) com.jams.relicforge.juice.Juice.banner(p, Component.translatable("message.relicforge.transmute.mastered",
+                Component.translatable("panel.relicforge.ground." + ground.id()), studied.gained()), null,
+                com.jams.relicforge.effect.Statuses.colour(ctx.genome()), "banner");
         double power = spec.power() * shape.hit * ground.power * (studied.book().mastered(ground) ? TransmuteSpec.MASTERY_BONUS : 1.0);
 
         Live live = new Live(ctx, taken);
@@ -587,7 +600,8 @@ public final class TransmuteService {
 
         /** Hits {@code e} once per shape with the relic's payloads, as hard as the ground and the shape say. */
         boolean strike(LivingEntity e, double mult) {
-            if (live.done || e == p || !e.isAlive() || !Targeting.isValidTarget(ctx, e) || !struck.add(e.getId())) return false;
+            // Allies.pvp: the ground's bite and the throw land without an attacker, so a player PvP spares is skipped here.
+            if (live.done || e == p || !e.isAlive() || !mayStrike(ctx, e) || !struck.add(e.getId())) return false;
             PayloadApplier.applyTo(ctx.withIntensity(power * mult), e);
             bite(ctx, e, ground);
             if (!e.isAlive() && !killed) {
