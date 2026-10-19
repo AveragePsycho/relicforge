@@ -148,6 +148,12 @@ public final class TransmuteService {
             else bearer(ctx);
         }
 
+        /** No circle drawn, a clap off the ground or nobody to petrify: no cast, nothing spent. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            return TransmuteService.refusal(player, genome, action);
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             List<CastBindings.Action> out = new ArrayList<>();
@@ -219,12 +225,12 @@ public final class TransmuteService {
     }
 
     /**
-     * Before the cast is paid for (CastingService, after the press chose the clap): why the ready circle can't be
+     * Before the cast is paid for (the handler's refusal, after the press chose the clap): why the ready circle can't be
      * clapped right now, or null. No circle drawn; a clap off the ground (without circleless); Petrify with no one in
      * reach to petrify.
      */
     @Nullable
-    public static Component refusal(ServerPlayer p, RelicGenome genome, @Nullable String action) {
+    private static Component refusal(ServerPlayer p, RelicGenome genome, @Nullable String action) {
         if (action != null && !action.equals(TransmutationRite.CLAP)) return null; // another move of the relic's own
         Rite rite = genome.signature().rite();
         if (!rite.kind().equals(TransmutationRite.ID) || !rite.trigger().equals(Rite.CAST)) return null;

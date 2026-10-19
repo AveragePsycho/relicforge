@@ -39,6 +39,18 @@ public interface RiteHandler {
     }
 
     /**
+     * What this press would refuse with, asked before anything is paid (CastingService.press, after the cooldown): a
+     * press of the rite's {@code action} (its {@link com.jams.relicforge.cast.PressBindings} id; null: no action of
+     * the rite's own took the press) that would do nothing is turned away with this, and no Mana, resource or cooldown is
+     * spent. Null (the default): the press goes ahead. Must not change state.
+     */
+    @javax.annotation.Nullable
+    default net.minecraft.network.chat.Component refusal(net.minecraft.server.level.ServerPlayer player,
+            com.jams.relicforge.core.relic.RelicGenome genome, Rite rite, @javax.annotation.Nullable String action) {
+        return null;
+    }
+
+    /**
      * The chance that a hit on {@code target} sets off a {@link Rite#HIT} rite (rf64). By default the
      * rite's own {@code chance}; a kind may weigh it by the target (dominion: the weaker, the likelier).
      */

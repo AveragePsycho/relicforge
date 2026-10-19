@@ -111,6 +111,26 @@ public final class PatronService {
             return Targeting.Hit.none();
         }
 
+        /** A boon or a call the patron won't grant (wrathful, not enough favour, already beside you): refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @javax.annotation.Nullable String action) {
+            if (PETITION.equals(action)) return null;
+            ItemStack stack = ThrallService.relicStack(player, genome.seed());
+            PatronSpec spec = PatronSpec.of(rite);
+            boolean call = CALL.equals(action);
+            if (stack.isEmpty() || call && (!spec.callable() || !RelicContent.bodies().complete())) return null;
+            if (call && called(player, genome.seed())) return Component.translatable("message.relicforge.patron.already", spec.fullName());
+            long now = player.level().getGameTime();
+            // The pact as settling would leave it (without saying so: nothing is written here).
+            Pact pact = pact(stack).check(now, spec).pact();
+            if (pact.mood(now, spec) == Pact.Mood.WRATHFUL) return Component.translatable("message.relicforge.patron.wrathful", spec.fullName());
+            double cost = call ? spec.callCost() : spec.boonCost();
+            if (pact.spend(cost, now, spec) == null) {
+                return Component.translatable("message.relicforge.patron.unmoved", spec.fullName(), (int) Math.ceil(cost - pact.favourAt(now, spec)));
+            }
+            return null;
+        }
+
         @Override
         public void trigger(CastContext ctx, Rite rite, String trigger, LivingEntity subject) {
             // A kill relic's patron answers some kills with its boon, when it can afford one.

@@ -164,6 +164,36 @@ public final class UmbralService {
             };
         }
 
+        /**
+         * Sinking in the light, coming up behind a creature the dark doesn't reach or with no room behind it, raising a
+         * servant where it's bright: refused before it's paid for.
+         */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            UmbralSpec spec = UmbralSpec.of(rite);
+            ServerLevel level = player.serverLevel();
+            if (action == null) action = sunk(player) ? UmbralRite.EMERGE : UmbralRite.SINK;
+            return switch (action) {
+                case UmbralRite.EMERGE -> {
+                    LivingEntity target = aimed(player, spec.reach());
+                    if (target == null) yield null; // up where you are
+                    if (!connected(level, spec, player.position(), target.position())) {
+                        yield Component.translatable("message.relicforge.umbral.unconnected", target.getDisplayName());
+                    }
+                    yield behind(level, player, target) == null
+                            ? Component.translatable("message.relicforge.umbral.no_room", target.getDisplayName()) : null;
+                }
+                case UmbralRite.RAISE -> {
+                    Vec3 at = aimedSpot(player, 12);
+                    yield at == null || !dark(level, at, spec.dark())
+                            ? Component.translatable("message.relicforge.umbral.raise_dark", spec.dark()) : null;
+                }
+                case UmbralRite.ECLIPSE, UmbralRite.SWALLOW -> null; // only offered when they'd work
+                default -> dark(level, player.position(), spec.dark()) ? null
+                        : Component.translatable("message.relicforge.umbral.bright", level.getMaxLocalRawBrightness(player.blockPosition()), spec.dark());
+            };
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             UmbralSpec spec = UmbralSpec.of(rite);

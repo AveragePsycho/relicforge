@@ -117,6 +117,20 @@ public final class MimicryService {
             return Targeting.Hit.none();
         }
 
+        /** Nothing readied, or the copy's delivery gone: refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            boolean step = MimicryRite.NEXT.equals(action);
+            Library lib = library(ThrallService.relicStack(player, genome.seed()));
+            Technique t = (step ? lib.advance() : lib).current();
+            if (t == null) return Component.translatable(lib.isEmpty() ? "message.relicforge.mimicry.empty" : "message.relicforge.mimicry.none_ready");
+            // Stepping onto a lost copy still steps on (the cast does that), so the next one can be reached.
+            if (!step && RelicContent.pool().get(AxisType.DELIVERY, t.delivery()).isEmpty()) {
+                return Component.translatable("message.relicforge.mimicry.lost", component(t.label()));
+            }
+            return null;
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             return MimicryRite.actions(library(ThrallService.relicStack(player, genome.seed())).readiedIds().size());
@@ -183,21 +197,22 @@ public final class MimicryService {
         Technique t = lib.current();
         if (t == null || RelicContent.pool().get(AxisType.DELIVERY, t.delivery()).isEmpty()) {
             if (aim != null) return; // a hit with nothing to answer with just doesn't
-            // Nothing readied (or a datapack took the copy's delivery away): say so, and don't make the press wait.
+            // Nothing readied (or a datapack took the copy's delivery away): say so. A press is refused before it's paid
+            // for (the handler's refusal); only a step onto a lost copy gets here, and its press needn't wait.
             com.jams.relicforge.juice.Juice.refused(p, t == null
                     ? Component.translatable(lib.isEmpty() ? "message.relicforge.mimicry.empty" : "message.relicforge.mimicry.none_ready")
                     : Component.translatable("message.relicforge.mimicry.lost", component(t.label())));
             if (step) {
                 setLibrary(stack, lib);
                 SpatialCore.get(p).ifPresent(SpatialCore::markAllDirty);
+                com.jams.relicforge.effect.RelicScheduler.later(1, () -> SpatialCore.get(p).ifPresent(core -> {
+                    for (int i = 0; i < SpatialCore.SEATS; i++) {
+                        RelicGenome g = core.genome(i);
+                        if (g != null && g.seed() == mimic.seed()) core.setCooldown(i, 0);
+                    }
+                    core.markStateDirty();
+                }));
             }
-            com.jams.relicforge.effect.RelicScheduler.later(1, () -> SpatialCore.get(p).ifPresent(core -> {
-                for (int i = 0; i < SpatialCore.SEATS; i++) {
-                    RelicGenome g = core.genome(i);
-                    if (g != null && g.seed() == mimic.seed()) core.setCooldown(i, 0);
-                }
-                core.markStateDirty();
-            }));
             return;
         }
         MimicrySpec spec = MimicrySpec.of(rite);
