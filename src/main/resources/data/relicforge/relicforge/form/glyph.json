@@ -1,5 +1,5 @@
 {
-  "order": 561,
+  "order": 565,
   "weight": 10,
   "provides": ["sigil"],
   "requires_any": ["placed"],
