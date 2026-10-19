@@ -8546,11 +8546,23 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   panel (Fabled); mantle and dying in it (Mythic); with two allowed out, cast calls the second and sneak-cast calls both
   back. **Known gaps:** spirits use the Facsimile renderer with a tint, not translucency; no Smith's Guide page yet.
   Not playtested.
-## rf448: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
+
+## rf448: the Patron, cornerstone 16 (relic-powers/cornerstone-rites-ideas-2.md; Jams approved 2026-10-19)
+- Design: DESIGN.md "The Patron, a cornerstone rite". Core: `core/patron/` (PatronKind, Pact, PatronRequest,
+  PatronSpec, PatronPanel), `core/rite/PatronRite`, `core/axis/PatronEntries` (beseech, offering, invocation,
+  faithful, appended last in DefaultAxisPool). Game: `patron/PatronService` (handler, events, tick).
+- Defaults picked where the spec forked: six patrons (the three named plus Ash Tyrant, Green Crone, Hungering Dark);
+  added a `beseech` delivery so the boon has a cast; pure passives get a fatal trigger; gifts are vanilla effects;
+  the Mythic call is a big thrall (reuses ThrallService); the pact lives on the relic stack like the ossuary.
+  Not wired yet: Bargains, Vows, Research/Titles deeds and Ledger errands (the spec's "reuses").
+- **Verified:** `PatronTest` (14) and the whole suite pass (one test needs a Maven jar the sandbox lacks, as before); whole mod compiles (`tools/compile_check.sh`). **Check in game:**
+  a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
+  page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.
+## rf449: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
 - Pitch: Jams approved idea 17 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Built on
   the fold/necromancy pattern: a rite kind, a collection shaped on the relic (the tuning library), a panel page (G),
   companion entries, and Rare/Fabled/Mythic tiers. Full description in DESIGN.md "Sonance".
-- Core: `core/rite/SonanceRite` (tiers, alone bonus, perfect pitch, echo, press actions; affinity sound 4 (looked up by
+- Core: `core/rite/SonanceRite` (tiers, alone bonus, perfect pitch, echo, press actions; affinity sound 8 (looked up by
   name: sound is a data element like psychic), metal 1, earth 1), `core/sonance/Notes` (every kind's note from its id,
   names, pitch, harmony and chord power), `Tuning`, `TuningLibrary` (learned, hearing, chord, resonance; JSON on the
   stack under `RelicTunings`), `TuningPanel` (the G page), `SonanceEntries` (the axis entries). Test: `SonanceTest`.

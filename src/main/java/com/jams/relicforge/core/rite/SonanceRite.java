@@ -84,8 +84,9 @@ public final class SonanceRite implements RiteKind {
     @Override
     public int affinity(RiteContext ctx) {
         int w = 0;
-        // Sound is written as data, like psychic (so ElementBook reads it as psychic): look for it by name too.
-        if (ctx.elements().contains(SOUND) || ctx.hasElement(SOUND)) w += 4;
+        // Sound is written as data, like psychic (so ElementBook reads it as psychic, and every psychic rite pulls at it too):
+        // look for it by name, and lean hard, so a sound relic still most often becomes a Sonance one.
+        if (ctx.elements().contains(SOUND) || ctx.hasElement(SOUND)) w += 8;
         if (ctx.hasElement("metal")) w += 1;
         if (ctx.hasElement("earth")) w += 1;
         return w;

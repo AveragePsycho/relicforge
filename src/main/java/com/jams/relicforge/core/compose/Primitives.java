@@ -180,7 +180,9 @@ public final class Primitives {
             // Manifest: more of the hit on what your spirit struck a moment ago (or you, for its blow)
             "in_sync",
             // rf447: the Covenant's
-            "trial_mark");
+            "trial_mark",
+            // cornerstone 16: the Patron's offering payload and invocation motif
+            "offering_mark", "invoke_patron");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

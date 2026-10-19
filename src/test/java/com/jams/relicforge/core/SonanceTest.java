@@ -80,6 +80,11 @@ class SonanceTest {
         }
         // Sound reads as psychic too, so the hourglass and dominion share its pull.
         assertTrue(sound > n * 0.04 && sound < n * 0.3, "sound " + sound);
+        int other = 0;
+        for (long seed = 0; seed < n; seed++) {
+            if (!relic(seed, Rarity.RARE, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("sound")).signature().rite().none()) other++;
+        }
+        assertTrue(sound * 4 > other, "sonance is a good share of what a sound relic leans to: " + sound + " of " + other);
         assertEquals(0, fire);
     }
 

@@ -1234,6 +1234,7 @@ public final class DefaultAxisPool {
         nullspace(pool);   // rf445
         manifest(pool);   // the Manifest cornerstone
         covenant(pool);   // rf447
+        PatronEntries.add(pool);   // cornerstone 16: the Patron
         com.jams.relicforge.core.sonance.SonanceEntries.add(pool);   // the Sonance cornerstone
         return pool;
     }
