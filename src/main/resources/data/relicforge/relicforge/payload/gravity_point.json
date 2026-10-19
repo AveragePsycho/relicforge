@@ -1,0 +1,9 @@
+{
+  "order": 321,
+  "weight": 3,
+  "provides": ["control", "exotic", "nullspace", "rite:nullspace"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "gravity_well", "radius": 3, "seconds": 1.5, "strength": 0.6, "target": "point"}
+  ]
+}

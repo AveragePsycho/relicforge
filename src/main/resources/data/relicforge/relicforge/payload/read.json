@@ -1,0 +1,7 @@
+{
+  "order": 319,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["mimicry", "read", "rite:mimicry"],
+  "excludes": ["self_only"]
+}

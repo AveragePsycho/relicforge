@@ -1,5 +1,5 @@
 {
-  "order": 409,
+  "order": 421,
   "weight": 3,
   "excludes": ["blink", "channel", "conjured", "dash", "rite_cast", "self_only", "toggle", "touch"],
   "words": ["Buy One Get One", "of the Offer"],

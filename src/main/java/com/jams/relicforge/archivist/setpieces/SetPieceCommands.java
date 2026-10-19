@@ -135,7 +135,7 @@ public final class SetPieceCommands {
         d.fState = -1;
         d.leanUntil = Long.MIN_VALUE;
         // the arms freed in the pieces before it count as freed
-        int want = piece == SetPiece.WHEELS || piece == SetPiece.HEART ? 0b1111 : piece == SetPiece.FINGERS ? 0 : 0b11;
+        int want = piece == SetPiece.WHEELS || piece == SetPiece.HEART ? 0b1111 : piece == SetPiece.FINGERS || piece == SetPiece.INSIDE ? 0 : 0b11;
         for (int a = 0; a < 4; a++) {
             if ((want & (1 << a)) != 0 && !d.freed(a)) {
                 d.freedMask |= 1 << a;
@@ -153,6 +153,7 @@ public final class SetPieceCommands {
         ReturnData d = ReturnData.of(server);
         ArchivistState s = ArchivistState.of(server);
         switch (d.piece) {
+            case INSIDE -> com.jams.relicforge.archivist.inside.InsideCommands.openSpoke(server);
             case FINGERS -> Fingers.severNow(level, d, null);
             case RIM -> d.meter = 1;
             case FALLING_SKY -> FallingSky.strikeAll(level, d);

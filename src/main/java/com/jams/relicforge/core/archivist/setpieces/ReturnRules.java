@@ -132,6 +132,7 @@ public final class ReturnRules {
     public static float blight(SetPiece piece, float progress) {
         float p = Math.max(0, Math.min(1, progress));
         return switch (piece) {
+            case INSIDE -> 1 - 0.7f * p;
             case FINGERS -> 1 - 0.45f * p;
             case RIM, FALLING_SKY -> 0.55f;
             case WHEELS -> 0.55f - 0.25f * p;

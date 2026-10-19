@@ -1,0 +1,10 @@
+{
+  "order": 322,
+  "weight": 3,
+  "provides": ["damage"],
+  "requires_any": ["channel", "manifest", "melee", "missile", "projectile", "touch"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "in_sync", "share": 0.6}
+  ]
+}

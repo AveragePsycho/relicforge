@@ -1,0 +1,7 @@
+{
+  "order": 465,
+  "weight": 4,
+  "min_rarity": "rare",
+  "requires_any": ["puppetry"],
+  "words": ["of Hidden Blades", "of the Sleeve-Knife"]
+}

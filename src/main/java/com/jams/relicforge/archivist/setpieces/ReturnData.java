@@ -22,7 +22,7 @@ import java.util.UUID;
 public final class ReturnData extends SavedData {
     private static final String NAME = RelicForge.MODID + "_archivist_return";
 
-    public SetPiece piece = SetPiece.FINGERS;
+    public SetPiece piece = SetPiece.INSIDE;
     public boolean begun;
     public long clock, pieceAt;
     /** The taken arms (0 to 3, as the dark between numbers them) freed in Act 3, a bit each. */
@@ -89,7 +89,7 @@ public final class ReturnData extends SavedData {
 
     /** Back to before the Return: everything forgotten but who took part (the fight's rewards still owe them). */
     public void reset() {
-        piece = SetPiece.FINGERS;
+        piece = SetPiece.INSIDE;
         begun = false;
         clock = pieceAt = 0;
         freedMask = 0;
@@ -155,7 +155,7 @@ public final class ReturnData extends SavedData {
     private static ReturnData load(CompoundTag t) {
         ReturnData d = new ReturnData();
         SetPiece p = SetPiece.byId(t.getString("Piece"));
-        d.piece = p == null ? SetPiece.FINGERS : p;
+        d.piece = p == null ? SetPiece.INSIDE : p;
         d.begun = t.getBoolean("Begun");
         d.clock = t.getLong("Clock");
         d.pieceAt = t.getLong("PieceAt");

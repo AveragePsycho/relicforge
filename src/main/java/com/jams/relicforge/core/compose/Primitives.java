@@ -49,7 +49,10 @@ import java.util.Set;
  *   raise_thrall  []                            if the target is dead (this hit killed it), it rises as the caster's thrall
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
+ *   trial_mark    [seconds]                     rf447: for seconds the target gives in sooner to a covenant's taming trial
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
+ *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
+ *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
@@ -175,6 +178,14 @@ public final class Primitives {
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
             "silence",
+            // cornerstone puppetry: tie what it hits on as a puppet for a while
+            "string_up",
+            // Manifest: more of the hit on what your spirit struck a moment ago (or you, for its blow)
+            "in_sync",
+            // rf447: the Covenant's
+            "trial_mark",
+            // cornerstone 16: the Patron's offering payload and invocation motif
+            "offering_mark", "invoke_patron",
             // the Swarm cornerstone: a nest that hatches into a brood
             "infest");
 
