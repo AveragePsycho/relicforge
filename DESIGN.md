@@ -3207,3 +3207,18 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Puppetry (cornerstone idea 7; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold, built so it can't be mistaken for necromancy: thralls are raised, last
+a while and think for themselves; puppets are **built once, kept for good and steered**.
+- **Collect:** every kill leaves a frame on the relic's bench. **Shape:** on the panel's Bench tab pick a frame, graft
+  parts from others (the ossuary's rules), pick a rig and build: the frames are spent. On the Puppets tab name each one,
+  refit its rig, mend it with string, or scrap it (its frame goes back).
+- **Play:** cast drops the troupe on its strings; cast at a creature sends them at it, at the ground holds that spot;
+  sneak-cast pulls them back to guard (they strike what hits you and what you hit), and again folds them away. Strings
+  drag stragglers back and reel them in past twice their length. A puppet at no health breaks and goes back in.
+- **Companions:** `string` payload (ties a creature on for 8 s; binds puppetry to its relic, whose hits then steer the
+  troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
+- **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
+  changes the rules: bosses leave frames and one puppet can be a fallen boss.

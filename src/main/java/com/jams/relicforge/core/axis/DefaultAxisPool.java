@@ -1229,7 +1229,22 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        puppetry(pool);   // cornerstone puppetry
         return pool;
+    }
+
+    /**
+     * Cornerstone puppetry (core.rite.PuppetryRite): the delivery that works the strings, the payload that ties a
+     * creature on as a puppet for a while, and two entries that only mean anything on a puppeteer's relic (they
+     * need the {@code puppetry} tag the other two provide).
+     */
+    private static void puppetry(AxisPool pool) {
+        delivery(pool, "pull_strings", 3, Rarity.RARE, tags("rite_cast", "puppetry", "rite:puppetry"), "Strings", "Marionettes", "Troupe");
+        composed(pool, "string", 3, tags("control", "exotic", "puppetry", "rite:puppetry"), none(), tags("self_only"),
+                fx("string_up", "seconds", 8));
+        pool.add(new AxisEntry("hidden_blade", AxisType.MOTIF, 4, Rarity.RARE, none(), tags("puppetry"), none(),
+                List.of("of Hidden Blades", "of the Sleeve-Knife")));
+        modifier(pool, "nimble_fingers", 5, none(), tags("puppetry"));
     }
 
     /**

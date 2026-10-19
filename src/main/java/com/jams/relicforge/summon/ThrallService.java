@@ -423,6 +423,7 @@ public final class ThrallService {
 
     /** A thrall's blow landed: the kin perk lays its relic's stacks. */
     public static void onThrallHit(Facsimile thrall, LivingEntity owner, LivingEntity target) {
+        if (thrall.isPuppet()) com.jams.relicforge.puppet.PuppetService.onHit(thrall, owner, target);
         if (!thrall.thrallPerk().equals("kin") || thrall.thrallGenome() == null) return;
         CastContext ctx = CastContext.of(owner, thrall.thrallGenome(), 1.0);
         int stacks = (int) Math.max(1, Math.round(thrall.thrallPerkPower()));

@@ -1,0 +1,9 @@
+{
+  "order": 313,
+  "weight": 3,
+  "provides": ["control", "exotic", "puppetry", "rite:puppetry"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "string_up", "seconds": 8}
+  ]
+}

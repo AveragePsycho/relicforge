@@ -468,7 +468,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -1313,6 +1313,7 @@ public final class PowerExplainer {
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
             case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "string_up" -> Key.of("effect.string_up", secs(Primitives.seconds(e, 8, sus) * 20));
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
@@ -1674,7 +1675,7 @@ public final class PowerExplainer {
 
     // --- modifiers ---------------------------------------------------------------------------
 
-    private static final List<String> EXPLAINED_MODIFIERS = List.of("armor_piercing", "enemies_only", "permanent_terrain",
+    private static final List<String> EXPLAINED_MODIFIERS = List.of("nimble_fingers", "armor_piercing", "enemies_only", "permanent_terrain",
             "touch_stat_check", "costly_amplify", "reduced_cost", "extended_range", "extended_duration", "extra_target",
             "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed",
             // rf253: the shot, tweak and rule modifiers get a flavour line too; their numbers follow in the shot, tweak and rule lines.
