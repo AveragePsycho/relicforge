@@ -347,6 +347,9 @@ public final class EffectPrimitives {
                     com.jams.relicforge.summon.ThrallService.graveMark(target, caster, ctx.genome(), ticks(ctx, e, 8));
                 }
             }
+            case "trial_mark" -> {   // rf443: core.covenant.Trials
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.covenant.CovenantService.mark(target, ticks(ctx, e, 15));
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }

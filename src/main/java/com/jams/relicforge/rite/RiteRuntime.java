@@ -79,6 +79,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.TidalWallRite.ID, com.jams.relicforge.rank.TidalWall.HANDLER);
         register(com.jams.relicforge.core.rite.DoppelgangerRite.ID, com.jams.relicforge.rank.Doppelgangers.HANDLER); // rf126
         register(com.jams.relicforge.core.rite.FamiliarRite.ID, com.jams.relicforge.rank.Familiar.HANDLER);
+        register(com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.covenant.CovenantService.HANDLER); // rf443
     }
 
     public static void register(String kind, RiteHandler handler) {

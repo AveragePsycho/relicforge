@@ -831,6 +831,25 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
   a bearer with a fatal hourglass cheats death too.
 
+## The Covenant (built in rf443)
+
+A cornerstone rite like necromancy and the fold: you win creatures over in taming trials and they join the relic's
+covenant as named spirits that grow with you and die for good. Necromancy takes from the dead, many at once and for a
+while; a covenant is won from the living, one or two at a time, for keeps.
+- **Trials** (sneak-cast at a creature, 16 blocks): Strength for monsters (below 30% of its health in 30 s; it can't die
+  meanwhile), Patience for anything else (stay within 8 blocks and strike nothing for 12 s), Worth for bosses at Mythic
+  (below 15% in 60 s, 18-block ring). A trial-marked creature gives in sooner (45% / 6 s / 25%). Losing spurns that kind
+  for 60 s and angers a monster.
+- **Spirits:** an epithet ("Briar the Zombie"), up to 2 traits from what it was (winged, tidal, burning, venomous,
+  fierce, sturdy, swift, warding), bond levels 0-10 (+6% health and attack each; a hit 1, a kill 6), vigour that carries
+  between callings and mends 0.4%/s at rest (under 15% it won't come). Power 60/70/80% of what it was (Rare/Fabled/Mythic).
+- **Death** is final: its name goes on the panel's Remembered list and half its bond passes to the rest (Inheritance:
+  all of it, and the strongest takes a trait). Setting one free passes nothing.
+- **Fusion** (Fabled+): two become one, the stronger of each's numbers +10%, both traits (3 max, 4 at Mythic), 75% of
+  their bond, a body grafted from both.
+- **Mythic** changes the rules: wear a called spirit as a mantle for 30 s (its traits become your effects, venomous
+  poisons your blows), and a blow that would kill you kills it instead; bosses can be tried.
+
 ## Rite polish: storm clouds, ossuary, dominion, quilted and regrowing folds (built in rf64)
 
 - **Call storm** is a cloud, not a light show: a low dark cloud of smoke puffs over the target (about 2.4 blocks up),

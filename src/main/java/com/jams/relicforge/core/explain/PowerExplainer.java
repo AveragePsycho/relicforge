@@ -468,7 +468,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "covenant" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -1312,7 +1312,7 @@ public final class PowerExplainer {
             case "amplify" -> Key.of("effect.amplify", pct(e.num("multiplier", 1.5) - 1), secs(e.num("seconds", 8) * 20));
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
-            case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "grave_mark", "banish", "trial_mark" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
@@ -1644,6 +1644,7 @@ public final class PowerExplainer {
                 pct(com.jams.relicforge.core.rank.RankRules.CONDUIT_POWER), secs(com.jams.relicforge.core.rank.RankRules.CONDUIT_STEP)));
         if (g.activeMotifs().contains(com.jams.relicforge.core.rank.ForgeHeart.ID)) out.add(Line.of(Section.MOTIF, "motif.forge_heart",
                 String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
+        if (g.activeMotifs().contains("inheritance")) out.add(Line.of(Section.MOTIF, "motif.inheritance")); // rf443
         formMotifLines(g, out);
         shotMotifLines(g, out);
         ruleLines(g, cp, fx, out);

@@ -1229,7 +1229,26 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        covenant(pool);   // rf443
         return pool;
+    }
+
+    /**
+     * rf443: the Covenant, a cornerstone rite (core.rite.CovenantRite): the delivery that performs it, and the entries
+     * that only matter beside it. Kindred and inheritance only roll on a covenant relic; a trial mark rolls on any relic
+     * and makes creatures easier to win for whoever also carries a covenant. Last, so every earlier entry keeps its order.
+     */
+    private static void covenant(AxisPool pool) {
+        delivery(pool, "covenant", 3, Rarity.RARE, tags("rite_cast", "summon", "self_only", "covenant", "rite:covenant"),
+                "Covenant", "Accord", "Kinship");
+        // One more spirit out at once.
+        pool.add(new AxisEntry("kindred", AxisType.MODIFIER, 5, Rarity.RARE, none(), tags("covenant"), none(), List.of()));
+        // A fallen spirit's whole bond passes on, and the strongest left takes one of its traits.
+        pool.add(new AxisEntry("inheritance", AxisType.MOTIF, 6, Rarity.FABLED, none(), tags("covenant"), none(),
+                List.of("of Inheritance", "of the Ancestors", "of Heirlooms")));
+        // What it hits gives in sooner to a taming trial (core.covenant.Trials).
+        pool.add(new AxisEntry("trial_mark", AxisType.PAYLOAD, 3, Rarity.RARE, tags("control"), none(), tags("self_only", "covenant"),
+                List.of("Trial-Mark", "Challenge"), List.of(fx("trial_mark", "seconds", 15)), List.of(), ""));
     }
 
     /**

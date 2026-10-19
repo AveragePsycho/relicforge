@@ -2326,7 +2326,8 @@ public class Facsimile extends Monster {
         if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
         if (!level().isClientSide()) combat().onDeath();
         if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);
-        if (!level().isClientSide() && !wasDead && thrallOwner != null) com.jams.relicforge.summon.ThrallService.onThrallDeath(this, owner());
+        // rf443: only a death that happened (a cancelled LivingDeathEvent leaves it standing, and a covenant spirit alive).
+        if (!level().isClientSide() && !wasDead && dead && thrallOwner != null) com.jams.relicforge.summon.ThrallService.onThrallDeath(this, owner());
         setNoGravity(false);   // a dead flier falls
     }
 

@@ -46,6 +46,7 @@ import java.util.Set;
  *   raise_thrall  []                            if the target is dead (this hit killed it), it rises as the caster's thrall
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
+ *   trial_mark    [seconds]                     rf443: for seconds the target gives in sooner to a covenant's taming trial
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
@@ -171,7 +172,9 @@ public final class Primitives {
             // rf282: the Parkade's
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
-            "silence");
+            "silence",
+            // rf443: the Covenant's
+            "trial_mark");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

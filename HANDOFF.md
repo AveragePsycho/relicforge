@@ -8413,3 +8413,27 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rf443: the Covenant (tame spirits through trials; the dead stay dead)
+Cornerstone rite #10 from the 2026-10-19 set-piece brainstorm (`/mnt/project-files/relic-powers/cornerstone-rites-ideas.md`),
+built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
+- **Core** (`core/covenant`, `core/rite/CovenantRite`; `CovenantTest`, 12): `Trials` (Strength for monsters, Patience for
+  the rest, Worth for bosses at Mythic; ring, timers, trial-mark easing), `SpiritTraits` (8 traits read off the creature,
+  mantle effects), `Spirit` (name, bond levels 0-10, vigour, fused count), `Covenant` (roster on the stack as JSON: join,
+  fall + inheritance + remembered names, fuse, release, mend at rest), `CovenantSpec` (numbers), `SpiritBodies` (pale
+  spirit-blue tint, fused bodies grafted with `Grafting`), `CovenantPanel` (the G panel page). Tiers: Rare 3 spirits /
+  1 out, Fabled 5 / 2 + fusion, Mythic 7 / 2 + fusion + mantle + bosses; lone +1 spirit and +5% power.
+- **Entries** (end of `DefaultAxisPool`, shipped data re-exported): delivery `covenant` (Rare, `rite:covenant`),
+  modifier `kindred` (+1 out, covenant only), motif `inheritance` (Fabled, covenant only: whole bond passes, heir takes a
+  trait), payload `trial_mark` (Rare, any other relic: primitive `trial_mark`, eases trials for 15 s). Demo relic `covenant`.
+- **Runtime** `covenant/CovenantService`: presses (cast calls / recalls, sneak-cast at a creature challenges, Mythic
+  sneak-cast with one out wears it), trials (glow + soul-fire ring, can't die mid-trial via LivingDamageEvent, patience
+  broken by any attack, spurn 60 s), spirits are thralls underneath (perk `spirit`, tagged `RelicforgeSpirit`) with bond
+  and traits in their numbers; hooks in `ThrallService` (death = gone for good, hit = bond + burning/venomous, crumble =
+  drift back); deaths while the owner is away wait in `Pending` saved data; warding spirits heal; mantle 30 s / rest 60 s,
+  dies in your place. `sacrifice_thrall` skips spirits.
+- **Check in game:** challenge a zombie (beat below 30%), a cow (wait 12 s), fail by walking off; call and recall
+  (wounds carry, mend in the relic); a spirit dying (gone, name on the panel, bond to the rest); fusion preview on the
+  panel (Fabled); mantle and dying in it (Mythic). **Known gaps:** a spirit left in another dimension or an unloaded
+  chunk isn't counted as out, so it can be called twice; spirits use the Facsimile renderer with a tint, not translucency.
+  Not playtested.
