@@ -1,5 +1,5 @@
 {
-  "order": 182,
+  "order": 184,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["exotic", "sky", "sneak_move"],

@@ -37,6 +37,7 @@ public final class RiteRuntime {
             com.jams.relicforge.core.rite.PuppetryRite.ID,
             com.jams.relicforge.core.rite.NullspaceRite.ID,
             com.jams.relicforge.core.rite.ManifestRite.ID,
+            com.jams.relicforge.core.rite.PatronRite.ID,
             com.jams.relicforge.core.rite.LookingGlassRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
@@ -87,6 +88,8 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.PuppetryRite.ID, com.jams.relicforge.puppet.PuppetService.HANDLER);
         register(com.jams.relicforge.core.rite.NullspaceRite.ID, com.jams.relicforge.nullspace.NullspaceService.HANDLER); // rf445
         register(com.jams.relicforge.core.rite.ManifestRite.ID, com.jams.relicforge.manifest.ManifestService.HANDLER);
+        register(com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.covenant.CovenantService.HANDLER); // rf447
+        register(com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.patron.PatronService.HANDLER); // cornerstone 16
         register(com.jams.relicforge.core.rite.LookingGlassRite.ID, com.jams.relicforge.glass.GlassService.HANDLER); // cornerstone: the mirror world
     }
 

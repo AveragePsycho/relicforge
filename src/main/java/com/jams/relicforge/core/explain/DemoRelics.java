@@ -483,6 +483,7 @@ public final class DemoRelics {
             spec("pull_strings", Rarity.FABLED, "pull_strings", p("burst_damage"), mo("hidden_blade"), m("nimble_fingers"), e("psychic")),
             spec("pull_strings_mythic", Rarity.MYTHIC, "pull_strings", p("burst_damage", "string"), mo("hidden_blade"), none(), e("psychic")),
             spec("string", Rarity.RARE, "bolt", p("burst_damage", "string"), none(), none(), e("force")),
+            spec("covenant", Rarity.MYTHIC, "covenant", p("burst_damage"), mo("inheritance"), m("kindred"), e("verdant")), // rf447
             spec("forge_heart", Rarity.MYTHIC, "bolt", p("burst_damage"), mo("forge_heart"), none(), e("fire")),
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
@@ -492,6 +493,7 @@ public final class DemoRelics {
             // --- the Manifest cornerstone ----------------------------------------------------------------
             spec("manifest", Rarity.RARE, "manifest", p("burst_damage"), none(), none(), e("force")),
             spec("manifest_mythic", Rarity.MYTHIC, "manifest", p("burst_damage", "in_sync"), none(), none(), e("psychic")),
+            spec("beseech", Rarity.FABLED, "beseech", p("haste"), none(), none(), e("radiance")), // cornerstone 16: the Patron
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),
