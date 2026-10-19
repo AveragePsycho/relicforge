@@ -312,7 +312,7 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.RandomSwimmingGoal(this, 1.0, 40) {
             @Override
             public boolean canUse() {
-                return traits().aquatic() && isInWater() && perched <= 0 && super.canUse();
+                return traits().aquatic() && isInWater() && perched <= 0 && !isPuppet() && super.canUse();   // a puppet goes where its strings lead
             }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16f));

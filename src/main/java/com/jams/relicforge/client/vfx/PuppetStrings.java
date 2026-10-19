@@ -60,6 +60,10 @@ public final class PuppetStrings {
         t.fingers = msg.fingers();
         t.taut = msg.taut();
         t.heard = mc.level.getGameTime();
+        // Puppets folded away and dropped again come back as new entities: forget the old ones' slack.
+        java.util.Set<Integer> now = new java.util.HashSet<>();
+        for (int id : t.puppets) now.add(id);
+        t.slack.keySet().retainAll(now);
     }
 
     @SubscribeEvent
