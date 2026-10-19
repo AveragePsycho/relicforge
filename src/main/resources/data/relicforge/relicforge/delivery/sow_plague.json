@@ -1,5 +1,5 @@
 {
-  "order": 110,
+  "order": 112,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["plague", "rite:contagion", "rite_cast"],

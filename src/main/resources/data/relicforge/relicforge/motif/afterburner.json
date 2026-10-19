@@ -1,0 +1,16 @@
+{
+  "order": 473,
+  "weight": 2,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Afterburner", "of Overdrive"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"self": "suited"},
+      "do": [
+        {"type": "power", "multiplier": 1.3},
+        {"type": "gain", "resource": "heat", "amount": 12, "target": "self"}
+      ]
+    }
+  ]
+}

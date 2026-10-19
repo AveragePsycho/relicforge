@@ -1,5 +1,5 @@
 {
-  "order": 526,
+  "order": 532,
   "weight": 6,
   "requires_any": ["nullspace"]
 }
