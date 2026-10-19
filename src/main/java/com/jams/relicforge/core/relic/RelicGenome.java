@@ -140,6 +140,12 @@ public record RelicGenome(
                 elements, dormant, lineage, name, roles, trigger, boon, signature, newRank);
     }
 
+    /** The same relic with other dormant shifts (rf453: a Mythic Fortune relic rerolls one). */
+    public RelicGenome withDormant(List<Mutation> newDormant) {
+        return new RelicGenome(seed, rarity, level, potency, delivery, form, payloads, motifs, modifiers,
+                elements, newDormant, lineage, name, roles, trigger, boon, signature, rank);
+    }
+
     /** Cast by its owner (the radial menu and the cast key work on it). */
     public boolean isActive() {
         return roles.contains(com.jams.relicforge.core.role.Roles.ACTIVE);

@@ -443,8 +443,8 @@ public class RelicItem extends Item {
                     .withStyle(ChatFormatting.DARK_AQUA));
         } else if (com.jams.relicforge.core.martial.MartialArt.is(delivery)) {
             tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
-                "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis", "deal").contains(delivery)) {
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "bloodshaping", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
+                "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis", "roll_the_bones", "deal").contains(delivery)) {
             tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 
