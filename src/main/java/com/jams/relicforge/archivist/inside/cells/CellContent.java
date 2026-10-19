@@ -1,0 +1,79 @@
+package com.jams.relicforge.archivist.inside.cells;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.archivist.inside.cells.CellMix;
+import com.jams.relicforge.registry.ModEntities;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * Ring one's white blood cells in the game's registers (blight/archivist-inside-design.md I4A): Engulfers, Swarmers,
+ * Markers, Lancers, Menders and Scribes. Registered into the shared registers when {@link #init} loads this class.
+ */
+public final class CellContent {
+    private CellContent() {}
+
+    public static final RegistryObject<EntityType<Engulfer>> ENGULFER = ModEntities.ENTITIES.register("cell_engulfer",
+            () -> EntityType.Builder.<Engulfer>of(Engulfer::new, MobCategory.MONSTER)
+                    .sized(4.4f, 5.0f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("cell_engulfer").toString()));
+
+    public static final RegistryObject<EntityType<Swarmer>> SWARMER = ModEntities.ENTITIES.register("cell_swarmer",
+            () -> EntityType.Builder.<Swarmer>of(Swarmer::new, MobCategory.MONSTER)
+                    .sized(0.9f, 1.1f).fireImmune().clientTrackingRange(8)
+                    .build(RelicForge.id("cell_swarmer").toString()));
+
+    public static final RegistryObject<EntityType<Marker>> MARKER = ModEntities.ENTITIES.register("cell_marker",
+            () -> EntityType.Builder.<Marker>of(Marker::new, MobCategory.MONSTER)
+                    .sized(0.9f, 2.4f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("cell_marker").toString()));
+
+    public static final RegistryObject<EntityType<Lancer>> LANCER = ModEntities.ENTITIES.register("cell_lancer",
+            () -> EntityType.Builder.<Lancer>of(Lancer::new, MobCategory.MONSTER)
+                    .sized(1.2f, 3.9f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("cell_lancer").toString()));
+
+    public static final RegistryObject<EntityType<Mender>> MENDER = ModEntities.ENTITIES.register("cell_mender",
+            () -> EntityType.Builder.<Mender>of(Mender::new, MobCategory.MONSTER)
+                    .sized(1.4f, 0.9f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("cell_mender").toString()));
+
+    public static final RegistryObject<EntityType<Scribe>> SCRIBE = ModEntities.ENTITIES.register("cell_scribe",
+            () -> EntityType.Builder.<Scribe>of(Scribe::new, MobCategory.MONSTER)
+                    .sized(2.0f, 2.7f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("cell_scribe").toString()));
+
+    /** The type that makes a cell of {@code kind}. */
+    public static EntityType<? extends Cell> type(CellMix.Kind kind) {
+        return switch (kind) {
+            case ENGULFER -> ENGULFER.get();
+            case SWARMER -> SWARMER.get();
+            case MARKER -> MARKER.get();
+            case LANCER -> LANCER.get();
+            case MENDER -> MENDER.get();
+            case SCRIBE -> SCRIBE.get();
+        };
+    }
+
+    /** Loads this class, so the registers hear of everything above. */
+    public static void init() {}
+
+    @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class ModEvents {
+        private ModEvents() {}
+
+        @SubscribeEvent
+        public static void attributes(EntityAttributeCreationEvent event) {
+            event.put(ENGULFER.get(), Engulfer.createAttributes().build());
+            event.put(SWARMER.get(), Swarmer.createAttributes().build());
+            event.put(MARKER.get(), Marker.createAttributes().build());
+            event.put(LANCER.get(), Lancer.createAttributes().build());
+            event.put(MENDER.get(), Mender.createAttributes().build());
+            event.put(SCRIBE.get(), Scribe.createAttributes().build());
+        }
+    }
+}

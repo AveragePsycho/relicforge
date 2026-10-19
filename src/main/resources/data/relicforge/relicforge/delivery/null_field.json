@@ -1,0 +1,7 @@
+{
+  "order": 106,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["nullspace", "rite:nullspace", "rite_cast", "self_only", "toggle"],
+  "words": ["Hush", "Margin", "Null"]
+}
