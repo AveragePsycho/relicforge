@@ -424,6 +424,10 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
+            // --- hemomancy (rf454) ---------------------------------------------------------------------
+            spec("bloodshaping", Rarity.RARE, "bloodshaping", p("burst_damage"), none(), none(), e("blood")),
+            spec("bloodshaping_mythic", Rarity.MYTHIC, "bloodshaping", p("burst_damage", "exsanguinate"), mo("crimson_tide"), m("clotting"), e("blood")),
+            spec("exsanguinate", Rarity.UNCOMMON, "bolt", p("burst_damage", "exsanguinate"), none(), none(), e("blood")),
             // --- more rites (rf63) ---------------------------------------------------------------------
             spec("recall", Rarity.RARE, "recall", p("heal"), none(), none(), e("psychic")),
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),

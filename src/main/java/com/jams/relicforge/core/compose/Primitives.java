@@ -50,6 +50,13 @@ import java.util.Set;
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
  *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
  *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
+ * Hemomancy (rf454; runtime in hemo.Hemomancy, numbers in core.hemo.HemoSpec):
+ *   exsanguinate  [share]                       the hit draws share of the relic's damage as blood: into the caster's
+ *                                               hemomancy reservoir if one has room, else half of it heals them; the
+ *                                               wound spills a pool either way
+ *   blood_burst   [radius, share]               (a kill) the dead burst, striking what's within radius for share of a
+ *                                               hit; pools there are swallowed into it (up to double) and what it
+ *                                               strikes bleeds
  * Release (2026-10-19; numbers in core.release.ReleaseRules):
  *   spirit_cut    [seconds]                     cuts the caster's blade spirit into the target: their released blade hits it
  *                                               harder, and gets time back for it
@@ -200,6 +207,8 @@ public final class Primitives {
             "shadow_bind", "nightfall",
             // rf453: the Fortune rite's jinx (rite.FortuneService)
             "jinx",
+            // rf454: hemomancy's companions
+            "exsanguinate", "blood_burst",
             // Release (2026-10-19): the spirit's marks and a released blade's echo
             "spirit_cut", "resonate");
 

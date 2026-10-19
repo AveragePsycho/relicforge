@@ -1240,6 +1240,7 @@ public final class DefaultAxisPool {
         contagion(pool);   // cornerstone 20
         umbral(pool);   // cornerstone: Umbral
         fortune(pool);   // rf453: cornerstone 18
+        hemomancy(pool);   // rf454
         release(pool);   // the Release cornerstone (2026-10-19)
         return pool;
     }
@@ -1368,6 +1369,19 @@ public final class DefaultAxisPool {
                 fx("jinx", "seconds", 8, "strength", 0.25));
         motif(pool, "double_or_nothing", 4, tags("luck", "rite:fortune"), tags("damage"), "of Double or Nothing", "of the Coin Toss");
         modifier(pool, "loaded_dice", 5, none(), tags("luck"));
+    }
+
+    /**
+     * rf454: hemomancy, a cornerstone (core.rite.HemomancyRite). The bloodshaping delivery casts it; exsanguinate and
+     * crimson_tide work on any relic but feed a hemomancer's reservoir and pools; clotting (bloodshaping only) heals
+     * back a share of the health its casts take.
+     */
+    private static void hemomancy(AxisPool pool) {
+        delivery(pool, "bloodshaping", 3, Rarity.RARE, tags("rite_cast", "blood_rite", "rite:hemomancy"), "Vein", "Bloodshaper", "Haemorrhage");
+        composed(pool, "exsanguinate", 4, tags("exotic", "blood"), none(), tags("self_only"), fx("exsanguinate", "share", 0.25));
+        ruleProviding(pool, "crimson_tide", 4, tags("blood"), tags("damage", "blood_rite"), none(),
+                new String[]{"of the Crimson Tide", "of Red Tides"}, MotifRule.of("kill", Map.of(), fx("blood_burst", "radius", 3, "share", 0.5)));
+        modifier(pool, "clotting", 6, none(), tags("blood_rite"));
     }
 
     /**

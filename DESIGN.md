@@ -925,6 +925,51 @@ and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core
   field 40% wider, points a quarter wider.
 - Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
 
+## Hemomancy (built in rf454)
+
+A cornerstone rite like necromancy and the fold (Jams approved the pitch 2026-10-19; brainstorm in project files
+`relic-powers/cornerstone-rites-ideas.md`, idea 5). You spend blood instead of Mana. Not playtested.
+
+- **The rite** (`core.rite.HemomancyRite`, numbers `core.hemo.HemoSpec`, runtime `hemo.Hemomancy` and `hemo.BloodPools`),
+  from Rare. Two shapes:
+  - *Bloodshaping* (delivery `bloodshaping`, Rare, tags `rite_cast`, `blood_rite`, `rite:hemomancy`): casting is the
+    rite. Your blood takes the form picked on the panel page: **Lash** (a whip 7 blocks along your aim, everything in
+    the line struck for 0.9 of a hit and hauled toward you), **Lance** (24 blocks, the first creature 1.25 of a hit,
+    two more behind it 0.7 of that), and from Fabled **Shards** (five darts in a 48 degree fan, a third of a hit each)
+    and **Ward** (absorption worth 1.5x the blood paid for 10 s; it bursts on the next creature that strikes you).
+  - *By affinity* on any other relic (blood leans 1, beside dominion and necromancy; trigger kill): that relic only pays in blood and
+    keeps a reservoir.
+- **Paying.** Instant casts (and charged releases) of a hemomancy relic cost 0.5 health per Mana (0.375 alone),
+  taken from blood pools within 2.5 blocks first, then the reservoir (the attuned blood first), then your health,
+  never under one heart. Health you pay spills half onto the ground at your feet.
+- **Pools.** Anything that bleeds and is hurt within 32 blocks of a player with a hemomancy relic equipped spills
+  half the damage (up to 5) as a pool under it; pools merge within 1.2 blocks (up to 12), take the colour of the
+  bigger blood, and dry up 60 s after they were last fed. Standing in one drinks 1 a second into the reservoir.
+  The undead, golems, blazes, slimes, vexes and armour stands don't bleed. Drawn with the physical liquid pools
+  (`client.vfx.Liquids#pool`, VfxPacket `BLOOD_POOL`); in memory only.
+- **The reservoir** (on the relic stack, `RelicBlood`, `core.hemo.Reservoir`): 10/15/20 health at Rare/Fabled/Mythic
+  (x1.5 alone). Every kill a player makes while one is equipped pours 25-37% of the dead's max health (1 to 8) into
+  the first with room, whatever made the kill (like the ossuary). The **reservoir page** (G, `core.hemo.HemoPanel`)
+  shows the blood held by type, picks which blood to spend first and which form a cast takes.
+- **Blood types** (`core.hemo.BloodType`), each a rider on the forms when it's what the cast spent: Red (heals you
+  15% of what it deals), Blight (half the blow jumps to the nearest creature within 4), Facsimile (the form turns
+  into another of yours and hits 20% harder), Ender (drags the struck to you), Nether (sets them on fire), Brine
+  (Slowness II 3 s). A creature's blood comes from what it is and where: Facsimiles, Blight kin, the End's, the
+  Nether's (or fire-immune), sea creatures', else red.
+- **Fabled:** the four forms and the **blood grip**: sneak-cast while looking at a creature that bleeds (16 blocks)
+  roots and stuns it 2-2.5 s (+1 alone; bosses 0.5 s).
+- **Mythic changes the rules.** *Sovereign*: every other relic in your core that is short of Mana pays the rest in
+  blood at the hemomancy relic's rate. *Blood Moon* (panel button, the reservoir at least three quarters full, takes
+  all of it): 20-28 s (+6 alone) of a blood-red sky over 48 blocks (Second Sky's painting, in blood); everything
+  there bleeds twice as much, your blood casts are free and hit 25% harder while you stay inside it, and pools you
+  stand in mend you 1 a second. It rests 180 s after; dying, leaving or logging out ends it early but still rests.
+- **Companions.** Payload `exsanguinate` (any relic): the hit draws 25% of the relic's damage as blood into your
+  reservoir, else half of it heals you; the wound spills a pool. Motif `crimson_tide` (relics with damage): a kill
+  bursts, striking within 3 blocks for half a hit, swallowing nearby pools for up to double. Modifier `clotting`
+  (bloodshaping only): 60% of the health its casts take heals back over 8 s. Primitives `exsanguinate` and
+  `blood_burst`.
+- **Bearers** with a bloodshaping relic throw a plain lance and pay nothing.
+
 ## Portals (built in rf67)
 
 A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
@@ -3555,7 +3600,7 @@ Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `rel
   tails). Modifier `loaded_dice` (bends 25% cheaper, +10% odds on every charm, 60% heads).
 - Code: `core/rite/FortuneRite`, `core/fortune/*`, `rite/FortuneService`.
 
-## Cornerstone: Release (built in rf454)
+## Cornerstone: Release (built in rf455)
 
 User's ask (Jams, 2026-10-19): idea 5 of `relic-powers/cornerstone-rites-ideas.md`, a sealed blade with a spirit inside;
 each release stage is learned by beating the spirit in a duel. Rite kind `release` (`core.rite.ReleaseRite`), delivery

@@ -1,5 +1,5 @@
 {
-  "order": 131,
+  "order": 132,
   "weight": 3,
   "provides": ["defense"],
   "requires_any": ["self_only"]
