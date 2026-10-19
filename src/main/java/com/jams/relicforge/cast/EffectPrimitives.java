@@ -347,10 +347,14 @@ public final class EffectPrimitives {
                     com.jams.relicforge.summon.ThrallService.graveMark(target, caster, ctx.genome(), ticks(ctx, e, 8));
                 }
             }
+            case "string_up" -> {
+                if (target instanceof net.minecraft.world.entity.Mob mob && target != caster && !boss(target))
+                    com.jams.relicforge.puppet.PuppetService.stringUp(ctx, mob, ticks(ctx, e, 8));
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }
-            // Fortune (rf443): the creature's luck turns bad (rite.FortuneService).
+            // Fortune (rf446): the creature's luck turns bad (rite.FortuneService).
             case "jinx" -> {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.rite.FortuneService.jinx(caster, target,
                         ticks(ctx, e, 8), e.num("strength", com.jams.relicforge.core.rite.FortuneRite.JINX_STRENGTH));

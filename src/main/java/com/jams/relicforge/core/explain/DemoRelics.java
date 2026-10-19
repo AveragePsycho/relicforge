@@ -429,6 +429,11 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
+            // --- Nullspace, a cornerstone (rf445) --------------------------------------------------------
+            spec("null_field", Rarity.RARE, "null_field", p("barrier"), none(), none(), e("spatial")),
+            spec("null_field_fabled", Rarity.FABLED, "null_field", p("burst_damage"), mo("refraction"), none(), e("force")),
+            spec("null_field_mythic", Rarity.MYTHIC, "null_field", p("burst_damage"), none(), m("vast"), e("void")),
+            spec("gravity_point", Rarity.FABLED, "bolt", p("burst_damage", "gravity_point"), mo("refraction"), none(), e("spatial")),
             // --- intangible forms (rf87) -----------------------------------------------------------------
             spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
             spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),
@@ -470,10 +475,16 @@ public final class DemoRelics {
             passive("foresight", Rarity.FABLED, "foresight", e("psychic")),
             spec("doppelganger", Rarity.FABLED, "doppelganger", p("burst_damage"), none(), none(), e("psychic")), // rf126
             spec("familiar", Rarity.FABLED, "familiar", p("burst_damage"), none(), none(), e("fire")),
+            // Cornerstone puppetry: the strings, a Mythic troupe (boss puppets, every rig), and a bolt that strings what it hits.
+            spec("pull_strings", Rarity.FABLED, "pull_strings", p("burst_damage"), mo("hidden_blade"), m("nimble_fingers"), e("psychic")),
+            spec("pull_strings_mythic", Rarity.MYTHIC, "pull_strings", p("burst_damage", "string"), mo("hidden_blade"), none(), e("psychic")),
+            spec("string", Rarity.RARE, "bolt", p("burst_damage", "string"), none(), none(), e("force")),
             spec("forge_heart", Rarity.MYTHIC, "bolt", p("burst_damage"), mo("forge_heart"), none(), e("fire")),
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
+            spec("mimic", Rarity.RARE, "mimic", p("burst_damage"), none(), none(), e("psychic")), // rf443
+            spec("read", Rarity.RARE, "bolt", p("burst_damage", "read"), mo("counterfeit"), none(), e("psychic")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),
@@ -547,7 +558,7 @@ public final class DemoRelics {
             passive("minimap_nightwatch", Rarity.FABLED, "minimap", mo("map_shadows", "map_cages", "map_warning", "map_herd", "map_horizons"), e("void")),
             passive("minimap_wayfarer", Rarity.MYTHIC, "minimap", mo("map_helm", "map_kin", "map_fallen", "map_hearth", "map_footsteps", "map_charts"),
                     e("spatial")),
-            // rf443: Fortune (cornerstone 18).
+            // rf446: Fortune (cornerstone 18).
             spec("roll_the_bones", Rarity.MYTHIC, "roll_the_bones", p("haste"), none(), m("loaded_dice"), e("radiance")),
             spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal"))
     );

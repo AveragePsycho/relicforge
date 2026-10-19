@@ -47,6 +47,8 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
+ *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
+ *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
@@ -172,7 +174,9 @@ public final class Primitives {
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
             "silence",
-            // rf443: the Fortune rite's jinx (rite.FortuneService)
+            // cornerstone puppetry: tie what it hits on as a puppet for a while
+            "string_up",
+            // rf446: the Fortune rite's jinx (rite.FortuneService)
             "jinx");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */

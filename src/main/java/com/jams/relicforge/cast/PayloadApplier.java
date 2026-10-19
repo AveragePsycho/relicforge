@@ -101,7 +101,7 @@ public final class PayloadApplier {
         if (share > 0) {
             double amount = ctx.profile().damage() * share * ctx.intensity();
             amount *= MotifRuntime.hitMultiplier(ctx, target);
-            amount *= com.jams.relicforge.rite.FortuneService.coin(ctx, target); // rf443: double or nothing
+            amount *= com.jams.relicforge.rite.FortuneService.coin(ctx, target); // rf446: double or nothing
             amount *= com.jams.relicforge.stats.StatEffects.relicHit(ctx, target); // stat crits and armour penetration
             amount *= AfflictionService.cascadeMultiplier(ctx, target);
             amount *= SignatureService.unleash(caster); // full unleash blessings are spent on the next hit
@@ -157,6 +157,7 @@ public final class PayloadApplier {
                     case "drain_mana" -> drain(ctx, target, ResourceKind.MANA);
                     case "drain_stamina" -> drain(ctx, target, ResourceKind.STAMINA);
                     case "usurp" -> com.jams.relicforge.rank.Usurp.hit(ctx, target); // rf124: borrow the relic it bears
+                    case "read" -> com.jams.relicforge.rite.MimicryService.read(ctx, target); // rf443: copy its moves faster
                     default -> {}
                 }
             }

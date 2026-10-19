@@ -1,5 +1,5 @@
 {
-  "order": 330,
+  "order": 334,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["of Glass", "of Brittle Might"],

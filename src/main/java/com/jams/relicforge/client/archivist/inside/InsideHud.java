@@ -1,0 +1,102 @@
+package com.jams.relicforge.client.archivist.inside;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.HudCorners;
+import com.jams.relicforge.core.archivist.beyond.BeyondClient;
+import com.jams.relicforge.core.archivist.inside.InsideClient;
+import com.jams.relicforge.core.ui.ForgeFrame;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * The HUD inside the Archivist (blight/archivist-inside-design.md I7A, I9A): a plaque at the top left with the Font you
+ * carry (a white bar to your cap) and the ring's batteries lit against how many the spoke inward needs at once; a
+ * warning across the top while you are Marked; and, in any dimension, the white the view fades to as you board and as
+ * you are put back ({@link InsideClient#white}).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class InsideHud {
+    private InsideHud() {}
+
+    private static final ResourceLocation WITNESS = RelicForge.id("witness");
+    /** The Font's white, the Archivist's gold, the Annex's blue, and the Marked warning's red. */
+    private static final int FONT = 0xFFF6DF, GOLD = 0xE6CF96, BLUE = 0x2E9BFF, MARKED = 0xFF5A4A;
+
+    @SubscribeEvent
+    public static void register(RegisterGuiOverlaysEvent event) {
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "archivist_inside", InsideHud::render);
+        event.registerAboveAll("archivist_white", InsideHud::white);
+    }
+
+    private static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        Minecraft mc = gui.getMinecraft();
+        if (mc.player == null || mc.level == null || mc.options.hideGui || mc.options.renderDebug) return;
+        if (!mc.level.dimension().location().equals(WITNESS)) return;
+        if (mc.screen == null) plaque(g, mc, width, height);
+        if (InsideClient.marked()) marked(g, mc, width);
+    }
+
+    private static void plaque(GuiGraphics g, Minecraft mc, int width, int height) {
+        double share = BeyondClient.share(), cap = Math.max(1e-6, BeyondClient.cap());
+        Component font = Component.translatable("hud.relicforge.inside.font", Math.round(share * 100), Math.round(cap * 100));
+        Component spoke = InsideClient.spokeOpen() ? Component.translatable("hud.relicforge.inside.spoke_open")
+                : Component.translatable("hud.relicforge.inside.batteries", InsideClient.lit(), InsideClient.needs());
+        int bar = 72;
+        int w = Math.max(Math.max(mc.font.width(font), mc.font.width(spoke)), bar);
+        int x, y;
+        if (HudCorners.panelInCorner(mc, width, height)) {
+            x = width - w - 12;
+            y = HudCorners.rightTop(mc);
+        } else {
+            x = 6;
+            y = HudCorners.leftTop();
+        }
+        ForgeFrame.plaque(g::fill, x - 5, y - 4, w + 10, 37, InsideClient.spokeOpen() ? GOLD : BLUE);
+        g.drawString(mc.font, font, x, y, ForgeFrame.INK, true);
+        // the share as a bar to the cap
+        int by = y + 10;
+        g.fill(x, by, x + w, by + 3, 0xFF120D09);
+        g.fill(x, by, x + (int) Math.round(w * Math.max(0, Math.min(1, share / cap))), by + 3, 0xFF000000 | FONT);
+        g.drawString(mc.font, spoke, x, y + 17, InsideClient.spokeOpen() ? 0xFF000000 | GOLD : ForgeFrame.INK, true);
+        // one pip per battery the spoke needs, lit as they are
+        int needs = Math.min(InsideClient.needs(), 24), lit = InsideClient.lit();
+        for (int i = 0; i < needs; i++) {
+            int px = x + i * 4;
+            if (px + 3 > x + w) break;
+            g.fill(px, y + 27, px + 3, y + 30, i < lit ? 0xFF000000 | FONT : 0xFF3A4A5A);
+        }
+    }
+
+    /** "Marked": a pulsing banner across the top, under the boss bars. */
+    private static void marked(GuiGraphics g, Minecraft mc, int width) {
+        Component line = Component.translatable("hud.relicforge.inside.marked");
+        Component hint = Component.translatable("hud.relicforge.inside.marked_hint");
+        float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 180.0));
+        int a = (int) (pulse * 255) << 24;
+        int y = 34;
+        int w = mc.font.width(line);
+        g.fill(width / 2 - w - 8, y - 4, width / 2 + w + 8, y + 22, (int) (pulse * 0x70) << 24 | 0x200000);
+        g.pose().pushPose();
+        g.pose().translate(width / 2f, y, 0);
+        g.pose().scale(2, 2, 1);
+        g.drawString(mc.font, line, -w / 2, 0, a | MARKED, true);
+        g.pose().popPose();
+        g.drawCenteredString(mc.font, hint, width / 2, y + 22, ForgeFrame.INK);
+    }
+
+    /** Boarding and the way home: the whole view goes white, holds, and clears (shown everywhere, the HUD hidden or not). */
+    private static void white(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        float k = InsideClient.white();
+        if (k <= 0) return;
+        int a = Math.max(0, Math.min(255, Math.round(k * 255)));
+        g.fill(0, 0, width, height, a << 24 | 0xFFFFFF);
+    }
+}

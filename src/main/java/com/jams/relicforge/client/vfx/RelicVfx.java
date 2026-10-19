@@ -137,6 +137,9 @@ public final class RelicVfx {
             case SINGULARITY -> SingularityFx.state(f, a, b, r, (int) s);
             case SINGULARITY_TEAR -> SingularityFx.tear(f, a, b, (int) s);
             case SINGULARITY_COLLAPSE -> SingularityFx.collapse(f, a, r);
+            case NULL_FIELD -> NullspaceFx.field(f, a, b, r, (int) s);
+            case NULL_STOP -> NullspaceFx.stop(f, a, b, r, (int) s);
+            case NULL_POINT -> NullspaceFx.point(f, a, b, r, (int) s);
             case FAULT -> FaultFx.column(f, a, b, r, Math.round(s));
             case TIDE -> TideFx.front(f, a, b, r, s);
             case PERFECT_PARRY -> ForesightFx.parry(f, a, b);
