@@ -29,6 +29,8 @@ public final class EffectRunner {
     public static void fire(CastContext ctx) {
         // Inside a nullification zone nothing fires, whoever casts it (rf97e).
         if (com.jams.relicforge.effect.NullZones.nullified(ctx.caster())) return;
+        // The remote motif: with your Manifest spirit away from your side, the power leaves from where it stands.
+        ctx = com.jams.relicforge.manifest.ManifestService.remote(ctx);
         // Composed motifs: a real cast is counted and may be empowered; pulses take the simple rules.
         if (ctx.sustained()) ctx = MotifRuntime.onPulse(ctx);
         else if (!ctx.echo() && ctx.depth() == 0) ctx = MotifRuntime.onCast(ctx);

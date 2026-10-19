@@ -8413,3 +8413,25 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rfNNN: Manifest, a cornerstone rite (a Stand that fights beside you)
+- Design: cornerstone idea 2 in `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (Jams approved all ten).
+- Core: `core/rite/ManifestRite` (Rare up, only the `manifest` delivery performs it; params points, ability (Fabled+),
+  deed (Mythic), automatic), `core/manifest/StandRules` (grades E..A, S once evolved; what each grade means; points
+  from rank + level/8 + training at 10/25/50/100/200 spirit kills; element abilities with absolute forms; the five
+  deeds; press actions), `StandState` (on the relic stack as `RelicManifest`, one string), `StandPanel` (the "Spirit"
+  panel page: +/- per stat, reset, what the grades come to, training, ability, deed gauge). `ManifestTest`.
+- Play: `manifest/ManifestService` (rite handler, actions via PressBindings: cast = summon / rush aimed creature /
+  send to spot / call back; sneak-cast = guard / withdraw; automatic: cast only withdraws). Blows run the relic's
+  payloads through `PayloadApplier.applyTo` at Power's share (`STRIKING` marks them), the rush's last blow lands the
+  ability, kills train it, the deed evolves it (stats to S, +2 points, absolute ability, counters what hits you).
+  Hurts on the spirit go to its owner (Durability's share); guarding takes a share of hurts on you (LivingHurtEvent).
+  One spirit per player; never saved; withdrawn on logout, dimension change, death or the relic leaving them.
+- Entity `entity/ManifestSpirit` (no physics/gravity, moved by the service each tick, pickable only when sent, sent
+  spirits draw nearby monsters). Renderer `client/ManifestSpiritRenderer`: player model in the element colour,
+  emissive and see-through, a faint shell (pale when evolved), barrage arms. Texture from `tools/gen_manifest_spirit.py`.
+- Entries beside it: payload `in_sync` (new primitive: extra hit on what the spirit struck in the last 1.5 s, or you,
+  for its blow), motif `remote` (`EffectRunner.fire` casts from the spirit when it's away), modifier `automatic`
+  (only rolls on a Manifest relic). Your own spirit is never a target of your powers (`Targeting.isValidTarget`).
+- Not playtested. Things to watch: rush numbers (`StandRules.blowPower/blows`), whether blows laying stacks every hit
+  is too strong, the spirit's look.
