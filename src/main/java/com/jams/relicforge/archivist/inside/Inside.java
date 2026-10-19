@@ -419,11 +419,8 @@ public final class Inside {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.spoke_open"), false);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
-        if (spokeHook != null) spokeHook.accept(server);
+        com.jams.relicforge.archivist.setpieces.SetPieces.insideWon(server);
     }
-
-    /** Told when ring one's spoke opens (the Return moves on). */
-    public static java.util.function.Consumer<MinecraftServer> spokeHook;
 
     // ---- syncing ----------------------------------------------------------------------------------------------------
 

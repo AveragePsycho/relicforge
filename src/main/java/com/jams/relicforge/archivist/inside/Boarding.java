@@ -161,6 +161,16 @@ public final class Boarding {
         return true;
     }
 
+    /** Test: an arm comes down right under {@code p} now (the Return must be fought inside). */
+    public static boolean boardNow(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (level.getGameTime() - activeAt > 40 || level != p.server.overworld()) return false;
+        int core = ArchivistFight.takeNear(level, p, 0, 3);
+        if (core < 0) return false;
+        REACHING.put(core, p.getUUID());
+        return true;
+    }
+
     /** A ring of light round each core an arm is lowering onto. */
     static void rings(ServerLevel level) {
         FightData d = FightData.of(level.getServer());
