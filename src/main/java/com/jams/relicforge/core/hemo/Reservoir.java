@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * A hemomancy relic's reservoir (rf444): the blood it has drunk, by type, kept on the relic stack so it travels with
+ * A hemomancy relic's reservoir (rf449): the blood it has drunk, by type, kept on the relic stack so it travels with
  * it, plus the two things its panel page sets: which blood a cast spends first ({@code attune}) and which form a
  * bloodshaping cast takes. Immutable; saved as a short string ({@link #encode}).
  */

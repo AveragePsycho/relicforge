@@ -1,5 +1,5 @@
 {
-  "order": 601,
+  "order": 621,
   "weight": 8,
   "provides": ["boon", "boon:senses"],
   "words": ["Sight", "Eyes", "Gaze"]

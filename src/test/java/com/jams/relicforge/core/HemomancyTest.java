@@ -29,7 +29,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf444 hemomancy: the rite by rank, the reservoir, the reservoir page and the companions' rolls. */
+/** rf449 hemomancy: the rite by rank, the reservoir, the reservoir page and the companions' rolls. */
 class HemomancyTest {
     private static final AxisPool POOL = DefaultAxisPool.create();
 

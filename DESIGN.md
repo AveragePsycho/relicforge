@@ -831,6 +831,25 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
   a bearer with a fatal hourglass cheats death too.
 
+## The Covenant (built in rf447)
+
+A cornerstone rite like necromancy and the fold: you win creatures over in taming trials and they join the relic's
+covenant as named spirits that grow with you and die for good. Necromancy takes from the dead, many at once and for a
+while; a covenant is won from the living, one or two at a time, for keeps.
+- **Trials** (sneak-cast at a creature, 16 blocks): Strength for monsters (below 30% of its health in 30 s; it can't die
+  meanwhile), Patience for anything else (stay within 8 blocks and strike nothing for 12 s), Worth for bosses at Mythic
+  (below 15% in 60 s, 18-block ring). A trial-marked creature gives in sooner (45% / 6 s / 25%). Losing spurns that kind
+  for 60 s and angers a monster.
+- **Spirits:** an epithet ("Briar the Zombie"), up to 2 traits from what it was (winged, tidal, burning, venomous,
+  fierce, sturdy, swift, warding), bond levels 0-10 (+6% health and attack each; a hit 1, a kill 6), vigour that carries
+  between callings and mends 0.4%/s at rest (under 15% it won't come). Power 60/70/80% of what it was (Rare/Fabled/Mythic).
+- **Death** is final: its name goes on the panel's Remembered list and half its bond passes to the rest (Inheritance:
+  all of it, and the strongest takes a trait). Setting one free passes nothing.
+- **Fusion** (Fabled+): two become one, the stronger of each's numbers +10%, both traits (3 max, 4 at Mythic), 75% of
+  their bond, a body grafted from both.
+- **Mythic** changes the rules: wear a called spirit as a mantle for 30 s (its traits become your effects, venomous
+  poisons your blows), and a blow that would kill you kills it instead; bosses can be tried.
+
 ## Rite polish: storm clouds, ossuary, dominion, quilted and regrowing folds (built in rf64)
 
 - **Call storm** is a cloud, not a light show: a low dark cloud of smoke puffs over the target (about 2.4 blocks up),
@@ -870,7 +889,43 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
   between doors far apart. Access and the guest limit apply to doorways as to the threshold.
 
-## Hemomancy (built in rf444)
+## Nullspace: a cornerstone rite (built in rf445)
+
+Jams approved it from the cornerstone brainstorm (2026-10-19, idea 9): the space around you, made yours. Like the fold
+and necromancy it's a rite with something you collect, a panel page, entries on other relics that only matter with it,
+and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core.nullspace`, `nullspace.NullspaceService`.
+
+- **The field (Rare).** The `null_field` delivery (Rare, a toggle with Mana upkeep) raises a field 4-6.75 blocks round
+  your chest (+1 alone, x1.4 `vast`). Anything coming at you inside it keeps less of its approach the deeper it is (at
+  the inner edge, 1.25 blocks, it keeps 15/10/5% a tick by tier, and nothing past it), so shots slow to a crawl and hang
+  in the air short of you until the field drops, then fall. Only the part of a motion that points at you is touched:
+  things going past or away move freely. Creatures wade (their speed and motion are cut the same way) and are nudged
+  back out at the inner edge; players you may fight get Slowness instead. Blows struck from inside it land 20/30/40%
+  weaker.
+- **Poise.** The longer the field holds without a blow of 2 or more getting through, the cheaper it gets: up to 60% off
+  its upkeep after 20 s (70% after 14 s alone). A blow resets it, with a shiver if it was well poised.
+- **The Hush (what you collect).** Every kind of thing the field brings to a stop (each shot held, each creature pressed
+  to the inner edge, counted once per raising) is remembered on the relic: up to 6/9/12 kinds (+3 alone). A kind stopped
+  12 times is **known**: held harder (its kept share squared), its blows blunted half as much again, and its shots sent
+  straight back at whoever loosed them, now yours. Once the Hush is full a new kind isn't learnt until you forget one on
+  the panel, so what your field knows is your choice.
+- **Tuning (the panel, G).** Field state and poise; let allies through, let your shots out, let items through, send known
+  shots back (all on by default). With "let my shots out" off, your own shots hang at the field's edge and all fly on
+  together when it drops (a banked barrage). The Hush: each kind with its count against 12, known ones in gold, Forget.
+- **Points (Fabled).** Sneak-cast sets a point where you aim (6 Mana, field up or not): a pull that draws things in on a
+  spiral, or a push that throws them off, as picked on the panel (pull, push, or alternate). 2 stand at once (3 Mythic,
+  +1 alone), for 6/8 s (x1.5 alone). Items are pulled too, so a pull point gathers loot.
+- **Erasure (Mythic).** Set a pull and a push within 3 blocks of each other and they fuse into an erasure for 4 s: it
+  pulls, unmakes any shot that reaches its heart, and gnaws creatures there with the relic's payloads. And the field's
+  edge shuts known creatures out entirely (bosses excepted).
+- **Companion entries.** Payload `gravity_point` (a small gravity well; it binds the rite, so on any relic its hits
+  open points on what they strike: 15-25% chance, +10% alone, 3 s, rests 3 s; pull only below Fabled, then push or
+  alternate per the panel; Mythic hits can fuse too). Motif `refraction` (rite:nullspace relics only): your own shots
+  bend round your points, towards a pull or erasure and away from a push, keeping their speed. Modifier `vast`: the
+  field 40% wider, points a quarter wider.
+- Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
+
+## Hemomancy (built in rf449)
 
 A cornerstone rite like necromancy and the fold (Jams approved the pitch 2026-10-19; brainstorm in project files
 `relic-powers/cornerstone-rites-ideas.md`, idea 5). You spend blood instead of Mana. Not playtested.
@@ -3282,3 +3337,76 @@ idea 2 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `mimicry` (`core.
   it count 3 times), motif **Counterfeit** (copies are also cast in this relic's lead element, 10% harder), modifier
   **Perfect Copy** (only on a mimicking relic: copies fire at full mastery, one sighting fewer).
 - **Alone:** +3 library, +1 readied, one sighting fewer, +10% power. Psychic leans to it, spatial and shadow a little.
+
+## Puppetry (cornerstone idea 7; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold, built so it can't be mistaken for necromancy: thralls are raised, last
+a while and think for themselves; puppets are **built once, kept for good and steered**.
+- **Collect:** every kill leaves a frame on the relic's bench. **Shape:** on the panel's Bench tab pick a frame, graft
+  parts from others (the ossuary's rules), pick a rig and build: the frames are spent. On the Puppets tab name each one,
+  refit its rig, mend it with string, or scrap it (its frame goes back).
+- **Play:** cast drops the troupe on its strings; cast at a creature sends them at it, at the ground holds that spot;
+  sneak-cast pulls them back to guard (they strike what hits you and what you hit), and again folds them away. Strings
+  drag stragglers back and reel them in past twice their length. A puppet at no health breaks and goes back in.
+- **Companions:** `string` payload (ties a creature on for 8 s; binds puppetry to its relic, whose hits then steer the
+  troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
+- **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
+  changes the rules: bosses leave frames and one puppet can be a fallen boss.
+
+## Manifest, a cornerstone rite (cornerstone idea 2)
+A spirit stands behind you and fights with you. Casting a `manifest` relic (Rare and up) calls it out. With it out, a
+cast at a creature in its reach sends it rushing in with a barrage of blows, each carrying the relic's payloads at a
+share set by its Power; a cast anywhere else sends it to that spot to fight what comes near, and casting again calls it
+back. Sneak-cast has it guard you (it takes a share of each blow on you); again, it withdraws. Blows on the spirit hurt
+you instead.
+- **Stat sheet** (the relic's "Spirit" panel page): Power (each blow's weight), Speed (blows per rush, how fast they come
+  and how fast it travels), Range (how far from you it goes), Durability (how much it takes on guard, how little of its
+  hurts reach you), each E to A. Points come from the rank (Rare 3, Fabled 4, Mythic 5; 2 more standing alone), one per
+  8 relic levels, and one each time its own kills reach 10, 25, 50, 100 and 200. Points can be taken back any time.
+- **Fabled**: an ability from its lead element, landed by each rush's last blow (fire's Embers, psychic's Time Skip,
+  spatial's Rift pulling things to you, ...).
+- **Mythic**: a named deed (Giant Slayer, A Thousand Blows, Guardian, The Long Arm, Reaper). Done, the spirit evolves
+  for good ("Requiem"): its ability takes its absolute form, its stats can reach S, it has 2 more points, and it
+  strikes back at whatever hits you by itself.
+- **Entries beside it**: payload In Sync (hits harder on what your spirit just struck, or you, for its blow), motif
+  Remote (with the spirit away, the relic is cast from where it stands), modifier Automatic (Manifest relics only: it
+  fights alone and reaches farther but takes no orders).
+
+## The Patron, a cornerstone rite (built in rf448; idea 16 in relic-powers/cornerstone-rites-ideas-2.md)
+
+Jams's ask: a pact with something bound to the relic, strong boons paid for with favour, earned by offerings and
+by doing what it asks. Built on the rite pattern (necromancy, the fold).
+
+- **Who it is** (`core.patron.PatronKind`): six patrons, each drawn by elements: the Drowned God (water, ice), the
+  Starved Saint (radiance, blood), the Archivist's Echo (psychic, void), the Ash Tyrant (fire), the Green Crone
+  (verdant) and the Hungering Dark (shadow, necrotic). Each has two kinds of kill it likes, the offerings it takes,
+  a boon, four gifts in order and the deeds it asks for. Every relic's patron also gets its own name ("Ulmarrow, the
+  Drowned God"); the signature is named for it ("the Oath of the Drowned God").
+- **Which relics** (`core.rite.PatronRite`, from Rare): the `beseech` delivery performs it on cast; the `offering`
+  payload and `invocation` motif bind it; radiance, psychic and shadow relics (water a little) roll it by
+  affinity. Trigger: cast (beseech), kill (a relic kill may draw the boon, 20-50%, rests 20 s), or fatal on a pure
+  passive (a killing blow turned aside for twice a boon's favour, rests 300 s).
+- **The pact** (`core.patron.Pact`, on the relic's stack as `RelicPact`, so it goes with the relic): favour 0-100,
+  fading 12 a day untended (6 with `faithful`), worked out lazily from when it was last settled. Mood is favour less
+  15 per grievance: wrathful (below 0: answers nothing, gifts withheld), restless (gifts withheld), content, pleased,
+  exalted (boons last x0.6/x0.85/x1/x1.15/x1.3).
+- **Favour comes from** kills it likes, by any means while the relic is equipped (max health / 10, within 0.5-6, x2.5),
+  kills the `offering` payload marked within 8 s (x3 more, whoever made the kill; bosses +20), offerings handed over
+  on the panel (an item table per patron; it takes only what fills it, or what an offering deed still needs), and deeds.
+- **Spent on** a boon (cast or the panel): its effects for 10/12/15/18 s by rank, costing 30/25/20/15 favour; Mythic
+  adds a level. **Mythic** sneak-cast (or the panel) with 70 favour calls the patron itself: a great thrall (1.6x
+  body, its colour, kin perk, 85% power) for 15 s.
+- **Deeds** (`core.patron.PatronRequest`, Fabled and up): sneak-cast (or the panel) asks for one; take it on or refuse
+  it (-5). Slay N of a kind, go to a place (Nether, End, Backrooms, below y 0, above y 150, the ocean), keep a rule
+  for minutes (no damage, no eating, no armour; breaking it starts the count over) or bring N of an item. Three in-game
+  days to do it; it asks more each time and pays 20-44 favour. Done: a grievance forgiven and, while it has any left
+  (2 at Fabled, 4 at Mythic), a gift. Failed or abandoned: -15 favour and a grievance.
+- **Gifts** are its passive effects, kept up every 5 s (16 s each, so night vision never flickers) while it's content.
+- **Lone rite**: boons cost x0.8 and last x1.5, everything given is worth x1.25, one more gift, kill chance +10%.
+- **The panel page (G)**: favour gauge and mood, beseech and call, its boon, what it likes and offer buttons for what
+  you carry, the deed (take on, refuse, progress, time left, abandon) and its gifts (granted, withheld, locked).
+- **Presses** (`PatronRite.actions`, through CastBindings): cast is the boon; sneak-cast calls it when it can come,
+  else petitions it (Fabled+). With neither, sneak-cast stays free for the relic's secondary.
+- **Entries**: delivery `beseech`, payload `offering` (primitive `offering_mark`), motif `invocation` (on 20% of hits
+  a content patron strikes for 60% of a relic hit, 2 favour; primitive `invoke_patron`), modifier `faithful`.
+- Players only: a bearer's patron relic does nothing (`RiteRuntime.PLAYER_ONLY`).

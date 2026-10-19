@@ -1,5 +1,5 @@
 {
-  "order": 250,
+  "order": 255,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["debuff", "exotic"],

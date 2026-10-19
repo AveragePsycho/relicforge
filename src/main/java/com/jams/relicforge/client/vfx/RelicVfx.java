@@ -137,6 +137,9 @@ public final class RelicVfx {
             case SINGULARITY -> SingularityFx.state(f, a, b, r, (int) s);
             case SINGULARITY_TEAR -> SingularityFx.tear(f, a, b, (int) s);
             case SINGULARITY_COLLAPSE -> SingularityFx.collapse(f, a, r);
+            case NULL_FIELD -> NullspaceFx.field(f, a, b, r, (int) s);
+            case NULL_STOP -> NullspaceFx.stop(f, a, b, r, (int) s);
+            case NULL_POINT -> NullspaceFx.point(f, a, b, r, (int) s);
             case FAULT -> FaultFx.column(f, a, b, r, Math.round(s));
             case TIDE -> TideFx.front(f, a, b, r, s);
             case PERFECT_PARRY -> ForesightFx.parry(f, a, b);
@@ -160,7 +163,7 @@ public final class RelicVfx {
     }
 
     /**
-     * A hemomancy pool (rf444): blood standing on the ground, held full while the server keeps sending it. Without
+     * A hemomancy pool (rf449): blood standing on the ground, held full while the server keeps sending it. Without
      * physical effects, a few dark drops on the ground instead.
      */
     private static void bloodPool(Fx f, Vec3 ground, float radius, int rgb) {

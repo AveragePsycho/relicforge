@@ -468,7 +468,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "bloodshaping" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest", "covenant", "beseech", "bloodshaping" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -1306,6 +1306,7 @@ public final class PowerExplainer {
                         secs(Primitives.seconds(e, 3, sus) * 20), first);
             }
             case "self_damage" -> Key.of("effect.self_damage", pct(e.num("share", 0.05)));
+            case "in_sync" -> Key.of("effect.in_sync", pct(e.num("share", 0.5)), secs(com.jams.relicforge.core.manifest.StandRules.SYNC_WINDOW));
             case "add_stacks" -> Key.of("effect.add_stacks", String.valueOf(e.integer("amount", 1)), new Literal(fx.stackName()));
             case "consume_stacks" -> Key.of("effect.consume_stacks", new Literal(fx.stackName()));
             case "cascade" -> Key.of("effect.cascade", num(e.num("base", 3)), String.valueOf(e.integer("extra_stacks", 2)));
@@ -1314,8 +1315,10 @@ public final class PowerExplainer {
             case "amplify" -> Key.of("effect.amplify", pct(e.num("multiplier", 1.5) - 1), secs(e.num("seconds", 8) * 20));
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
-            case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
-            // rf444: hemomancy's companions.
+            case "grave_mark", "banish", "trial_mark", "offering_mark" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "invoke_patron" -> Key.of("effect.invoke_patron", num(cp.damage() * e.num("share", 0.6)), num(com.jams.relicforge.core.patron.PatronSpec.SMITE_COST));
+            case "string_up" -> Key.of("effect.string_up", secs(Primitives.seconds(e, 8, sus) * 20));
+            // rf449: hemomancy's companions.
             case "exsanguinate" -> Key.of("effect.exsanguinate", num(cp.damage() * e.num("share", 0.25)));
             case "blood_burst" -> Key.of("effect.blood_burst", num(e.num("radius", 3)), pct(e.num("share", 0.5)));
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
@@ -1645,11 +1648,13 @@ public final class PowerExplainer {
         if (fx.echo()) out.add(Line.of(Section.MOTIF, "motif.echo_recast", secs(EffectProfile.ECHO_DELAY_TICKS), pct(EffectProfile.ECHO_POWER)));
         if (fx.shatter()) out.add(Line.of(Section.MOTIF, "motif.on_shatter_trigger", num(Math.max(25, cp.damage() * 0.3)), num(3)));
         if (g.activeMotifs().contains("deep")) out.add(Line.of(Section.MOTIF, "motif.deep"));
+        if (g.activeMotifs().contains("remote")) out.add(Line.of(Section.MOTIF, "motif.remote"));
         if (g.activeMotifs().contains("conduit")) out.add(Line.of(Section.MOTIF, "motif.conduit",
                 pct(com.jams.relicforge.core.rank.RankRules.CONDUIT_POWER), secs(com.jams.relicforge.core.rank.RankRules.CONDUIT_STEP)));
         if (g.activeMotifs().contains(com.jams.relicforge.core.rank.ForgeHeart.ID)) out.add(Line.of(Section.MOTIF, "motif.forge_heart",
                 String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
         if (g.activeMotifs().contains("counterfeit")) out.add(Line.of(Section.MOTIF, "motif.counterfeit", pct(0.1))); // rf443
+        if (g.activeMotifs().contains("inheritance")) out.add(Line.of(Section.MOTIF, "motif.inheritance")); // rf447
         formMotifLines(g, out);
         shotMotifLines(g, out);
         ruleLines(g, cp, fx, out);
@@ -1680,14 +1685,15 @@ public final class PowerExplainer {
 
     // --- modifiers ---------------------------------------------------------------------------
 
-    private static final List<String> EXPLAINED_MODIFIERS = List.of("armor_piercing", "enemies_only", "permanent_terrain",
+    private static final List<String> EXPLAINED_MODIFIERS = List.of("nimble_fingers", "armor_piercing", "enemies_only", "permanent_terrain",
             "touch_stat_check", "costly_amplify", "reduced_cost", "extended_range", "extended_duration", "extra_target",
             "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed",
             // rf253: the shot, tweak and rule modifiers get a flavour line too; their numbers follow in the shot, tweak and rule lines.
             "piercing", "rebounding", "splintering", "overcharged", "featherweight", "broadened", "smouldering", "thrifty", "staggering",
             // rf261: the player-side pass's modifiers.
             "barrage", "far_reaching", "lingering_hex", "hair_trigger", "frugal_boon", "chain_reacting", "frostbitten", "vampiric_echo",
-            "stacking_hex", "overflow", "soul_harvest", "rattling", "bloodletting", "rallying_howl", "second_wind");
+            "stacking_hex", "overflow", "soul_harvest", "rattling", "bloodletting", "rallying_howl", "second_wind",
+            "faithful");   // cornerstone 16: the Patron
 
     private static void modifierLines(RelicGenome g, List<Line> out) {
         List<String> seen = new ArrayList<>();

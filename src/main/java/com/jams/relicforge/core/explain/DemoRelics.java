@@ -424,7 +424,7 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
-            // --- hemomancy (rf444) ---------------------------------------------------------------------
+            // --- hemomancy (rf449) ---------------------------------------------------------------------
             spec("bloodshaping", Rarity.RARE, "bloodshaping", p("burst_damage"), none(), none(), e("blood")),
             spec("bloodshaping_mythic", Rarity.MYTHIC, "bloodshaping", p("burst_damage", "exsanguinate"), mo("crimson_tide"), m("clotting"), e("blood")),
             spec("exsanguinate", Rarity.UNCOMMON, "bolt", p("burst_damage", "exsanguinate"), none(), none(), e("blood")),
@@ -433,6 +433,11 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
+            // --- Nullspace, a cornerstone (rf445) --------------------------------------------------------
+            spec("null_field", Rarity.RARE, "null_field", p("barrier"), none(), none(), e("spatial")),
+            spec("null_field_fabled", Rarity.FABLED, "null_field", p("burst_damage"), mo("refraction"), none(), e("force")),
+            spec("null_field_mythic", Rarity.MYTHIC, "null_field", p("burst_damage"), none(), m("vast"), e("void")),
+            spec("gravity_point", Rarity.FABLED, "bolt", p("burst_damage", "gravity_point"), mo("refraction"), none(), e("spatial")),
             // --- intangible forms (rf87) -----------------------------------------------------------------
             spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
             spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),
@@ -474,12 +479,21 @@ public final class DemoRelics {
             passive("foresight", Rarity.FABLED, "foresight", e("psychic")),
             spec("doppelganger", Rarity.FABLED, "doppelganger", p("burst_damage"), none(), none(), e("psychic")), // rf126
             spec("familiar", Rarity.FABLED, "familiar", p("burst_damage"), none(), none(), e("fire")),
+            // Cornerstone puppetry: the strings, a Mythic troupe (boss puppets, every rig), and a bolt that strings what it hits.
+            spec("pull_strings", Rarity.FABLED, "pull_strings", p("burst_damage"), mo("hidden_blade"), m("nimble_fingers"), e("psychic")),
+            spec("pull_strings_mythic", Rarity.MYTHIC, "pull_strings", p("burst_damage", "string"), mo("hidden_blade"), none(), e("psychic")),
+            spec("string", Rarity.RARE, "bolt", p("burst_damage", "string"), none(), none(), e("force")),
+            spec("covenant", Rarity.MYTHIC, "covenant", p("burst_damage"), mo("inheritance"), m("kindred"), e("verdant")), // rf447
             spec("forge_heart", Rarity.MYTHIC, "bolt", p("burst_damage"), mo("forge_heart"), none(), e("fire")),
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
             spec("mimic", Rarity.RARE, "mimic", p("burst_damage"), none(), none(), e("psychic")), // rf443
             spec("read", Rarity.RARE, "bolt", p("burst_damage", "read"), mo("counterfeit"), none(), e("psychic")),
+            // --- the Manifest cornerstone ----------------------------------------------------------------
+            spec("manifest", Rarity.RARE, "manifest", p("burst_damage"), none(), none(), e("force")),
+            spec("manifest_mythic", Rarity.MYTHIC, "manifest", p("burst_damage", "in_sync"), none(), none(), e("psychic")),
+            spec("beseech", Rarity.FABLED, "beseech", p("haste"), none(), none(), e("radiance")), // cornerstone 16: the Patron
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

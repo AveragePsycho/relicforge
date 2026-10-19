@@ -62,7 +62,12 @@ public final class Rites {
         register(new SiegeEngineRite());
         register(new SlipStreamRite());
         register(new MimicryRite());    // rf443: a cornerstone
-        register(new HemomancyRite()); // rf444: a cornerstone (blood instead of Mana)
+        register(new PuppetryRite());   // cornerstone puppetry
+        register(new NullspaceRite()); // rf445: a cornerstone
+        register(new ManifestRite());   // the Manifest cornerstone
+        register(new CovenantRite());   // rf447
+        register(new PatronRite());     // cornerstone 16
+        register(new HemomancyRite()); // rf449: a cornerstone (blood instead of Mana)
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

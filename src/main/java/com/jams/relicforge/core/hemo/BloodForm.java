@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The shapes a bloodshaping cast pulls your blood into (rf444), picked on the relic's panel page. Lash and
+ * The shapes a bloodshaping cast pulls your blood into (rf449), picked on the relic's panel page. Lash and
  * Lance from Rare; Shards and Ward join at Fabled ({@link #unlocked}).
  */
 public enum BloodForm {

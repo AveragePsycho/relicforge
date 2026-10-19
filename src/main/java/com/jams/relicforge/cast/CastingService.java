@@ -105,6 +105,11 @@ public final class CastingService {
             com.jams.relicforge.nav.Survey.mark(player);
             return;
         }
+        // rf445: sneak-cast with a Nullspace relic sets a pull or push point, field up or not (it pays its own Mana).
+        if (com.jams.relicforge.core.rite.NullspaceRite.POINT_ACTION.equals(action)) {
+            com.jams.relicforge.nullspace.NullspaceService.point(player, core, slot, genome);
+            return;
+        }
         // rf122: sneak-cast with a metamorph relic on makes its arms' move (it has its own cooldown).
         if (com.jams.relicforge.core.shape.ShapeRules.MOVE_ACTION.equals(action)) {
             com.jams.relicforge.shape.ShapeService.special(player, core, slot);
@@ -122,6 +127,12 @@ public final class CastingService {
         }
         if (com.jams.relicforge.core.martial.MartialRules.RECALL_ACTION.equals(action)) {
             com.jams.relicforge.cast.martial.Reach.recall(player);
+            return;
+        }
+        // Manifest: steering a spirit that is out (send, call back, guard, withdraw) is free and works while the relic
+        // recharges; only calling it and rushing pay.
+        if (action != null && com.jams.relicforge.core.manifest.StandRules.FREE.contains(action)) {
+            com.jams.relicforge.manifest.ManifestService.command(player, genome, action);
             return;
         }
         // Sneak + cast on the secondary: available even while the relic recharges.
@@ -168,7 +179,7 @@ public final class CastingService {
         ResourcePool pool = core.pool(profile.resource());
         // blood_pact (and any composed cost_to_health): instant casts are paid in health instead.
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
-        // rf444: a hemomancy relic's instant casts are paid in blood (fireInstant): no Mana check before them.
+        // rf449: a hemomancy relic's instant casts are paid in blood (fireInstant): no Mana check before them.
         if (profile.mode() == CastMode.INSTANT && com.jams.relicforge.hemo.Hemomancy.paysInBlood(genome)) bloodShare = Math.max(bloodShare, 1e-6);
         // rf236: more inputs (core.cast.PressRules): a plain sneak-cast nothing else took, aim then confirm, tap or hold.
         java.util.List<com.jams.relicforge.core.compose.EffectSpec> moves = EffectPrimitives.payloadEffects(genome);
@@ -234,7 +245,7 @@ public final class CastingService {
         }
         // rf238: a sustained relic pays its data resources once, as it starts.
         if (Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, true) < 0) return;
-        com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf444: Mythic hemomancy's sovereign Mana
+        com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf449: Mythic hemomancy's sovereign Mana
         if (!pool.trySpend(profile.cost())) {
             tooDear(player, slot, profile.resource(), profile.cost());
             return;
@@ -298,7 +309,7 @@ public final class CastingService {
             ResourcePool pool = core.pool(profile.resource());
             double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book(), CastContext.level(player)));
             if (com.jams.relicforge.hemo.Hemomancy.paysInBlood(genome)) {
-                // rf444: hemomancy: pools, the reservoir, then health (Hemomancy.pay says why when it can't).
+                // rf449: hemomancy: pools, the reservoir, then health (Hemomancy.pay says why when it can't).
                 if (!com.jams.relicforge.hemo.Hemomancy.pay(player, genome, profile.cost())) {
                     refuse(player, slot, JuiceRules.Refusal.HEALTH);
                     return;
@@ -310,7 +321,7 @@ public final class CastingService {
                     return;
                 }
             } else {
-                com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf444: Mythic hemomancy's sovereign Mana
+                com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf449: Mythic hemomancy's sovereign Mana
                 if (!pool.trySpend(profile.cost())) {
                     tooDear(player, slot, profile.resource(), profile.cost());
                     return;
@@ -459,7 +470,7 @@ public final class CastingService {
                 if (factor > 1) pool.trySpend((factor - 1) * profile.cost());
             }
         } else if (com.jams.relicforge.hemo.Hemomancy.paysInBlood(genome)) {
-            // rf444: hemomancy pays the charged cost in blood (pools, the reservoir, then health).
+            // rf449: hemomancy pays the charged cost in blood (pools, the reservoir, then health).
             if (!com.jams.relicforge.hemo.Hemomancy.pay(player, genome, profile.cost() * factor)) {
                 refuse(player, slot, JuiceRules.Refusal.HEALTH);
                 return;
@@ -474,7 +485,7 @@ public final class CastingService {
                 return;
             }
         } else {
-            com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf444: sovereign Mana covers the plain cost
+            com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf449: sovereign Mana covers the plain cost
             factor = Math.min(factor, pool.current() / profile.cost());   // charge only as far as you can pay
             if (factor < 1 || !pool.trySpend(profile.cost() * factor)) {
                 tooDear(player, slot, profile.resource(), profile.cost());
@@ -561,6 +572,8 @@ public final class CastingService {
             double drain = profile.costPerSecond() / 20.0;
             // rf122: a metamorph relic's upkeep grows with the shapes out, and Biomass pays it first.
             if (genome.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) drain = com.jams.relicforge.shape.ShapeService.upkeep(player, drain);
+            // rf445: a Nullspace field costs less the longer it has held unbroken (its poise).
+            if (genome.delivery().equals(com.jams.relicforge.core.rite.NullspaceRite.DELIVERY)) drain = com.jams.relicforge.nullspace.NullspaceService.upkeep(player, genome, drain);
             if (drain > 0 && !pool.trySpend(drain)) {
                 endSustained(player, core, slot, profile,
                         Component.translatable("message.relicforge.ran_dry", genome.name(), resourceName(profile.resource())));

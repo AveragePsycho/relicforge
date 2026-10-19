@@ -1,0 +1,7 @@
+{
+  "order": 109,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["patron", "rite:patron", "rite_cast", "self_only"],
+  "words": ["Prayer", "Supplication", "Entreaty"]
+}

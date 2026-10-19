@@ -8442,7 +8442,124 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
 - Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
 
-## rf444: Hemomancy, a cornerstone rite (blood instead of Mana)
+## rf444: Puppetry, a cornerstone rite (cornerstone idea 7)
+- Rite `core/rite/PuppetryRite` (from Rare; psychic leans 3, force and spatial 1). Bound by the new `pull_strings`
+  delivery (cast; Rare) and the `string` payload (any delivery: trigger HIT, the relic's hits unfurl the troupe and send
+  it at what was hit). Fingers 2/5/10 (Rare/Fabled/Mythic, +1 alone, +1 `nimble_fingers`, cap 10), power 0.45/0.55/0.65
+  (+0.1 alone, cap 0.85), string range 12/16/20 (x1.25 nimble), bench 4/6/10 frames (+2 cast), parts 1/2/3 (+1 alone).
+  Mythic: bosses leave frames and one puppet may be a boss.
+- The troupe (`core/puppet/Troupe`, JSON on the relic stack under `RelicTroupe`): frames (`Frame` = necromancy `Remains`
+  + boss flag) filed by every kill of the player, their puppets or anything on their strings, deduped, oldest out; puppets
+  (`Puppet`: id, name, frame, body JSON, rig, condition). Building spends the base frame and every graft donor (unlike the
+  ossuary, which never spends). Scrapping returns the frame. Broken puppets (condition 0) are mended with string (1 per
+  10% missing) from the panel.
+- Panel page `core/puppet/TroupePanel` (G / sneak-use): tabs Puppets (name input, rig, condition gauge, mend, scrap,
+  3D look) and Bench (ossuary-style grafting, rig, Build). Mend/scrap/refit come back as `Outcome` for the server.
+- Rigs (`core/puppet/Rigs`): blades x1.3 attack, launcher (arrows every 1.5 s to 18 blocks, credited to the owner, x0.6
+  melee), Fabled poison tank (poison cloud every 5 s on hit) and shield (x1.5 health, guarding within 4 blocks takes 40%
+  of the owner's hurt), Mythic grapnel (hauls the struck target in once per order).
+- Runtime `puppet/PuppetService`: puppets are Facsimile thralls with `RelicforgePuppet` in persistent data and a
+  never-ending lifetime; `Facsimile.isPuppet()` turns off their HurtByTarget, DefendOwner and FollowOwner goals and
+  hands their tick to `PuppetService.tick` (string drag past range, reeled in past 2x, guard slot fan behind the owner,
+  hold spot, steering from the owner's last attacker / last victim). CastBindings: none out -> CAST unfurl; out -> CAST
+  strike (aimed creature, or hold the aimed block), SNEAK_CAST recall (again at your side: fold away). A puppet at 0 health
+  breaks (death cancelled, condition 0, back into the relic). Logout, death, dimension change, server stop all fold the
+  troupe back; a puppet left in the world after a crash discards itself. Hidden blade motif: a second hit for 50% 4 ticks
+  later. `string_up` primitive (the `string` payload, 8 s): PUPPETED plus following the owner's troupe orders.
+- Strings: `network/PuppetStringsPacket` (protocol 86) every 5 ticks to trackers; `client/vfx/PuppetStrings` draws three
+  sagging glowing threads per puppet (head, both shoulders) from the owner's fingers (right hand 0-4, left 5-9), tight
+  while striking. Demos `pull_strings`, `pull_strings_mythic`, `string`. Tests `PuppetryTest` (10). Not playtested.
+
+## rf445: Nullspace, a cornerstone rite (field, Hush, points, erasure)
+- Pitch: Jams approved idea 9 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (2026-10-19). Built
+  on the fold/necromancy pattern: a rite kind, something collected on the relic, a panel page, companion entries, and
+  Mythic changing the rules. Full description in DESIGN.md "Nullspace".
+- Core: `core/rite/NullspaceRite` (tiers, alone bonus, affinity spatial 3 / void 2 / force 2 / psychic 1),
+  `core/nullspace/NullRules` (keep share by depth, damp only the approach, poise and upkeep, blunting, point pull/push,
+  refraction bend, fusing), `NullSpec`, `Hush` (the relic's memory and tune, JSON on the stack under
+  `RelicforgeHush`), `NullspacePanel` (the G page). Test: `NullspaceTest`.
+- Server: `nullspace/NullspaceService` is the rite handler, the field (player tick: shots slowed and hung, creatures
+  slowed by a transient MOVEMENT_SPEED modifier plus damped motion, foe players by Slowness, banked own shots, known
+  shots sent back), points (server tick), blows blunted and poise broken (`LivingHurtEvent`), and the Hush flush every
+  2 s. `CastingService`: sneak-cast `null_point` sets a point (field up or not), and the field's upkeep goes through
+  `NullspaceService.upkeep` (poise). `RiteRuntime.PLAYER_ONLY` gains nullspace (no bearer casts the field).
+- Entries (appended last in `DefaultAxisPool.nullspace`): delivery `null_field` (Rare, toggle, rite_cast), payload
+  `gravity_point` (binds the rite on any relic: hits open points), motif `refraction` (rite:nullspace only), modifier
+  `vast` (field relics and gravity_point). Shipped data re-exported (orders shift).
+- Client: `client/vfx/NullspaceFx` (VfxPacket `NULL_FIELD`, `NULL_STOP`, `NULL_POINT`; an erasure borrows
+  `SingularityFx`'s black heart). Demos: `null_field`, `null_field_fabled`, `null_field_mythic`, `gravity_point`.
+- `BoilerBossTest`'s steam check now skips relics that explain no damage (a conjured bridge); the new entries shifted
+  its rolls onto one.
+- Not playtested. Watch: whether Rare's slowing is too strong against skeletons (`SLOW`), creature wading with the
+  speed modifier, fireballs released from the field (they sink and burst), and the poise discount.
+
+## rf446: Manifest, a cornerstone rite (a Stand that fights beside you)
+- Design: cornerstone idea 2 in `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (Jams approved all ten).
+- Core: `core/rite/ManifestRite` (Rare up, only the `manifest` delivery performs it; params points, ability (Fabled+),
+  deed (Mythic), automatic), `core/manifest/StandRules` (grades E..A, S once evolved; what each grade means; points
+  from rank + level/8 + training at 10/25/50/100/200 spirit kills; element abilities with absolute forms; the five
+  deeds; press actions), `StandState` (on the relic stack as `RelicManifest`, one string), `StandPanel` (the "Spirit"
+  panel page: +/- per stat, reset, what the grades come to, training, ability, deed gauge). `ManifestTest`.
+- Play: `manifest/ManifestService` (rite handler, actions via PressBindings: cast = summon / rush aimed creature /
+  send to spot / call back; sneak-cast = guard / withdraw; automatic: cast only withdraws). Blows run the relic's
+  payloads through `PayloadApplier.applyTo` at Power's share (`STRIKING` marks them), the rush's last blow lands the
+  ability, kills train it, the deed evolves it (stats to S, +2 points, absolute ability, counters what hits you).
+  Hurts on the spirit go to its owner (Durability's share); guarding takes a share of hurts on you (LivingHurtEvent).
+  One spirit per player; never saved; withdrawn on logout, dimension change, death or the relic leaving them.
+- Entity `entity/ManifestSpirit` (no physics/gravity, moved by the service each tick, pickable only when sent, sent
+  spirits draw nearby monsters). Renderer `client/ManifestSpiritRenderer`: player model in the element colour,
+  emissive and see-through, a faint shell (pale when evolved), barrage arms. Texture from `tools/gen_manifest_spirit.py`.
+- Entries beside it: payload `in_sync` (new primitive: extra hit on what the spirit struck in the last 1.5 s, or you,
+  for its blow), motif `remote` (`EffectRunner.fire` casts from the spirit when it's away), modifier `automatic`
+  (only rolls on a Manifest relic). Your own spirit is never a target of your powers (`Targeting.isValidTarget`).
+- Review fixes: steering commands (send, call back, guard, withdraw) are free and work on cooldown (`StandRules.FREE`,
+  `CastingService`); `/kill` and the void withdraw the spirit instead of reaching its owner; it takes no potion effects;
+  `Allies.pvp` treats a spirit as its owner; guard only covers blows with an attacker; automatic/sent spirits need line
+  of sight; `remote` only within reach and sight; a player-tick check brings a stranded spirit home.
+- Not playtested. Things to watch: rush numbers (`StandRules.blowPower/blows`), whether blows laying stacks every hit
+  is too strong, the spirit's look.
+
+## rf447: the Covenant (tame spirits through trials; the dead stay dead)
+Cornerstone rite (idea 10) from the 2026-10-19 set-piece brainstorm (`/mnt/project-files/relic-powers/cornerstone-rites-ideas.md`),
+built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
+- **Core** (`core/covenant`, `core/rite/CovenantRite`; `CovenantTest`, 12): `Trials` (Strength for monsters, Patience for
+  the rest, Worth for bosses at Mythic; ring, timers, trial-mark easing), `SpiritTraits` (8 traits read off the creature,
+  mantle effects), `Spirit` (name, bond levels 0-10, vigour, fused count), `Covenant` (roster on the stack as JSON: join,
+  fall + inheritance + remembered names, fuse, release, mend at rest), `CovenantSpec` (numbers), `SpiritBodies` (pale
+  spirit-blue tint, fused bodies grafted with `Grafting`), `CovenantPanel` (the G panel page). Tiers: Rare 3 spirits /
+  1 out, Fabled 5 / 2 + fusion, Mythic 7 / 2 + fusion + mantle + bosses; lone +1 spirit and +5% power.
+- **Entries** (end of `DefaultAxisPool`, shipped data re-exported): delivery `covenant` (Rare, `rite:covenant`),
+  modifier `kindred` (+1 out, covenant only), motif `inheritance` (Fabled, covenant only: whole bond passes, heir takes a
+  trait), payload `trial_mark` (Rare, any other relic: primitive `trial_mark`, eases trials for 15 s). Demo relic `covenant`.
+- **Runtime** `covenant/CovenantService`: presses (cast calls / recalls, sneak-cast at a creature challenges, Mythic
+  sneak-cast with one out wears it), trials (glow + soul-fire ring, can't die mid-trial via LivingDamageEvent, patience
+  broken by any attack, spurn 60 s), spirits are thralls underneath (perk `spirit`, tagged `RelicforgeSpirit`) with bond
+  and traits in their numbers; hooks in `ThrallService` (death = gone for good, hit = bond + burning/venomous, crumble =
+  drift back); deaths while the owner is away wait in `Pending` saved data; warding spirits heal; mantle 30 s / rest 60 s,
+  dies in your place. `sacrifice_thrall` skips spirits. Which spirits are out (and as which entity) is kept on the stack
+  (`RelicCovenantOut`), so a spirit in another dimension or an unloaded chunk still counts; recall calls those home and
+  their stale bodies fade when they load (`onRejoin`); deaths and drifts while nobody carrying the relic is online wait in
+  `Pending` (by relic) and only count for the current copy. The Ender Dragon and multipart bosses can't be tried.
+  `Facsimile.die` now only reports a thrall's death when the death wasn't cancelled.
+- **Check in game:** challenge a zombie (beat below 30%), a cow (wait 12 s), fail by walking off; call and recall
+  (wounds carry, mend in the relic); a spirit dying (gone, name on the panel, bond to the rest); fusion preview on the
+  panel (Fabled); mantle and dying in it (Mythic); with two allowed out, cast calls the second and sneak-cast calls both
+  back. **Known gaps:** spirits use the Facsimile renderer with a tint, not translucency; no Smith's Guide page yet.
+  Not playtested.
+
+## rf448: the Patron, cornerstone 16 (relic-powers/cornerstone-rites-ideas-2.md; Jams approved 2026-10-19)
+- Design: DESIGN.md "The Patron, a cornerstone rite". Core: `core/patron/` (PatronKind, Pact, PatronRequest,
+  PatronSpec, PatronPanel), `core/rite/PatronRite`, `core/axis/PatronEntries` (beseech, offering, invocation,
+  faithful, appended last in DefaultAxisPool). Game: `patron/PatronService` (handler, events, tick).
+- Defaults picked where the spec forked: six patrons (the three named plus Ash Tyrant, Green Crone, Hungering Dark);
+  added a `beseech` delivery so the boon has a cast; pure passives get a fatal trigger; gifts are vanilla effects;
+  the Mythic call is a big thrall (reuses ThrallService); the pact lives on the relic stack like the ossuary.
+  Not wired yet: Bargains, Vows, Research/Titles deeds and Ledger errands (the spec's "reuses").
+- **Verified:** `PatronTest` (14) and the whole suite pass (one test needs a Maven jar the sandbox lacks, as before); whole mod compiles (`tools/compile_check.sh`). **Check in game:**
+  a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
+  page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.
+
+## rf449: Hemomancy, a cornerstone rite (blood instead of Mana)
 - Design and numbers: DESIGN.md "Hemomancy". Core `core/hemo/` (`BloodType`, `BloodForm`, `HemoSpec`, `Reservoir`,
   `HemoPanel`) and `core/rite/HemomancyRite` (registered in `Rites`), `HemomancyTest`. Runtime `hemo/Hemomancy` (handler
   registered in `RiteRuntime`: forms, grip, paying, drinking, clotting, wards, the Blood Moon, sovereign Mana) and
