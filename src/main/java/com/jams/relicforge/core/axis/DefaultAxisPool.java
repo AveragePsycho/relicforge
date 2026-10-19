@@ -1229,6 +1229,7 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        com.jams.relicforge.core.sonance.SonanceEntries.add(pool);   // the Sonance cornerstone
         return pool;
     }
 

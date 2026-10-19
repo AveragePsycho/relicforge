@@ -429,6 +429,11 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
+            // --- the Sonance cornerstone ----------------------------------------------------------------
+            spec("sonar", Rarity.RARE, "sonar", p("burst_damage"), none(), none(), e("sound")),
+            spec("sonar_chord", Rarity.FABLED, "sonar", p("burst_damage"), none(), none(), e("sound", "metal")),
+            spec("sonar_mythic", Rarity.MYTHIC, "sonar", p("burst_damage"), mo("echo"), m("perfect_pitch"), e("sound", "earth")),
+            spec("resonate", Rarity.FABLED, "bolt", p("burst_damage", "resonate"), none(), none(), e("sound")),
             // --- intangible forms (rf87) -----------------------------------------------------------------
             spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
             spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),

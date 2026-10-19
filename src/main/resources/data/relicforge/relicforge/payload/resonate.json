@@ -1,0 +1,9 @@
+{
+  "order": 313,
+  "weight": 3,
+  "provides": ["control", "exotic", "rite:sonance", "sonance"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "stun", "seconds": 0.4, "cue": "stagger"}
+  ]
+}

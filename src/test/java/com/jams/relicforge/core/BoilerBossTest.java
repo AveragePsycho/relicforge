@@ -242,7 +242,9 @@ class BoilerBossTest {
                 if (g.delivery().equals("conveyor")) {
                     assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
                 }
-                if (g.payloads().contains("scald")) {
+                // A placed piece that strikes nothing (a bridge) has no damage line to name the type in.
+                boolean strikes = lines.stream().anyMatch(l -> l.section() == PowerExplainer.Section.DAMAGE && !l.key().endsWith("damage.none"));
+                if (g.payloads().contains("scald") && strikes) {
                     assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
                             && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
                 }
