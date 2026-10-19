@@ -185,10 +185,7 @@ public final class ArcanaService {
                      boolean flicker) {
         int handMax = rite.integer("hand", ArcanaRules.HAND);
         Deck.Drawn d = deck.draw(rng(p, "draw"), handMax, jokers(p));
-        if (d.card() == null) {
-            com.jams.relicforge.juice.Juice.sound(p, "refuse", 1f, 0.6f);
-            return;
-        }
+        if (d.card() == null) return; // a press that can't draw is refused before the cast ({@link #refusal})
         write(stack, d.deck());
         synced(p);
         sound(p, d.reshuffled() ? SoundEvents.BOOK_PUT : SoundEvents.BOOK_PAGE_TURN, d.reshuffled() ? 0.9f : 1.2f);
@@ -218,16 +215,37 @@ public final class ArcanaService {
         announce(p, play, hand);
     }
 
-    /** The stacked deck's cut: the top card goes to the bottom. */
+    /** The stacked deck's cut: the top card goes to the bottom (a dry pile is shuffled back first). */
     static void cut(ServerPlayer p, ItemStack stack, Deck deck) {
-        Deck after = deck.cut();
-        if (after.equals(deck)) {
-            com.jams.relicforge.juice.Juice.sound(p, "refuse", 1f, 0.6f);
-            return;
-        }
+        Deck from = deck.pile().isEmpty() ? deck.reshuffled(rng(p, "cut"), jokers(p)) : deck;
+        Deck after = from.cut();
+        if (after.equals(deck)) return; // refused before the cast ({@link #refusal})
         write(stack, after);
         synced(p);
         sound(p, SoundEvents.BOOK_PAGE_TURN, 0.7f);
+    }
+
+    /**
+     * Why a press of an Arcana relic would do nothing, or null if it would do something: checked before the cast
+     * (CastingService), so a cut with one card left, or a draw with nothing left to draw, costs nothing.
+     */
+    @Nullable
+    public static Component refusal(ServerPlayer p, RelicGenome genome, @Nullable String action) {
+        Rite rite = genome.signature().rite();
+        if (!rite.kind().equals(ArcanaRite.ID) || !rite.trigger().equals(Rite.CAST)) return null;
+        ItemStack stack = ThrallService.relicStack(p, genome.seed());
+        if (stack.isEmpty()) return null;
+        Deck deck = read(stack);
+        if (!deck.dealt()) return null; // the first press deals the starter deck
+        int handMax = rite.integer("hand", ArcanaRules.HAND);
+        if (action == null) action = deck.hand().size() >= handMax ? ArcanaRules.PLAY_ACTION : ArcanaRules.DRAW_ACTION;
+        int left = deck.pile().isEmpty() ? deck.discards() + jokers(p) : deck.pile().size();
+        return switch (action) {
+            case ArcanaRules.PLAY_ACTION -> deck.hand().isEmpty() ? Component.translatable("message.relicforge.arcana.hand_empty") : null;
+            case ArcanaRules.CUT_ACTION -> left < 2 ? Component.translatable("message.relicforge.arcana.cut_nothing") : null;
+            case ArcanaRules.DRAW_ACTION -> left < 1 ? Component.translatable("message.relicforge.arcana.nothing_left") : null;
+            default -> null;
+        };
     }
 
     /** The target, then every foe near it nearest first: a run's cards leap along it. */

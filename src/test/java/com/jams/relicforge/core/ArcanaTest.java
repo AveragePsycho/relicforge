@@ -125,6 +125,10 @@ class ArcanaTest {
         Card trump = Card.minor(Suit.WANDS, 9, "", true, "test");
         ArcanaRules.Play lifted = ArcanaRules.play(List.of(c(Suit.CUPS, 2), trump, c(Suit.SWORDS, 5)), 1.0);
         assertEquals(high.multiplier() + ArcanaRules.TRUMP_LIFT, lifted.multiplier(), 1e-9);
+        // A joker copying a trump (to pair it) plays as a plain card: only the trump itself plays harder.
+        ArcanaRules.Play twin = ArcanaRules.play(List.of(Card.minor(Suit.SWORDS, 7, "", true, "test"), Card.joker()), 1.0);
+        assertEquals(Combo.Kind.PAIR, twin.combo().kind());
+        assertEquals(ArcanaRules.TRUMP_POWER, twin.strikes().get(0).power() / twin.strikes().get(1).power(), 1e-9);
     }
 
     @Test
@@ -341,7 +345,8 @@ class ArcanaTest {
         for (String k : List.of("relicforge.delivery.deal", "relicforge.payload.draw", "relicforge.motif.stacked_deck",
                 "relicforge.modifier.wild_card", "explain.relicforge.delivery.deal", "explain.relicforge.effect.draw_card",
                 "explain.relicforge.motif.stacked_deck", "explain.relicforge.modifier.wild_card", "tooltip.relicforge.delivery_hint.deal",
-                "message.relicforge.arcana.reshuffled", "demo.relicforge.deal", "demo.relicforge.draw")) need.add(k);
+                "message.relicforge.arcana.reshuffled", "message.relicforge.arcana.hand_empty", "message.relicforge.arcana.cut_nothing",
+                "message.relicforge.arcana.nothing_left", "hud.relicforge.arcana.cut", "demo.relicforge.deal", "demo.relicforge.draw")) need.add(k);
         for (String t : List.of(Rite.CAST, Rite.HIT, Rite.KILL)) need.add("rite.relicforge.arcana." + t);
         for (String t : List.of("combos", "deck", "trumps", "majors", "peek")) need.add("rite.relicforge.arcana." + t);
         List<String> missing = new ArrayList<>();

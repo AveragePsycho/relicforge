@@ -190,6 +190,13 @@ public final class CastingService {
             refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
+        // rf456: an Arcana press with nothing to do (a cut with one card left): no cast, nothing spent.
+        Component misdealt = com.jams.relicforge.arcana.ArcanaService.refusal(player, genome, action);
+        if (misdealt != null) {
+            actionBar(player, misdealt.copy().withStyle(ChatFormatting.GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
         // rf99: kinesis needs its material near (Jams): no water by a water relic, no cast, nothing spent.
         if (Kinesis.is(genome) && !Kinesis.available(player, genome, profile)) {
             actionBar(player, Component.translatable("message.relicforge.kinesis_nothing."

@@ -8702,6 +8702,12 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   name steam (it deals no damage).
 - Try it: `/relicforge relic deal psychic rare`, equip it, cast three times, cast again to play; G builds the deck
   from shards and Facsimile parts in your pack. Not playtested.
+- Quality pass: `markContentsDirty` writes emblem members back first (a deck in an emblem showed a stale hand), and the
+  client keeps an emblem's picked member when only a member's state changed; a joker pairing a trump no longer plays as
+  a trump; a cut on a dry pile shuffles first, and a press with nothing to do (cut with one card, play with no hand) is
+  refused before the cast (`ArcanaService.refusal`, nothing spent, reason on the action bar); the HUD stays on screen
+  at narrow widths, clears a left-handed offhand slot, says "Sneak-cast: cut" when that's the press, and lets a played
+  hand linger a moment with what it made. Demos `deal_fabled`, `deal_mythic`.
 
 ## rf457: the Swarm cornerstone (idea 13 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md; Jams approved)
 - Rite kind `swarm` (`core/rite/SwarmRite`, Rare up; verdant leans to it most, corrosive, shadow and lightning a little).

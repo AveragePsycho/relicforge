@@ -67,7 +67,8 @@ public final class ClientCoreState {
 
     public static void applyContents(List<ItemStack> stacks) {
         for (int i = 0; i < SpatialCore.SLOTS; i++) {
-            if (!ItemStack.matches(SLOT_STACKS[i], stacks.get(i))) LAST_MEMBER[i] = 0;
+            boolean same = ItemStack.matches(SLOT_STACKS[i], stacks.get(i));
+            long[] before = seeds(i);
             SLOT_STACKS[i] = stacks.get(i);
             EMBLEMS[i] = com.jams.relicforge.item.EmblemNbt.fromStack(SLOT_STACKS[i]).orElse(null);
             List<ItemStack> members = EMBLEMS[i] != null ? EMBLEMS[i].members() : List.of(SLOT_STACKS[i]);
@@ -77,9 +78,21 @@ public final class ClientCoreState {
                 GENOMES[seat] = RelicNbt.fromStack(STACKS[seat]).orElse(null);
                 if (GENOMES[seat] == null) STACKS[seat] = ItemStack.EMPTY;
             }
+            // A member's own state changing (an Arcana deck drawing, rf456) is the same emblem: keep its picked member.
+            if (!same && !Arrays.equals(before, seeds(i))) LAST_MEMBER[i] = 0;
         }
         for (int i = 0; i < SpatialCore.TRINKETS; i++) TRINKETS[i] = SpatialCore.SLOTS + i < stacks.size() ? stacks.get(SpatialCore.SLOTS + i) : ItemStack.EMPTY;
         refreshLoadout();
+    }
+
+    /** The seeds of the relics seated in slot {@code slot} (0 for an empty seat). */
+    private static long[] seeds(int slot) {
+        long[] out = new long[Seats.MEMBERS];
+        for (int m = 0; m < Seats.MEMBERS; m++) {
+            RelicGenome g = GENOMES[Seats.seat(slot, m)];
+            out[m] = g == null ? 0 : g.seed();
+        }
+        return out;
     }
 
     // --- artifacts (depth pass, step 3) --------------------------------------------------------
