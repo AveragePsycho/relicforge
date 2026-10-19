@@ -181,6 +181,8 @@ public final class Primitives {
             "in_sync",
             // rf447: the Covenant's
             "trial_mark",
+            // cornerstone 16: the Patron's offering payload and invocation motif
+            "offering_mark", "invoke_patron",
             // the Grove: plant_seed [seconds] seeds what it hits (it sprouts where it falls), tend_grove [share, radius]
             // grows the caster's plants near the hit and has their grown spitters fire at it
             "plant_seed", "tend_grove");

@@ -468,7 +468,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest", "covenant" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest", "covenant", "beseech" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
@@ -1316,7 +1316,8 @@ public final class PowerExplainer {
             case "amplify" -> Key.of("effect.amplify", pct(e.num("multiplier", 1.5) - 1), secs(e.num("seconds", 8) * 20));
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
-            case "grave_mark", "banish", "trial_mark" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "grave_mark", "banish", "trial_mark", "offering_mark" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "invoke_patron" -> Key.of("effect.invoke_patron", num(cp.damage() * e.num("share", 0.6)), num(com.jams.relicforge.core.patron.PatronSpec.SMITE_COST));
             case "string_up" -> Key.of("effect.string_up", secs(Primitives.seconds(e, 8, sus) * 20));
             case "plant_seed" -> Key.of("effect.plant_seed", secs(e.num("seconds", 8) * 20));
             case "tend_grove" -> Key.of("effect.tend_grove", num(e.num("radius", 16)), pct(e.num("share", 0.04)));
@@ -1691,7 +1692,8 @@ public final class PowerExplainer {
             "piercing", "rebounding", "splintering", "overcharged", "featherweight", "broadened", "smouldering", "thrifty", "staggering",
             // rf261: the player-side pass's modifiers.
             "barrage", "far_reaching", "lingering_hex", "hair_trigger", "frugal_boon", "chain_reacting", "frostbitten", "vampiric_echo",
-            "stacking_hex", "overflow", "soul_harvest", "rattling", "bloodletting", "rallying_howl", "second_wind");
+            "stacking_hex", "overflow", "soul_harvest", "rattling", "bloodletting", "rallying_howl", "second_wind",
+            "faithful");   // cornerstone 16: the Patron
 
     private static void modifierLines(RelicGenome g, List<Line> out) {
         List<String> seen = new ArrayList<>();

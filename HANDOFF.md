@@ -8547,7 +8547,19 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   back. **Known gaps:** spirits use the Facsimile renderer with a tint, not translucency; no Smith's Guide page yet.
   Not playtested.
 
-## rf448: the Grove cornerstone (a garden that fights)
+## rf448: the Patron, cornerstone 16 (relic-powers/cornerstone-rites-ideas-2.md; Jams approved 2026-10-19)
+- Design: DESIGN.md "The Patron, a cornerstone rite". Core: `core/patron/` (PatronKind, Pact, PatronRequest,
+  PatronSpec, PatronPanel), `core/rite/PatronRite`, `core/axis/PatronEntries` (beseech, offering, invocation,
+  faithful, appended last in DefaultAxisPool). Game: `patron/PatronService` (handler, events, tick).
+- Defaults picked where the spec forked: six patrons (the three named plus Ash Tyrant, Green Crone, Hungering Dark);
+  added a `beseech` delivery so the boon has a cast; pure passives get a fatal trigger; gifts are vanilla effects;
+  the Mythic call is a big thrall (reuses ThrallService); the pact lives on the relic stack like the ossuary.
+  Not wired yet: Bargains, Vows, Research/Titles deeds and Ledger errands (the spec's "reuses").
+- **Verified:** `PatronTest` (14) and the whole suite pass (one test needs a Maven jar the sandbox lacks, as before); whole mod compiles (`tools/compile_check.sh`). **Check in game:**
+  a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
+  page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.
+
+## rf449: the Grove cornerstone (a garden that fights)
 - Jams approved idea 14 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md. DESIGN.md "The Grove" has the
   numbers. Defaults picked where the spec forked: plants are entities drawn from vanilla block models (not real blocks,
   so no griefing or claim trouble beyond a place check); crossing costs one XP level; the World Tree is raised from the

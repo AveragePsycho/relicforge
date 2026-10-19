@@ -1,0 +1,17 @@
+{
+  "order": 467,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["patron", "rite:patron"],
+  "requires_any": ["damage"],
+  "words": ["of Invocation", "of the Patron"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.2},
+      "do": [
+        {"type": "invoke_patron", "share": 0.6}
+      ]
+    }
+  ]
+}

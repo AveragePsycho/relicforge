@@ -489,6 +489,7 @@ public final class DemoRelics {
             // --- the Manifest cornerstone ----------------------------------------------------------------
             spec("manifest", Rarity.RARE, "manifest", p("burst_damage"), none(), none(), e("force")),
             spec("manifest_mythic", Rarity.MYTHIC, "manifest", p("burst_damage", "in_sync"), none(), none(), e("psychic")),
+            spec("beseech", Rarity.FABLED, "beseech", p("haste"), none(), none(), e("radiance")), // cornerstone 16: the Patron
             spec("sow", Rarity.RARE, "sow", p("seedling"), mo("overgrowth"), none(), e("verdant")), // cornerstone: the Grove
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
