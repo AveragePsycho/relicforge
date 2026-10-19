@@ -66,7 +66,8 @@ public final class Rites {
         register(new NullspaceRite()); // rf445: a cornerstone
         register(new ManifestRite());   // the Manifest cornerstone
         register(new CovenantRite());   // rf447
-        register(new FortuneRite());    // rf448: cornerstone 18
+        register(new PatronRite());     // cornerstone 16
+        register(new FortuneRite());    // rf449: cornerstone 18
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

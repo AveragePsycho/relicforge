@@ -354,10 +354,19 @@ public final class EffectPrimitives {
             case "trial_mark" -> {   // rf447: core.covenant.Trials
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.covenant.CovenantService.mark(target, ticks(ctx, e, 15));
             }
+            // The Patron (cornerstone 16): patron.PatronService.
+            case "offering_mark" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.patron.PatronService.markOffering(target, caster, ctx.genome(), ticks(ctx, e, 8));
+                }
+            }
+            case "invoke_patron" -> {
+                if (target != null && target != caster) com.jams.relicforge.patron.PatronService.invoke(ctx, target, e.num("share", 0.6));
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }
-            // Fortune (rf448): the creature's luck turns bad (rite.FortuneService).
+            // Fortune (rf449): the creature's luck turns bad (rite.FortuneService).
             case "jinx" -> {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.rite.FortuneService.jinx(caster, target,
                         ticks(ctx, e, 8), e.num("strength", com.jams.relicforge.core.rite.FortuneRite.JINX_STRENGTH));

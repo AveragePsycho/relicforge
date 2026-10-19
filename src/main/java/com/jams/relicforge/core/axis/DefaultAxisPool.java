@@ -1234,7 +1234,8 @@ public final class DefaultAxisPool {
         nullspace(pool);   // rf445
         manifest(pool);   // the Manifest cornerstone
         covenant(pool);   // rf447
-        fortune(pool);   // rf448: cornerstone 18
+        PatronEntries.add(pool);   // cornerstone 16: the Patron
+        fortune(pool);   // rf449: cornerstone 18
         return pool;
     }
 
@@ -1304,7 +1305,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * The Fortune rite's entries (rf448, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * The Fortune rite's entries (rf449, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
      * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
      */
     private static void fortune(AxisPool pool) {

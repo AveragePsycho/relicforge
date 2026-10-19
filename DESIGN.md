@@ -3327,7 +3327,46 @@ you instead.
   Remote (with the spirit away, the relic is cast from where it stands), modifier Automatic (Manifest relics only: it
   fights alone and reaches farther but takes no orders).
 
-## Fortune (built in rf448; cornerstone 18)
+## The Patron, a cornerstone rite (built in rf448; idea 16 in relic-powers/cornerstone-rites-ideas-2.md)
+
+Jams's ask: a pact with something bound to the relic, strong boons paid for with favour, earned by offerings and
+by doing what it asks. Built on the rite pattern (necromancy, the fold).
+
+- **Who it is** (`core.patron.PatronKind`): six patrons, each drawn by elements: the Drowned God (water, ice), the
+  Starved Saint (radiance, blood), the Archivist's Echo (psychic, void), the Ash Tyrant (fire), the Green Crone
+  (verdant) and the Hungering Dark (shadow, necrotic). Each has two kinds of kill it likes, the offerings it takes,
+  a boon, four gifts in order and the deeds it asks for. Every relic's patron also gets its own name ("Ulmarrow, the
+  Drowned God"); the signature is named for it ("the Oath of the Drowned God").
+- **Which relics** (`core.rite.PatronRite`, from Rare): the `beseech` delivery performs it on cast; the `offering`
+  payload and `invocation` motif bind it; radiance, psychic and shadow relics (water a little) roll it by
+  affinity. Trigger: cast (beseech), kill (a relic kill may draw the boon, 20-50%, rests 20 s), or fatal on a pure
+  passive (a killing blow turned aside for twice a boon's favour, rests 300 s).
+- **The pact** (`core.patron.Pact`, on the relic's stack as `RelicPact`, so it goes with the relic): favour 0-100,
+  fading 12 a day untended (6 with `faithful`), worked out lazily from when it was last settled. Mood is favour less
+  15 per grievance: wrathful (below 0: answers nothing, gifts withheld), restless (gifts withheld), content, pleased,
+  exalted (boons last x0.6/x0.85/x1/x1.15/x1.3).
+- **Favour comes from** kills it likes, by any means while the relic is equipped (max health / 10, within 0.5-6, x2.5),
+  kills the `offering` payload marked within 8 s (x3 more, whoever made the kill; bosses +20), offerings handed over
+  on the panel (an item table per patron; it takes only what fills it, or what an offering deed still needs), and deeds.
+- **Spent on** a boon (cast or the panel): its effects for 10/12/15/18 s by rank, costing 30/25/20/15 favour; Mythic
+  adds a level. **Mythic** sneak-cast (or the panel) with 70 favour calls the patron itself: a great thrall (1.6x
+  body, its colour, kin perk, 85% power) for 15 s.
+- **Deeds** (`core.patron.PatronRequest`, Fabled and up): sneak-cast (or the panel) asks for one; take it on or refuse
+  it (-5). Slay N of a kind, go to a place (Nether, End, Backrooms, below y 0, above y 150, the ocean), keep a rule
+  for minutes (no damage, no eating, no armour; breaking it starts the count over) or bring N of an item. Three in-game
+  days to do it; it asks more each time and pays 20-44 favour. Done: a grievance forgiven and, while it has any left
+  (2 at Fabled, 4 at Mythic), a gift. Failed or abandoned: -15 favour and a grievance.
+- **Gifts** are its passive effects, kept up every 5 s (16 s each, so night vision never flickers) while it's content.
+- **Lone rite**: boons cost x0.8 and last x1.5, everything given is worth x1.25, one more gift, kill chance +10%.
+- **The panel page (G)**: favour gauge and mood, beseech and call, its boon, what it likes and offer buttons for what
+  you carry, the deed (take on, refuse, progress, time left, abandon) and its gifts (granted, withheld, locked).
+- **Presses** (`PatronRite.actions`, through CastBindings): cast is the boon; sneak-cast calls it when it can come,
+  else petitions it (Fabled+). With neither, sneak-cast stays free for the relic's secondary.
+- **Entries**: delivery `beseech`, payload `offering` (primitive `offering_mark`), motif `invocation` (on 20% of hits
+  a content patron strikes for 60% of a relic hit, 2 favour; primitive `invoke_patron`), modifier `faithful`.
+- Players only: a bearer's patron relic does nothing (`RiteRuntime.PLAYER_ONLY`).
+
+## Fortune (built in rf449; cornerstone 18)
 
 Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `relic-powers/cornerstone-rites-ideas-2.md`,
 18). A luck meter you spend to bend chances; luck spent short turns into debt that comes back as bad luck.

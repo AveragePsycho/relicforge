@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf448: the Fortune rite (cornerstone 18): luck, charms, debt, its panel page and its entries. */
+/** rf449: the Fortune rite (cornerstone 18): luck, charms, debt, its panel page and its entries. */
 class FortuneTest {
     private final AxisPool pool = DefaultAxisPool.create();
 

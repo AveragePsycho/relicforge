@@ -43,7 +43,7 @@ public final class StatEffects {
         return crit(p, null);
     }
 
-    /** Rolls a player's crit chance on {@code target} (null: none known); a Fortune relic's luck bends it (rf448). */
+    /** Rolls a player's crit chance on {@code target} (null: none known); a Fortune relic's luck bends it (rf449). */
     public static boolean crit(Player p, @javax.annotation.Nullable LivingEntity target) {
         double chance = StatValues.effective(p, Stats.CRIT_CHANCE);
         boolean rolled = chance > 0 && p.getRandom().nextDouble() < chance;
