@@ -86,7 +86,7 @@ public final class PatronPanel {
                     col.add(Widgets.row(Widgets.button(ACCEPT, Txt.of("panel.relicforge.patron.accept"), true).with("style", "primary"),
                             Widgets.button(REFUSE, Txt.of("panel.relicforge.patron.refuse", Txt.number(Pact.REFUSED)), true)));
                 } else {
-                    double got = r.type().equals(PatronRequest.KEEP) ? r.kept(now) / 60.0 : r.progress();
+                    double got = r.type().equals(PatronRequest.KEEP) ? r.progress() / 60.0 : r.progress();
                     double need = r.type().equals(PatronRequest.KEEP) ? r.needed() / 60.0 : r.needed();
                     col.add(Widgets.gauge(Txt.of("panel.relicforge.patron.progress", Txt.number(Math.floor(got * 10) / 10.0), Txt.number(need)),
                             r.fraction(now), 1, GOOD));

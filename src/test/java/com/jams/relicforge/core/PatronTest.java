@@ -193,12 +193,18 @@ class PatronTest {
     void deedsRunOutAndRulesBreak() {
         PatronSpec s = spec(Rarity.FABLED, false);
         Pact keep = new Pact(50, 0, 0, 0, 0, new PatronRequest(PatronRequest.KEEP, "fasting", 120, 0, 0, 0, 20, false)).accept(0).pact();
+        assertEquals(0, keep.request().fraction(60 * 20), 1e-9, "time alone keeps nothing: the runtime counts kept seconds");
+        for (int i = 0; i < 60; i++) keep = keep.kept("fasting", i * 20, s).pact();
         assertEquals(0.5, keep.request().fraction(60 * 20), 1e-9);
+        assertSame(keep, keep.kept("unscathed", 10, s).pact(), "another rule isn't this one");
         Pact broken = keep.broke("fasting", 60 * 20).pact();
         assertEquals(0, broken.request().fraction(60 * 20), 1e-9, "a broken fast starts over");
         assertSame(keep, keep.broke("unscathed", 10).pact(), "another rule isn't this one");
-        assertEquals(Pact.Event.NONE, broken.check(60 * 20 + 119 * 20, s).event());
-        assertEquals(Pact.Event.GIFT, broken.check(60 * 20 + 120 * 20, s).event(), "kept long enough, it's done");
+        Pact.Outcome o = new Pact.Outcome(broken, Pact.Event.NONE);
+        for (int i = 0; i < 120; i++) o = o.pact().kept("fasting", 2000 + i * 20, s);
+        assertEquals(Pact.Event.GIFT, o.event(), "kept long enough, it's done");
+        Pact overdue = new Pact(50, 0, 0, 0, 0, new PatronRequest(PatronRequest.KEEP, "fasting", 1, 1, 0, 100, 20, true));
+        assertEquals(Pact.Event.FAILED, overdue.check(100, s).event(), "done but past the deadline doesn't pay");
 
         // A slaying deed left undone runs out.
         Pact slay = new Pact(50, 0, 0, 0, 0, new PatronRequest(PatronRequest.SLAY, "undead", 5, 0, 0, 0, 20, false)).accept(0).pact();

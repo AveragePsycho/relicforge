@@ -89,12 +89,14 @@ public final class PatronService {
     public static final String TAG = "RelicPact";
     /** A creature's persistent tag naming who offered it (the offering payload) and until when. */
     public static final String OFFERED = "RelicforgeOffered";
+    /** Set on a creature whose death has fed its patrons. */
+    static final String FED = "RelicforgePatronFed";
     /** Favour a kill is worth before the patron's liking: its max health over this, within {@link #KILL_MIN}-{@link #KILL_MAX}. */
     static final double KILL_SCALE = 10, KILL_MIN = 0.5, KILL_MAX = 6;
     /** A liked kill's weight, and an offered one's (offering payload). Bosses add {@link #BOSS} on top. */
     static final double LIKED = 2.5, OFFERED_KILL = 3, BOSS = 20;
     /** Gifts are kept up this often (ticks), each lasting long enough never to flicker (night vision blinks under 10 s). */
-    static final int GIFT_EVERY = 100, GIFT_TICKS = 320;
+    static final int GIFT_EVERY = 100, GIFT_TICKS = 400, GIFT_LOW = 240;
 
     public static final String BOON = PatronRite.BOON, CALL = PatronRite.CALL, PETITION = PatronRite.PETITION;
 
@@ -301,6 +303,7 @@ public final class PatronService {
         Facsimile f = ThrallService.raise(p, genome, as, self, body, p.serverLevel(), at);
         if (f == null) return;
         setPact(p, stack, paid);
+        CALLED.put(p.getUUID() + "|" + genome.seed(), now + spec.callSeconds() * 20L);
         f.setCustomName(Component.literal(spec.fullName()));
         Visuals.cue(p.serverLevel(), genome, PowerCue.SUMMON_BOUND, at, p.getBoundingBox().getCenter(), f.getBbHeight(), 0);
         RelicSounds.play(p.level(), at.x, at.y, at.z, SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5f, 1.4f);
@@ -334,8 +337,11 @@ public final class PatronService {
         double room = PatronSpec.MAX - pact.favourAt(now, spec);
         int take = (int) Math.ceil(room / Math.max(0.01, c.each() * spec.gain()));
         PatronRequest r = pact.request();
-        if (r != null && r.accepted() && r.type().equals(PatronRequest.OFFER) && r.target().equals(c.item())) {
-            take = Math.max(take, r.needed() - r.progress());
+        boolean deed = r != null && r.accepted() && r.type().equals(PatronRequest.OFFER) && r.target().equals(c.item());
+        if (deed) take = Math.max(take, r.needed() - r.progress());
+        if (take <= 0) {
+            refuse(p, Component.translatable("message.relicforge.patron.sated", spec.fullName()));
+            return;
         }
         take = Math.max(1, Math.min(take, c.count()));
         int taken = remove(p, c.item(), take);
@@ -351,9 +357,16 @@ public final class PatronService {
 
     // --- the offering and invocation entries -------------------------------------------------------------
 
+    /** Whether a death can feed a patron: not a player, nor anything conjured by a relic (thralls, summons, doubles). */
+    static boolean offerable(LivingEntity e) {
+        if (e instanceof Player || e instanceof com.jams.relicforge.entity.Doppelganger) return false;
+        if (e instanceof Facsimile f && (f.isThrall() || f.isMinion())) return false;
+        return com.jams.relicforge.effect.Summons.ownerOf(e) == null && !e.getPersistentData().contains(com.jams.relicforge.effect.Summons.TAG);
+    }
+
     /** The offering payload: if {@code target} dies within {@code ticks}, its death is offered to {@code by}'s patrons. */
     public static void markOffering(LivingEntity target, LivingEntity by, RelicGenome relic, int ticks) {
-        if (!(by instanceof Player) || target instanceof Player || target == by) return;
+        if (!(by instanceof Player) || !offerable(target) || target == by) return;
         CompoundTag tag = new CompoundTag();
         tag.putUUID("Owner", by.getUUID());
         tag.putLong("Until", target.level().getGameTime() + ticks);
@@ -389,10 +402,13 @@ public final class PatronService {
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
         if (event.isCanceled() || !(dead.level() instanceof ServerLevel level) || dead instanceof Player) return;
-        if (dead instanceof Facsimile f && (f.isThrall() || f.isMinion())) return;
+        if (!offerable(dead) || dead.getPersistentData().getBoolean(FED)) return;
+        // One death feeds once, even if something later cancels it and the creature dies again.
+        dead.getPersistentData().putBoolean(FED, true);
         UUID offeredBy = null;
         CompoundTag mark = dead.getPersistentData().getCompound(OFFERED);
         if (mark.hasUUID("Owner") && level.getGameTime() <= mark.getLong("Until")) offeredBy = mark.getUUID("Owner");
+        dead.getPersistentData().remove(OFFERED);
         List<String> kinds = categories(dead);
         Map<UUID, ServerPlayer> feeds = new LinkedHashMap<>();
         if (event.getSource().getEntity() instanceof ServerPlayer killer) feeds.put(killer.getUUID(), killer);
@@ -402,7 +418,7 @@ public final class PatronService {
 
     private static void fed(ServerPlayer p, LivingEntity dead, List<String> kinds, boolean offered) {
         long now = p.level().getGameTime();
-        boolean boss = dead.getType().is(Tags.EntityTypes.BOSSES);
+        boolean boss = com.jams.relicforge.cast.EffectPrimitives.boss(dead);
         for (RelicGenome genome : SignatureService.equipped(p)) {
             Rite rite = genome.signature().rite();
             if (!rite.kind().equals(PatronRite.ID)) continue;
@@ -443,6 +459,7 @@ public final class PatronService {
                 Pact.Outcome o = new Pact.Outcome(pact, Pact.Event.NONE);
                 if (r.type().equals(PatronRequest.VISIT) && at(p, r.target())) o = pact.visited(r.target(), now, spec);
                 else if (r.type().equals(PatronRequest.KEEP) && r.target().equals(Rules.UNARMOURED) && armoured(p)) o = pact.broke(Rules.UNARMOURED, now);
+                else if (r.type().equals(PatronRequest.KEEP)) o = pact.kept(r.target(), now, spec);
                 Pact.Outcome checked = o.pact().check(now, spec);
                 if (checked.event() != Pact.Event.NONE) o = checked;
                 if (!o.pact().equals(pact) || o.event() != Pact.Event.NONE) report(p, stack, genome, spec, o);
@@ -522,8 +539,13 @@ public final class PatronService {
         return false;
     }
 
+    /** Owner|relic to the game time its called patron leaves (in whatever dimension it stands). */
+    private static final Map<String, Long> CALLED = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** Whether this relic's patron is out on the field. */
     static boolean called(ServerPlayer p, long seed) {
+        Long until = CALLED.get(p.getUUID() + "|" + seed);
+        if (until != null && p.level().getGameTime() < until) return true;
         for (Facsimile f : ThrallService.thralls(p)) if (f.thrallRelic() == seed) return true;
         return false;
     }
@@ -539,7 +561,7 @@ public final class PatronService {
     }
 
     private static void count(Map<String, Integer> counts, ItemStack s, PatronKind k) {
-        if (s.isEmpty()) return;
+        if (s.isEmpty() || s.hasTag()) return;
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem());
         if (id != null && k.offerings().containsKey(id.toString())) counts.merge(id.toString(), s.getCount(), Integer::sum);
     }
@@ -553,7 +575,8 @@ public final class PatronService {
             if (left <= 0) break;
             if (s.isEmpty()) continue;
             ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem());
-            if (id == null || !id.toString().equals(item)) continue;
+            // Never a named, enchanted or written copy: only plain ones go.
+            if (id == null || !id.toString().equals(item) || s.hasTag()) continue;
             int take = Math.min(left, s.getCount());
             s.shrink(take);
             left -= take;
@@ -565,6 +588,9 @@ public final class PatronService {
     private static void give(ServerPlayer p, PatronKind.Effect e, int boost, int ticks, boolean ambient) {
         MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(e.id()));
         if (effect == null) return;
+        // A gift is topped up only when it's missing or running low: re-adding resets an effect (and its modifiers).
+        MobEffectInstance has = p.getEffect(effect);
+        if (ambient && has != null && has.getAmplifier() >= e.amplifier() + boost && (has.isInfiniteDuration() || has.getDuration() > GIFT_LOW)) return;
         p.addEffect(new MobEffectInstance(effect, effect.isInstantenous() ? 1 : ticks, e.amplifier() + boost, ambient, !ambient, true));
     }
 

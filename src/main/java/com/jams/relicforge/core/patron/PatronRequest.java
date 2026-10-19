@@ -14,8 +14,8 @@ import java.util.Map;
  * @param type     {@link #SLAY}, {@link #VISIT}, {@link #KEEP} or {@link #OFFER}
  * @param target   kill category, place, rule or item id
  * @param needed   kills, items, or seconds the rule is kept (1 for a visit)
- * @param progress kills or items so far (a kept rule counts from {@code since} instead)
- * @param since    game time a kept rule was last taken up (accepting, or after a break)
+ * @param progress kills, items, or seconds a rule has been kept while the relic was equipped (counted by the runtime)
+ * @param since    game time it was accepted
  * @param deadline game time it runs out (0 while only offered)
  * @param reward   favour it pays
  * @param accepted whether the bearer took it on
@@ -26,15 +26,9 @@ public record PatronRequest(String type, String target, int needed, int progress
     /** How long an accepted request runs: three in-game days. */
     public static final long TIME = 3 * 24000L;
 
-    /** Seconds a rule must be kept for. */
-    public long kept(long now) {
-        return type.equals(KEEP) && accepted ? Math.max(0, (now - since) / 20) : 0;
-    }
-
     /** How far along it is, from 0 to 1. */
     public double fraction(long now) {
-        double got = type.equals(KEEP) ? kept(now) : progress;
-        return needed <= 0 ? 1 : Math.min(1, got / needed);
+        return needed <= 0 ? 1 : Math.min(1, progress / (double) needed);
     }
 
     public boolean done(long now) {
@@ -53,7 +47,7 @@ public record PatronRequest(String type, String target, int needed, int progress
         return new PatronRequest(type, target, needed, Math.min(needed, progress + by), since, deadline, reward, accepted);
     }
 
-    /** A kept rule was broken: it starts over from now (the deadline stands). */
+    /** A kept rule was broken: its count starts over (the deadline stands). */
     public PatronRequest broken(long now) {
         return new PatronRequest(type, target, needed, 0, now, deadline, reward, accepted);
     }

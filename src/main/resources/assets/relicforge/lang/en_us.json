@@ -3823,6 +3823,7 @@
   "message.relicforge.patron.called": "%s steps into the world",
   "message.relicforge.patron.already": "%s is already here",
   "message.relicforge.patron.offered": "%s takes %s %s",
+  "message.relicforge.patron.sated": "%s wants nothing more just now",
   "calamity.relicforge.blight": "Encroachment",
   "calamity.relicforge.second_sky": "Second Sky",
   "calamity.relicforge.blight.spread": "Your element spreads over the ground from where you aim (up to %s blocks away) for %ss, creeping up to %s blocks out.",

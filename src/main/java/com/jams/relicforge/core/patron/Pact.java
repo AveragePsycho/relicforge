@@ -144,6 +144,11 @@ public record Pact(double favour, long tended, int grievance, int gifts, int don
         return progress(PatronRequest.OFFER, item, count, now, spec);
     }
 
+    /** A second passed with {@code rule} kept and the relic equipped (the runtime counts only then). */
+    public Outcome kept(String rule, long now, PatronSpec spec) {
+        return progress(PatronRequest.KEEP, rule, 1, now, spec);
+    }
+
     /** The bearer broke {@code rule}. */
     public Outcome broke(String rule, long now) {
         if (request == null || !request.accepted() || !request.type().equals(PatronRequest.KEEP) || !request.target().equals(rule)) {
@@ -167,6 +172,7 @@ public record Pact(double favour, long tended, int grievance, int gifts, int don
     private static Outcome check(Pact p, long now, PatronSpec spec, Event otherwise) {
         PatronRequest r = p.request;
         if (r == null || !r.accepted()) return new Outcome(p, otherwise);
+        if (r.expired(now)) return new Outcome(p.failed(now, spec), Event.FAILED);
         if (r.done(now)) {
             Pact s = p.settled(now, spec);
             boolean gift = s.gifts < Math.min(spec.gifts(), spec.patron().gifts().size());
@@ -174,7 +180,6 @@ public record Pact(double favour, long tended, int grievance, int gifts, int don
                     s.gifts + (gift ? 1 : 0), s.done + 1, null);
             return new Outcome(out, gift ? Event.GIFT : Event.DONE);
         }
-        if (r.expired(now)) return new Outcome(p.failed(now, spec), Event.FAILED);
         return new Outcome(p, otherwise);
     }
 
