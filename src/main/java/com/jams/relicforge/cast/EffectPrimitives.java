@@ -354,6 +354,15 @@ public final class EffectPrimitives {
             case "trial_mark" -> {   // rf447: core.covenant.Trials
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.covenant.CovenantService.mark(target, ticks(ctx, e, 15));
             }
+            // The Patron (cornerstone 16): patron.PatronService.
+            case "offering_mark" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.patron.PatronService.markOffering(target, caster, ctx.genome(), ticks(ctx, e, 8));
+                }
+            }
+            case "invoke_patron" -> {
+                if (target != null && target != caster) com.jams.relicforge.patron.PatronService.invoke(ctx, target, e.num("share", 0.6));
+            }
             // Contagion (cornerstone 20): what it hits catches the relic's strain (plague.ContagionService).
             case "infect" -> {
                 if (target != null && target != caster) com.jams.relicforge.plague.ContagionService.infectFrom(ctx, target);

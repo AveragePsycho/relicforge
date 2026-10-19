@@ -181,6 +181,8 @@ public final class Primitives {
             "in_sync",
             // rf447: the Covenant's
             "trial_mark",
+            // cornerstone 16: the Patron's offering payload and invocation motif
+            "offering_mark", "invoke_patron",
             // cornerstone 20: Contagion (core.rite.ContagionRite) infects what it hits with the relic's strain
             "infect");
 

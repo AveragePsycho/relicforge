@@ -1234,6 +1234,7 @@ public final class DefaultAxisPool {
         nullspace(pool);   // rf445
         manifest(pool);   // the Manifest cornerstone
         covenant(pool);   // rf447
+        PatronEntries.add(pool);   // cornerstone 16: the Patron
         contagion(pool);   // cornerstone 20
         return pool;
     }
