@@ -474,6 +474,10 @@ public final class DemoRelics {
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
+            // The Exosuit cornerstone: a Mythic suit (a mode), a light Fabled one, and a motif that wakes inside one.
+            spec("exosuit", Rarity.MYTHIC, "exosuit", p("burst_damage"), none(), none(), e("lightning")),
+            spec("exosuit_light", Rarity.FABLED, "exosuit", p("burst_damage"), none(), m("light_frame"), e("fire")),
+            spec("afterburner", Rarity.RARE, "bolt", p("burst_damage"), mo("afterburner"), none(), e("fire")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

@@ -333,6 +333,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(JuicePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(JuicePacket::encode).decoder(JuicePacket::decode)
                 .consumerMainThread(JuicePacket::handle).add();
+        // The Exosuit (a cornerstone rite): who wears one and what's fitted, for everyone near.
+        CHANNEL.messageBuilder(com.jams.relicforge.exo.ExoPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(com.jams.relicforge.exo.ExoPacket::encode).decoder(com.jams.relicforge.exo.ExoPacket::decode)
+                .consumerMainThread(com.jams.relicforge.exo.ExoPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

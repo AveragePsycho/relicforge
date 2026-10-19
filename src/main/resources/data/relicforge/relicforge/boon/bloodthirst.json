@@ -1,5 +1,5 @@
 {
-  "order": 604,
+  "order": 608,
   "weight": 6,
   "provides": ["boon", "boon:stance", "physical_boon"],
   "words": ["Thirst", "Fang", "Leech"]
