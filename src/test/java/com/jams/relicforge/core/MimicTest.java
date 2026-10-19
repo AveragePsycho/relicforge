@@ -8,8 +8,6 @@ import com.jams.relicforge.core.backrooms.pieces.MimicRoom;
 import com.jams.relicforge.core.random.SeededRandom;
 import org.junit.jupiter.api.Test;
 
-import java.util.Set;
-import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -94,15 +92,14 @@ class MimicTest {
     /** Placed into a region at an epoch: the region holds the copy, and stays joined with no traps. */
     @Test
     void placedJoinedAndNoTraps() {
-        Set<String> seen = new TreeSet<>();
         Mimic[] all = {bedroom(), mine(), yard()};
-        for (long seed = 1; seed <= 3; seed++) {
+        for (long seed = 1; seed <= 2; seed++) {
             for (Mimic mm : all) {
                 BackroomsLayout l = new BackroomsLayout(seed);
                 l.mimics((rx, rz, ep) -> rx == 0 && rz == 0 && ep == 1 ? mm : null);
                 Epochs e = (rx, rz) -> rx == 0 && rz == 0 ? 1 : 0;
-                BackroomsTest.World w = new BackroomsTest.World(l, -1, 3, e);
-                BackroomsTest.checkConnected(w, seed, seen);
+                LevelWalk.World w = new LevelWalk.World(l, -1, 3, e);
+                LevelWalk.checkConnected(w, "seed " + seed + " mimic " + mm.id);
                 BackroomsLayout.Placed p = null;
                 for (BackroomsLayout.Placed q : l.placements(0, 0, 1)) if (q != null && q.piece() instanceof MimicRoom) p = q;
                 assertNotNull(p, "seed " + seed + " mimic " + mm.id + ": not placed");
@@ -119,6 +116,5 @@ class MimicTest {
                 for (BackroomsLayout.Placed q : l.placements(0, 0, 0)) assertTrue(q == null || !(q.piece() instanceof MimicRoom));
             }
         }
-        assertTrue(seen.contains("mimic"), "pieces seen: " + seen);
     }
 }

@@ -1,6 +1,5 @@
 package com.jams.relicforge.core.blight.works;
 
-import com.jams.relicforge.core.blight.HoldPlan;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -92,10 +91,9 @@ class HoldStairTest {
 
     private static int[] count(int index) {
         int[] n = new int[3];
-        for (long seed = 1; seed <= 6; seed++) {
-            HoldPlan.Floor f = HoldPlan.floor(seed, index, 60, new HoldPlan.Spokes(6, 0.4, List.of(
-                    new HoldPlan.Mirror(0.4, HoldPlan.Room.LARDER), new HoldPlan.Mirror(0.4 + Math.PI, HoldPlan.Room.NEST))));
-            for (Shape.Cell c : HoldWorks.floor(f).shape().cells()) {
+        for (HoldWorksTest.Built b : HoldWorksTest.floors()) {
+            if (b.index() != index || b.order() != 6) continue;
+            for (Shape.Cell c : b.layout().shape().cells()) {
                 if (c.part() == Part.THORN) n[0]++;
                 if (c.part() == Part.TURRET) n[1]++;
                 if (c.part() == Part.MORTAR) n[2]++;

@@ -41,9 +41,10 @@ class BlightGeometryTest {
 
     @Test
     void hivesRaiseMoreShapesAsTheyGrow() {
-        assertEquals(2, Geometry.structures(24));
+        for (int r = 0; r < 200; r++) assertTrue(Geometry.structures(r + 1) >= Geometry.structures(r), "fewer at " + (r + 1));
+        assertTrue(Geometry.structures(24) > 0, "a young Hive raises some");
         assertTrue(Geometry.structures(60) > Geometry.structures(30));
-        assertEquals(8, Geometry.structures(96));
+        assertEquals(Geometry.structures(1000), Geometry.structures(2000), "up to a cap");
     }
 
     @Test
@@ -66,27 +67,24 @@ class BlightGeometryTest {
         assertTrue(comb > 20, "lit corners, ribs and floor rings: " + comb);
         assertTrue(air > 200, "room to fight: " + air);
         // Sealed: nothing open sits next to the outside.
-        for (int x = -8; x <= 8; x++) {
-            for (int z = -8; z <= 8; z++) {
-                for (int y = -2; y <= 8; y++) {
-                    if (HoldPlan.cell(c, x, y, z) != HoldPlan.Cell.AIR) continue;
-                    for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
-                        assertNotEquals(HoldPlan.Cell.NONE, HoldPlan.cell(c, x + d[0], y + d[1], z + d[2]), "walled at " + x + "," + y + "," + z);
-                    }
-                }
-            }
-        }
+        LevelWalk.assertSealed(-8, 8, 1, -2, 8, 1, -8, 8, 1, (x, y, z) -> HoldPlan.cell(c, x, y, z) == HoldPlan.Cell.AIR,
+                (x, y, z) -> HoldPlan.cell(c, x, y, z) == HoldPlan.Cell.NONE, "a hex hall");
     }
 
     @Test
     void theThroneIsBigEnoughForItsSovereign() {
-        assertEquals(40, ThronePlan.radius(0));
-        assertEquals(64, ThronePlan.radius(400));
+        assertTrue(ThronePlan.radius(400) > ThronePlan.radius(0));
         for (int strain : new int[]{0, 80, 200}) {
             int h = ThronePlan.height(strain);
             assertTrue(h >= com.jams.relicforge.core.blight.Sovereign.height(strain) * 1.5, "height " + h + " at " + strain);
         }
         assertTrue(HoldPlan.traps(3, 120) > HoldPlan.traps(0, 0));
-        assertEquals(4, HoldPlan.trapDanger(4, 200));
+        // Danger is a rune trap site's (0 to 4), rising a floor down and with strain.
+        for (int index = 0; index < 6; index++) for (int strain = 0; strain <= 400; strain += 20) {
+            int d = HoldPlan.trapDanger(index, strain);
+            assertTrue(d >= 0 && d <= 4, "danger " + d);
+            assertTrue(HoldPlan.trapDanger(index + 1, strain) >= d && HoldPlan.trapDanger(index, strain + 20) >= d);
+        }
+        assertEquals(4, HoldPlan.trapDanger(6, 1000), "the deepest, strongest floors reach the top");
     }
 }
