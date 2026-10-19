@@ -43,8 +43,8 @@ public final class InsideRules {
 
     // ---- Font wells (Jams: pools of Font well up inside, so players backtrack less) --------------------------------
 
-    /** Share a well holds, how fast you drink from it standing in it, how fast it refills. */
-    public static final double WELL = 1.0, DRINK = 0.01, REFILL = 1.0 / (20 * 120);
+    /** Share a well holds, what you drink from it each half second standing in it (a full share in 20 s), how fast it refills. */
+    public static final double WELL = 1.0, DRINK = 0.025, REFILL = 1.0 / (20 * 120);
     /** A well in a district the Blight still holds refills slower: its cells drink from it too. */
     public static final double CONTESTED = 0.4;
 

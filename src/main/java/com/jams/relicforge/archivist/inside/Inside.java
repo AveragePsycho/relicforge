@@ -187,7 +187,8 @@ public final class Inside {
     /** Where someone logging in or lost in here stands: back on the floor where they were, inside the walls. */
     static Vec3 rescue(ServerPlayer player) {
         ServerLevel level = level(player.server);
-        if (level == null) return null;
+        // the fight is over: nobody stays inside
+        if (level == null || !ArchivistState.of(player.server).stage().fighting()) return null;
         double z = Math.max(-RingPlan.HALF + 2, Math.min(RingPlan.HALF - 2, player.getZ()));
         double x = player.getX();
         if (player.level() != level) {
@@ -300,6 +301,13 @@ public final class Inside {
             if (!inside.isEmpty()) padLights(level, s);
         }
         if (server.getTickCount() % 20 == 0) syncAll(server, false);
+        if (leaveAt >= 0 && server.getTickCount() >= leaveAt) {
+            leaveAt = -1;
+            for (ServerPlayer p : inside) {
+                p.displayClientMessage(Component.translatable("message.relicforge.inside.to_the_heart"), false);
+                putBack(p);
+            }
+        }
     }
 
     /** Players crossing the seam are moved round to the other end of the ring (where the same ground is). */
@@ -420,7 +428,13 @@ public final class Inside {
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
         com.jams.relicforge.archivist.setpieces.SetPieces.insideWon(server);
+        // rings two and three come next build: until then the Heart is fought outside, so everyone is set back down
+        if (ArchivistState.of(server).stage() == Stage.RETURN) leaveAt = server.getTickCount() + LEAVE_AFTER;
     }
+
+    /** Ticks after the spoke opens that everyone inside is set back down for the Heart; and when (server ticks, or -1). */
+    static final int LEAVE_AFTER = 200;
+    private static int leaveAt = -1;
 
     // ---- syncing ----------------------------------------------------------------------------------------------------
 
@@ -455,6 +469,7 @@ public final class Inside {
         SHOWN.clear();
         shownClean = -1;
         sentHash = Long.MIN_VALUE;
+        leaveAt = -1;
         InsideWork.clear();
         InsideState.of(event.getServer()).publish();
     }

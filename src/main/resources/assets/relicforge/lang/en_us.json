@@ -7747,5 +7747,6 @@
   "message.relicforge.inside.full_spawner": "This spawner is already gold.",
   "message.relicforge.inside.full_socket": "This great eye is already open.",
   "message.relicforge.inside.splash_unneeded": "Nobody here is Marked.",
-  "message.relicforge.inside.washed": "The mark washes off."
+  "message.relicforge.inside.washed": "The mark washes off.",
+  "message.relicforge.inside.to_the_heart": "The ring lets you go. Its clean arms set you down by the tear: the Heart is next."
 }
