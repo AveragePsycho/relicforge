@@ -831,6 +831,25 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
   a bearer with a fatal hourglass cheats death too.
 
+## The Covenant (built in rf447)
+
+A cornerstone rite like necromancy and the fold: you win creatures over in taming trials and they join the relic's
+covenant as named spirits that grow with you and die for good. Necromancy takes from the dead, many at once and for a
+while; a covenant is won from the living, one or two at a time, for keeps.
+- **Trials** (sneak-cast at a creature, 16 blocks): Strength for monsters (below 30% of its health in 30 s; it can't die
+  meanwhile), Patience for anything else (stay within 8 blocks and strike nothing for 12 s), Worth for bosses at Mythic
+  (below 15% in 60 s, 18-block ring). A trial-marked creature gives in sooner (45% / 6 s / 25%). Losing spurns that kind
+  for 60 s and angers a monster.
+- **Spirits:** an epithet ("Briar the Zombie"), up to 2 traits from what it was (winged, tidal, burning, venomous,
+  fierce, sturdy, swift, warding), bond levels 0-10 (+6% health and attack each; a hit 1, a kill 6), vigour that carries
+  between callings and mends 0.4%/s at rest (under 15% it won't come). Power 60/70/80% of what it was (Rare/Fabled/Mythic).
+- **Death** is final: its name goes on the panel's Remembered list and half its bond passes to the rest (Inheritance:
+  all of it, and the strongest takes a trait). Setting one free passes nothing.
+- **Fusion** (Fabled+): two become one, the stronger of each's numbers +10%, both traits (3 max, 4 at Mythic), 75% of
+  their bond, a body grafted from both.
+- **Mythic** changes the rules: wear a called spirit as a mantle for 30 s (its traits become your effects, venomous
+  poisons your blows), and a blow that would kill you kills it instead; bosses can be tried.
+
 ## Rite polish: storm clouds, ossuary, dominion, quilted and regrowing folds (built in rf64)
 
 - **Call storm** is a cloud, not a light show: a low dark cloud of smoke puffs over the target (about 2.4 blocks up),
@@ -869,6 +888,42 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Doorways** (Fabled 2, Mythic 4): an ordinary door in the world anchored to a room. Walk through it open and
   you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
   between doors far apart. Access and the guest limit apply to doorways as to the threshold.
+
+## Nullspace: a cornerstone rite (built in rf445)
+
+Jams approved it from the cornerstone brainstorm (2026-10-19, idea 9): the space around you, made yours. Like the fold
+and necromancy it's a rite with something you collect, a panel page, entries on other relics that only matter with it,
+and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core.nullspace`, `nullspace.NullspaceService`.
+
+- **The field (Rare).** The `null_field` delivery (Rare, a toggle with Mana upkeep) raises a field 4-6.75 blocks round
+  your chest (+1 alone, x1.4 `vast`). Anything coming at you inside it keeps less of its approach the deeper it is (at
+  the inner edge, 1.25 blocks, it keeps 15/10/5% a tick by tier, and nothing past it), so shots slow to a crawl and hang
+  in the air short of you until the field drops, then fall. Only the part of a motion that points at you is touched:
+  things going past or away move freely. Creatures wade (their speed and motion are cut the same way) and are nudged
+  back out at the inner edge; players you may fight get Slowness instead. Blows struck from inside it land 20/30/40%
+  weaker.
+- **Poise.** The longer the field holds without a blow of 2 or more getting through, the cheaper it gets: up to 60% off
+  its upkeep after 20 s (70% after 14 s alone). A blow resets it, with a shiver if it was well poised.
+- **The Hush (what you collect).** Every kind of thing the field brings to a stop (each shot held, each creature pressed
+  to the inner edge, counted once per raising) is remembered on the relic: up to 6/9/12 kinds (+3 alone). A kind stopped
+  12 times is **known**: held harder (its kept share squared), its blows blunted half as much again, and its shots sent
+  straight back at whoever loosed them, now yours. Once the Hush is full a new kind isn't learnt until you forget one on
+  the panel, so what your field knows is your choice.
+- **Tuning (the panel, G).** Field state and poise; let allies through, let your shots out, let items through, send known
+  shots back (all on by default). With "let my shots out" off, your own shots hang at the field's edge and all fly on
+  together when it drops (a banked barrage). The Hush: each kind with its count against 12, known ones in gold, Forget.
+- **Points (Fabled).** Sneak-cast sets a point where you aim (6 Mana, field up or not): a pull that draws things in on a
+  spiral, or a push that throws them off, as picked on the panel (pull, push, or alternate). 2 stand at once (3 Mythic,
+  +1 alone), for 6/8 s (x1.5 alone). Items are pulled too, so a pull point gathers loot.
+- **Erasure (Mythic).** Set a pull and a push within 3 blocks of each other and they fuse into an erasure for 4 s: it
+  pulls, unmakes any shot that reaches its heart, and gnaws creatures there with the relic's payloads. And the field's
+  edge shuts known creatures out entirely (bosses excepted).
+- **Companion entries.** Payload `gravity_point` (a small gravity well; it binds the rite, so on any relic its hits
+  open points on what they strike: 15-25% chance, +10% alone, 3 s, rests 3 s; pull only below Fabled, then push or
+  alternate per the panel; Mythic hits can fuse too). Motif `refraction` (rite:nullspace relics only): your own shots
+  bend round your points, towards a pull or erasure and away from a push, keeping their speed. Modifier `vast`: the
+  field 40% wider, points a quarter wider.
+- Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
 
 ## Portals (built in rf67)
 
@@ -3253,7 +3308,133 @@ a while and think for themselves; puppets are **built once, kept for good and st
 - **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
   changes the rules: bosses leave frames and one puppet can be a fallen boss.
 
-## Cornerstone: Release (built in rf445)
+## Manifest, a cornerstone rite (cornerstone idea 2)
+A spirit stands behind you and fights with you. Casting a `manifest` relic (Rare and up) calls it out. With it out, a
+cast at a creature in its reach sends it rushing in with a barrage of blows, each carrying the relic's payloads at a
+share set by its Power; a cast anywhere else sends it to that spot to fight what comes near, and casting again calls it
+back. Sneak-cast has it guard you (it takes a share of each blow on you); again, it withdraws. Blows on the spirit hurt
+you instead.
+- **Stat sheet** (the relic's "Spirit" panel page): Power (each blow's weight), Speed (blows per rush, how fast they come
+  and how fast it travels), Range (how far from you it goes), Durability (how much it takes on guard, how little of its
+  hurts reach you), each E to A. Points come from the rank (Rare 3, Fabled 4, Mythic 5; 2 more standing alone), one per
+  8 relic levels, and one each time its own kills reach 10, 25, 50, 100 and 200. Points can be taken back any time.
+- **Fabled**: an ability from its lead element, landed by each rush's last blow (fire's Embers, psychic's Time Skip,
+  spatial's Rift pulling things to you, ...).
+- **Mythic**: a named deed (Giant Slayer, A Thousand Blows, Guardian, The Long Arm, Reaper). Done, the spirit evolves
+  for good ("Requiem"): its ability takes its absolute form, its stats can reach S, it has 2 more points, and it
+  strikes back at whatever hits you by itself.
+- **Entries beside it**: payload In Sync (hits harder on what your spirit just struck, or you, for its blow), motif
+  Remote (with the spirit away, the relic is cast from where it stands), modifier Automatic (Manifest relics only: it
+  fights alone and reaches farther but takes no orders).
+
+## The Patron, a cornerstone rite (built in rf448; idea 16 in relic-powers/cornerstone-rites-ideas-2.md)
+
+Jams's ask: a pact with something bound to the relic, strong boons paid for with favour, earned by offerings and
+by doing what it asks. Built on the rite pattern (necromancy, the fold).
+
+- **Who it is** (`core.patron.PatronKind`): six patrons, each drawn by elements: the Drowned God (water, ice), the
+  Starved Saint (radiance, blood), the Archivist's Echo (psychic, void), the Ash Tyrant (fire), the Green Crone
+  (verdant) and the Hungering Dark (shadow, necrotic). Each has two kinds of kill it likes, the offerings it takes,
+  a boon, four gifts in order and the deeds it asks for. Every relic's patron also gets its own name ("Ulmarrow, the
+  Drowned God"); the signature is named for it ("the Oath of the Drowned God").
+- **Which relics** (`core.rite.PatronRite`, from Rare): the `beseech` delivery performs it on cast; the `offering`
+  payload and `invocation` motif bind it; radiance, psychic and shadow relics (water a little) roll it by
+  affinity. Trigger: cast (beseech), kill (a relic kill may draw the boon, 20-50%, rests 20 s), or fatal on a pure
+  passive (a killing blow turned aside for twice a boon's favour, rests 300 s).
+- **The pact** (`core.patron.Pact`, on the relic's stack as `RelicPact`, so it goes with the relic): favour 0-100,
+  fading 12 a day untended (6 with `faithful`), worked out lazily from when it was last settled. Mood is favour less
+  15 per grievance: wrathful (below 0: answers nothing, gifts withheld), restless (gifts withheld), content, pleased,
+  exalted (boons last x0.6/x0.85/x1/x1.15/x1.3).
+- **Favour comes from** kills it likes, by any means while the relic is equipped (max health / 10, within 0.5-6, x2.5),
+  kills the `offering` payload marked within 8 s (x3 more, whoever made the kill; bosses +20), offerings handed over
+  on the panel (an item table per patron; it takes only what fills it, or what an offering deed still needs), and deeds.
+- **Spent on** a boon (cast or the panel): its effects for 10/12/15/18 s by rank, costing 30/25/20/15 favour; Mythic
+  adds a level. **Mythic** sneak-cast (or the panel) with 70 favour calls the patron itself: a great thrall (1.6x
+  body, its colour, kin perk, 85% power) for 15 s.
+- **Deeds** (`core.patron.PatronRequest`, Fabled and up): sneak-cast (or the panel) asks for one; take it on or refuse
+  it (-5). Slay N of a kind, go to a place (Nether, End, Backrooms, below y 0, above y 150, the ocean), keep a rule
+  for minutes (no damage, no eating, no armour; breaking it starts the count over) or bring N of an item. Three in-game
+  days to do it; it asks more each time and pays 20-44 favour. Done: a grievance forgiven and, while it has any left
+  (2 at Fabled, 4 at Mythic), a gift. Failed or abandoned: -15 favour and a grievance.
+- **Gifts** are its passive effects, kept up every 5 s (16 s each, so night vision never flickers) while it's content.
+- **Lone rite**: boons cost x0.8 and last x1.5, everything given is worth x1.25, one more gift, kill chance +10%.
+- **The panel page (G)**: favour gauge and mood, beseech and call, its boon, what it likes and offer buttons for what
+  you carry, the deed (take on, refuse, progress, time left, abandon) and its gifts (granted, withheld, locked).
+- **Presses** (`PatronRite.actions`, through CastBindings): cast is the boon; sneak-cast calls it when it can come,
+  else petitions it (Fabled+). With neither, sneak-cast stays free for the relic's secondary.
+- **Entries**: delivery `beseech`, payload `offering` (primitive `offering_mark`), motif `invocation` (on 20% of hits
+  a content patron strikes for 60% of a relic hit, 2 favour; primitive `invoke_patron`), modifier `faithful`.
+- Players only: a bearer's patron relic does nothing (`RiteRuntime.PLAYER_ONLY`).
+
+## The Exosuit (cornerstone idea 8, built in rf449; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold: a suit of modules the player forges, racks and fits over time.
+- **Collect:** modules are forged at the Hearth. An **Exo Schematic** (paper, iron, redstone and a relic shard) plus
+  three of any artifact metal makes a module; the anvil's pattern picks which one, the metal's rank and the forging's
+  quality set its grade (0.8 for Common metal up to 1.4 for Mythic, times 0.85-1.15).
+- **Shape:** the suit's panel page (G) has a rack (4/6/8 modules at Rare/Fabled/Mythic, +1 alone) loaded from the
+  inventory, six slots to fit them in, and a summary of what the fitted suit adds up to. Ejecting gives the item back.
+- **Slots:** chest, arms, legs (Rare), back and right shoulder (Fabled), left shoulder (Mythic).
+- **Modules:** plating (armour, toughness), servos (speed, jump, no fall damage), shield (turns part of a frontal blow
+  for Heat), heat sink (vents faster), blade (extra melee damage), drone (slow heals), and from a Fabled suit
+  thrusters (flight that costs Heat each second), beam (chest) and launcher (shoulders, three missiles).
+- **Heat** is the shared `heat` resource: weapons, flight, shields and drones warm the suit, it vents each second, and
+  overheating takes the suit offline (no flight, no weapons, slow falling if airborne) until it cools.
+- **Play:** cast folds the suit out around you. While it's on, cast fires every weapon in one volley and sneak-cast
+  stows it (CastBindings; with no weapons, cast also stows). Death, logout, a dimension change or losing the relic stow it.
+- **Ranks:** Rare is a partial suit (armour and utility), Fabled adds flight and weapons, and Mythic changes the rules
+  with a second mode: **siege** (crouch still for a second to plant: weapons hit 1.5x for half the Heat, plates hold
+  1.5x, you can't move) or **phantom** (crouch still to cloak: invisible and dropped by mobs while crouched, warming
+  steadily; the first volley out of the cloak hits twice as hard).
+- **Supporting entries:** modifier `light_frame` (only on a suit: half the armour, faster, 1.3x venting, flight 0.6x
+  Heat), motifs `afterburner` (while suited, this relic's casts hit 1.3x and add 12 Heat) and `salvage` (while suited,
+  kills heal 15%). Both motifs check the new `self: suited` condition.
+- **Alone:** +1 rack slot, +10% weapon power, +1 venting.
+- **Look:** the suit is drawn in 3D on the player (`client.exo.ExoLayer`, boxes from `core.exo.ExoMesh`) and on the
+  first-person arms: a gunmetal frame with the relic's colour, each module's own shape in its colour, glowing parts
+  full-bright (dark while offline). Previews: `tools/exo_preview.py`.
+
+## The Grove: a garden that fights (cornerstone rite, built rf450; Jams 2026-10-19, idea 14)
+Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 14. A rite kind (`core.rite.GroveRite`,
+handler `grove.GroveService`) on the necromancy and fold pattern.
+- **Who gets it.** From Rare. Bound by the `sow` delivery (Rare, cast: plant the picked seed where you aim) and the
+  `seedling` payload; otherwise by affinity (verdant 4, earth 1, water 1), whose relics plant on a kill (49-63% of them)
+  or a hit (30-40%), resting 6 s between. Name: "the Wild Grove", "the Ashen Thicket"...
+- **Plants** (`grove.GrovePlant`, an entity drawn from vanilla block models by `client.grove.GrovePlantRenderer`) grow
+  over real time from a seedling (a quarter size) to full: untended 4/3.5/3/2.5/2 minutes by rank (x0.8 alone, x0.5
+  `fast_bloom`), times the seed's haste. A tended grove grows faster: +20% per own plant within 8 blocks (up to 3),
+  +40% with the keeper within 16, x1.5 with a World Tree standing in the dimension (`core.grove.GroveSpec`). They work
+  from 35% grown at half strength, full when grown; time spent unloaded counts as untended. Plants: 2/3/4/6/8 at once
+  (+2 alone; the oldest withers), health 16-48 x vigour (+25% alone), strength 0.8 + 0.1 per rank (x1.2 alone) of the
+  relic's hit. Allies can't hurt them; foes and blasts can, fire can't. Their roll call is `grove.GroveSavedData`.
+- **Species** (`core.grove.Species`): the green four, thornwall (a solid wall: cuts and slows what pushes in), mendtree
+  (heals allies 5% within 6 every 3 s), spitting pod (45% of a hit at the nearest foe within 12 in sight, every 1.5 s;
+  the pod turns to it) and ward oak (Resistance I within 6, foes' projectiles stop in its crown). Wild seeds
+  (`core.grove.WildSeeds`), found by cutting plant blocks (12%) or slaying creatures (8%; a blighted one gives the
+  Blight's seed, 25%) in a place the library lacks: needle cactus (desert: spine burst), rimebloom (snow: slows),
+  strangler vine (jungle: roots), bog lily (swamp: poison), puffcap (mushroom/dark forest: blinds), tidekelp (water and
+  the Abyss: pulls foes in), emberroot (Nether: burns), chorus spire (End: blinks foes away), hum-lily (the Backrooms
+  and the mod's other places: reveals foes through walls), chitin bloom (the Blight and the Annex: drains foes to heal
+  allies). Plains give the mendtree, forests the oak, savanna the pod, anything else the thorn.
+- **The seed library** (relic stack `RelicGrove`, `core.grove.SeedLibrary`): 4/5/6/10/14 seeds (+2 alone), starting with
+  two of the green four (a verdant relic always with the thorn). The panel page (G, `core.grove.GrovePanel`) picks the
+  seed planted next, throws one out, lists the plants standing (growth, distance) and, from Fabled, **crosses** two
+  seeds for a level of experience (`core.grove.Crossing`): the child grows into the first's species and does the
+  second's work too at 60% (its graft, shown as blooms in its crown); vigour, haste and reach are the parents' mean
+  +-0.12 (a cross of one kind sharpens instead: +-0.2, keeping the graft). Each cross of the same pair breeds anew.
+- **Mythic: the World Tree.** Raised from the panel where you stand (not in the mod's own dimensions), one per relic:
+  300 health, Resistance I and 3% healing to everyone of yours within 10, mends your plants within 24, and every plant
+  of the relic in its dimension grows x1.5. Sneak-cast beside your plants walks the **root road** to the tree; at the
+  tree, it goes to your newest grove more than 24 blocks off.
+- **Cast bindings** (`GroveRite.actions`): cast plants; looking at one of your plants, sneak-cast uproots it; otherwise
+  with the road open, sneak-cast takes it; with neither, sneak-cast stays the relic's secondary.
+- **Supporting entries:** payload `seedling` (`plant_seed`: the target is slowed by roots for 8 s; if it dies meanwhile
+  your picked seed sprouts where it fell, or on a relic with no Grove a stray thornwall for 30 s), motif `overgrowth`
+  (needs a garden relic; `tend_grove`: every hit grows your plants within 16 of the target by 4%), modifier
+  `fast_bloom` (halves growing time). All three, and sow, carry the `garden` tag; plants are a player's (bearers never
+  carry them).
+
+## Cornerstone: Release (built in rf451)
 
 User's ask (Jams, 2026-10-19): idea 5 of `relic-powers/cornerstone-rites-ideas.md`, a sealed blade with a spirit inside;
 each release stage is learned by beating the spirit in a duel. Rite kind `release` (`core.rite.ReleaseRite`), delivery

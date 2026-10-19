@@ -1,5 +1,5 @@
 {
-  "order": 361,
+  "order": 372,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of Smiting", "of the Dawn"],

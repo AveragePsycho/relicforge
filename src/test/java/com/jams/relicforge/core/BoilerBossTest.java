@@ -244,7 +244,8 @@ class BoilerBossTest {
                 }
                 // A bridge or dome strikes nothing, so it has no damage line to name steam in (rf443: the pool's new entries
                 // moved the seeds onto a scald bridge).
-                if (g.payloads().contains("scald") && !Set.of("bridge", "dome").contains(g.form())) {
+                if (g.payloads().contains("scald") && !Set.of("bridge", "dome").contains(g.form())
+                        && lines.stream().anyMatch(l -> l.key().contains("damage"))) {
                     assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
                             && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
                 }

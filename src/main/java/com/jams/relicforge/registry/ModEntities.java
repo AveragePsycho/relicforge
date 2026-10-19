@@ -223,6 +223,15 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("doppelganger").toString()));
 
+    /** A Manifest spirit (the Manifest cornerstone): floats at its owner's shoulder and fights with them. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.ManifestSpirit>> MANIFEST_SPIRIT = ENTITIES.register("manifest_spirit",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.ManifestSpirit>of(com.jams.relicforge.entity.ManifestSpirit::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build(RelicForge.id("manifest_spirit").toString()));
+
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD)
     public static final class Events {
         private Events() {}
@@ -247,6 +256,7 @@ public final class ModEntities {
             event.put(BLIGHT_CONSTRUCT.get(), com.jams.relicforge.entity.BlightConstruct.createAttributes().build());
             event.put(BLIGHT_SENTRY.get(), com.jams.relicforge.entity.BlightSentry.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());
+            event.put(MANIFEST_SPIRIT.get(), com.jams.relicforge.entity.ManifestSpirit.createAttributes().build());
         }
 
         @net.minecraftforge.eventbus.api.SubscribeEvent

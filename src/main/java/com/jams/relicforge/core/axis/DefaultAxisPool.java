@@ -1231,6 +1231,12 @@ public final class DefaultAxisPool {
         minimap(pool);   // rf386
         mimicry(pool);   // rf443
         puppetry(pool);   // cornerstone puppetry
+        nullspace(pool);   // rf445
+        manifest(pool);   // the Manifest cornerstone
+        covenant(pool);   // rf447
+        PatronEntries.add(pool);   // cornerstone 16: the Patron
+        exosuit(pool);   // the Exosuit cornerstone
+        grove(pool);   // cornerstone: the Grove
         release(pool);   // the Release cornerstone (2026-10-19)
         return pool;
     }
@@ -1268,9 +1274,73 @@ public final class DefaultAxisPool {
     }
 
     /**
+     * rf445: Nullspace, a cornerstone rite (core.rite.NullspaceRite), last so every earlier entry keeps its order. The
+     * field's toggle; a payload whose hits open points (and so carry the rite on any relic); a motif that bends your own
+     * shots round your points; a modifier that widens the field.
+     */
+    private static void nullspace(AxisPool pool) {
+        delivery(pool, "null_field", 3, Rarity.RARE, tags("rite_cast", "self_only", "toggle", "nullspace", "rite:nullspace"),
+                "Hush", "Margin", "Null");
+        composed(pool, "gravity_point", 3, tags("control", "exotic", "nullspace", "rite:nullspace"), none(), tags("self_only"),
+                fx("gravity_well", "radius", 3, "seconds", 1.5, "strength", 0.6, "target", "point"));
+        pool.add(new AxisEntry("refraction", AxisType.MOTIF, 10, Rarity.RARE, none(), tags("rite:nullspace"), none(),
+                List.of("of Refraction", "of Bent Paths")));
+        modifier(pool, "vast", 6, none(), tags("nullspace"));
+    }
+
+    /**
+     * rf447: the Covenant, a cornerstone rite (core.rite.CovenantRite): the delivery that performs it, and the entries
+     * that only matter beside it. Kindred and inheritance only roll on a covenant relic; a trial mark rolls on any relic
+     * and makes creatures easier to win for whoever also carries a covenant. Last, so every earlier entry keeps its order.
+     */
+    private static void covenant(AxisPool pool) {
+        delivery(pool, "covenant", 3, Rarity.RARE, tags("rite_cast", "summon", "self_only", "covenant", "rite:covenant"),
+                "Covenant", "Accord", "Kinship");
+        // One more spirit out at once.
+        pool.add(new AxisEntry("kindred", AxisType.MODIFIER, 5, Rarity.RARE, none(), tags("covenant"), none(), List.of()));
+        // A fallen spirit's whole bond passes on, and the strongest left takes one of its traits.
+        pool.add(new AxisEntry("inheritance", AxisType.MOTIF, 6, Rarity.FABLED, none(), tags("covenant"), none(),
+                List.of("of Inheritance", "of the Ancestors", "of Heirlooms")));
+        // What it hits gives in sooner to a taming trial (core.covenant.Trials).
+        pool.add(new AxisEntry("trial_mark", AxisType.PAYLOAD, 3, Rarity.RARE, tags("control"), none(), tags("self_only", "covenant"),
+                List.of("Trial-Mark", "Challenge"), List.of(fx("trial_mark", "seconds", 15)), List.of(), ""));
+    }
+
+    /**
+     * The Exosuit, a cornerstone rite (core.exo, core.rite.ExosuitRite): its delivery, the light frame that only means
+     * something on a suit, and two motifs any relic can carry that only wake while you wear one (the "suited" state).
+     * Last, so every earlier entry keeps its order.
+     */
+    private static void exosuit(AxisPool pool) {
+        delivery(pool, "exosuit", 3, Rarity.RARE, tags("rite_cast", "construct", "projectile", "set_piece", "rite:exosuit"),
+                "Exosuit", "Frame", "Rig");
+        modifier(pool, com.jams.relicforge.core.rite.ExosuitRite.LIGHT_FRAME, 6, none(), tags("rite:exosuit"));
+        // Afterburner: while suited, this relic's casts hit harder and warm the suit.
+        rule(pool, "afterburner", 2, none(), tags("toggle", "channel"), new String[]{"of the Afterburner", "of Overdrive"},
+                MotifRule.of("cast", Map.of("self", "suited"), fx("power", "multiplier", 1.3),
+                        fx("gain", "resource", com.jams.relicforge.core.exo.ExoRules.HEAT, "amount", 12, "target", "self")));
+        // Salvage: while suited, what this relic kills patches the suit (and you) up.
+        rule(pool, "salvage", 2, none(), none(), new String[]{"of Salvage", "of the Scrapyard"},
+                MotifRule.of("kill", Map.of("self", "suited"), fx("heal", "share", 0.15, "target", "self")));
+    }
+
+    /**
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
+    /**
+     * The Grove (cornerstone, Jams 2026-10-19): sow plants the picked seed where you aim, a seedling hit plants one in
+     * what it hits, overgrowth makes every hit tend the groves near it, fast bloom halves the time they take to grow.
+     * The "garden" tag is what the motif and the modifier need.
+     */
+    private static void grove(AxisPool pool) {
+        delivery(pool, "sow", 3, Rarity.RARE, tags("rite_cast", "ground", "area", "garden", "rite:grove"), "Grove", "Garden", "Thicket");
+        composed(pool, "seedling", 3, tags("garden", "exotic", "rite:grove"), none(), tags("self_only"), fx("plant_seed", "seconds", 8));
+        rule(pool, "overgrowth", 4, tags("garden"), none(), new String[]{"of Overgrowth", "of the Thicket"},
+                MotifRule.of("hit", Map.of(), fx("tend_grove", "share", 0.04, "radius", 16)));
+        modifier(pool, "fast_bloom", 5, none(), tags("garden"));
+    }
+
     private static void minimap(AxisPool pool) {
         pool.add(new AxisEntry("minimap", AxisType.BOON, 6, Rarity.COMMON,
                 tags("boon", "boon:senses", com.jams.relicforge.core.nav.MapMotif.TAG), none(), none(),
@@ -2046,5 +2116,21 @@ public final class DefaultAxisPool {
     private static void dataElement(AxisPool p, String id, int weight, ElementSpec spec, String... adjectives) {
         p.add(new AxisEntry(id, AxisType.ELEMENT, weight, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives))
                 .withElement(spec));
+    }
+
+    /**
+     * The Manifest cornerstone (core.rite.ManifestRite): its delivery, and the entries that only matter beside a spirit:
+     * the in_sync payload (more of a hit on what your spirit just struck, or you, for its blow), the remote motif
+     * (with the spirit away from your side, powers leave from where it stands) and the automatic modifier (the spirit
+     * fights alone and farther out, but can't be steered; it only rolls on a Manifest relic).
+     */
+    private static void manifest(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.ManifestRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "manifest", "rite:" + com.jams.relicforge.core.rite.ManifestRite.ID), "Stand", "Spirit", "Manifest");
+        composed(pool, "in_sync", 3, tags("damage"), tags("projectile", "touch", "channel", "manifest", "melee", "missile"), tags("self_only"),
+                fx("in_sync", "share", 0.6));
+        pool.add(new AxisEntry("remote", AxisType.MOTIF, 3, Rarity.COMMON, none(), tags("projectile", "channel", "ground", "area", "missile"),
+                tags("self_only", "centered", "conjured", "rite_cast", "toggle", "touch", "dash", "blink"), List.of("of Proxies", "of the Far Hand")));
+        modifier(pool, "automatic", 5, none(), tags("manifest"));
     }
 }

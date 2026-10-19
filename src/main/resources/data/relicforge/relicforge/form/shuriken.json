@@ -1,5 +1,5 @@
 {
-  "order": 576,
+  "order": 600,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["missile"],

@@ -1,5 +1,5 @@
 {
-  "order": 669,
+  "order": 693,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["trigger:substitution"],

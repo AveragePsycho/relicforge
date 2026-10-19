@@ -106,11 +106,12 @@ public final class RelicGenerator {
         // delivery it can ride, a landing payload one that lands).
         Set<String> needs = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.requiresAny();
         Set<String> shuns = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.excludes();
+        // A motif or modifier that needs a tag a payload gives (report_card's stacks) leans on those payloads the same way.
+        boolean viaPayload = entry.axis() == AxisType.MOTIF || entry.axis() == AxisType.MODIFIER;
         ToIntFunction<AxisEntry> fitted = e -> {
             int w = base.applyAsInt(e);
             if (w <= 0) return w;
-            // A motif or modifier that needs a payload's tag (report_card: stacks) leans its payload the same way.
-            if (e.axis() == AxisType.PAYLOAD && (entry.axis() == AxisType.MOTIF || entry.axis() == AxisType.MODIFIER)) {
+            if (e.axis() == AxisType.PAYLOAD && viaPayload) {
                 return !needs.isEmpty() && !java.util.Collections.disjoint(e.provides(), needs) ? w * FITTING : w;
             }
             if (e.axis() != AxisType.DELIVERY) return w;
@@ -124,25 +125,9 @@ public final class RelicGenerator {
         for (int k = 0; k < ORIGIN_TRIES; k++) {
             long s = k == 0 ? seed : Seeds.combine(seed, Seeds.ofString(entry.id() + "#" + k));
             last = roll(rarity, s, affinity, Set.of(), leans ? entry : null, weight);
-            // The entry itself, not just another of its origin's (a floor's other stock can ride in on the same roll).
-            // (An entry with no origin keeps rolling to the last try, as it always has: seeded relics rely on it.)
-            if (entry.hasOrigin() && carries(last, entry)) return last;
+            if (com.jams.relicforge.core.axis.Provenance.originsOf(last, composer.pool()).contains(entry.origin())) return last;
         }
         return last;
-    }
-
-    private static boolean carries(RelicGenome g, AxisEntry e) {
-        return switch (e.axis()) {
-            case DELIVERY -> g.delivery().equals(e.id());
-            case FORM -> g.form().equals(e.id());
-            case TRIGGER -> g.trigger().equals(e.id());
-            case BOON -> g.boon().equals(e.id());
-            case PAYLOAD -> g.payloads().contains(e.id());
-            case MOTIF -> g.motifs().contains(e.id());
-            case MODIFIER -> g.modifiers().contains(e.id());
-            case ELEMENT -> g.elements().contains(e.id());
-            default -> false;
-        };
     }
 
     private static ToIntFunction<AxisEntry> affinityWeight(Set<String> affinity) {

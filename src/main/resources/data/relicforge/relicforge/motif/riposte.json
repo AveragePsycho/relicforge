@@ -1,5 +1,5 @@
 {
-  "order": 346,
+  "order": 357,
   "weight": 6,
   "requires_any": ["guard"],
   "words": ["of Reprisal", "of Retorts"]

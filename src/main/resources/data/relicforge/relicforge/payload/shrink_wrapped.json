@@ -1,5 +1,5 @@
 {
-  "order": 270,
+  "order": 276,
   "weight": 4,
   "provides": ["control"],
   "excludes": ["channel", "self_only", "toggle"],

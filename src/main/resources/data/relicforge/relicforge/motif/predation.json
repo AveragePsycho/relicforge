@@ -1,5 +1,5 @@
 {
-  "order": 366,
+  "order": 377,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of the Predator", "of Easy Prey"],

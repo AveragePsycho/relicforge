@@ -1,5 +1,5 @@
 {
-  "order": 567,
+  "order": 591,
   "weight": 8,
   "provides": ["orbit:blades"],
   "requires_any": ["orbiting"],
