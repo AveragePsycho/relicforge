@@ -8470,7 +8470,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   sagging glowing threads per puppet (head, both shoulders) from the owner's fingers (right hand 0-4, left 5-9), tight
   while striking. Demos `pull_strings`, `pull_strings_mythic`, `string`. Tests `PuppetryTest` (10). Not playtested.
 
-## rf445: Manifest, a cornerstone rite (a Stand that fights beside you)
+## rf446: Manifest, a cornerstone rite (a Stand that fights beside you)
 - Design: cornerstone idea 2 in `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (Jams approved all ten).
 - Core: `core/rite/ManifestRite` (Rare up, only the `manifest` delivery performs it; params points, ability (Fabled+),
   deed (Mythic), automatic), `core/manifest/StandRules` (grades E..A, S once evolved; what each grade means; points
