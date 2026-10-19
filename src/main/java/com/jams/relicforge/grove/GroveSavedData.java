@@ -32,6 +32,8 @@ public final class GroveSavedData extends SavedData {
 
     private final Map<String, List<Plant>> byRelic = new LinkedHashMap<>();
     private final Map<UUID, Plant> byId = new LinkedHashMap<>();
+    /** Play time each relic has been away from its keeper (GroveKeeping), by owner|relic. */
+    private final Map<String, Long> away = new LinkedHashMap<>();
 
     public static GroveSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(GroveSavedData::load, GroveSavedData::new, NAME);
@@ -85,13 +87,40 @@ public final class GroveSavedData extends SavedData {
         return gone;
     }
 
+    /** The relics {@code owner} has plants of. */
+    public List<Long> relics(UUID owner) {
+        List<Long> out = new ArrayList<>();
+        String head = owner + "|";
+        for (String k : byRelic.keySet()) if (k.startsWith(head)) out.add(Long.parseLong(k.substring(head.length())));
+        return out;
+    }
+
+    /** The relic is on its keeper again: its away time starts over. */
+    public void seen(UUID owner, long relic) {
+        if (away.remove(key(owner, relic)) != null) setDirty();
+    }
+
+    /** Adds {@code ticks} of play to the relic's time away; returns the total. */
+    public long away(UUID owner, long relic, long ticks) {
+        setDirty();
+        return away.merge(key(owner, relic), ticks, Long::sum);
+    }
+
+    /** Forgets the relic's away time (its plants are gone). */
+    public void forget(UUID owner, long relic) {
+        if (away.remove(key(owner, relic)) != null) setDirty();
+    }
+
     public void remove(UUID id) {
         Plant p = byId.remove(id);
         if (p == null) return;
         List<Plant> list = byRelic.get(key(p.owner(), p.relic()));
         if (list != null) {
             list.removeIf(q -> q.id().equals(id));
-            if (list.isEmpty()) byRelic.remove(key(p.owner(), p.relic()));
+            if (list.isEmpty()) {
+                byRelic.remove(key(p.owner(), p.relic()));
+                away.remove(key(p.owner(), p.relic()));
+            }
         }
         setDirty();
     }
@@ -115,6 +144,9 @@ public final class GroveSavedData extends SavedData {
             list.add(t);
         }
         tag.put("Plants", list);
+        CompoundTag gone = new CompoundTag();
+        away.forEach(gone::putLong);
+        tag.put("Away", gone);
         return tag;
     }
 
@@ -130,6 +162,8 @@ public final class GroveSavedData extends SavedData {
             d.byRelic.computeIfAbsent(key(p.owner(), p.relic()), k -> new ArrayList<>()).add(p);
             d.byId.put(p.id(), p);
         }
+        CompoundTag gone = tag.getCompound("Away");
+        for (String k : gone.getAllKeys()) if (d.byRelic.containsKey(k)) d.away.put(k, gone.getLong(k));
         return d;
     }
 }

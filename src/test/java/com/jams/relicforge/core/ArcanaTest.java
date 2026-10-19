@@ -291,11 +291,8 @@ class ArcanaTest {
         // Not below the floor.
         Deck small = Deck.dealt(List.of(c(Suit.CUPS, 1), c(Suit.CUPS, 2), c(Suit.CUPS, 3), c(Suit.CUPS, 4), c(Suit.CUPS, 5)), rng);
         assertFalse(ArcanaPanel.page(small, RITE, Rarity.RARE, offers, view).body().find(ArcanaPanel.REMOVE).enabled());
-        // A shuffle puts the hand back.
-        Deck held = small.draw(rng, 3, 0).deck();
-        Deck shuffled = ArcanaPanel.apply(held, RITE, Rarity.RARE, offers, new PanelAction(ArcanaPanel.PAGE, ArcanaPanel.SHUFFLE, ""), view, rng, 0).deck();
-        assertEquals(0, shuffled.hand().size());
-        assertEquals(5, shuffled.pile().size());
+        // No free redraw from the panel (Jams, rf463): the deck only reshuffles when the pile runs dry.
+        assertNull(ArcanaPanel.page(small, RITE, Rarity.RARE, offers, view).body().find("shuffle"));
     }
 
     // --- words ------------------------------------------------------------------------------------------

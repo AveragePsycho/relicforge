@@ -148,6 +148,33 @@ public final class CovenantService {
             return Targeting.Hit.none();
         }
 
+        /** A call with no spirits, a challenge at nothing or at what would refuse the trial: refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            ItemStack stack = ThrallService.relicStack(player, genome.seed());
+            if (stack.isEmpty()) return null;
+            if (action == null) action = com.jams.relicforge.cast.PressBindings.input(player) == CastBindings.Input.SNEAK_CAST
+                    ? CovenantRite.CHALLENGE : CovenantRite.CALL;
+            // Read, not settled: settling only mends and lets go of spirits, so an empty covenant stays empty.
+            Covenant c = covenant(stack);
+            switch (action) {
+                case CovenantRite.CALL -> {
+                    return c.size() == 0 ? Component.translatable("message.relicforge.covenant.empty") : null;
+                }
+                case CovenantRite.CHALLENGE -> {
+                    LivingEntity t = aimed(player);
+                    if (t == null) return Component.translatable("message.relicforge.covenant.no_target");
+                    // Full only counts when nothing is waiting to be settled (a death while away frees a place).
+                    boolean settled = !Pending.get(player.server).events.containsKey(genome.seed());
+                    String why = trialRefusal(player, settled ? c : Covenant.EMPTY, CovenantSpec.of(rite), genome, t);
+                    return why == null ? null : Component.translatable("message.relicforge.covenant.refused." + why, t.getName());
+                }
+                default -> {
+                    return null;
+                }
+            }
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             CovenantSpec spec = CovenantSpec.of(rite);
@@ -510,21 +537,13 @@ public final class CovenantService {
     private static void challenge(ServerPlayer p, ItemStack stack, RelicGenome genome, Rite rite, LivingEntity target) {
         Covenant c = settle(p, stack, genome.seed());
         CovenantSpec spec = CovenantSpec.of(rite);
-        String refusal = null;
-        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
-        long now = p.level().getGameTime();
-        String type = String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(target.getType()));
-        if (TRIALS.containsKey(p.getUUID())) refusal = "busy";
-        else if (CHALLENGED.containsKey(target.getUUID())) refusal = "taken";
-        else if (target instanceof OwnableEntity o && o.getOwnerUUID() != null && !o.getOwnerUUID().equals(p.getUUID())) refusal = "owned";
-        else if (target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon || target.isMultipartEntity()) refusal = "unbound";
-        else if (boss && !spec.worthy()) refusal = "boss";
-        else if (c.size() >= spec.capacity()) refusal = "full";
-        else if (now < SPURNED.getOrDefault(key(p, genome.seed()) + "|" + type, 0L)) refusal = "spurned";
+        String refusal = trialRefusal(p, c, spec, genome, target);
         if (refusal != null) {
             refuse(p, Component.translatable("message.relicforge.covenant.refused." + refusal, target.getName()));
             return;
         }
+        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
+        long now = p.level().getGameTime();
         String kind = Trials.kindFor(target instanceof Enemy, boss);
         boolean marked = target.getPersistentData().getLong(MARK) >= now;
         Trials.Goal goal = Trials.goal(kind, marked);
@@ -538,6 +557,22 @@ public final class CovenantService {
         p.displayClientMessage(brief.copy().withStyle(ChatFormatting.AQUA), false);
         RelicSounds.play(p.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
         if (p.level() instanceof ServerLevel sl) ring(sl, target, 1.6, 32);
+    }
+
+    /** Why {@code target} won't be set a trial (the refusal's key, under message.relicforge.covenant.refused), or null. */
+    @Nullable
+    private static String trialRefusal(ServerPlayer p, Covenant c, CovenantSpec spec, RelicGenome genome, LivingEntity target) {
+        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
+        long now = p.level().getGameTime();
+        String type = String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(target.getType()));
+        if (TRIALS.containsKey(p.getUUID())) return "busy";
+        if (CHALLENGED.containsKey(target.getUUID())) return "taken";
+        if (target instanceof OwnableEntity o && o.getOwnerUUID() != null && !o.getOwnerUUID().equals(p.getUUID())) return "owned";
+        if (target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon || target.isMultipartEntity()) return "unbound";
+        if (boss && !spec.worthy()) return "boss";
+        if (c.size() >= spec.capacity()) return "full";
+        if (now < SPURNED.getOrDefault(key(p, genome.seed()) + "|" + type, 0L)) return "spurned";
+        return null;
     }
 
     /** trial_mark: {@code target} gives in sooner to a trial for {@code ticks}. */

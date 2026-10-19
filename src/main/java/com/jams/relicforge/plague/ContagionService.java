@@ -154,6 +154,29 @@ public final class ContagionService {
             return sow(ctx, p, rite);
         }
 
+        /** A sowing aimed at nobody, a flare still resting or with no host near: refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            if (ContagionRite.FLARE.equals(action)) {
+                Outbreak o = OUTBREAKS.get(StrainBook.key(player.getUUID(), genome.seed()));
+                if (o == null) return Component.translatable("message.relicforge.rite.contagion.no_hosts");
+                long now = player.level().getGameTime();
+                if (now < o.flareReady) {
+                    return Component.translatable("message.relicforge.rite.contagion.flare_rest", (int) Math.ceil((o.flareReady - now) / 20.0));
+                }
+                double r2 = PlagueRules.FLARE_RADIUS * PlagueRules.FLARE_RADIUS;
+                for (Host h : o.hosts) {
+                    if (h.entity.isAlive() && h.entity.level() == player.level() && h.entity.distanceToSqr(player) <= r2) return null;
+                }
+                return Component.translatable("message.relicforge.rite.contagion.no_hosts");
+            }
+            // A creature aimed at that can't catch it still takes the relic's payloads: only nobody at all is refused.
+            CastContext ctx = CastContext.of(player, genome, 1.0);
+            Vec3 eye = ctx.eye();
+            return Targeting.alongRay(ctx, eye, Targeting.blockEnd(ctx, eye, ctx.look(), PlagueRules.SOW_RANGE)).isEmpty()
+                    ? Component.translatable("message.relicforge.rite.contagion.nothing") : null;
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             Outbreak o = OUTBREAKS.get(StrainBook.key(player.getUUID(), genome.seed()));

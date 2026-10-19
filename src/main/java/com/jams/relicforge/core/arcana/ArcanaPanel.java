@@ -24,7 +24,7 @@ public final class ArcanaPanel {
 
     public static final String PAGE = "arcana";
     public static final String DECK_PAGE = "deck_page", PICK = "pick", REMOVE = "remove", OFFER = "offer", ADD = "add",
-            SHUFFLE = "shuffle", HAND = "hand";
+            HAND = "hand";
     public static final int PER_PAGE = 10;
     private static final int MUTED = 0x8A8070, GOLD = 0xF2C14E, REFUSED = 0xFF6B5E;
 
@@ -75,7 +75,6 @@ public final class ArcanaPanel {
             left.add(Widgets.text(Txt.of("panel.relicforge.arcana.next", name(deck.next()))));
         }
         left.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.arcana.piles", deck.pile().size(), deck.discards()), MUTED)));
-        left.add(Widgets.button(SHUFFLE, Txt.of("panel.relicforge.arcana.shuffle"), !cards.isEmpty()));
 
         // The deck, a page at a time; the picked card read out.
         int pages = Math.max(1, (cards.size() + PER_PAGE - 1) / PER_PAGE);
@@ -139,10 +138,6 @@ public final class ArcanaPanel {
                 Card c = cardFor(o, relic, deck, rng);
                 if (c == null) return new Result(deck, null);
                 return new Result(deck.with(c, ArcanaRules.deckMax(rite)), o);
-            }
-            case SHUFFLE -> {
-                // The hand goes back too: a fresh shuffle of everything (after reshaping the deck, say).
-                return new Result(new Deck(deck.cards(), List.of(), List.of(), true).reshuffled(rng, jokers), null);
             }
             default -> {
                 return new Result(deck, null);

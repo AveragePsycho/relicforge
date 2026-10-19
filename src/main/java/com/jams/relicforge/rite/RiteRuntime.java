@@ -125,6 +125,14 @@ public final class RiteRuntime {
         return handler(rite.kind()).cast(ctx, rite);
     }
 
+    /** Why a press of the relic's cast rite would do nothing ({@link RiteHandler#refusal}), before it's paid for; null if it would. */
+    @javax.annotation.Nullable
+    public static net.minecraft.network.chat.Component refusal(ServerPlayer player, RelicGenome genome, @javax.annotation.Nullable String action) {
+        Rite rite = genome.signature().rite();
+        if (rite.none() || !rite.trigger().equals(Rite.CAST)) return null;
+        return handler(rite.kind()).refusal(player, genome, rite, action);
+    }
+
     /** The relic's hit killed {@code victim} (PayloadApplier). */
     public static void onKill(CastContext ctx, LivingEntity victim) {
         if (ctx.depth() > 0) return;

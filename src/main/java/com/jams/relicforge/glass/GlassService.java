@@ -177,6 +177,35 @@ public final class GlassService {
             return Targeting.Hit.none();
         }
 
+        /** Stepping in while the glass rests or with no mirror near, out with none near, a decoy still resting: refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer p, RelicGenome g, Rite rite, @Nullable String action) {
+            if (action == null) action = inside(p) ? LookingGlassRite.STEP_OUT : LookingGlassRite.STEP_IN;
+            switch (action) {
+                case LookingGlassRite.STEP_OUT -> {
+                    return inside(p) && surface(p) == null ? Component.translatable("message.relicforge.rite.looking_glass.no_way_out") : null;
+                }
+                case LookingGlassRite.TO_ANCHOR -> {
+                    // Whether the shard is still in its mirror is left to the cast: its world may not be loaded.
+                    GlassCollection.Anchor home = collection(ThrallService.relicStack(p, g.seed())).homeAnchor();
+                    Inside in = INSIDE.get(p.getUUID());
+                    return home != null && in != null && !reachable(p, in.spec, home)
+                            ? Component.translatable("message.relicforge.rite.looking_glass.anchor_far") : null;
+                }
+                case LookingGlassRite.DECOY_OUT -> {
+                    return rested(DECOY_REST, p, g.seed()) ? null
+                            : Component.translatable("message.relicforge.rite.looking_glass.decoy_resting", restLeft(DECOY_REST, p, g.seed()));
+                }
+                default -> {
+                    if (inside(p)) return null;
+                    if (!rested(REST, p, g.seed())) {
+                        return Component.translatable("message.relicforge.rite.looking_glass.resting", restLeft(REST, p, g.seed()));
+                    }
+                    return surface(p) == null ? Component.translatable("message.relicforge.rite.looking_glass.no_surface") : null;
+                }
+            }
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer p, RelicGenome g, Rite rite) {
             GlassSpec spec = GlassSpec.of(rite, g.rarity());
