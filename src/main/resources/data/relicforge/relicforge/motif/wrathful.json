@@ -1,5 +1,5 @@
 {
-  "order": 392,
+  "order": 396,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of Wrath", "of the Red Mist"],

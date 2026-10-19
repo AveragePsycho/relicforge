@@ -99,6 +99,10 @@ final class PowerCueVfx {
             case GRAVE_MARK -> graveMark(f, a, r);
             case THRALL_CRUMBLE -> thrallCrumble(f, a, r, theme > 0);
             case GRAFT -> graft(f, a);
+            case RELEASE -> release(f, a, b, r, theme);
+            case SEAL -> seal(f, a, b, r, theme);
+            case RELEASE_AURA -> releaseAura(f, a, r, theme);
+            case SPIRIT_CUT -> spiritCut(f, a, b);
         }
     }
 
@@ -1093,6 +1097,74 @@ final class PowerCueVfx {
                 f.body(f.look(i), 0.6f, 14).setMotion(jitter(0.03), 0.08, jitter(0.03)).spawn(f.level, p.x, p.y, p.z);
             }
         }
+    }
+
+    // --- release (the sealed blade) -----------------------------------------------------------------
+
+    /**
+     * A blade released: the seal's glyphs burst off the hand and a column of its light goes up round the bearer, bigger
+     * per stage (a Full Release shakes the ground; Union rings twice). Theme 0 is a spirit stepping out of the blade.
+     */
+    private static void release(Fx f, Vec3 feet, Vec3 hand, float height, int stage) {
+        Vec3 ground = f.onGround(feet).add(0, 0.05, 0);
+        int light = f.highlight(), core = ColorMath.mix(light, 0xFFFFFF, 0.5f);
+        float size = 1f + 0.45f * Math.max(0, stage);
+        WorldFx.pillar(ground, height * (1.2f + 0.4f * stage), 0.5f * size, light, 10 + 3 * stage);
+        WorldFx.flash(hand, 0.6f * size, core, 6);
+        WorldFx.edge(ground, 1.0f * size, f.primary(), 22);
+        for (int i = 0; i < f.count(8 + 4 * stage); i++) {
+            Vec3 d = randomDir();
+            sprite(ModParticles.GLYPH, core, f.primary(), 0.14f, 22).setMotion(d.x * 0.18, Math.abs(d.y) * 0.12, d.z * 0.18).spawn(f.level, hand.x, hand.y, hand.z);
+        }
+        for (int i = 0; i < f.count(10 + 6 * stage); i++) {
+            Vec3 p = ground.add(jitter(0.6 * size), RANDOM.nextDouble() * height, jitter(0.6 * size));
+            mote(f, light, f.primary(), 0.35f, 24).setMotion(jitter(0.02), 0.06 + RANDOM.nextDouble() * 0.06, jitter(0.02)).spawn(f.level, p.x, p.y, p.z);
+        }
+        if (stage >= 2) {
+            WorldFx.shockwave(ground, 2.5f + stage, light, 12);
+            WorldFx.groundGlow(ground, 1.6f + 0.4f * stage, f.primary(), 30);
+        }
+        if (stage >= 3) WorldFx.shockwave(ground, 4.5f, core, 18);
+        if (stage == 0) sound(f, () -> SoundEvents.ILLUSIONER_PREPARE_MIRROR, feet, 0.8f, 1.2f);
+    }
+
+    /** A blade sealed: its light draws back down into the hand, and the glyphs settle round the hilt. */
+    private static void seal(Fx f, Vec3 feet, Vec3 hand, float height, int stage) {
+        int light = f.highlight(), dim = ColorMath.mix(f.secondary(), INK, 0.4f);
+        for (int i = 0; i < f.count(10 + 4 * stage); i++) {
+            Vec3 p = feet.add(jitter(0.8), RANDOM.nextDouble() * height, jitter(0.8));
+            Vec3 in = hand.subtract(p).scale(0.08);
+            mote(f, light, dim, 0.3f, 14).setMotion(in.x, in.y, in.z).spawn(f.level, p.x, p.y, p.z);
+        }
+        WorldFx.edge(hand, 0.35f, light, 16);
+        for (int i = 0; i < f.count(4); i++) {
+            Vec3 p = around(hand, 0.3, i * Math.PI / 2);
+            sprite(ModParticles.GLYPH, light, dim, 0.1f, 18).setMotion(0, -0.01, 0).spawn(f.level, p.x, p.y, p.z);
+        }
+        if (stage >= 2) f.smoke(dim, 0.7f, 0.6f, 24).spawn(f.level, feet.x, feet.y + 0.2, feet.z);
+    }
+
+    /** A Full Release or Union burning: embers of its light lift off the bearer and a faint ring holds at their feet. */
+    private static void releaseAura(Fx f, Vec3 feet, float height, int stage) {
+        int light = f.highlight();
+        for (int i = 0; i < f.count(2 + stage); i++) {
+            Vec3 p = feet.add(jitter(0.45), RANDOM.nextDouble() * height, jitter(0.45));
+            mote(f, light, f.primary(), 0.25f, 18).setMotion(jitter(0.01), 0.05, jitter(0.01)).spawn(f.level, p.x, p.y, p.z);
+        }
+        if (stage >= 3 && RANDOM.nextInt(2) == 0) WorldFx.edge(f.onGround(feet).add(0, 0.05, 0), 0.9f, light, 12);
+    }
+
+    /** A spirit cut: a pale slash opens across the creature and stays a moment, a thread of light back to the cutter. */
+    private static void spiritCut(Fx f, Vec3 mid, Vec3 from) {
+        int light = f.highlight(), core = ColorMath.mix(light, 0xFFFFFF, 0.6f);
+        Vec3 dir = mid.subtract(from);
+        if (dir.lengthSqr() < 1.0E-4) dir = new Vec3(1, 0, 0);
+        WorldFx.crescent(mid, dir.normalize(), 0.7f, 2.4f, 0.12f, core, 10);
+        WorldFx.flash(mid, 0.5f, core, 5);
+        for (int i = 0; i < f.count(6); i++) {
+            f.streak(0.3f, 0.3f, 8).setColorData(Fx.color(core, light)).setMotion(randomDir().scale(0.12)).spawn(f.level, mid.x, mid.y, mid.z);
+        }
+        sound(f, () -> SoundEvents.AMETHYST_BLOCK_RESONATE, mid, 0.6f, 1.6f);
     }
 
     /** A Blight-touched relic going off: cold cyan flakes peel off the hand, edged in the relic's own light. */

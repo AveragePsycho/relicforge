@@ -1,5 +1,5 @@
 {
-  "order": 482,
+  "order": 486,
   "weight": 4,
   "provides": ["luck", "rite:fortune"],
   "requires_any": ["damage"],

@@ -424,6 +424,10 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
+            // --- hemomancy (rf454) ---------------------------------------------------------------------
+            spec("bloodshaping", Rarity.RARE, "bloodshaping", p("burst_damage"), none(), none(), e("blood")),
+            spec("bloodshaping_mythic", Rarity.MYTHIC, "bloodshaping", p("burst_damage", "exsanguinate"), mo("crimson_tide"), m("clotting"), e("blood")),
+            spec("exsanguinate", Rarity.UNCOMMON, "bolt", p("burst_damage", "exsanguinate"), none(), none(), e("blood")),
             // --- more rites (rf63) ---------------------------------------------------------------------
             spec("recall", Rarity.RARE, "recall", p("heal"), none(), none(), e("psychic")),
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
@@ -496,6 +500,8 @@ public final class DemoRelics {
             spec("afterburner", Rarity.RARE, "bolt", p("burst_damage"), mo("afterburner"), none(), e("fire")),
             spec("sow", Rarity.RARE, "sow", p("seedling"), mo("overgrowth"), none(), e("verdant")), // cornerstone: the Grove
             spec("contagion", Rarity.FABLED, "sow_plague", p("patient_zero"), mo("outbreak"), none(), e("corrosive")), // cornerstone 20
+            spec("release", Rarity.RARE, "release", p("burst_damage"), none(), none(), e("water")), // Release cornerstone
+            spec("release_union", Rarity.MYTHIC, "release", p("burst_damage"), none(), m("quick_release"), e("fire")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

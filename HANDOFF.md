@@ -8654,3 +8654,33 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   shift reroll (needs a full meter, spends it). Debt is paid by luck gained, experience levels (panel, 10 debt a level)
   or passing the curse (sneak-cast). Emblem members are copies, so a Fortune relic inside an emblem doesn't keep its
   luck between core rebuilds (same as the ossuary). Not playtested.
+
+## rf454: Hemomancy, a cornerstone rite (blood instead of Mana)
+- Design and numbers: DESIGN.md "Hemomancy". Core `core/hemo/` (`BloodType`, `BloodForm`, `HemoSpec`, `Reservoir`,
+  `HemoPanel`) and `core/rite/HemomancyRite` (registered in `Rites`), `HemomancyTest`. Runtime `hemo/Hemomancy` (handler
+  registered in `RiteRuntime`: forms, grip, paying, drinking, clotting, wards, the Blood Moon, sovereign Mana) and
+  `hemo/BloodPools` (pools in memory, re-sent every second as VfxPacket `BLOOD_POOL`, drawn by `RelicVfx.bloodPool` with
+  `Liquids.pool`, which now takes a refreshed pool's new size and colour).
+- Hooks: `CastingService` (a hemomancy relic's instant and charged casts call `Hemomancy.pay` instead of spending Mana;
+  `Hemomancy.coverMana` tops up any other relic's Mana from blood under a Mythic hemomancy relic), `EffectPrimitives`
+  (`exsanguinate`, `blood_burst`, also listed in `Primitives.EFFECTS`), `DefaultAxisPool.hemomancy` (delivery
+  `bloodshaping`, payload `exsanguinate`, motif `crimson_tide`, modifier `clotting`; shipped data regenerated),
+  `PowerExplainer`, `DemoRelics` (bloodshaping, bloodshaping_mythic, exsanguinate), `RelicItem` hint.
+- The id is `bloodshaping` because a `bloodletting` modifier already exists.
+- Test in game: the demo relics Bloodshaping (Rare) and the Mythic one in the creative test tab. Not playtested.
+
+## rf455: Release, a cornerstone rite (sealed blade, spirit duels)
+- Design: DESIGN.md "Cornerstone: Release"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 5.
+- Core `core/release/`: `ReleaseRules` (all numbers, technique pools, forms by element), `SpiritNames`, `SpiritBond`
+  (stages, wins, techniques, picks, rest; JSON on the stack), `SpiritPanel` (page). `core/rite/ReleaseRite`
+  (registered in `Rites`; `actions(Press)` for the bindings). Tests: `ReleaseTest` (8).
+- MC `release/ReleaseService` (handler: draw, release, techniques, seal, attribute modifiers, Union ally, Spirit Cut and
+  Kindred Edge hooks, expiry) and `release/SpiritTrials` (spirit duels on `DuelService`, a HIGHEST death cancel spares
+  the challenger, `DuelService.yieldFight` ends the arena). `Doppelganger.makeSpirit(rgb, foe)` (synced light, own
+  fight); `DoppelgangerRenderer` draws spirits translucent and tinted. `Martial.fire(ctx, art)` overload. PowerCues
+  RELEASE, SEAL, RELEASE_AURA, SPIRIT_CUT.
+- Pool: delivery `release`, modifiers `quick_release`/`sustained_release`, motif `kindred_edge` (the spec's
+  "resonance" id was taken), payload `spirit_cut` (effects `spirit_cut`, `resonate`); `DefaultAxisPool.release`, after
+  mimicry. Shipped JSON re-exported. Player-only for bearers.
+- Try it: `/relicforge relic release water mythic`, cast to draw, G for the spirit page, challenge, win, cast with the blade
+  in hand to release, sneak-cast to climb. Not playtested.
