@@ -16,7 +16,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,15 +26,20 @@ import static org.junit.jupiter.api.Assertions.*;
 /** rf386: the minimap boon, its map motifs, how they roll, and the map's geometry. */
 class MinimapTest {
     private final AxisPool pool = DefaultAxisPool.create();
-    private final RelicGenerator generator = new RelicGenerator(pool);
 
-    private List<RelicGenome> passives(Rarity r, int n) {
-        List<RelicGenome> out = new ArrayList<>();
-        for (long seed = 0; seed < n; seed++) {
-            RelicGenome g = generator.generate(r, Seeds.mix(seed * 31 + 7), Set.of());
-            if (!g.hasDelivery()) out.add(g);
-        }
-        return out;
+    private static final Map<Rarity, List<RelicGenome>> PASSIVES = new EnumMap<>(Rarity.class);
+
+    /** Pure passives of that rank, rolled once (passives and minimaps three times likelier, so plenty of both). */
+    private static synchronized List<RelicGenome> passives(Rarity r) {
+        return PASSIVES.computeIfAbsent(r, rank -> {
+            RelicGenerator gen = new RelicGenerator(DefaultAxisPool.create());
+            List<RelicGenome> out = new ArrayList<>();
+            for (long seed = 0; seed < 3000; seed++) {
+                RelicGenome g = gen.generate(rank, Seeds.mix(seed * 31 + 7), Set.of(Roles.PASSIVE, MapMotif.TAG));
+                if (!g.hasDelivery()) out.add(g);
+            }
+            return out;
+        });
     }
 
     @Test
@@ -50,7 +57,7 @@ class MinimapTest {
         Set<String> seen = new HashSet<>();
         int minimaps = 0;
         for (Rarity r : Rarity.values()) {
-            for (RelicGenome g : passives(r, 6000)) {
+            for (RelicGenome g : passives(r)) {
                 assertNull(CoreTestSupport.firstIncoherence(pool, g), g.toString());
                 if (!g.boon().equals("minimap")) {
                     assertTrue(g.motifs().isEmpty(), "a " + g.boon() + " passive with motifs: " + g);
@@ -73,7 +80,7 @@ class MinimapTest {
     @Test
     void aMinimapsShiftsOnlyAddMapMotifs() {
         boolean added = false;
-        for (RelicGenome g : passives(Rarity.COMMON, 20000)) {
+        for (RelicGenome g : passives(Rarity.COMMON)) {
             if (!g.boon().equals("minimap")) {
                 for (Mutation m : g.dormant()) assertNotEquals(Mutation.Kind.ADD_ENTRY, m.kind(), "only a minimap passive gains entries: " + g);
                 continue;
@@ -92,7 +99,7 @@ class MinimapTest {
     @Test
     void fusingMinimapsKeepsTheirMotifs() {
         List<RelicGenome> maps = new ArrayList<>();
-        for (RelicGenome g : passives(Rarity.UNCOMMON, 20000)) if (g.boon().equals("minimap") && maps.size() < 2) maps.add(g);
+        for (RelicGenome g : passives(Rarity.UNCOMMON)) if (g.boon().equals("minimap") && maps.size() < 2) maps.add(g);
         assertEquals(2, maps.size());
         Fusion fusion = new Fusion(pool);
         for (long salt = 0; salt < 40; salt++) {
@@ -108,7 +115,7 @@ class MinimapTest {
     @Test
     void aStrayMotifOnAPurePassiveIsIncoherent() {
         RelicGenome good = null;
-        for (RelicGenome g : passives(Rarity.RARE, 20000)) if (g.boon().equals("minimap")) good = g;
+        for (RelicGenome g : passives(Rarity.RARE)) if (g.boon().equals("minimap")) good = g;
         assertNotNull(good);
         List<String> stray = new ArrayList<>(good.motifs());
         stray.set(0, "chain_reaction");

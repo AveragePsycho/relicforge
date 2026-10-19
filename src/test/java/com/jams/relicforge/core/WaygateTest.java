@@ -116,8 +116,11 @@ class WaygateTest {
         Set<String> ours = Set.of(WaygateRite.SLINGSHOT, WaygateRite.FAR_SHORE, WaygateRite.WAYSTATION);
         Set<String> seen = new TreeSet<>();
         int gates = 0;
-        for (long seed = 0; seed < 20000 && gates < 300; seed++) {
-            RelicGenome g = gen.generate(Rarity.MYTHIC, Seeds.mix(seed), Set.of());
+        // Waygates and their motifs three times likelier: a motif that could stray off a waygate would show.
+        Set<String> leaning = new java.util.HashSet<>(ours);
+        leaning.add("waygate");
+        for (long seed = 0; seed < 6000 && gates < 100; seed++) {
+            RelicGenome g = gen.generate(Rarity.MYTHIC, Seeds.mix(seed), leaning);
             boolean gate = g.delivery().equals("waygate");
             for (String m : g.motifs()) if (ours.contains(m)) assertTrue(gate, g.delivery() + " rolled " + m);
             if (!gate) continue;
@@ -229,8 +232,7 @@ class WaygateTest {
     }
 
     @Test
-    void gatesPageLaysOutAndIsTranslated() throws Exception {
-        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
+    void gatesPageLaysOutAndIsTranslated() {
         Set<String> keys = new TreeSet<>();
         for (Page page : pages()) {
             for (int width : new int[] {200, 352}) {
@@ -250,10 +252,7 @@ class WaygateTest {
             assertEquals(page.toMap().toString(), Page.fromMap(page.toMap()).toMap().toString());
             collect(page.toMap(), keys);
         }
-        for (String k : keys) assertTrue(lang.contains("\"" + k + "\""), "missing lang key " + k);
-        for (String m : List.of(WaygateRite.SLINGSHOT, WaygateRite.FAR_SHORE, WaygateRite.WAYSTATION)) {
-            assertTrue(lang.contains("\"relicforge.motif." + m + "\""), m);
-        }
+        TestLang.assertHas(keys);
     }
 
     private static void collect(Object o, Set<String> out) {

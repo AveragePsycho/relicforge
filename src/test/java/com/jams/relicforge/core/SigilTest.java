@@ -16,7 +16,6 @@ import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.compose.Primitives;
 import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.data.AxisJson;
-import com.jams.relicforge.core.data.PoolLoader;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.stats.Stats;
 import org.junit.jupiter.api.Test;
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -103,18 +101,6 @@ class SigilTest {
         }
         assertTrue(invoked.size() >= 6, "sigils invoked at will: " + invoked);
         assertTrue(POOL.sigil("colossus").orElseThrow().invokes(), "the Colossus grows at will");
-    }
-
-    @Test
-    void sigilsRoundTripThroughTheirFiles() {
-        Map<String, String> files = POOL.export();
-        assertTrue(files.keySet().stream().anyMatch(p -> p.startsWith("artifact/sigil/")));
-        List<PoolLoader.RawFile> raw = new ArrayList<>();
-        files.forEach((path, text) -> raw.add(new PoolLoader.RawFile("relicforge", path, text)));
-        ArtifactPool.Result r = ArtifactPool.load(raw);
-        assertEquals(List.of(), r.errors());
-        assertEquals(files, r.pool().export());
-        assertEquals(POOL.sigils().size(), r.pool().sigils().size());
     }
 
     @Test

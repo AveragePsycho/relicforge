@@ -84,9 +84,14 @@ class MobScalingTest {
     }
 
     @Test
-    void casterLevelsStayUnderTheCap() {
+    void casterLevelsRiseWithDifficultyDistanceRankAndScalingButStayUnderTheCap() {
+        assertEquals(1, BearerRules.casterLevel(0, 0, false));
+        assertTrue(BearerRules.casterLevel(3, 0, false) > BearerRules.casterLevel(1, 0, false));
+        assertTrue(BearerRules.casterLevel(2, 4000, false) > BearerRules.casterLevel(2, 0, false));
+        assertTrue(BearerRules.casterLevel(2, 0, true) > BearerRules.casterLevel(2, 0, false));
         assertEquals(BearerRules.casterLevel(2, 0, false), BearerRules.casterLevel(2, 0, false, 0));
         assertTrue(BearerRules.casterLevel(2, 0, false, MobScaling.MAX_LEVEL) > BearerRules.casterLevel(2, 0, false));
+        assertEquals(BearerRules.MAX_CASTER_LEVEL, BearerRules.casterLevel(3, 1e9, true));
         assertEquals(BearerRules.MAX_CASTER_LEVEL, BearerRules.casterLevel(3, 9000, true, MobScaling.MAX_LEVEL));
     }
 }

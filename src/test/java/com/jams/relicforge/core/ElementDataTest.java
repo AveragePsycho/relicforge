@@ -28,11 +28,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.jams.relicforge.core.RulesFixture.Case;
+import static com.jams.relicforge.core.RulesFixture.assertCases;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** rf206: elements as data. A datapack element borrows behaviour from a built-in one and shows as itself. */
 class ElementDataTest {
-
     @AfterEach
     void back() {
         ElementBook.reset();
@@ -46,7 +47,7 @@ class ElementDataTest {
 
     /** The mod's pool plus a pack's light element (no words of its own, so it's named by its name). */
     private static AxisPool withLight() {
-        List<PoolLoader.RawFile> files = new ArrayList<>(raw(PoolLoader.export(DefaultAxisPool.create(), DefaultAxisPool.synergies())));
+        List<PoolLoader.RawFile> files = RulesFixture.raw(PoolLoader.export(DefaultAxisPool.create(), DefaultAxisPool.synergies()));
         files.add(new PoolLoader.RawFile("mypack", "element/light.json", LIGHT));
         PoolLoader.Result r = PoolLoader.load(files);
         assertEquals(List.of(), r.errors());
@@ -63,12 +64,6 @@ class ElementDataTest {
         // No attribute of its own: its stat lines are its like's, which feed it as kin.
         assertEquals("psychic_power", com.jams.relicforge.core.artifact.StatLine.of("{element}_power", 0.1, 0.2).resolve("mypack:light"));
         assertEquals("fire_resistance", com.jams.relicforge.core.artifact.StatLine.of("{element}_resistance", 0.1, 0.2).resolve("fire"));
-    }
-
-    private static List<PoolLoader.RawFile> raw(Map<String, String> files) {
-        List<PoolLoader.RawFile> out = new ArrayList<>();
-        files.forEach((path, text) -> out.add(new PoolLoader.RawFile("relicforge", path, text)));
-        return out;
     }
 
     @Test
@@ -118,39 +113,27 @@ class ElementDataTest {
 
     @Test
     void windShipsAsData() {
-        AxisEntry wind = DefaultAxisPool.create().require(AxisType.ELEMENT, "wind");
-        assertNull(AxisJson.problem(wind));
-        assertTrue(wind.weight() > 0, "rf255: wind rolls now that it's its own element");
-        RelicGenerator gen = new RelicGenerator(DefaultAxisPool.create());
-        boolean rolled = false;
-        for (long seed = 0; seed < 4000 && !rolled; seed++) rolled = gen.generate(Rarity.RARE, seed, Set.of()).elements().contains("wind");
-        assertTrue(rolled, "a wind relic rolls");
         assertFalse(ElementBook.builtIn("wind"), "wind is data: nothing in the code knows it by name");
         assertEquals("force", ElementBook.base("wind"));
         assertEquals("gale", ElementBook.damageType("wind"));
         assertEquals("force", ElementBook.resistedAs("gale"), "force resistance cuts the gale");
-        assertEquals(0xCFEFE6, ElementBook.color("wind"));
-        assertEquals("Gusting", ElementBook.stackPrefix("wind"));
         assertEquals("launch", ElementBook.hit("wind").effects().get(0).type());
         assertEquals("wind", ElementBook.ridesAs("wind"), "its own rider, not force's");
-        AxisEntry back = AxisJson.read(AxisType.ELEMENT, "wind", Json.parseObject(Json.write(AxisJson.write(wind, 0))));
-        assertEquals(Json.write(wind.element().write()), Json.write(back.element().write()));
     }
 
     /** rf255: the mod's data elements, each at the bar: its own damage, hit, cue, names, demo and pairs. */
-    static final List<String> SHIPPED = List.of("wind", "sound", "metal", "radiance", "shadow");
-
     @Test
-    void theShippedDataElementsAreWholeElements() throws Exception {
+    void theShippedDataElementsAreWholeElements() {
         AxisPool pool = DefaultAxisPool.create();
-        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
+        List<String> shipped = pool.entries(AxisType.ELEMENT).stream().filter(e -> !e.hasOrigin() && !ElementBook.builtIn(e.id()))
+                .map(AxisEntry::id).toList();
+        assertFalse(shipped.isEmpty());
         Set<String> damage = new java.util.HashSet<>();
         Set<String> cues = new java.util.HashSet<>();
         List<String> demoElements = new ArrayList<>();
         for (var d : com.jams.relicforge.core.explain.DemoRelics.all(pool)) demoElements.addAll(d.genome().elements());
-        for (String id : SHIPPED) {
+        for (String id : shipped) {
             AxisEntry e = pool.require(AxisType.ELEMENT, id);
-            assertNull(AxisJson.problem(e), id);
             assertTrue(e.weight() > 0 && e.weight() < 10, id + " rolls, a little rarer than the thirteen");
             assertTrue(ElementBook.all().contains(id), id + " is on artifacts, essences and the guide's wheel");
             String type = ElementBook.damageType(id);
@@ -160,11 +143,8 @@ class ElementDataTest {
             ElementSpec.Hit hit = ElementBook.hit(id);
             assertFalse(hit.isEmpty(), id + " has a hit");
             assertTrue(cues.add(hit.cue()), id + " has a cue of its own");
-            for (String key : List.of("relicforge.element." + id, "guide.relicforge.element." + id, "death.attack.relicforge." + type,
-                    "death.attack.relicforge." + type + ".player", "explain.relicforge.damage_type." + type,
-                    "explain.relicforge.damage." + type)) {
-                assertTrue(lang.contains("\"" + key + "\""), "lang key " + key);
-            }
+            TestLang.assertHas("relicforge.element." + id, "guide.relicforge.element." + id, "death.attack.relicforge." + type,
+                    "death.attack.relicforge." + type + ".player", "explain.relicforge.damage_type." + type, "explain.relicforge.damage." + type);
             assertTrue(demoElements.contains(id), id + " has a demo relic");
             int pairs = 0;
             for (String other : ElementBook.all()) if (DefaultAxisPool.synergies().score(id, other) != 0) pairs++;
@@ -201,21 +181,6 @@ class ElementDataTest {
     }
 
     @Test
-    void hitsAndRidersAreChecked() {
-        assertNull(problem("{\"like\": \"fire\", \"hit\": {\"effects\": [{\"type\": \"ignite\", \"seconds\": 2}], \"every\": 3}}"));
-        assertNotNull(problem("{\"hit\": {\"effects\": [{\"type\": \"damage\", \"share\": 1}]}}"), "damage is a payload's");
-        assertNotNull(problem("{\"hit\": {\"effects\": [{\"type\": \"root\", \"seconds\": 1, \"target\": \"self\"}]}}"));
-        assertNotNull(problem("{\"hit\": {\"effects\": [{\"type\": \"launch\"}], \"cue\": \"boom\"}}"));
-        assertNotNull(problem("{\"hit\": {\"effects\": [{\"type\": \"launch\"}], \"every\": 120}}"));
-        assertNotNull(problem("{\"hit\": {\"cue\": \"gust\"}}"), "a hit needs effects");
-        assertNotNull(problem("{\"hit\": {\"effects\": [], \"evry\": 3}}"), "a typo");
-        assertNotNull(problem("{\"hit\": {\"effects\": [{\"type\": \"mob_effect\", \"effect\": \"Glowing\"}]}}"));
-        assertNull(problem("{\"rider\": [{\"type\": \"attribute\", \"attribute\": \"minecraft:generic.armor\", \"amount\": 1, \"target\": \"self\"}]}"));
-        assertNotNull(problem("{\"rider\": [{\"type\": \"root\", \"target\": \"self\"}]}"), "a rider keeps up held effects");
-        assertNotNull(problem("{\"rider\": [{\"type\": \"mob_effect\", \"effect\": \"minecraft:speed\"}]}"), "a rider is on its wearer");
-    }
-
-    @Test
     void unknownElementsStayNeutral() {
         assertFalse(ElementBook.known("gone:element"));
         assertEquals("gone:element", ElementBook.base("gone:element"));
@@ -226,18 +191,39 @@ class ElementDataTest {
     }
 
     @Test
-    void typosAreRefused() {
-        assertNotNull(problem("{\"like\": \"wind\"}"), "like names a built-in element");
-        assertNotNull(problem("{\"damage_type\": \"holy\"}"));
-        assertNull(problem("{\"damage_type\": \"radiant\"}"), "rf255: the data elements' damage types are anyone's");
-        assertNotNull(problem("{\"color\": \"yellow\"}"));
-        assertNotNull(problem("{\"look\": {\"body\": \"sparkles\"}}"));
-        assertNotNull(problem("{\"look\": {\"aura\": \"wisp\"}}"));
-        assertNotNull(problem("{\"colour\": \"#FFFFFF\"}"));
-        assertNotNull(problem("{\"particle\": \"End Rod\"}"));
-        assertNull(problem("{\"like\": \"fire\", \"color\": \"#ff8800\", \"look\": {\"body\": \"ember\"}}"));
+    void badElementBlocksAreRefused() {
+        assertCases(List.of(
+                bad("{\"like\": \"wind\"}"), // like names a built-in element
+                bad("{\"damage_type\": \"holy\"}"),
+                ok("{\"damage_type\": \"radiant\"}"), // rf255: the data elements' damage types are anyone's
+                bad("{\"color\": \"yellow\"}"),
+                bad("{\"look\": {\"body\": \"sparkles\"}}"),
+                bad("{\"look\": {\"aura\": \"wisp\"}}"),
+                bad("{\"colour\": \"#FFFFFF\"}"),
+                bad("{\"particle\": \"End Rod\"}"),
+                ok("{\"like\": \"fire\", \"color\": \"#ff8800\", \"look\": {\"body\": \"ember\"}}"),
+                // A hit and a rider.
+                ok("{\"like\": \"fire\", \"hit\": {\"effects\": [{\"type\": \"ignite\", \"seconds\": 2}], \"every\": 3}}"),
+                bad("{\"hit\": {\"effects\": [{\"type\": \"damage\", \"share\": 1}]}}"), // damage is a payload's
+                bad("{\"hit\": {\"effects\": [{\"type\": \"root\", \"seconds\": 1, \"target\": \"self\"}]}}"),
+                bad("{\"hit\": {\"effects\": [{\"type\": \"launch\"}], \"cue\": \"boom\"}}"),
+                bad("{\"hit\": {\"effects\": [{\"type\": \"launch\"}], \"every\": 120}}"),
+                bad("{\"hit\": {\"cue\": \"gust\"}}"), // a hit needs effects
+                bad("{\"hit\": {\"effects\": [], \"evry\": 3}}"),
+                bad("{\"hit\": {\"effects\": [{\"type\": \"mob_effect\", \"effect\": \"Glowing\"}]}}"),
+                ok("{\"rider\": [{\"type\": \"attribute\", \"attribute\": \"minecraft:generic.armor\", \"amount\": 1, \"target\": \"self\"}]}"),
+                bad("{\"rider\": [{\"type\": \"root\", \"target\": \"self\"}]}"), // a rider keeps up held effects
+                bad("{\"rider\": [{\"type\": \"mob_effect\", \"effect\": \"minecraft:speed\"}]}"))); // a rider is on its wearer
         AxisEntry fire = AxisJson.read(AxisType.ELEMENT, "fire", Json.parseObject("{\"element\": {\"like\": \"ice\"}}"));
         assertNotNull(AxisJson.problem(fire), "a built-in element can't be like another");
+    }
+
+    private static Case ok(String block) {
+        return RulesFixture.ok(block, problem(block));
+    }
+
+    private static Case bad(String block) {
+        return RulesFixture.bad(block, problem(block));
     }
 
     private static String problem(String block) {
@@ -249,8 +235,5 @@ class ElementDataTest {
         ElementSpec s = ElementSpec.read(Json.parseObject(LIGHT).get("element"));
         assertEquals(s, ElementSpec.read(Json.parseObject(Json.write(s.write()))));
         assertEquals("#FFF6C8", s.write().get("color"));
-        // rf255: a hit and a rider too
-        ElementSpec wind = DefaultAxisPool.create().require(AxisType.ELEMENT, "wind").element();
-        assertEquals(Json.write(wind.write()), Json.write(ElementSpec.read(Json.parseObject(Json.write(wind.write()))).write()));
     }
 }

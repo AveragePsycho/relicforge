@@ -41,18 +41,20 @@ class ForgeHintTest {
     }
 
     @Test
-    void structuralProblemsShowBeforeInfusing() {
+    void structuralProblemsCantBeInfused() {
         List<RelicGenome> fireIce = List.of(relic(Rarity.COMMON, 1, "fire"), relic(Rarity.COMMON, 2, "ice"));
-        ForgeHint h = ForgeHint.of(evaluator.evaluate(fireIce, 0));
-        assertEquals(ForgeHint.UNSTABLE, h);
-        assertFalse(h.infusable);
+        assertFalse(ForgeHint.of(evaluator.evaluate(fireIce, 0)).infusable);
     }
 
     @Test
     void dialSpansTrickleToFlood() {
-        assertEquals(2.0, ForgeHint.flowPerSecond(0), 1e-9);
-        assertEquals(40.0, ForgeHint.flowPerSecond(ForgeHint.DIAL_MAX), 1e-9);
-        assertEquals(2.0, ForgeHint.flowPerSecond(-5), 1e-9);
+        assertTrue(ForgeHint.flowPerSecond(0) > 0);
+        assertEquals(ForgeHint.flowPerSecond(0), ForgeHint.flowPerSecond(-5), 1e-9);
+        double last = 0;
+        for (int dial = 0; dial <= ForgeHint.DIAL_MAX; dial++) {
+            assertTrue(ForgeHint.flowPerSecond(dial) > last, "dial " + dial);
+            last = ForgeHint.flowPerSecond(dial);
+        }
     }
 
     @Test

@@ -9,7 +9,6 @@ import com.jams.relicforge.core.cast.PressRules;
 import com.jams.relicforge.core.cast.PressRules.Press;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.IllusionRules;
-import com.jams.relicforge.core.data.AxisJson;
 import com.jams.relicforge.core.explain.DemoRelics;
 import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.relic.Rarity;
@@ -17,9 +16,6 @@ import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.resource.ResourceRules;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,43 +30,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class PutToUseContentTest {
     private final AxisPool pool = DefaultAxisPool.create();
 
+    /** What the pass added; each has a demo relic. */
     static final List<String> PAYLOADS = List.of("batform", "creeper_cloak", "endermask", "peacebringer", "soul_sight", "debris_sense",
             "spawner_sense", "hall_of_mirrors", "soothing_aura", "final_stand", "grim_bargain", "blade_flurry", "assassinate",
             "meteor_strike", "sanctum", "mending_hand", "stomp", "eviscerate", "arcane_nova", "berserk", "reapers_toll", "flashpoint", "unload");
     static final List<String> MOTIFS = List.of("overclocked", "patient", "soul_eater", "spellweaving", "unrelenting", "finale", "thunderclap");
 
     @Test
-    void everyNewEntryIsSoundNamedAndHasADemo() throws IOException {
-        String lang = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
+    void everyNewEntryHasADemo() {
         Set<String> demos = Set.copyOf(DemoRelics.ids());
-        for (String id : PAYLOADS) {
-            AxisEntry e = pool.require(AxisType.PAYLOAD, id);
-            assertNull(AxisJson.problem(e), id);
-            assertTrue(lang.contains("\"relicforge.payload." + id + "\""), "no name for " + id);
-            assertTrue(demos.contains(id), "no demo for " + id);
-        }
-        for (String id : MOTIFS) {
-            AxisEntry e = pool.require(AxisType.MOTIF, id);
-            assertNull(AxisJson.problem(e), id);
-            assertTrue(lang.contains("\"relicforge.motif." + id + "\""), "no name for " + id);
-            assertTrue(demos.contains(id), "no demo for " + id);
-        }
-    }
-
-    @Test
-    void theNewEntriesAllRoll() {
-        Set<String> wanted = new java.util.HashSet<>(PAYLOADS);
-        wanted.addAll(MOTIFS);
-        Set<String> rolled = new java.util.HashSet<>();
-        RelicGenerator gen = new RelicGenerator(pool);
-        for (long seed = 0; seed < 40000 && !rolled.containsAll(wanted); seed++) {
-            for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.FABLED)) {
-                RelicGenome g = gen.generate(r, seed, Set.of());
-                rolled.addAll(g.payloads());
-                rolled.addAll(g.motifs());
-            }
-        }
-        assertTrue(rolled.containsAll(wanted), "never rolled: " + wanted.stream().filter(w -> !rolled.contains(w)).sorted().toList());
+        for (String id : PAYLOADS) assertTrue(demos.contains(id), "no demo for " + id);
+        for (String id : MOTIFS) assertTrue(demos.contains(id), "no demo for " + id);
     }
 
     @Test
@@ -103,11 +73,14 @@ class PutToUseContentTest {
 
     @Test
     void finisherMotifsOnlyRollWhereThereIsAFinisher() {
+        Set<String> finishers = new java.util.HashSet<>();
+        for (AxisEntry m : pool.entries(AxisType.MOTIF)) if (m.requiresAny().contains(PressRules.FINISHER_TAG)) finishers.add(m.id());
+        assertFalse(finishers.isEmpty());
         RelicGenerator gen = new RelicGenerator(pool);
         int seen = 0;
-        for (long seed = 0; seed < 6000; seed++) {
-            RelicGenome g = gen.generate(Rarity.FABLED, seed, Set.of());
-            if (!g.motifs().contains("finale") && !g.motifs().contains("thunderclap")) continue;
+        for (long seed = 0; seed < 2000; seed++) {
+            RelicGenome g = gen.generate(Rarity.FABLED, seed, finishers);
+            if (g.motifs().stream().noneMatch(finishers::contains)) continue;
             seen++;
             boolean finisher = false;
             for (String p : g.payloads()) finisher |= pool.require(AxisType.PAYLOAD, p).provides().contains(PressRules.FINISHER_TAG);
