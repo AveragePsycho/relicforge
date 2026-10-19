@@ -12,7 +12,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Ring one's white blood cells in the game's registers (blight/archivist-inside-design.md I4A): Engulfers, Swarmers,
- * Markers, Lancers, Menders and Scribes. Registered into the shared registers when {@link #init} loads this class.
+ * Markers, Lancers, Menders and Scribes; and ring two's (R3A), Echoes and Censors. Registered into the shared registers when {@link #init} loads this class.
  */
 public final class CellContent {
     private CellContent() {}
@@ -47,6 +47,16 @@ public final class CellContent {
                     .sized(2.0f, 2.7f).fireImmune().clientTrackingRange(10)
                     .build(RelicForge.id("cell_scribe").toString()));
 
+    public static final RegistryObject<EntityType<Echo>> ECHO = ModEntities.ENTITIES.register("echo",
+            () -> EntityType.Builder.<Echo>of(Echo::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.9f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("echo").toString()));
+
+    public static final RegistryObject<EntityType<Censor>> CENSOR = ModEntities.ENTITIES.register("censor",
+            () -> EntityType.Builder.<Censor>of(Censor::new, MobCategory.MONSTER)
+                    .sized(1.9f, 2.2f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("censor").toString()));
+
     /** The type that makes a cell of {@code kind}. */
     public static EntityType<? extends Cell> type(CellMix.Kind kind) {
         return switch (kind) {
@@ -56,6 +66,8 @@ public final class CellContent {
             case LANCER -> LANCER.get();
             case MENDER -> MENDER.get();
             case SCRIBE -> SCRIBE.get();
+            case ECHO -> ECHO.get();
+            case CENSOR -> CENSOR.get();
         };
     }
 
@@ -74,6 +86,8 @@ public final class CellContent {
             event.put(LANCER.get(), Lancer.createAttributes().build());
             event.put(MENDER.get(), Mender.createAttributes().build());
             event.put(SCRIBE.get(), Scribe.createAttributes().build());
+            event.put(ECHO.get(), Echo.createAttributes().build());
+            event.put(CENSOR.get(), Censor.createAttributes().build());
         }
     }
 }

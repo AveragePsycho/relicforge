@@ -124,8 +124,8 @@ class CellModelsTest {
     /** Walked distance wraps by Cell.STRIDE_WRAP: a whole number of every stride, so no foot jumps. */
     @Test
     void stridesDivideTheWrap() {
-        for (float stride : new float[] {CellModels.SWARMER_STRIDE, CellModels.LANCER_STRIDE}) {
-            float n = 60 / stride;
+        for (float stride : new float[] {CellModels.SWARMER_STRIDE, CellModels.LANCER_STRIDE, CellModels.ECHO_STRIDE}) {
+            float n = 120 / stride;
             assertEquals(Math.round(n), n, 1e-4, "stride " + stride);
         }
     }

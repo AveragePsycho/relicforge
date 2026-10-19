@@ -3,6 +3,8 @@ package com.jams.relicforge.client.archivist.inside.cells;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.inside.cells.Cell;
 import com.jams.relicforge.archivist.inside.cells.CellContent;
+import com.jams.relicforge.archivist.inside.cells.Censor;
+import com.jams.relicforge.archivist.inside.cells.Echo;
 import com.jams.relicforge.archivist.inside.cells.Engulfer;
 import com.jams.relicforge.archivist.inside.cells.Lancer;
 import com.jams.relicforge.archivist.inside.cells.Marker;
@@ -28,11 +30,11 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Draws ring one's cells from their meshes ({@link CellModels} into a {@link CellMesh}, the same code the offline roster
+ * Draws ring one's cells (and ring two's Echoes and Censors) from their meshes ({@link CellModels} into a {@link CellMesh}, the same code the offline roster
  * draws with): untextured boxes, the tissue lit by the world, see-through shells sorted with the world's translucent,
  * the inlaid lattice (the Blight's blue, or gold once cleansed) at full brightness. Walkers' feet step by the distance
  * the cell has walked ({@code Cell#strode}), so they stay planted. Hurt, they flash red like any creature;
- * dying, they topple. One mesh is reused for every cell, frame after frame.
+ * dying, they topple (an Echo fades out instead: its model goes see-through). One mesh is reused for every cell, frame after frame.
  */
 public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
     static final int FULL = 0xF000F0;
@@ -46,10 +48,17 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
     private static final CellMesh MESH = new CellMesh();
 
     private final Shape<T> shape;
+    /** Whether it topples dying (an Echo's model fades itself out instead). */
+    private final boolean topples;
 
     CellRenderer(EntityRendererProvider.Context ctx, Shape<T> shape, float shadow) {
+        this(ctx, shape, shadow, true);
+    }
+
+    CellRenderer(EntityRendererProvider.Context ctx, Shape<T> shape, float shadow, boolean topples) {
         super(ctx);
         this.shape = shape;
+        this.topples = topples;
         shadowRadius = shadow;
     }
 
@@ -65,7 +74,7 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
         shape.build(m, e, e.tickCount + partial, partial);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)));
-        if (e.deathTime > 0) {
+        if (e.deathTime > 0 && topples) {
             float f = Mth.sqrt(Math.min(1f, (e.deathTime + partial - 1f) / 20f * 1.6f));
             pose.mulPose(Axis.ZP.rotationDegrees(f * 90f));
         }
@@ -116,6 +125,11 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
                     (m, e, t, p) -> CellModels.mender(m, e.gold(), t, e.pose(p), e.getId()), 0.6f));
             event.registerEntityRenderer(CellContent.SCRIBE.get(), c -> new CellRenderer<Scribe>(c,
                     (m, e, t, p) -> CellModels.scribe(m, e.gold(), t, e.pose(p), e.getId()), 1.0f));
+            event.registerEntityRenderer(CellContent.ECHO.get(), c -> new CellRenderer<Echo>(c,
+                    (m, e, t, p) -> CellModels.echo(m, t, e.strode(p), Math.min(1f, e.walkAnimation.speed(p) * 1.6f), e.getAttackAnim(p),
+                            e.blade(), e.deathTime > 0 ? Math.max(0f, 1f - (e.deathTime + p) / 20f) : 1f, e.getId()), 0.4f, false));
+            event.registerEntityRenderer(CellContent.CENSOR.get(), c -> new CellRenderer<Censor>(c,
+                    (m, e, t, p) -> CellModels.censor(m, e.gold(), t, e.isAlive() ? (float) Censor.RADIUS : 0f, e.getId()), 0f));
         }
     }
 }

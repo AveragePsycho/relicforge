@@ -53,4 +53,22 @@ class CellMixTest {
             assertEquals(0, have[Kind.MENDER.ordinal()]);
         }
     }
+
+    @Test
+    void ringTwoDesksPutOutEchoesMostAndOneCensor() {
+        int echoes = 0, all = 0;
+        for (long seed = 0; seed < 50; seed++) {
+            Random r = new Random(seed);
+            int[] have = new int[Kind.values().length];
+            for (int i = 0; i < 10; i++) have[CellMix.nextStacks(have, r.nextDouble(), r.nextDouble()).ordinal()]++;
+            assertTrue(have[Kind.CENSOR.ordinal()] <= CellMix.MAX_CENSORS);
+            assertTrue(have[Kind.LANCER.ordinal()] <= CellMix.MAX_DESK_LANCERS);
+            assertEquals(0, have[Kind.SCRIBE.ordinal()] + have[Kind.MENDER.ordinal()] + have[Kind.MARKER.ordinal()] + have[Kind.ENGULFER.ordinal()]);
+            echoes += have[Kind.ECHO.ordinal()];
+            all += 10;
+        }
+        assertTrue(echoes > all / 2, "Echoes are most");
+        int[] none = new int[Kind.values().length];
+        assertNotEquals(Kind.CENSOR, CellMix.nextStacks(none, 0.1, 0), "not the first out");
+    }
 }

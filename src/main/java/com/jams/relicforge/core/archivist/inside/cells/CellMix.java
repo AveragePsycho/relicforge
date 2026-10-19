@@ -4,12 +4,14 @@ package com.jams.relicforge.core.archivist.inside.cells;
  * Which white blood cell a spawner puts out next (blight/archivist-inside-design.md I4A): mostly Swarmers, some Lancers
  * and Markers, a Scribe by every blighted spawner, a Mender for every blighted district, now and then an Engulfer.
  * A cleansed spawner's gold cells are fighters only (no Scribe or Mender: there's nothing of yours to undo). Pure, so
- * the mix is tested.
+ * the mix is tested. Ring two's copying desks put out their own mix ({@link #nextStacks}): mostly Echoes, a Censor now
+ * and then, a few of ring one's Lancers and Swarmers.
  */
 public final class CellMix {
     private CellMix() {}
 
-    public enum Kind { SWARMER, LANCER, MARKER, MENDER, SCRIBE, ENGULFER }
+    /** ECHO and CENSOR are ring two's (R3A): only its desks put them out. */
+    public enum Kind { SWARMER, LANCER, MARKER, MENDER, SCRIBE, ENGULFER, ECHO, CENSOR }
 
     /** The most of each kind about one spawner (Swarmers fill the rest). */
     public static final int MAX_LANCERS = 3, MAX_MARKERS = 2, MAX_ENGULFERS = 1;
@@ -34,5 +36,24 @@ public final class CellMix {
         if (roll < lancer && have[Kind.LANCER.ordinal()] < MAX_LANCERS) return Kind.LANCER;
         if (roll >= lancer && roll < lancer + marker && have[Kind.MARKER.ordinal()] < MAX_MARKERS) return Kind.MARKER;
         return Kind.SWARMER;
+    }
+
+    /** The most Censors and Lancers about one of ring two's desks (Echoes and Swarmers fill the rest). */
+    public static final int MAX_CENSORS = 1, MAX_DESK_LANCERS = 2;
+    /** The chance a Censor comes out when there's room for one. */
+    public static final double CENSOR_CHANCE = 0.2;
+
+    /**
+     * The next cell from one of ring two's copying desks, from what's about it now ({@code have}, by
+     * {@link Kind#ordinal}) and two rolls in 0..1: mostly Echoes, a Censor once a couple are out (one a desk), some
+     * Lancers, the odd Swarmer.
+     */
+    public static Kind nextStacks(int[] have, double roll, double roll2) {
+        int total = 0;
+        for (int h : have) total += h;
+        if (total >= 2 && have[Kind.CENSOR.ordinal()] < MAX_CENSORS && roll2 < CENSOR_CHANCE) return Kind.CENSOR;
+        if (roll >= 0.6 && roll < 0.8 && have[Kind.LANCER.ordinal()] < MAX_DESK_LANCERS) return Kind.LANCER;
+        if (roll >= 0.85) return Kind.SWARMER;
+        return Kind.ECHO;
     }
 }

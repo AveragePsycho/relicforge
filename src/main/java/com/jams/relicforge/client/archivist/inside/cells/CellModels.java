@@ -32,7 +32,7 @@ public final class CellModels {
             GOLD_PLATE = 0xA6864C, MEMBRANE_RGB = 0xE9E4DA, CHITIN = 0x1A1C23, CHITIN_EDGE = 0x2A2D38, NUCLEUS = 0x6E4A7A;
 
     /** The strides of the walkers: whole fractions of {@code Cell.STRIDE_WRAP}, so wrapping the walked distance never jumps a foot. */
-    public static final float SWARMER_STRIDE = 0.6f, LANCER_STRIDE = 1.5f;
+    public static final float SWARMER_STRIDE = 0.6f, LANCER_STRIDE = 1.5f, ECHO_STRIDE = 1.6f;
 
     /** Everything a cell is painted with, blighted or gold. */
     static final class Look {
@@ -652,7 +652,7 @@ public final class CellModels {
 
     private static void echoFigure(CellMesh m, int layer, int paper, float alpha, float ox, float oy, float oz, float t, float strode, float walk,
                                    float up, float across, float twist, int blade, boolean inked, int seed) {
-        float cyc = strode / 1.6f * TAU;
+        float cyc = strode / ECHO_STRIDE * TAU;
         float legSwing = 0.75f * sin(cyc) * walk;
         float armSwing = 0.55f * sin(cyc) * walk;
         float idle = 0.04f * sin(t * 0.067f + seed);
