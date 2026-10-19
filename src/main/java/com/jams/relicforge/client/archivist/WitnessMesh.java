@@ -53,11 +53,23 @@ public final class WitnessMesh {
     /** The back of a great eye in a district's floor (blocks across, on ring one) and the bulkheads between districts. */
     public static final float SOCKET = 24, BULKHEAD = 40;
     /** Blocks inside per body unit: ring one's inner face is 2,048 blocks round (I3A). */
-    public static final float INSIDE = 2048f / (float) (Math.PI * 2 * (3100 - 680 * 0.42f / 2));
+    /**
+     * Where the ring worlds sit once they show (Jams: spread out, so ring two no longer hangs a stone's throw over ring
+     * one): ring one pushed out toward ring four, ring two drawn in toward ring three. Ring two then passes 130 blocks or
+     * more over ring one's floor, and the sun-eye about 205.
+     */
+    static final float[] WORLD_R = {1500, 1850, 3500};
+    public static final float INSIDE = 2048f / (float) (Math.PI * 2 * (3500 - 680 * 0.42f / 2));
 
-    /** Mesh ring {@code i}'s inner face radius, body units. */
+    /** Ring {@code i}'s middle radius, body units, as far as the ring worlds show. */
+    static float ringR(Look l, int i) {
+        if (i >= WORLDS || l.worlds <= 0) return RING_R[i];
+        return RING_R[i] + (WORLD_R[i] - RING_R[i]) * clamp(l.worlds);
+    }
+
+    /** Ring world {@code i}'s floor (its inner face) radius, body units, as it is inside. */
     public static float floorR(int i) {
-        return RING_R[i] - RING_W[i] * RING_T / 2;
+        return WORLD_R[i] - RING_W[i] * RING_T / 2;
     }
 
     static final int GOLD = 0xE6CF96, GOLD_DEEP = 0xA6864C, STONE = 0x948D7E, STONE_DEEP = 0x5A554C, LID = 0xD9BD8C,
@@ -156,7 +168,7 @@ public final class WitnessMesh {
     /** A point on ring {@code i}'s outer face this frame, {@code f} (0..1) round it, body units. */
     public static float[] ringPoint(Look look, int i, float f) {
         float[][] fr = frame(new Ctx(look, (x, y, z, r, g, b, al) -> {}), i);
-        float th = (float) (Math.PI * 2 * f), ro = RING_R[i] + RING_W[i] * RING_T / 2;
+        float th = (float) (Math.PI * 2 * f), ro = ringR(look, i) + RING_W[i] * RING_T / 2;
         return add(mul(fr[1], ro * (float) Math.cos(th)), mul(fr[2], ro * (float) Math.sin(th)));
     }
 
@@ -402,7 +414,7 @@ public final class WitnessMesh {
     static void ring(Ctx c, int i) {
         float[][] fr = frame(c, i);
         float[] axis = fr[0], uu = fr[1], vv = fr[2];
-        float R = RING_R[i], W = ringW(c, i), T = RING_W[i] * RING_T;
+        float R = ringR(c.look, i), W = ringW(c, i), T = RING_W[i] * RING_T;
         float ro = R + T / 2, ri = R - T / 2;
         boolean world = world(c, i);
         int segs = (64 + 12 * i) * Math.max(1, c.look.detail);

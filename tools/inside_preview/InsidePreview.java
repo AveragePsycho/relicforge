@@ -95,7 +95,7 @@ public class InsidePreview {
         l.ez = cam[2] - core[2];
         l.dish = 0.6f;
         WitnessMesh.build(l, q.at(core[0], core[1], core[2]));
-        float keep = WitnessMesh.floorR(3) - 150;
+        float keep = WitnessMesh.floorR(2) + 380;
         q.drawSorted(cam[0], cam[1], cam[2], innerOnly ? (qs, i) -> {
             double dx = qs.cx(i) - core[0], dy = qs.cy(i) - core[1], dz = qs.cz(i) - core[2];
             return Math.sqrt(dx * dx + dy * dy + dz * dz) < keep;
@@ -661,6 +661,11 @@ public class InsidePreview {
         float[][] cams = {{-40, 7, 0, 60, 30, 0, 82}, {-20, 4, 6, 40, 120, -10, 95}};
         for (int i = 0; i < 2; i++) {
             float[] c = cams[i];
+            if (i == 1) {
+                // straight at the sun-eye
+                float[] co = coreAt();
+                c = new float[] {c[0], c[1], c[2], co[0] * 0.9f, co[1], co[2] * 0.9f, 100};
+            }
             ArchivistPreview.lookToward(c[0], c[1], c[2], c[3], c[4], c[5], c[6]);
             insideSky(l, tick, FOG1);
             ReturnPreview.worldBegin();
