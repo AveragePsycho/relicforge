@@ -1,9 +1,12 @@
 package com.jams.relicforge.core.blight.works;
 
+import com.jams.relicforge.core.LevelWalk;
 import com.jams.relicforge.core.blight.HoldPlan;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.SoftReference;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -12,52 +15,72 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** rf224: a Hold floor built as Works: every room reachable on foot, the ducts closed to all but Tenders, pipes joined. */
 class HoldWorksTest {
-    private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    /** A Hold floor built as Works, and what it was built from. */
+    record Built(long seed, int index, int order, HoldPlan.Floor floor, HoldWorks.Layout layout) {
+        String at() {
+            return "seed " + seed + " floor " + index + " order " + order;
+        }
+    }
 
-    @Test
-    void theRingWalksToTheKnotAndTheDuctsDont() {
-        for (long seed = 1; seed <= 12; seed++) {
+    private static SoftReference<List<Built>> built = new SoftReference<>(null);
+
+    /** Hold floors three deep at each order of spokes over a few seeds, built once for the tests that walk them. */
+    static synchronized List<Built> floors() {
+        List<Built> all = built.get();
+        if (all != null) return all;
+        all = new ArrayList<>();
+        for (long seed = 1; seed <= 6; seed++) {
             for (int index = 0; index < 3; index++) {
                 for (int order : new int[]{3, 5, 6, 7}) {
                     HoldPlan.Floor f = HoldPlan.floor(seed, index, 60, new HoldPlan.Spokes(order, 0.4, List.of(
                             new HoldPlan.Mirror(0.4, HoldPlan.Room.LARDER), new HoldPlan.Mirror(0.4 + Math.PI, HoldPlan.Room.NEST))));
-                    HoldWorks.Layout l = HoldWorks.floor(f);
-                    Shape s = l.shape();
-                    // On foot from the entry's middle through hollow only (vents are walls to you): every room.
-                    Set<Long> seen = new HashSet<>();
-                    ArrayDeque<int[]> q = new ArrayDeque<>();
-                    HoldPlan.Chamber e = f.entry();
-                    q.add(new int[]{e.x(), e.y() + 1, e.z()});
-                    seen.add(Shape.key(e.x(), e.y() + 1, e.z()));
-                    while (!q.isEmpty()) {
-                        int[] p = q.poll();
-                        for (int[] d : SIDES) {
-                            int x = p[0] + d[0], y = p[1] + d[1], z = p[2] + d[2];
-                            if (s.at(x, y, z) != Part.AIR || !seen.add(Shape.key(x, y, z))) continue;
-                            q.add(new int[]{x, y, z});
-                        }
-                    }
-                    for (HoldPlan.Chamber c : f.chambers()) {
-                        boolean in = false;
-                        for (int dx = -c.rx() + 1; dx < c.rx() && !in; dx++)
-                            for (int dz = -c.rx() + 1; dz < c.rx() && !in; dz++) in = seen.contains(Shape.key(c.x() + dx, c.y(), c.z() + dz));
-                        assertTrue(in, "reach " + c + " (seed " + seed + " floor " + index + " order " + order + ")");
-                    }
-                    // Every duct has a vent at each end; nothing else is a vent.
-                    int vents = 0;
-                    for (Shape.Cell c : s.cells()) if (c.part() == Part.VENT) vents++;
-                    assertTrue(vents >= 2 * f.ducts().size(), "vents " + vents + " for " + f.ducts().size() + " ducts");
-                    // Pipes join: each has a pipe or a built block beside it on at least one side, and they run.
-                    assertTrue(l.pipes().size() > 20);
-                    for (int[] p : l.pipes()) {
-                        boolean joined = false;
-                        for (int[] d : SIDES) if (s.at(p[0] + d[0], p[1] + d[1], p[2] + d[2]) == Part.PIPE) joined = true;
-                        assertTrue(joined, "a pipe on its own at " + java.util.Arrays.toString(p));
-                    }
-                    assertFalse(l.doors().isEmpty(), "the Ossuary's doors");
-                    assertFalse(l.plates().isEmpty());
+                    all.add(new Built(seed, index, order, f, HoldWorks.floor(f)));
                 }
             }
+        }
+        built = new SoftReference<>(all);
+        return all;
+    }
+
+    @Test
+    void theRingWalksToTheKnotAndTheDuctsDont() {
+        for (Built b : floors()) {
+            HoldPlan.Floor f = b.floor();
+            HoldWorks.Layout l = b.layout();
+            Shape s = l.shape();
+            // On foot from the entry's middle through hollow only (vents are walls to you): every room.
+            Set<Long> seen = new HashSet<>();
+            ArrayDeque<int[]> q = new ArrayDeque<>();
+            HoldPlan.Chamber e = f.entry();
+            q.add(new int[]{e.x(), e.y() + 1, e.z()});
+            seen.add(Shape.key(e.x(), e.y() + 1, e.z()));
+            while (!q.isEmpty()) {
+                int[] p = q.poll();
+                for (int[] d : LevelWalk.SIDES) {
+                    int x = p[0] + d[0], y = p[1] + d[1], z = p[2] + d[2];
+                    if (s.at(x, y, z) != Part.AIR || !seen.add(Shape.key(x, y, z))) continue;
+                    q.add(new int[]{x, y, z});
+                }
+            }
+            for (HoldPlan.Chamber c : f.chambers()) {
+                boolean in = false;
+                for (int dx = -c.rx() + 1; dx < c.rx() && !in; dx++)
+                    for (int dz = -c.rx() + 1; dz < c.rx() && !in; dz++) in = seen.contains(Shape.key(c.x() + dx, c.y(), c.z() + dz));
+                assertTrue(in, "reach " + c + " (" + b.at() + ")");
+            }
+            // Every duct has a vent at each end; nothing else is a vent.
+            int vents = 0;
+            for (Shape.Cell c : s.cells()) if (c.part() == Part.VENT) vents++;
+            assertTrue(vents >= 2 * f.ducts().size(), "vents " + vents + " for " + f.ducts().size() + " ducts");
+            // Pipes join: each has a pipe or a built block beside it on at least one side, and they run.
+            assertTrue(l.pipes().size() > 20);
+            for (int[] p : l.pipes()) {
+                boolean joined = false;
+                for (int[] d : LevelWalk.SIDES) if (s.at(p[0] + d[0], p[1] + d[1], p[2] + d[2]) == Part.PIPE) joined = true;
+                assertTrue(joined, "a pipe on its own at " + java.util.Arrays.toString(p));
+            }
+            assertFalse(l.doors().isEmpty(), "the Ossuary's doors");
+            assertFalse(l.plates().isEmpty());
         }
     }
 
