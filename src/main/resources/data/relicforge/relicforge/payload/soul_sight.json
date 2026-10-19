@@ -1,5 +1,5 @@
 {
-  "order": 218,
+  "order": 220,
   "weight": 2,
   "min_rarity": "uncommon",
   "provides": ["sense", "utility"],

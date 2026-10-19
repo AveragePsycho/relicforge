@@ -1,5 +1,5 @@
 {
-  "order": 426,
+  "order": 430,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["of the Paper Trail", "of Records"],
