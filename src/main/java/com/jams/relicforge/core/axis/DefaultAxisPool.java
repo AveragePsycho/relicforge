@@ -1229,6 +1229,7 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        swarm(pool);   // the Swarm cornerstone
         return pool;
     }
 
@@ -1236,6 +1237,20 @@ public final class DefaultAxisPool {
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
+    /**
+     * The Swarm cornerstone (core.rite.SwarmRite): a delivery that sends the relic's living cloud, a payload whose hits
+     * leave nests that hatch more of it, a motif that makes every sting count as the relic's hit, and a modifier for a
+     * bigger, faster-breeding colony. Last, so every earlier entry keeps its order.
+     */
+    private static void swarm(AxisPool pool) {
+        delivery(pool, "swarm", 3, Rarity.RARE, tags("rite_cast", "summon", "area", "swarm", "rite:swarm"), "Swarm", "Hive", "Brood");
+        composed(pool, "infest", 3, tags("summon", "exotic", "swarm", "rite:swarm"), none(), tags("self_only"),
+                fx("infest", "seconds", 6, "motes", 4));
+        pool.add(new AxisEntry("hive_mind", AxisType.MOTIF, 10, Rarity.RARE, none(), tags("rite:swarm"), none(),
+                List.of("of the Hive Mind", "of One Mind")));
+        modifier(pool, "brood", 6, none(), tags("rite:swarm"));
+    }
+
     private static void minimap(AxisPool pool) {
         pool.add(new AxisEntry("minimap", AxisType.BOON, 6, Rarity.COMMON,
                 tags("boon", "boon:senses", com.jams.relicforge.core.nav.MapMotif.TAG), none(), none(),

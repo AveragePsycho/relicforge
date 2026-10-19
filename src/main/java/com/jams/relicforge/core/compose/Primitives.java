@@ -31,6 +31,9 @@ import java.util.Set;
  *   cloud         [radius, seconds, effects]    rf282: a haze left lying (a step behind you for "self"); twice a
  *                                               second its effects land on what stands in it
  *   self_damage   [share]                       the caster pays share of max health
+ *   infest        [seconds, motes]              the Swarm cornerstone: lays a nest in the target that hatches a brood of
+ *                                               motes when it dies or the time runs out (never in players or villagers
+ *                                               unless the game rule relicforgeSwarmSpreads allows it)
  * Stack actions (payoffs; "stacks" means this relic's affliction stacks on the target):
  *   add_stacks    [amount]                      adds stacks (may set off further rules)
  *   consume_stacks []                           spends them all
@@ -171,7 +174,9 @@ public final class Primitives {
             // rf282: the Parkade's
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
-            "silence");
+            "silence",
+            // the Swarm cornerstone: a nest that hatches into a brood
+            "infest");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

@@ -1313,6 +1313,7 @@ public final class PowerExplainer {
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
             case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "infest" -> Key.of("effect.infest", secs(e.num("seconds", 6) * 20), String.valueOf(e.integer("motes", 4)));
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));

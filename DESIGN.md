@@ -3207,3 +3207,21 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## The Swarm (cornerstone rite, rfSWARM)
+
+A living cloud of tiny creatures of the relic's element lives in it: wasps (verdant, corrosive, earth), sparks
+(lightning, metal, force), embers (fire), crows (shadow, void, necrotic, blood), moths (ice, radiance, psychic) or
+glowing motes. Send it where you aim, split it into squads, shape it, and at Mythic scatter yourself into it.
+
+- **Build surface: breeding.** The colony grows by feeding: every kill, and an idle cloud grazes flowers, cheap ore and
+  glowing things (its favourite worth double). Food fills royal jelly; a full jelly raises a queen with a trait from what
+  it ate most (kills: venom or fury; flowers: speed or fecund; ore: armour; glowing things: light). Two queens cross into
+  a daughter with both their traits, a shared one a level up (1-3). The reigning queen's traits shape the whole swarm.
+- **Ranks.** Rare a cloud; Fabled shapes (shield, spear, wings), 2 squads, 2 queens; Mythic scatter, 3 squads, 3 queens.
+  A lone rite keeps half again as many motes, stings harder and has a squad and a queen slot more.
+- **Supporting entries.** `swarm` delivery; `infest` payload (a hit leaves a nest that hatches a brood); `hive_mind`
+  motif (every sting is the relic's hit); `brood` modifier (bigger, faster-breeding colony).
+- **Never spreads** to players or villagers unless the game rule `relicforgeSwarmSpreads` allows it.
+- Numbers and code: HANDOFF.md, rfSWARM; core in `core/swarm`, runtime `swarm/SwarmService`, client `client/vfx/SwarmFx`.
+

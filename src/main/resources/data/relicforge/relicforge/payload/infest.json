@@ -1,0 +1,9 @@
+{
+  "order": 313,
+  "weight": 3,
+  "provides": ["exotic", "rite:swarm", "summon", "swarm"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "infest", "seconds": 6, "motes": 4}
+  ]
+}

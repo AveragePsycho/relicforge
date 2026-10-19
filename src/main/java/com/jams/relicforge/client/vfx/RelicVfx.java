@@ -155,6 +155,8 @@ public final class RelicVfx {
             case CUE -> PowerCueVfx.play(f, p);
             case WORKS -> WorksFx.play(f, a, b, r, Math.round(s));
             case ELEMENT_HIT -> ElementHitFx.play(f, a, b.x, b.y, (int) Math.round(b.z), Math.round(s));
+            case SWARM -> SwarmFx.state(f, a, b, r, Math.round(s));
+            case SWARM_FX -> SwarmFx.moment(f, a, b, r, Math.round(s));
         }
     }
 

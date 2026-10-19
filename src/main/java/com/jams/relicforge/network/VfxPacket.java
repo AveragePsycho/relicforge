@@ -225,7 +225,18 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * A Gatehouse's membrane (rf401, rune.Gatehouses): a standing portal filling a rectangular frame, a its centre, b
          * one block along its facing, radius and strength its half width and height. Closed with PORTAL_CLOSE.
          */
-        FRAME_PORTAL
+        FRAME_PORTAL,
+        /**
+         * The Swarm cornerstone (swarm.SwarmService), one cloud's state, sent every few ticks: a its centre, b (the entity
+         * it hangs on, or -1; squad + 16 * mode, core.swarm.SwarmLook; motes), radius its size, strength the entity it is
+         * stinging (or -1). The client keeps it until it hears nothing for a while.
+         */
+        SWARM,
+        /**
+         * A swarm moment (swarm.SwarmService): a where, b a second point (where a lance lands, where a mote flies from),
+         * radius a size, strength which (core.swarm.SwarmLook's FX_ codes).
+         */
+        SWARM_FX
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

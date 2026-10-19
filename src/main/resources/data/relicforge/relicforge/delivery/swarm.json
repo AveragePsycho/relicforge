@@ -1,0 +1,7 @@
+{
+  "order": 104,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["area", "rite:swarm", "rite_cast", "summon", "swarm"],
+  "words": ["Swarm", "Hive", "Brood"]
+}

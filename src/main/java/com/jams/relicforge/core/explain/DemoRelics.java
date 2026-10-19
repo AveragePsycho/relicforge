@@ -546,7 +546,12 @@ public final class DemoRelics {
             passive("minimap_prospector", Rarity.RARE, "minimap", mo("map_lodes", "map_hoards", "map_contours"), e("earth")),
             passive("minimap_nightwatch", Rarity.FABLED, "minimap", mo("map_shadows", "map_cages", "map_warning", "map_herd", "map_horizons"), e("void")),
             passive("minimap_wayfarer", Rarity.MYTHIC, "minimap", mo("map_helm", "map_kin", "map_fallen", "map_hearth", "map_footsteps", "map_charts"),
-                    e("spatial"))
+                    e("spatial")),
+            // The Swarm cornerstone (core.rite.SwarmRite): a Rare cloud, Fabled queens and shapes, Mythic scattering.
+            spec("swarm", Rarity.RARE, "swarm", p("burst_damage"), none(), none(), e("verdant")),
+            spec("swarm_fabled", Rarity.FABLED, "swarm", p("burst_damage"), mo("hive_mind"), m("brood"), e("lightning")),
+            spec("swarm_mythic", Rarity.MYTHIC, "swarm", p("burst_damage", "infest"), mo("hive_mind"), m("brood"), e("shadow")),
+            spec("infest", Rarity.RARE, "bolt", p("burst_damage", "infest"), none(), none(), e("fire"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

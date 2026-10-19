@@ -350,6 +350,12 @@ public final class EffectPrimitives {
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }
+            // The Swarm cornerstone: a nest that hatches into a brood (swarm.SwarmService).
+            case "infest" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.swarm.SwarmService.nest(ctx, target, ticks(ctx, e, 6), Math.max(1, e.integer("motes", 4)));
+                }
+            }
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
