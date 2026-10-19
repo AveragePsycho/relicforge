@@ -7,6 +7,7 @@ bridge), blighted and won back, each block drawn with the texture InsideChunkGen
 Run from the repo root: python3 tools/inside_preview/blocks_preview.py <out.png>
 (compiles tools/inside_preview/BlockDump.java with the plan to read the layout)
 """
+import json
 import math
 import os
 import subprocess
@@ -106,6 +107,20 @@ def tex_for(fill, tag):
         t = a + ('rift_seam' if tag == 1 else 'rift_lip')
     elif fill == 'BRIDGE':
         t = a + ('light_bridge_rail' if tag == 1 else 'light_bridge')
+    # ring two, the Stacks
+    elif fill in ('VELLUM', 'INK'):
+        t = a + fill.lower()
+    elif fill == 'SHELF':
+        return (a + 'shelf_top', a + 'shelf', 'y', False)
+    elif fill in ('BOOKS', 'SPECIMEN'):
+        return (a + 'shelf_top', a + '%s_%d' % (fill.lower(), tag & 3), 'y', False)
+    elif fill == 'DESK':
+        return (a + 'desk', a + 'desk_side', 'y', False)
+    elif fill == 'INDEX':
+        t = a + 'index' + ('_lit' if tag == 1 else '')
+    elif fill == 'RAIL':
+        # drawn from its model's boxes (it's a balustrade, not a cube); never hides what's beside it
+        return (a + 'rail' + ('_cleansed' if tag == 1 else ''), None, 'model', True)
     else:
         return None  # BARRIER, HOLLOW
     trans = t in G.TRANSLUCENT or t == 'font_light'
@@ -124,11 +139,15 @@ def dump(box, view):
         src = os.path.join(REPO, 'src', 'main', 'java', 'com', 'jams', 'relicforge', 'core', 'archivist', 'inside')
         subprocess.check_call(['javac', '--release', '17', '-nowarn', '-d', _CLASSES,
                                os.path.join(src, 'InsidePlan.java'), os.path.join(src, 'RingPlan.java'),
-                               os.path.join(src, 'InsideRules.java'), os.path.join(HERE, 'BlockDump.java')],
+                               os.path.join(src, 'InsideRules.java'), os.path.join(src, 'Bands.java'),
+                               os.path.join(src, 'StacksPlan.java'), os.path.join(HERE, 'BlockDump.java'),
+                               os.path.join(HERE, 'StacksDump.java')],
                               stderr=subprocess.DEVNULL)
     out = os.path.join(_CLASSES, 'dump.txt')
     x0, x1, z0, z1, y0, y1 = box
-    subprocess.check_call(['java', '-cp', _CLASSES, 'BlockDump', str(x0), str(x1), str(z0), str(z1), str(y0), str(y1),
+    # ring two (z round Bands.TWO_Z) goes through StacksDump, which can show it won back
+    main_class = 'com.jams.relicforge.core.archivist.inside.StacksDump' if z0 > 512 else 'BlockDump'
+    subprocess.check_call(['java', '-cp', _CLASSES, main_class, str(x0), str(x1), str(z0), str(z1), str(y0), str(y1),
                            view, out], stderr=subprocess.DEVNULL)
     blocks = {}
     with open(out) as f:
@@ -160,8 +179,18 @@ FACE = {
 _SPRITES = {}
 
 
-def sprite(texname, face, rot):
-    key = (texname, face, rot)
+def box_face(face, frm, to):
+    """A model box's face as (corner, u edge, v edge, uv rect) in block units, the uv as Minecraft derives it."""
+    (x0, y0, z0), (x1, y1, z1) = [c / 16 for c in frm], [c / 16 for c in to]
+    if face == 'up':
+        return (x0, y1, z0), (x1 - x0, 0, 0), (0, 0, z1 - z0), (x0, z0, x1, z1)
+    if face == 'west':
+        return (x0, y1, z0), (0, 0, z1 - z0), (0, y0 - y1, 0), (z0, 1 - y1, z1, 1 - y0)
+    return (x0, y1, z1), (x1 - x0, 0, 0), (0, y0 - y1, 0), (x0, 1 - y1, x1, 1 - y0)
+
+
+def sprite(texname, face, rot, box=None):
+    key = (texname, face, rot, box)
     if key in _SPRITES:
         return _SPRITES[key]
     tex = shown(texname)
@@ -169,6 +198,9 @@ def sprite(texname, face, rot):
         tex = tex.transpose(Image.Transpose.ROTATE_90)
     tp = tex.load()
     o, eu, ev, k, _ = FACE[face]
+    uv = (0, 0, 1, 1)
+    if box is not None:
+        o, eu, ev, uv = box_face(face, *box)
     p0 = proj(o)
     pu = proj((o[0] + eu[0], o[1] + eu[1], o[2] + eu[2]))
     pv = proj((o[0] + ev[0], o[1] + ev[1], o[2] + ev[2]))
@@ -187,10 +219,33 @@ def sprite(texname, face, rot):
             u = (qx * dv[1] - qy * dv[0]) / det
             v = (du[0] * qy - du[1] * qx) / det
             if -0.02 <= u < 1.02 and -0.02 <= v < 1.02:
-                r, g, b, a = tp[min(15, max(0, int(u * 16))), min(15, max(0, int(v * 16)))]
+                tu, tv = uv[0] + (uv[2] - uv[0]) * u, uv[1] + (uv[3] - uv[1]) * v
+                r, g, b, a = tp[min(15, max(0, int(tu * 16))), min(15, max(0, int(tv * 16)))]
                 ip[i, j] = (int(r * k), int(g * k), int(b * k), a)
     _SPRITES[key] = (im, bx, by)
     return _SPRITES[key]
+
+
+MODELS = os.path.join(REPO, 'src', 'main', 'resources', 'assets', 'relicforge', 'models', 'block')
+_BOXES = {}
+
+
+def model_boxes(name):
+    """A model's boxes as (from, to, texture name), far ones first, its glow layers left out (shown() lays the glow
+    over its base texture already)."""
+    if name not in _BOXES:
+        with open(os.path.join(MODELS, name + '.json')) as f:
+            m = json.load(f)
+        texs = {k: v.split('/')[-1] for k, v in m['textures'].items()}
+        out = []
+        for el in m['elements']:
+            key = next(iter(el['faces'].values()))['texture'][1:]
+            if key.endswith('_glow'):
+                continue
+            out.append((el['from'], el['to'], texs[key]))
+        out.sort(key=lambda b: (-(b[0][0] + b[1][0]) + (b[0][1] + b[1][1]) + (b[0][2] + b[1][2])))
+        _BOXES[name] = out
+    return _BOXES[name]
 
 
 def iso(blocks, title):
@@ -207,6 +262,12 @@ def iso(blocks, title):
     for c in order:
         end, side, axis, trans = blocks[c]
         base = proj(c)
+        if axis == 'model':
+            for (frm, to, t) in model_boxes(end):
+                for face in FACE:
+                    sp, bx, by = sprite(t, face, False, (tuple(frm), tuple(to)))
+                    im.alpha_composite(sp, (int(round(base[0] + bx - minx)), int(round(base[1] + by - miny)) + 22))
+            continue
         for face, (_, _, _, _, off) in FACE.items():
             nb = blocks.get((c[0] + off[0], c[1] + off[1], c[2] + off[2]))
             if nb is not None and (not nb[3] or nb[0] == end):
@@ -246,14 +307,21 @@ def elevation(blocks, title, px=12):
 
 # --- the sheet ------------------------------------------------------------------------------------------------------
 
-def texture_grid(width):
-    names = list(TEX.keys())
+STACKS_TEX = ('vellum', 'ink', 'shelf', 'books', 'specimen', 'rail', 'index', 'desk')
+
+
+def stacks_tex(name):
+    return name.replace('archivist_', '').split('_')[0] in STACKS_TEX
+
+
+def texture_grid(width, names=None, title='textures (x4, glow at the beat\'s swell)'):
+    names = names if names is not None else [n for n in TEX if not stacks_tex(n)]
     cell_w, cell_h, sc = 116, 96, 4
     cols = max(1, width // cell_w)
     rows = (len(names) + cols - 1) // cols
     im = Image.new('RGBA', (width, rows * cell_h + 30), BG + (255,))
     d = ImageDraw.Draw(im)
-    d.text((8, 6), 'textures (x4, glow at the beat\'s swell)', fill=INK, font=F16)
+    d.text((8, 6), title, fill=INK, font=F16)
     for i, n in enumerate(names):
         x, y = (i % cols) * cell_w + 26, (i // cols) * cell_h + 30
         # a checker under see-through ones
@@ -302,6 +370,40 @@ def compose(rows, gap=10):
     return out
 
 
+def zoomed(im, k, title):
+    """An iso piece scaled up k times (texels stay square), its title written after."""
+    im = im.resize((im.width * k, im.height * k), Image.NEAREST)
+    ImageDraw.Draw(im).rectangle([0, 0, im.width, 22 * k], fill=BG + (255,))
+    ImageDraw.Draw(im).text((6, 4), title, fill=INK, font=F12)
+    return im
+
+
+def stacks_section(width):
+    """Ring two, the Stacks: its textures, and pieces of a hall as StacksPlan lays them (ring two's band is round z
+    1024, Bands.TWO_Z; district 0 starts at x 60), held by the Blight and won back."""
+    F, Z = 64, 1024
+    hall = (242, 263, Z - 28, Z - 1, F - 1, F + 13)        # district 0, l 182-202: the index stone, a shelf row, a desk
+    gallery = (80, 105, Z - 36, Z - 11, F - 1, F + 27)      # l 20-44: the stair up, the first gallery, its rail, upper rows
+    wall = (66, 92, Z - 51, Z - 40, F - 1, F + 49)          # l 6-31: the shelving wall, a margin at each level
+    close = [('gallery rail', (84, 93, Z - 21, Z - 15, F + 12, F + 15)),
+             ('index stone', (243, 248, Z - 24, Z - 18, F, F + 3)),
+             ('copying desk', (252, 261, Z - 15, Z - 5, F, F + 5)),
+             ('a shelf row\'s end', (252, 254, Z - 27, Z - 15, F, F + 13))]
+    rows = []
+    for view, label in (('fresh', 'held by the Blight'), ('won', 'won back')):
+        rows.append([iso(dump(hall, view), 'Stacks hall floor (index stone, shelf row, copying desk), ' + label),
+                     iso(dump(gallery, view), 'first gallery and its rail, ' + label)])
+        rows.append([zoomed(iso(dump(box, view), ''), 3 if name != 'a shelf row\'s end' else 2, '%s, %s' % (name, label))
+                     for name, box in close])
+    rows.append([iso(dump(wall, 'fresh'), 'shelving wall with its margins')])
+    body = compose(rows)
+    head = Image.new('RGBA', (max(width, body.width), 36), BG + (255,))
+    ImageDraw.Draw(head).text((10, 8), 'Ring two, the Stacks: vellum and ink, walnut, books, specimens, gallery rails, '
+                                       'the index stone, the copying desk', fill=INK, font=F16)
+    grid = texture_grid(max(width, body.width), [n for n in TEX if stacks_tex(n)], 'Stacks textures (x4, glow shown)')
+    return compose([[head], [grid], [body]], gap=0)
+
+
 def main(out):
     # district 0 starts at r 100 (RingPlan.start(0)); local {along, z} below
     door = (96, 107, -13, 14, 63, 106)
@@ -333,10 +435,11 @@ def main(out):
         rows.append(row[4:])
     body = compose(rows)
     grid = texture_grid(body.width)
-    sheet = compose([[grid], [body]], gap=0)
+    stacks = stacks_section(body.width)
+    sheet = compose([[grid], [body], [stacks]], gap=0)
     head = Image.new('RGBA', (sheet.width, 40), BG + (255,))
-    ImageDraw.Draw(head).text((10, 10), 'Archivist inside blocks v1: ring one\'s body (tissue, gold plate, the Blight\'s blue, '
-                                        'the body\'s gold)', fill=INK, font=F16)
+    ImageDraw.Draw(head).text((10, 10), 'Archivist inside blocks v2: ring one\'s body (tissue, gold plate, the Blight\'s blue, '
+                                        'the body\'s gold) and ring two, the Stacks', fill=INK, font=F16)
     compose([[head], [sheet]], gap=0).convert('RGB').save(out)
     print(out)
 

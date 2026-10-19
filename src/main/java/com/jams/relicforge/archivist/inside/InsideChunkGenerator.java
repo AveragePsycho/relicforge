@@ -93,15 +93,15 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case PAD_CORE -> InsideBlocks.PAD_CORE.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
             case RIFT_LIP -> riftLip(tag);
             case BRIDGE -> bridge(tag);
-            // ring two's own blocks wait on Jams's look at the Stacks previews (R8A); vanilla stand-ins until then
-            case VELLUM -> Blocks.SMOOTH_SANDSTONE.defaultBlockState();
-            case INK -> Blocks.BLACK_CONCRETE.defaultBlockState();
-            case SHELF -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
-            case BOOKS -> Blocks.BOOKSHELF.defaultBlockState();
-            case SPECIMEN -> Blocks.GLASS.defaultBlockState();
-            case RAIL -> Blocks.DARK_OAK_FENCE.defaultBlockState();
-            case INDEX -> tag == 1 ? Blocks.LODESTONE.defaultBlockState() : Blocks.CHISELED_STONE_BRICKS.defaultBlockState();
-            case DESK -> Blocks.DARK_OAK_SLAB.defaultBlockState();
+            // ring two, the Stacks
+            case VELLUM -> InsideBlocks.VELLUM.get().defaultBlockState();
+            case INK -> InsideBlocks.INK.get().defaultBlockState();
+            case SHELF -> InsideBlocks.SHELF.get().defaultBlockState();
+            case BOOKS -> shuffle(InsideBlocks.BOOKS, tag);
+            case SPECIMEN -> shuffle(InsideBlocks.SPECIMEN, tag);
+            case RAIL -> cleansed(InsideBlocks.RAIL_BLOCK, tag == 1);
+            case INDEX -> InsideBlocks.INDEX.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
+            case DESK -> InsideBlocks.DESK.get().defaultBlockState();
             case HOLLOW -> null;
         };
     }
@@ -122,6 +122,10 @@ public class InsideChunkGenerator extends ChunkGenerator {
 
     private static BlockState cleansed(RegistryObject<Block> block, boolean clean) {
         return block.get().defaultBlockState().setValue(InsideBlocks.CLEANSED, clean);
+    }
+
+    private static BlockState shuffle(RegistryObject<Block> block, int tag) {
+        return block.get().defaultBlockState().setValue(InsideBlocks.SHUFFLE, Math.floorMod(tag, 4));
     }
 
     private static BlockState charge(RegistryObject<Block> block, int tag) {

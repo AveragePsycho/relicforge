@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "relicforge:block/archivist_specimen_0"
+    },
+    "variant=1": {
+      "model": "relicforge:block/archivist_specimen_1"
+    },
+    "variant=2": {
+      "model": "relicforge:block/archivist_specimen_2"
+    },
+    "variant=3": {
+      "model": "relicforge:block/archivist_specimen_3"
+    }
+  }
+}

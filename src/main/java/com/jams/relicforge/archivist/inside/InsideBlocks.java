@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.registries.RegistryObject;
 
 import java.util.function.Supplier;
@@ -23,7 +25,8 @@ import java.util.function.ToIntFunction;
 /**
  * The Archivist's own blocks, ring one's body inside it (blight/archivist-inside-design.md), in the look the sky paints
  * it ({@code WitnessMesh}): pale tissue, gold plate, the Blight's lit blue on what it holds and the body's warm gold once
- * cleansed. They're a boss arena: unbreakable (bedrock's hardness, no explosion moves them), drop nothing, can't be
+ * cleansed; and ring two's, the Stacks (vellum, walnut, books, specimens, gallery rails, the index stone, the copying
+ * desk). They're a boss arena: unbreakable (bedrock's hardness, no explosion moves them), drop nothing, can't be
  * pushed, and have no items (as the dark between's blocks). Textures, models and blockstates come from
  * tools/gen_inside_blocks.py. {@link InsideChunkGenerator#state} says which block each fill is.
  */
@@ -31,6 +34,8 @@ public final class InsideBlocks {
     private InsideBlocks() {}
 
     public static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, 2);
+    /** Ring two's books and specimens: which of four. */
+    public static final IntegerProperty SHUFFLE = IntegerProperty.create("variant", 0, 3);
     /** Gold-lit (the body's) rather than the Blight's blue. */
     public static final BooleanProperty CLEANSED = BooleanProperty.create("cleansed");
     public static final IntegerProperty BLADE = IntegerProperty.create("blade", 0, 1);
@@ -129,6 +134,25 @@ public final class InsideBlocks {
             () -> new ClearStated(clear(body(MapColor.COLOR_YELLOW, SoundType.AMETHYST, s -> s.getValue(RAIL) ? 15 : 13))
                     .emissiveRendering((s, l, p) -> true), RAIL));
 
+    // ---- ring two, the Stacks ----------------------------------------------------------------------------------------
+    /** The floor's ruled vellum, and the ink of its writing. */
+    public static final RegistryObject<Block> VELLUM = plain("archivist_vellum", body(MapColor.SAND, SoundType.WOOL));
+    public static final RegistryObject<Block> INK = plain("archivist_ink", body(MapColor.COLOR_BLACK, SoundType.WOOL));
+    /** Walnut shelf boards; the books on them (four shuffles of spines) and specimens in their jars (four kinds). */
+    public static final RegistryObject<Block> SHELF = plain("archivist_shelf", body(MapColor.COLOR_BROWN, SoundType.WOOD));
+    public static final RegistryObject<Block> BOOKS = reg("archivist_books",
+            () -> new Stated(body(MapColor.COLOR_RED, SoundType.CHISELED_BOOKSHELF), SHUFFLE));
+    public static final RegistryObject<Block> SPECIMEN = reg("archivist_specimen",
+            () -> new Stated(body(MapColor.COLOR_CYAN, SoundType.GLASS, s -> 3), SHUFFLE));
+    /** A gallery rail along the hall: gilt-capped walnut, its gilt bright once cleansed; nobody steps or jumps over it. */
+    public static final RegistryObject<Block> RAIL_BLOCK = reg("archivist_rail",
+            () -> new Rail(clear(body(MapColor.COLOR_BROWN, SoundType.WOOD, s -> s.getValue(CLEANSED) ? 4 : 0)), CLEANSED));
+    /** The index stone hidden in an aisle: its glyph lit magenta once found. */
+    public static final RegistryObject<Block> INDEX = reg("archivist_index",
+            () -> new Stated(body(MapColor.QUARTZ, SoundType.STONE, s -> s.getValue(LIT) ? 10 : 0), LIT));
+    /** A copying desk's top: a sheet of vellum on walnut, written on. */
+    public static final RegistryObject<Block> DESK = plain("archivist_desk", body(MapColor.COLOR_BROWN, SoundType.WOOD));
+
     /** Loads this class so the shared block register hears of everything above. */
     static void init() {}
 
@@ -181,6 +205,34 @@ public final class InsideBlocks {
         @Override
         public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
             return 1f;
+        }
+    }
+
+    /**
+     * A gallery rail, always laid along the hall (x): drawn as a balustrade down the block's middle, but it stops you
+     * as a fence does, a block and a half high, so nobody walks or jumps off a gallery over it.
+     */
+    public static class Rail extends Stated {
+        private static final VoxelShape OUTLINE = Block.box(0, 0, 5, 16, 16, 11);
+        private static final VoxelShape COLLISION = Block.box(0, 0, 4, 16, 24, 12);
+
+        public Rail(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>... props) {
+            super(p, props);
+        }
+
+        @Override
+        public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return OUTLINE;
+        }
+
+        @Override
+        public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return COLLISION;
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+            return true;
         }
     }
 
