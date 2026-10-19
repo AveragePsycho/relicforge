@@ -18,7 +18,9 @@ import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.core.ui.panel.Page;
 import com.jams.relicforge.core.ui.panel.PanelAction;
 import com.jams.relicforge.dimension.DimensionTravel;
+import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.effect.SignatureService;
+import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.rite.RiteHandler;
 import com.jams.relicforge.summon.ThrallService;
 import net.minecraft.core.BlockPos;
@@ -51,6 +53,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -88,6 +91,7 @@ public final class GroveService {
             if (GroveRite.UPROOT.equals(action)) {
                 GrovePlant plant = lookedAt(p, ctx.genome().seed());
                 if (plant != null) uproot(p, plant);
+                else refuse(p, "message.relicforge.grove.no_plant"); // it moved out of sight between press and cast
             } else if (GroveRite.ROAD.equals(action)) {
                 road(p, ctx.genome(), rite);
             } else {
@@ -126,8 +130,10 @@ public final class GroveService {
                     if (!player.getAbilities().instabuild) player.giveExperienceLevels(-GroveSpec.CROSS_LEVELS);
                     setLibrary(stack, change.library());
                     Seed child = change.library().next();
-                    player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BONE_MEAL_USE, SoundSource.PLAYERS, 1f, 1.2f);
-                    if (child != null) player.displayClientMessage(Component.translatable("message.relicforge.grove.crossed", name(child)), true);
+                    RelicSounds.at(player, SoundEvents.BONE_MEAL_USE, SoundSource.PLAYERS, 1f, 1.2f);
+                    player.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.2, player.getZ(), 12, 0.5, 0.4, 0.5, 0);
+                    if (child != null) Juice.banner(player, Component.translatable("message.relicforge.grove.crossed", name(child)),
+                            Component.translatable("message.relicforge.grove.crossed_line"), SEED_RGB, null);
                 }
                 case GrovePanel.TREE_RAISE -> raiseTree(player, genome, rite, spec);
                 case GrovePanel.TREE_FELL -> fellTree(player, genome);
@@ -151,6 +157,15 @@ public final class GroveService {
 
     public static void setLibrary(ItemStack stack, SeedLibrary lib) {
         if (!stack.isEmpty()) stack.getOrCreateTag().putString(LIBRARY, lib.encode());
+    }
+
+    /** The Grove's colour on banners (the panel's graft gold). */
+    private static final int SEED_RGB = 0xE6B85C;
+
+    /** A press that did nothing: why, and the refusal's thunk (rf442). */
+    static void refuse(ServerPlayer p, String key) {
+        p.displayClientMessage(Component.translatable(key), true);
+        Juice.sound(p, "refuse", 1f, 0.7f);
     }
 
     private static Component name(Seed s) {
@@ -179,8 +194,12 @@ public final class GroveService {
         Seed seed = lib.next();
         GroveSpec spec = GroveSpec.of(rite);
         Vec3 spot = ground(level, at);
-        if (seed == null || spot == null || !Casters.mayEdit(level, p, BlockPos.containing(spot), Blocks.OAK_SAPLING.defaultBlockState())) {
-            if (loud) p.displayClientMessage(Component.translatable("message.relicforge.grove.no_ground"), true);
+        if (seed == null || spot == null) {
+            if (loud) refuse(p, "message.relicforge.grove.no_ground");
+            return null;
+        }
+        if (!Casters.mayEdit(level, p, BlockPos.containing(spot), Blocks.OAK_SAPLING.defaultBlockState())) {
+            if (loud) refuse(p, "message.relicforge.grove.not_yours");
             return null;
         }
         GrovePlant plant = spawn(level, p.getUUID(), genome.seed(), seed, spec, damage * spec.power() * seed.vigour(), lead(genome), spot, false, -1);
@@ -277,7 +296,7 @@ public final class GroveService {
     static void road(ServerPlayer p, RelicGenome genome, Rite rite) {
         Vec3 to = roadOpen(p, genome, rite);
         if (to == null) {
-            p.displayClientMessage(Component.translatable("message.relicforge.grove.no_road"), true);
+            refuse(p, "message.relicforge.grove.no_road");
             return;
         }
         ServerLevel level = p.serverLevel();
@@ -313,7 +332,7 @@ public final class GroveService {
         GroveSavedData.Plant t = GroveSavedData.get(p.server).tree(p.getUUID(), genome.seed());
         if (t == null) return new GrovePanel.Tree(false, 0, 0, 0, "", treeRefused(p));
         BlockPos b = BlockPos.containing(t.pos());
-        return new GrovePanel.Tree(true, b.getX(), b.getY(), b.getZ(), t.dimension().location().getPath(), null);
+        return new GrovePanel.Tree(true, b.getX(), b.getY(), b.getZ(), t.dimension().location().getPath().replace('_', ' '), null);
     }
 
     private static void raiseTree(ServerPlayer p, RelicGenome genome, Rite rite, GroveSpec spec) {
@@ -321,8 +340,12 @@ public final class GroveService {
         if (!spec.tree() || data.tree(p.getUUID(), genome.seed()) != null || treeRefused(p) != null) return;
         ServerLevel level = p.serverLevel();
         Vec3 spot = ground(level, p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(2.5)));
-        if (spot == null || !Casters.mayEdit(level, p, BlockPos.containing(spot), Blocks.OAK_SAPLING.defaultBlockState())) {
-            p.displayClientMessage(Component.translatable("message.relicforge.grove.no_ground"), true);
+        if (spot == null) {
+            refuse(p, "message.relicforge.grove.no_ground");
+            return;
+        }
+        if (!Casters.mayEdit(level, p, BlockPos.containing(spot), Blocks.OAK_SAPLING.defaultBlockState())) {
+            refuse(p, "message.relicforge.grove.not_yours");
             return;
         }
         CastContext ctx = CastContext.of(p, genome, 1.0);
@@ -331,8 +354,9 @@ public final class GroveService {
         if (tree == null) return;
         data.add(new GroveSavedData.Plant(tree.getUUID(), p.getUUID(), genome.seed(), level.dimension(), spot, level.getGameTime(), true,
                 Species.WARD_OAK.id(), ""), spec.plants());
-        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.5f);
-        p.displayClientMessage(Component.translatable("message.relicforge.grove.tree_raised"), true);
+        RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.5f);
+        Juice.banner(p, Component.translatable("message.relicforge.grove.tree_raised"), Component.translatable("message.relicforge.grove.tree_raised_line"),
+                0x7FD36B, "banner");
     }
 
     private static void fellTree(ServerPlayer p, RelicGenome genome) {
@@ -341,6 +365,7 @@ public final class GroveService {
         if (t == null) return;
         if (loaded(p.server, t.id()) instanceof GrovePlant g) g.wither(true);
         data.remove(t.id());
+        p.displayClientMessage(Component.translatable("message.relicforge.grove.tree_felled"), true);
     }
 
     private static List<GrovePanel.Plant> plants(ServerPlayer p, RelicGenome genome) {
@@ -418,6 +443,7 @@ public final class GroveService {
 
     /** Every Grove relic {@code p} has on that lacks {@code species} takes its wild seed, room allowing. */
     private static void find(ServerPlayer p, String species) {
+        boolean found = false;
         for (RelicGenome g : SignatureService.equipped(p)) {
             Rite rite = g.signature().rite();
             if (!rite.kind().equals(GroveRite.ID)) continue;
@@ -428,9 +454,13 @@ public final class GroveService {
             SeedLibrary next = lib.with(Seed.wild(species), GroveSpec.of(rite).library(), false);
             if (next == lib) continue;
             setLibrary(stack, next);
-            p.displayClientMessage(Component.translatable("message.relicforge.grove.found", name(Seed.wild(species))), true);
-            p.serverLevel().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.PLAYERS, 1f, 1.2f);
+            found = true;
         }
+        if (!found) return;
+        // One banner however many relics took it.
+        RelicSounds.at(p, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.PLAYERS, 1f, 1.2f);
+        Juice.banner(p, Component.translatable("message.relicforge.grove.found", name(Seed.wild(species))),
+                Component.translatable("message.relicforge.grove.found_line"), SEED_RGB, "pickup_uncommon");
     }
 
     /** A seeded creature fell: its keeper's Grove relic plants its picked seed there; without one, a stray bramble. */
@@ -452,8 +482,13 @@ public final class GroveService {
                 level.getGameTime() + GroveSpec.STRAY_SECONDS * 20L);
     }
 
-    /** Forgets marks on creatures long gone (called now and then from the server tick). */
+    /** Forgets marks on creatures long gone (called when the marks pile up). */
     static void sweep(long now) {
         MARKS.values().removeIf(m -> m.until() < now);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        MARKS.clear(); // game times (and creatures) of the world just closed
     }
 }

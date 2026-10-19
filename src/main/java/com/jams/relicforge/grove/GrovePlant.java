@@ -5,6 +5,8 @@ import com.jams.relicforge.cast.Targeting;
 import com.jams.relicforge.core.grove.GroveSpec;
 import com.jams.relicforge.core.grove.Seed;
 import com.jams.relicforge.core.grove.Species;
+import com.jams.relicforge.effect.RelicSounds;
+import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.registry.ModDamageTypes;
 import com.jams.relicforge.support.Allies;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -39,6 +41,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -195,6 +198,22 @@ public class GrovePlant extends Entity {
         return true;
     }
 
+    /** Rooted: no portal, piston or current moves it off the spot its roll call keeps. */
+    @Override
+    public boolean canChangeDimensions() {
+        return false;
+    }
+
+    @Override
+    public PushReaction getPistonPushReaction() {
+        return PushReaction.IGNORE;
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+
     @Override
     public boolean shouldRenderAtSqrDistance(double d) {
         return d < (tree() ? 256 * 256 : 96 * 96);
@@ -210,6 +229,8 @@ public class GrovePlant extends Entity {
         if (by != null && by.getUUID().equals(owner)) return false;
         ServerPlayer k = keeper();
         if (k != null && by instanceof LivingEntity le && Allies.of(k, le)) return false;
+        // No raiding a grove while its keeper is away (Allies can't be asked without them).
+        if (k == null && by instanceof Player) return false;
         health -= amount;
         ServerLevel sl = (ServerLevel) level();
         sl.sendParticles(leaves(), getX(), getY() + getBbHeight() * 0.6, getZ(), 6, getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.05);
@@ -258,7 +279,14 @@ public class GrovePlant extends Entity {
             return;
         }
         keeper = sl.getServer().getPlayerList().getPlayer(owner);
-        if (tickCount % SURVEY == 1) survey(sl);
+        if (tickCount % SURVEY == 1) {
+            survey(sl);
+            // The ground it grew in was dug out: it falls with it rather than hang in the air.
+            if (!tree() && sl.getBlockState(blockPosition().below()).getCollisionShape(sl, blockPosition().below()).isEmpty()) {
+                wither(false);
+                return;
+            }
+        }
         // Time spent unloaded grows it as an untended plant.
         long elapsed = lastTick < 0 ? 1 : Math.max(1, now - lastTick);
         lastTick = now;
@@ -266,8 +294,9 @@ public class GrovePlant extends Entity {
             GroveSpec g = spec();
             double gained = g.growth(seed, GroveSpec.tended(neighbours, keeperNear, treeStanding), 1)
                     + (elapsed > 1 ? g.growth(seed, 1, elapsed - 1) : 0);
+            double before = growth;
             setGrowth(Math.min(1, growth + gained));
-            if (growth >= 1) grown(sl);
+            grewFrom(sl, before);
         } else if (tickCount % 100 == 0 && health < maxHealth) {
             health = Math.min(maxHealth, health + 1);
         }
@@ -289,9 +318,10 @@ public class GrovePlant extends Entity {
     /** Grows {@code share} at once (the overgrowth motif). */
     void tend(double share) {
         if (growth >= 1 || !(level() instanceof ServerLevel sl)) return;
+        double before = growth;
         setGrowth(growth + share);
         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight() * 0.5, getZ(), 4, 0.3, 0.3, 0.3, 0);
-        if (growth >= 1) grown(sl);
+        grewFrom(sl, before);
     }
 
     /** The overgrowth motif's hit: a working pod (or a plant grafted with one) spits at {@code t} at once. */
@@ -305,6 +335,19 @@ public class GrovePlant extends Entity {
         if (seed.kind().role().equals(Species.SHOOT)) spit(sl, mid, t, seed.kind().share() * hard);
         else if (seed.grafted() && Species.of(seed.graft()).role().equals(Species.SHOOT))
             spit(sl, mid, t, Species.of(seed.graft()).share() * hard * Seed.GRAFT_STRENGTH);
+    }
+
+    /** The moments worth a look: it sprouts (starts working) and it's grown. */
+    private void grewFrom(ServerLevel sl, double before) {
+        if (before < GroveSpec.ACT_FROM && growth >= GroveSpec.ACT_FROM && growth < 1) sprouted(sl);
+        if (before < 1 && growth >= 1) grown(sl);
+    }
+
+    private void sprouted(ServerLevel sl) {
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), getX(), getY() + 0.1, getZ(),
+                12, 0.3, 0.05, 0.3, 0.1);
+        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight() * 0.5, getZ(), 8, 0.4, 0.4, 0.4, 0);
+        sound(SoundEvents.BIG_DRIPLEAF_PLACE, 0.9f, 1.2f);
     }
 
     private void grown(ServerLevel sl) {
@@ -494,7 +537,8 @@ public class GrovePlant extends Entity {
         float amount = (float) (damage * share);
         if (amount <= 0) return;
         Entity by = keeper != null && keeper.level() == level() ? keeper : null;
-        e.hurt(ModDamageTypes.source(level(), ElementStyle.of(element).damage(), this, by), amount);
+        // The grove's work, not the keeper's blow: it doesn't flash a hit confirm (rf442; its kills still do).
+        Juice.quietly(() -> e.hurt(ModDamageTypes.source(level(), ElementStyle.of(element).damage(), this, by), amount));
     }
 
     /** Foes' arrows, bolts and spells stop in a ward's crown. */
@@ -502,7 +546,7 @@ public class GrovePlant extends Entity {
         for (Projectile p : sl.getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(r))) {
             if (!(p.getOwner() instanceof LivingEntity shooter) || !foe(shooter) || p.getDeltaMovement().lengthSqr() < 0.01) continue;
             sl.sendParticles(leaves(), p.getX(), p.getY(), p.getZ(), 6, 0.2, 0.2, 0.2, 0.05);
-            sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AZALEA_LEAVES_HIT, SoundSource.BLOCKS, 0.8f, 1.2f);
+            RelicSounds.play(sl, p.getX(), p.getY(), p.getZ(), SoundEvents.AZALEA_LEAVES_HIT, SoundSource.BLOCKS, 0.8f, 1.2f);
             p.discard();
         }
     }
@@ -609,7 +653,7 @@ public class GrovePlant extends Entity {
     }
 
     private void sound(SoundEvent s, float volume, float pitch) {
-        level().playSound(null, getX(), getY(), getZ(), s, SoundSource.BLOCKS, volume, pitch);
+        RelicSounds.play(level(), getX(), getY(), getZ(), s, SoundSource.BLOCKS, volume, pitch); // gated, so a busy grove doesn't drum
     }
 
     /** A little life on the client: a hum-lily's motes, an emberroot's sparks, a World Tree's falling petals. */

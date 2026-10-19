@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.grove;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.grove.GroveSpec;
 import com.jams.relicforge.grove.GroveContent;
 import com.jams.relicforge.grove.GrovePlant;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -29,8 +30,8 @@ import java.util.Map;
  * Draws a Grove plant from vanilla block models, cut and stacked into its species' shape: brambles of mangrove roots and
  * berry bushes for a thorn wall, a birch-and-azalea healing tree, a melon pod on a moss stem that turns to the foe it
  * spits at, an oak with a wide crown, a cactus, ice spikes, a chorus spire, a hum-lily's glowing bulb, and for a Mythic
- * relic a World Tree of dark oak and blossom. It grows from a quarter of its size as a seedling to its whole size,
- * sways a little, and a crossed plant carries blooms of its graft in its crown.
+ * relic a World Tree of dark oak and blossom. A seedling is a sprout in turned earth; once it works it stands as its
+ * species, growing to its whole size, swaying a little, and a crossed plant carries blooms of its graft in its crown.
  */
 public class GrovePlantRenderer extends EntityRenderer<GrovePlant> {
     /**
@@ -179,13 +180,37 @@ public class GrovePlantRenderer extends EntityRenderer<GrovePlant> {
         shadowRadius = 0.4f;
     }
 
+    /**
+     * A seedling (not working yet) is a sprout on a patch of turned earth, so it reads as "still growing" at a glance;
+     * at {@link GroveSpec#ACT_FROM} it comes up as its species, at half its size.
+     */
+    static final List<Part> SEEDLING = List.of(
+            Part.of(Blocks.ROOTED_DIRT.defaultBlockState(), 0, 0, 0, 0.7, 0.06, 0.7),
+            Part.of(Blocks.OAK_SAPLING.defaultBlockState(), 0, 0.04, 0, 0.8, 0.8, 0.8).swaying(4),
+            Part.of(Blocks.MOSS_CARPET.defaultBlockState(), 0.18, 0.04, -0.15, 0.3, 1, 0.3));
+    static final List<Part> TREE_SEEDLING = List.of(
+            Part.of(Blocks.ROOTED_DIRT.defaultBlockState(), 0, 0, 0, 1.2, 0.08, 1.2),
+            Part.of(Blocks.DARK_OAK_SAPLING.defaultBlockState(), 0, 0.06, 0, 1.3, 1.3, 1.3).swaying(3),
+            Part.of(Blocks.VERDANT_FROGLIGHT.defaultBlockState(), 0.3, 0.06, 0.25, 0.14, 0.14, 0.14).lit());
+
     @Override
     public void render(GrovePlant e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        List<Part> parts = LOOKS.getOrDefault(e.tree() ? "tree" : e.species(), LOOKS.get("thorn"));
-        float s = GrovePlant.scale(e.growth());
         float t = e.tickCount + partial;
         float phase = (e.getId() % 17) * 0.7f;
         float wind = Mth.sin(t * 0.05f + phase);
+        if (e.growth() < GroveSpec.ACT_FROM) {
+            // A sprout swelling from half to whole size as it nears coming up.
+            float sprout = 0.5f + 0.5f * e.growth() / (float) GroveSpec.ACT_FROM;
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
+            pose.scale(sprout, sprout, sprout);
+            for (Part p : e.tree() ? TREE_SEEDLING : SEEDLING) draw(p, pose, buffers, light, wind, 0);
+            pose.popPose();
+            super.render(e, yaw, partial, pose, buffers, light);
+            return;
+        }
+        List<Part> parts = LOOKS.getOrDefault(e.tree() ? "tree" : e.species(), LOOKS.get("thorn"));
+        float s = GrovePlant.scale(e.growth());
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
         // A wall keeps its width while it grows up; everything else grows whole.
