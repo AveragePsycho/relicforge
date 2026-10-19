@@ -164,8 +164,7 @@ public final class GroveService {
 
     /** A press that did nothing: why, and the refusal's thunk (rf442). */
     static void refuse(ServerPlayer p, String key) {
-        p.displayClientMessage(Component.translatable(key), true);
-        Juice.sound(p, "refuse", 1f, 0.7f);
+        Juice.refused(p, Component.translatable(key));
     }
 
     private static Component name(Seed s) {

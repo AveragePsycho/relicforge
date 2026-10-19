@@ -521,8 +521,6 @@ public final class CovenantService {
         else if (boss && !spec.worthy()) refusal = "boss";
         else if (c.size() >= spec.capacity()) refusal = "full";
         else if (now < SPURNED.getOrDefault(key(p, genome.seed()) + "|" + type, 0L)) refusal = "spurned";
-        // Bound in an emblem, the relic is a time-locked copy (SpatialCore.seatStack): a spirit taken into it would be lost.
-        else if (ThrallService.keptStack(p, genome.seed()).isEmpty()) refusal = "emblem";
         if (refusal != null) {
             refuse(p, Component.translatable("message.relicforge.covenant.refused." + refusal, target.getName()));
             return;

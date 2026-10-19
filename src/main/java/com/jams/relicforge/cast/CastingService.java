@@ -711,9 +711,15 @@ public final class CastingService {
     /**
      * rf289: Silenced (Do Not Disturb) or in a null zone, no relic power goes off: says which, thunks and fizzles, and
      * answers true. Also asked by the presses handled before the cooldown that still make something happen (a Nullspace
-     * point, a swarm's shape used, an Exosuit's volley); steering what is already out stays free.
+     * point, a swarm's shape used, an Exosuit's volley); steering what is already out stays free. Stunned counts too
+     * (those presses run before press's own stun check).
      */
     public static boolean stilled(ServerPlayer player, int slot) {
+        if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
+            actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return true;
+        }
         boolean silenced = com.jams.relicforge.effect.NullZones.silenced(player);
         if (!silenced && !com.jams.relicforge.effect.NullZones.nullified(player)) return false;
         actionBar(player, Component.translatable(silenced ? "message.relicforge.silenced" : "message.relicforge.nullified")

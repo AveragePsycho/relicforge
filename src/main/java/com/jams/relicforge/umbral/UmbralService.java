@@ -429,12 +429,8 @@ public final class UmbralService {
 
     private static void swallow(ServerPlayer p, RelicGenome genome, UmbralSpec spec, LivingEntity e) {
         if (!takeable(p, spec, e) || !(e instanceof Mob mob)) return;
-        // A relic bound in an emblem is a time-locked copy: a creature saved into it would be gone at the next rebuild.
-        ItemStack stack = ThrallService.keptStack(p, genome.seed());
-        if (stack.isEmpty()) {
-            if (!ThrallService.relicStack(p, genome.seed()).isEmpty()) refuse(p, Component.translatable("message.relicforge.umbral.emblem"));
-            return;
-        }
+        ItemStack stack = ThrallService.relicStack(p, genome.seed());
+        if (stack.isEmpty()) return;
         mob.getPersistentData().remove(BOUND);
         mob.ejectPassengers();
         mob.stopRiding();

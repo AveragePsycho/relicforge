@@ -230,9 +230,9 @@ public final class ThrallService {
     }
 
     /**
-     * {@link #relicStack}, but empty for a relic bound in an emblem: that seat's stack is a time-locked copy
-     * (SpatialCore.seatStack), so whatever is written to it is lost when the core is next rebuilt. For a collection that
-     * takes something out of the world (a creature swallowed, a spirit bound), where writing to the copy would destroy it.
+     * {@link #relicStack}, but empty for a relic bound in an emblem (time-locked: Fortune's luck doesn't move while it
+     * sits there). Collections that should last in an emblem (an ossuary, a shadow hold, a covenant) write to
+     * relicStack and call SpatialCore.markAllDirty, which puts the member back into the emblem.
      */
     public static ItemStack keptStack(Player p, long seed) {
         SpatialCore core = SpatialCore.get(p).orElse(null);

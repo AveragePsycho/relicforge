@@ -8833,7 +8833,7 @@ necromancy/fold pattern: a collection shaped over time, a panel page, supporting
 - `PanelLayout.GAUGE` 14 -> 16 so a gauge's label sits inside its bar. Exosuit labels shortened ("Load", "needs %s").
 - From Jams's Exosuit panel screenshot (2026-10-19). Not playtested.
 
-## Cornerstone consistency pass (after rf461)
+## rf462: cornerstone quality and consistency pass (Grove, Arcana, Puppetry in depth; all 18 compared)
 - Matrix of all eighteen cornerstones and what is left for Jams: `polish/cornerstone-consistency.md`.
 - Shared: `CastingService.stilled` (silence / null zone refusal, also asked by a Nullspace point, a Swarm shape used and
   an Exosuit volley, which ran before it); `Juice.refused(player, why)` for handler refusals (Mimicry, Nullspace,
@@ -8846,3 +8846,9 @@ necromancy/fold pattern: a collection shaped over time, a panel page, supporting
   (`Allies.of`); `Targeting.isValidTarget` lets you hit a Release spirit you challenged (`Doppelganger.foe`).
 - Test `CornerstoneBindingsTest` (reachability for every pure cornerstone binding; pins Sonance's and Covenant's shadows).
   Not playtested.
+- Emblems: a member's stack is a copy, but `SpatialCore.markAllDirty`/`markContentsDirty` (and save) write it back into
+  the emblem, so collections that call them (shadow hold, covenant, ossuary, troupe, deck) last there. Don't refuse a
+  cornerstone in an emblem for that reason; `ThrallService.keptStack` only keeps Fortune's luck still.
+- `CastingService.stilled` also refuses while Stunned (the Exosuit volley ran before press's stun check).
+- Grove refusals go through `Juice.refused(player, why)` like the rest. Verified: whole mod compiles; 1621/1622 core
+  tests pass (VersionFeatureTest needs a Maven jar the sandbox lacks, as before). Not playtested.
