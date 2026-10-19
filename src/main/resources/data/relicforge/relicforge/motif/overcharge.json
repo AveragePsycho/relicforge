@@ -1,5 +1,5 @@
 {
-  "order": 331,
+  "order": 335,
   "weight": 5,
   "requires_any": ["area", "channel", "projectile"],
   "words": ["of Overload", "of Excess"]

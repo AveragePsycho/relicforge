@@ -8519,7 +8519,47 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not playtested. Things to watch: rush numbers (`StandRules.blowPower/blows`), whether blows laying stacks every hit
   is too strong, the spirit's look.
 
-## rf447: Umbral, a cornerstone rite (cornerstone idea 12, living in shadows)
+## rf447: the Covenant (tame spirits through trials; the dead stay dead)
+Cornerstone rite (idea 10) from the 2026-10-19 set-piece brainstorm (`/mnt/project-files/relic-powers/cornerstone-rites-ideas.md`),
+built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
+- **Core** (`core/covenant`, `core/rite/CovenantRite`; `CovenantTest`, 12): `Trials` (Strength for monsters, Patience for
+  the rest, Worth for bosses at Mythic; ring, timers, trial-mark easing), `SpiritTraits` (8 traits read off the creature,
+  mantle effects), `Spirit` (name, bond levels 0-10, vigour, fused count), `Covenant` (roster on the stack as JSON: join,
+  fall + inheritance + remembered names, fuse, release, mend at rest), `CovenantSpec` (numbers), `SpiritBodies` (pale
+  spirit-blue tint, fused bodies grafted with `Grafting`), `CovenantPanel` (the G panel page). Tiers: Rare 3 spirits /
+  1 out, Fabled 5 / 2 + fusion, Mythic 7 / 2 + fusion + mantle + bosses; lone +1 spirit and +5% power.
+- **Entries** (end of `DefaultAxisPool`, shipped data re-exported): delivery `covenant` (Rare, `rite:covenant`),
+  modifier `kindred` (+1 out, covenant only), motif `inheritance` (Fabled, covenant only: whole bond passes, heir takes a
+  trait), payload `trial_mark` (Rare, any other relic: primitive `trial_mark`, eases trials for 15 s). Demo relic `covenant`.
+- **Runtime** `covenant/CovenantService`: presses (cast calls / recalls, sneak-cast at a creature challenges, Mythic
+  sneak-cast with one out wears it), trials (glow + soul-fire ring, can't die mid-trial via LivingDamageEvent, patience
+  broken by any attack, spurn 60 s), spirits are thralls underneath (perk `spirit`, tagged `RelicforgeSpirit`) with bond
+  and traits in their numbers; hooks in `ThrallService` (death = gone for good, hit = bond + burning/venomous, crumble =
+  drift back); deaths while the owner is away wait in `Pending` saved data; warding spirits heal; mantle 30 s / rest 60 s,
+  dies in your place. `sacrifice_thrall` skips spirits. Which spirits are out (and as which entity) is kept on the stack
+  (`RelicCovenantOut`), so a spirit in another dimension or an unloaded chunk still counts; recall calls those home and
+  their stale bodies fade when they load (`onRejoin`); deaths and drifts while nobody carrying the relic is online wait in
+  `Pending` (by relic) and only count for the current copy. The Ender Dragon and multipart bosses can't be tried.
+  `Facsimile.die` now only reports a thrall's death when the death wasn't cancelled.
+- **Check in game:** challenge a zombie (beat below 30%), a cow (wait 12 s), fail by walking off; call and recall
+  (wounds carry, mend in the relic); a spirit dying (gone, name on the panel, bond to the rest); fusion preview on the
+  panel (Fabled); mantle and dying in it (Mythic); with two allowed out, cast calls the second and sneak-cast calls both
+  back. **Known gaps:** spirits use the Facsimile renderer with a tint, not translucency; no Smith's Guide page yet.
+  Not playtested.
+
+## rf448: the Patron, cornerstone 16 (relic-powers/cornerstone-rites-ideas-2.md; Jams approved 2026-10-19)
+- Design: DESIGN.md "The Patron, a cornerstone rite". Core: `core/patron/` (PatronKind, Pact, PatronRequest,
+  PatronSpec, PatronPanel), `core/rite/PatronRite`, `core/axis/PatronEntries` (beseech, offering, invocation,
+  faithful, appended last in DefaultAxisPool). Game: `patron/PatronService` (handler, events, tick).
+- Defaults picked where the spec forked: six patrons (the three named plus Ash Tyrant, Green Crone, Hungering Dark);
+  added a `beseech` delivery so the boon has a cast; pure passives get a fatal trigger; gifts are vanilla effects;
+  the Mythic call is a big thrall (reuses ThrallService); the pact lives on the relic stack like the ossuary.
+  Not wired yet: Bargains, Vows, Research/Titles deeds and Ledger errands (the spec's "reuses").
+- **Verified:** `PatronTest` (14) and the whole suite pass (one test needs a Maven jar the sandbox lacks, as before); whole mod compiles (`tools/compile_check.sh`). **Check in game:**
+  a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
+  page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.
+
+## rf449: Umbral, a cornerstone rite (cornerstone idea 12, living in shadows)
 - Pitch: Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Full
   description in DESIGN.md "Umbral".
 - Core: `core/rite/UmbralRite` (tiers, alone bonus, affinity shadow 4 / void 2 / psychic 1, the presses),

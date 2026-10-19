@@ -1,5 +1,5 @@
 {
-  "order": 658,
+  "order": 666,
   "weight": 6,
   "min_rarity": "uncommon",
   "provides": ["trigger:low_health"],

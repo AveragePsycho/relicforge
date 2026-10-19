@@ -351,6 +351,18 @@ public final class EffectPrimitives {
                 if (target instanceof net.minecraft.world.entity.Mob mob && target != caster && !boss(target))
                     com.jams.relicforge.puppet.PuppetService.stringUp(ctx, mob, ticks(ctx, e, 8));
             }
+            case "trial_mark" -> {   // rf447: core.covenant.Trials
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.covenant.CovenantService.mark(target, ticks(ctx, e, 15));
+            }
+            // The Patron (cornerstone 16): patron.PatronService.
+            case "offering_mark" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.patron.PatronService.markOffering(target, caster, ctx.genome(), ticks(ctx, e, 8));
+                }
+            }
+            case "invoke_patron" -> {
+                if (target != null && target != caster) com.jams.relicforge.patron.PatronService.invoke(ctx, target, e.num("share", 0.6));
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }
