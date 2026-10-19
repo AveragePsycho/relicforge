@@ -1,5 +1,5 @@
 {
-  "order": 569,
+  "order": 573,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["volatile"],
