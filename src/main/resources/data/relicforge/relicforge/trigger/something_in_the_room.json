@@ -1,5 +1,5 @@
 {
-  "order": 663,
+  "order": 668,
   "weight": 3,
   "provides": ["trigger:something_in_the_room"],
   "words": ["Uneasy", "Watched", "Unsleeping"],

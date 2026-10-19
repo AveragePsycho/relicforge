@@ -1,0 +1,7 @@
+{
+  "order": 104,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["melee", "physical", "release", "rite:release", "rite_cast"],
+  "words": ["Blade", "Seal", "Sheath"]
+}

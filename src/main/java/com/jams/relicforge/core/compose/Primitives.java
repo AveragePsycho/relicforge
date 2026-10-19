@@ -47,6 +47,10 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
+ * Release (2026-10-19; numbers in core.release.ReleaseRules):
+ *   spirit_cut    [seconds]                     cuts the caster's blade spirit into the target: their released blade hits it
+ *                                               harder, and gets time back for it
+ *   resonate      [share]                       while the caster's blade is released, the hit deals share more, as its spirit
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
@@ -171,7 +175,9 @@ public final class Primitives {
             // rf282: the Parkade's
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
-            "silence");
+            "silence",
+            // Release (2026-10-19): the spirit's marks and a released blade's echo
+            "spirit_cut", "resonate");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

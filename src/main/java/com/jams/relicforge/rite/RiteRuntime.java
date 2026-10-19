@@ -33,7 +33,7 @@ public final class RiteRuntime {
     private static final Map<String, RiteHandler> HANDLERS = new ConcurrentHashMap<>();
     /** Rites a creature bearing the relic can't perform on a cast (BearerService): places and time are a player's. */
     public static final Set<String> PLAYER_ONLY = Set.of(PocketRealmRite.ID, WaygateRite.ID, HourglassRite.ID,
-            com.jams.relicforge.core.rite.DomainRite.ID);
+            com.jams.relicforge.core.rite.DomainRite.ID, com.jams.relicforge.core.rite.ReleaseRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -41,6 +41,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.PossessionRite.ID, com.jams.relicforge.rank.Possession.HANDLER); // rf127
         register(com.jams.relicforge.core.rite.SiegeEngineRite.ID, com.jams.relicforge.rank.SiegeEngine.HANDLER);
         register(com.jams.relicforge.core.rite.SlipStreamRite.ID, com.jams.relicforge.rank.SlipStream.HANDLER);
+        register(com.jams.relicforge.core.rite.ReleaseRite.ID, com.jams.relicforge.release.ReleaseService.HANDLER); // Release cornerstone
         register(PocketRealmRite.ID, new RiteHandler() {
             @Override
             public Targeting.Hit cast(CastContext ctx, Rite rite) {

@@ -1229,6 +1229,7 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        release(pool);   // the Release cornerstone (2026-10-19)
         return pool;
     }
 
@@ -1879,6 +1880,24 @@ public final class DefaultAxisPool {
 
     private static Set<String> none() {
         return Set.of();
+    }
+
+    /**
+     * Release (Jams 2026-10-19, core.rite.ReleaseRite): the sealed blade's delivery, and the entries that only matter
+     * beside one. The delivery isn't self_only, so the blade rolls payloads it delivers with every blow.
+     */
+    private static void release(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.ReleaseRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "release", "physical", "melee", "rite:release"), "Blade", "Seal", "Sheath");
+        // On the blade itself: it releases straight from the sheath and rests less; or its stages last longer.
+        modifier(pool, "quick_release", 6, none(), tags("release"));
+        modifier(pool, "sustained_release", 6, none(), tags("release"));
+        // On the rest of the kit: a released blade's spirit rides this relic's hits...
+        rule(pool, "kindred_edge", 3, tags("damage"), tags("release", "self_only"), new String[]{"of the Kindred Edge", "of the Second Blade"},
+                MotifRule.of("hit", Map.of(), fx("resonate", "share", com.jams.relicforge.core.release.ReleaseRules.KINDRED_SHARE)));
+        // ...and this one cuts the spirit into what it hits, for the blade to find.
+        composed(pool, "spirit_cut", 3, tags("exotic"), none(), tags("self_only", "release"),
+                fx("spirit_cut", "seconds", com.jams.relicforge.core.release.ReleaseRules.CUT_TICKS / 20.0));
     }
 
     private static void delivery(AxisPool p, String id, int w, Rarity min, Set<String> provides, String... nouns) {

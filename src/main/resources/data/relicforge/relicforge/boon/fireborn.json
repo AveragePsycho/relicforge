@@ -1,5 +1,5 @@
 {
-  "order": 619,
+  "order": 624,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["boon", "boon:stance"],
