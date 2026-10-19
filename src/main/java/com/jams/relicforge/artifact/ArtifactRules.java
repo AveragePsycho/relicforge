@@ -209,6 +209,8 @@ public final class ArtifactRules {
             // rf261: a rule with a look of its own (core.visual.ProcTheme: named by "cue", or read from its conditions and
             // actions) flashes in it, on what it reached or on the wearer; anything else gets the plain burst and chime.
             com.jams.relicforge.core.visual.ProcTheme theme = com.jams.relicforge.core.visual.ProcTheme.of(r);
+            // rf442: what's left (a sigil's poison, its extra damage, a relic cast through it) gets a gear look, not the chime.
+            if (theme == com.jams.relicforge.core.visual.ProcTheme.NONE) theme = com.jams.relicforge.core.visual.ProcTheme.ofGear(r.actions());
             if (any && !quiet && theme != com.jams.relicforge.core.visual.ProcTheme.NONE) {
                 Visuals.proc(firing, t != null ? t : player, player.getEyePosition(), theme);
             } else if (any && !quiet) {

@@ -251,7 +251,8 @@ final class Fx {
     void castSound(Vec3 at, float volume) {
         for (int i = 0; i < Math.min(2, looks.size()); i++) {
             ElementLook l = looks.get(i);
-            sound(l.castSound(), at, volume * (i == 0 ? 1 : 0.6f), l.castPitch());
+            ClientSounds.cast(level, at.x, at.y, at.z, l.castSound().get(), SoundSource.PLAYERS, volume * (i == 0 ? 1 : 0.6f),
+                    l.castPitch() * (0.92f + RANDOM.nextFloat() * 0.16f));
         }
     }
 

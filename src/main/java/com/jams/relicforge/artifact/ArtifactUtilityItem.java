@@ -84,6 +84,7 @@ public class ArtifactUtilityItem extends Item implements ArtifactItem {
     private static boolean ready(ServerPlayer p, ItemStack stack) {
         if (p.getAbilities().instabuild || stack.getDamageValue() < stack.getMaxDamage()) return true;
         p.displayClientMessage(Component.translatable("message.relicforge.utility.spent"), true);
+        com.jams.relicforge.juice.Juice.sound(p, "refuse", 1f, 0.7f); // rf442
         return false;
     }
 
@@ -98,7 +99,11 @@ public class ArtifactUtilityItem extends Item implements ArtifactItem {
         ArtifactProfile prof = ArtifactNbt.profile(stack);
         if (prof == null) return;
         long every = Math.max(20, Math.round(prof.number("recharge") * 20));
-        if (level.getGameTime() % every == 0) stack.setDamageValue(stack.getDamageValue() - 1);
+        if (level.getGameTime() % every == 0) {
+            stack.setDamageValue(stack.getDamageValue() - 1);
+            // rf442: a charge back is a soft chime to whoever carries it.
+            if (entity instanceof ServerPlayer p) com.jams.relicforge.juice.Juice.sound(p, "ready", 1.25f, 0.35f);
+        }
     }
 
     @Override

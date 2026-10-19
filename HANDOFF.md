@@ -8393,3 +8393,36 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   `win` severs the finger on (again during the lean: skips to the next finger), `stare`, `swat`, `lean`, `motes`.
 - Not in yet: Blight rain (R4), the Stare phase (R7A), rings that tilt (R8A), the Heart's fingers and pushed Recall
   (R9A). Not playtested.
+
+## rf442: juice pass (relics and artifacts answer back)
+- New `core/juice/JuiceRules` (pure numbers, `JuiceRulesTest`): blow weight (share of health, crit, weapon heft, a weak
+  swing), hit-stop ms (melee and relic blows from weight 0.3, never ranged or ticks, at most 110 ms), cast kick and FOV
+  punch by rank and intensity, ready-ping threshold (30 ticks), drop beam heights and stings, wear thresholds (10%, 3%).
+- Server `juice/Juice` sends `network/JuicePacket` (protocol 84) to one player: their relic/artifact blows tallied per
+  tick (heaviest, kill, crit; plain swords and thorns don't count; damage over time runs inside `Juice.quietly` so it
+  never confirms), refused presses with the reason (every `CastingService` refusal, `tooDear` takes the slot now),
+  overcharge start/stop, casts leaving the hand (`EffectRunner.fire`/`fireAt`), ranked pickups, set bonuses coming on
+  or lapsing (`ArtifactService.tick`), worn pieces (every 10 ticks) and broken artifacts, level-up and mutation banners
+  (`Sacrifice`), Assimilation level banners. Invoke Sigil refusals and spent utilities thunk; a utility charge back chimes.
+- Client `client/juice`: `JuiceClient` (hit tick/crunch/crit/kill sounds, hit-stop holds the struck creature in place via
+  RenderLivingEvent push/pop, camera kick + arm recoil on casts, refusal shake, ready pings for every seat, overcharge
+  beats and full ping, artifact bow full-draw tink, rank sparks off Uncommon+ artifact weapon hits), `JuiceOverlays`
+  (crosshair hit mark, banner), `DropBeams` (rank sparks from Uncommon, beams from Rare, landing stings).
+  `CoreHudOverlay.juice` draws the ready rim, the refused wash and the overcharge meter; the bar a press couldn't pay for
+  flashes red. Own casts fade less on repeat (`ClientSounds.cast`, floor 0.7).
+- Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
+- Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
+  feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## Inside the Archivist: boarding and ring one (blight/archivist-inside-design.md, Jams I1-I14 A; build notes at its end)
+- The Return starts with `SetPiece.INSIDE` (then the Heart; Fingers/Rim/Falling Sky/Wheels only by test command). During it
+  `archivist.inside.Boarding` keeps Act 1's arms taking ground (`ArchivistFight.returnTick/takeNear/gripped`), reaching for
+  the top Font carrier; riders sit on a `BoardingSeat` that follows the lifted mesh (`LiftedGround.carry`), then land on
+  their ground grafted onto ring one (`InsideWork.graft`).
+- Ring one = dimension `relicforge:witness`: `core/archivist/inside` RingPlan (layout), InsidePlan (blocks, periodic),
+  RingProgress + InsideRules (pouring, slipping back, wells, spoke), InsideClient (synced by InsidePacket). Server:
+  Inside (travel, seam wrap, wells, pads, death motes, protection), InsideWork (restamps as state changes, grafts),
+  Pouring, InsideState (saved), cells in `archivist/inside/cells` (CellSpawning, CellMix). Client: `client/archivist/inside`
+  InsideSky/InsideView (worlds = 1 sky with bend), InsideHud, BoardingClient; ArchivistSky shows ring worlds during INSIDE.
+- Test: `/relicforge archivist inside` (go [1-6] / go eye n / board / share / open n / eye n / spoke / mark / out / reset).
+- Next: Jams plays it; then rings two and three, the Heart inside with Ascension, Ledger/guide pages.

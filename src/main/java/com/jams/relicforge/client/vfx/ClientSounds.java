@@ -14,6 +14,12 @@ public final class ClientSounds {
     private ClientSounds() {}
 
     private static final SoundGate GATE = new SoundGate();
+    /**
+     * rf442: casts at the listener's own hand fade less as they repeat, so firing
+     * again and again still sounds like firing, rather than dying away to a whisper.
+     */
+    private static final SoundGate OWN = new SoundGate(new SoundGate.Rules(4, 40, 0.9, 0.7, 8));
+    private static final double OWN_RANGE = 3;
 
     public static void play(ClientLevel level, double x, double y, double z, SoundEvent sound, SoundSource source,
                             float volume, float pitch) {
@@ -32,7 +38,21 @@ public final class ClientSounds {
 
     private static void play(ClientLevel level, double x, double y, double z, SoundEvent sound, SoundSource source,
                              float volume, float pitch, long key, int minGap) {
-        SoundGate.Verdict v = GATE.admit(key, level.getGameTime(), minGap);
+        play(GATE, level, x, y, z, sound, source, volume, pitch, key, minGap);
+    }
+
+    /** rf442: a cast leaving a hand; at the listener's own hand it goes through {@link #OWN}. */
+    public static void cast(ClientLevel level, double x, double y, double z, SoundEvent sound, SoundSource source,
+                            float volume, float pitch) {
+        var listener = net.minecraft.client.Minecraft.getInstance().player;
+        boolean own = listener != null && listener.getEyePosition().distanceToSqr(x, y, z) < OWN_RANGE * OWN_RANGE;
+        play(own ? OWN : GATE, level, x, y, z, sound, source, volume, pitch, SoundGate.key(sound.getLocation().toString(), x, y, z),
+                SoundGate.Rules.DEFAULT.minGap());
+    }
+
+    private static void play(SoundGate gate, ClientLevel level, double x, double y, double z, SoundEvent sound, SoundSource source,
+                             float volume, float pitch, long key, int minGap) {
+        SoundGate.Verdict v = gate.admit(key, level.getGameTime(), minGap);
         if (!v.play()) return;
         level.playLocalSound(x, y, z, sound, source, (float) (volume * v.volume()), (float) (pitch * v.pitch()), false);
     }

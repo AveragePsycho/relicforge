@@ -728,5 +728,89 @@
   "boss.layer.entity_elder_guardian_curse": {"sounds": [{"name": "minecraft:entity.elder_guardian.curse", "type": "event"}]},
   "boss.abyss.valve": {"subtitle": "subtitles.relicforge.boss.abyss.valve", "sounds": [{"name": "minecraft:block.iron_door.close", "type": "event"}]},
   "leviathan.call": {"subtitle": "subtitles.relicforge.leviathan.call", "sounds": [{"name": "relicforge:backrooms/leviathan_call_1", "attenuation_distance": 96}, {"name": "relicforge:backrooms/leviathan_call_2", "attenuation_distance": 96}]},
-  "music.abyss": {"sounds": [{"name": "relicforge:music/abyss_reservoir", "stream": true, "volume": 0.75}, {"name": "relicforge:music/abyss_sounding", "stream": true, "volume": 0.7}]}
+  "music.abyss": {"sounds": [{"name": "relicforge:music/abyss_reservoir", "stream": true, "volume": 0.75}, {"name": "relicforge:music/abyss_sounding", "stream": true, "volume": 0.7}]},
+  "juice.hit": {
+    "subtitle": "subtitles.relicforge.juice.hit",
+    "sounds": ["relicforge:juice/hit"]
+  },
+  "juice.hit_heavy": {
+    "subtitle": "subtitles.relicforge.juice.hit_heavy",
+    "sounds": ["relicforge:juice/hit_heavy"]
+  },
+  "juice.crit": {
+    "subtitle": "subtitles.relicforge.juice.crit",
+    "sounds": ["relicforge:juice/crit"]
+  },
+  "juice.kill": {
+    "subtitle": "subtitles.relicforge.juice.kill",
+    "sounds": ["relicforge:juice/kill"]
+  },
+  "juice.refuse": {
+    "subtitle": "subtitles.relicforge.juice.refuse",
+    "sounds": ["relicforge:juice/refuse"]
+  },
+  "juice.ready": {
+    "subtitle": "subtitles.relicforge.juice.ready",
+    "sounds": ["relicforge:juice/ready"]
+  },
+  "juice.charge_tick": {
+    "subtitle": "subtitles.relicforge.juice.charge_tick",
+    "sounds": ["relicforge:juice/charge_tick"]
+  },
+  "juice.charge_full": {
+    "subtitle": "subtitles.relicforge.juice.charge_full",
+    "sounds": ["relicforge:juice/charge_full"]
+  },
+  "juice.draw_ready": {
+    "subtitle": "subtitles.relicforge.juice.draw_ready",
+    "sounds": ["relicforge:juice/draw_ready"]
+  },
+  "juice.drop_rare": {
+    "subtitle": "subtitles.relicforge.juice.drop_rare",
+    "sounds": ["relicforge:juice/drop_rare"]
+  },
+  "juice.drop_fabled": {
+    "subtitle": "subtitles.relicforge.juice.drop_fabled",
+    "sounds": ["relicforge:juice/drop_fabled"]
+  },
+  "juice.drop_mythic": {
+    "subtitle": "subtitles.relicforge.juice.drop_mythic",
+    "sounds": ["relicforge:juice/drop_mythic"]
+  },
+  "juice.pickup_uncommon": {
+    "subtitle": "subtitles.relicforge.juice.pickup_uncommon",
+    "sounds": ["relicforge:juice/pickup_uncommon"]
+  },
+  "juice.pickup_rare": {
+    "subtitle": "subtitles.relicforge.juice.pickup_rare",
+    "sounds": ["relicforge:juice/pickup_rare"]
+  },
+  "juice.pickup_fabled": {
+    "subtitle": "subtitles.relicforge.juice.pickup_fabled",
+    "sounds": ["relicforge:juice/pickup_fabled"]
+  },
+  "juice.pickup_mythic": {
+    "subtitle": "subtitles.relicforge.juice.pickup_mythic",
+    "sounds": ["relicforge:juice/pickup_mythic"]
+  },
+  "juice.banner": {
+    "subtitle": "subtitles.relicforge.juice.banner",
+    "sounds": ["relicforge:juice/banner"]
+  },
+  "juice.set_on": {
+    "subtitle": "subtitles.relicforge.juice.set_on",
+    "sounds": ["relicforge:juice/set_on"]
+  },
+  "juice.set_off": {
+    "subtitle": "subtitles.relicforge.juice.set_off",
+    "sounds": ["relicforge:juice/set_off"]
+  },
+  "juice.warn": {
+    "subtitle": "subtitles.relicforge.juice.warn",
+    "sounds": ["relicforge:juice/warn"]
+  },
+  "juice.shatter": {
+    "subtitle": "subtitles.relicforge.juice.shatter",
+    "sounds": ["relicforge:juice/shatter"]
+  }
 }

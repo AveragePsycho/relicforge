@@ -32,7 +32,8 @@ public final class ArtifactService {
         boolean dirty = core.consumeArtifactsDirty();
         if (dirty || player.tickCount % 20 == 0) {
             ArtifactLoadout l = ArtifactLoadout.of(player, core.trinkets());
-            LOADOUTS.put(player.getUUID(), l);
+            ArtifactLoadout before = LOADOUTS.put(player.getUUID(), l);
+            com.jams.relicforge.juice.Juice.sets(player, before, l); // rf442: a set bonus coming on or lapsing
             for (String stat : ArtifactStats.all()) {
                 var attr = ArtifactStats.attribute(stat);
                 if (attr == null) continue;
@@ -42,6 +43,7 @@ public final class ArtifactService {
             core.setArtifactBook(l.book());
         }
         ArtifactRules.tick(player, core);
+        if (player.tickCount % 10 == 0) com.jams.relicforge.juice.Juice.wear(player); // rf442: worn pieces warn
     }
 
     @SubscribeEvent
@@ -53,6 +55,7 @@ public final class ArtifactService {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         LOADOUTS.remove(event.getEntity().getUUID());
         ArtifactRules.forget(event.getEntity().getUUID());
+        com.jams.relicforge.juice.Juice.forget(event.getEntity().getUUID());
         com.jams.relicforge.workshop.WorkshopService.forget(event.getEntity().getUUID());
     }
 
