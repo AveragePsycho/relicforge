@@ -6,6 +6,7 @@ import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.cast.ResourcePool;
 import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.effect.AfflictionService;
 import com.jams.relicforge.network.ModNetwork;
@@ -54,20 +55,24 @@ public final class CastingService {
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) {
             actionBar(player, Component.translatable("message.relicforge.empty_slot", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
         if (!genome.isActive()) {
             // Reactive and passive relics work by themselves while they sit in the core (core.role.Roles).
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
         // rf124: a bargained neighbour's price (core.rank.Bargains.SEALED).
         if (com.jams.relicforge.rank.BargainService.sealed(core, slot)) {
             actionBar(player, Component.translatable("message.relicforge.bargain.sealed", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1).withStyle(ChatFormatting.DARK_RED));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
         if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
             actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
         EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book(), CastContext.level(player));
@@ -135,12 +140,14 @@ public final class CastingService {
         }
         if (com.jams.relicforge.effect.NullZones.silenced(player)) { // rf289: Do Not Disturb
             actionBar(player, Component.translatable("message.relicforge.silenced").withStyle(ChatFormatting.DARK_GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
                     .add(player.getLookAngle().scale(0.6)));
             return;
         }
         if (com.jams.relicforge.effect.NullZones.nullified(player)) {
             actionBar(player, Component.translatable("message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
                     .add(player.getLookAngle().scale(0.6)));
             return;
@@ -148,12 +155,14 @@ public final class CastingService {
         if (core.cooldown(slot) > 0) {
             actionBar(player, Component.translatable("message.relicforge.cooldown",
                     genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
+            refuse(player, slot, JuiceRules.Refusal.COOLDOWN);
             return;
         }
         // rf99: kinesis needs its material near (Jams): no water by a water relic, no cast, nothing spent.
         if (Kinesis.is(genome) && !Kinesis.available(player, genome, profile)) {
             actionBar(player, Component.translatable("message.relicforge.kinesis_nothing."
                     + com.jams.relicforge.core.kinesis.KinesisRules.material(genome.elements()).id()).withStyle(ChatFormatting.GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
         ResourcePool pool = core.pool(profile.resource());
@@ -179,7 +188,7 @@ public final class CastingService {
                 }
                 if (mark == null) {
                     if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
-                        tooDear(player, profile.resource(), profile.cost());
+                        tooDear(player, slot, profile.resource(), profile.cost());
                         return;
                     }
                     if (Resources.pay(player, core, genome, null, true) < 0) return; // rf238: overheated, or short of its resource
@@ -195,11 +204,12 @@ public final class CastingService {
                 && com.jams.relicforge.core.cast.PressRules.holds(moves);
         if (profile.mode() == CastMode.INSTANT && mark == null && (fx.overcharge() || drawn)) {
             if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
-                tooDear(player, profile.resource(), profile.cost());
+                tooDear(player, slot, profile.resource(), profile.cost());
                 return;
             }
             if (Resources.pay(player, core, genome, null, true) < 0) return;
             core.startCharging(slot, player.level().getGameTime());
+            com.jams.relicforge.juice.Juice.charge(player, slot, true, EffectProfile.OVERCHARGE_MAX_TICKS);
             if (drawn) com.jams.relicforge.cast.martial.Martial.draw(player, genome);
             sound(player, drawn ? SoundEvents.ARMOR_EQUIP_CHAIN : SoundEvents.EVOKER_PREPARE_ATTACK, drawn ? 0.7f : 1.2f);
             actionBar(player, Component.translatable("message.relicforge.charging", genome.name()).withStyle(ChatFormatting.YELLOW));
@@ -208,7 +218,7 @@ public final class CastingService {
         // rf236: a relic with a held move waits to see how long the key stays down (released in release or tickHolds).
         if (timed) {
             if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
-                tooDear(player, profile.resource(), profile.cost());
+                tooDear(player, slot, profile.resource(), profile.cost());
                 return;
             }
             if (Resources.pay(player, core, genome, null, true) < 0) return;
@@ -223,7 +233,7 @@ public final class CastingService {
         // rf238: a sustained relic pays its data resources once, as it starts.
         if (Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, true) < 0) return;
         if (!pool.trySpend(profile.cost())) {
-            tooDear(player, profile.resource(), profile.cost());
+            tooDear(player, slot, profile.resource(), profile.cost());
             return;
         }
         Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, false);
@@ -287,10 +297,11 @@ public final class CastingService {
             if (bloodShare > 0) {
                 if (!MotifRuntime.payHealth(player, bloodShare)) {
                     actionBar(player, Component.translatable("message.relicforge.not_enough_health"));
+                    refuse(player, slot, JuiceRules.Refusal.HEALTH);
                     return;
                 }
             } else if (!pool.trySpend(profile.cost())) {
-                tooDear(player, profile.resource(), profile.cost());
+                tooDear(player, slot, profile.resource(), profile.cost());
                 return;
             }
         }
@@ -401,6 +412,7 @@ public final class CastingService {
     /** Fires an overcharged instant cast: up to double damage for up to double cost. */
     private static void releaseCharge(ServerPlayer player, SpatialCore core, int slot) {
         core.stopCharging();
+        com.jams.relicforge.juice.Juice.charge(player, slot, false, 0);
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) return;
@@ -409,6 +421,7 @@ public final class CastingService {
         boolean silenced = com.jams.relicforge.effect.NullZones.silenced(player);
         if (silenced || com.jams.relicforge.effect.NullZones.nullified(player)) {
             actionBar(player, Component.translatable(silenced ? "message.relicforge.silenced" : "message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
                     .add(player.getLookAngle().scale(0.6)));
             return;
@@ -439,12 +452,13 @@ public final class CastingService {
             factor = Math.min(factor, affordable);
             if (factor < 1 || !MotifRuntime.payHealth(player, bloodShare * factor)) {
                 actionBar(player, Component.translatable("message.relicforge.not_enough_health"));
+                    refuse(player, slot, JuiceRules.Refusal.HEALTH);
                 return;
             }
         } else {
             factor = Math.min(factor, pool.current() / profile.cost());   // charge only as far as you can pay
             if (factor < 1 || !pool.trySpend(profile.cost() * factor)) {
-                tooDear(player, profile.resource(), profile.cost());
+                tooDear(player, slot, profile.resource(), profile.cost());
                 return;
             }
         }
@@ -462,11 +476,12 @@ public final class CastingService {
                                   CastProfile profile, EffectProfile fx) {
         if (core.secondaryCooldown(slot) > 0) {
             actionBar(player, Component.translatable("message.relicforge.secondary_cooldown", genome.name()));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
         double cost = Math.max(2, profile.cost() * 0.25);
         if (!core.pool(profile.resource()).trySpend(cost)) {
-            tooDear(player, profile.resource(), cost);
+            tooDear(player, slot, profile.resource(), cost);
             return;
         }
         core.markStateDirty();
@@ -573,6 +588,7 @@ public final class CastingService {
         if (slot < 0) return;
         if (!player.isAlive() || core.genome(slot) == null) {
             core.stopCharging();
+            com.jams.relicforge.juice.Juice.charge(player, slot, false, 0);
             return;
         }
         long held = player.level().getGameTime() - core.chargeStart();
@@ -619,11 +635,18 @@ public final class CastingService {
      * "Not enough Mana", or, when the cost is past the whole pool, how far: "Needs 24 Mana, your max is 20", so a relic
      * out of reach reads as a goal (grow the pool) rather than a bug.
      */
-    private static void tooDear(ServerPlayer player, ResourceKind kind, double cost) {
+    private static void tooDear(ServerPlayer player, int slot, ResourceKind kind, double cost) {
+        refuse(player, slot, kind == ResourceKind.MANA ? JuiceRules.Refusal.MANA
+                : kind == ResourceKind.STAMINA ? JuiceRules.Refusal.STAMINA : JuiceRules.Refusal.OTHER);
         double max = SpatialCore.max(player, kind);
         actionBar(player, cost > max + 1e-6
                 ? Component.translatable("message.relicforge.not_enough.max", (int) Math.ceil(cost), resourceName(kind), (int) Math.floor(max))
                 : Component.translatable("message.relicforge.not_enough", resourceName(kind)));
+    }
+
+    /** rf442: the press did nothing; the HUD points at why (the short bar, the cooling slot) with a thunk. */
+    private static void refuse(ServerPlayer player, int slot, JuiceRules.Refusal why) {
+        com.jams.relicforge.juice.Juice.refused(player, slot, why);
     }
 
     private static void actionBar(ServerPlayer player, Component message) {

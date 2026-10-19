@@ -50,6 +50,26 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> TRAVEL_HOME = SOUNDS.register("travel.home",
             () -> SoundEvent.createVariableRangeEvent(RelicForge.id("travel.home")));
 
+    /**
+     * rf442, the juice pass (client.juice, tools/gen_juice_sounds.py): the caster's hit and kill confirms, a refused press,
+     * a relic off cooldown, an overcharge filling, drops landing and picked up by rank, banners, sets, wear and breaks.
+     */
+    public static final List<String> JUICE_NAMES = List.of("hit", "hit_heavy", "crit", "kill", "refuse", "ready", "charge_tick",
+            "charge_full", "draw_ready", "drop_rare", "drop_fabled", "drop_mythic", "pickup_uncommon", "pickup_rare",
+            "pickup_fabled", "pickup_mythic", "banner", "set_on", "set_off", "warn", "shatter");
+
+    /** {@code relicforge:juice.<name>}, by name. */
+    public static final Map<String, RegistryObject<SoundEvent>> JUICE = new LinkedHashMap<>();
+
+    static {
+        for (String n : JUICE_NAMES) JUICE.put(n, SOUNDS.register("juice." + n, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("juice." + n))));
+    }
+
+    /** A juice sound by name (one of {@link #JUICE_NAMES}). */
+    public static SoundEvent juice(String name) {
+        return JUICE.get(name).get();
+    }
+
     // --- polish package 10: the Department Heads' own voices, a Head's defeat, a Mutant heard from far off --------------
 
     /** Each Department Head's role (core.backrooms.boss.BossSheet.role) and the kinds of its voice; each kind has a "_layer". */

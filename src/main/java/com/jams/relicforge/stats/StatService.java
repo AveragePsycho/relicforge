@@ -94,6 +94,8 @@ public final class StatService {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 0.7f);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
         player.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.3);
+        com.jams.relicforge.juice.Juice.banner(player, Component.translatable("message.relicforge.juice.assimilation", st.level()), // rf442
+                Component.translatable("message.relicforge.juice.assimilation_line", st.unspent()), 0xD58CFF, null);
     }
 
     /** Each new axis entry in the core pays out once. */

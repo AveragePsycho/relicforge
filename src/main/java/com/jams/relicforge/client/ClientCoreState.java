@@ -120,6 +120,9 @@ public final class ClientCoreState {
         ClientCoreState.mana = mana;
         ClientCoreState.stamina = stamina;
         select(selected);
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
+            if (cooldowns[i] != COOLDOWNS[i]) com.jams.relicforge.client.juice.JuiceClient.cooldown(i, COOLDOWNS[i], cooldowns[i]); // rf442: ready pings
+        }
         System.arraycopy(cooldowns, 0, COOLDOWNS, 0, SpatialCore.SEATS);
         ClientCoreState.toggledMask = toggledMask;
         ClientCoreState.channeling = channeling;

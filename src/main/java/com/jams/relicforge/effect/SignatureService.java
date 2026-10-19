@@ -428,8 +428,9 @@ public final class SignatureService {
             if (second && moved > 0.3 && s.sig.has("bleed") && entity.isAlive()) {
                 LivingEntity owner = entity(level, s.owner);
                 entity.invulnerableTime = 0;
-                VariantHealth.hurt(entity, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner),
-                        s.sig.value("bleed", n) * s.refDamage * moved);
+                double bled = s.sig.value("bleed", n) * s.refDamage * moved;
+                com.jams.relicforge.juice.Juice.quietly(() -> VariantHealth.hurt(entity, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner),
+                        bled)); // rf442: ticks don't confirm
                 Vec3 mid = entity.getBoundingBox().getCenter();
                 level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                         net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()), mid.x, mid.y, mid.z, 6, 0.2, 0.3, 0.2, 0);
@@ -437,8 +438,8 @@ public final class SignatureService {
             if (second && s.sig.has("rot") && entity.isAlive()) {
                 LivingEntity owner = entity(level, s.owner);
                 entity.invulnerableTime = 0;
-                VariantHealth.hurt(entity, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner),
-                        s.sig.value("rot", n) * s.refDamage);
+                com.jams.relicforge.juice.Juice.quietly(() -> VariantHealth.hurt(entity, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner),
+                        s.sig.value("rot", n) * s.refDamage)); // rf442: ticks don't confirm
             }
             if (visual) Visuals.marks(level, s.genome, entity, n);
         }

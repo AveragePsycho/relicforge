@@ -39,6 +39,11 @@ public final class EffectRunner {
         if (!ctx.sustained() && !conjures && shape != Targeting.Shape.TOUCH && shape != Targeting.Shape.MARTIAL) {
             Visuals.cast(ctx, ctx.hand(), ctx.look());
         }
+        // rf442: the caster feels it leave the hand (a kick of the view and the arm), a martial art's swing aside.
+        if (!ctx.sustained() && !ctx.echo() && !ctx.fromAfar() && ctx.depth() == 0 && shape != Targeting.Shape.MARTIAL
+                && ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.jams.relicforge.juice.Juice.cast(sp, ctx.genome().rarity(), ctx.intensity());
+        }
         if (!ctx.fromAfar()) PayloadApplier.applySelf(ctx); // an afterimage doesn't buff or heal you again
         Targeting.Hit hit = Targeting.find(ctx);
         CastContext scaled = hit.intensityScale() == 1.0 ? ctx : ctx.withIntensity(ctx.intensity() * hit.intensityScale());
@@ -66,6 +71,7 @@ public final class EffectRunner {
         if (com.jams.relicforge.effect.NullZones.nullified(ctx.caster())) return;
         ctx = MotifRuntime.onCast(ctx);
         Visuals.cast(ctx, ctx.hand(), at.subtract(ctx.hand()).normalize());
+        if (ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.juice.Juice.cast(sp, ctx.genome().rarity(), ctx.intensity());
         PayloadApplier.applySelf(ctx);
         double radius = Math.max(2, ctx.profile().radius());
         Visuals.ring(ctx, at.add(0, 0.1, 0), radius);

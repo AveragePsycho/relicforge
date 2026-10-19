@@ -104,6 +104,7 @@ public final class SigilService {
                     ? Component.translatable("message.relicforge.sigil.cooling", Math.max(1, (f.readyIn() + 19) / 20))
                     : Component.translatable(worn ? "message.relicforge.sigil.none_worn" : "message.relicforge.sigil.none_held");
             player.displayClientMessage(msg.copy().withStyle(ChatFormatting.GRAY), true);
+            com.jams.relicforge.juice.Juice.sound(player, "refuse", f.waiting() > 0 ? 1.1f : 0.9f, 0.7f); // rf442
         }
     }
 

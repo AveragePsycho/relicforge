@@ -122,7 +122,61 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.showTitles")
             .define("showTitles", true);
 
+    public static final ForgeConfigSpec.BooleanValue HIT_FEEDBACK = BUILDER
+            .comment("rf442: your relic and artifact blows confirm: a tick at your ear and a mark at the crosshair, a sharper one for a",
+                    "crit and a kill. Turn off for vanilla's own feedback only.")
+            .translation("relicforge.configgui.client.hitFeedback")
+            .define("hitFeedback", true);
+
+    public static final ForgeConfigSpec.BooleanValue HIT_STOP = BUILDER
+            .comment("rf442: heavy blows hang for a split second (the creature struck holds still, then the knockback lands).")
+            .translation("relicforge.configgui.client.hitStop")
+            .define("hitStop", true);
+
+    public static final ForgeConfigSpec.DoubleValue FEEDBACK_VOLUME = BUILDER
+            .comment("rf442: volume of the feedback sounds (hit confirms, refused presses, a relic ready again, drops and pickups,",
+                    "banners). 0 silences them.")
+            .translation("relicforge.configgui.client.feedbackVolume")
+            .defineInRange("feedbackVolume", 1.0, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.BooleanValue DROP_BEAMS = BUILDER
+            .comment("rf442: ranked drops on the ground glow in their rank's colour: sparks from Uncommon, a beam from Rare.")
+            .translation("relicforge.configgui.client.dropBeams")
+            .define("dropBeams", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean hitFeedback() {
+        try {
+            return HIT_FEEDBACK.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    public static boolean hitStop() {
+        try {
+            return HIT_STOP.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    public static float feedbackVolume() {
+        try {
+            return FEEDBACK_VOLUME.get().floatValue();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0f;
+        }
+    }
+
+    public static boolean dropBeams() {
+        try {
+            return DROP_BEAMS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
 
     /** Other players' titles after their names (rf398). */
     public static boolean showTitles() {

@@ -46,6 +46,7 @@ public final class StatEffects {
 
     public static void critFlourish(ServerLevel level, LivingEntity target) {
         net.minecraft.world.phys.Vec3 mid = target.getBoundingBox().getCenter();
+        com.jams.relicforge.juice.Juice.crit(target); // rf442: the blow confirms as a crit to whoever dealt it
         com.jams.relicforge.cast.Visuals.tinted(level, 0xFFE7A0, com.jams.relicforge.core.visual.PowerCue.CRIT, mid, mid, target.getBbWidth(), 0);
         com.jams.relicforge.effect.RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.1f);
     }

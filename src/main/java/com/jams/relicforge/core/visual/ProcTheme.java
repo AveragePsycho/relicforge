@@ -89,6 +89,27 @@ public enum ProcTheme {
         return NONE;
     }
 
+    /**
+     * rf442: a gear rule's look when neither its conditions nor its actions give one (ArtifactRules): the sigils' poisons
+     * fester, their extra damage hunts, a relic cast through them is mana, a step through space is the void. Only gear
+     * reads these, so a relic motif's bare damage keeps the plain flash.
+     */
+    public static ProcTheme ofGear(List<EffectSpec> actions) {
+        for (EffectSpec a : actions) {
+            ProcTheme t = switch (a.type()) {
+                case "mob_effect" -> a.params().getOrDefault("effect", "") instanceof String id
+                        && (id.contains("poison") || id.contains("wither")) ? GLOOM : RUNE;
+                case "damage" -> HUNT;
+                case "cast_relic" -> MANA;
+                case "teleport" -> VOID;
+                case "summon" -> WILDS;
+                default -> NONE;
+            };
+            if (t != NONE) return t;
+        }
+        return NONE;
+    }
+
     private static ProcTheme condition(String key, Object value) {
         return switch (key) {
             case "target" -> words(value, ProcTheme::target);

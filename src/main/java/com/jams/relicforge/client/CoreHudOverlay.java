@@ -80,7 +80,7 @@ public final class CoreHudOverlay {
         ease(1, fraction(ClientCoreState.stamina, maxStamina), dt);
 
         Layout l = layout(width, height, mc.options.renderDebug);
-        int x = l.x, y = l.y;
+        int x = l.x + com.jams.relicforge.client.juice.JuiceClient.panelJolt(now), y = l.y; // rf442: a refused press shakes it
 
         int slot = ClientCoreState.selected;
         ItemStack stack = ClientCoreState.stack(slot);
@@ -95,6 +95,8 @@ public final class CoreHudOverlay {
             }
         }
 
+        juice(g, x, y, slot, now);
+
         // rf258: a timed press, a kit's steps and an aim mark on the picked relic; each mark also where it lies.
         ClientPresses.drawSlot(g, x, y, SLOT, slot, partialTick, now);
         ClientPresses.drawMarks(g, slot, partialTick, now);
@@ -108,10 +110,41 @@ public final class CoreHudOverlay {
         long pulse = now / 250;
         bar(g, mc.font, bx, y, l.barWidth, 0, ClientCoreState.mana, maxMana, MANA_TOP, MANA_BOTTOM, MANA_TRAIL, MANA_EDGE, pulse);
         bar(g, mc.font, bx, y + BAR_H, l.barWidth, 1, ClientCoreState.stamina, maxStamina, STAM_TOP, STAM_BOTTOM, STAM_TRAIL, STAM_EDGE, pulse);
+        for (int i = 0; i < 2; i++) { // rf442: the bar a press couldn't pay for flashes red
+            float f = com.jams.relicforge.client.juice.JuiceClient.barRefused(i, now);
+            if (f > 0) g.fill(bx + GLYPH, y + i * BAR_H, bx + GLYPH + l.barWidth, y + (i + 1) * BAR_H, ((int) (f * 170) << 24) | 0xE02020);
+        }
         if (tox != null) toxicity(g, bx + GLYPH, y - 4, l.barWidth, com.jams.relicforge.core.alchemy.Toxicity.fromTicks(tox.getDuration()), pulse);
         boolean worn = com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null;
         if (worn) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
         resources(g, mc.font, bx, y, l, tox != null, worn, pulse, dt);
+    }
+
+    /**
+     * rf442: the picked relic's slot answers back: a bright rim as it comes off cooldown, a red wash when pressed while it
+     * cools, and an overcharge filling along its foot (gold, flashing white once full).
+     */
+    private static void juice(GuiGraphics g, int x, int y, int seat, long now) {
+        float ready = com.jams.relicforge.client.juice.JuiceClient.readyGlow(seat, now);
+        if (ready > 0) {
+            int c = ((int) (ready * 255) << 24) | 0xFFFFFF;
+            int grow = Math.round((1 - ready) * 2);
+            g.fill(x - grow, y - grow, x + SLOT + grow, y - grow + 1, c);
+            g.fill(x - grow, y + SLOT + grow - 1, x + SLOT + grow, y + SLOT + grow, c);
+            g.fill(x - grow, y - grow, x - grow + 1, y + SLOT + grow, c);
+            g.fill(x + SLOT + grow - 1, y - grow, x + SLOT + grow, y + SLOT + grow, c);
+            g.fill(x + 2, y + 2, x + SLOT - 2, y + SLOT - 2, ((int) (ready * 90) << 24) | 0xFFFFFF);
+        }
+        float refused = com.jams.relicforge.client.juice.JuiceClient.slotRefused(now);
+        if (refused > 0) g.fill(x + 2, y + 2, x + SLOT - 2, y + SLOT - 2, ((int) (refused * 120) << 24) | 0xE02020);
+        float charge = com.jams.relicforge.client.juice.JuiceClient.chargeFill(seat, now);
+        if (charge >= 0) {
+            int w = Math.round((SLOT - 4) * charge);
+            boolean full = charge >= 1;
+            int c = full ? ((now / 120) % 2 == 0 ? 0xFFFFFFFF : 0xFFFFE07A) : 0xFFFFC040;
+            g.fill(x + 2, y + SLOT - 4, x + SLOT - 2, y + SLOT - 2, 0xC0000000);
+            g.fill(x + 2, y + SLOT - 4, x + 2 + w, y + SLOT - 2, c);
+        }
     }
 
     // --- emblems (step 4) ---------------------------------------------------------------------------

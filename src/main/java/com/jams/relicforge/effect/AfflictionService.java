@@ -315,7 +315,7 @@ public final class AfflictionService {
         LivingEntity caster = casterId != null && level.getEntity(casterId) instanceof LivingEntity l ? l : null;
         DamageSource source = ModDamageTypes.source(level, style.damage(), caster);
         entity.invulnerableTime = 0;
-        VariantHealth.hurt(entity, source, variantDps);
+        com.jams.relicforge.juice.Juice.quietly(() -> VariantHealth.hurt(entity, source, variantDps)); // rf442: ticks don't confirm
     }
 
     private static void holdInPrison(ServerLevel level, LivingEntity entity, Afflictions a) {

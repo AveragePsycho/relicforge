@@ -169,12 +169,17 @@ public final class Sacrifice {
         Visuals.send(level, VfxPacket.Kind.RUPTURE, now, chest, chest, 1.2f, 1);
         player.sendSystemMessage(Component.translatable("message.relicforge.level_up", name(genome), plan.after().level())
                 .withStyle(ChatFormatting.GOLD));
+        // rf442: the moment across the screen too, in the relic's colour.
+        com.jams.relicforge.juice.Juice.banner(player, Component.translatable("message.relicforge.juice.level", plan.after().level()),
+                name(genome), com.jams.relicforge.juice.JuiceItems.color(genome.rarity()), "banner");
         for (Mutation m : genome.dormant()) {
             if (m.unlockLevel() > plan.before().level() && m.unlockLevel() <= plan.after().level()) {
                 level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6f, 1.4f);
                 Visuals.send(level, VfxPacket.Kind.RUPTURE, now, chest, chest, 2.5f, 1);
                 player.sendSystemMessage(Component.translatable("message.relicforge.shift_awakened", name(genome),
                         m.unlockLevel(), RelicItem.mutationText(m)).withStyle(ChatFormatting.LIGHT_PURPLE));
+                com.jams.relicforge.juice.Juice.banner(player, Component.translatable("message.relicforge.juice.awakened"),
+                        RelicItem.mutationText(m), 0xD58CFF, "banner");
             }
         }
     }
