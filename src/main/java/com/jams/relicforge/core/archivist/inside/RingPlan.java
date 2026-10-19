@@ -78,6 +78,29 @@ public final class RingPlan {
     public static final int[][] WELLS = {{48, 34}, {200, -60}};
     public static final int[][] GRAFTS = {{40, -62}, {130, -20}, {300, 58}, {222, -28}};
     public static final int[] PAD = {22, 72};
+    /**
+     * Each district's rift (blight/archivist-inside-design.md I9A: light bridges over the rifts in the band): a gash
+     * right across the floor from {@code RIFT_AT} for {@code RIFT_LEN} along, open to the dark below. Its light bridge
+     * stands while the battery on either side of it is lit (batteries 0 and 1), {@code BRIDGE_HALF} either side of the
+     * middle.
+     */
+    public static final int RIFT_AT = 92, RIFT_LEN = 12, BRIDGE_HALF = 3;
+
+    /** Whether local position {@code l} along a district is in its rift. */
+    public static boolean inRift(int l) {
+        return l >= RIFT_AT && l < RIFT_AT + RIFT_LEN;
+    }
+
+    /** Whether {@code z} is on a rift's bridge. */
+    public static boolean onBridge(int z) {
+        return z >= -BRIDGE_HALF && z < BRIDGE_HALF;
+    }
+
+    /** Ring position of district d's rift's first block. */
+    public static int rift(int d) {
+        return wrap(start(d) + RIFT_AT);
+    }
+
     /** The district's local band left clear for the seam (r = 0 falls inside district 5's). */
     static final int SEAM_LO = 210, SEAM_HI = 270;
 

@@ -41,6 +41,42 @@ public final class InsideRules {
         return Math.min(batteries, Math.max(6, 3 + 3 * Math.max(1, inside)));
     }
 
+    // ---- rifts and the fever (I4A, I9A: light bridges over the rifts; a heat surge a charged battery holds off) ----
+
+    /** Whether a rift's light bridge stands: the battery on either side of it is lit. */
+    public static boolean bridge(double before, double after) {
+        return before >= LIT || after >= LIT;
+    }
+
+    /** Falling into a rift: what the dark takes before it spits you back on the lip. */
+    public static final float SWALLOWED = 4;
+    public static final double SWALLOW_SHARE = 0.1;
+
+    /** A district the Blight holds runs a fever this often (ring clock ticks), warns this long first, burns this long. */
+    public static final int FEVER_EVERY = 20 * 150, FEVER_WARN = 20 * 10, FEVER_SURGE = 20 * 8;
+    /** How near a lit battery shields you from it (blocks, across the floor), and what it does a second to the unshielded. */
+    public static final double FEVER_SHIELD = 14;
+    public static final float FEVER_BURN = 3;
+
+    public enum Fever { NONE, RISING, SURGE }
+
+    /** Where district d's fever stands at ring time {@code t}: never in a district won back. Staggered round the ring. */
+    public static Fever fever(long t, int d, boolean clean) {
+        if (clean || t < FEVER_EVERY / 2) return Fever.NONE;
+        long k = Math.floorMod(t + d * 433L, FEVER_EVERY);
+        long start = FEVER_EVERY - FEVER_WARN - FEVER_SURGE;
+        if (k < start) return Fever.NONE;
+        return k < start + FEVER_WARN ? Fever.RISING : Fever.SURGE;
+    }
+
+    /** Ticks left in the fever's present phase (0 when there's none). */
+    public static int feverLeft(long t, int d, boolean clean) {
+        Fever f = fever(t, d, clean);
+        if (f == Fever.NONE) return 0;
+        long k = Math.floorMod(t + d * 433L, FEVER_EVERY);
+        return (int) (f == Fever.RISING ? FEVER_EVERY - FEVER_SURGE - k : FEVER_EVERY - k);
+    }
+
     // ---- Font wells (Jams: pools of Font well up inside, so players backtrack less) --------------------------------
 
     /** Share a well holds, what you drink from it each half second standing in it (a full share in 20 s), how fast it refills. */

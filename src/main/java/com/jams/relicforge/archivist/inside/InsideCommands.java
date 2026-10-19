@@ -74,6 +74,27 @@ public final class InsideCommands {
                     openSpoke(c.getSource().getServer());
                     return describe(c);
                 }))
+                .then(Commands.literal("fever").executes(c -> {
+                    // the ring's clock on to just before the fever rises in your district
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    InsideState s = InsideState.of(p.server);
+                    int d = RingPlan.district(RingPlan.wrap((int) Math.floor(p.getX())));
+                    long t = s.time;
+                    while (InsideRules.fever(t, d, false) != InsideRules.Fever.RISING) t++;
+                    s.time = Math.max(s.time, t - 40);
+                    s.setDirty();
+                    return 1;
+                }))
+                .then(Commands.literal("bridge").then(Commands.argument("district", IntegerArgumentType.integer(1, RingPlan.DISTRICTS))
+                        .executes(c -> {
+                            // its battery before the rift lit
+                            MinecraftServer server = c.getSource().getServer();
+                            InsideState s = InsideState.of(server);
+                            s.progress.battery[(IntegerArgumentType.getInteger(c, "district") - 1) * RingPlan.BATTERIES.length] = 1;
+                            s.setDirty();
+                            Inside.syncAll(server, true);
+                            return describe(c);
+                        })))
                 .then(Commands.literal("mark").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Inside.mark(p, InsideRules.MARK);

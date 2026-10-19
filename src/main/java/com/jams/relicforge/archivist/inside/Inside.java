@@ -290,10 +290,13 @@ public final class Inside {
                 }
             }
             if (t.spokeOpened()) spokeOpened(server);
+            Hazards.fever(level, s, inside);
+            Hazards.swallow(level, inside);
             if (s.time % 20 == 0) s.setDirty();
         }
         if (server.getTickCount() % 10 == 0) {
             refresh(level, s);
+            Hazards.bridges(level, s);
             for (ServerPlayer p : inside) {
                 wells(p, s);
                 pads(p, s);
@@ -447,7 +450,8 @@ public final class Inside {
         Long until = MARKED.get(p.getUUID());
         int marked = until == null ? 0 : (int) Math.max(0, Math.min(Integer.MAX_VALUE, until - s.time));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(g.cleanMask(), g.eyeMask(), g.lit(),
-                InsideRules.spokeNeeds(insideCount(p.server), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s)));
+                InsideRules.spokeNeeds(insideCount(p.server), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s),
+                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p)));
     }
 
     /** Grafted ground as {r, z, radius} triples, for the sky to paint. */
@@ -482,6 +486,7 @@ public final class Inside {
         ON_PAD.clear();
         SHOWN.clear();
         shownClean = -1;
+        Hazards.clear();
         sentHash = Long.MIN_VALUE;
         leaveAt = -1;
         InsideWork.clear();

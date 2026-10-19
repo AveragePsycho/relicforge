@@ -131,6 +131,7 @@ public final class InsideState extends SavedData {
         public boolean eyeOpen(int d) { return p.eyeOpen[d]; }
         public int well(int d, int i) { return InsidePlan.wellLevel(p.well(d, i)); }
         public boolean padLit(int d) { return InsideState.padLit(time, d); }
+        public boolean bridge(int d) { return p.bridge(d); }
     }
 
     // ---- saving -----------------------------------------------------------------------------------------------------

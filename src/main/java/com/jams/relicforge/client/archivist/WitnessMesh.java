@@ -568,6 +568,11 @@ public final class WitnessMesh {
             if (Math.abs(da) < W * 0.012f) { float[] s = c.seam(1.5f); return new float[] {s[0], s[1], s[2], 1}; }
             return rgb(CHITIN);
         }
+        if (i == WORLDS - 1) {
+            // ring one's rift across each district (RingPlan.RIFT_AT, 12 blocks, 78 before the great eye): the dark below
+            float blocks = ds * INSIDE;
+            if (blocks > -78 && blocks < -66) return new float[] {0.03f, 0.02f, 0.03f, 1};
+        }
         if (c.look.grafts != null) {
             for (float[] g : c.look.grafts) {
                 if ((int) g[0] != i) continue;

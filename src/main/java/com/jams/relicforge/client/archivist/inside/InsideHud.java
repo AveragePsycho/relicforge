@@ -42,6 +42,27 @@ public final class InsideHud {
         if (!mc.level.dimension().location().equals(WITNESS)) return;
         if (mc.screen == null) plaque(g, mc, width, height);
         if (InsideClient.marked()) marked(g, mc, width);
+        int fever = InsideClient.fever();
+        if (fever > 0) fever(g, mc, width, height, fever);
+    }
+
+    /** The fever: the view's edges flush red as it rises and burn while it breaks (paler under a battery's shield), and a line saying how long. */
+    private static void fever(GuiGraphics g, Minecraft mc, int width, int height, int phase) {
+        boolean safe = InsideClient.shielded();
+        float beat = (float) Math.abs(Math.sin(System.currentTimeMillis() / (phase == 1 ? 420.0 : 160.0)));
+        float k = phase == 1 ? 0.18f + 0.12f * beat : safe ? 0.12f : 0.35f + 0.2f * beat;
+        int edge = (int) (k * 255) << 24 | (safe ? 0x804020 : 0xB02810);
+        int band = Math.max(16, height / 6);
+        for (int i = 0; i < band; i += 2) {
+            int a = (int) ((edge >>> 24) * (1 - i / (float) band)) << 24 | (edge & 0xFFFFFF);
+            g.fill(0, i, width, i + 2, a);
+            g.fill(0, height - i - 2, width, height - i, a);
+            g.fill(i, 0, i + 2, height, a);
+            g.fill(width - i - 2, 0, width - i, height, a);
+        }
+        String key = phase == 1 ? "hud.relicforge.inside.fever_rising" : safe ? "hud.relicforge.inside.fever_safe" : "hud.relicforge.inside.fever_surge";
+        Component line = Component.translatable(key, InsideClient.feverSeconds());
+        g.drawCenteredString(mc.font, line, width / 2, height - 72, phase == 1 ? 0xFFFFB070 : safe ? 0xFFFFD98A : 0xFFFF5030);
     }
 
     private static void plaque(GuiGraphics g, Minecraft mc, int width, int height) {
