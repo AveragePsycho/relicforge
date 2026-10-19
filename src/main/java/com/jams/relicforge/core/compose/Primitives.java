@@ -176,6 +176,8 @@ public final class Primitives {
             "silence",
             // cornerstone puppetry: tie what it hits on as a puppet for a while
             "string_up",
+            // Manifest: more of the hit on what your spirit struck a moment ago (or you, for its blow)
+            "in_sync",
             // the Looking-Glass cornerstone: half into the glass
             "reflect");
 

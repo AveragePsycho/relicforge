@@ -64,6 +64,7 @@ public final class Rites {
         register(new MimicryRite());    // rf443: a cornerstone
         register(new PuppetryRite());   // cornerstone puppetry
         register(new NullspaceRite()); // rf445: a cornerstone
+        register(new ManifestRite());   // the Manifest cornerstone
         register(new LookingGlassRite()); // cornerstone: the mirror world
     }
 

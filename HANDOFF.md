@@ -8493,13 +8493,39 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not playtested. Watch: whether Rare's slowing is too strong against skeletons (`SLOW`), creature wading with the
   speed modifier, fireballs released from the field (they sink and burst), and the poise discount.
 
-## rf446: Looking-Glass, the mirror world (cornerstone rite)
+## rf446: Manifest, a cornerstone rite (a Stand that fights beside you)
+- Design: cornerstone idea 2 in `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (Jams approved all ten).
+- Core: `core/rite/ManifestRite` (Rare up, only the `manifest` delivery performs it; params points, ability (Fabled+),
+  deed (Mythic), automatic), `core/manifest/StandRules` (grades E..A, S once evolved; what each grade means; points
+  from rank + level/8 + training at 10/25/50/100/200 spirit kills; element abilities with absolute forms; the five
+  deeds; press actions), `StandState` (on the relic stack as `RelicManifest`, one string), `StandPanel` (the "Spirit"
+  panel page: +/- per stat, reset, what the grades come to, training, ability, deed gauge). `ManifestTest`.
+- Play: `manifest/ManifestService` (rite handler, actions via PressBindings: cast = summon / rush aimed creature /
+  send to spot / call back; sneak-cast = guard / withdraw; automatic: cast only withdraws). Blows run the relic's
+  payloads through `PayloadApplier.applyTo` at Power's share (`STRIKING` marks them), the rush's last blow lands the
+  ability, kills train it, the deed evolves it (stats to S, +2 points, absolute ability, counters what hits you).
+  Hurts on the spirit go to its owner (Durability's share); guarding takes a share of hurts on you (LivingHurtEvent).
+  One spirit per player; never saved; withdrawn on logout, dimension change, death or the relic leaving them.
+- Entity `entity/ManifestSpirit` (no physics/gravity, moved by the service each tick, pickable only when sent, sent
+  spirits draw nearby monsters). Renderer `client/ManifestSpiritRenderer`: player model in the element colour,
+  emissive and see-through, a faint shell (pale when evolved), barrage arms. Texture from `tools/gen_manifest_spirit.py`.
+- Entries beside it: payload `in_sync` (new primitive: extra hit on what the spirit struck in the last 1.5 s, or you,
+  for its blow), motif `remote` (`EffectRunner.fire` casts from the spirit when it's away), modifier `automatic`
+  (only rolls on a Manifest relic). Your own spirit is never a target of your powers (`Targeting.isValidTarget`).
+- Review fixes: steering commands (send, call back, guard, withdraw) are free and work on cooldown (`StandRules.FREE`,
+  `CastingService`); `/kill` and the void withdraw the spirit instead of reaching its owner; it takes no potion effects;
+  `Allies.pvp` treats a spirit as its owner; guard only covers blows with an attacker; automatic/sent spirits need line
+  of sight; `remote` only within reach and sight; a player-tick check brings a stranded spirit home.
+- Not playtested. Things to watch: rush numbers (`StandRules.blowPower/blows`), whether blows laying stacks every hit
+  is too strong, the spirit's look.
+
+## rf447: Looking-Glass, the mirror world (cornerstone rite)
 - Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11 (Jams approved 2026-10-19). Full write-up
   in DESIGN.md "Looking-Glass, the mirror world".
 - Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,
   `GlassSpec`, `GlassCollection` anchors + trophies, `GlassPanel` the G page). `LookingGlassTest` (9 tests).
 - Runtime: `glass/GlassService` (handler, the in-glass side, pulls, traps, trophies, decoys, reflect payload, every
-  event that keeps the sides apart), `glass/GlassPacket` (protocol 85), `glass/TrappedReflectionItem` (+
+  event that keeps the sides apart), `glass/GlassPacket` (protocol 88), `glass/TrappedReflectionItem` (+
   `ModItems.TRAPPED_REFLECTION`, art from `tools/gen_looking_glass.py`). `PayloadApplier.applyTo` skips targets across
   the glass. Client: `client/glass/ClientGlass` (hides what's in the glass from outside, silver flakes off half-in
   creatures), `client/glass/GlassShader` (post chain `looking_glass`), client setting `lookingGlassFlip`.
