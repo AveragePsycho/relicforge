@@ -338,7 +338,7 @@ public final class EffectPrimitives {
                         (int) Math.round(Math.max(0.5, e.num("seconds", 8)) * 20), e.num("multiplier", 1.5));
             }
             case "cast_relic" -> castSelected(ctx, target, e.num("power", 1));
-            // Hemomancy (rf443): hemo.Hemomancy.
+            // Hemomancy (rf444): hemo.Hemomancy.
             case "exsanguinate" -> com.jams.relicforge.hemo.Hemomancy.exsanguinate(ctx, target,
                     ctx.profile().damage() * e.num("share", 0.25) * power);
             case "blood_burst" -> com.jams.relicforge.hemo.Hemomancy.crimsonTide(ctx, target, e.num("radius", 3), e.num("share", 0.5));

@@ -73,7 +73,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Hemomancy, the Minecraft half of {@link HemomancyRite} (rf443): paying in blood, the reservoir on the relic stack,
+ * Hemomancy, the Minecraft half of {@link HemomancyRite} (rf444): paying in blood, the reservoir on the relic stack,
  * the bloodshaping forms and grip, drinking, clotting, the Mythic Blood Moon and sovereign Mana. Pools are
  * {@link BloodPools}. Everything here is players only, but a bearer creature's bloodshaping relic still throws a lance.
  *
@@ -256,7 +256,7 @@ public final class Hemomancy {
     }
 
     /**
-     * rf443, Mythic hemomancy (sovereign): {@code genome} (any other relic) is short of the Mana it costs, so the rest is
+     * rf444, Mythic hemomancy (sovereign): {@code genome} (any other relic) is short of the Mana it costs, so the rest is
      * paid in blood at the hemomancy relic's rate and put into {@code pool} for the cast to spend.
      */
     public static void coverMana(ServerPlayer p, RelicGenome genome, CastProfile profile, ResourcePool pool) {

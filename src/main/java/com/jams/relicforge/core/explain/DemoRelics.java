@@ -424,7 +424,7 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
-            // --- hemomancy (rf443) ---------------------------------------------------------------------
+            // --- hemomancy (rf444) ---------------------------------------------------------------------
             spec("bloodshaping", Rarity.RARE, "bloodshaping", p("burst_damage"), none(), none(), e("blood")),
             spec("bloodshaping_mythic", Rarity.MYTHIC, "bloodshaping", p("burst_damage", "exsanguinate"), mo("crimson_tide"), m("clotting"), e("blood")),
             spec("exsanguinate", Rarity.UNCOMMON, "bolt", p("burst_damage", "exsanguinate"), none(), none(), e("blood")),
@@ -478,6 +478,8 @@ public final class DemoRelics {
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
+            spec("mimic", Rarity.RARE, "mimic", p("burst_damage"), none(), none(), e("psychic")), // rf443
+            spec("read", Rarity.RARE, "bolt", p("burst_damage", "read"), mo("counterfeit"), none(), e("psychic")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

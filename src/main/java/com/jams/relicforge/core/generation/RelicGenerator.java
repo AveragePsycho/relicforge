@@ -108,6 +108,9 @@ public final class RelicGenerator {
         Set<String> shuns = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.excludes();
         ToIntFunction<AxisEntry> fitted = e -> {
             int w = base.applyAsInt(e);
+            // rf444: a payload that provides what the entry needs (a motif's stacks) counts as fitting too.
+            if (w > 0 && e.axis() == AxisType.PAYLOAD && entry.axis() != AxisType.PAYLOAD && !needs.isEmpty()
+                    && !java.util.Collections.disjoint(e.provides(), needs)) return w * FITTING;
             if (w <= 0 || e.axis() != AxisType.DELIVERY) return w;
             if (!java.util.Collections.disjoint(e.provides(), shuns)) return 1;
             return !needs.isEmpty() && !java.util.Collections.disjoint(e.provides(), needs) ? w * FITTING : w;

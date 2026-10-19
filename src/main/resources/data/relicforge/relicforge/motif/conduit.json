@@ -1,5 +1,5 @@
 {
-  "order": 355,
+  "order": 357,
   "weight": 4,
   "min_rarity": "fabled",
   "provides": ["conduit"],
