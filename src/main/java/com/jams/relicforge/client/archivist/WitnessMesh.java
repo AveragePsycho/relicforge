@@ -59,7 +59,7 @@ public final class WitnessMesh {
      * match, and the body grown round them: rings four to six and the hubs move out too. No band reaches the next ring
      * or the core (RingWorldsTest checks).
      */
-    static final float[] WORLD_R = {2125, 2900, 4375, 5050, 6150, 7350};
+    static final float[] WORLD_R = {2125, 3250, 4375, 5050, 6150, 7350};
     static final float WORLD_HUB_R = 8900;
     public static final float INSIDE = 2048f / (float) (Math.PI * 2 * (4375 - 680 * 0.42f / 2));
 
@@ -410,8 +410,9 @@ public final class WitnessMesh {
 
     /** How far a ring world's spines may stand off its outer face before they'd reach the next ring out. */
     static float spineRoom(Ctx c, int i, float ro) {
-        float next = ringR(c.look, i + 1) - RING_W[i + 1] * RING_T / 2;
-        return Math.max(0, (next - ro) * 0.7f);
+        // the next ring out's nearest reach (its floor, or a ring world's), or the hubs past ring six
+        float next = i + 1 < RING_R.length ? ringR(c.look, i + 1) - RING_W[i + 1] * RING_T / 2 : hubR(c.look) - HUB;
+        return Math.max(0, (next - ro) * 0.45f);
     }
 
     /** The farthest any part of ring {@code i}'s band reaches from the core, and the nearest its floor comes. */
@@ -470,7 +471,7 @@ public final class WitnessMesh {
                 c.lit(o01, i01, i11, o11, stoneDeep, 0.04f);
                 if (k % 2 == 0) engraving(c, e0, e1, axis, ro, W, i, k);
             } else {
-                comb(c, e0, e1, axis, ro, ri, W, RING_W[i], i, k, segs, !world, world ? spineRoom(c, i, ro) : Float.MAX_VALUE);
+                comb(c, e0, e1, axis, ro, ri, W, RING_W[i], i, k, segs, !world, c.look.worlds > 0 ? spineRoom(c, i, ro) : Float.MAX_VALUE);
             }
             if (world) {
                 floor(c, e0, e1, axis, ri, W, i, f0, f1);
