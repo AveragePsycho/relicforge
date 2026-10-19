@@ -347,6 +347,10 @@ public final class EffectPrimitives {
                     com.jams.relicforge.summon.ThrallService.graveMark(target, caster, ctx.genome(), ticks(ctx, e, 8));
                 }
             }
+            case "string_up" -> {
+                if (target instanceof net.minecraft.world.entity.Mob mob && target != caster && !boss(target))
+                    com.jams.relicforge.puppet.PuppetService.stringUp(ctx, mob, ticks(ctx, e, 8));
+            }
             // Contagion (cornerstone 20): what it hits catches the relic's strain (plague.ContagionService).
             case "infect" -> {
                 if (target != null && target != caster) com.jams.relicforge.plague.ContagionService.infectFrom(ctx, target);
