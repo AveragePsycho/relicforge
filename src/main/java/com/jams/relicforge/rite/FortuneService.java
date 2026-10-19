@@ -90,14 +90,17 @@ public final class FortuneService {
     /** How far a passed curse reaches. */
     static final double PASS_RANGE = 24;
 
-    /** A creature's bad luck: until when (game time), how bad, and who laid it. */
-    record Jinx(long until, double strength, @Nullable UUID by) {}
+    /**
+     * A creature's bad luck: until when (game time), how bad, and who laid it. A passed curse carries the debt it took
+     * ({@code debt}, from relic {@code relic}): if the creature outlives the jinx, the debt comes back to whoever passed it.
+     */
+    record Jinx(long until, double strength, @Nullable UUID by, double debt, long relic) {}
 
     private static final Map<UUID, Jinx> JINXED = new ConcurrentHashMap<>();
     /** Players in a Lucky Streak: until when (game time). */
     private static final Map<UUID, Long> STREAKS = new ConcurrentHashMap<>();
-    /** When each player's wishbone is ready again (game time). */
-    private static final Map<UUID, Long> WISHBONE_READY = new ConcurrentHashMap<>();
+    /** In a player's persistent data: when their wishbone is ready again (game time), so a relog doesn't rest it. */
+    static final String WISHBONE_TAG = "RelicforgeWishboneReady";
     /** When each player last heard about their luck on the action bar, so a flurry of bends doesn't flood it. */
     private static final Map<UUID, Long> TOLD = new ConcurrentHashMap<>();
 
@@ -110,7 +113,7 @@ public final class FortuneService {
 
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
-            ItemStack stack = ThrallService.relicStack(player, genome.seed());
+            ItemStack stack = stackFor(player, genome.seed());
             return FortuneRite.actions(!stack.isEmpty() && read(stack, FortuneSpec.of(rite)).debt() > 0);
         }
 
@@ -120,7 +123,7 @@ public final class FortuneService {
             if (!trigger.equals(Rite.KILL) || !(ctx.caster() instanceof ServerPlayer p)) return;
             FortuneSpec spec = FortuneSpec.of(rite);
             if (spec.relicKill() <= 0) return;
-            ItemStack stack = ThrallService.relicStack(p, ctx.genome().seed());
+            ItemStack stack = stackFor(p, ctx.genome().seed());
             if (!stack.isEmpty()) write(stack, read(stack, spec).gain(spec.relicKill(), spec));
         }
 
@@ -177,12 +180,27 @@ public final class FortuneService {
         }
     }
 
+    /**
+     * The stack of {@code p}'s relic {@code seed} to keep its fortune on, or empty: an emblem member's stack is a
+     * time-locked copy (SpatialCore.seatStack), so a Fortune relic bound in an emblem keeps no luck and bends nothing.
+     */
+    static ItemStack stackFor(Player p, long seed) {
+        SpatialCore core = SpatialCore.get(p).orElse(null);
+        if (core != null) {
+            for (int seat = 0; seat < SpatialCore.SEATS; seat++) {
+                RelicGenome g = core.genome(seat);
+                if (g != null && g.seed() == seed && core.timeLocked(seat)) return ItemStack.EMPTY;
+            }
+        }
+        return ThrallService.relicStack(p, seed);
+    }
+
     @Nullable
     static Held held(Player p) {
         for (RelicGenome g : com.jams.relicforge.effect.SignatureService.equipped(p)) {
             Rite rite = g.signature().rite();
             if (!rite.kind().equals(FortuneRite.ID)) continue;
-            ItemStack stack = ThrallService.relicStack(p, g.seed());
+            ItemStack stack = stackFor(p, g.seed());
             if (stack.isEmpty()) continue;
             return new Held(g, rite, FortuneSpec.of(rite), stack);
         }
@@ -204,12 +222,20 @@ public final class FortuneService {
      * bend at {@code at} and saves what it spent.
      */
     static boolean bend(Player p, Charm.Bend bend, @Nullable Vec3 at) {
+        return bend(p, bend, at, () -> true);
+    }
+
+    /**
+     * As {@link #bend}, but the bend is only paid for if {@code works} (run once the odds came up and it's affordable)
+     * says the turned moment gave something: a reroll that drew a drop, a kill with loot that can double.
+     */
+    static boolean bend(Player p, Charm.Bend bend, @Nullable Vec3 at, java.util.function.BooleanSupplier works) {
         if (!(p instanceof ServerPlayer sp)) return false;
         Held h = held(p);
         if (h == null) return false;
         Fortune f = h.fortune();
         Fortune.Bent b = f.bend(bend, h.spec(), p.getRandom().nextDouble(), streaking(p));
-        if (!b.bent()) return false;
+        if (!b.bent() || !works.getAsBoolean()) return false;
         h.save(b.after());
         lucky(sp, at == null ? p.getBoundingBox().getCenter() : at, bend, b.after(), h.spec(), b.borrowed());
         return true;
@@ -262,7 +288,7 @@ public final class FortuneService {
 
     static void castBy(CastContext ctx, ServerPlayer player, Rite rite) {
         FortuneSpec spec = FortuneSpec.of(rite);
-        ItemStack stack = ThrallService.relicStack(player, ctx.genome().seed());
+        ItemStack stack = stackFor(player, ctx.genome().seed());
         if (stack.isEmpty()) return;
         Fortune f = read(stack, spec);
         String action = PressBindings.taken(player, ctx.genome());
@@ -285,13 +311,16 @@ public final class FortuneService {
     static void passCurse(CastContext ctx, ServerPlayer player, ItemStack stack, FortuneSpec spec, Fortune f) {
         if (f.debt() <= 0) return;
         LivingEntity aimed = RuleFacts.aimed(ctx);
-        if (aimed == null || aimed == player || EffectPrimitives.boss(aimed) || aimed.distanceTo(player) > PASS_RANGE
-                || (aimed instanceof Player other && !com.jams.relicforge.support.Allies.foe(player, other))) {
+        // Only a foe takes a curse: a monster, something after you, or a player you may fight. A chicken won't do.
+        boolean foe = aimed instanceof Enemy || (aimed instanceof Mob m && m.getTarget() == player)
+                || (aimed instanceof Player other && com.jams.relicforge.support.Allies.foe(player, other));
+        if (aimed == null || aimed == player || !foe || EffectPrimitives.boss(aimed) || aimed.distanceTo(player) > PASS_RANGE) {
             tell(player, Component.translatable("message.relicforge.rite.fortune.pass_none").withStyle(ChatFormatting.GRAY), true);
             return;
         }
         FortuneRite.Curse curse = FortuneRite.curse(f.debt(), spec.debtCap());
         jinx(player, aimed, curse.seconds() * 20, curse.strength());
+        JINXED.computeIfPresent(aimed.getUUID(), (k, j) -> new Jinx(j.until(), j.strength(), j.by(), j.debt() + f.debt(), ctx.genome().seed()));
         write(stack, f.withDebt(0));
         Visuals.tether(ctx, player.getEyePosition(), aimed.getBoundingBox().getCenter());
         tell(player, Component.translatable("message.relicforge.rite.fortune.passed", aimed.getDisplayName(), curse.seconds())
@@ -302,11 +331,12 @@ public final class FortuneService {
 
     /** Turns {@code target}'s luck bad for {@code ticks} (the jinx payload; a passed curse). A stronger or longer jinx wins. */
     public static void jinx(@Nullable LivingEntity by, LivingEntity target, int ticks, double strength) {
-        if (!target.isAlive() || ticks <= 0) return;
+        if (!target.isAlive() || ticks <= 0 || EffectPrimitives.boss(target)) return;
         long until = target.level().getGameTime() + ticks;
         double s = Math.max(0, Math.min(0.6, strength));
-        JINXED.merge(target.getUUID(), new Jinx(until, s, by == null ? null : by.getUUID()),
-                (a, b) -> new Jinx(Math.max(a.until(), b.until()), Math.max(a.strength(), b.strength()), b.by()));
+        JINXED.merge(target.getUUID(), new Jinx(until, s, by == null ? null : by.getUUID(), 0, 0),
+                (a, b) -> new Jinx(Math.max(a.until(), b.until()), Math.max(a.strength(), b.strength()), a.debt() > 0 ? a.by() : b.by(),
+                        a.debt(), a.relic()));
         if (target.level() instanceof ServerLevel level) {
             Vec3 c = target.getBoundingBox().getCenter();
             Visuals.tinted(level, CURSE_RGB, PowerCue.GRAVE_MARK, c, c, target.getBbWidth(), 0);
@@ -378,19 +408,27 @@ public final class FortuneService {
         return TAILS;
     }
 
-    /** A slain creature dropped no relic or shard (loot.RelicDropModifier): the cat's eye may roll for one again. */
-    public static boolean treasure(@Nullable Player killer, LivingEntity dead) {
-        return killer != null && !killer.level().isClientSide() && bend(killer, Charm.Bend.TREASURE, dead.getBoundingBox().getCenter());
+    /**
+     * A slain creature dropped no relic or shard (loot.RelicDropModifier): the cat's eye may roll for one again
+     * ({@code reroll}), and is only paid for when that roll draws something.
+     */
+    public static <T> java.util.Optional<T> treasure(@Nullable Player killer, LivingEntity dead, java.util.function.Supplier<java.util.Optional<T>> reroll) {
+        if (killer == null || killer.level().isClientSide()) return java.util.Optional.empty();
+        java.util.Optional<T>[] got = new java.util.Optional[] {java.util.Optional.empty()};
+        bend(killer, Charm.Bend.TREASURE, dead.getBoundingBox().getCenter(), () -> (got[0] = reroll.get()).isPresent());
+        return got[0];
     }
 
     /** Blows aimed at a Fortune bearer may miss (the horseshoe); a jinxed creature's blows miss anyone sometimes. */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void attacked(LivingAttackEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide() || event.isCanceled()) return;
+        if (victim.level().isClientSide() || event.isCanceled() || (JINXED.isEmpty() && !(victim instanceof Player))) return;
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == victim) return;
-        // A blow inside the victim's grace ticks would do nothing anyway: don't spend luck on it.
-        if (victim.invulnerableTime > 10) return;
+        // A blow that would do nothing anyway (grace ticks, immunity, a raised shield, no damage) spends no luck.
+        if (victim.invulnerableTime > 10 || victim.isInvulnerableTo(event.getSource()) || victim.isDeadOrDying() || event.getAmount() <= 0) return;
+        if (victim instanceof Player pv && (pv.getAbilities().invulnerable || (pv.isBlocking()
+                && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD)))) return;
         double j = jinxed(attacker);
         if (j > 0 && victim.getRandom().nextDouble() < j) {
             event.setCanceled(true);
@@ -418,24 +456,26 @@ public final class FortuneService {
     }
 
     /** The wishbone takes a killing blow, when it's set, rested and paid for. */
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent
     public static void dying(LivingDeathEvent event) {
+        // NORMAL: after the free saves (undying, a fatal rite) have had their turn. /kill, the void and a duel are final.
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || com.jams.relicforge.effect.DuelService.duelling(p)) return;
         Held h = held(p);
         if (h == null) return;
         Fortune f = h.fortune();
         Charm bone = f.setFor(Charm.Bend.FATE);
         if (bone == null) return;
         long now = p.level().getGameTime();
-        Long ready = WISHBONE_READY.get(p.getUUID());
-        if (ready != null && now < ready) return;
+        if (now < p.getPersistentData().getLong(WISHBONE_TAG)) return;
         int grade = f.grade(bone);
         Fortune.Bent b = f.pay(h.spec().cost(bone, grade), h.spec());
         if (!b.bent()) return;
         event.setCanceled(true);
         h.save(b.after());
-        WISHBONE_READY.put(p.getUUID(), now + Charm.wishboneRest(grade) * 20L);
+        p.getPersistentData().putLong(WISHBONE_TAG, now + Charm.wishboneRest(grade) * 20L);
         p.setHealth(Math.max(1, (float) (p.getMaxHealth() * Charm.WISHBONE_HEALTH)));
+        p.invulnerableTime = com.jams.relicforge.core.compose.MendRules.UNDYING_GRACE;
         p.clearFire();
         Vec3 c = p.getBoundingBox().getCenter();
         Visuals.tinted(p.serverLevel(), LUCK_RGB, PowerCue.UNDYING_SAVE, c, c, 1.2f, 0);
@@ -449,13 +489,16 @@ public final class FortuneService {
     public static void died(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
         if (dead.level().isClientSide() || event.isCanceled()) return;
-        if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != dead && !(dead instanceof Player)) {
+        // A curse's creature died in time: its debt is settled and never comes back.
+        JINXED.computeIfPresent(dead.getUUID(), (k, j) -> new Jinx(j.until(), j.strength(), j.by(), 0, j.relic()));
+        if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != dead && !(dead instanceof Player) && farmed(dead) < 1) {
             Held h = held(killer);
             if (h != null) {
                 Fortune f = h.fortune().gain(h.spec().killLuck(), h.spec());
                 Fortune.Quarry q = quarry(dead);
                 SeededRandom rng = new SeededRandom(killer.getRandom().nextLong());
-                if (rng.chance(Fortune.findChance(h.spec(), q))) {
+                // A chunk that has given a lot lately (a farm) turns up charms as rarely as it gives relics.
+                if (rng.chance(Fortune.findChance(h.spec(), q) * com.jams.relicforge.loot.ChunkRelicBudget.killShare(dead))) {
                     Charm c = Fortune.pick(h.spec(), q, rng.fork("charm"));
                     int before = f.grade(c);
                     f = f.withFound(c, h.spec());
@@ -465,6 +508,12 @@ public final class FortuneService {
             }
         }
         if (dead instanceof Player) STREAKS.remove(dead.getUUID());
+    }
+
+    /** 1 for a kill that brings no luck: a brood spawn, a boss's shed, a thrall, a power's summon (as StatEvents.death). */
+    static int farmed(LivingEntity e) {
+        if (e instanceof com.jams.relicforge.entity.Facsimile f && (f.isMinion() || f.isThrall())) return 1;
+        return com.jams.relicforge.effect.Summons.summoned(e) ? 1 : 0;
     }
 
     static Fortune.Quarry quarry(LivingEntity e) {
@@ -487,9 +536,11 @@ public final class FortuneService {
     public static void drops(LivingDropsEvent event) {
         LivingEntity dead = event.getEntity();
         if (dead.level().isClientSide() || dead instanceof Player || EffectPrimitives.boss(dead) || event.getDrops().isEmpty()) return;
-        if (!(event.getSource().getEntity() instanceof ServerPlayer killer)) return;
-        boolean twice = jinxed(dead) > 0 || bend(killer, Charm.Bend.DROPS, dead.getBoundingBox().getCenter());
-        if (!twice) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer killer) || farmed(dead) > 0) return;
+        // Only what a creature drops as loot doubles, never what it carried: a chested mount's pack, a piglin's or an
+        // allay's hoard, a mob that picks things up.
+        if (dead instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse || dead instanceof net.minecraft.world.entity.npc.InventoryCarrier
+                || (dead instanceof Mob m && m.canPickUpLoot())) return;
         List<ItemEntity> extra = new ArrayList<>();
         for (ItemEntity drop : event.getDrops()) {
             ItemStack s = drop.getItem();
@@ -499,7 +550,9 @@ public final class FortuneService {
             copy.setDefaultPickUpDelay();
             extra.add(copy);
         }
-        event.getDrops().addAll(extra);
+        if (extra.isEmpty()) return;
+        boolean twice = jinxed(dead) > 0 || bend(killer, Charm.Bend.DROPS, dead.getBoundingBox().getCenter());
+        if (twice) event.getDrops().addAll(extra);
     }
 
     /** Luck refills each second; streaks and jinxes run out. */
@@ -527,7 +580,13 @@ public final class FortuneService {
         if (server == null || server.getTickCount() % 10 != 0) return;
         long now = server.overworld().getGameTime();
         Iterator<Map.Entry<UUID, Jinx>> it = JINXED.entrySet().iterator();
-        while (it.hasNext()) if (now >= it.next().getValue().until()) it.remove();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Jinx> e = it.next();
+            Jinx j = e.getValue();
+            if (now < j.until()) continue;
+            it.remove();
+            if (j.debt() > 0 && j.by() != null) curseReturns(server, e.getKey(), j);
+        }
         // Every jinxed creature shows it: a dull purple wisp over its head.
         for (ServerLevel level : server.getAllLevels()) {
             for (UUID id : JINXED.keySet()) {
@@ -536,6 +595,25 @@ public final class FortuneService {
                 Visuals.tinted(level, CURSE_RGB, PowerCue.FIZZLE, top, top, 0.3f, 0);
             }
         }
+    }
+
+    /** A passed curse's creature outlived the jinx (or wandered off): the debt comes back to whoever passed it. */
+    private static void curseReturns(net.minecraft.server.MinecraftServer server, UUID creature, Jinx j) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.getEntity(creature) instanceof LivingEntity e && !e.isAlive()) return; // it died after all
+        }
+        ServerPlayer p = server.getPlayerList().getPlayer(j.by());
+        if (p == null) return;
+        ItemStack stack = stackFor(p, j.relic());
+        if (stack.isEmpty()) return;
+        RelicGenome g = RelicNbt.fromStack(stack).orElse(null);
+        if (g == null || !g.signature().rite().kind().equals(FortuneRite.ID)) return;
+        FortuneSpec spec = FortuneSpec.of(g.signature().rite());
+        Fortune f = read(stack, spec);
+        write(stack, f.withDebt(Math.min(spec.debtCap(), f.debt() + j.debt())));
+        tell(p, Component.translatable("message.relicforge.rite.fortune.curse_back", (int) Math.ceil(j.debt())).withStyle(ChatFormatting.DARK_PURPLE), true);
+        Vec3 c = p.getBoundingBox().getCenter();
+        Visuals.tinted(p.serverLevel(), CURSE_RGB, PowerCue.FIZZLE, c, c, 1f, 0);
     }
 
     // --- Mythic: rerolling a shift ---------------------------------------------------------------------------
@@ -619,7 +697,6 @@ public final class FortuneService {
     /** Forgets a player's streak and wishbone rest (they left). */
     static void forget(UUID who) {
         STREAKS.remove(who);
-        WISHBONE_READY.remove(who);
         TOLD.remove(who);
     }
 }

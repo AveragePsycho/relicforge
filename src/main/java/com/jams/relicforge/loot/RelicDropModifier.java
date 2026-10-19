@@ -108,9 +108,10 @@ public class RelicDropModifier extends LootModifier {
         // past the Uncommon cap scaling keeps everywhere else).
         Optional<DropTable.Drop> drop = DropTable.roll(rng, s, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier());
         // rf443: a Fortune relic's cat's eye may roll a kill that gave nothing again.
-        if (drop.isEmpty() && com.jams.relicforge.rite.FortuneService.treasure(context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER), living)) {
+        if (drop.isEmpty() && (s.relicChance() > 0 || s.shardChance() > 0)) {
             DropTable.Settings eye = new DropTable.Settings(s.relicChance() * CATS_EYE_ODDS, s.shardChance() * CATS_EYE_ODDS, s.lootingBonus());
-            drop = DropTable.roll(rng.fork("cats_eye"), eye, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier());
+            drop = com.jams.relicforge.rite.FortuneService.treasure(context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER), living,
+                    () -> DropTable.roll(rng.fork("cats_eye"), eye, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier()));
         }
         if (drop.isEmpty()) return loot;
         ChunkRelicBudget.spendKill(entity, drop.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);

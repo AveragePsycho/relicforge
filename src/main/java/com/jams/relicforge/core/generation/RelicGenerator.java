@@ -106,8 +106,13 @@ public final class RelicGenerator {
         // delivery it can ride, a landing payload one that lands).
         Set<String> needs = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.requiresAny();
         Set<String> shuns = entry.axis() == AxisType.DELIVERY ? Set.of() : entry.excludes();
+        // rf443: a motif or modifier's needs can come from a payload too (report_card's stacks): those are likelier as well.
+        boolean payloadsServe = entry.axis() == AxisType.MOTIF || entry.axis() == AxisType.MODIFIER;
         ToIntFunction<AxisEntry> fitted = e -> {
             int w = base.applyAsInt(e);
+            if (w > 0 && payloadsServe && e.axis() == AxisType.PAYLOAD && !needs.isEmpty() && !java.util.Collections.disjoint(e.provides(), needs)) {
+                return w * FITTING;
+            }
             if (w <= 0 || e.axis() != AxisType.DELIVERY) return w;
             if (!java.util.Collections.disjoint(e.provides(), shuns)) return 1;
             return !needs.isEmpty() && !java.util.Collections.disjoint(e.provides(), needs) ? w * FITTING : w;

@@ -127,8 +127,9 @@ public final class RiteRuntime {
         Rite rite = ctx.genome().signature().rite();
         if (rite.none() || !rite.trigger().equals(Rite.HIT) || ctx.depth() > 0 || !target.isAlive()) return;
         if (!ready(ctx.caster(), ctx.genome(), rite)) return;
-        boolean rolled = ctx.level().getRandom().nextDouble() < handler(rite.kind()).hitChance(rite, target);
-        if (!FortuneService.proc(ctx.caster(), rolled, true)) return; // rf443: luck bends it
+        double chance = handler(rite.kind()).hitChance(rite, target);
+        boolean rolled = ctx.level().getRandom().nextDouble() < chance;
+        if (!FortuneService.proc(ctx.caster(), rolled, chance > 0)) return; // rf443: luck bends it
         fire(ctx, rite, Rite.HIT, target);
     }
 

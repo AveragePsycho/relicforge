@@ -3223,18 +3223,24 @@ Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `rel
   copies):
   - Rabbit's Foot: a blow that didn't crit crits (20/30/40%, 4/4/3 luck). Any stat crit: relic hits and melee.
   - Horseshoe: a blow aimed at you misses (10/15/20%, 6/5/5).
-  - Four-Leaf Clover: a kill drops its loot twice (25/40/55%, 5/5/4). Plain stacks only; tagged items never double.
+  - Four-Leaf Clover: a kill drops its loot twice (25/40/55%, 5/5/4). Plain stacks only; tagged items never double, nor
+    anything a creature carried (chested mounts, inventory carriers, mobs that pick things up); no luck is spent on a kill
+    with nothing to double.
   - Lucky Coin: a failed chance of your relic comes up (hit rites, chance rules, a double-or-nothing toss; 20/30/40%, 3/3/2).
-  - Cat's Eye: a kill that dropped no relic or shard rolls again at 3x the odds (15/25/35%, 10/9/8).
-  - Wishbone: a killing blow leaves you on 20% health (30/25/20 luck; rests 180/120/90 s).
+  - Cat's Eye: a kill that dropped no relic or shard rolls again at 3x the odds (15/25/35%, 10/9/8); luck is only spent
+    when the second roll draws something.
+  - Wishbone: a killing blow leaves you on 20% health with a second's grace (30/25/20 luck; rests 180/120/90 s, kept
+    across relogs). Never against /kill, the void or a duel, and only after free saves (undying, a fatal rite) pass.
   A relic starts with a tin rabbit's foot, horseshoe and clover. Each kill has a 4/5/6% chance to turn up a charm (x1.5
   from a Facsimile, sure from a boss); monsters lean to horseshoes, cat's eyes and coins, animals to feet and clovers,
-  fliers to wishbones. Rare relics only find the starter three.
+  fliers to wishbones. Rare relics only find the starter three. Thralls, minions and summons bring no luck or charms, and a
+  farmed chunk turns up charms as rarely as it gives relics (ChunkRelicBudget). Jinxes never take on bosses.
 - **Slots**: 2/3/4 (+1 alone), set on the panel page (G).
 - **Debt.** Short of luck, a bend borrows the shortfall (toggle on the panel) up to 50/75/100% of the meter. Luck
   gained pays debt first. While in debt, misfortune (5% up to 30% at the cap): your crits and chances fail and blows
   at you land half again as hard. Pay it with experience on the panel (10 a level), or sneak-cast `roll_the_bones` at a
-  creature to pass the curse: it's jinxed for 6-20 s at 20-50% strength, and the debt is gone.
+  foe (a monster, something after you, a player you may fight; never a boss) to pass the curse: it's jinxed for 6-20 s
+  at 20-50% strength and the debt goes with it, but if it outlives the jinx the debt comes back.
 - **Lucky Streak** (casting `roll_the_bones`): 6/8/10 s in which every set charm is sure to bend (still paying).
 - **Mythic**: once, with a full meter (spent), reroll one of the relic's own dormant shifts on the panel: a new shift at
   the same level as generation could roll it, never the old one or an entry the relic already has.
