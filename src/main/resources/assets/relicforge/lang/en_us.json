@@ -9284,5 +9284,13 @@
   "block.relicforge.archivist_pad_ring": "Put-Back Ring",
   "block.relicforge.archivist_pad_core": "Put-Back Core",
   "block.relicforge.archivist_rift_lip": "Rift Lip",
-  "block.relicforge.archivist_light_bridge": "Light Bridge"
+  "block.relicforge.archivist_light_bridge": "Light Bridge",
+  "block.relicforge.archivist_vellum": "Ruled Vellum",
+  "block.relicforge.archivist_ink": "Inked Vellum",
+  "block.relicforge.archivist_shelf": "Walnut Shelf",
+  "block.relicforge.archivist_books": "Archived Books",
+  "block.relicforge.archivist_specimen": "Specimen Jar",
+  "block.relicforge.archivist_rail": "Gallery Rail",
+  "block.relicforge.archivist_index": "Index Stone",
+  "block.relicforge.archivist_desk": "Copying Desk"
 }

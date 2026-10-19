@@ -3,7 +3,9 @@
 blockstates for the body as the sky paints it (client/archivist/WitnessMesh.java): pale tissue and its deep layer,
 veins (the Blight's lit blue, gold once cleansed), gold plate with its ribs and dark caps, wall lamps, the iris doors
 (lid blades, the seam between them, the rim), the great eyes' sockets and the eye under an open one, the batteries'
-crystal, the spawners' marrow comb, the Font wells and the put-back pads.
+crystal, the spawners' marrow comb, the Font wells and the put-back pads. Ring two's (the Stacks, StacksPlan) after
+them: ruled vellum and its ink, walnut shelves, books, specimen jars, gallery rails (a balustrade model), the index
+stone and the copying desk, in the look tools/inside_preview/StacksView.java drew for them.
 
 Every lit part is its own overlay layer drawn full-bright (forge_data), in colour. The Blight's blue glows pulse on its
 beat (20 frames of 2 ticks = 40 ticks, as the dark between's threads do); gold glows are steady.
@@ -729,6 +731,277 @@ def bridge(rail):
     return base, mask
 
 
+# --- ring two: the Stacks ------------------------------------------------------------------------------------------
+# The look tools/inside_preview/StacksView.java drew for the approved previews: ruled vellum and its ink, dark walnut,
+# book spines, specimens in brass-framed jars, gilt-capped gallery rails, the index stone's magenta glyph, the desk.
+
+VELLUM = (0xE2, 0xD3, 0xAE)
+INK = (0x2A, 0x24, 0x20)
+WALNUT = (0x52, 0x34, 0x1E)
+GILT = (0xC4, 0x9E, 0x5C)          # the rails' gilt, dulled while the Blight holds the hall
+GILT_CLEAN = (0xF2, 0xD4, 0x8E)    # and once cleansed
+BRASS = (0xC8, 0xA4, 0x62)
+FLUID = (0x86, 0xAE, 0xA4)
+FLUID_GLOW = (0xC6, 0xF4, 0xE2)
+SPECIMEN_DARK = (0x46, 0x3A, 0x34)
+STONE = (0xBA, 0xB4, 0xAC)
+MAGENTA = (0xFF, 0x78, 0xE6)       # the index stone's glyph, lit
+SPINES = [(0x78, 0x22, 0x1E), (0x26, 0x42, 0x30), (0x22, 0x2C, 0x52), (0x96, 0x6E, 0x34), (0x28, 0x20, 0x1E),
+          (0x62, 0x46, 0x6C), (0xB0, 0xA0, 0x80)]
+
+
+def vellum():
+    """The floor's ruled vellum: cream parchment, faint fibres and flecks, a ruled line along one edge (the lines run
+    along the hall)."""
+    im = img()
+    n = noise(301)
+    s = smooth(302, 8)
+    s2 = smooth(303, 4)
+    for y in range(16):
+        for x in range(16):
+            k = 1.0 + 0.022 * s[y][x] + 0.014 * s2[y][x] + 0.016 * n[y][x]
+            c = shade(VELLUM, k)
+            if (x * 5 + y * 11) % 37 == 0:
+                c = shade(c, 0.95)        # a fleck in the skin
+            if y == 15:
+                c = mix(c, (0x8A, 0x70, 0x58), 0.42)   # the ruled line
+            im.putpixel((x, y), px(c))
+    return im
+
+
+def ink():
+    """The vellum's writing: a stroke of dark ink along the block between the vellum's margins, ragged at its edges so
+    a row of them reads as a written line."""
+    im = vellum()
+    n = noise(311)
+    rng = random.Random(312)
+    top = [3 + (rng.random() < 0.3) for _ in range(16)]
+    bot = [12 - (rng.random() < 0.3) for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            if top[x] <= y <= bot[x]:
+                c = shade(INK, 1.0 + 0.1 * n[y][x])
+                if y in (top[x], bot[x]):
+                    c = mix(c, VELLUM, 0.18)
+                im.putpixel((x, y), px(c))
+    return im
+
+
+def walnut(seed=321, top=False):
+    """Dark walnut boards: grain streaking along the board, a dark joint between boards (two across a side face, four
+    narrower ones on a top)."""
+    im = img()
+    n = noise(seed)
+    rng = random.Random(seed + 1)
+    rows = [rng.uniform(-1, 1) for _ in range(16)]
+    phase = [rng.uniform(0, 6.3) for _ in range(16)]
+    step = 4 if top else 8
+    for y in range(16):
+        for x in range(16):
+            streak = math.sin(x * 0.55 + phase[y]) * 0.5 + rows[y]
+            k = 1.0 + 0.065 * streak + 0.025 * n[y][x]
+            if y % step == step - 1:
+                k = 0.7                       # the joint
+            elif y % step == 0:
+                k += 0.06                     # the board's lit edge
+            im.putpixel((x, y), px(shade(WALNUT, k)))
+    return im
+
+
+def books(variant):
+    """A row of book spines two or three pixels wide (oxblood, green, navy, ochre, black, violet, cream), heights uneven
+    under the board above, a gilt band near each one's head and one near its foot. Variants shuffle the row."""
+    im = img()
+    rng = random.Random(331 + variant * 17)
+    edges, at = [], 0
+    while at < 16:
+        edges.append(at)
+        at += 2 + rng.randrange(2)
+    last = -1
+    for q, e0 in enumerate(edges):
+        e1 = edges[q + 1] if q + 1 < len(edges) else 16
+        ci = rng.randrange(len(SPINES))
+        if ci == last:
+            ci = (ci + 1 + rng.randrange(len(SPINES) - 1)) % len(SPINES)
+        last = ci
+        col = SPINES[ci]
+        gap = rng.choice([0, 1, 1, 2, 3])
+        n = noise(341 + variant * 7 + q)
+        foot = 12 + rng.randrange(2)
+        label = e1 - e0 >= 3 and rng.random() < 0.5
+        for y in range(16):
+            for x in range(e0, e1):
+                if y < gap:
+                    c = (0x1A, 0x12, 0x0E)            # the shadow over a short book
+                elif y == gap + 2 or y == foot:
+                    c = shade(GILT, 1.05 if x == e0 + 1 else 0.92)
+                elif label and 6 <= y <= 8 and e0 < x < e1 - 1:
+                    c = shade((0xD8, 0xC8, 0x9C), 0.95 + 0.04 * n[y][x])
+                else:
+                    k = 1.0 + 0.07 * n[y][x]
+                    if x == e0:
+                        k *= 0.72                     # the gap between spines
+                    elif x == e0 + 1:
+                        k *= 1.12                     # the spine's round catching light
+                    if y == gap:
+                        k *= 1.15
+                    c = shade(col, k)
+                if y == 15:
+                    c = shade(c, 0.7)
+                im.putpixel((x, y), px(c))
+    return im
+
+
+def specimen_thing(variant, x, y):
+    return {
+        0: 5 <= x <= 10 and 6 <= y <= 12,
+        1: (4 <= x <= 11 and 9 <= y <= 12) or (6 <= x <= 9 and 5 <= y <= 9),
+        2: (3 <= x <= 12 and 10 <= y <= 12) or (x in (4, 5, 10, 11) and 5 <= y < 10),
+        3: 6 <= x <= 9 and 4 <= y <= 13,
+    }[variant]
+
+
+def specimen(variant):
+    """A jar in its brass frame: pale fluid with a meniscus near the top, a shine down one side, and something blocky
+    and dark of what it took suspended in it (four kinds). The fluid glows faintly."""
+    base = img()
+    mask = empty_mask()
+    n = noise(351 + variant)
+    for y in range(16):
+        for x in range(16):
+            e = min(x, y, 15 - x, 15 - y)
+            if e == 0:
+                c = shade(BRASS, 1.12 if (x == 0 or y == 0) else 0.7)
+            elif e == 1:
+                c = shade(BRASS, 0.55)
+            elif y == 2:
+                c = mix(FLUID, (0x40, 0x46, 0x44), 0.5)              # air under the lid
+            elif y == 3:
+                c = mix(FLUID, (0xFF, 0xFF, 0xF0), 0.45)             # the meniscus
+                mask[y][x] = 0.32
+            elif specimen_thing(variant, x, y):
+                k = 1.0 + 0.1 * n[y][x]
+                if not specimen_thing(variant, x, y - 1) or not specimen_thing(variant, x - 1, y):
+                    k *= 1.35                                        # lit through the fluid along its top and left
+                elif not specimen_thing(variant, x, y + 1):
+                    k *= 0.75
+                c = shade(SPECIMEN_DARK, k)
+            else:
+                c = shade(FLUID, 1.06 - 0.012 * y + 0.03 * n[y][x])
+                mask[y][x] = 0.16 + 0.01 * (13 - y)
+                if x == 3 and 4 < y < 13:
+                    c = mix(c, (0xEE, 0xFA, 0xF4), 0.7)               # the glass's shine
+                    mask[y][x] = 0.3
+            base.putpixel((x, y), px(c))
+    return base, mask
+
+
+def index_glyph(x, y):
+    return ((x in (4, 11) and 3 < y < 12) or (y in (4, 11) and 3 < x < 12) or (x == y and 5 < x < 10)
+            or (x + y == 15 and 6 < x < 9))
+
+
+def index_stone(lit):
+    """The index stone: pale chiselled stone, bevelled, a glyph cut in its face (a square, crossed); the glyph lit
+    magenta once found (lit), dark when not."""
+    base = img()
+    mask = empty_mask()
+    n = noise(361)
+    s = smooth(362, 8)
+    for y in range(16):
+        for x in range(16):
+            e = min(x, y, 15 - x, 15 - y)
+            k = 1.0 + 0.04 * s[y][x] + 0.035 * n[y][x]
+            if e == 0:
+                k = 0.74 if (x == 15 or y == 15) else 0.86
+            elif e == 1:
+                k = 1.1 if (x == 1 or y == 1) else 0.92
+            c = shade(STONE, k)
+            if index_glyph(x, y):
+                if lit:
+                    c = MAGENTA
+                    mask[y][x] = 0.8
+                else:
+                    c = (0x3C, 0x36, 0x3A)
+            elif index_glyph(x - 1, y - 1) and not lit:
+                c = shade(STONE, 1.16)            # the cut's lit lower edge
+            elif lit and any(index_glyph(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                c = mix(c, MAGENTA, 0.12)        # the glyph's light on the stone round it
+            base.putpixel((x, y), px(c))
+    return base, mask
+
+
+def desk_top():
+    """A copying desk's top: walnut with a sheet of vellum on it, lines of ink written across it, an ink well."""
+    im = walnut(371, top=True)
+    rng = random.Random(372)
+    for y in range(16):
+        for x in range(16):
+            if 2 < x < 14 and 2 < y < 13:
+                c = shade(VELLUM, 1.0 + 0.02 * ((x * 7 + y * 3) % 5 - 2))
+                if x == 13 or y == 12:
+                    c = shade(VELLUM, 0.82)       # the sheet's shadowed edge
+                im.putpixel((x, y), px(c))
+    for y in range(4, 12, 2):
+        end = 12 - rng.randrange(4)
+        for x in range(4, end):
+            if rng.random() < 0.85:
+                im.putpixel((x, y), px(shade(INK, 1.0 + 0.2 * rng.random())))
+    for (x, y) in ((1, 1), (2, 1), (1, 2), (2, 2)):
+        im.putpixel((x, y), px((0x14, 0x10, 0x0E) if (x, y) != (1, 1) else (0x5A, 0x50, 0x4A)))
+    return im
+
+
+def desk_side():
+    """The desk's sides: a walnut panel in a frame, the vellum's edge just showing under the lip."""
+    im = walnut(381)
+    for y in range(16):
+        for x in range(16):
+            e = min(x, y, 15 - x, 15 - y)
+            c = im.getpixel((x, y))[:3]
+            if y == 0:
+                c = shade(VELLUM, 0.9)
+            elif y == 1:
+                c = shade(WALNUT, 0.6)
+            elif e == 0 or e == 2:
+                c = shade(WALNUT, 0.72 if e == 2 else 0.9)
+            elif e == 1:
+                c = shade(WALNUT, 1.18)
+            im.putpixel((x, y), px(c))
+    return im
+
+
+def rail_wood():
+    """The rail's walnut: grain running up the balusters and along the handrail."""
+    im = img()
+    n = noise(391)
+    rng = random.Random(392)
+    cols = [rng.uniform(-1, 1) for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            k = 1.0 + 0.07 * cols[x] + 0.03 * n[y][x] + 0.03 * math.sin(y * 0.7 + x)
+            im.putpixel((x, y), px(shade(WALNUT, k)))
+    return im
+
+
+def rail_gilt(clean):
+    """Gilt for the rail's cap and collars: banded so it reads as metal, dull under the Blight, bright once cleansed
+    (when it catches a little light of its own)."""
+    base = img()
+    mask = empty_mask()
+    n = noise(401)
+    col = GILT_CLEAN if clean else GILT
+    for y in range(16):
+        for x in range(16):
+            k = [1.18, 1.05, 0.95, 0.85][y % 4] + 0.03 * n[y][x]
+            if (x + y) % 7 == 0:
+                k += 0.08
+            base.putpixel((x, y), px(shade(col, k if clean else k * 0.9)))
+            if clean:
+                mask[y][x] = 0.35 if y % 4 == 0 else 0.18
+    return base, mask
+
+
 # --- the set -------------------------------------------------------------------------------------------------------
 
 def textures():
@@ -796,6 +1069,25 @@ def textures():
     # hard light: drawn full-bright itself (no separate glow layer)
     t['archivist_light_bridge'] = (bridge(False)[0], None, None, False)
     t['archivist_light_bridge_rail'] = (bridge(True)[0], None, None, False)
+    # ring two, the Stacks
+    t['archivist_vellum'] = (vellum(), None, None, False)
+    t['archivist_ink'] = (ink(), None, None, False)
+    t['archivist_shelf'] = (walnut(), None, None, False)
+    t['archivist_shelf_top'] = (walnut(323, top=True), None, None, False)
+    for v in range(4):
+        t['archivist_books_%d' % v] = (books(v), None, None, False)
+    for v in range(4):
+        b, m = specimen(v)
+        t['archivist_specimen_%d' % v] = (b, m, FLUID_GLOW, False)
+    t['archivist_rail_wood'] = (rail_wood(), None, None, False)
+    t['archivist_rail_gilt'] = (rail_gilt(False)[0], None, None, False)
+    b, m = rail_gilt(True)
+    t['archivist_rail_gilt_cleansed'] = (b, m, WARM, False)
+    t['archivist_index'] = (index_stone(False)[0], None, None, False)
+    b, m = index_stone(True)
+    t['archivist_index_lit'] = (b, m, MAGENTA, False)
+    t['archivist_desk'] = (desk_top(), None, None, False)
+    t['archivist_desk_side'] = (desk_side(), None, None, False)
     return t
 
 
@@ -912,6 +1204,70 @@ def main():
         seam_variants['axis=z,cleansed=' + c] = {'model': ref, 'x': 90}
         seam_variants['axis=x,cleansed=' + c] = {'model': ref, 'x': 90, 'y': 90}
     states('archivist_iris_seam', seam_variants)
+
+    # ring two, the Stacks
+    for b in ['archivist_vellum', 'archivist_ink']:
+        states(b, {'': {'model': mdl(b)}})
+    states('archivist_shelf', {'': {'model': column_model('archivist_shelf', 'archivist_shelf_top', 'archivist_shelf', tex)}})
+    states('archivist_books', {'variant=%d' % v: {'model': column_model(
+        'archivist_books_%d' % v, 'archivist_shelf_top', 'archivist_books_%d' % v, tex)} for v in range(4)})
+    states('archivist_specimen', {'variant=%d' % v: {'model': column_model(
+        'archivist_specimen_%d' % v, 'archivist_shelf_top', 'archivist_specimen_%d' % v, tex)} for v in range(4)})
+    states('archivist_desk', {'': {'model': column_model('archivist_desk', 'archivist_desk', 'archivist_desk_side', tex)}})
+    states('archivist_index', {'lit=false': {'model': mdl('archivist_index')},
+                               'lit=true': {'model': mdl('archivist_index_lit')}})
+    for clean in (False, True):
+        name = 'archivist_rail' + ('_cleansed' if clean else '')
+        write(os.path.join(MODELS, name + '.json'), rail_model(clean))
+    states('archivist_rail', {'cleansed=false': {'model': 'relicforge:block/archivist_rail'},
+                              'cleansed=true': {'model': 'relicforge:block/archivist_rail_cleansed'}})
+
+
+def column_model(name, end, side, tex):
+    """A cube with its own top and bottom (end) and sides; the sides' glow layer, if they have one, over them."""
+    e, s = 'relicforge:block/' + end, 'relicforge:block/' + side
+    faces = {'down': 'end', 'up': 'end', 'north': 'side', 'south': 'side', 'west': 'side', 'east': 'side'}
+    m = model(faces)
+    m['textures'] = {'particle': s, 'end': e, 'side': s}
+    if tex[side][1] is not None:
+        m['elements'].append({'from': [-0.01, -0.01, -0.01], 'to': [16.01, 16.01, 16.01], 'shade': False,
+                              'forge_data': {'block_light': 15, 'sky_light': 15},
+                              'faces': {f: {'texture': '#side_glow', 'cullface': f} for f in ('north', 'south', 'west', 'east')}})
+        m['textures']['side_glow'] = s + '_glow'
+        m['render_type'] = 'minecraft:cutout'
+    write(os.path.join(MODELS, name + '.json'), m)
+    return 'relicforge:block/' + name
+
+
+# A gallery rail runs along the hall (x): a walnut plinth, square balusters with gilt collars, a walnut handrail under a
+# gilt cap. Boxes [from, to, texture]; the balusters stand every four so the run tiles block to block.
+RAIL_BOXES = [([0, 0, 5], [16, 2, 11], 'wood')] + \
+             [([x, 2, 7], [x + 2, 11, 9], 'wood') for x in (1, 5, 9, 13)] + \
+             [([x - 0.5, 11, 6.5], [x + 2.5, 12.5, 9.5], 'gilt') for x in (1, 5, 9, 13)] + \
+             [([0, 12.5, 5.5], [16, 15, 10.5], 'wood'), ([0, 15, 6], [16, 16, 10], 'gilt')]
+
+
+def rail_model(clean):
+    els = []
+    for frm, to, t in RAIL_BOXES:
+        faces = {}
+        for f in FACES:
+            face = {'texture': '#' + t}
+            if (f == 'west' and frm[0] == 0) or (f == 'east' and to[0] == 16) or (f == 'down' and frm[1] == 0):
+                face['cullface'] = f
+            faces[f] = face
+        els.append({'from': frm, 'to': to, 'faces': faces})
+        if clean and t == 'gilt':
+            glow = {f: dict(v, texture='#gilt_glow') for f, v in faces.items()}
+            els.append({'from': [c - 0.01 for c in frm], 'to': [c + 0.01 for c in to], 'shade': False,
+                        'forge_data': {'block_light': 15, 'sky_light': 15}, 'faces': glow})
+    g = 'relicforge:block/archivist_rail_gilt' + ('_cleansed' if clean else '')
+    w = 'relicforge:block/archivist_rail_wood'
+    m = {'parent': 'block/block', 'render_type': 'minecraft:' + ('cutout' if clean else 'solid'),
+         'ambientocclusion': False, 'textures': {'particle': w, 'wood': w, 'gilt': g}, 'elements': els}
+    if clean:
+        m['textures']['gilt_glow'] = g + '_glow'
+    return m
 
 
 if __name__ == '__main__':
