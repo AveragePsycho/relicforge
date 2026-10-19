@@ -1,5 +1,5 @@
 {
-  "order": 353,
+  "order": 357,
   "weight": 4,
   "requires_any": ["channel", "projectile", "touch"],
   "excludes": ["area", "centered", "multi", "zone"],

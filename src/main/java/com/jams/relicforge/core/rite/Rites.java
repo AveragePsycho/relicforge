@@ -68,6 +68,8 @@ public final class Rites {
         register(new CovenantRite());   // rf447
         register(new PatronRite());     // cornerstone 16
         register(new ExosuitRite());     // a cornerstone: the Exosuit (core.exo)
+        register(new GroveRite());      // cornerstone: the Grove
+        register(new ContagionRite()); // cornerstone 20
         register(new SwarmRite());      // the Swarm cornerstone
     }
 

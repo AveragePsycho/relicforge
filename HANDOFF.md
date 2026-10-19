@@ -8580,7 +8580,42 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   `ExoPreviewDump` (test sources); stills in /mnt/project-files/relic-powers/exosuit/.
 - Demos `exosuit`, `exosuit_light`, `afterburner`. Tests `ExoTest` (7). Not playtested.
 
-## rf450: the Swarm cornerstone (idea 13 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md; Jams approved)
+## rf450: the Grove cornerstone (a garden that fights)
+- Jams approved idea 14 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md. DESIGN.md "The Grove" has the
+  numbers. Defaults picked where the spec forked: plants are entities drawn from vanilla block models (not real blocks,
+  so no griefing or claim trouble beyond a place check); crossing costs one XP level; the World Tree is raised from the
+  panel; wild seeds come from cutting plant blocks or slaying creatures; the root road is sneak-cast near your plants.
+- Core: `core/grove` (Species, Seed, Crossing, SeedLibrary, WildSeeds, GroveSpec, GrovePanel), `core/rite/GroveRite`
+  (registered in `Rites`). `GroveTest` covers seeds, crossing, the library, wild seeds, growth, tiers, bindings, the page
+  and its lang.
+- Game: `grove/GroveContent` (entity `relicforge:grove_plant`, own register, called from `RelicForge`), `GrovePlant`,
+  `GroveService` (RiteHandler in `RiteRuntime`, events for wild seeds and seedling marks), `GroveSavedData`
+  (`relicforge_groves`). Client: `client/grove/GrovePlantRenderer` (+ its own renderer registration).
+- Entries in `DefaultAxisPool.grove`: delivery `sow`, payload `seedling` (`plant_seed`), motif `overgrowth`
+  (`tend_grove`), modifier `fast_bloom`; both primitives are player-only for bearers. Demo relic `sow`.
+- **Check in game:** plant with a sow relic and watch it grow (G picks the seed; `/time add` doesn't speed growth, game
+  ticks do); a thornwall blocks mobs; pods turn and spit; a ward oak stops skeleton arrows; cross at Fabled; raise the
+  World Tree at Mythic and take the root road; break grass in a desert with a Grove relic on until a cactus seed turns
+  up. Not playtested.
+
+## rf451: Contagion, a plague you design (cornerstone idea 20)
+- Spec: `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` section 20 (Jams approved it 2026-10-19).
+- Core: `core/rite/ContagionRite` (kind `contagion`, Rare up; cast, hit, kill, marked triggers; affinity corrosive 4,
+  verdant 2, necrotic 2; alone: hosts x1.5, +10 s, one more symptom, a better way to spread, points x1.5),
+  `core/plague/PlagueRules` (every number, who can catch it), `Strain` (tiers, points, count, pandemic; encode/decode),
+  `StrainPanel` (the panel's Strain page and its changes). Tests: `ContagionTest`.
+- Runtime: `plague/ContagionService` (handler, hosts in memory, one pulse a second staggered by entity id, LivingHurt for
+  touch and blood, LivingDeath for blood and outbreak bursts, Blightward cures on the next pulse), `plague/StrainBook`
+  (SavedData `relicforge_strains`, per owner and relic seed). Game rule `relicforgeContagionPeople` (off): players (where
+  PvP allows) and villagers only catch it when on. Owner, allies, pets, thralls and servants never.
+- Entries: delivery `sow_plague` (Rare, cast sows, sneak-cast flares, CastBindings `contagion.sow`/`contagion.flare`),
+  payload `patient_zero` (Rare, primitive `infect`), motif `outbreak`, modifier `dormant` (both need `rite:contagion`).
+  Demo relic `contagion`. Player-only (`RiteRuntime.PLAYER_ONLY`; a bearer's contagion does nothing).
+- Defaults picked where the spec forked: symptom damage has no attacker (sick mobs don't hunt you; `setLastHurtByPlayer`
+  keeps the kill), infections are in memory only (a restart or unloaded chunk ends them), an outbreak ends when its owner
+  logs out, Rare strains are fixed. Not playtested.
+
+## rf452: the Swarm cornerstone (idea 13 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md; Jams approved)
 - Rite kind `swarm` (`core/rite/SwarmRite`, Rare up; verdant leans to it most, corrosive, shadow and lightning a little).
   The new `swarm` delivery (Rare, `rite:swarm`) casts it; any other relic that rolls it (affinity, or the `infest`
   payload's binding) sends its swarm after what it hits (trigger hit, chance 18-24%, sortie 8-10 s, rests 8 s).
