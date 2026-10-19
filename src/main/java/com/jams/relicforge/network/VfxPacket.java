@@ -243,7 +243,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         FRAME_PORTAL,
         /**
-         * Spilled blood (rf453, hemo.BloodPools): a standing pool at a (on the ground), radius its size, strength its
+         * Spilled blood (rf454, hemo.BloodPools): a standing pool at a (on the ground), radius its size, strength its
          * colour (0xRRGGBB). Re-sent every second while it lasts; left alone it soaks away.
          */
         BLOOD_POOL

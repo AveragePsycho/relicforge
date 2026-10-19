@@ -3,7 +3,7 @@ package com.jams.relicforge.core.hemo;
 import com.jams.relicforge.core.rite.Rite;
 
 /**
- * A hemomancy rite's numbers ({@code core.rite.HemomancyRite}, rf453).
+ * A hemomancy rite's numbers ({@code core.rite.HemomancyRite}, rf454).
  *
  * @param forms    whether casting shapes blood forms (the bloodshaping delivery); otherwise the relic only pays in blood
  * @param capacity the reservoir's size, in health points (a heart is 2)

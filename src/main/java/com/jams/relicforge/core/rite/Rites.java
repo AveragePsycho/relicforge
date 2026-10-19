@@ -71,7 +71,8 @@ public final class Rites {
         register(new GroveRite());      // cornerstone: the Grove
         register(new ContagionRite()); // cornerstone 20
         register(new UmbralRite());     // cornerstone: Umbral
-        register(new HemomancyRite()); // rf453: a cornerstone (blood instead of Mana)
+        register(new FortuneRite());    // rf453: cornerstone 18
+        register(new HemomancyRite()); // rf454: a cornerstone (blood instead of Mana)
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

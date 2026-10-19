@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The reservoir as a relic panel page (rf453): how full it is and with what blood, which blood a cast spends first
+ * The reservoir as a relic panel page (rf454): how full it is and with what blood, which blood a cast spends first
  * (and so which rider its forms carry), which form a bloodshaping cast takes, and on a Mythic relic the Blood Moon.
  * Built and applied here, pure, like the ossuary page ({@code core.summon.OssuaryPanel}).
  */

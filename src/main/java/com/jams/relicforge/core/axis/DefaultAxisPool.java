@@ -1239,7 +1239,8 @@ public final class DefaultAxisPool {
         grove(pool);   // cornerstone: the Grove
         contagion(pool);   // cornerstone 20
         umbral(pool);   // cornerstone: Umbral
-        hemomancy(pool);   // rf453
+        fortune(pool);   // rf453: cornerstone 18
+        hemomancy(pool);   // rf454
         return pool;
     }
 
@@ -1358,7 +1359,19 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf453: hemomancy, a cornerstone (core.rite.HemomancyRite). The bloodshaping delivery casts it; exsanguinate and
+     * The Fortune rite's entries (rf453, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
+     */
+    private static void fortune(AxisPool pool) {
+        delivery(pool, "roll_the_bones", 3, Rarity.RARE, tags("rite_cast", "self_only", "luck", "rite:fortune"), "Bones", "Dice", "Lots");
+        composed(pool, "jinx", 4, tags("debuff", "luck", "rite:fortune"), none(), tags("self_only"),
+                fx("jinx", "seconds", 8, "strength", 0.25));
+        motif(pool, "double_or_nothing", 4, tags("luck", "rite:fortune"), tags("damage"), "of Double or Nothing", "of the Coin Toss");
+        modifier(pool, "loaded_dice", 5, none(), tags("luck"));
+    }
+
+    /**
+     * rf454: hemomancy, a cornerstone (core.rite.HemomancyRite). The bloodshaping delivery casts it; exsanguinate and
      * crimson_tide work on any relic but feed a hemomancer's reservoir and pools; clotting (bloodshaping only) heals
      * back a share of the health its casts take.
      */

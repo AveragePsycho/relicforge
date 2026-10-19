@@ -424,7 +424,7 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
-            // --- hemomancy (rf453) ---------------------------------------------------------------------
+            // --- hemomancy (rf454) ---------------------------------------------------------------------
             spec("bloodshaping", Rarity.RARE, "bloodshaping", p("burst_damage"), none(), none(), e("blood")),
             spec("bloodshaping_mythic", Rarity.MYTHIC, "bloodshaping", p("burst_damage", "exsanguinate"), mo("crimson_tide"), m("clotting"), e("blood")),
             spec("exsanguinate", Rarity.UNCOMMON, "bolt", p("burst_damage", "exsanguinate"), none(), none(), e("blood")),
@@ -578,7 +578,10 @@ public final class DemoRelics {
             spec("umbral", Rarity.FABLED, "umbral", p("burst_damage"), none(), none(), e("shadow")),
             spec("umbral_eclipse", Rarity.MYTHIC, "umbral", p("burst_damage", "shadow_bind"), none(), List.of("deep_shadow"), e("shadow")),
             spec("shadow_bind", Rarity.RARE, "bolt", p("shadow_bind"), none(), none(), e("void")),
-            spec("nightfall", Rarity.RARE, "bolt", p("burst_damage"), mo("nightfall"), none(), e("shadow"))
+            spec("nightfall", Rarity.RARE, "bolt", p("burst_damage"), mo("nightfall"), none(), e("shadow")),
+            // rf453: Fortune (cornerstone 18).
+            spec("roll_the_bones", Rarity.MYTHIC, "roll_the_bones", p("haste"), none(), m("loaded_dice"), e("radiance")),
+            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

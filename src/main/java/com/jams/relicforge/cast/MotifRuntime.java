@@ -256,7 +256,7 @@ public final class MotifRuntime {
             HIT_ROLLS.clear();
             rolledFor = new java.lang.ref.WeakReference<>(target);
         }
-        return HIT_ROLLS.computeIfAbsent(r, k -> k.passes(situation(ctx, 0, target)));
+        return HIT_ROLLS.computeIfAbsent(r, k -> com.jams.relicforge.rite.FortuneService.rule(ctx.caster(), k, situation(ctx, 0, target)));
     }
 
     /** Multiplier for this hit from "hit" rules with hit_power (precision's criticals). */

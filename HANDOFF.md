@@ -8636,7 +8636,26 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
 - Not playtested. Watch: the light threshold outdoors at night (sky light dims to 4 under a clear night), whether 1.5
   blocks of notice is too safe, servants that were sitting pets, and creatures with large saved data.
 
-## rf453: Hemomancy, a cornerstone rite (blood instead of Mana)
+## rf453: Fortune, a luck cornerstone (cornerstone 18, Jams approved 2026-10-19)
+- Spec: project file `relic-powers/cornerstone-rites-ideas-2.md` section 18. Design and numbers: DESIGN.md "Fortune".
+- Core: `core/rite/FortuneRite` (kind `fortune`, from Rare, any relic fits; radiance 2, psychic/void/metal 1 affinity;
+  cast through `roll_the_bones`, else kill-fed), `core/fortune/Charm` (six charms, tin/silver/gold by copies),
+  `FortuneSpec` (rite params), `Fortune` (state on the stack: luck, debt, case, slots, borrow, rerolls; bend, gain,
+  misfortune, charm finds), `FortunePanel` (G page). Test `FortuneTest`.
+- Server: `rite/FortuneService` (handler, events, jinxes, streaks, wishbone, Mythic shift reroll). Stack tag `RelicFortune`.
+  Hooks (one line each): `StatEffects.crit(p, target)` (and `StatEvents`), `RiteRuntime.onHit` and `MotifRuntime.hitPasses`
+  (procs), `PayloadApplier` (double-or-nothing toss), `RelicDropModifier` (cat's eye reroll at 3x odds),
+  `EffectPrimitives`/`Primitives`/`PowerExplainer` (`jinx` primitive). `RelicGenome.withDormant`,
+  `MotifRule.Situation.withRoll` added.
+- Entries (`DefaultAxisPool.fortune`, last): delivery `roll_the_bones`, payload `jinx`, motif `double_or_nothing`,
+  modifier `loaded_dice`. Shipped JSON regenerated (`ExportShippedData`).
+- Defaults picked where the spec forked: Rare bends crits, misses and drops with the three starter charms (2 slots);
+  "Fabled charms" read as finding the other three (coin, cat's eye, wishbone) and 3 slots; Mythic 4 slots and one
+  shift reroll (needs a full meter, spends it). Debt is paid by luck gained, experience levels (panel, 10 debt a level)
+  or passing the curse (sneak-cast). Emblem members are copies, so a Fortune relic inside an emblem doesn't keep its
+  luck between core rebuilds (same as the ossuary). Not playtested.
+
+## rf454: Hemomancy, a cornerstone rite (blood instead of Mana)
 - Design and numbers: DESIGN.md "Hemomancy". Core `core/hemo/` (`BloodType`, `BloodForm`, `HemoSpec`, `Reservoir`,
   `HemoPanel`) and `core/rite/HemomancyRite` (registered in `Rites`), `HemomancyTest`. Runtime `hemo/Hemomancy` (handler
   registered in `RiteRuntime`: forms, grip, paying, drinking, clotting, wards, the Blood Moon, sovereign Mana) and

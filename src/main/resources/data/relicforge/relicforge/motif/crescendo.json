@@ -1,5 +1,5 @@
 {
-  "order": 351,
+  "order": 353,
   "weight": 5,
   "excludes": ["channel", "toggle"],
   "words": ["of Crescendo", "of Rising Tides"],

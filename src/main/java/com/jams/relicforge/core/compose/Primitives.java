@@ -50,7 +50,7 @@ import java.util.Set;
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
  *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
  *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
- * Hemomancy (rf453; runtime in hemo.Hemomancy, numbers in core.hemo.HemoSpec):
+ * Hemomancy (rf454; runtime in hemo.Hemomancy, numbers in core.hemo.HemoSpec):
  *   exsanguinate  [share]                       the hit draws share of the relic's damage as blood: into the caster's
  *                                               hemomancy reservoir if one has room, else half of it heals them; the
  *                                               wound spills a pool either way
@@ -201,7 +201,9 @@ public final class Primitives {
             "infect",
             // Umbral (core.rite.UmbralRite)
             "shadow_bind", "nightfall",
-            // rf453: hemomancy's companions
+            // rf453: the Fortune rite's jinx (rite.FortuneService)
+            "jinx",
+            // rf454: hemomancy's companions
             "exsanguinate", "blood_burst");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
