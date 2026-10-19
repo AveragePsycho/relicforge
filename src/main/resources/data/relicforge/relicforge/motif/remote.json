@@ -1,5 +1,5 @@
 {
-  "order": 472,
+  "order": 478,
   "weight": 3,
   "requires_any": ["area", "channel", "ground", "missile", "projectile"],
   "excludes": ["blink", "centered", "conjured", "dash", "rite_cast", "self_only", "toggle", "touch"],

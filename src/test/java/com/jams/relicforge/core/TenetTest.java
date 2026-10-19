@@ -60,7 +60,7 @@ class TenetTest {
         for (String k : Tenet.KINDS) {
             double share = kinds.getOrDefault(k, 0) / (double) n;
             // Each kind sat near 8-9% (vow at 8.01% at rf202); the cornerstone rites (rf443 on) take a share of their own, so 6%
-            // leaves room for them and for the seeds shifting when an axis gains entries (vow at 6.9% at rf452).
+            // leaves room for them and for the seeds shifting when an axis gains entries (vow at 6.9% at rf455).
             assertTrue(share > 0.06 && share < stacked, k + " share " + share + " " + kinds);
         }
     }

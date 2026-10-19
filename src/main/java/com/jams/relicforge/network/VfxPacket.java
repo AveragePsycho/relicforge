@@ -243,6 +243,11 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         FRAME_PORTAL,
         /**
+         * Spilled blood (rf454, hemo.BloodPools): a standing pool at a (on the ground), radius its size, strength its
+         * colour (0xRRGGBB). Re-sent every second while it lasts; left alone it soaks away.
+         */
+        BLOOD_POOL,
+        /**
          * A transmutation circle (the Transmutation cornerstone, transmute.TransmuteService): a its centre on the ground,
          * b the way it faces, radius its radius, strength the ground's index (core.transmute.Ground) plus 16 once the
          * ground answers (0: the circle being drawn by the clap).

@@ -424,6 +424,10 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
+            // --- hemomancy (rf454) ---------------------------------------------------------------------
+            spec("bloodshaping", Rarity.RARE, "bloodshaping", p("burst_damage"), none(), none(), e("blood")),
+            spec("bloodshaping_mythic", Rarity.MYTHIC, "bloodshaping", p("burst_damage", "exsanguinate"), mo("crimson_tide"), m("clotting"), e("blood")),
+            spec("exsanguinate", Rarity.UNCOMMON, "bolt", p("burst_damage", "exsanguinate"), none(), none(), e("blood")),
             // --- more rites (rf63) ---------------------------------------------------------------------
             spec("recall", Rarity.RARE, "recall", p("heal"), none(), none(), e("psychic")),
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
@@ -569,6 +573,15 @@ public final class DemoRelics {
             passive("minimap_nightwatch", Rarity.FABLED, "minimap", mo("map_shadows", "map_cages", "map_warning", "map_herd", "map_horizons"), e("void")),
             passive("minimap_wayfarer", Rarity.MYTHIC, "minimap", mo("map_helm", "map_kin", "map_fallen", "map_hearth", "map_footsteps", "map_charts"),
                     e("spatial")),
+            // Umbral (core.rite.UmbralRite): the umbral delivery at Fabled (sink, step, the hold), Mythic (the eclipse), and the
+            // entries around it.
+            spec("umbral", Rarity.FABLED, "umbral", p("burst_damage"), none(), none(), e("shadow")),
+            spec("umbral_eclipse", Rarity.MYTHIC, "umbral", p("burst_damage", "shadow_bind"), none(), List.of("deep_shadow"), e("shadow")),
+            spec("shadow_bind", Rarity.RARE, "bolt", p("shadow_bind"), none(), none(), e("void")),
+            spec("nightfall", Rarity.RARE, "bolt", p("burst_damage"), mo("nightfall"), none(), e("shadow")),
+            // rf453: Fortune (cornerstone 18).
+            spec("roll_the_bones", Rarity.MYTHIC, "roll_the_bones", p("haste"), none(), m("loaded_dice"), e("radiance")),
+            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal")),
             // The Transmutation cornerstone: a circle book, and at Mythic the forbidden circles.
             spec("transmute", Rarity.FABLED, "transmute", p("burst_damage"), none(), none(), e("earth")),
             spec("transmute_mythic", Rarity.MYTHIC, "transmute", p("burst_damage", "deconstruct"), mo("exchange"), m("circleless"), e("earth"))

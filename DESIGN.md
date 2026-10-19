@@ -925,6 +925,51 @@ and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core
   field 40% wider, points a quarter wider.
 - Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
 
+## Hemomancy (built in rf454)
+
+A cornerstone rite like necromancy and the fold (Jams approved the pitch 2026-10-19; brainstorm in project files
+`relic-powers/cornerstone-rites-ideas.md`, idea 5). You spend blood instead of Mana. Not playtested.
+
+- **The rite** (`core.rite.HemomancyRite`, numbers `core.hemo.HemoSpec`, runtime `hemo.Hemomancy` and `hemo.BloodPools`),
+  from Rare. Two shapes:
+  - *Bloodshaping* (delivery `bloodshaping`, Rare, tags `rite_cast`, `blood_rite`, `rite:hemomancy`): casting is the
+    rite. Your blood takes the form picked on the panel page: **Lash** (a whip 7 blocks along your aim, everything in
+    the line struck for 0.9 of a hit and hauled toward you), **Lance** (24 blocks, the first creature 1.25 of a hit,
+    two more behind it 0.7 of that), and from Fabled **Shards** (five darts in a 48 degree fan, a third of a hit each)
+    and **Ward** (absorption worth 1.5x the blood paid for 10 s; it bursts on the next creature that strikes you).
+  - *By affinity* on any other relic (blood leans 1, beside dominion and necromancy; trigger kill): that relic only pays in blood and
+    keeps a reservoir.
+- **Paying.** Instant casts (and charged releases) of a hemomancy relic cost 0.5 health per Mana (0.375 alone),
+  taken from blood pools within 2.5 blocks first, then the reservoir (the attuned blood first), then your health,
+  never under one heart. Health you pay spills half onto the ground at your feet.
+- **Pools.** Anything that bleeds and is hurt within 32 blocks of a player with a hemomancy relic equipped spills
+  half the damage (up to 5) as a pool under it; pools merge within 1.2 blocks (up to 12), take the colour of the
+  bigger blood, and dry up 60 s after they were last fed. Standing in one drinks 1 a second into the reservoir.
+  The undead, golems, blazes, slimes, vexes and armour stands don't bleed. Drawn with the physical liquid pools
+  (`client.vfx.Liquids#pool`, VfxPacket `BLOOD_POOL`); in memory only.
+- **The reservoir** (on the relic stack, `RelicBlood`, `core.hemo.Reservoir`): 10/15/20 health at Rare/Fabled/Mythic
+  (x1.5 alone). Every kill a player makes while one is equipped pours 25-37% of the dead's max health (1 to 8) into
+  the first with room, whatever made the kill (like the ossuary). The **reservoir page** (G, `core.hemo.HemoPanel`)
+  shows the blood held by type, picks which blood to spend first and which form a cast takes.
+- **Blood types** (`core.hemo.BloodType`), each a rider on the forms when it's what the cast spent: Red (heals you
+  15% of what it deals), Blight (half the blow jumps to the nearest creature within 4), Facsimile (the form turns
+  into another of yours and hits 20% harder), Ender (drags the struck to you), Nether (sets them on fire), Brine
+  (Slowness II 3 s). A creature's blood comes from what it is and where: Facsimiles, Blight kin, the End's, the
+  Nether's (or fire-immune), sea creatures', else red.
+- **Fabled:** the four forms and the **blood grip**: sneak-cast while looking at a creature that bleeds (16 blocks)
+  roots and stuns it 2-2.5 s (+1 alone; bosses 0.5 s).
+- **Mythic changes the rules.** *Sovereign*: every other relic in your core that is short of Mana pays the rest in
+  blood at the hemomancy relic's rate. *Blood Moon* (panel button, the reservoir at least three quarters full, takes
+  all of it): 20-28 s (+6 alone) of a blood-red sky over 48 blocks (Second Sky's painting, in blood); everything
+  there bleeds twice as much, your blood casts are free and hit 25% harder while you stay inside it, and pools you
+  stand in mend you 1 a second. It rests 180 s after; dying, leaving or logging out ends it early but still rests.
+- **Companions.** Payload `exsanguinate` (any relic): the hit draws 25% of the relic's damage as blood into your
+  reservoir, else half of it heals you; the wound spills a pool. Motif `crimson_tide` (relics with damage): a kill
+  bursts, striking within 3 blocks for half a hit, swallowing nearby pools for up to double. Modifier `clotting`
+  (bloodshaping only): 60% of the health its casts take heals back over 8 s. Primitives `exsanguinate` and
+  `blood_burst`.
+- **Bearers** with a bloodshaping relic throw a plain lance and pay nothing.
+
 ## Portals (built in rf67)
 
 A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
@@ -3471,7 +3516,91 @@ strain; it spreads between creatures on its own, wearing them down, and the stra
   infection draws a thread from its source; dormant ones show nothing. Symptom damage has no attacker, so sick creatures
   don't know who made them sick, but your kill still counts.
 
-## Transmutation (cornerstone rite; HANDOFF rf452)
+## Umbral (cornerstone idea 12, built in rf452)
+
+Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19): living in
+shadows. Built on the fold/necromancy pattern: a rite kind, a collection shaped over time (the shadow's hold), a panel
+page, entries on other axes, Rare/Fabled/Mythic tiers and a lone-rite bonus. It sits near necromancy but nothing in it
+is dead: the hold keeps living creatures as they were, and a servant that falls sinks back wounded rather than crumbling.
+
+- **Which relics.** The `umbral` delivery (Rare, rite_cast) always casts it. From Rare up a relic leaning into the dark
+  rolls it by affinity (shadow element 4, otherwise void 2, psychic 1); such a relic doesn't cast it, its hits do
+  (trigger `hit`, 12-16% chance, rests 6 s): standing in the dark, a hit steps you through the target's shadow to come up
+  behind it, or swallows it when it's worn down and the hold has room.
+- **Sink** (cast, Rare up). Where the light is at or below the rite's `dark` (7; 11 with `deep_shadow`; +1 alone), or in
+  a nightfall or eclipse patch, you sink into your shadow for 8/12/16 s (x1.5 alone): hidden whole (the vanish packet:
+  armour and held items too), Speed II, and nothing hunts you from more than 1.5 blocks. Only an ink shadow sliding over
+  the floor shows where you are. Stepping into light, a blow, your own swing or the time running out bring you up.
+- **Come up** (cast while under). Looking at a creature up to `reach` blocks off (16/24/32, x1.5 alone) you come up out
+  of its shadow, behind its back (else beside it), facing it, and the cast's payloads land on it. The way there must be
+  connected darkness: sampled a block apart, one bright block in eight is let through, never two in a row
+  (`UmbralSpec.connected`). Not looking at anything: you come up where you are. The first blow within 2 s of coming up
+  is an ambush, x1.5.
+- **The hold** (Fabled up; relic panel G, page "Shadow"). Stacks: 6 (Mythic 12, +3 alone), sunk from your main hand and
+  taken back from the page (never a relic). Creatures: 2 (Mythic 4, +1 alone), swallowed with a sneak-cast at one within
+  6 blocks under 30% health (Mythic 40%), or at any health once shadow-bound, up to 60 max health (Mythic 150). Your own
+  pets go in at any health (a pet carrier). Bosses, players, thralls and others' servants or pets never.
+- **Servants.** Sneak-cast (or Raise on the page) raises the next creature out of a dark spot (where you look, or your
+  feet from the page) for 30/45 s (+15 alone). It is the creature itself, gear, name and all, fighting for you as a
+  dominated creature does (`DominionService.bind`). Every 3 kills it makes deepen its bond (up to 5): +10% health and
+  attack each, transient. When its time is up it sinks back as it is now; if it falls it sinks back at half health and
+  rests 60 s. The page picks which one rises next, raises any, calls one back, or lets one go free at your feet.
+- **Eclipse** (Mythic). Sneak-cast while under: the light is swallowed 14 blocks around you (17.5 alone) for 15 s,
+  rests 90 s (60 alone). Inside, everything counts as dark, your foes get Darkness and lose any target more than 4
+  blocks off, and you stay under as long as it lasts.
+- **Entries.** Payload `shadow_bind` (roots for 3 s and pins the shadow: swallowable at any health). Motif `nightfall`
+  (hits leave a 2.5-block patch of night for 6 s: dark enough to sink into or rise from, creatures inside lose targets
+  past 4 blocks, players get Darkness). Modifier `deep_shadow` (needs less dark: +4 light). New primitives
+  `shadow_bind` and `nightfall`.
+- **Presses** (core.cast.CastBindings): above ground cast sinks; sneak-cast swallows the creature aimed at when it can be
+  taken, else raises from the hold, else is left to the relic's secondary. Under, cast comes up; sneak-cast is the
+  eclipse when it's ready.
+- **Saved.** The hold is JSON on the relic stack (`RelicShadowHold`), creature and stack data as the game saves them.
+  Sinking, ambushes, patches and servants live in memory; a servant out when the server stops (or its owner logs out)
+  sinks back. The hold keeps each creature as it was when it rose, so Call back restores a servant that can't be found.
+
+## Fortune (built in rf453; cornerstone 18)
+
+Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `relic-powers/cornerstone-rites-ideas-2.md`,
+18). A luck meter you spend to bend chances; luck spent short turns into debt that comes back as bad luck.
+
+- **The rite** (`fortune`, from Rare). Any relic can roll it by affinity (radiance leans most; psychic, void and metal a
+  little). The `roll_the_bones` delivery (Rare) performs it on a cast; the `jinx` payload and `double_or_nothing` motif
+  bind it. Its state lives on the relic stack (`RelicFortune`): luck, debt, the charm case, the charms set, borrowing,
+  rerolls used.
+- **Luck.** Meter 50/75/100 (+0-5), one point every 3/2.5/2 s while equipped, +2 a kill (+3 more when a kill-fed relic
+  makes it). Alone: x1.25 meter, x1.5 refill, bends 20% cheaper, one slot more, x1.5 streaks.
+- **Charms**, each bending one chance and spending luck when it does (odds and cost by grade tin/silver/gold at 1/3/6
+  copies):
+  - Rabbit's Foot: a blow that didn't crit crits (20/30/40%, 4/4/3 luck). Any stat crit: relic hits and melee.
+  - Horseshoe: a blow aimed at you misses (10/15/20%, 6/5/5).
+  - Four-Leaf Clover: a kill drops its loot twice (25/40/55%, 5/5/4). Plain stacks only; tagged items never double, nor
+    anything a creature carried (chested mounts, inventory carriers, mobs that pick things up); no luck is spent on a kill
+    with nothing to double.
+  - Lucky Coin: a failed chance of your relic comes up (hit rites, chance rules, a double-or-nothing toss; 20/30/40%, 3/3/2).
+  - Cat's Eye: a kill that dropped no relic or shard rolls again at 3x the odds (15/25/35%, 10/9/8); luck is only spent
+    when the second roll draws something.
+  - Wishbone: a killing blow leaves you on 20% health with a second's grace (30/25/20 luck; rests 180/120/90 s, kept
+    across relogs). Never against /kill, the void or a duel, and only after free saves (undying, a fatal rite) pass.
+  A relic starts with a tin rabbit's foot, horseshoe and clover. Each kill has a 4/5/6% chance to turn up a charm (x1.5
+  from a Facsimile, sure from a boss); monsters lean to horseshoes, cat's eyes and coins, animals to feet and clovers,
+  fliers to wishbones. Rare relics only find the starter three. Thralls, minions and summons bring no luck or charms, and a
+  farmed chunk turns up charms as rarely as it gives relics (ChunkRelicBudget). Jinxes never take on bosses.
+- **Slots**: 2/3/4 (+1 alone), set on the panel page (G).
+- **Debt.** Short of luck, a bend borrows the shortfall (toggle on the panel) up to 50/75/100% of the meter. Luck
+  gained pays debt first. While in debt, misfortune (5% up to 30% at the cap): your crits and chances fail and blows
+  at you land half again as hard. Pay it with experience on the panel (10 a level), or sneak-cast `roll_the_bones` at a
+  foe (a monster, something after you, a player you may fight; never a boss) to pass the curse: it's jinxed for 6-20 s
+  at 20-50% strength and the debt goes with it, but if it outlives the jinx the debt comes back.
+- **Lucky Streak** (casting `roll_the_bones`): 6/8/10 s in which every set charm is sure to bend (still paying).
+- **Mythic**: once, with a full meter (spent), reroll one of the relic's own dormant shifts on the panel: a new shift at
+  the same level as generation could roll it, never the old one or an entry the relic already has.
+- **Entries.** Payload `jinx` (8 s, 25%: its blows miss that often, blows on it crit that much likelier, it drops twice
+  if it dies jinxed). Motif `double_or_nothing` (every hit tosses a coin: heads x2, tails x0.1; a lucky coin turns
+  tails). Modifier `loaded_dice` (bends 25% cheaper, +10% odds on every charm, 60% heads).
+- Code: `core/rite/FortuneRite`, `core/fortune/*`, `rite/FortuneService`.
+
+## Transmutation (cornerstone rite; HANDOFF rf455)
 
 Jams 2026-10-19 approved the cornerstone pitch's idea 3: clap your hands to the ground and turn it into spears, walls or
 cannons; you design the circles on the panel, and what you can make depends on the ground under you.

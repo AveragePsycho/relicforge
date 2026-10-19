@@ -1,5 +1,5 @@
 {
-  "order": 534,
+  "order": 543,
   "weight": 5,
   "requires_any": ["puppetry"]
 }

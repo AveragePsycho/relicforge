@@ -1,5 +1,5 @@
 {
-  "order": 363,
+  "order": 369,
   "weight": 6,
   "requires_any": ["tether"],
   "words": ["of Binding", "of Tethers"]

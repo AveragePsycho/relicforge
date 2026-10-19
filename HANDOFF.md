@@ -8615,7 +8615,61 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   keeps the kill), infections are in memory only (a restart or unloaded chunk ends them), an outbreak ends when its owner
   logs out, Rare strains are fixed. Not playtested.
 
-## rf452: Transmutation, a cornerstone rite (clap the ground into what you drew)
+## rf452: Umbral, a cornerstone rite (cornerstone idea 12, living in shadows)
+- Pitch: Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Full
+  description in DESIGN.md "Umbral".
+- Core: `core/rite/UmbralRite` (tiers, alone bonus, affinity shadow 4 / void 2 / psychic 1, the presses),
+  `core/umbral/UmbralSpec` (numbers, connected darkness, swallowing, bonds), `ShadowHold` (stacks and creatures, JSON on
+  the stack under `RelicShadowHold`), `ShadowHoldPanel` (the G page). Test: `UmbralTest`.
+- Server: `umbral/UmbralService` is the rite handler, sinking (player tick, the vanish packet hides the player whole),
+  coming up behind, the ambush (`LivingHurtEvent`), swallowing (the creature saved whole, then discarded), servants
+  (`DominionService.bind`, own pets unbound; death cancelled and sent back wounded; kills deepen the bond), nightfall and
+  eclipse patches, and the shadow_bind mark. `RiteRuntime.PLAYER_ONLY` gains umbral.
+- Entries (appended last in `DefaultAxisPool.umbral`): delivery `umbral` (Rare, rite_cast; the id `shadow_step` was
+  already a payload), payload `shadow_bind`, motif `nightfall`, modifier `deep_shadow`. Shipped data re-exported.
+  Demos: `umbral`, `umbral_eclipse`, `shadow_bind`, `nightfall`.
+- Defaults picked where the spec forked: coming up needs the creature in sight (the darkness between is sampled along
+  the straight line, not pathed round corners); the servant look is ink particles at the feet (no recoloured model);
+  the eclipse is Darkness on foes plus lost targets (no real lighting change).
+- `FloorStockTest.generateWithPlacesExactlyThatOneEntry` (report_card) fails on master too before this merge; not this
+  change's.
+- Not playtested. Watch: the light threshold outdoors at night (sky light dims to 4 under a clear night), whether 1.5
+  blocks of notice is too safe, servants that were sitting pets, and creatures with large saved data.
+
+## rf453: Fortune, a luck cornerstone (cornerstone 18, Jams approved 2026-10-19)
+- Spec: project file `relic-powers/cornerstone-rites-ideas-2.md` section 18. Design and numbers: DESIGN.md "Fortune".
+- Core: `core/rite/FortuneRite` (kind `fortune`, from Rare, any relic fits; radiance 2, psychic/void/metal 1 affinity;
+  cast through `roll_the_bones`, else kill-fed), `core/fortune/Charm` (six charms, tin/silver/gold by copies),
+  `FortuneSpec` (rite params), `Fortune` (state on the stack: luck, debt, case, slots, borrow, rerolls; bend, gain,
+  misfortune, charm finds), `FortunePanel` (G page). Test `FortuneTest`.
+- Server: `rite/FortuneService` (handler, events, jinxes, streaks, wishbone, Mythic shift reroll). Stack tag `RelicFortune`.
+  Hooks (one line each): `StatEffects.crit(p, target)` (and `StatEvents`), `RiteRuntime.onHit` and `MotifRuntime.hitPasses`
+  (procs), `PayloadApplier` (double-or-nothing toss), `RelicDropModifier` (cat's eye reroll at 3x odds),
+  `EffectPrimitives`/`Primitives`/`PowerExplainer` (`jinx` primitive). `RelicGenome.withDormant`,
+  `MotifRule.Situation.withRoll` added.
+- Entries (`DefaultAxisPool.fortune`, last): delivery `roll_the_bones`, payload `jinx`, motif `double_or_nothing`,
+  modifier `loaded_dice`. Shipped JSON regenerated (`ExportShippedData`).
+- Defaults picked where the spec forked: Rare bends crits, misses and drops with the three starter charms (2 slots);
+  "Fabled charms" read as finding the other three (coin, cat's eye, wishbone) and 3 slots; Mythic 4 slots and one
+  shift reroll (needs a full meter, spends it). Debt is paid by luck gained, experience levels (panel, 10 debt a level)
+  or passing the curse (sneak-cast). Emblem members are copies, so a Fortune relic inside an emblem doesn't keep its
+  luck between core rebuilds (same as the ossuary). Not playtested.
+
+## rf454: Hemomancy, a cornerstone rite (blood instead of Mana)
+- Design and numbers: DESIGN.md "Hemomancy". Core `core/hemo/` (`BloodType`, `BloodForm`, `HemoSpec`, `Reservoir`,
+  `HemoPanel`) and `core/rite/HemomancyRite` (registered in `Rites`), `HemomancyTest`. Runtime `hemo/Hemomancy` (handler
+  registered in `RiteRuntime`: forms, grip, paying, drinking, clotting, wards, the Blood Moon, sovereign Mana) and
+  `hemo/BloodPools` (pools in memory, re-sent every second as VfxPacket `BLOOD_POOL`, drawn by `RelicVfx.bloodPool` with
+  `Liquids.pool`, which now takes a refreshed pool's new size and colour).
+- Hooks: `CastingService` (a hemomancy relic's instant and charged casts call `Hemomancy.pay` instead of spending Mana;
+  `Hemomancy.coverMana` tops up any other relic's Mana from blood under a Mythic hemomancy relic), `EffectPrimitives`
+  (`exsanguinate`, `blood_burst`, also listed in `Primitives.EFFECTS`), `DefaultAxisPool.hemomancy` (delivery
+  `bloodshaping`, payload `exsanguinate`, motif `crimson_tide`, modifier `clotting`; shipped data regenerated),
+  `PowerExplainer`, `DemoRelics` (bloodshaping, bloodshaping_mythic, exsanguinate), `RelicItem` hint.
+- The id is `bloodshaping` because a `bloodletting` modifier already exists.
+- Test in game: the demo relics Bloodshaping (Rare) and the Mythic one in the creative test tab. Not playtested.
+
+## rf455: Transmutation, a cornerstone rite (clap the ground into what you drew)
 Idea 3 of the 2026-10-19 cornerstone pitch (/mnt/project-files/relic-powers/cornerstone-rites-ideas.md), built to the
 necromancy/fold pattern: a collection shaped over time, a panel page, supporting entries, Mythic changing the rules.
 - Core `core/transmute`: `Ground` (what a block is: stone, earth, sand, metal, ice, wood, nether, crystal; flesh only

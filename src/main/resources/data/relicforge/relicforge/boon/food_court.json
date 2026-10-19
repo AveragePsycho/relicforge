@@ -1,5 +1,5 @@
 {
-  "order": 670,
+  "order": 682,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Food Court", "Snack"],
