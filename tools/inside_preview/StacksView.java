@@ -79,12 +79,12 @@ public class StacksView {
         person(s + 76, F + 1, zm - 6, 0x3A8F5A, true);
         // in a margin (l 82..85), back to the wall
         person(s + 83.5, F + 1, zm - 46, 0x8F3A5A, false);
-        person(s + 107.5, F + 1, zm - 46.2, 0x3A5A8F, false);
+        person(s + 106.5, F + 1, zm - 45.2, 0x3A5A8F, false);
         float[][] cams = {
-                {s + 52, F + 2.62f, zm - 14.5f, 6, 10, 80},
-                {s + 108.5f, F + 2.62f, zm - 44.6f, 60, 8, 84},
+                {s + 50, F + 2.62f, zm - 4.5f, -8, 8, 80},
+                {s + 109.3f, F + 2.62f, zm - 46.6f, 108, 4, 95},
         };
-        double[] pages = {s + 128, s + 104};
+        double[] pages = {s + 128, s + 101};
         String[] names = {
                 "the Page-turn coming round: a white leaf sweeping the hall, wiping what it passes; one player caught in the open, one in a margin",
                 "sheltering in a margin as the leaf goes by: the hall behind it wiped white, the alcove untouched",
@@ -176,7 +176,7 @@ public class StacksView {
 
     static float[] cast(double ox, double oy, double oz, double dx, double dy, double dz) {
         float[] col = castWorld(ox, oy, oz, dx, dy, dz);
-        double far = hitDist;
+        double far = Math.min(hitDist, 260);
         // people
         for (double[] b : boxes) {
             double t0 = 0, t1 = far;
@@ -208,11 +208,11 @@ public class StacksView {
         }
         // the page itself: the first crossing of its face before whatever the ray hits
         double prev = ox - pageAt(oy);
-        for (double t = 0.5; t < far; t += 0.5) {
+        for (double t = 2; t < far + 2; t += 2) {
             double px = ox + dx * t, py = oy + dy * t, pz = oz + dz * t;
             double g = px - pageAt(py);
             if ((g > 0) != (prev > 0) && inPage(px, py, pz)) {
-                double lo = t - 0.5, hi = t;
+                double lo = t - 2, hi = t;
                 for (int it = 0; it < 12; it++) {
                     double m = (lo + hi) / 2, gm = ox + dx * m - pageAt(oy + dy * m);
                     if ((gm > 0) == (prev > 0)) lo = m; else hi = m;

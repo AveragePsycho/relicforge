@@ -8,8 +8,8 @@ import static com.jams.relicforge.client.archivist.V.*;
  * to look at you; and outside them all a last, wider ring of floating hubs, gold orbs in gimbals strung on a thin
  * hoop, each holding a long many-jointed arm. The Blight takes it piece by piece:
  * arcs of ring re-printed as black comb on a lit seam of the Annex's blue, eyes sealed over with chitin plates, crowns
- * of spines, arms gone to chitin that hang apart on filaments. Its own parts turn slowly and out of time; the Blight's
- * move on the beat, so the two read apart from the ground.
+ * of spines, arms gone to chitin with lit seams. Its own parts turn slowly; the Blight's turn slower still or seize,
+ * and its beat shows only as a pulse of light through its seams.
  *
  * <p>Built in body units (blocks), centred on the core, +y up. Plain Java: the game's sky ({@code ArchivistSky}), the
  * dark beyond the wall and tools/archivist_preview all draw from this one mesh. Callers sort what they get
@@ -382,19 +382,14 @@ public final class WitnessMesh {
         return new float[][] {axis, u2, v2};
     }
 
-    /** How far ring {@code i} has turned: smoothly while it is its own, in steps on the beat once mostly the Blight's. */
+    /**
+     * How far ring {@code i} has turned: smoothly while it is its own, and smoothly but slower and out of step once
+     * mostly the Blight's (Jams 2026-10-19: the Blight's beat shows in its light, not in parts jerking about).
+     */
     static float spin(Ctx c, int i) {
         double t = c.look.time;
         if (taken(c, i) < 0.5f) return (float) (RING_SPIN[i] * t % (Math.PI * 2));
-        // the Blight drags it round a notch each beat
-        float notch = (float) (Math.PI * 2 / RING_EYES[i]) * 0.25f;
-        if (c.look.worlds > 0) {
-            // inside, the rings hang a stone's throw over you: each notch is a lurch over a third of the beat, not a jump
-            double b = t / BEAT, whole = Math.floor(b);
-            double steps = whole + smooth((float) ((b - whole) / 0.35));
-            return (float) ((RING_SPIN[i] * t * 0.6 + notch * steps) % (Math.PI * 2)) + i;
-        }
-        return RING_SPIN[i] * BEAT * c.beat * 0.6f + notch * (c.beat % 4) + i;
+        return (float) (RING_SPIN[i] * t * 0.6 % (Math.PI * 2)) + i;
     }
 
     /** The share of ring {@code i} the Blight has taken: inner rings go first. */
@@ -653,7 +648,7 @@ public final class WitnessMesh {
 
     /**
      * An arc the Blight has re-printed: the ring's shape kept in black comb, plates on a backing of lit resin so the
-     * seams between them glow, a few cells full of light, and a crown of spines that flexes on the beat.
+     * seams between them glow, a few cells full of light, and a crown of spines held still (their tips pulse).
      */
     static void comb(Ctx c, float[] e0, float[] e1, float[] axis, float ro, float ri, float W, float size, int ring, int k, int segs, boolean inner, float room) {
         float[] chitin = rgb(CHITIN), edge = rgb(CHITIN_EDGE);
@@ -682,14 +677,14 @@ public final class WitnessMesh {
                 float cs = col * dx + off;
                 float fs = (cs - s0) / Math.max(1, s1 - s0);
                 float[] e = norm(lerp(e0, e1, fs));
-                float[] centre = add(mul(e, ro + 8), mul(axis, y));
+                float[] centre = add(mul(e, ro + 3), mul(axis, y));
                 boolean resin = hash(ring * 7 + row, col, 13) < 0.14f;
                 hexagon(c, centre, along, axis, rad * 0.9f, resin ? c.seam(1.3f) : chitin, resin ? 0 : 0.02f);
             }
         }
-        // spines, flexing on the beat
+        // spines, standing still; only their lit tips pulse on the beat
         if (k % (3 * Math.max(1, c.look.detail)) == 0) {
-            float flex = 0.25f * c.pulse;
+            float flex = 0;
             float len = Math.min(size * (1.4f + 1.6f * hash(ring, k, 14)), room * (0.6f + 0.4f * hash(ring, k, 14)));
             float[] e = norm(lerp(e0, e1, 0.5f));
             float across = W > size * 1.5f ? (hash(ring, k, 16) - 0.5f) * (W - size) : 0;
@@ -846,15 +841,15 @@ public final class WitnessMesh {
         return new float[][] {axis, add(mul(uu, cs), mul(vv, sn)), add(mul(vv, cs), mul(uu, -sn))};
     }
 
-    /** Hub {@code j}'s centre; it bobs a little off the hoop, its own way, or on the beat once taken. */
+    /** Hub {@code j}'s centre; it bobs a little off the hoop, slowly (less once taken). */
     static float[] hubAt(Ctx c, int j) {
         float[][] fr = hubFrame(c);
         float th = (float) (Math.PI * 2 * j / ARMS);
         float[] out = add(mul(fr[1], (float) Math.cos(th)), mul(fr[2], (float) Math.sin(th)));
         // rf436: a hub whose hand holds a flap keeps still on the beat, so the arm doesn't jolt the flap about
         boolean holds = holding(c, j) != null;
-        float t = armTaken(c, j) && !holds ? c.beat * BEAT : (float) c.look.time;
-        float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * (holds ? 40 : 160);
+        float t = (float) c.look.time;
+        float bob = (float) Math.sin(t * 0.006f + j * 2.1f) * (holds ? 40 : armTaken(c, j) ? 90 : 160);
         return add(mul(out, hubR(c.look)), mul(fr[0], bob));
     }
 
@@ -926,7 +921,8 @@ public final class WitnessMesh {
         else eye(c, eyeAt, look, et, ea, HUB * 1.05f, 9, j);
         // two gimbals turning about it on their own axes
         for (int g = 0; g < 2; g++) {
-            float spin = taken ? (c.beat % 8) * 0.4f + g : t * (0.004f + 0.002f * g) * (j % 2 == 0 ? 1 : -1) + j;
+            // the Blight's gimbals have seized where they stood
+            float spin = taken ? g * 0.9f + j : t * (0.004f + 0.002f * g) * (j % 2 == 0 ? 1 : -1) + j;
             float[] ax = rot(g == 0 ? fr[0] : outward, g == 0 ? outward : fr[0], spin);
             float[] u = square(ax), v = cross(ax, u);
             float R = HUB * (1.45f + 0.3f * g), Wg = HUB * 0.22f, Tg = HUB * 0.12f;
@@ -949,11 +945,11 @@ public final class WitnessMesh {
             }
         }
         if (taken) {
-            // a crown of spines, flexing on the beat
+            // a crown of spines, held still (their tips pulse)
             for (int k = 0; k < 7; k++) {
                 float a = (float) (Math.PI * 2 * k / 7 + j);
                 float[] d = norm(add(mul(fr[0], 0.6f + 0.5f * (float) Math.cos(a)), mul(norm(cross(fr[0], outward)), (float) Math.sin(a))));
-                float len = HUB * (1.8f + 1.2f * hash(j, k, 62)) * (1 + 0.15f * c.pulse);
+                float len = HUB * (1.8f + 1.2f * hash(j, k, 62));
                 float[] base = add(at, mul(d, HUB * 0.9f));
                 float[] tip = add(base, mul(d, len));
                 float[] x = square(d), y = cross(d, x);
@@ -978,8 +974,8 @@ public final class WitnessMesh {
         float[] hub = hubAt(c, j);
         float[] outward = norm(new float[] {hub[0], 0, hub[2]});
         float[] root = add(hub, new float[] {0, -HUB * 0.9f, 0});
-        // the sway: slow and its own, or snapped to the beat
-        float t = taken ? c.beat * BEAT : (float) l.time;
+        // the sway: slow, the Blight's arms slower still
+        float t = (float) l.time * (taken ? 0.6f : 1);
         float sway = (float) Math.sin(t * 0.004f + j * 1.7f) * 0.3f;
         float[] side = norm(cross(outward, new float[] {0, 1, 0}));
         // folded, it bends out from its hub at the elbow and tucks its hand back in under the body
@@ -987,10 +983,6 @@ public final class WitnessMesh {
         float[] target = folded;
         float reach = clamp(l.reach * 1.3f - 0.3f * hash(j, 1, 52));
         if (l.reachTo != null && j < l.reachTo.length && l.reachTo[j] != null) target = lerp(folded, l.reachTo[j], reach);
-        if (taken && reach > 0 && holding(c, j) == null && !(l.point != null && j < l.point.length && l.point[j] >= 0)) {
-            // the Blight's arms tug at what they hold on the beat
-            target = add(target, mul(new float[] {0, 1, 0}, 220 * c.pulse));
-        }
         float span = len(sub(target, root));
         // out from its hub and over first, so arms that reach into the dish come over the rim of the hole
         float[] c1 = add(root, add(mul(outward, span * (0.62f - 0.44f * reach)), new float[] {0, -span * (0.05f + 0.07f * reach), 0}));
@@ -1039,12 +1031,11 @@ public final class WitnessMesh {
             }
             float[] a = joints[k], b = joints[k + 1];
             if (taken) {
-                // parts that hover apart, held by threads of light
-                float[] d = sub(b, a);
-                float[] a2 = mad(a, d, 0.09f), b2 = mad(a, d, 0.91f);
-                prism(c, a2, b2, w0 * 0.9f, w1 * 0.9f, 6, k % 2 == 0 ? chitin : edge, chitin, 0.02f, k);
-                seamLine(c, a2, b2, w0, w1, k);
-                filament(c, b2, mad(a, d, 1.09f), w1 * 0.08f);
+                // chitin segments, joined at knuckles like its own arm's, a lit seam along each
+                prism(c, a, b, w0 * 0.9f, w1 * 0.9f, 6, k % 2 == 0 ? chitin : edge, chitin, 0.02f, k);
+                seamLine(c, a, b, w0, w1, k);
+                float[] d = norm(sub(b, a));
+                prism(c, mad(b, d, -w1 * 0.25f), mad(b, d, w1 * 0.25f), w1 * 1.15f, w1 * 1.15f, 8, edge, chitin, 0.02f, k + 50);
             } else {
                 prism(c, a, b, w0, w1, 6, gold, deep, 0.1f, k);
                 // a knuckle at each joint
@@ -1213,14 +1204,6 @@ public final class WitnessMesh {
         c.quad(p0, p1, p2, p3, c.seam(1.3f), 1);
     }
 
-    /** A thread of hive light across a gap. */
-    static void filament(Ctx c, float[] a, float[] b, float w) {
-        float[] d = norm(sub(b, a));
-        float[] x = square(d), y = cross(d, x);
-        c.quad(mad(a, x, -w), mad(b, x, -w), mad(b, x, w), mad(a, x, w), c.seam(1.6f), 0.9f);
-        c.quad(mad(a, y, -w), mad(b, y, -w), mad(b, y, w), mad(a, y, w), c.seam(1.6f), 0.9f);
-    }
-
     /** A hand of long fingers ending in claws; {@link Look#grip} curls them. */
     static void hand(Ctx c, float[] at, float[] fwd, float[] side, boolean taken, int j, float sc) {
         float[] up = norm(cross(side, fwd));
@@ -1230,7 +1213,7 @@ public final class WitnessMesh {
         // the palm
         prism(c, at, mad(at, fwd, 420 * sc), 300 * sc, 360 * sc, 6, c0, c1, 0.06f, j);
         float[] palmEnd = mad(at, fwd, 420 * sc);
-        float grip = clamp(c.look.grip + (taken ? 0.25f * c.pulse : 0.1f * (float) Math.sin(c.look.time * 0.01 + j)));
+        float grip = clamp(c.look.grip + (taken ? 0.25f : 0) + 0.1f * (float) Math.sin(c.look.time * 0.01 + j));
         for (int f = 0; f < 5; f++) {
             boolean thumb = f == 4;
             // rf438: the fingers aren't still: a slow ripple runs across them, each a beat behind the last
