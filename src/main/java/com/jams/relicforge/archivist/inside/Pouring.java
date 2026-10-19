@@ -102,14 +102,15 @@ public final class Pouring {
             s.setDirty();
             beam(level, p, pos);
         }
+        String name = ring == 2 && f.kind() == Kind.SPAWNER ? "desk" : f.kind().name().toLowerCase(java.util.Locale.ROOT);
         String key = "message.relicforge.inside." + switch (r.outcome()) {
-            case POURED -> "poured_" + f.kind().name().toLowerCase(java.util.Locale.ROOT);
+            case POURED -> "poured_" + name;
             case OPENED -> "door_opened";
-            case CLEANSED -> "spawner_cleansed";
+            case CLEANSED -> ring == 2 ? "desk_cleansed" : "spawner_cleansed";
             case LIT -> "battery_lit";
             case EYE_OPENED -> "eye_opened";
-            case NOT_YET -> "eye_not_yet";
-            case FULL -> "full_" + f.kind().name().toLowerCase(java.util.Locale.ROOT);
+            case NOT_YET -> ring == 2 ? "eye_not_yet_two" : "eye_not_yet";
+            case FULL -> "full_" + name;
             case NOTHING -> "no_font";
             case INDEX_LIT -> "index_lit";
         };
@@ -125,7 +126,8 @@ public final class Pouring {
                 level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 1.2f);
                 level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 60, 2, 2, 2, 0.1);
                 tellAll(server, Component.translatable(key, f.district() + 1));
-                if (g.districtClean(f.district())) tellAll(server, Component.translatable("message.relicforge.inside.district_clean", f.district() + 1));
+                if (g.districtClean(f.district())) tellAll(server, Component.translatable(ring == 2 ? "message.relicforge.inside.district_clean_two"
+                        : "message.relicforge.inside.district_clean", f.district() + 1));
             }
             case LIT -> {
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.0f);
