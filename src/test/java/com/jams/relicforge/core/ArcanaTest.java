@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** rf449 Arcana: the deal delivery's rite, hands and combos, the deck, its presses and its panel page. */
+/** rf450 Arcana: the deal delivery's rite, hands and combos, the deck, its presses and its panel page. */
 class ArcanaTest {
     private static RelicGenome relic(long seed, Rarity r, String delivery, List<String> payloads, List<String> motifs,
                                      List<String> modifiers, List<String> elements) {

@@ -3366,7 +3366,7 @@ by doing what it asks. Built on the rite pattern (necromancy, the fold).
   a content patron strikes for 60% of a relic hit, 2 favour; primitive `invoke_patron`), modifier `faithful`.
 - Players only: a bearer's patron relic does nothing (`RiteRuntime.PLAYER_ONLY`).
 
-## Cornerstone: Arcana (built in rf449)
+## Cornerstone: Arcana (built in rf450)
 
 User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
 idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.rite.ArcanaRite`), from Rare.

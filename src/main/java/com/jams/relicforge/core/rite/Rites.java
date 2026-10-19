@@ -67,7 +67,7 @@ public final class Rites {
         register(new ManifestRite());   // the Manifest cornerstone
         register(new CovenantRite());   // rf447
         register(new PatronRite());     // cornerstone 16
-        register(new ArcanaRite());     // rf449: a deck of cards
+        register(new ArcanaRite());     // rf450: a deck of cards
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

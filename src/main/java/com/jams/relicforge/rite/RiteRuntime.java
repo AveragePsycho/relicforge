@@ -89,7 +89,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.ManifestRite.ID, com.jams.relicforge.manifest.ManifestService.HANDLER);
         register(com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.covenant.CovenantService.HANDLER); // rf447
         register(com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.patron.PatronService.HANDLER); // cornerstone 16
-        register(com.jams.relicforge.core.rite.ArcanaRite.ID, com.jams.relicforge.arcana.ArcanaService.HANDLER); // rf449
+        register(com.jams.relicforge.core.rite.ArcanaRite.ID, com.jams.relicforge.arcana.ArcanaService.HANDLER); // rf450
     }
 
     public static void register(String kind, RiteHandler handler) {

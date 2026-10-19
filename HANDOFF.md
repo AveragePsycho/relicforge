@@ -8559,7 +8559,7 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
   page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.
 
-## rf449: Arcana, a cornerstone rite (a deck of cards)
+## rf450: Arcana, a cornerstone rite (a deck of cards)
 - Design: DESIGN.md "Cornerstone: Arcana"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 4.
 - Core `core/arcana/`: `Card`, `Suit`, `Deck` (cards, pile, hand; JSON on the stack), `Combo` (hand evaluation,
   jokers), `MajorArcana` (22 majors as composed effects + 3 rule majors), `ArcanaRules` (card effects, element riders,
