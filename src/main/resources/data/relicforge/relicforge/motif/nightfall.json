@@ -1,0 +1,15 @@
+{
+  "order": 452,
+  "weight": 4,
+  "provides": ["shadow"],
+  "requires_any": ["area", "damage", "ground", "projectile"],
+  "words": ["of Nightfall", "of the Gloaming"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "nightfall", "radius": 2.5, "seconds": 6}
+      ]
+    }
+  ]
+}

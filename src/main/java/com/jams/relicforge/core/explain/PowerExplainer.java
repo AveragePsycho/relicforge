@@ -468,7 +468,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "umbral" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -1317,6 +1317,8 @@ public final class PowerExplainer {
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
             case "flare" -> Key.of("effect.flare", secs(Primitives.seconds(e, 20, sus) * 20));
+            case "shadow_bind" -> Key.of("effect.shadow_bind", secs(e.num("seconds", 3) * 20));
+            case "nightfall" -> Key.of("effect.nightfall", num(e.num("radius", 2.5)), secs(e.num("seconds", 6) * 20));
             case "sense" -> {
                 // rf109: what it shows on a survey and where it leads a waymark.
                 String kind = e.str("kind", "quarry");

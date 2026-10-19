@@ -242,7 +242,9 @@ class BoilerBossTest {
                 if (g.delivery().equals("conveyor")) {
                     assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
                 }
-                if (g.payloads().contains("scald")) {
+                // A placed structure that never strikes (a bridge, a ramp) names no damage at all.
+                boolean strikes = !g.delivery().equals("conjured_structure") || Set.of("pillar", "barricade").contains(g.form());
+                if (g.payloads().contains("scald") && strikes) {
                     assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
                             && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
                 }

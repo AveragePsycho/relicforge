@@ -1229,7 +1229,24 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        umbral(pool);   // cornerstone: Umbral
         return pool;
+    }
+
+    /**
+     * Umbral, a cornerstone rite (core.rite.UmbralRite): the delivery that casts it, and the entries around it. Each
+     * provides "shadow" so the deep_shadow modifier finds the relics that care about the dark.
+     */
+    private static void umbral(AxisPool pool) {
+        delivery(pool, "umbral", 3, Rarity.RARE, tags("rite_cast", "mobility", "shadow", "set_piece", "rite:umbral"),
+                "Shade", "Umbra", "Gloaming");
+        // A creature's shadow is pinned under it: it can't move, and an Umbral shadow can swallow it whatever its health.
+        composed(pool, "shadow_bind", 3, tags("control", "exotic", "shadow"), none(), tags("self_only"), fx("shadow_bind", "seconds", 3));
+        // Your hits darken where they land: a patch of night that counts as dark for sinking, and blinds creatures in it.
+        ruleProviding(pool, "nightfall", 4, tags("shadow"), tags("damage", "area", "projectile", "ground"), none(),
+                new String[]{"of Nightfall", "of the Gloaming"}, MotifRule.of("hit", Map.of(), fx("nightfall", "radius", 2.5, "seconds", 6)));
+        // Needs less dark: an Umbral relic sinks into light four levels brighter.
+        modifier(pool, "deep_shadow", 5, none(), tags("shadow", "element:shadow"));
     }
 
     /**
