@@ -25,7 +25,7 @@ import java.util.Map;
  *   ring <png>       standing on ring one: along the band, and looking up at the sun-eye and the rings inside
  *   district <png>   a district round its sealed great eye: bulkhead and iris door, batteries, spawners, a Font well, cells
  *   cells <png>      the cell roster, blighted and won back (the first boxes)
- *   cells2 <png>     the cell roster from the game's own cell meshes (CellSheet), and close on an Engulfer holding someone
+ *   cells2 <png>     the cell roster from the game's own cell meshes (CellSheet): blocks moved by IK, close on an Engulfer, motion frames
  */
 public class InsidePreview {
     static final int W = ArchivistPreview.W, H = ArchivistPreview.H;

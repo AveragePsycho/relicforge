@@ -9,7 +9,7 @@ mkdir -p $O/classes
 if [ -z "$NOCOMPILE" ]; then
   javac --release 17 -nowarn -proc:none -d $O/classes src/main/java/com/jams/relicforge/client/archivist/{SkySink,SkyQuads,V,WitnessMesh,DomeTear}.java \
     src/main/java/com/jams/relicforge/core/archivist/setpieces/FingerShape.java \
-    src/main/java/com/jams/relicforge/client/archivist/inside/cells/{CellMesh,CellModels}.java tools/inside_preview/CellSheet.java \
+    src/main/java/com/jams/relicforge/client/archivist/inside/cells/{CellMesh,CellModels,CellIK}.java tools/inside_preview/CellSheet.java \
     tools/archivist_preview/ArchivistPreview.java tools/archivist_preview/Sketch.java tools/return_preview/ReturnPreview.java tools/inside_preview/InsidePreview.java
 fi
 for n in "$@"; do

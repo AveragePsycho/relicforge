@@ -17,9 +17,10 @@ import java.util.List;
  * draws them): tissue lit the way the game lights an entity (its two fixed lights over a 0.4 floor), the lattice at full
  * brightness, membranes see-through and sorted back to front. {@code render.sh cells2}.
  *
- *   top:    the roster in mid-move, the Blight's
- *   middle: the same, gold again
- *   bottom: close on an Engulfer holding someone, Swarmers and a Marker round it, a Lancer lunging, a Scribe writing
+ *   1: the roster in mid-move, the Blight's
+ *   2: the same, gold again
+ *   4: frames across: a Swarmer and a Lancer walking on planted feet, an Engulfer pseudopod reaching and grabbing
+ *   3: close on an Engulfer holding someone, Swarmers and a Marker round it, a Lancer lunging, a Scribe writing
  */
 public class CellSheet {
     static final float[] L0 = n3(0.2f, 1, -0.7f), L1 = n3(-0.2f, 1, 0.7f);
@@ -30,10 +31,8 @@ public class CellSheet {
     static final List<float[]> SEE_THROUGH = new ArrayList<>();
 
     static void render(String out) throws Exception {
-        ArchivistPreview.W = 1280;
-        ArchivistPreview.H = 720;
         int W = 1280, H = 720;
-        BufferedImage sheet = new BufferedImage(W, H * 3, BufferedImage.TYPE_INT_RGB);
+        BufferedImage sheet = new BufferedImage(W, H * 4, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         double tick = 900;
         WitnessMesh.Look l = InsidePreview.insideLook();
@@ -41,6 +40,7 @@ public class CellSheet {
         InsidePreview.stand(l);
         InsidePreview.Blocks b = new InsidePreview.Blocks();
         for (int x = -34; x <= 34; x++) for (int z = -22; z <= 22; z++) b.put(x, -1, z, InsidePreview.tissue(x, z));
+        size(W, H);
 
         // ---- the roster, a row each: the Blight's, then gold again
         String[] names = {"Engulfer", "Swarmers", "Marker", "Lancer", "Menders", "Scribe (writing)"};
@@ -57,29 +57,29 @@ public class CellSheet {
             draw(xs[0], 0, z, face - 0.4f);
             for (int k = 0; k < 5; k++) {
                 float sx = xs[1] - 1.2f + (k % 3) * 1.1f + (k / 3) * 0.5f, sz = z - 0.9f + (k / 3) * 1.4f + (k % 2) * 0.3f;
-                CellModels.swarmer(begin(), gold, t + k * 7, t * 0.35f + k * 1.3f, 0.4f, 11 + k);
+                CellModels.swarmer(begin(), gold, t + k * 7, 0.17f + k * 0.13f, 11 + k);
                 draw(sx, 0, sz, face + 0.5f - k * 0.25f);
             }
             CellModels.marker(begin(), gold, t, 5 + row);
             draw(xs[2], 0.6f, z, face);
-            // the Blight's Lancer mid-lunge; the gold one stalking
-            if (gold) CellModels.lancer(begin(), true, t, t * 0.25f, 0.35f, 0, 0, 7);
-            else CellModels.lancer(begin(), false, t, 0, 0, 1, 0, 7);
+            // the Blight's Lancer mid-lunge; the gold one mid-stride
+            if (gold) CellModels.lancer(begin(), true, t, 0.5f, 0, 0, 7);
+            else CellModels.lancer(begin(), false, t, 0.2f, 1, 0, 7);
             draw(xs[3], 0, z, face + (gold ? -0.6f : -1.1f));
-            // the Blight's Menders latched (bunched, filopodia out); gold ones adrift
+            // the Blight's Menders latched (bunched, spines out); gold ones adrift
             CellModels.mender(begin(), gold, t, gold ? 0 : 1, 9 + row);
             draw(xs[4], gold ? 0.5f : 0.1f, z, face + 1.1f);
-            CellModels.scribe(begin(), gold, t, 1, 13 + row);
+            CellModels.scribe(begin(), gold, t + 14, 1, 13 + row);
             draw(xs[5], 0, z, face + 0.35f);
             if (!gold) InsidePreview.person(8.4f, 0, -2.6f, 0x8F3A3A);
             flushSeeThrough();
             BufferedImage img = ArchivistPreview.image();
             String[] tagged = names.clone();
-            tagged[3] = gold ? "Lancer (stalking)" : "Lancer (lunging)";
+            tagged[3] = gold ? "Lancer (striding)" : "Lancer (lunging)";
             tagged[4] = gold ? "Menders (adrift)" : "Menders (latched)";
             tags(img, tagged, xs, -3.4f);
-            label(img, gold ? "won back: spawner cleansed, tissue warmed, the lattice gold light"
-                    : "cells v2, from the game's own meshes: hijacked by the Blight, its blue lattice lit through them. a person for scale");
+            label(img, gold ? "won back: spawner cleansed, tissue warmed, the inlay gold light"
+                    : "cells v3: blocks, moved by IK. hijacked by the Blight, its blue lattice inlaid in their faces. a person for scale");
             g.drawImage(img, 0, row * H, null);
         }
 
@@ -93,12 +93,12 @@ public class CellSheet {
         CellModels.engulfer(begin(), false, t + 31, 1, 4);
         draw(0, 0, 0, (float) Math.PI + 0.75f);
         for (int k = 0; k < 6; k++) {
-            CellModels.swarmer(begin(), false, t + k * 5, t * 0.4f + k * 2.1f, 0.5f, 21 + k);
+            CellModels.swarmer(begin(), false, t + k * 5, 0.1f + k * 0.21f, 21 + k);
             draw(-4.3f + (k % 3) * 1.1f, 0, -3.2f + (k / 3) * 1.3f + (k % 2) * 0.4f, (float) Math.PI * 0.75f + k * 0.2f);
         }
         CellModels.marker(begin(), false, t + 50, 31);
         draw(-2.8f, 2.2f, 1.8f, 0.6f);
-        CellModels.lancer(begin(), false, t, 0, 0, 0.85f, 0.3f, 33);
+        CellModels.lancer(begin(), false, t, 0.3f, 0.85f, 0.3f, 33);
         draw(5.2f, 0, -0.5f, -2.0f);
         CellModels.scribe(begin(), false, t + 13, 1, 35);
         draw(-6.0f, 0, 3.6f, (float) Math.PI + 0.9f);
@@ -107,11 +107,68 @@ public class CellSheet {
         InsidePreview.person(-5.6f, 0, -6.4f, 0x8F3A3A);
         flushSeeThrough();
         BufferedImage img = ArchivistPreview.image();
-        label(img, "close: an Engulfer heaving round someone it holds (seen through it); Swarmers and a Marker on the next player, a Lancer lunging, a Scribe writing, Menders latched");
+        label(img, "close: an Engulfer holding someone (seen through its shell), its pseudopods clutching it shut; Swarmers, a Marker, a Lancer lunging, a Scribe writing");
         g.drawImage(img, 0, 2 * H, null);
+
+        // ---- motion: frames across, each row one move. The ground's marks stay put: feet planted on them don't slide.
+        int cols = 6, rows = 3, fw = W / cols, fh = H / rows;
+        size(fw, fh);
+        String[] what = {"Swarmer walking: feet planted, stepping in tripods", "Lancer walking: diagonal pairs step, the planted ones stay put",
+                "Engulfer pseudopod: reach, grab, drag back (FABRIK)"};
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                float ft = 600 + c * (r == 2 ? 22 : 4);
+                InsidePreview.Blocks ground = new InsidePreview.Blocks();
+                for (int x = -12; x <= 12; x++) for (int z = -8; z <= 8; z++)
+                    ground.put(x, -1, z, ((x + z) & 1) == 0 ? InsidePreview.TISSUE : InsidePreview.TISSUE_DEEP);
+                if (r == 0) {
+                    float speed = 0.08f, strode = (ft - 600) * speed;
+                    ArchivistPreview.lookToward(3.4f, 1.4f, 0.6f, 0, 0.35f, 0.6f, 52);
+                    InsidePreview.insideSky(l, tick, 400);
+                    ReturnPreview.worldBegin();
+                    ground.draw();
+                    CellModels.swarmer(begin(), false, ft, strode, 5);
+                    draw(0, 0, -0.2f + strode, 0);
+                } else if (r == 1) {
+                    float speed = 0.15f, strode = (ft - 600) * speed;
+                    ArchivistPreview.lookToward(6.6f, 1.9f, 1.5f, 0, 1.5f, 1.5f, 52);
+                    InsidePreview.insideSky(l, tick, 400);
+                    ReturnPreview.worldBegin();
+                    ground.draw();
+                    CellModels.lancer(begin(), false, ft, strode, 0, 0, 5);
+                    draw(0, 0, -0.6f + strode, 0);
+                } else {
+                    ArchivistPreview.lookToward(3.6f, 2.6f, -6.2f, 3.0f, 0.7f, 0, 62);
+                    InsidePreview.insideSky(l, tick, 400);
+                    ReturnPreview.worldBegin();
+                    ground.draw();
+                    CellModels.engulfer(begin(), false, ft, 0, 0);
+                    draw(0, 0, 0, 0);
+                }
+                flushSeeThrough();
+                BufferedImage fr = ArchivistPreview.image();
+                Graphics2D fg = fr.createGraphics();
+                fg.setColor(new Color(0, 0, 0, 160));
+                fg.drawRect(0, 0, fw - 1, fh - 1);
+                fg.dispose();
+                g.drawImage(fr, c * fw, 3 * H + r * fh, null);
+            }
+            g.setFont(new Font("SansSerif", Font.BOLD, 13));
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int tw = g.getFontMetrics().stringWidth(what[r]);
+            g.setColor(new Color(0, 0, 0, 160));
+            g.fillRect(0, 3 * H + r * fh, tw + 16, 20);
+            g.setColor(Color.WHITE);
+            g.drawString(what[r], 8, 3 * H + r * fh + 15);
+        }
         g.dispose();
         ImageIO.write(sheet, "png", new File(out));
         System.out.println("quads: " + counts());
+    }
+
+    static void size(int w, int h) {
+        ArchivistPreview.W = w;
+        ArchivistPreview.H = h;
     }
 
     static String last = "";

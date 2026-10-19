@@ -29,8 +29,9 @@ import org.joml.Matrix4f;
 
 /**
  * Draws ring one's cells from their meshes ({@link CellModels} into a {@link CellMesh}, the same code the offline roster
- * draws with): untextured, the tissue lit by the world, membranes see-through (sorted with the world's translucent),
- * the lattice (the Blight's blue, or gold once cleansed) at full brightness. Hurt, they flash red like any creature;
+ * draws with): untextured boxes, the tissue lit by the world, see-through shells sorted with the world's translucent,
+ * the inlaid lattice (the Blight's blue, or gold once cleansed) at full brightness. Walkers' feet step by the distance
+ * the cell has walked ({@code Cell#strode}), so they stay planted. Hurt, they flash red like any creature;
  * dying, they topple. One mesh is reused for every cell, frame after frame.
  */
 public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
@@ -106,12 +107,11 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
             event.registerEntityRenderer(CellContent.ENGULFER.get(), c -> new CellRenderer<Engulfer>(c,
                     (m, e, t, p) -> CellModels.engulfer(m, e.gold(), t, e.pose(p), e.getId()), 2.2f));
             event.registerEntityRenderer(CellContent.SWARMER.get(), c -> new CellRenderer<Swarmer>(c,
-                    (m, e, t, p) -> CellModels.swarmer(m, e.gold(), t, e.walkAnimation.position(p), e.walkAnimation.speed(p), e.getId()), 0.5f));
+                    (m, e, t, p) -> CellModels.swarmer(m, e.gold(), t, e.strode(p), e.getId()), 0.5f));
             event.registerEntityRenderer(CellContent.MARKER.get(), c -> new CellRenderer<Marker>(c,
                     (m, e, t, p) -> CellModels.marker(m, e.gold(), t, e.getId()), 0.3f));
             event.registerEntityRenderer(CellContent.LANCER.get(), c -> new CellRenderer<Lancer>(c,
-                    (m, e, t, p) -> CellModels.lancer(m, e.gold(), t, e.walkAnimation.position(p), e.walkAnimation.speed(p), e.pose(p),
-                            e.getAttackAnim(p), e.getId()), 0.6f));
+                    (m, e, t, p) -> CellModels.lancer(m, e.gold(), t, e.strode(p), e.pose(p), e.getAttackAnim(p), e.getId()), 0.6f));
             event.registerEntityRenderer(CellContent.MENDER.get(), c -> new CellRenderer<Mender>(c,
                     (m, e, t, p) -> CellModels.mender(m, e.gold(), t, e.pose(p), e.getId()), 0.6f));
             event.registerEntityRenderer(CellContent.SCRIBE.get(), c -> new CellRenderer<Scribe>(c,

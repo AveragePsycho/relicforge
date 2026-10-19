@@ -71,6 +71,19 @@ public abstract class Cell extends Monster {
         return poseO + (pose - poseO) * partial;
     }
 
+    /**
+     * Client side only: how far it has walked forward (backing up runs it back), as BlightConstruct keeps it, so the
+     * renderer's planted feet step with the ground it covers and never slide. Wrapped by a whole number of every
+     * cell's stride.
+     */
+    private float strode, strodeO;
+
+    public static final float STRIDE_WRAP = 60;
+
+    public float strode(float partial) {
+        return strodeO + (strode - strodeO) * partial;
+    }
+
     /** How fast it eases into its pose each tick (a lunge snaps, the rest settle). */
     protected float poseRate() {
         return 0.25f;
@@ -82,6 +95,15 @@ public abstract class Cell extends Monster {
         if (level().isClientSide) {
             poseO = pose;
             pose += ((posing() ? 1 : 0) - pose) * poseRate();
+            double a = Math.toRadians(yBodyRot), dx = getX() - xo, dz = getZ() - zo;
+            float moved = Math.hypot(dx, dz) > 2 ? 0 : (float) (dx * -Math.sin(a) + dz * Math.cos(a));
+            strodeO = strode;
+            strode += moved;
+            if (Math.abs(strode) > 1e4) {
+                float k = (float) Math.rint(strode / STRIDE_WRAP) * STRIDE_WRAP;
+                strode -= k;
+                strodeO -= k;
+            }
         }
     }
 

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The cells' meshes: whole quads, no NaNs, within their quad budgets, standing where their hitboxes are. */
+/** The cells' meshes: whole quads, no NaNs, within their quad budgets, standing where their hitboxes are; and their IK. */
 class CellModelsTest {
     interface Build {
         void build(CellMesh m, boolean gold, float t, float pose);
@@ -47,7 +47,7 @@ class CellModelsTest {
 
     @Test
     void swarmer() {
-        check((m, g, t, p) -> CellModels.swarmer(m, g, t, t * 0.4f, p, 7), 300, -0.05f, 1.3f, 1.2f);
+        check((m, g, t, p) -> CellModels.swarmer(m, g, t, t * 0.07f, 7), 300, -0.05f, 1.3f, 1.2f);
     }
 
     @Test
@@ -57,7 +57,7 @@ class CellModelsTest {
 
     @Test
     void lancer() {
-        check((m, g, t, p) -> CellModels.lancer(m, g, t, t * 0.3f, 0.4f, p, p, 7), 900, -0.05f, 4.3f, 4.2f);
+        check((m, g, t, p) -> CellModels.lancer(m, g, t, t * 0.15f, p, p, 7), 900, -0.05f, 4.3f, 4.2f);
     }
 
     @Test
@@ -81,5 +81,59 @@ class CellModelsTest {
             CellModels.engulfer(m, false, i * 3, 1, 3);
         }
         assertTrue(a == m.data(CellMesh.MEMBRANE));
+    }
+
+    /** A planted foot stays put on the ground: its place in the world (body travel plus its place in the body) holds still. */
+    @Test
+    void plantedFeetDontSlide() {
+        float[] f = new float[3];
+        for (float phase : new float[] {0, 0.5f, 0.27f}) {
+            float worldZ = Float.NaN;
+            boolean was = false;
+            for (float s = 0; s < 6; s += 0.01f) {
+                CellIK.foot(f, 0, 0.6f, 0.2f, s, 0.6f, 0.55f, phase, 0.13f);
+                boolean on = CellIK.planted(s, 0.6f, 0.55f, phase);
+                if (on) {
+                    assertEquals(0, f[1], 1e-6, "on the ground");
+                    float w = s + f[2];
+                    if (was) assertEquals(worldZ, w, 1e-3, "planted foot slid at " + s);
+                    worldZ = w;
+                } else assertTrue(f[1] >= -1e-6, "a stepping foot never sinks");
+                was = on;
+            }
+        }
+    }
+
+    /** Walked distance wraps by Cell.STRIDE_WRAP: a whole number of every stride, so no foot jumps. */
+    @Test
+    void stridesDivideTheWrap() {
+        for (float stride : new float[] {CellModels.SWARMER_STRIDE, CellModels.LANCER_STRIDE}) {
+            float n = 60 / stride;
+            assertEquals(Math.round(n), n, 1e-4, "stride " + stride);
+        }
+    }
+
+    @Test
+    void kneeKeepsItsBones() {
+        float[] k = new float[3];
+        CellIK.knee(k, 0, 0, 1.5f, 0, 0.8f, 0, 0.3f, 0.95f, 1.45f, 0, 1, 0);
+        assertEquals(0.95f, (float) Math.sqrt(k[0] * k[0] + (k[1] - 1.5f) * (k[1] - 1.5f) + k[2] * k[2]), 1e-3);
+        assertEquals(1.45f, (float) Math.sqrt((k[0] - 0.8f) * (k[0] - 0.8f) + k[1] * k[1] + (k[2] - 0.3f) * (k[2] - 0.3f)), 1e-3);
+        assertTrue(k[1] > 0.75f, "the knee bends up, toward its pole");
+    }
+
+    @Test
+    void fabrikReachesAndKeepsLengths() {
+        float[] p = new float[18], len = {0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
+        for (int i = 0; i < 6; i++) p[i * 3] = i * 0.5f;
+        CellIK.fabrik(p, 6, len, 1.2f, 0.4f, 1.1f, 10);
+        assertEquals(1.2f, p[15], 0.02f);
+        assertEquals(0.4f, p[16], 0.02f);
+        assertEquals(1.1f, p[17], 0.02f);
+        assertEquals(0, p[0], 1e-6);
+        for (int i = 0; i < 5; i++) {
+            float dx = p[i * 3 + 3] - p[i * 3], dy = p[i * 3 + 4] - p[i * 3 + 1], dz = p[i * 3 + 5] - p[i * 3 + 2];
+            assertEquals(0.5f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz), 1e-3);
+        }
     }
 }
