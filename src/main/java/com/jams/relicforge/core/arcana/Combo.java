@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a played hand makes (rf446), like a poker hand cut down to three cards. Only minor cards count:
+ * What a played hand makes (rf449), like a poker hand cut down to three cards. Only minor cards count:
  * jokers become whatever card makes the best hand, majors stand apart (they play their own effects,
  * at the hand's multiplier).
  *

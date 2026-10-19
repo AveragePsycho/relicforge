@@ -48,7 +48,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Arcana in the world (rf446, core.rite.ArcanaRite): the deck lives on the relic stack as JSON
+ * Arcana in the world (rf449, core.rite.ArcanaRite): the deck lives on the relic stack as JSON
  * ({@link #DECK}); casting draws a card (which flickers at what you aim at) or plays the hand, and a hit
  * or kill does the same for a deck that rolled those triggers. The panel page builds the deck from the
  * shards and Facsimile parts in the pack. The rules are all in core.arcana.ArcanaRules: this finds

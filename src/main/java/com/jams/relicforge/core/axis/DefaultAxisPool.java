@@ -1232,7 +1232,7 @@ public final class DefaultAxisPool {
         mimicry(pool);   // rf443
         puppetry(pool);   // cornerstone puppetry
         nullspace(pool);   // rf445
-        arcana(pool);   // rf446
+        arcana(pool);   // rf449
         return pool;
     }
 
@@ -1284,7 +1284,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf446, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
+     * rf449, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
      * matter beside one. draw (on shots: a hit draws a card for the deck you carry), stacked_deck (on the deck: the next card
      * shows, and an empty hand's sneak-cast cuts it) and wild_card (each relic carrying it deals a joker into the deck).
      */

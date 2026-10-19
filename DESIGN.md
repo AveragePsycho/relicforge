@@ -3289,7 +3289,7 @@ a while and think for themselves; puppets are **built once, kept for good and st
 - **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
   changes the rules: bosses leave frames and one puppet can be a fallen boss.
 
-## Cornerstone: Arcana (built in rf446)
+## Cornerstone: Arcana (built in rf449)
 
 User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
 idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.rite.ArcanaRite`), from Rare.

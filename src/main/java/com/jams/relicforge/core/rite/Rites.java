@@ -64,7 +64,7 @@ public final class Rites {
         register(new MimicryRite());    // rf443: a cornerstone
         register(new PuppetryRite());   // cornerstone puppetry
         register(new NullspaceRite()); // rf445: a cornerstone
-        register(new ArcanaRite());     // rf446: a deck of cards
+        register(new ArcanaRite());     // rf449: a deck of cards
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

@@ -84,7 +84,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.MimicryRite.ID, MimicryService.HANDLER); // rf443: a cornerstone
         register(com.jams.relicforge.core.rite.PuppetryRite.ID, com.jams.relicforge.puppet.PuppetService.HANDLER);
         register(com.jams.relicforge.core.rite.NullspaceRite.ID, com.jams.relicforge.nullspace.NullspaceService.HANDLER); // rf445
-        register(com.jams.relicforge.core.rite.ArcanaRite.ID, com.jams.relicforge.arcana.ArcanaService.HANDLER); // rf446
+        register(com.jams.relicforge.core.rite.ArcanaRite.ID, com.jams.relicforge.arcana.ArcanaService.HANDLER); // rf449
     }
 
     public static void register(String kind, RiteHandler handler) {

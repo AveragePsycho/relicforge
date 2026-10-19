@@ -8493,7 +8493,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Not playtested. Watch: whether Rare's slowing is too strong against skeletons (`SLOW`), creature wading with the
   speed modifier, fireballs released from the field (they sink and burst), and the poise discount.
 
-## rf446: Arcana, a cornerstone rite (a deck of cards)
+## rf449: Arcana, a cornerstone rite (a deck of cards)
 - Design: DESIGN.md "Cornerstone: Arcana"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 4.
 - Core `core/arcana/`: `Card`, `Suit`, `Deck` (cards, pile, hand; JSON on the stack), `Combo` (hand evaluation,
   jokers), `MajorArcana` (22 majors as composed effects + 3 rule majors), `ArcanaRules` (card effects, element riders,
