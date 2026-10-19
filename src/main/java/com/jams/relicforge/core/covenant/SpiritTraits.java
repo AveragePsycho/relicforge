@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What a covenant spirit is good at (rf445), read off the creature it was when it was tamed. A spirit carries up to
+ * What a covenant spirit is good at (rf446), read off the creature it was when it was tamed. A spirit carries up to
  * two from its trial; fusing can carry more ({@link CovenantSpec#maxTraits()}). Each trait does something while the
  * spirit is out, and, at Mythic, something for you while you wear it as a mantle ({@link #MANTLE}).
  */
@@ -35,7 +35,7 @@ public final class SpiritTraits {
     public static final int FROM_TRIAL = 2;
 
     /**
-     * The vanilla effect each trait lends the bearer of a Mythic mantle (rf445), by registry id. Venomous has none: worn,
+     * The vanilla effect each trait lends the bearer of a Mythic mantle (rf446), by registry id. Venomous has none: worn,
      * it makes your own blows poison instead.
      */
     public static final Map<String, String> MANTLE = Map.of(

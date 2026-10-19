@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The bodies covenant spirits wear (rf445). A spirit comes back as a Facsimile of what it was, like a thrall
+ * The bodies covenant spirits wear (rf446). A spirit comes back as a Facsimile of what it was, like a thrall
  * ({@link ThrallBodies}), but tinted a pale spirit-blue, so nobody takes one for necromancy's grey dead. A fused
  * spirit wears the first's body with the second's head, a pair of its limbs and a growth grafted on.
  */

@@ -1648,7 +1648,7 @@ public final class PowerExplainer {
         if (g.activeMotifs().contains(com.jams.relicforge.core.rank.ForgeHeart.ID)) out.add(Line.of(Section.MOTIF, "motif.forge_heart",
                 String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
         if (g.activeMotifs().contains("counterfeit")) out.add(Line.of(Section.MOTIF, "motif.counterfeit", pct(0.1))); // rf443
-        if (g.activeMotifs().contains("inheritance")) out.add(Line.of(Section.MOTIF, "motif.inheritance")); // rf445
+        if (g.activeMotifs().contains("inheritance")) out.add(Line.of(Section.MOTIF, "motif.inheritance")); // rf446
         formMotifLines(g, out);
         shotMotifLines(g, out);
         ruleLines(g, cp, fx, out);

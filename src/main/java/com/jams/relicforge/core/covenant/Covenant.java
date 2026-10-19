@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The spirits a covenant relic holds (rf445), kept on the relic stack as JSON so they travel with it. Immutable: every
+ * The spirits a covenant relic holds (rf446), kept on the relic stack as JSON so they travel with it. Immutable: every
  * change returns a new one. Where necromancy's ossuary is a store of remains to raise from again and again, a covenant
  * is a roster of individuals: each is tamed once, can fall once, and two can become one.
  *

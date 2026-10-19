@@ -1231,7 +1231,8 @@ public final class DefaultAxisPool {
         minimap(pool);   // rf386
         mimicry(pool);   // rf443
         puppetry(pool);   // cornerstone puppetry
-        covenant(pool);   // rf445
+        nullspace(pool);   // rf445
+        covenant(pool);   // rf446
         return pool;
     }
 
@@ -1268,7 +1269,22 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf445: the Covenant, a cornerstone rite (core.rite.CovenantRite): the delivery that performs it, and the entries
+     * rf445: Nullspace, a cornerstone rite (core.rite.NullspaceRite), last so every earlier entry keeps its order. The
+     * field's toggle; a payload whose hits open points (and so carry the rite on any relic); a motif that bends your own
+     * shots round your points; a modifier that widens the field.
+     */
+    private static void nullspace(AxisPool pool) {
+        delivery(pool, "null_field", 3, Rarity.RARE, tags("rite_cast", "self_only", "toggle", "nullspace", "rite:nullspace"),
+                "Hush", "Margin", "Null");
+        composed(pool, "gravity_point", 3, tags("control", "exotic", "nullspace", "rite:nullspace"), none(), tags("self_only"),
+                fx("gravity_well", "radius", 3, "seconds", 1.5, "strength", 0.6, "target", "point"));
+        pool.add(new AxisEntry("refraction", AxisType.MOTIF, 10, Rarity.RARE, none(), tags("rite:nullspace"), none(),
+                List.of("of Refraction", "of Bent Paths")));
+        modifier(pool, "vast", 6, none(), tags("nullspace"));
+    }
+
+    /**
+     * rf446: the Covenant, a cornerstone rite (core.rite.CovenantRite): the delivery that performs it, and the entries
      * that only matter beside it. Kindred and inheritance only roll on a covenant relic; a trial mark rolls on any relic
      * and makes creatures easier to win for whoever also carries a covenant. Last, so every earlier entry keeps its order.
      */

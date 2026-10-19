@@ -34,7 +34,8 @@ public final class RiteRuntime {
     /** Rites a creature bearing the relic can't perform on a cast (BearerService): places and time are a player's. */
     public static final Set<String> PLAYER_ONLY = Set.of(PocketRealmRite.ID, WaygateRite.ID, HourglassRite.ID,
             com.jams.relicforge.core.rite.DomainRite.ID, com.jams.relicforge.core.rite.MimicryRite.ID,
-            com.jams.relicforge.core.rite.PuppetryRite.ID);
+            com.jams.relicforge.core.rite.PuppetryRite.ID,
+            com.jams.relicforge.core.rite.NullspaceRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -82,7 +83,8 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.FamiliarRite.ID, com.jams.relicforge.rank.Familiar.HANDLER);
         register(com.jams.relicforge.core.rite.MimicryRite.ID, MimicryService.HANDLER); // rf443: a cornerstone
         register(com.jams.relicforge.core.rite.PuppetryRite.ID, com.jams.relicforge.puppet.PuppetService.HANDLER);
-        register(com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.covenant.CovenantService.HANDLER); // rf445
+        register(com.jams.relicforge.core.rite.NullspaceRite.ID, com.jams.relicforge.nullspace.NullspaceService.HANDLER); // rf445
+        register(com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.covenant.CovenantService.HANDLER); // rf446
     }
 
     public static void register(String kind, RiteHandler handler) {

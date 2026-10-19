@@ -831,7 +831,7 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
   a bearer with a fatal hourglass cheats death too.
 
-## The Covenant (built in rf445)
+## The Covenant (built in rf446)
 
 A cornerstone rite like necromancy and the fold: you win creatures over in taming trials and they join the relic's
 covenant as named spirits that grow with you and die for good. Necromancy takes from the dead, many at once and for a
@@ -888,6 +888,42 @@ while; a covenant is won from the living, one or two at a time, for keeps.
 - **Doorways** (Fabled 2, Mythic 4): an ordinary door in the world anchored to a room. Walk through it open and
   you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
   between doors far apart. Access and the guest limit apply to doorways as to the threshold.
+
+## Nullspace: a cornerstone rite (built in rf445)
+
+Jams approved it from the cornerstone brainstorm (2026-10-19, idea 9): the space around you, made yours. Like the fold
+and necromancy it's a rite with something you collect, a panel page, entries on other relics that only matter with it,
+and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core.nullspace`, `nullspace.NullspaceService`.
+
+- **The field (Rare).** The `null_field` delivery (Rare, a toggle with Mana upkeep) raises a field 4-6.75 blocks round
+  your chest (+1 alone, x1.4 `vast`). Anything coming at you inside it keeps less of its approach the deeper it is (at
+  the inner edge, 1.25 blocks, it keeps 15/10/5% a tick by tier, and nothing past it), so shots slow to a crawl and hang
+  in the air short of you until the field drops, then fall. Only the part of a motion that points at you is touched:
+  things going past or away move freely. Creatures wade (their speed and motion are cut the same way) and are nudged
+  back out at the inner edge; players you may fight get Slowness instead. Blows struck from inside it land 20/30/40%
+  weaker.
+- **Poise.** The longer the field holds without a blow of 2 or more getting through, the cheaper it gets: up to 60% off
+  its upkeep after 20 s (70% after 14 s alone). A blow resets it, with a shiver if it was well poised.
+- **The Hush (what you collect).** Every kind of thing the field brings to a stop (each shot held, each creature pressed
+  to the inner edge, counted once per raising) is remembered on the relic: up to 6/9/12 kinds (+3 alone). A kind stopped
+  12 times is **known**: held harder (its kept share squared), its blows blunted half as much again, and its shots sent
+  straight back at whoever loosed them, now yours. Once the Hush is full a new kind isn't learnt until you forget one on
+  the panel, so what your field knows is your choice.
+- **Tuning (the panel, G).** Field state and poise; let allies through, let your shots out, let items through, send known
+  shots back (all on by default). With "let my shots out" off, your own shots hang at the field's edge and all fly on
+  together when it drops (a banked barrage). The Hush: each kind with its count against 12, known ones in gold, Forget.
+- **Points (Fabled).** Sneak-cast sets a point where you aim (6 Mana, field up or not): a pull that draws things in on a
+  spiral, or a push that throws them off, as picked on the panel (pull, push, or alternate). 2 stand at once (3 Mythic,
+  +1 alone), for 6/8 s (x1.5 alone). Items are pulled too, so a pull point gathers loot.
+- **Erasure (Mythic).** Set a pull and a push within 3 blocks of each other and they fuse into an erasure for 4 s: it
+  pulls, unmakes any shot that reaches its heart, and gnaws creatures there with the relic's payloads. And the field's
+  edge shuts known creatures out entirely (bosses excepted).
+- **Companion entries.** Payload `gravity_point` (a small gravity well; it binds the rite, so on any relic its hits
+  open points on what they strike: 15-25% chance, +10% alone, 3 s, rests 3 s; pull only below Fabled, then push or
+  alternate per the panel; Mythic hits can fuse too). Motif `refraction` (rite:nullspace relics only): your own shots
+  bend round your points, towards a pull or erasure and away from a push, keeping their speed. Modifier `vast`: the
+  field 40% wider, points a quarter wider.
+- Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
 
 ## Portals (built in rf67)
 
