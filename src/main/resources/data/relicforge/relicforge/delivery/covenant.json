@@ -1,5 +1,5 @@
 {
-  "order": 107,
+  "order": 108,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["covenant", "rite:covenant", "rite_cast", "self_only", "summon"],

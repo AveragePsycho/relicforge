@@ -468,7 +468,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "covenant" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest", "covenant" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -1306,6 +1306,7 @@ public final class PowerExplainer {
                         secs(Primitives.seconds(e, 3, sus) * 20), first);
             }
             case "self_damage" -> Key.of("effect.self_damage", pct(e.num("share", 0.05)));
+            case "in_sync" -> Key.of("effect.in_sync", pct(e.num("share", 0.5)), secs(com.jams.relicforge.core.manifest.StandRules.SYNC_WINDOW));
             case "add_stacks" -> Key.of("effect.add_stacks", String.valueOf(e.integer("amount", 1)), new Literal(fx.stackName()));
             case "consume_stacks" -> Key.of("effect.consume_stacks", new Literal(fx.stackName()));
             case "cascade" -> Key.of("effect.cascade", num(e.num("base", 3)), String.valueOf(e.integer("extra_stacks", 2)));
@@ -1643,12 +1644,13 @@ public final class PowerExplainer {
         if (fx.echo()) out.add(Line.of(Section.MOTIF, "motif.echo_recast", secs(EffectProfile.ECHO_DELAY_TICKS), pct(EffectProfile.ECHO_POWER)));
         if (fx.shatter()) out.add(Line.of(Section.MOTIF, "motif.on_shatter_trigger", num(Math.max(25, cp.damage() * 0.3)), num(3)));
         if (g.activeMotifs().contains("deep")) out.add(Line.of(Section.MOTIF, "motif.deep"));
+        if (g.activeMotifs().contains("remote")) out.add(Line.of(Section.MOTIF, "motif.remote"));
         if (g.activeMotifs().contains("conduit")) out.add(Line.of(Section.MOTIF, "motif.conduit",
                 pct(com.jams.relicforge.core.rank.RankRules.CONDUIT_POWER), secs(com.jams.relicforge.core.rank.RankRules.CONDUIT_STEP)));
         if (g.activeMotifs().contains(com.jams.relicforge.core.rank.ForgeHeart.ID)) out.add(Line.of(Section.MOTIF, "motif.forge_heart",
                 String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
         if (g.activeMotifs().contains("counterfeit")) out.add(Line.of(Section.MOTIF, "motif.counterfeit", pct(0.1))); // rf443
-        if (g.activeMotifs().contains("inheritance")) out.add(Line.of(Section.MOTIF, "motif.inheritance")); // rf446
+        if (g.activeMotifs().contains("inheritance")) out.add(Line.of(Section.MOTIF, "motif.inheritance")); // rf447
         formMotifLines(g, out);
         shotMotifLines(g, out);
         ruleLines(g, cp, fx, out);

@@ -345,7 +345,7 @@ public final class ThrallService {
     /** A thrall from before a restart checks back in (Facsimile, on its first tick). */
     public static void rejoin(Facsimile thrall) {
         if (thrall.thrallOwner() == null) return;
-        com.jams.relicforge.covenant.CovenantService.onRejoin(thrall);   // rf446: a stale spirit copy fades
+        com.jams.relicforge.covenant.CovenantService.onRejoin(thrall);   // rf447: a stale spirit copy fades
         if (!thrall.isAlive()) return;
         ThrallRoster r = roster(thrall.thrallOwner(), thrall.thrallRelic());
         if (r.entries().stream().noneMatch(e -> e.id().equals(thrall.getStringUUID()))) {
@@ -380,7 +380,7 @@ public final class ThrallService {
         }
     }
 
-    /** sacrifice_thrall: the owner's oldest thrall crumbles (never a covenant spirit, rf446). @return whether there was one */
+    /** sacrifice_thrall: the owner's oldest thrall crumbles (never a covenant spirit, rf447). @return whether there was one */
     public static boolean sacrifice(LivingEntity owner) {
         Facsimile oldest = null;
         long oldestAt = Long.MAX_VALUE;
@@ -402,7 +402,7 @@ public final class ThrallService {
     }
 
     private static void crumble(Facsimile thrall, boolean sacrificed) {
-        com.jams.relicforge.covenant.CovenantService.onDrift(thrall);   // rf446: a spirit drifts back into its relic
+        com.jams.relicforge.covenant.CovenantService.onDrift(thrall);   // rf447: a spirit drifts back into its relic
         forget(thrall);
         if (thrall.level() instanceof ServerLevel sl) {
             RelicGenome g = thrall.thrallGenome();
@@ -417,7 +417,7 @@ public final class ThrallService {
     /** A thrall was killed: the tithe perk pays its owner. */
     public static void onThrallDeath(Facsimile thrall, @Nullable LivingEntity owner) {
         forget(thrall);
-        com.jams.relicforge.covenant.CovenantService.onDeath(thrall, owner);   // rf446: a covenant spirit is gone for good
+        com.jams.relicforge.covenant.CovenantService.onDeath(thrall, owner);   // rf447: a covenant spirit is gone for good
         if (owner != null && owner.isAlive() && thrall.thrallPerk().equals("tithe")) {
             owner.heal((float) (owner.getMaxHealth() * thrall.thrallPerkPower()));
             if (owner.level() instanceof ServerLevel sl && thrall.thrallGenome() != null) {

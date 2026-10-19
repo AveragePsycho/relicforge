@@ -36,7 +36,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The Covenant (rf446): its rite, trials, roster, deaths, fusion and panel page. */
+/** The Covenant (rf447): its rite, trials, roster, deaths, fusion and panel page. */
 class CovenantTest {
     private static final PanelLayout.Sizer SIZER = (t, w) -> {
         int chars = Math.max(1, Txt.plain(t).length());

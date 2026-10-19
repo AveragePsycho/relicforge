@@ -1232,7 +1232,8 @@ public final class DefaultAxisPool {
         mimicry(pool);   // rf443
         puppetry(pool);   // cornerstone puppetry
         nullspace(pool);   // rf445
-        covenant(pool);   // rf446
+        manifest(pool);   // the Manifest cornerstone
+        covenant(pool);   // rf447
         return pool;
     }
 
@@ -1284,7 +1285,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf446: the Covenant, a cornerstone rite (core.rite.CovenantRite): the delivery that performs it, and the entries
+     * rf447: the Covenant, a cornerstone rite (core.rite.CovenantRite): the delivery that performs it, and the entries
      * that only matter beside it. Kindred and inheritance only roll on a covenant relic; a trial mark rolls on any relic
      * and makes creatures easier to win for whoever also carries a covenant. Last, so every earlier entry keeps its order.
      */
@@ -2062,5 +2063,21 @@ public final class DefaultAxisPool {
     private static void dataElement(AxisPool p, String id, int weight, ElementSpec spec, String... adjectives) {
         p.add(new AxisEntry(id, AxisType.ELEMENT, weight, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives))
                 .withElement(spec));
+    }
+
+    /**
+     * The Manifest cornerstone (core.rite.ManifestRite): its delivery, and the entries that only matter beside a spirit:
+     * the in_sync payload (more of a hit on what your spirit just struck, or you, for its blow), the remote motif
+     * (with the spirit away from your side, powers leave from where it stands) and the automatic modifier (the spirit
+     * fights alone and farther out, but can't be steered; it only rolls on a Manifest relic).
+     */
+    private static void manifest(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.ManifestRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "manifest", "rite:" + com.jams.relicforge.core.rite.ManifestRite.ID), "Stand", "Spirit", "Manifest");
+        composed(pool, "in_sync", 3, tags("damage"), tags("projectile", "touch", "channel", "manifest", "melee", "missile"), tags("self_only"),
+                fx("in_sync", "share", 0.6));
+        pool.add(new AxisEntry("remote", AxisType.MOTIF, 3, Rarity.COMMON, none(), tags("projectile", "channel", "ground", "area", "missile"),
+                tags("self_only", "centered", "conjured", "rite_cast", "toggle", "touch", "dash", "blink"), List.of("of Proxies", "of the Far Hand")));
+        modifier(pool, "automatic", 5, none(), tags("manifest"));
     }
 }
