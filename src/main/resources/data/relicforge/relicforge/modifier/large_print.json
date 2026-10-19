@@ -1,5 +1,5 @@
 {
-  "order": 514,
+  "order": 517,
   "weight": 4,
   "tweaks": [
     {"stat": "radius", "multiply": 1.25},

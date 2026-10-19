@@ -3289,7 +3289,26 @@ a while and think for themselves; puppets are **built once, kept for good and st
 - **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
   changes the rules: bosses leave frames and one puppet can be a fallen boss.
 
-## Umbral (cornerstone idea 12, built in rf446)
+## Manifest, a cornerstone rite (cornerstone idea 2)
+A spirit stands behind you and fights with you. Casting a `manifest` relic (Rare and up) calls it out. With it out, a
+cast at a creature in its reach sends it rushing in with a barrage of blows, each carrying the relic's payloads at a
+share set by its Power; a cast anywhere else sends it to that spot to fight what comes near, and casting again calls it
+back. Sneak-cast has it guard you (it takes a share of each blow on you); again, it withdraws. Blows on the spirit hurt
+you instead.
+- **Stat sheet** (the relic's "Spirit" panel page): Power (each blow's weight), Speed (blows per rush, how fast they come
+  and how fast it travels), Range (how far from you it goes), Durability (how much it takes on guard, how little of its
+  hurts reach you), each E to A. Points come from the rank (Rare 3, Fabled 4, Mythic 5; 2 more standing alone), one per
+  8 relic levels, and one each time its own kills reach 10, 25, 50, 100 and 200. Points can be taken back any time.
+- **Fabled**: an ability from its lead element, landed by each rush's last blow (fire's Embers, psychic's Time Skip,
+  spatial's Rift pulling things to you, ...).
+- **Mythic**: a named deed (Giant Slayer, A Thousand Blows, Guardian, The Long Arm, Reaper). Done, the spirit evolves
+  for good ("Requiem"): its ability takes its absolute form, its stats can reach S, it has 2 more points, and it
+  strikes back at whatever hits you by itself.
+- **Entries beside it**: payload In Sync (hits harder on what your spirit just struck, or you, for its blow), motif
+  Remote (with the spirit away, the relic is cast from where it stands), modifier Automatic (Manifest relics only: it
+  fights alone and reaches farther but takes no orders).
+
+## Umbral (cornerstone idea 12, built in rf447)
 
 Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19): living in
 shadows. Built on the fold/necromancy pattern: a rite kind, a collection shaped over time (the shadow's hold), a panel

@@ -41,6 +41,7 @@ public final class Allies {
         if (other instanceof Facsimile f && caster.getUUID().equals(f.thrallOwner())) return true;
         if (DominionService.serves(other, caster)) return true;
         if (com.jams.relicforge.effect.Summons.serves(other, caster)) return true;
+        if (com.jams.relicforge.manifest.ManifestService.serves(other, caster)) return true;
         return caster.isAlliedTo(other);
     }
 
@@ -51,6 +52,8 @@ public final class Allies {
      * take, move or wound without an attacker (steal, pain links) have to ask.
      */
     public static boolean pvp(LivingEntity caster, LivingEntity target) {
+        // A Manifest spirit is part of its owner: what may not touch them may not touch it.
+        if (target instanceof com.jams.relicforge.entity.ManifestSpirit s && s.owner() != null) target = s.owner();
         if (!(target instanceof Player victim) || !(caster instanceof Player by) || victim == by) return true;
         return by.canHarmPlayer(victim);
     }
