@@ -50,7 +50,9 @@ public final class CastingService {
         if (player.isSpectator()) return;
         // rf127: riding what you possess or a Behemoth, a press is its strike; beside your siege engine, its shot.
         if (com.jams.relicforge.rank.Possession.press(player) || com.jams.relicforge.rank.Behemoth.press(player)
-                || com.jams.relicforge.rank.SiegeEngine.press(player, core, slot)) return;
+                || com.jams.relicforge.rank.SiegeEngine.press(player, core, slot)
+                // With an Exosuit on, its relic's press fires the suit's weapons (or folds it away).
+                || com.jams.relicforge.exo.Exosuits.press(player, core, slot)) return;
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) {
