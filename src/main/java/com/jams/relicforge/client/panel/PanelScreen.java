@@ -192,6 +192,7 @@ public class PanelScreen extends Screen {
         float pageIn = Mth.clamp((now - tabSince) / 140f, 0, 1);
         g.pose().pushPose();
         g.pose().translate((1 - pageIn) * 8, 0, 0);
+        clipped.clear();
         for (PanelLayout.Placed p : placed) draw(g, p, mouseX, mouseY, now);
         g.pose().popPose();
         g.disableScissor();
@@ -250,8 +251,7 @@ public class PanelScreen extends Screen {
         switch (w.kind()) {
             case Widgets.HEADING -> {
                 Component t = text(w.prop("text"));
-                g.drawString(font, t, p.x(), p.y() + 2, BRASS_LIGHT, true);
-                int tw = font.width(t) + 4;
+                int tw = fit(g, t, p.x(), p.y() + 2, p.w(), BRASS_LIGHT, false, true, key) + 4;
                 g.fill(p.x() + tw, p.y() + 6, p.x() + p.w(), p.y() + 7, BRASS_DARK);
                 g.fill(p.x() + tw, p.y() + 7, p.x() + p.w(), p.y() + 8, 0x14FFFFFF);
             }
@@ -267,8 +267,7 @@ public class PanelScreen extends Screen {
                 boolean asking = w.id().equals(confirming) && now - confirmAt < CONFIRM_MS;
                 Component t = asking ? Component.translatable("panel.relicforge.confirm") : text(w.prop("text"));
                 plate(g, p, enabled, h, danger ? DANGER : accent, asking);
-                g.drawCenteredString(font, t, p.x() + p.w() / 2, p.y() + (p.h() - 8) / 2,
-                        !enabled ? MUTED : asking ? 0xFFFFB0A0 : INK);
+                fit(g, t, p.x() + p.w() / 2, p.y() + (p.h() - 8) / 2, p.w() - 8, !enabled ? MUTED : asking ? 0xFFFFB0A0 : INK, true, true, key);
             }
             case Widgets.CHOICE -> {
                 if ("cycle".equals(w.str("style", "list"))) cycle(g, p, w, enabled, h, accent);
@@ -280,7 +279,7 @@ public class PanelScreen extends Screen {
                 g.fill(bx, by, bx + 10, by + 10, FIELD);
                 g.renderOutline(bx, by, 10, 10, enabled ? BRASS : BRASS_DARK);
                 if (on) g.fill(bx + 2, by + 2, bx + 8, by + 8, enabled ? accent : MUTED);
-                g.drawString(font, text(w.prop("text")), bx + 15, p.y() + 4, enabled ? lerp(INK, 0xFFFFFFFF, h) : MUTED, false);
+                fit(g, text(w.prop("text")), bx + 15, p.y() + 4, p.w() - 15, enabled ? lerp(INK, 0xFFFFFFFF, h) : MUTED, false, false, key);
             }
             case Widgets.SLIDER -> slider(g, p, w, enabled, h, accent);
             case Widgets.INPUT -> input(g, p, w, enabled, h, now);
@@ -293,7 +292,7 @@ public class PanelScreen extends Screen {
                 g.fill(p.x(), p.y() + 2, p.x() + p.w(), p.y() + p.h() - 2, FIELD);
                 g.fillGradient(p.x() + 1, p.y() + 3, p.x() + 1 + (int) ((p.w() - 2) * f), p.y() + p.h() - 3, color, darken(color));
                 g.renderOutline(p.x(), p.y() + 2, p.w(), p.h() - 4, BRASS_DARK);
-                g.drawCenteredString(font, text(w.prop("text")), p.x() + p.w() / 2, p.y() + 3, INK);
+                fit(g, text(w.prop("text")), p.x() + p.w() / 2, p.y() + (p.h() - 8) / 2, p.w() - 6, INK, true, true, key);
             }
             case Widgets.PREVIEW -> preview(g, p, w, mx, my);
             case Widgets.STRIP -> strip(g, p, w, mx, my, accent);
@@ -429,15 +428,14 @@ public class PanelScreen extends Screen {
         int ty = p.y() + (p.h() - 8) / 2;
         g.drawString(font, "‹", p.x() + 4, ty, enabled ? BRASS_LIGHT : MUTED, false);
         g.drawString(font, "›", p.x() + p.w() - 8, ty, enabled ? BRASS_LIGHT : MUTED, false);
-        String clipped = font.plainSubstrByWidth(line.getString(), p.w() - 22);
-        Component shown = clipped.length() < line.getString().length() ? Component.literal(clipped + "…") : line;
-        g.drawCenteredString(font, shown, p.x() + p.w() / 2, ty, enabled ? INK : MUTED);
+        // Between the arrows: each takes 4 px of margin, its glyph and a 3 px gap.
+        fit(g, line, p.x() + p.w() / 2, ty, p.w() - 26, enabled ? INK : MUTED, true, true, w.id());
     }
 
     private void list(GuiGraphics g, PanelLayout.Placed p, Widget w, boolean enabled, int mx, int my, int accent) {
         int y = p.y();
         if (w.prop("label") != null) {
-            g.drawString(font, text(w.prop("label")), p.x(), y + 1, MUTED, false);
+            fit(g, text(w.prop("label")), p.x(), y + 1, p.w(), MUTED, false, false, w.id() + "#label");
             y += PanelLayout.LABEL;
         }
         String sel = w.str("selected", "");
@@ -450,10 +448,8 @@ public class PanelScreen extends Screen {
             } else if (over) {
                 g.fill(p.x(), y, p.x() + p.w(), y + PanelLayout.OPTION - 1, 0x20FFFFFF);
             }
-            Component t = text(o.get("text"));
-            String clipped = font.plainSubstrByWidth(t.getString(), p.w() - 10);
-            Component shown = clipped.length() < t.getString().length() ? Component.literal(clipped + "…").withStyle(t.getStyle()) : t;
-            g.drawString(font, shown, p.x() + 6, y + 4, picked ? 0xFFFFFFFF : enabled ? INK : MUTED, false);
+            fit(g, text(o.get("text")), p.x() + 6, y + 4, p.w() - 10, picked ? 0xFFFFFFFF : enabled ? INK : MUTED, false, false,
+                    w.id() + "#" + o.get("value"));
             y += PanelLayout.OPTION;
         }
     }
@@ -461,8 +457,9 @@ public class PanelScreen extends Screen {
     private void slider(GuiGraphics g, PanelLayout.Placed p, Widget w, boolean enabled, float h, int accent) {
         double min = w.num("min", 0), max = w.num("max", 1);
         double v = w.id().equals(dragging) ? dragValue : w.num("value", min);
-        g.drawString(font, text(w.prop("label")), p.x(), p.y() + 1, MUTED, false);
-        g.drawString(font, Txt.number(v), p.x() + p.w() - font.width(Txt.number(v)), p.y() + 1, INK, false);
+        int vw = font.width(Txt.number(v));
+        fit(g, text(w.prop("label")), p.x(), p.y() + 1, p.w() - vw - 6, MUTED, false, false, w.id());
+        g.drawString(font, Txt.number(v), p.x() + p.w() - vw, p.y() + 1, INK, false);
         int ty = p.y() + PanelLayout.LABEL + 7;
         g.fill(p.x(), ty, p.x() + p.w(), ty + 2, FIELD);
         int kx = p.x() + (int) ((p.w() - 6) * (max > min ? (v - min) / (max - min) : 0));
@@ -472,7 +469,7 @@ public class PanelScreen extends Screen {
     }
 
     private void input(GuiGraphics g, PanelLayout.Placed p, Widget w, boolean enabled, float h, long now) {
-        g.drawString(font, text(w.prop("label")), p.x(), p.y() + 1, MUTED, false);
+        fit(g, text(w.prop("label")), p.x(), p.y() + 1, p.w(), MUTED, false, false, w.id());
         int fy = p.y() + PanelLayout.LABEL;
         boolean focused = w.id().equals(focus);
         g.fill(p.x(), fy, p.x() + p.w(), fy + PanelLayout.FIELD - 1, FIELD);
@@ -531,10 +528,9 @@ public class PanelScreen extends Screen {
             // A seam of stitches between joined rooms.
             if (i > 0) for (int sy = p.y() + 3; sy < p.y() + p.h() - 3; sy += 4) g.fill(x0 - 2, sy, x0, sy + 2, BRASS);
             Component t = text(tiles.get(i).get("text"));
-            String clipped = font.plainSubstrByWidth(t.getString(), x1 - x0 - 6);
             // A tile's text may carry its own colour (rf456: an Arcana card's suit).
             int ink = tiles.get(i).get("text") instanceof Map<?, ?> tm && tm.get("c") instanceof Number c ? 0xFF000000 | c.intValue() : INK;
-            g.drawCenteredString(font, clipped, (x0 + x1) / 2, p.y() + (p.h() - 8) / 2, picked ? 0xFFFFFFFF : ink);
+            fit(g, t, (x0 + x1) / 2, p.y() + (p.h() - 8) / 2, x1 - x0 - 6, picked ? 0xFFFFFFFF : ink, true, true, w.id() + "#" + i);
         }
     }
 
@@ -555,8 +551,67 @@ public class PanelScreen extends Screen {
         for (PanelLayout.Placed p : placed) {
             if (!p.contains(mx, my) || my < bodyTop || my > bodyBottom) continue;
             Object tip = p.widget().prop("tooltip");
-            if (tip != null) g.renderTooltip(font, font.split(text(tip), 200), mx, my);
+            if (tip != null) {
+                g.renderTooltip(font, font.split(text(tip), 200), mx, my);
+                return;
+            }
         }
+        // Text cut short to fit shows in full under the mouse.
+        for (Clipped c : clipped) {
+            if (mx >= c.x0 && mx < c.x1 && my >= c.y0 && my < c.y1 && my >= bodyTop && my <= bodyBottom) {
+                g.renderTooltip(font, font.split(c.full, 200), mx, my);
+                return;
+            }
+        }
+    }
+
+    // --- fitting text (rf450) ---------------------------------------------------------------------------
+
+    /** Text drawn shorter than it is, with the box it was drawn in, so hovering shows it whole. */
+    private record Clipped(Component full, int x0, int y0, int x1, int y1) {}
+
+    private final List<Clipped> clipped = new ArrayList<>();
+
+    /** The smallest a label shrinks to before it's cut short instead. */
+    static final float MIN_TEXT_SCALE = 0.7f;
+
+    /**
+     * Draws {@code t} within {@code maxW} pixels: as it is when it fits, else shrunk (down to {@link #MIN_TEXT_SCALE},
+     * kept on the same middle line), else shrunk and cut short with an ellipsis (shown whole on hover). Every widget's text
+     * goes through this so nothing spills out of its plate, whatever the language or the GUI scale.
+     *
+     * @param x        the left edge, or the middle when {@code centered}
+     * @param y        the top of an unshrunk line
+     * @param shadow   with the font's drop shadow
+     * @return the width drawn
+     */
+    private int fit(GuiGraphics g, Component t, int x, int y, int maxW, int color, boolean centered, boolean shadow, String key) {
+        int width = font.width(t);
+        maxW = Math.max(8, maxW);
+        if (width <= maxW) {
+            g.drawString(font, t, centered ? x - width / 2 : x, y, color, shadow);
+            return width;
+        }
+        float scale = Math.max(MIN_TEXT_SCALE, maxW / (float) width);
+        Component shown = t;
+        if (width * scale > maxW) {
+            int room = (int) (maxW / scale) - font.width("…");
+            String cut = font.plainSubstrByWidth(t.getString(), Math.max(0, room)).stripTrailing();
+            shown = Component.literal(cut + "…").withStyle(t.getStyle());
+        }
+        float drawn = font.width(shown) * scale;
+        float left = centered ? x - drawn / 2f : x;
+        g.pose().pushPose();
+        // Shrunk about the line's middle, so it stays centred in its plate.
+        g.pose().translate(left, y + 4 * (1 - scale), 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, shown, 0, 0, color, shadow);
+        g.pose().popPose();
+        if (shown != t) {
+            int x0 = centered ? x - maxW / 2 : x;
+            clipped.add(new Clipped(t, x0, y - 4, x0 + maxW, y + 12));
+        }
+        return (int) Math.ceil(drawn);
     }
 
     // --- input ---------------------------------------------------------------------------------------

@@ -8811,3 +8811,11 @@ necromancy/fold pattern: a collection shaped over time, a panel page, supporting
   iron-block hardness (Fabled), obsidian (Mythic), never a block entity, and asks `Casters.mayEdit` per block.
 - Not playtested. Watch: ping spam (it uses the delivery's normal cooldown), how fast libraries fill, strike damage
   against crowds of one kind, and the world's note's 64-block shatter cap.
+
+## rf461: panel text fits its widgets
+- `PanelScreen.fit` draws every widget's text (headings, buttons, cycles, list options and labels, toggles, sliders,
+  inputs, gauges, strip tiles) within its plate: as is when it fits, else shrunk down to 0.7x on the same middle line,
+  else shrunk and cut with an ellipsis; cut text shows whole as a tooltip on hover. Cycles keep clear of their arrows.
+  New widget text should go through `fit`, never a bare `drawString`.
+- `PanelLayout.GAUGE` 14 -> 16 so a gauge's label sits inside its bar. Exosuit labels shortened ("Load", "needs %s").
+- From Jams's Exosuit panel screenshot (2026-10-19). Not playtested.

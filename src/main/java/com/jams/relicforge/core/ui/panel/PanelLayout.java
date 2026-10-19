@@ -12,7 +12,7 @@ public final class PanelLayout {
     private PanelLayout() {}
 
     public static final int GAP = 4, ROW_GAP = 8, HEADING = 14, BUTTON = 18, OPTION = 16, LABEL = 11, TOGGLE = 16, FIELD = 16, SLATE = 168,
-            GAUGE = 14, STRIP = 24;
+            GAUGE = 16, STRIP = 24;
 
     /** Measures wrapped text: the client's font, or a fixed-width stand-in in tests. */
     public interface Sizer {
