@@ -1,5 +1,5 @@
 {
-  "order": 181,
+  "order": 182,
   "weight": 3,
   "provides": ["buff", "defense"],
   "effects": [

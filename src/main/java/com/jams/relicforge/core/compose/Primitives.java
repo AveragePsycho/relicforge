@@ -158,6 +158,9 @@ import java.util.Set;
  *                                               swallow it whatever its health
  *   nightfall     [radius, seconds]             a patch of night where it lands: dark enough to sink into, and creatures
  *                                               in it lose sight of anything more than a few blocks off
+ * Arcana (rf456; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
+ *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
+ *                                               card into its hand, if it has room (nothing without one)
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -211,6 +214,8 @@ public final class Primitives {
             "exsanguinate", "blood_burst",
             // Release (2026-10-19): the spirit's marks and a released blade's echo
             "spirit_cut", "resonate",
+            // rf456: Arcana's companion (a hit draws a card for the deck the caster carries)
+            "draw_card",
             // the Looking-Glass cornerstone: half into the glass
             "reflect");
 

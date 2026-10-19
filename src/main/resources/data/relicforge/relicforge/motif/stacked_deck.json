@@ -1,0 +1,6 @@
+{
+  "order": 493,
+  "weight": 4,
+  "requires_any": ["deck"],
+  "words": ["of the Stacked Deck", "of Marked Cards"]
+}

@@ -3633,7 +3633,48 @@ each release stage is learned by beating the spirit in a duel. Rite kind `releas
   the released blade hits the creature 25% harder and each such blow holds the release open 1 s).
 - **Alone:** +25% stage length, a third technique slot, half duel rest, +10% damage.
 
-## Looking-Glass, the mirror world (cornerstone rite, rf456; spec /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11)
+## Cornerstone: Arcana (built in rf456)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.rite.ArcanaRite`), from Rare.
+
+- **The deck.** The relic is a deck of cards kept on its stack (`RelicArcana`, `core.arcana.Deck`): the cards, a draw
+  pile and a hand of 3. Its first use deals a starter deck: the 2-6 of its lead element's suit and a 3 of each other
+  suit (a lone rite 2-8; a Mythic deck also the Fool). The deck holds 20/26/30 cards (Rare/Fabled/Mythic, +4 alone),
+  never fewer than 5. When the pile runs dry the discard is shuffled back in.
+- **Cards** (`core.arcana.Card`, `Suit`): four suits, ranks ace (1) to king (14; Page, Knight, Queen, King).
+  Swords cut (damage, shredded armour), Wands force (damage, knockback), Cups mend (heal you and allies, slow the
+  target), Pentacles hold (ward you, root the target); from the Eight up the status is stronger. A card's power is
+  0.6 + 0.05 per rank. A card made from a shard carries its element, which adds a rider (fire sets alight, ice slows
+  hard, void leaves it vulnerable... `ArcanaRules.rider`).
+- **Presses** (`ArcanaRules.actions`, CastBindings): cast draws a card into the hand and it **flickers** at what you
+  aim at (35% of its power); with a full hand cast plays it; sneak-cast plays a hand early. With the stacked deck, an
+  empty hand's sneak-cast cuts the top card to the bottom.
+- **Combos** (`core.arcana.Combo`, minors only): high card x1, suited pair x1.25, pair x1.6, flush x1.8 (plus the
+  suit's bonus: swords amplify, wands a blast, cups cleanse and heal, pentacles ward allies), run x2 (each card leaps
+  to the next foe within 8 blocks), trips x2.6 (every card lands on everything within 4 of the target), straight flush
+  x3.2. Each played card plays at 80% of its power times the hand's multiplier.
+- **Building it** (panel page G, `core.arcana.ArcanaPanel`): the hand and what it makes, the deck ten cards a page
+  (pick a card to read it, take it out), a shuffle, and "Make a card" from what's in the pack: a **relic shard** makes
+  a card of its element's suit with a rank from its rarity's band (Common 1-5, Uncommon 4-8, Rare 7-11, Fabled 10-13,
+  Mythic 12-14); a **Facsimile part** makes a fixed card (fang the 5 of Swords, eye the Page of Cups, remains the
+  Knight of Pentacles... `ArcanaRules.PARTS`), so a deck can be built towards runs and flushes. One item per card.
+- **Ranks.** Rare: the deck. **Fabled**: Fabled and Mythic shards make **trumps** (play x1.5 and lift the hand's
+  multiplier by 0.5 each). **Mythic** changes the rules: Mythic shards make the **Major Arcana** (`MajorArcana`, 22,
+  each once per deck), which don't count towards the combo and play their own world-sized effect at the hand's
+  multiplier: the Tower calls lightning and a storm, the Moon brings night, the Sun noon, the World a gravity well,
+  Judgement gets fallen players up... Three bend the rules: the Fool is a joker, the Magician plays the minors twice,
+  the Wheel of Fortune deals a fresh hand.
+- **Other triggers.** By affinity (psychic, a little spatial and void) a non-deal relic can roll the rite on hit (30%,
+  rests 0.75 s) or kill: that draws, and a full hand plays on what was hit. Creatures bearing it flicker a card.
+- **Companions** (they only matter beside a deck): payload **Draw** (on shots: a hit draws a card for the first deck
+  you carry, flickering at what was hit), motif **Stacked Deck** (on a deal relic: the next card shows on the HUD and
+  panel, and the cut), modifier **Wild Card** (any relic: while carried, each reshuffle deals a joker into the deck,
+  which counts as whatever card makes the best hand).
+- **HUD** (`client.ArcanaHud`): the hand right of the hotbar as small cards in suit colours, empty places, the combo
+  it makes and its multiplier, the next card with the stacked deck.
+
+## Looking-Glass, the mirror world (cornerstone rite, rf457; spec /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11)
 Jams approved it as a cornerstone ("set piece": a build-enabling power at the heart of a power set, like necromancy or
 the fold).
 - **What it is.** `core.rite.LookingGlassRite`, bound to the `looking_glass` delivery (Rare, the fold's way; cost 0.35).

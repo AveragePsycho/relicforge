@@ -8685,7 +8685,25 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
 - Try it: `/relicforge relic release water mythic`, cast to draw, G for the spirit page, challenge, win, cast with the blade
   in hand to release, sneak-cast to climb. Not playtested.
 
-## rf456: Looking-Glass, the mirror world (cornerstone rite)
+## rf456: Arcana, a cornerstone rite (a deck of cards)
+- Design: DESIGN.md "Cornerstone: Arcana"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 4.
+- Core `core/arcana/`: `Card`, `Suit`, `Deck` (cards, pile, hand; JSON on the stack), `Combo` (hand evaluation,
+  jokers), `MajorArcana` (22 majors as composed effects + 3 rule majors), `ArcanaRules` (card effects, element riders,
+  flush bonuses, play plan, shard/part cards, starter deck, presses), `ArcanaPanel` (panel page). `core/rite/ArcanaRite`
+  (registered in `Rites`). Tests: `ArcanaTest` (14).
+- MC `arcana/ArcanaService`: the handler (draw/play/cut through `PressBindings`, hit and kill triggers, panel with the
+  pack's shards and parts), `drawFor` behind the new `draw_card` primitive, jokers from equipped `wild_card` relics.
+  `client/ArcanaHud` draws the hand. `SpatialCore.markContentsDirty` resyncs the core after a draw so the HUD sees it.
+  Panel strips now draw a tile's text colour (`PanelScreen.strip`).
+- Pool: delivery `deal`, payload `draw` (projectile/missile only), motif `stacked_deck`, modifier `wild_card`
+  (`DefaultAxisPool.arcana`, last). Shipped JSON re-exported. Arcana is player-only for bearer casts.
+- Generator: `generateWith` for a motif now favours payloads that give what the motif needs (report_card's stacks),
+  so FloorStock's placement test no longer rides on seed luck; BoilerBossTest no longer expects a placed bridge to
+  name steam (it deals no damage).
+- Try it: `/relicforge relic deal psychic rare`, equip it, cast three times, cast again to play; G builds the deck
+  from shards and Facsimile parts in your pack. Not playtested.
+
+## rf457: Looking-Glass, the mirror world (cornerstone rite)
 - Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11 (Jams approved 2026-10-19). Full write-up
   in DESIGN.md "Looking-Glass, the mirror world".
 - Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,

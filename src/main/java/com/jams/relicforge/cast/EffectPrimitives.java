@@ -343,6 +343,7 @@ public final class EffectPrimitives {
                     ctx.profile().damage() * e.num("share", 0.25) * power);
             case "blood_burst" -> com.jams.relicforge.hemo.Hemomancy.crimsonTide(ctx, target, e.num("radius", 3), e.num("share", 0.5));
             // Necromancy and folding (rf58): summon.ThrallService, cast.Banishment.
+            case "draw_card" -> com.jams.relicforge.arcana.ArcanaService.drawFor(ctx, target, point); // rf456
             case "raise_thrall" -> {
                 if (target != null && target != caster && !target.isAlive()) com.jams.relicforge.summon.ThrallService.raiseFrom(ctx, target);
             }

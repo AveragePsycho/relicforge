@@ -1242,6 +1242,7 @@ public final class DefaultAxisPool {
         fortune(pool);   // rf453: cornerstone 18
         hemomancy(pool);   // rf454
         release(pool);   // the Release cornerstone (2026-10-19)
+        arcana(pool);   // rf456
         lookingGlass(pool);   // cornerstone: the mirror world
         return pool;
     }
@@ -1383,6 +1384,18 @@ public final class DefaultAxisPool {
         ruleProviding(pool, "crimson_tide", 4, tags("blood"), tags("damage", "blood_rite"), none(),
                 new String[]{"of the Crimson Tide", "of Red Tides"}, MotifRule.of("kill", Map.of(), fx("blood_burst", "radius", 3, "share", 0.5)));
         modifier(pool, "clotting", 6, none(), tags("blood_rite"));
+    }
+
+    /**
+     * rf456, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
+     * matter beside one. draw (on shots: a hit draws a card for the deck you carry), stacked_deck (on the deck: the next card
+     * shows, and an empty hand's sneak-cast cuts it) and wild_card (each relic carrying it deals a joker into the deck).
+     */
+    private static void arcana(AxisPool pool) {
+        delivery(pool, "deal", 3, Rarity.RARE, tags("rite_cast", "deck", "rite:arcana"), "Deck", "Hand", "Arcana");
+        composed(pool, "draw", 2, none(), tags("projectile", "missile"), tags("self_only"), fx("draw_card"));
+        motif(pool, "stacked_deck", 4, none(), tags("deck"), "of the Stacked Deck", "of Marked Cards");
+        modifier(pool, "wild_card", 2, none(), none());
     }
 
     /**
