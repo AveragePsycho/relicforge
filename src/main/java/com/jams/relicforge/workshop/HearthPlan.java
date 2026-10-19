@@ -32,6 +32,8 @@ import java.util.Optional;
  *   <li>at least {@link #MATERIAL_COUNT} of one artifact material (iron, diamond, a Facsimile's plates...):
  *       an artifact at its material's rank. Relic shards don't go in (rf325: no shard pile buys a Fabled or Mythic
  *       piece; Lattice Ingots are the one sure way).</li>
+ *   <li>one Exo Schematic and at least {@link #MATERIAL_COUNT} of one material: an Exosuit module at the material's rank,
+ *       the anvil's pattern picking which module.</li>
  * </ul>
  */
 public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, String material, Problem problem, long seed,
@@ -41,7 +43,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
 
     public enum Problem {
         NONE, EMPTY, MIXED, FEW_RELICS, MANY_RELICS, SPREAD, SHARD_COUNT, SHARD_RANKS, UNKNOWN_ITEM, MIXED_MATERIALS,
-        FEW_MATERIALS, NO_PATTERN, SHARD_ARTIFACT;
+        FEW_MATERIALS, NO_PATTERN, SHARD_ARTIFACT, SCHEMATICS;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -116,19 +118,28 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
 
         ArtifactPool pool = RelicContent.artifacts();
         ArtifactMaterial material = null;
-        int count = 0;
+        int count = 0, schematics = 0;
         for (ItemStack s : others) {
+            if (schematic(s)) {
+                schematics += s.getCount();
+                continue;
+            }
             ArtifactMaterial m = materialOf(pool, s);
             if (m == null) return bad(Problem.UNKNOWN_ITEM);
             if (material != null && !material.id().equals(m.id())) return bad(Problem.MIXED_MATERIALS);
             material = m;
             count += s.getCount();
         }
-        if (count < MATERIAL_COUNT) return bad(Problem.FEW_MATERIALS);
+        if (material == null || count < MATERIAL_COUNT) return bad(Problem.FEW_MATERIALS);
         if (!shards.isEmpty()) return bad(Problem.SHARD_ARTIFACT);
         Map<String, Integer> el = new LinkedHashMap<>();
         Rarity rarity = material.minRarity();
         for (String e : material.elements()) if (Stats.ELEMENTS.contains(e)) el.merge(e, 1, Integer::sum);
+        if (schematics > 1) return bad(Problem.SCHEMATICS);
+        if (schematics == 1) {
+            return new HearthPlan(JobKind.MODULE, rarity, ranked(el), material.id(), Problem.NONE, 0,
+                    com.jams.relicforge.core.exo.ExoModule.ids());
+        }
         List<String> patterns = new ArrayList<>();
         for (ArtifactKind k : ArtifactKind.values()) {
             final Rarity r = rarity;
@@ -150,6 +161,8 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
                 out.add(ItemStack.EMPTY);
             } else if (RelicNbt.fromStack(s).isPresent() || RelicShardItem.rarity(s).isPresent()) {
                 out.add(s.copy());
+            } else if (schematic(s)) {
+                out.add(s.copyWithCount(1));
             } else {
                 int n = Math.min(material, s.getCount());
                 material -= n;
@@ -171,7 +184,12 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
     /** Whether the Hearth takes this item at all. */
     public static boolean accepts(ItemStack s) {
         return RelicNbt.fromStack(s).isPresent() || RelicShardItem.rarity(s).isPresent()
-                || materialOf(RelicContent.artifacts(), s) != null;
+                || materialOf(RelicContent.artifacts(), s) != null || schematic(s);
+    }
+
+    /** An Exo Schematic: with metal, the work becomes an Exosuit module. */
+    public static boolean schematic(ItemStack s) {
+        return !s.isEmpty() && s.getItem() == com.jams.relicforge.exo.ExoRegistry.SCHEMATIC.get();
     }
 
     private static List<String> ranked(Map<String, Integer> counts) {

@@ -1,5 +1,5 @@
 {
-  "order": 586,
+  "order": 606,
   "weight": 3,
   "provides": ["heavy", "melee"],
   "requires_any": ["wielded"],

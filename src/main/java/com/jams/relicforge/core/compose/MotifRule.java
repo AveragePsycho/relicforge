@@ -69,6 +69,11 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
         public Situation(double roll, int castCount, double healthFraction, int stillTicks) {
             this(roll, castCount, healthFraction, stillTicks, 0);
         }
+
+        /** The same moment with another roll (rf453: whether only the chance failed a rule). */
+        public Situation withRoll(double r) {
+            return new Situation(r, castCount, healthFraction, stillTicks, stacks, self, target, world);
+        }
     }
 
     /** Whether the conditions hold. {@code castCount} counts this cast (the first cast is 1). */

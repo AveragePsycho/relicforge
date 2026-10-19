@@ -198,6 +198,7 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         return switch (plan.kind()) {
             case FUSION -> Component.translatable("screen.relicforge.hearth.tip.fusion");
             case SHARDS -> Component.translatable("screen.relicforge.hearth.tip.shards");
+            case MODULE -> Component.translatable("screen.relicforge.hearth.tip.module");
             case ARTIFACT -> {
                 // rf325: shards no longer raise an artifact's rank; its material sets it.
                 if (plan.rarity() == Rarity.MYTHIC) yield Component.translatable("screen.relicforge.hearth.tip.top");

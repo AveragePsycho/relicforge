@@ -1,5 +1,5 @@
 {
-  "order": 324,
+  "order": 329,
   "weight": 4,
   "min_rarity": "rare",
   "provides": ["exotic", "patron", "rite:patron"],

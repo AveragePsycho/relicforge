@@ -8558,7 +8558,103 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
 - **Verified:** `PatronTest` (14) and the whole suite pass (one test needs a Maven jar the sandbox lacks, as before); whole mod compiles (`tools/compile_check.sh`). **Check in game:**
   a beseech relic's G page, kill liked mobs and offer items, beseech, petition and finish a deed (gift shows on the
   page and as an effect), break a fast, let a deed run out, the Mythic call, an offering bolt, a faithful relic.
-## rf449: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
+
+## rf449: the Exosuit, a cornerstone rite (cornerstone idea 8)
+- Rite `core/rite/ExosuitRite` (from Rare, only on the `exosuit` delivery): rank, rack 4/6/8 (+1 alone), power
+  1 + 0.1/step (+0.1 alone, ±0.05), vent 3 + step (+1 alone), Mythic mode siege or phantom, light from `light_frame`.
+  Spec `core/exo/ExoSpec`; numbers in `core/exo/ExoRules` (Loadout, Weapon, share/heat by mode).
+- Frame `core/exo/ExoFrame` (rack of `ModuleStack` + slot fitting, JSON on the relic stack under `RelicExoFrame`),
+  slots `ExoSlot`, modules `ExoModule` (colour, weapon, minimum suit rank, slots). Panel page `core/exo/ExoPanel`
+  (rack choice, Load, Eject, a cycle per slot, suit summary and volley-heat gauge).
+- Runtime `exo/Exosuits` (handler registered in RiteRuntime; `press` hooked into CastingService after SiegeEngine):
+  deploy/stow, CastBindings FIRE (CAST, when armed) and STOW (SNEAK_CAST, CAST), Heat through `Resources.gain` and
+  the core's resource spend, attributes (armour, toughness, speed, knockback in siege; UUIDs 6b1f9a7e-...301-304),
+  mayfly thrusters with heat debt, servos jump/fall, drone heals, blade on outgoing hits, frontal shield on incoming,
+  beam (`Targeting.alongRay`) and missiles (`RelicProjectile.launchArms`), siege/phantom by crouching still 20 ticks.
+  `ResourceRules.uses` shows Heat on the HUD for an exosuit relic. `self: suited` condition (Conditions, RuleFacts).
+- Items `exo/ExoRegistry` (own DeferredRegister): `exo_module` (NBT `ExoModule`, model by `relicforge:module`
+  property), `exo_schematic` (shapeless recipe). Hearth: one schematic + 3 metal = JobKind.MODULE (HearthPlan,
+  WorkshopService, anvil pattern = module; `JobKind.patternKey`).
+- Client: `ExoPacket` (protocol 87) to trackers; `client/exo/ClientExo`, `ExoDraw`, `ExoLayer` (player skins),
+  first person on RenderArmEvent. Item models `tools/gen_exo_items.py`; previews `tools/exo_preview.py` with
+  `ExoPreviewDump` (test sources); stills in /mnt/project-files/relic-powers/exosuit/.
+- Demos `exosuit`, `exosuit_light`, `afterburner`. Tests `ExoTest` (7). Not playtested.
+
+## rf450: the Grove cornerstone (a garden that fights)
+- Jams approved idea 14 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md. DESIGN.md "The Grove" has the
+  numbers. Defaults picked where the spec forked: plants are entities drawn from vanilla block models (not real blocks,
+  so no griefing or claim trouble beyond a place check); crossing costs one XP level; the World Tree is raised from the
+  panel; wild seeds come from cutting plant blocks or slaying creatures; the root road is sneak-cast near your plants.
+- Core: `core/grove` (Species, Seed, Crossing, SeedLibrary, WildSeeds, GroveSpec, GrovePanel), `core/rite/GroveRite`
+  (registered in `Rites`). `GroveTest` covers seeds, crossing, the library, wild seeds, growth, tiers, bindings, the page
+  and its lang.
+- Game: `grove/GroveContent` (entity `relicforge:grove_plant`, own register, called from `RelicForge`), `GrovePlant`,
+  `GroveService` (RiteHandler in `RiteRuntime`, events for wild seeds and seedling marks), `GroveSavedData`
+  (`relicforge_groves`). Client: `client/grove/GrovePlantRenderer` (+ its own renderer registration).
+- Entries in `DefaultAxisPool.grove`: delivery `sow`, payload `seedling` (`plant_seed`), motif `overgrowth`
+  (`tend_grove`), modifier `fast_bloom`; both primitives are player-only for bearers. Demo relic `sow`.
+- **Check in game:** plant with a sow relic and watch it grow (G picks the seed; `/time add` doesn't speed growth, game
+  ticks do); a thornwall blocks mobs; pods turn and spit; a ward oak stops skeleton arrows; cross at Fabled; raise the
+  World Tree at Mythic and take the root road; break grass in a desert with a Grove relic on until a cactus seed turns
+  up. Not playtested.
+
+## rf451: Contagion, a plague you design (cornerstone idea 20)
+- Spec: `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` section 20 (Jams approved it 2026-10-19).
+- Core: `core/rite/ContagionRite` (kind `contagion`, Rare up; cast, hit, kill, marked triggers; affinity corrosive 4,
+  verdant 2, necrotic 2; alone: hosts x1.5, +10 s, one more symptom, a better way to spread, points x1.5),
+  `core/plague/PlagueRules` (every number, who can catch it), `Strain` (tiers, points, count, pandemic; encode/decode),
+  `StrainPanel` (the panel's Strain page and its changes). Tests: `ContagionTest`.
+- Runtime: `plague/ContagionService` (handler, hosts in memory, one pulse a second staggered by entity id, LivingHurt for
+  touch and blood, LivingDeath for blood and outbreak bursts, Blightward cures on the next pulse), `plague/StrainBook`
+  (SavedData `relicforge_strains`, per owner and relic seed). Game rule `relicforgeContagionPeople` (off): players (where
+  PvP allows) and villagers only catch it when on. Owner, allies, pets, thralls and servants never.
+- Entries: delivery `sow_plague` (Rare, cast sows, sneak-cast flares, CastBindings `contagion.sow`/`contagion.flare`),
+  payload `patient_zero` (Rare, primitive `infect`), motif `outbreak`, modifier `dormant` (both need `rite:contagion`).
+  Demo relic `contagion`. Player-only (`RiteRuntime.PLAYER_ONLY`; a bearer's contagion does nothing).
+- Defaults picked where the spec forked: symptom damage has no attacker (sick mobs don't hunt you; `setLastHurtByPlayer`
+  keeps the kill), infections are in memory only (a restart or unloaded chunk ends them), an outbreak ends when its owner
+  logs out, Rare strains are fixed. Not playtested.
+
+## rf452: Umbral, a cornerstone rite (cornerstone idea 12, living in shadows)
+- Pitch: Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Full
+  description in DESIGN.md "Umbral".
+- Core: `core/rite/UmbralRite` (tiers, alone bonus, affinity shadow 4 / void 2 / psychic 1, the presses),
+  `core/umbral/UmbralSpec` (numbers, connected darkness, swallowing, bonds), `ShadowHold` (stacks and creatures, JSON on
+  the stack under `RelicShadowHold`), `ShadowHoldPanel` (the G page). Test: `UmbralTest`.
+- Server: `umbral/UmbralService` is the rite handler, sinking (player tick, the vanish packet hides the player whole),
+  coming up behind, the ambush (`LivingHurtEvent`), swallowing (the creature saved whole, then discarded), servants
+  (`DominionService.bind`, own pets unbound; death cancelled and sent back wounded; kills deepen the bond), nightfall and
+  eclipse patches, and the shadow_bind mark. `RiteRuntime.PLAYER_ONLY` gains umbral.
+- Entries (appended last in `DefaultAxisPool.umbral`): delivery `umbral` (Rare, rite_cast; the id `shadow_step` was
+  already a payload), payload `shadow_bind`, motif `nightfall`, modifier `deep_shadow`. Shipped data re-exported.
+  Demos: `umbral`, `umbral_eclipse`, `shadow_bind`, `nightfall`.
+- Defaults picked where the spec forked: coming up needs the creature in sight (the darkness between is sampled along
+  the straight line, not pathed round corners); the servant look is ink particles at the feet (no recoloured model);
+  the eclipse is Darkness on foes plus lost targets (no real lighting change).
+- `FloorStockTest.generateWithPlacesExactlyThatOneEntry` (report_card) fails on master too before this merge; not this
+  change's.
+- Not playtested. Watch: the light threshold outdoors at night (sky light dims to 4 under a clear night), whether 1.5
+  blocks of notice is too safe, servants that were sitting pets, and creatures with large saved data.
+
+## rf453: Fortune, a luck cornerstone (cornerstone 18, Jams approved 2026-10-19)
+- Spec: project file `relic-powers/cornerstone-rites-ideas-2.md` section 18. Design and numbers: DESIGN.md "Fortune".
+- Core: `core/rite/FortuneRite` (kind `fortune`, from Rare, any relic fits; radiance 2, psychic/void/metal 1 affinity;
+  cast through `roll_the_bones`, else kill-fed), `core/fortune/Charm` (six charms, tin/silver/gold by copies),
+  `FortuneSpec` (rite params), `Fortune` (state on the stack: luck, debt, case, slots, borrow, rerolls; bend, gain,
+  misfortune, charm finds), `FortunePanel` (G page). Test `FortuneTest`.
+- Server: `rite/FortuneService` (handler, events, jinxes, streaks, wishbone, Mythic shift reroll). Stack tag `RelicFortune`.
+  Hooks (one line each): `StatEffects.crit(p, target)` (and `StatEvents`), `RiteRuntime.onHit` and `MotifRuntime.hitPasses`
+  (procs), `PayloadApplier` (double-or-nothing toss), `RelicDropModifier` (cat's eye reroll at 3x odds),
+  `EffectPrimitives`/`Primitives`/`PowerExplainer` (`jinx` primitive). `RelicGenome.withDormant`,
+  `MotifRule.Situation.withRoll` added.
+- Entries (`DefaultAxisPool.fortune`, last): delivery `roll_the_bones`, payload `jinx`, motif `double_or_nothing`,
+  modifier `loaded_dice`. Shipped JSON regenerated (`ExportShippedData`).
+- Defaults picked where the spec forked: Rare bends crits, misses and drops with the three starter charms (2 slots);
+  "Fabled charms" read as finding the other three (coin, cat's eye, wishbone) and 3 slots; Mythic 4 slots and one
+  shift reroll (needs a full meter, spends it). Debt is paid by luck gained, experience levels (panel, 10 debt a level)
+  or passing the curse (sneak-cast). Emblem members are copies, so a Fortune relic inside an emblem doesn't keep its
+  luck between core rebuilds (same as the ossuary). Not playtested.
+## rf454: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
 - Pitch: Jams approved idea 17 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Built on
   the fold/necromancy pattern: a rite kind, a collection shaped on the relic (the tuning library), a panel page (G),
   companion entries, and Rare/Fabled/Mythic tiers. Full description in DESIGN.md "Sonance".
