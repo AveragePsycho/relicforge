@@ -8442,7 +8442,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
 - Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
 
-## rfXXX: Puppetry, a cornerstone rite (cornerstone idea 7)
+## rf444: Puppetry, a cornerstone rite (cornerstone idea 7)
 - Rite `core/rite/PuppetryRite` (from Rare; psychic leans 3, force and spatial 1). Bound by the new `pull_strings`
   delivery (cast; Rare) and the `string` payload (any delivery: trigger HIT, the relic's hits unfurl the troupe and send
   it at what was hit). Fingers 2/5/10 (Rare/Fabled/Mythic, +1 alone, +1 `nimble_fingers`, cap 10), power 0.45/0.55/0.65
@@ -8466,6 +8466,6 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   breaks (death cancelled, condition 0, back into the relic). Logout, death, dimension change, server stop all fold the
   troupe back; a puppet left in the world after a crash discards itself. Hidden blade motif: a second hit for 50% 4 ticks
   later. `string_up` primitive (the `string` payload, 8 s): PUPPETED plus following the owner's troupe orders.
-- Strings: `network/PuppetStringsPacket` (protocol 85) every 5 ticks to trackers; `client/vfx/PuppetStrings` draws three
+- Strings: `network/PuppetStringsPacket` (protocol 86) every 5 ticks to trackers; `client/vfx/PuppetStrings` draws three
   sagging glowing threads per puppet (head, both shoulders) from the owner's fingers (right hand 0-4, left 5-9), tight
   while striking. Demos `pull_strings`, `pull_strings_mythic`, `string`. Tests `PuppetryTest` (10). Not playtested.
