@@ -1,5 +1,5 @@
 {
-  "order": 437,
+  "order": 439,
   "weight": 4,
   "excludes": ["channel", "toggle"],
   "words": ["of the Loyalty Card", "of the Stamp Card"],

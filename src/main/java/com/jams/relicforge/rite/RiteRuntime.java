@@ -100,6 +100,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.HemomancyRite.ID, com.jams.relicforge.hemo.Hemomancy.HANDLER); // rf454
         register(com.jams.relicforge.core.rite.ArcanaRite.ID, com.jams.relicforge.arcana.ArcanaService.HANDLER); // rf456
         register(com.jams.relicforge.core.rite.LookingGlassRite.ID, com.jams.relicforge.glass.GlassService.HANDLER); // cornerstone: the mirror world
+        register(com.jams.relicforge.core.rite.SwarmRite.ID, com.jams.relicforge.swarm.SwarmService.HANDLER); // the Swarm cornerstone
     }
 
     public static void register(String kind, RiteHandler handler) {

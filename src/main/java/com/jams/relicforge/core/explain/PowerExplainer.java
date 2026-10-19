@@ -1330,6 +1330,7 @@ public final class PowerExplainer {
             case "spirit_cut" -> Key.of("effect.spirit_cut", secs(e.num("seconds", 8) * 20),
                     pct(com.jams.relicforge.core.release.ReleaseRules.CUT_BONUS));
             case "resonate" -> Key.of("effect.resonate", pct(e.num("share", 0.2)));
+            case "infest" -> Key.of("effect.infest", secs(e.num("seconds", 6) * 20), String.valueOf(e.integer("motes", 4)));
             case "reflect" -> Key.of("effect.reflect", secs(e.num("seconds", 4) * 20));
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));

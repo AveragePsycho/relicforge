@@ -1,5 +1,5 @@
 {
-  "order": 730,
+  "order": 734,
   "weight": 1,
   "provides": ["suits:earth", "suits:force", "suits:psychic"],
   "words": ["Sunder"],

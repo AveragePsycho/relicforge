@@ -8703,7 +8703,42 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
 - Try it: `/relicforge relic deal psychic rare`, equip it, cast three times, cast again to play; G builds the deck
   from shards and Facsimile parts in your pack. Not playtested.
 
-## rf457: Looking-Glass, the mirror world (cornerstone rite)
+## rf457: the Swarm cornerstone (idea 13 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md; Jams approved)
+- Rite kind `swarm` (`core/rite/SwarmRite`, Rare up; verdant leans to it most, corrosive, shadow and lightning a little).
+  The new `swarm` delivery (Rare, `rite:swarm`) casts it; any other relic that rolls it (affinity, or the `infest`
+  payload's binding) sends its swarm after what it hits (trigger hit, chance 18-24%, sortie 8-10 s, rests 8 s).
+- Pure rules in `core/swarm`: `Colony` (on the relic stack as JSON under `RelicSwarm`: motes, food eaten since the last
+  queen, royal jelly, queens, reigning, panel shape and squads), `Queen` (traits venom, armour, speed, light, fury,
+  fecund, 1-3; `cross` mixes, a shared trait goes up a level, past the limit the weakest go), `Food` (kills, flowers,
+  ore, glowing things, each with its queen traits), `SwarmSpecies` (wasps, sparks, embers, crows, moths, motes by lead
+  element; the favourite food is worth double), `SwarmSpec`, `SwarmRules` (presses, sting/loss/flight/shape numbers),
+  `SwarmPanel` (the G page), `SwarmLook` (packet codes shared with the client). `SwarmTest` covers them.
+- Ranks: Rare one cloud, no queens (cap 24 motes); Fabled shapes (shield, spear, wings), 2 squads, 2 queens of 2 traits
+  (cap 40); Mythic scatter, 3 squads, 3 queens of 3 traits (cap 64). Alone: x1.5 motes, x1.2 sting, +1 squad, +1 queen
+  slot (Fabled up). `brood` modifier: x1.5 cap, food and jelly. `hive_mind` motif: every sting is the relic's own hit
+  (payloads and stacks); otherwise only the first sting on each creature per sortie is.
+- Presses (`SwarmRules.actions`, through CastBindings): home, cast sends the next squad where you aim (a cast), sneak-cast
+  takes the panel's shape (a cast); out, cast redirects them (free once all are out), sneak-cast calls them back (free);
+  shaped, cast uses the shape and sneak-cast lets it go (free). `CastingService` runs the free ones before the cooldown.
+- Runtime `swarm/SwarmService`: squads fly server side (home circling you and guarding within 3.5 blocks at half sting;
+  out stinging their target and what fights you nearby; an idle squad grazes small and tall flowers, coal, copper,
+  redstone, quartz and nether gold ore (down to stone), glow lichen, glow berries and amethyst buds, through
+  `Casters.mayEdit`). Kills by the owner feed every swarm they keep (bosses 5 bites). Shield: 25-60% of each blow, a mote
+  per 3 damage taken, swats projectiles. Spear: hurled through a line (`Targeting.alongRay`), the cloud stays out where it
+  lands. Wings: slow fall, cast beats you upward. Scatter (Mythic): flight, invisibility, blows cost motes instead of
+  health (`LivingAttackEvent` cancelled), back together under 15% of the cap; flight is put back as it was.
+- `infest` payload (primitive `infest`): a nest in what it hits hatches a brood when it dies (x1.5) or after its seconds;
+  the brood stings round it 8 s, then joins its layer's colony. Game rule `relicforgeSwarmSpreads` (off): no nests in
+  players or villagers, and no squad or brood picks one out by itself (sent straight at a player, PvP rules apply).
+- Client `client/vfx/SwarmFx`: every mote simulated (springs to its place in the cloud) and drawn as a tiny model: wasps
+  striped with blurred wings, crows flapping, moths with soft wings and a halo, sparks/embers/motes as glowing specks
+  with trails. Home and shaped clouds are placed from the owner every frame (shell, lance at the hand, beating wings,
+  scattered whirl). VfxPacket kinds `SWARM` (state every 4 ticks) and `SWARM_FX` (moments).
+- Demos: `swarm`, `swarm_fabled`, `swarm_mythic`, `infest`. Lang under `rite.relicforge.swarm.*`, `panel.relicforge.swarm.*`,
+  `swarm.relicforge.*`, `message.relicforge.swarm.*`. Defaults I picked where the spec forked: grazing ore takes only the
+  cheap ores (never iron, gold, diamond...); shapes are the swarm delivery's only. Not playtested.
+
+## rf458: Looking-Glass, the mirror world (cornerstone rite)
 - Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11 (Jams approved 2026-10-19). Full write-up
   in DESIGN.md "Looking-Glass, the mirror world".
 - Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,

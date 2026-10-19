@@ -590,7 +590,12 @@ public final class DemoRelics {
             spec("nightfall", Rarity.RARE, "bolt", p("burst_damage"), mo("nightfall"), none(), e("shadow")),
             // rf453: Fortune (cornerstone 18).
             spec("roll_the_bones", Rarity.MYTHIC, "roll_the_bones", p("haste"), none(), m("loaded_dice"), e("radiance")),
-            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal"))
+            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal")),
+            // The Swarm cornerstone (core.rite.SwarmRite): a Rare cloud, Fabled queens and shapes, Mythic scattering.
+            spec("swarm", Rarity.RARE, "swarm", p("burst_damage"), none(), none(), e("verdant")),
+            spec("swarm_fabled", Rarity.FABLED, "swarm", p("burst_damage"), mo("hive_mind"), m("brood"), e("lightning")),
+            spec("swarm_mythic", Rarity.MYTHIC, "swarm", p("burst_damage", "infest"), mo("hive_mind"), m("brood"), e("shadow")),
+            spec("infest", Rarity.RARE, "bolt", p("burst_damage", "infest"), none(), none(), e("fire"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

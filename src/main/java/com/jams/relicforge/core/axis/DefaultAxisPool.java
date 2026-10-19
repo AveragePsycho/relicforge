@@ -1243,6 +1243,7 @@ public final class DefaultAxisPool {
         hemomancy(pool);   // rf454
         release(pool);   // the Release cornerstone (2026-10-19)
         arcana(pool);   // rf456
+        swarm(pool);   // the Swarm cornerstone
         lookingGlass(pool);   // cornerstone: the mirror world
         return pool;
     }
@@ -1413,6 +1414,20 @@ public final class DefaultAxisPool {
         rule(pool, "overgrowth", 4, tags("garden"), none(), new String[]{"of Overgrowth", "of the Thicket"},
                 MotifRule.of("hit", Map.of(), fx("tend_grove", "share", 0.04, "radius", 16)));
         modifier(pool, "fast_bloom", 5, none(), tags("garden"));
+    }
+
+    /**
+     * The Swarm cornerstone (core.rite.SwarmRite): a delivery that sends the relic's living cloud, a payload whose hits
+     * leave nests that hatch more of it, a motif that makes every sting count as the relic's hit, and a modifier for a
+     * bigger, faster-breeding colony. Last, so every earlier entry keeps its order.
+     */
+    private static void swarm(AxisPool pool) {
+        delivery(pool, "swarm", 3, Rarity.RARE, tags("rite_cast", "summon", "area", "swarm", "rite:swarm"), "Swarm", "Hive", "Brood");
+        composed(pool, "infest", 3, tags("summon", "exotic", "swarm", "rite:swarm"), none(), tags("self_only"),
+                fx("infest", "seconds", 6, "motes", 4));
+        pool.add(new AxisEntry("hive_mind", AxisType.MOTIF, 10, Rarity.RARE, none(), tags("rite:swarm"), none(),
+                List.of("of the Hive Mind", "of One Mind")));
+        modifier(pool, "brood", 6, none(), tags("rite:swarm"));
     }
 
     private static void minimap(AxisPool pool) {

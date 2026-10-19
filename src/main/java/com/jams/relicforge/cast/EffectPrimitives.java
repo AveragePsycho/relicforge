@@ -387,6 +387,12 @@ public final class EffectPrimitives {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.rite.FortuneService.jinx(caster, target,
                         ticks(ctx, e, 8), e.num("strength", com.jams.relicforge.core.rite.FortuneRite.JINX_STRENGTH));
             }
+            // The Swarm cornerstone: a nest that hatches into a brood (swarm.SwarmService).
+            case "infest" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.swarm.SwarmService.nest(ctx, target, ticks(ctx, e, 6), Math.max(1, e.integer("motes", 4)));
+                }
+            }
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }

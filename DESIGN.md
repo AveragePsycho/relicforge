@@ -3674,7 +3674,24 @@ idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.r
 - **HUD** (`client.ArcanaHud`): the hand right of the hotbar as small cards in suit colours, empty places, the combo
   it makes and its multiplier, the next card with the stacked deck.
 
-## Looking-Glass, the mirror world (cornerstone rite, rf457; spec /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11)
+## The Swarm (cornerstone rite, rf457)
+
+A living cloud of tiny creatures of the relic's element lives in it: wasps (verdant, corrosive, earth), sparks
+(lightning, metal, force), embers (fire), crows (shadow, void, necrotic, blood), moths (ice, radiance, psychic) or
+glowing motes. Send it where you aim, split it into squads, shape it, and at Mythic scatter yourself into it.
+
+- **Build surface: breeding.** The colony grows by feeding: every kill, and an idle cloud grazes flowers, cheap ore and
+  glowing things (its favourite worth double). Food fills royal jelly; a full jelly raises a queen with a trait from what
+  it ate most (kills: venom or fury; flowers: speed or fecund; ore: armour; glowing things: light). Two queens cross into
+  a daughter with both their traits, a shared one a level up (1-3). The reigning queen's traits shape the whole swarm.
+- **Ranks.** Rare a cloud; Fabled shapes (shield, spear, wings), 2 squads, 2 queens; Mythic scatter, 3 squads, 3 queens.
+  A lone rite keeps half again as many motes, stings harder and has a squad and a queen slot more.
+- **Supporting entries.** `swarm` delivery; `infest` payload (a hit leaves a nest that hatches a brood); `hive_mind`
+  motif (every sting is the relic's hit); `brood` modifier (bigger, faster-breeding colony).
+- **Never spreads** to players or villagers unless the game rule `relicforgeSwarmSpreads` allows it.
+- Numbers and code: HANDOFF.md, rf457; core in `core/swarm`, runtime `swarm/SwarmService`, client `client/vfx/SwarmFx`.
+
+## Looking-Glass, the mirror world (cornerstone rite, rf458; spec /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11)
 Jams approved it as a cornerstone ("set piece": a build-enabling power at the heart of a power set, like necromancy or
 the fold).
 - **What it is.** `core.rite.LookingGlassRite`, bound to the `looking_glass` delivery (Rare, the fold's way; cost 0.35).
