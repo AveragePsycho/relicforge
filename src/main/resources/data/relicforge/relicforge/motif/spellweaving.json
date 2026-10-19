@@ -1,5 +1,5 @@
 {
-  "order": 398,
+  "order": 404,
   "weight": 3,
   "excludes": ["channel", "toggle"],
   "words": ["of Spellweaving", "of the Weave"],

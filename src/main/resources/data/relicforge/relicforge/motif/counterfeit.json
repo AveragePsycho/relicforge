@@ -1,5 +1,5 @@
 {
-  "order": 473,
+  "order": 479,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["counterfeit", "mimicry", "rite:mimicry"],

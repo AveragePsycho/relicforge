@@ -1,5 +1,5 @@
 {
-  "order": 334,
+  "order": 340,
   "weight": 3,
   "provides": ["exotic", "rite:swarm", "summon", "swarm"],
   "excludes": ["self_only"],

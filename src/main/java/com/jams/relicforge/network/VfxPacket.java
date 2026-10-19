@@ -243,6 +243,11 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         FRAME_PORTAL,
         /**
+         * Spilled blood (rf454, hemo.BloodPools): a standing pool at a (on the ground), radius its size, strength its
+         * colour (0xRRGGBB). Re-sent every second while it lasts; left alone it soaks away.
+         */
+        BLOOD_POOL,
+        /**
          * The Swarm cornerstone (swarm.SwarmService), one cloud's state, sent every few ticks: a its centre, b (the entity
          * it hangs on, or -1; squad + 16 * mode, core.swarm.SwarmLook; motes), radius its size, strength the entity it is
          * stinging (or -1). The client keeps it until it hears nothing for a while.

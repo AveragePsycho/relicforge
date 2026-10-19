@@ -469,7 +469,7 @@ public final class PowerExplainer {
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
             case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest", "covenant", "beseech",
-                 "sow_plague", "umbral", "roll_the_bones" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+                 "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
@@ -1316,13 +1316,20 @@ public final class PowerExplainer {
             case "burst" -> Key.of("effect.burst", num(cp.damage() * e.num("share", 1.5)), num(e.num("radius", 3)));
             case "amplify" -> Key.of("effect.amplify", pct(e.num("multiplier", 1.5) - 1), secs(e.num("seconds", 8) * 20));
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
-            case "raise_thrall", "command_thralls", "infect" -> Key.of("effect." + e.type());
+            case "raise_thrall", "command_thralls", "infect", "draw_card" -> Key.of("effect." + e.type());
             case "grave_mark", "banish", "trial_mark", "offering_mark" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
             case "invoke_patron" -> Key.of("effect.invoke_patron", num(cp.damage() * e.num("share", 0.6)), num(com.jams.relicforge.core.patron.PatronSpec.SMITE_COST));
             case "string_up" -> Key.of("effect.string_up", secs(Primitives.seconds(e, 8, sus) * 20));
             case "plant_seed" -> Key.of("effect.plant_seed", secs(e.num("seconds", 8) * 20));
             case "tend_grove" -> Key.of("effect.tend_grove", num(e.num("radius", 16)), pct(e.num("share", 0.04)));
             case "jinx" -> Key.of("effect.jinx", secs(e.num("seconds", 8) * 20), pct(e.num("strength", 0.25)));
+            // rf454: hemomancy's companions.
+            case "exsanguinate" -> Key.of("effect.exsanguinate", num(cp.damage() * e.num("share", 0.25)));
+            case "blood_burst" -> Key.of("effect.blood_burst", num(e.num("radius", 3)), pct(e.num("share", 0.5)));
+            // Release (2026-10-19): marks for a released blade, and its echo on other relics' hits.
+            case "spirit_cut" -> Key.of("effect.spirit_cut", secs(e.num("seconds", 8) * 20),
+                    pct(com.jams.relicforge.core.release.ReleaseRules.CUT_BONUS));
+            case "resonate" -> Key.of("effect.resonate", pct(e.num("share", 0.2)));
             case "infest" -> Key.of("effect.infest", secs(e.num("seconds", 6) * 20), String.valueOf(e.integer("motes", 4)));
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));

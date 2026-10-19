@@ -1,0 +1,7 @@
+{
+  "order": 115,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["blood_rite", "rite:hemomancy", "rite_cast"],
+  "words": ["Vein", "Bloodshaper", "Haemorrhage"]
+}

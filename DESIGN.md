@@ -925,6 +925,51 @@ and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core
   field 40% wider, points a quarter wider.
 - Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
 
+## Hemomancy (built in rf454)
+
+A cornerstone rite like necromancy and the fold (Jams approved the pitch 2026-10-19; brainstorm in project files
+`relic-powers/cornerstone-rites-ideas.md`, idea 5). You spend blood instead of Mana. Not playtested.
+
+- **The rite** (`core.rite.HemomancyRite`, numbers `core.hemo.HemoSpec`, runtime `hemo.Hemomancy` and `hemo.BloodPools`),
+  from Rare. Two shapes:
+  - *Bloodshaping* (delivery `bloodshaping`, Rare, tags `rite_cast`, `blood_rite`, `rite:hemomancy`): casting is the
+    rite. Your blood takes the form picked on the panel page: **Lash** (a whip 7 blocks along your aim, everything in
+    the line struck for 0.9 of a hit and hauled toward you), **Lance** (24 blocks, the first creature 1.25 of a hit,
+    two more behind it 0.7 of that), and from Fabled **Shards** (five darts in a 48 degree fan, a third of a hit each)
+    and **Ward** (absorption worth 1.5x the blood paid for 10 s; it bursts on the next creature that strikes you).
+  - *By affinity* on any other relic (blood leans 1, beside dominion and necromancy; trigger kill): that relic only pays in blood and
+    keeps a reservoir.
+- **Paying.** Instant casts (and charged releases) of a hemomancy relic cost 0.5 health per Mana (0.375 alone),
+  taken from blood pools within 2.5 blocks first, then the reservoir (the attuned blood first), then your health,
+  never under one heart. Health you pay spills half onto the ground at your feet.
+- **Pools.** Anything that bleeds and is hurt within 32 blocks of a player with a hemomancy relic equipped spills
+  half the damage (up to 5) as a pool under it; pools merge within 1.2 blocks (up to 12), take the colour of the
+  bigger blood, and dry up 60 s after they were last fed. Standing in one drinks 1 a second into the reservoir.
+  The undead, golems, blazes, slimes, vexes and armour stands don't bleed. Drawn with the physical liquid pools
+  (`client.vfx.Liquids#pool`, VfxPacket `BLOOD_POOL`); in memory only.
+- **The reservoir** (on the relic stack, `RelicBlood`, `core.hemo.Reservoir`): 10/15/20 health at Rare/Fabled/Mythic
+  (x1.5 alone). Every kill a player makes while one is equipped pours 25-37% of the dead's max health (1 to 8) into
+  the first with room, whatever made the kill (like the ossuary). The **reservoir page** (G, `core.hemo.HemoPanel`)
+  shows the blood held by type, picks which blood to spend first and which form a cast takes.
+- **Blood types** (`core.hemo.BloodType`), each a rider on the forms when it's what the cast spent: Red (heals you
+  15% of what it deals), Blight (half the blow jumps to the nearest creature within 4), Facsimile (the form turns
+  into another of yours and hits 20% harder), Ender (drags the struck to you), Nether (sets them on fire), Brine
+  (Slowness II 3 s). A creature's blood comes from what it is and where: Facsimiles, Blight kin, the End's, the
+  Nether's (or fire-immune), sea creatures', else red.
+- **Fabled:** the four forms and the **blood grip**: sneak-cast while looking at a creature that bleeds (16 blocks)
+  roots and stuns it 2-2.5 s (+1 alone; bosses 0.5 s).
+- **Mythic changes the rules.** *Sovereign*: every other relic in your core that is short of Mana pays the rest in
+  blood at the hemomancy relic's rate. *Blood Moon* (panel button, the reservoir at least three quarters full, takes
+  all of it): 20-28 s (+6 alone) of a blood-red sky over 48 blocks (Second Sky's painting, in blood); everything
+  there bleeds twice as much, your blood casts are free and hit 25% harder while you stay inside it, and pools you
+  stand in mend you 1 a second. It rests 180 s after; dying, leaving or logging out ends it early but still rests.
+- **Companions.** Payload `exsanguinate` (any relic): the hit draws 25% of the relic's damage as blood into your
+  reservoir, else half of it heals you; the wound spills a pool. Motif `crimson_tide` (relics with damage): a kill
+  bursts, striking within 3 blocks for half a hit, swallowing nearby pools for up to double. Modifier `clotting`
+  (bloodshaping only): 60% of the health its casts take heals back over 8 s. Primitives `exsanguinate` and
+  `blood_burst`.
+- **Bearers** with a bloodshaping relic throw a plain lance and pay nothing.
+
 ## Portals (built in rf67)
 
 A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
@@ -3555,7 +3600,81 @@ Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `rel
   tails). Modifier `loaded_dice` (bends 25% cheaper, +10% odds on every charm, 60% heads).
 - Code: `core/rite/FortuneRite`, `core/fortune/*`, `rite/FortuneService`.
 
-## The Swarm (cornerstone rite, rf454)
+## Cornerstone: Release (built in rf455)
+
+User's ask (Jams, 2026-10-19): idea 5 of `relic-powers/cornerstone-rites-ideas.md`, a sealed blade with a spirit inside;
+each release stage is learned by beating the spirit in a duel. Rite kind `release` (`core.rite.ReleaseRite`), delivery
+`release`, from Rare. Numbers in `core.release.ReleaseRules`.
+
+- **The blade.** Cast draws the sealed blade (a conjured weapon of the relic: katana/blade/rapier/... by element). Each
+  relic's spirit has a seeded name and release call (`SpiritNames`: "Drown, Weeping Heron!"), hidden until you first
+  beat it.
+- **Stages.** Rare learns the **Release** (level 1): the blade changes shape, +25% attack damage, +10% speed, 30-40 s,
+  rests 20 s. Fabled adds the **Full Release** (level 6): a great weapon, +60% damage, +4 armour/+2 toughness, 20-28 s,
+  then 8 s of slowness and weakness, rests 90 s. Mythic adds **Union** (level 12), a third stage nobody else gets:
+  +80% damage, the spirit stands beside you as a Doppelganger in its light, and every blade blow holds the release open
+  1 s longer (up to twice its length).
+- **Techniques.** Released, your presses become martial arts swung with the blade (`Martial.fire(ctx, art)`): Release
+  pool crescent_wave/flurry/impale/launcher/rend/sweeping_arc, Full blade_dance/execute/leap_slam, Union
+  thousand_cuts. Two slots per stage (+1 alone), stronger per stage (x1, x1.3, x1.6).
+- **Presses** (`ReleaseRite.actions`, CastBindings): sealed, cast draws or releases (once drawn), sneak-cast goes
+  straight to the Full Release. Released, cast is the stage's technique; sneak-cast climbs to the next stage you know,
+  else the second technique, else seals. Once the Full Release is learned the second Release technique moves to the
+  Full Release's sneak-cast.
+- **The duel** (`release.SpiritTrials`, from the page): a Duel arena (`DuelService.challenge`) against the spirit, a
+  Doppelganger in your shape and its element's light, wearing your armour, holding the stage's blade, using the
+  stage's first technique. Win: the stage and its first technique (or, sparring, one more technique). Lose or time out:
+  the spirit spares you at 2 health (no death), and rests 2 min (spar 1 min, alone half).
+- **Panel page** (G, `core.release.SpiritPanel`): the spirit's name and call, duels won/lost, stage strip, challenge,
+  spar, which techniques cast and sneak-cast use, seal. The bond (`SpiritBond`) is JSON on the stack (`RelicSpirit`).
+- **Supporting entries:** modifiers **Quick Release** (releases from the sheath, rests 40% less) and **Sustained
+  Release** (+50% length, half exhaustion) only on the blade; on the rest of the kit, motif **Kindred Edge** (while
+  your blade is released, this relic's hits land 20% again as the blade's element) and payload **Spirit Cut** (8 s:
+  the released blade hits the creature 25% harder and each such blow holds the release open 1 s).
+- **Alone:** +25% stage length, a third technique slot, half duel rest, +10% damage.
+
+## Cornerstone: Arcana (built in rf456)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.rite.ArcanaRite`), from Rare.
+
+- **The deck.** The relic is a deck of cards kept on its stack (`RelicArcana`, `core.arcana.Deck`): the cards, a draw
+  pile and a hand of 3. Its first use deals a starter deck: the 2-6 of its lead element's suit and a 3 of each other
+  suit (a lone rite 2-8; a Mythic deck also the Fool). The deck holds 20/26/30 cards (Rare/Fabled/Mythic, +4 alone),
+  never fewer than 5. When the pile runs dry the discard is shuffled back in.
+- **Cards** (`core.arcana.Card`, `Suit`): four suits, ranks ace (1) to king (14; Page, Knight, Queen, King).
+  Swords cut (damage, shredded armour), Wands force (damage, knockback), Cups mend (heal you and allies, slow the
+  target), Pentacles hold (ward you, root the target); from the Eight up the status is stronger. A card's power is
+  0.6 + 0.05 per rank. A card made from a shard carries its element, which adds a rider (fire sets alight, ice slows
+  hard, void leaves it vulnerable... `ArcanaRules.rider`).
+- **Presses** (`ArcanaRules.actions`, CastBindings): cast draws a card into the hand and it **flickers** at what you
+  aim at (35% of its power); with a full hand cast plays it; sneak-cast plays a hand early. With the stacked deck, an
+  empty hand's sneak-cast cuts the top card to the bottom.
+- **Combos** (`core.arcana.Combo`, minors only): high card x1, suited pair x1.25, pair x1.6, flush x1.8 (plus the
+  suit's bonus: swords amplify, wands a blast, cups cleanse and heal, pentacles ward allies), run x2 (each card leaps
+  to the next foe within 8 blocks), trips x2.6 (every card lands on everything within 4 of the target), straight flush
+  x3.2. Each played card plays at 80% of its power times the hand's multiplier.
+- **Building it** (panel page G, `core.arcana.ArcanaPanel`): the hand and what it makes, the deck ten cards a page
+  (pick a card to read it, take it out), a shuffle, and "Make a card" from what's in the pack: a **relic shard** makes
+  a card of its element's suit with a rank from its rarity's band (Common 1-5, Uncommon 4-8, Rare 7-11, Fabled 10-13,
+  Mythic 12-14); a **Facsimile part** makes a fixed card (fang the 5 of Swords, eye the Page of Cups, remains the
+  Knight of Pentacles... `ArcanaRules.PARTS`), so a deck can be built towards runs and flushes. One item per card.
+- **Ranks.** Rare: the deck. **Fabled**: Fabled and Mythic shards make **trumps** (play x1.5 and lift the hand's
+  multiplier by 0.5 each). **Mythic** changes the rules: Mythic shards make the **Major Arcana** (`MajorArcana`, 22,
+  each once per deck), which don't count towards the combo and play their own world-sized effect at the hand's
+  multiplier: the Tower calls lightning and a storm, the Moon brings night, the Sun noon, the World a gravity well,
+  Judgement gets fallen players up... Three bend the rules: the Fool is a joker, the Magician plays the minors twice,
+  the Wheel of Fortune deals a fresh hand.
+- **Other triggers.** By affinity (psychic, a little spatial and void) a non-deal relic can roll the rite on hit (30%,
+  rests 0.75 s) or kill: that draws, and a full hand plays on what was hit. Creatures bearing it flicker a card.
+- **Companions** (they only matter beside a deck): payload **Draw** (on shots: a hit draws a card for the first deck
+  you carry, flickering at what was hit), motif **Stacked Deck** (on a deal relic: the next card shows on the HUD and
+  panel, and the cut), modifier **Wild Card** (any relic: while carried, each reshuffle deals a joker into the deck,
+  which counts as whatever card makes the best hand).
+- **HUD** (`client.ArcanaHud`): the hand right of the hotbar as small cards in suit colours, empty places, the combo
+  it makes and its multiplier, the next card with the stacked deck.
+
+## The Swarm (cornerstone rite, rf457)
 
 A living cloud of tiny creatures of the relic's element lives in it: wasps (verdant, corrosive, earth), sparks
 (lightning, metal, force), embers (fire), crows (shadow, void, necrotic, blood), moths (ice, radiance, psychic) or
@@ -3570,5 +3689,5 @@ glowing motes. Send it where you aim, split it into squads, shape it, and at Myt
 - **Supporting entries.** `swarm` delivery; `infest` payload (a hit leaves a nest that hatches a brood); `hive_mind`
   motif (every sting is the relic's hit); `brood` modifier (bigger, faster-breeding colony).
 - **Never spreads** to players or villagers unless the game rule `relicforgeSwarmSpreads` allows it.
-- Numbers and code: HANDOFF.md, rf454; core in `core/swarm`, runtime `swarm/SwarmService`, client `client/vfx/SwarmFx`.
+- Numbers and code: HANDOFF.md, rf457; core in `core/swarm`, runtime `swarm/SwarmService`, client `client/vfx/SwarmFx`.
 

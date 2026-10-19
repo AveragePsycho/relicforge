@@ -589,6 +589,11 @@ public final class SpatialCore {
         return d;
     }
 
+    /** A relic stack in the core changed in place (an Arcana deck drew, rf456): send the contents again. */
+    public void markContentsDirty() {
+        contentsDirty = true;
+    }
+
     /** Selection, cooldowns, toggles or resources changed in a way the client should see now. */
     public void markStateDirty() {
         stateDirty = true;

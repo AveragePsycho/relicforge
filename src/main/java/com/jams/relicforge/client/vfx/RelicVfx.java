@@ -160,6 +160,25 @@ public final class RelicVfx {
             case ELEMENT_HIT -> ElementHitFx.play(f, a, b.x, b.y, (int) Math.round(b.z), Math.round(s));
             case SWARM -> SwarmFx.state(f, a, b, r, Math.round(s));
             case SWARM_FX -> SwarmFx.moment(f, a, b, r, Math.round(s));
+            case BLOOD_POOL -> bloodPool(f, a, r, Math.round(s));
+        }
+    }
+
+    /**
+     * A hemomancy pool (rf454): blood standing on the ground, held full while the server keeps sending it. Without
+     * physical effects, a few dark drops on the ground instead.
+     */
+    private static void bloodPool(Fx f, Vec3 ground, float radius, int rgb) {
+        if (com.jams.relicforge.client.ClientConfig.physicalVfx()) {
+            Liquids.pool(f.level, ground, radius, LiquidShape.BLOOD, ColorMath.mix(LiquidShape.BLOOD.rgb(), rgb, 0.45f), 30);
+            return;
+        }
+        int n = Math.max(1, Math.round(radius * 3));
+        for (int i = 0; i < n; i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+            f.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(
+                            ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f), 1.2f),
+                    ground.x + Math.cos(ang) * rr, ground.y + 0.05, ground.z + Math.sin(ang) * rr, 0, 0, 0);
         }
     }
 

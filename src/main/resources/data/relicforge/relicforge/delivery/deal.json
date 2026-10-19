@@ -1,0 +1,7 @@
+{
+  "order": 117,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["deck", "rite:arcana", "rite_cast"],
+  "words": ["Deck", "Hand", "Arcana"]
+}

@@ -1,0 +1,9 @@
+{
+  "order": 337,
+  "weight": 4,
+  "provides": ["blood", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "exsanguinate", "share": 0.25}
+  ]
+}
