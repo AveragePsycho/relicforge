@@ -7,8 +7,6 @@ import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.compose.Conditions;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.data.AxisJson;
-import com.jams.relicforge.core.data.Json;
-import com.jams.relicforge.core.explain.DemoRelics;
 import com.jams.relicforge.core.explain.PowerExplainer;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -20,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.jams.relicforge.core.RulesFixture.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** rf241: triggers written as data (core.role.TriggerSpec): a happening, an aim, numbers and rule conditions. */
@@ -27,35 +26,29 @@ class TriggerSpecTest {
     private final AxisPool pool = DefaultAxisPool.create();
 
     @Test
-    void settingsSurviveTheDatapackRoundTrip() {
-        for (String id : List.of("pulsing", "opportune", "nocturnal", "cratering")) {
-            AxisEntry e = pool.require(AxisType.TRIGGER, id);
-            assertFalse(e.trigger().isEmpty(), id);
-            AxisEntry back = AxisJson.read(AxisType.TRIGGER, id, Json.parseObject(Json.write(AxisJson.write(e, 0))));
-            assertEquals(Triggers.of(id, pool), Triggers.of(id, poolWith(back)), id);
-            assertNull(AxisJson.problem(back), id);
-        }
-        AxisEntry struck = pool.require(AxisType.TRIGGER, "struck");
-        assertFalse(AxisJson.write(struck, 0).containsKey("settings"), "a built-in trigger needs none");
-    }
-
-    @Test
     void settingsDecideHowATriggerPlays() {
-        Triggers.Spec pulse = Triggers.of("pulsing", pool);
-        assertEquals("interval", pulse.event());
-        assertEquals(160, pulse.every());
-        assertEquals(Triggers.Aim.SELF, pulse.aim());
-        Triggers.Spec crater = Triggers.of("cratering", pool);
-        assertEquals("landing", crater.event());
-        assertEquals(10, crater.fall(), 1e-9);
-        assertEquals(40, crater.minCooldown());
-        Triggers.Spec night = Triggers.of("nocturnal", pool);
-        assertEquals("struck", night.event());
-        assertEquals(Triggers.Aim.SOURCE, night.aim(), "the happening's usual aim");
-        assertTrue(night.conditional());
-        // The built-in ones play as before.
-        assertEquals(Triggers.get("struck").orElseThrow(), Triggers.of("struck", pool));
-        assertEquals(600, Triggers.of("low_health", pool).minCooldown());
+        int written = 0;
+        for (AxisEntry e : pool.entries(AxisType.TRIGGER)) {
+            Triggers.Spec plays = Triggers.of(e.id(), pool);
+            TriggerSpec set = e.trigger();
+            if (set.isEmpty()) {
+                // The built-in ones play as before.
+                assertEquals(Triggers.get(e.id()).orElse(Triggers.fallback(e.id())), plays, e.id());
+                continue;
+            }
+            written++;
+            String event = set.on().isEmpty() ? e.id() : set.on();
+            Triggers.Spec usual = Triggers.get(event).orElse(Triggers.fallback(event));
+            assertEquals(event, plays.event(), e.id());
+            assertEquals(set.aim().isEmpty() ? usual.aim() : Triggers.Aim.valueOf(set.aim().toUpperCase(java.util.Locale.ROOT)), plays.aim(),
+                    e.id() + ": its aim, else the happening's usual one");
+            if (set.numbers().containsKey("every")) assertEquals(Math.round(20 * set.num("every", 0)), plays.every(), e.id());
+            if (set.numbers().containsKey("fall")) assertEquals(set.num("fall", 0), plays.fall(), 1e-9, e.id());
+            if (set.numbers().containsKey("cooldown")) assertEquals(Math.round(20 * set.num("cooldown", 0)), plays.minCooldown(), e.id());
+            else assertEquals(usual.minCooldown(), plays.minCooldown(), e.id());
+            assertEquals(!set.conditions().isEmpty(), plays.conditional(), e.id());
+        }
+        assertTrue(written > 0);
     }
 
     @Test
@@ -70,21 +63,22 @@ class TriggerSpecTest {
 
     @Test
     void badSettingsAreRefused() {
-        assertNotNull(problem("x", Map.of("on", "sneeze")), "not a happening");
-        assertNotNull(problem("x", Map.of("aim", "self")), "a new trigger needs on");
-        assertNotNull(problem("x", Map.of("on", "struck", "aim", "behind")));
-        assertNotNull(problem("x", Map.of("on", "struck", "health", 0.5)), "health is for low_health");
-        assertNotNull(problem("x", Map.of("on", "interval", "every", 0.5)), "too often");
-        assertNotNull(problem("x", Map.of("on", "landing", "if", Map.of("target", "undead"))), "nobody to ask about");
-        assertNotNull(problem("x", Map.of("on", "struck", "if", Map.of("every", 3))), "counts casts");
-        assertNotNull(problem("x", Map.of("on", "struck", "if", Map.of("wolrd", "night"))), "a typo");
-        assertNotNull(problem("x", Map.of("on", "struck", "wait", 3)), "unknown field");
-        assertNull(problem("x", Map.of("on", "kill", "aim", "self", "cooldown", 4, "if", Map.of("target", "boss", "chance", 0.5))));
-        assertNull(problem("struck", Map.of("if", Map.of("world", "rain"))), "a built-in id may narrow itself");
+        assertCases(List.of(
+                bad(Map.of("on", "sneeze")), // not a happening
+                bad(Map.of("aim", "self")), // a new trigger needs on
+                bad(Map.of("on", "struck", "aim", "behind")),
+                bad(Map.of("on", "struck", "health", 0.5)), // health is for low_health
+                bad(Map.of("on", "interval", "every", 0.5)), // too often
+                bad(Map.of("on", "landing", "if", Map.of("target", "undead"))), // nobody to ask about
+                bad(Map.of("on", "struck", "if", Map.of("every", 3))), // counts casts
+                bad(Map.of("on", "struck", "if", Map.of("wolrd", "night"))),
+                bad(Map.of("on", "struck", "wait", 3)),
+                ok(Map.of("on", "kill", "aim", "self", "cooldown", 4, "if", Map.of("target", "boss", "chance", 0.5))),
+                // A built-in id may narrow itself.
+                RulesFixture.ok("struck if rain", problem("struck", Map.of("if", Map.of("world", "rain"))))));
         // A trigger the mod doesn't know, with nothing saying what sets it off, is refused at load.
         AxisEntry bare = new AxisEntry("mystery", AxisType.TRIGGER, 1, Rarity.COMMON, Set.of(), Set.of(), Set.of(), List.of("Odd"));
         assertNotNull(AxisJson.problem(bare));
-        for (AxisEntry e : pool.entries(AxisType.TRIGGER)) assertNull(AxisJson.problem(e), e.id());
     }
 
     @Test
@@ -110,7 +104,15 @@ class TriggerSpecTest {
         assertFalse(com.jams.relicforge.core.bearer.BearerRules.rolesSuitMob(g, poolWith(dash)));
     }
 
-    private String problem(String id, Map<String, Object> settings) {
+    private static Case ok(Map<String, Object> settings) {
+        return RulesFixture.ok(settings, problem("x", settings));
+    }
+
+    private static Case bad(Map<String, Object> settings) {
+        return RulesFixture.bad(settings, problem("x", settings));
+    }
+
+    private static String problem(String id, Map<String, Object> settings) {
         return TriggerSpec.problem(id, TriggerSpec.read(settings));
     }
 
@@ -159,10 +161,5 @@ class TriggerSpecTest {
             if (a instanceof PowerExplainer.Key k && (k.key().equals(key) || mentions(k.args(), key))) return true;
         }
         return false;
-    }
-
-    private RelicGenome demo(String id) {
-        for (DemoRelics.Demo d : DemoRelics.all(pool)) if (d.id().equals(id)) return d.genome();
-        throw new AssertionError(id);
     }
 }

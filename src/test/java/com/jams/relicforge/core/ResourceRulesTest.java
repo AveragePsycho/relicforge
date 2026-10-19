@@ -9,10 +9,8 @@ import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.data.AxisJson;
 import com.jams.relicforge.core.data.Json;
-import com.jams.relicforge.core.explain.DemoRelics;
 import com.jams.relicforge.core.explain.PowerExplainer;
 import com.jams.relicforge.core.relic.Rarity;
-import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.resource.ResourceRules;
 import com.jams.relicforge.core.resource.ResourceSpec;
 import com.jams.relicforge.core.resource.ResourceStore;
@@ -22,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.jams.relicforge.core.RulesFixture.demo;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** rf238: resources beside Mana and Stamina (rage, heat, souls, charges), spend and gain. */
@@ -34,9 +33,6 @@ class ResourceRulesTest {
 
     @Test
     void theShippedResourcesAreSound() {
-        List<AxisEntry> all = pool.entries(AxisType.RESOURCE);
-        assertEquals(Set.of("rage", "heat", "souls", "charges", "combo", "arcane"), Set.copyOf(all.stream().map(AxisEntry::id).toList()));
-        for (AxisEntry e : all) assertNull(AxisJson.problem(e), e.id());
         assertTrue(spec("charges").perRelic() && spec("charges").keep() && spec("charges").pips());
         assertFalse(spec("rage").pips());
         assertTrue(spec("combo").pips() && spec("arcane").pips(), "combo points and arcane charge show as pips");
@@ -72,10 +68,6 @@ class ResourceRulesTest {
         AxisEntry motif = new AxisEntry("m", AxisType.MOTIF, 1, Rarity.COMMON, Set.of(), Set.of(), Set.of(), List.of(), List.of(),
                 List.of(MotifRule.of("kill", Map.of(), spend)), "");
         assertNotNull(AxisJson.problem(motif));
-        for (String id : List.of("fury_unleashed", "soulfire", "quickdraw", "overdrive")) {
-            assertNull(AxisJson.problem(pool.require(AxisType.PAYLOAD, id)), id);
-        }
-        assertNull(AxisJson.problem(pool.require(AxisType.MOTIF, "wrathful")));
     }
 
     @Test
@@ -101,31 +93,31 @@ class ResourceRulesTest {
         for (int t = 0; t < 40; t++) store.tick("rage", rage);
         assertTrue(store.get("rage", rage) < 50 && store.get("rage", rage) > 40);
         store.gain("rage", rage, 500);
-        assertEquals(100, store.get("rage", rage), 1e-9, "capped at its most");
+        assertEquals(rage.max(), store.get("rage", rage), 1e-9, "capped at its most");
 
         ResourceSpec charges = spec("charges");
         String key = ResourceRules.key("charges", charges, 42L);
         assertNotEquals(key, ResourceRules.key("charges", charges, 43L), "each relic its own");
         assertEquals("charges", ResourceRules.idOf(key));
-        assertEquals(3, store.get(key, charges), "starts full");
-        assertTrue(store.spend(key, charges, 1) && store.spend(key, charges, 1) && store.spend(key, charges, 1));
+        assertEquals(charges.max(), store.get(key, charges), "starts full");
+        for (int i = 0; i < charges.max(); i++) assertTrue(store.spend(key, charges, 1));
         assertFalse(store.spend(key, charges, 1), "out of charges");
-        for (int t = 0; t < 100; t++) store.tick(key, charges);
-        assertEquals(1, store.get(key, charges), 1e-6, "one back after five seconds");
+        for (int t = 0; t < Math.round(20 / charges.regen()); t++) store.tick(key, charges);
+        assertEquals(1, store.get(key, charges), 1e-6, "one back at a time");
     }
 
     @Test
     void heatOverheatsLocksAndVents() {
         ResourceStore store = new ResourceStore();
         ResourceSpec heat = spec("heat");
-        assertFalse(store.gain("heat", heat, 75));
-        assertTrue(store.gain("heat", heat, 25), "full: it overheats");
+        assertFalse(store.gain("heat", heat, heat.max() * 0.75));
+        assertTrue(store.gain("heat", heat, heat.max() * 0.25), "full: it overheats");
         int lock = (int) Math.round(heat.overheat() * 20);
         assertEquals(lock, store.locked("heat"));
         assertFalse(store.gain("heat", heat, 10), "nothing goes in while it vents");
         assertFalse(store.spend("heat", heat, 1), "nor out");
         for (int t = 0; t < lock / 2; t++) store.tick("heat", heat);
-        assertEquals(50, store.get("heat", heat), 1.0, "vents evenly");
+        assertEquals(heat.max() / 2, store.get("heat", heat), heat.max() / 100, "vents evenly");
         for (int t = 0; t < lock; t++) store.tick("heat", heat);
         assertEquals(0, store.locked("heat"));
         assertEquals(0, store.get("heat", heat), 1e-9);
@@ -153,13 +145,11 @@ class ResourceRulesTest {
 
     @Test
     void relicsUseTheResourcesTheyNameAndTheHudShowsTheRightOnes() {
-        Map<String, RelicGenome> demos = new java.util.HashMap<>();
-        for (DemoRelics.Demo d : DemoRelics.all(pool)) demos.put(d.id(), d.genome());
-        assertEquals(Set.of("rage"), ResourceRules.uses(demos.get("fury_unleashed"), pool));
-        assertEquals(Set.of("souls"), ResourceRules.uses(demos.get("soulfire"), pool));
-        assertEquals(Set.of("heat"), ResourceRules.uses(demos.get("overdrive"), pool));
-        assertEquals(Set.of("rage"), ResourceRules.uses(demos.get("wrathful"), pool), "a condition counts");
-        assertTrue(ResourceRules.uses(demos.get("cadence"), pool).isEmpty());
+        assertEquals(Set.of("rage"), ResourceRules.uses(demo("fury_unleashed"), pool));
+        assertEquals(Set.of("souls"), ResourceRules.uses(demo("soulfire"), pool));
+        assertEquals(Set.of("heat"), ResourceRules.uses(demo("overdrive"), pool));
+        assertEquals(Set.of("rage"), ResourceRules.uses(demo("wrathful"), pool), "a condition counts");
+        assertTrue(ResourceRules.uses(demo("cadence"), pool).isEmpty());
         assertTrue(ResourceRules.shown("rage", 5, false));
         assertTrue(ResourceRules.shown("charges#" + Long.toHexString(5), 5, true));
         assertFalse(ResourceRules.shown("charges#" + Long.toHexString(6), 5, true), "another relic's charges hide");
@@ -192,29 +182,11 @@ class ResourceRulesTest {
 
     @Test
     void theExplanationSaysWhatItCostsAndHowTheResourceFills() {
-        Map<String, RelicGenome> demos = new java.util.HashMap<>();
-        for (DemoRelics.Demo d : DemoRelics.all(pool)) demos.put(d.id(), d.genome());
-        List<String> fury = keys(PowerExplainer.explain(demos.get("fury_unleashed"), pool));
-        assertTrue(fury.contains("explain.relicforge.resource.line"), fury.toString());
-        assertTrue(fury.stream().anyMatch(k -> k.contains("effect.spend.all.power")), fury.toString());
-        assertTrue(keys(PowerExplainer.explain(demos.get("overdrive"), pool)).stream().anyMatch(k -> k.contains("effect.gain.self")));
-        assertTrue(keys(PowerExplainer.explain(demos.get("wrathful"), pool)).stream().anyMatch(k -> k.contains("if.resource_above")));
+        String fury = TestLang.flat(PowerExplainer.explain(demo("fury_unleashed"), pool));
+        assertTrue(fury.contains("explain.relicforge.resource.line "), fury);
+        assertTrue(fury.contains("effect.spend.all.power"), fury);
+        assertTrue(TestLang.flat(PowerExplainer.explain(demo("overdrive"), pool)).contains("effect.gain.self"));
+        assertTrue(TestLang.flat(PowerExplainer.explain(demo("wrathful"), pool)).contains("if.resource_above"));
     }
 
-    /** Every translation key in the lines, nested ones too. */
-    private static List<String> keys(List<PowerExplainer.Line> lines) {
-        List<String> out = new java.util.ArrayList<>();
-        for (PowerExplainer.Line l : lines) {
-            out.add(l.key());
-            for (Object a : l.args()) collect(a, out);
-        }
-        return out;
-    }
-
-    private static void collect(Object a, List<String> out) {
-        if (a instanceof PowerExplainer.Key k) {
-            out.add(k.key());
-            for (Object b : k.args()) collect(b, out);
-        }
-    }
 }

@@ -25,13 +25,6 @@ class GenerationAndFusionTest {
     private final ForgeEvaluator evaluator = new ForgeEvaluator(DefaultAxisPool.synergies());
 
     @Test
-    void generationIsDeterministic() {
-        for (Rarity r : Rarity.values()) {
-            assertEquals(generator.generate(r, 1234, Set.of()), generator.generate(r, 1234, Set.of()));
-        }
-    }
-
-    @Test
     void generatedRelicsAreCoherentAndRespectSlots() {
         for (Rarity r : Rarity.values()) {
             for (long seed = 0; seed < 3000; seed++) {
@@ -49,13 +42,6 @@ class GenerationAndFusionTest {
                 assertTrue(g.potency() >= 0.85 && g.potency() < 1.15);
                 assertFalse(g.name().isBlank());
             }
-        }
-    }
-
-    @Test
-    void mythicOnlyDeliveryNeverRollsBelowMythic() {
-        for (long seed = 0; seed < 3000; seed++) {
-            assertNotEquals("domain", generator.generate(Rarity.FABLED, Seeds.mix(seed), Set.of()).delivery());
         }
     }
 

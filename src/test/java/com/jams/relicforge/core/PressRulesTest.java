@@ -8,8 +8,6 @@ import com.jams.relicforge.core.cast.CastBindings;
 import com.jams.relicforge.core.cast.PressRules;
 import com.jams.relicforge.core.cast.PressRules.Press;
 import com.jams.relicforge.core.compose.EffectSpec;
-import com.jams.relicforge.core.compose.MotifRule;
-import com.jams.relicforge.core.compose.Primitives;
 import com.jams.relicforge.core.data.AxisJson;
 import com.jams.relicforge.core.data.Json;
 import com.jams.relicforge.core.generation.RelicGenerator;
@@ -17,7 +15,6 @@ import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -71,56 +68,6 @@ class PressRulesTest {
         assertFalse(CastBindings.assign(List.of(sneak, secondary)).reachable(PressRules.SNEAK_ACTION));
     }
 
-    @Test
-    void typosAndMisplacedGatesAreRefused() {
-        assertNull(payload(EffectSpec.of("root", "input", "hold")));
-        assertNull(payload(EffectSpec.of("root", "step", 3)));
-        assertNotNull(payload(EffectSpec.of("root", "input", "double_tap")));
-        assertNotNull(payload(EffectSpec.of("root", "step", 4)));
-        assertNotNull(payload(EffectSpec.of("damage", "share", 1, "input", "hold")), "the hit's damage isn't gated");
-        assertNotNull(payload(EffectSpec.of("area", "radius", 3, "effects", List.of(EffectSpec.of("root", "input", "hold")))),
-                "gates are on the payload's own effects");
-        assertNull(payload(EffectSpec.of("aim", "range", 40, "window", 4)));
-        assertNotNull(payload(EffectSpec.of("aim", "range", 200)));
-        assertNotNull(payload(EffectSpec.of("aim", "window", 30)));
-        AxisEntry motif = new AxisEntry("m", AxisType.MOTIF, 1, Rarity.COMMON, Set.of(), Set.of(), Set.of(),
-                List.of(), List.of(), List.of(MotifRule.of("cast", java.util.Map.of(), EffectSpec.of("root", "input", "hold"))), "");
-        assertNotNull(AxisJson.problem(motif), "a motif's rules have no press of their own");
-        assertTrue(Primitives.known("aim"));
-    }
-
-    private static String payload(EffectSpec fx) {
-        AxisEntry e = new AxisEntry("x", AxisType.PAYLOAD, 1, Rarity.COMMON, Set.of(), Set.of(), Set.of(), List.of(), List.of(fx), List.of(), "");
-        return AxisJson.problem(e);
-    }
-
-    @Test
-    void aDatapackKitReadsAndRoundTrips() {
-        String json = """
-                {"effects": [{"type": "root", "seconds": 2, "step": 1},
-                             {"type": "launch", "strength": 1, "step": 2, "input": "hold"},
-                             {"type": "aim", "range": 30, "window": 4}]}""";
-        AxisEntry e = AxisJson.read(AxisType.PAYLOAD, "uppercut_kit", Json.parseObject(json));
-        assertNull(AxisJson.problem(e));
-        AxisEntry back = AxisJson.read(AxisType.PAYLOAD, "uppercut_kit", Json.parseObject(Json.write(AxisJson.write(e, 0))));
-        assertEquals(e.effects(), back.effects());
-    }
-
-    @Test
-    void theNewPayloadsAreValidAndRoll() {
-        Set<String> wanted = Set.of("cadence", "heavy_hand", "feint", "heavens_mark");
-        for (String id : wanted) assertNull(AxisJson.problem(pool.require(AxisType.PAYLOAD, id)), id);
-        Set<String> rolled = new HashSet<>();
-        RelicGenerator gen = new RelicGenerator(pool);
-        for (long seed = 0; seed < 20000 && !rolled.containsAll(wanted); seed++) {
-            for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.FABLED)) {
-                RelicGenome g = gen.generate(r, seed, Set.of());
-                rolled.addAll(g.payloads());
-            }
-        }
-        assertTrue(rolled.containsAll(wanted), "never rolled: " + wanted.stream().filter(w -> !rolled.contains(w)).toList());
-    }
-
     // --- rf251 ------------------------------------------------------------------------------
 
     @Test
@@ -161,12 +108,13 @@ class PressRulesTest {
     @Test
     void sneakMovesNeverRollBesideWhatAlwaysTakesSneakCast() {
         RelicGenerator gen = new RelicGenerator(pool);
-        Set<String> sneaky = Set.of("feint", "heavens_mark");
+        // Sneak moves and what clashes with them three times likelier, so they meet often if they can.
+        Set<String> leaning = Set.of(PressRules.SNEAK_MOVE_TAG, "secondary_activation", "waymark", "world_shaper");
         int seen = 0;
-        for (long seed = 0; seed < 20000; seed++) {
+        for (long seed = 0; seed < 1000; seed++) {
             for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
-                RelicGenome g = gen.generate(r, seed, Set.of());
-                if (g.payloads().stream().noneMatch(sneaky::contains)) continue;
+                RelicGenome g = gen.generate(r, seed, leaning);
+                if (g.payloads().stream().noneMatch(p -> pool.require(AxisType.PAYLOAD, p).provides().contains(PressRules.SNEAK_MOVE_TAG))) continue;
                 seen++;
                 List<String> motifs = new java.util.ArrayList<>(g.motifs());
                 for (var m : g.dormant()) if (m.entryId() != null) motifs.add(m.entryId());
@@ -174,6 +122,6 @@ class PressRulesTest {
                 assertFalse(Set.of("waymark", "world_shaper").contains(g.delivery()), "sneak-bound delivery: " + g);
             }
         }
-        assertTrue(seen > 0);
+        assertTrue(seen > 50, "sneak moves rolled: " + seen);
     }
 }

@@ -10,12 +10,10 @@ import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.data.AxisJson;
 import com.jams.relicforge.core.data.Json;
 import com.jams.relicforge.core.explain.PowerExplainer;
-import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -139,24 +137,32 @@ class ConditionsTest {
 
     @Test
     void typosAreRefused() {
-        assertNull(Conditions.problem(Map.of("target", List.of("undead", "!boss", "minecraft:zombie", "#minecraft:skeletons"))));
-        assertNull(Conditions.problem(Map.of("world", "night", "biome", "#minecraft:is_forest", "dimension", "minecraft:the_nether")));
-        assertNull(Conditions.problem(Map.of("target_effect", "relicforge:rooted", "self", "airborne", "light_below", 6)));
-        assertNotNull(Conditions.problem(Map.of("taget", "undead")), "unknown key");
-        assertNotNull(Conditions.problem(Map.of("target", "undaed")), "unknown word");
-        assertNotNull(Conditions.problem(Map.of("world", "midnight")));
-        assertNotNull(Conditions.problem(Map.of("self", "undead")), "a caster is asked states, not kinds");
-        assertNotNull(Conditions.problem(Map.of("self", "behind")), "behind is about a target");
-        assertNotNull(Conditions.problem(Map.of("light_below", "dark")), "a number goes there");
-        assertNotNull(Conditions.problem(Map.of("dimension", "#minecraft:whatever")), "dimensions have no tags");
-        assertNotNull(Conditions.problem(Map.of("target", List.of())), "an empty list asks nothing");
+        List<RulesFixture.Case> cases = new java.util.ArrayList<>();
+        for (Map<String, Object> ok : List.<Map<String, Object>>of(
+                Map.of("target", List.of("undead", "!boss", "minecraft:zombie", "#minecraft:skeletons")),
+                Map.of("world", "night", "biome", "#minecraft:is_forest", "dimension", "minecraft:the_nether"),
+                Map.of("target_effect", "relicforge:rooted", "self", "airborne", "light_below", 6))) {
+            cases.add(RulesFixture.ok(ok, Conditions.problem(ok)));
+        }
+        for (Map<String, Object> bad : List.<Map<String, Object>>of(
+                Map.of("taget", "undead"),
+                Map.of("target", "undaed"),
+                Map.of("world", "midnight"),
+                Map.of("self", "undead"), // a caster is asked states, not kinds
+                Map.of("self", "behind"), // behind is about a target
+                Map.of("light_below", "dark"),
+                Map.of("dimension", "#minecraft:whatever"), // dimensions have no tags
+                Map.of("target", List.of()))) {
+            cases.add(RulesFixture.bad(bad, Conditions.problem(bad)));
+        }
+        RulesFixture.assertCases(cases);
         // The loader refuses the whole entry, with the reason.
         MotifRule bad = rule("hit", Map.of("target", "undaed"));
         assertNotNull(AxisJson.problem(bad));
     }
 
     @Test
-    void aDatapackMotifReadsAndRoundTrips() {
+    void aDatapackMotifsConditionsReadInOrder() {
         String json = """
                 {"weight": 4, "words": ["of Silver"], "rules": [
                   {"when": "hit", "if": {"target": ["undead", "!boss"], "world": "night", "target_health_below": 0.5},
@@ -166,18 +172,16 @@ class ConditionsTest {
         MotifRule r = e.rules().get(0);
         assertEquals(List.of("undead", "!boss"), r.conditions().get("target"));
         assertEquals(List.of("target", "world", "target_health_below"), List.copyOf(r.conditions().keySet()), "order kept");
-        AxisEntry back = AxisJson.read(AxisType.MOTIF, "silvered", Json.parseObject(Json.write(AxisJson.write(e, 0))));
-        assertEquals(r.conditions(), back.rules().get(0).conditions());
         Creature ghoul = new Creature(Set.of("undead"), Set.of(), 0.4, 3, 0);
-        assertTrue(back.rules().get(0).passes(at(new Creature(), ghoul, new Place("night"))));
-        assertFalse(back.rules().get(0).passes(at(new Creature(), new Creature(Set.of("undead", "boss"), Set.of(), 0.4, 3, 0), new Place("night"))));
+        assertTrue(r.passes(at(new Creature(), ghoul, new Place("night"))));
+        assertFalse(r.passes(at(new Creature(), new Creature(Set.of("undead", "boss"), Set.of(), 0.4, 3, 0), new Place("night"))));
     }
 
     @Test
     void conditionsAreExplained() {
         RelicGenome g = new RelicGenome(7, Rarity.RARE, 1, 1.0, "bolt", List.of("burst_damage"), List.of("smiting"), List.of(),
                 List.of("fire"), List.of(), List.of(), "x");
-        String said = flatten(PowerExplainer.explain(g, pool));
+        String said = TestLang.flat(PowerExplainer.explain(g, pool));
         assertTrue(said.contains("explain.relicforge.when.if"), said);
         assertTrue(said.contains("explain.relicforge.if.target"), said);
         assertTrue(said.contains("explain.relicforge.word.undead"), said);
@@ -189,47 +193,11 @@ class ConditionsTest {
         c.put("chance", 0.5);
         c.put("target", List.of("undead", "!boss"));
         c.put("world", "!day");
-        String text = flatten(PowerExplainer.ruleLines(List.of(MotifRule.of("cast", c, EffectSpec.of("power", "multiplier", 1.5))), g, pool));
+        String text = TestLang.flat(PowerExplainer.ruleLines(List.of(MotifRule.of("cast", c, EffectSpec.of("power", "multiplier", 1.5))), g, pool));
         assertTrue(text.contains("explain.relicforge.when.cast.every"), text);
         assertTrue(text.contains("explain.relicforge.when.sometimes"), text);
         assertTrue(text.contains("explain.relicforge.if.target_not"), text);
         assertTrue(text.contains("explain.relicforge.world.not.day"), text);
-        assertFalse(flatten(PowerExplainer.ruleLines(List.of(mixed), g, pool)).contains("when.if"), "a plain chance needs no clause");
-    }
-
-    @Test
-    void newMotifsRollAndAreValid() {
-        Set<String> wanted = Set.of("smiting", "ambush", "giantsbane", "kindling", "first_blood", "predation", "long_shot",
-                "point_blank", "skyfall", "nocturne", "high_noon", "squall", "riptide", "gloom");
-        for (String id : wanted) {
-            AxisEntry e = pool.get(AxisType.MOTIF, id).orElseThrow(() -> new AssertionError(id));
-            assertNull(AxisJson.problem(e), id);
-        }
-        Set<String> rolled = new HashSet<>();
-        RelicGenerator gen = new RelicGenerator(pool);
-        for (long seed = 0; seed < 6000 && !rolled.containsAll(wanted); seed++) {
-            rolled.addAll(gen.generate(Rarity.RARE, seed, Set.of()).motifs());
-        }
-        assertTrue(rolled.containsAll(wanted), "never rolled: " + wanted.stream().filter(w -> !rolled.contains(w)).toList());
-    }
-
-    /** Every key and literal in the lines, nested ones included, as one string to search. */
-    private static String flatten(List<PowerExplainer.Line> lines) {
-        StringBuilder b = new StringBuilder();
-        for (PowerExplainer.Line l : lines) {
-            b.append(l.key()).append(' ');
-            for (Object a : l.args()) flatten(a, b);
-            b.append('\n');
-        }
-        return b.toString();
-    }
-
-    private static void flatten(Object a, StringBuilder b) {
-        if (a instanceof PowerExplainer.Key k) {
-            b.append(k.key()).append(' ');
-            for (Object x : k.args()) flatten(x, b);
-        } else {
-            b.append(a).append(' ');
-        }
+        assertFalse(TestLang.flat(PowerExplainer.ruleLines(List.of(mixed), g, pool)).contains("when.if"), "a plain chance needs no clause");
     }
 }

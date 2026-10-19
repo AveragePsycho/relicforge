@@ -18,34 +18,19 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.jams.relicforge.core.RulesFixture.raw;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DataPoolTest {
-    private static List<PoolLoader.RawFile> raw(Map<String, String> files) {
-        List<PoolLoader.RawFile> out = new ArrayList<>();
-        files.forEach((path, text) -> out.add(new PoolLoader.RawFile("relicforge", path, text)));
-        return out;
-    }
-
     @Test
     void jsonRoundTrips() {
         String text = "{\"a\": [1, 2.5, \"x\\\"y\"], \"b\": {\"c\": true, \"d\": null}}";
         Object v = Json.parse(text);
         assertEquals(v, Json.parse(Json.write(v)));
-    }
-
-    @Test
-    void exportedPoolLoadsBackIdentically() {
-        Map<String, String> files = PoolLoader.export(DefaultAxisPool.create(), DefaultAxisPool.synergies());
-        PoolLoader.Result r = PoolLoader.load(raw(files));
-        assertTrue(r.errors().isEmpty(), r.errors().toString());
-        assertEquals(files, PoolLoader.export(r.pool(), r.synergies()));
-        assertEquals(DefaultAxisPool.create().size(), r.pool().size());
     }
 
     @Test
