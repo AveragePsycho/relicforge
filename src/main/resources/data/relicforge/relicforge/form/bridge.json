@@ -1,5 +1,5 @@
 {
-  "order": 591,
+  "order": 600,
   "weight": 6,
   "provides": ["mobility"],
   "requires_any": ["placeable"],

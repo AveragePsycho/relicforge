@@ -438,6 +438,9 @@ public final class DemoRelics {
             spec("null_field_fabled", Rarity.FABLED, "null_field", p("burst_damage"), mo("refraction"), none(), e("force")),
             spec("null_field_mythic", Rarity.MYTHIC, "null_field", p("burst_damage"), none(), m("vast"), e("void")),
             spec("gravity_point", Rarity.FABLED, "bolt", p("burst_damage", "gravity_point"), mo("refraction"), none(), e("spatial")),
+            // --- Arcana (rf456) ---------------------------------------------------------------------------
+            spec("deal", Rarity.RARE, "deal", p("burst_damage"), mo("stacked_deck"), none(), e("psychic")),
+            spec("draw", Rarity.RARE, "bolt", p("burst_damage", "draw"), none(), m("wild_card"), e("fire")),
             // --- intangible forms (rf87) -----------------------------------------------------------------
             spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
             spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),
@@ -500,6 +503,8 @@ public final class DemoRelics {
             spec("afterburner", Rarity.RARE, "bolt", p("burst_damage"), mo("afterburner"), none(), e("fire")),
             spec("sow", Rarity.RARE, "sow", p("seedling"), mo("overgrowth"), none(), e("verdant")), // cornerstone: the Grove
             spec("contagion", Rarity.FABLED, "sow_plague", p("patient_zero"), mo("outbreak"), none(), e("corrosive")), // cornerstone 20
+            spec("release", Rarity.RARE, "release", p("burst_damage"), none(), none(), e("water")), // Release cornerstone
+            spec("release_union", Rarity.MYTHIC, "release", p("burst_damage"), none(), m("quick_release"), e("fire")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

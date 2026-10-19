@@ -1,0 +1,9 @@
+{
+  "order": 339,
+  "weight": 2,
+  "requires_any": ["missile", "projectile"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "draw_card"}
+  ]
+}

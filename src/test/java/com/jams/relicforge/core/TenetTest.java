@@ -59,8 +59,8 @@ class TenetTest {
         assertTrue(stacked > 0.3 && stacked < 0.5, "stacked share " + stacked + " " + kinds);
         for (String k : Tenet.KINDS) {
             double share = kinds.getOrDefault(k, 0) / (double) n;
-            // Each kind sat near 8-9% (vow at 8.01% at rf202); the cornerstone rites (rf443 on) take a share of their own, so 6%
-            // leaves room for them and for the seeds shifting when an axis gains entries (vow at 6.9% at rf455).
+            // Each kind sits near 7-9%; 6% leaves room for the seeds shifting when an axis gains entries (vow was at 8.01% at rf202,
+            // 6.96% at rf453 once a dozen cornerstone rites made rite-only signatures about 14%).
             assertTrue(share > 0.06 && share < stacked, k + " share " + share + " " + kinds);
         }
     }

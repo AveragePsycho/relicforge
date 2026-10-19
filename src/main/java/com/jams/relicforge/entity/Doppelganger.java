@@ -41,6 +41,9 @@ public class Doppelganger extends PathfinderMob {
     /** rf225: an illusion (effect.Illusions decoy): it only stands there to be hunted, and Truesight sees through it. */
     private static final EntityDataAccessor<Boolean> DECOY = SynchedEntityData.defineId(Doppelganger.class,
             EntityDataSerializers.BOOLEAN);
+    /** A blade spirit (release.ReleaseService, release.SpiritTrials): its light, drawn over the owner's shape (0: none). */
+    private static final EntityDataAccessor<Integer> SPIRIT = SynchedEntityData.defineId(Doppelganger.class,
+            EntityDataSerializers.INT);
 
     private int left = 400;
     private static final int OWNER_GRACE = 200;
@@ -51,6 +54,8 @@ public class Doppelganger extends PathfinderMob {
     private int hits;
     /** Ticks its owner has been nowhere to be found (rf249): after a restart they log in some ticks after it loads. */
     private int ownerless;
+    /** A spirit that fights its owner (a duel for a release stage) rather than beside them. */
+    private boolean foe;
 
     public Doppelganger(EntityType<? extends Doppelganger> type, Level level) {
         super(type, level);
@@ -89,6 +94,7 @@ public class Doppelganger extends PathfinderMob {
         super.defineSynchedData();
         entityData.define(OWNER, Optional.empty());
         entityData.define(DECOY, false);
+        entityData.define(SPIRIT, 0);
     }
 
     @Override
@@ -126,6 +132,30 @@ public class Doppelganger extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Mob.class, 10, 0.6f));
         goalSelector.addGoal(2, new RandomLookAroundGoal(this));
+    }
+
+    /**
+     * It becomes a blade spirit in {@code rgb}'s light: beside its owner (Union) or, as a {@code foe}, against them in
+     * the duel that teaches a stage. A foe has its own fight (the arena's other side) and no owner to keep near.
+     */
+    public void makeSpirit(int rgb, boolean foe) {
+        entityData.set(SPIRIT, rgb == 0 ? 1 : rgb);
+        this.foe = foe;
+        if (!foe) return;
+        goalSelector.removeAllGoals(g -> true);
+        targetSelector.removeAllGoals(g -> true);
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, true));
+        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+    }
+
+    /** Its spirit light, or 0 for an ordinary double. */
+    public int spirit() {
+        return entityData.get(SPIRIT);
+    }
+
+    public boolean foe() {
+        return foe;
     }
 
     public boolean decoy() {
@@ -175,6 +205,11 @@ public class Doppelganger extends PathfinderMob {
     public void tick() {
         super.tick();
         if (level().isClientSide()) return;
+        if (foe) {
+            // A duelling spirit answers only to its trial: once that's over (or lost to a restart) it goes back in.
+            if (--left <= 0 || !com.jams.relicforge.release.SpiritTrials.known(getUUID())) com.jams.relicforge.rank.Doppelgangers.fade(this);
+            return;
+        }
         LivingEntity o = owner();
         // An owner who isn't on the server at all may just not have logged back in yet after a restart; one who is
         // on but elsewhere (another dimension) has left it behind.
@@ -188,6 +223,7 @@ public class Doppelganger extends PathfinderMob {
 
     @Override
     public boolean isAlliedTo(Entity other) {
+        if (foe) return false;
         if (ownerId().isPresent() && other.getUUID().equals(ownerId().get())) return true;
         if (other instanceof Doppelganger d && d.ownerId().equals(ownerId())) return true;
         return super.isAlliedTo(other);
@@ -222,6 +258,10 @@ public class Doppelganger extends PathfinderMob {
         tag.putDouble("CastPower", castPower);
         if (husk) tag.putBoolean("Husk", true);
         if (decoy()) tag.putInt("DecoyHits", hits);
+        if (spirit() != 0) {
+            tag.putInt("SpiritRgb", spirit());
+            tag.putBoolean("SpiritFoe", foe);
+        }
         ownerId().ifPresent(id -> tag.putUUID("Owner", id));
     }
 
@@ -232,6 +272,7 @@ public class Doppelganger extends PathfinderMob {
         castPower = tag.contains("CastPower") ? tag.getDouble("CastPower") : 0.5;
         if (tag.getBoolean("Husk")) makeHusk();
         if (tag.contains("DecoyHits")) makeDecoy(tag.getInt("DecoyHits"));
+        if (tag.contains("SpiritRgb")) makeSpirit(tag.getInt("SpiritRgb"), tag.getBoolean("SpiritFoe"));
         if (tag.hasUUID("Owner")) entityData.set(OWNER, Optional.of(tag.getUUID("Owner")));
     }
 

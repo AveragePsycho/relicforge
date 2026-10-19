@@ -343,6 +343,7 @@ public final class EffectPrimitives {
                     ctx.profile().damage() * e.num("share", 0.25) * power);
             case "blood_burst" -> com.jams.relicforge.hemo.Hemomancy.crimsonTide(ctx, target, e.num("radius", 3), e.num("share", 0.5));
             // Necromancy and folding (rf58): summon.ThrallService, cast.Banishment.
+            case "draw_card" -> com.jams.relicforge.arcana.ArcanaService.drawFor(ctx, target, point); // rf456
             case "raise_thrall" -> {
                 if (target != null && target != caster && !target.isAlive()) com.jams.relicforge.summon.ThrallService.raiseFrom(ctx, target);
             }
@@ -370,6 +371,13 @@ public final class EffectPrimitives {
             // Contagion (cornerstone 20): what it hits catches the relic's strain (plague.ContagionService).
             case "infect" -> {
                 if (target != null && target != caster) com.jams.relicforge.plague.ContagionService.infectFrom(ctx, target);
+            }
+            // Release (2026-10-19): release.ReleaseService.
+            case "spirit_cut" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.release.ReleaseService.cut(caster, target, ticks(ctx, e, 8));
+            }
+            case "resonate" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.release.ReleaseService.resonate(ctx, target, e.num("share", 0.2));
             }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
