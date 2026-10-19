@@ -37,7 +37,8 @@ public final class RiteRuntime {
             com.jams.relicforge.core.rite.PuppetryRite.ID,
             com.jams.relicforge.core.rite.NullspaceRite.ID,
             com.jams.relicforge.core.rite.ManifestRite.ID,
-            com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.core.rite.GroveRite.ID, com.jams.relicforge.core.rite.ContagionRite.ID, com.jams.relicforge.core.rite.UmbralRite.ID, com.jams.relicforge.core.rite.ArcanaRite.ID);
+            com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.core.rite.GroveRite.ID, com.jams.relicforge.core.rite.ContagionRite.ID, com.jams.relicforge.core.rite.UmbralRite.ID,
+            com.jams.relicforge.core.rite.ReleaseRite.ID, com.jams.relicforge.core.rite.ArcanaRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -46,6 +47,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.SiegeEngineRite.ID, com.jams.relicforge.rank.SiegeEngine.HANDLER);
         register(com.jams.relicforge.core.rite.SlipStreamRite.ID, com.jams.relicforge.rank.SlipStream.HANDLER);
         register(com.jams.relicforge.core.rite.ExosuitRite.ID, com.jams.relicforge.exo.Exosuits.HANDLER); // a cornerstone
+        register(com.jams.relicforge.core.rite.ReleaseRite.ID, com.jams.relicforge.release.ReleaseService.HANDLER); // Release cornerstone
         register(PocketRealmRite.ID, new RiteHandler() {
             @Override
             public Targeting.Hit cast(CastContext ctx, Rite rite) {

@@ -175,6 +175,17 @@ public final class DuelService {
         return duelOf(e.getUUID()) != null;
     }
 
+    /**
+     * Ends {@code fighter}'s duel in a second with nobody fallen (Release's spirit trials, 2026-10-19: the spirit spares a
+     * beaten challenger): whoever is still standing is sent back. False if they aren't in a duel that's still on.
+     */
+    public static boolean yieldFight(LivingEntity fighter) {
+        Duel d = duelOf(fighter.getUUID());
+        if (d == null || d.endAt >= 0 || fighter.getServer() == null) return false;
+        d.endAt = fighter.getServer().overworld().getGameTime() + 20;
+        return true;
+    }
+
     @Nullable
     private static Duel duelOf(UUID id) {
         for (Duel d : DUELS) if (d.of(id) != null) return d;

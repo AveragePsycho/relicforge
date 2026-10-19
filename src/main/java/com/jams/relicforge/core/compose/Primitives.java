@@ -57,6 +57,10 @@ import java.util.Set;
  *   blood_burst   [radius, share]               (a kill) the dead burst, striking what's within radius for share of a
  *                                               hit; pools there are swallowed into it (up to double) and what it
  *                                               strikes bleeds
+ * Release (2026-10-19; numbers in core.release.ReleaseRules):
+ *   spirit_cut    [seconds]                     cuts the caster's blade spirit into the target: their released blade hits it
+ *                                               harder, and gets time back for it
+ *   resonate      [share]                       while the caster's blade is released, the hit deals share more, as its spirit
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
@@ -208,6 +212,8 @@ public final class Primitives {
             "jinx",
             // rf454: hemomancy's companions
             "exsanguinate", "blood_burst",
+            // Release (2026-10-19): the spirit's marks and a released blade's echo
+            "spirit_cut", "resonate",
             // rf456: Arcana's companion (a hit draws a card for the deck the caster carries)
             "draw_card");
 

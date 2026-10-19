@@ -1,0 +1,9 @@
+{
+  "order": 337,
+  "weight": 3,
+  "provides": ["exotic"],
+  "excludes": ["release", "self_only"],
+  "effects": [
+    {"type": "spirit_cut", "seconds": 8}
+  ]
+}

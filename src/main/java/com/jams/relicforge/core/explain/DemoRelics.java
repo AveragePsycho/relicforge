@@ -503,6 +503,8 @@ public final class DemoRelics {
             spec("afterburner", Rarity.RARE, "bolt", p("burst_damage"), mo("afterburner"), none(), e("fire")),
             spec("sow", Rarity.RARE, "sow", p("seedling"), mo("overgrowth"), none(), e("verdant")), // cornerstone: the Grove
             spec("contagion", Rarity.FABLED, "sow_plague", p("patient_zero"), mo("outbreak"), none(), e("corrosive")), // cornerstone 20
+            spec("release", Rarity.RARE, "release", p("burst_damage"), none(), none(), e("water")), // Release cornerstone
+            spec("release_union", Rarity.MYTHIC, "release", p("burst_damage"), none(), m("quick_release"), e("fire")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

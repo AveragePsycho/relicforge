@@ -3600,6 +3600,39 @@ Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `rel
   tails). Modifier `loaded_dice` (bends 25% cheaper, +10% odds on every charm, 60% heads).
 - Code: `core/rite/FortuneRite`, `core/fortune/*`, `rite/FortuneService`.
 
+## Cornerstone: Release (built in rf455)
+
+User's ask (Jams, 2026-10-19): idea 5 of `relic-powers/cornerstone-rites-ideas.md`, a sealed blade with a spirit inside;
+each release stage is learned by beating the spirit in a duel. Rite kind `release` (`core.rite.ReleaseRite`), delivery
+`release`, from Rare. Numbers in `core.release.ReleaseRules`.
+
+- **The blade.** Cast draws the sealed blade (a conjured weapon of the relic: katana/blade/rapier/... by element). Each
+  relic's spirit has a seeded name and release call (`SpiritNames`: "Drown, Weeping Heron!"), hidden until you first
+  beat it.
+- **Stages.** Rare learns the **Release** (level 1): the blade changes shape, +25% attack damage, +10% speed, 30-40 s,
+  rests 20 s. Fabled adds the **Full Release** (level 6): a great weapon, +60% damage, +4 armour/+2 toughness, 20-28 s,
+  then 8 s of slowness and weakness, rests 90 s. Mythic adds **Union** (level 12), a third stage nobody else gets:
+  +80% damage, the spirit stands beside you as a Doppelganger in its light, and every blade blow holds the release open
+  1 s longer (up to twice its length).
+- **Techniques.** Released, your presses become martial arts swung with the blade (`Martial.fire(ctx, art)`): Release
+  pool crescent_wave/flurry/impale/launcher/rend/sweeping_arc, Full blade_dance/execute/leap_slam, Union
+  thousand_cuts. Two slots per stage (+1 alone), stronger per stage (x1, x1.3, x1.6).
+- **Presses** (`ReleaseRite.actions`, CastBindings): sealed, cast draws or releases (once drawn), sneak-cast goes
+  straight to the Full Release. Released, cast is the stage's technique; sneak-cast climbs to the next stage you know,
+  else the second technique, else seals. Once the Full Release is learned the second Release technique moves to the
+  Full Release's sneak-cast.
+- **The duel** (`release.SpiritTrials`, from the page): a Duel arena (`DuelService.challenge`) against the spirit, a
+  Doppelganger in your shape and its element's light, wearing your armour, holding the stage's blade, using the
+  stage's first technique. Win: the stage and its first technique (or, sparring, one more technique). Lose or time out:
+  the spirit spares you at 2 health (no death), and rests 2 min (spar 1 min, alone half).
+- **Panel page** (G, `core.release.SpiritPanel`): the spirit's name and call, duels won/lost, stage strip, challenge,
+  spar, which techniques cast and sneak-cast use, seal. The bond (`SpiritBond`) is JSON on the stack (`RelicSpirit`).
+- **Supporting entries:** modifiers **Quick Release** (releases from the sheath, rests 40% less) and **Sustained
+  Release** (+50% length, half exhaustion) only on the blade; on the rest of the kit, motif **Kindred Edge** (while
+  your blade is released, this relic's hits land 20% again as the blade's element) and payload **Spirit Cut** (8 s:
+  the released blade hits the creature 25% harder and each such blow holds the release open 1 s).
+- **Alone:** +25% stage length, a third technique slot, half duel rest, +10% damage.
+
 ## Cornerstone: Arcana (built in rf456)
 
 User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
