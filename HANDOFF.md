@@ -8413,3 +8413,26 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rf444: Nullspace, a cornerstone rite (field, Hush, points, erasure)
+- Pitch: Jams approved idea 9 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (2026-10-19). Built
+  on the fold/necromancy pattern: a rite kind, something collected on the relic, a panel page, companion entries, and
+  Mythic changing the rules. Full description in DESIGN.md "Nullspace".
+- Core: `core/rite/NullspaceRite` (tiers, alone bonus, affinity spatial 3 / void 2 / force 2 / psychic 1),
+  `core/nullspace/NullRules` (keep share by depth, damp only the approach, poise and upkeep, blunting, point pull/push,
+  refraction bend, fusing), `NullSpec`, `Hush` (the relic's memory and tune, JSON on the stack under
+  `RelicforgeHush`), `NullspacePanel` (the G page). Test: `NullspaceTest`.
+- Server: `nullspace/NullspaceService` is the rite handler, the field (player tick: shots slowed and hung, creatures
+  slowed by a transient MOVEMENT_SPEED modifier plus damped motion, foe players by Slowness, banked own shots, known
+  shots sent back), points (server tick), blows blunted and poise broken (`LivingHurtEvent`), and the Hush flush every
+  2 s. `CastingService`: sneak-cast `null_point` sets a point (field up or not), and the field's upkeep goes through
+  `NullspaceService.upkeep` (poise). `RiteRuntime.PLAYER_ONLY` gains nullspace (no bearer casts the field).
+- Entries (appended last in `DefaultAxisPool.nullspace`): delivery `null_field` (Rare, toggle, rite_cast), payload
+  `gravity_point` (binds the rite on any relic: hits open points), motif `refraction` (rite:nullspace only), modifier
+  `vast` (field relics and gravity_point). Shipped data re-exported (orders shift).
+- Client: `client/vfx/NullspaceFx` (VfxPacket `NULL_FIELD`, `NULL_STOP`, `NULL_POINT`; an erasure borrows
+  `SingularityFx`'s black heart). Demos: `null_field`, `null_field_fabled`, `null_field_mythic`, `gravity_point`.
+- `BoilerBossTest`'s steam check now skips relics that explain no damage (a conjured bridge); the new entries shifted
+  its rolls onto one.
+- Not playtested. Watch: whether Rare's slowing is too strong against skeletons (`SLOW`), creature wading with the
+  speed modifier, fireballs released from the field (they sink and burst), and the poise discount.

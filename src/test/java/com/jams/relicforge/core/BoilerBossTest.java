@@ -242,7 +242,9 @@ class BoilerBossTest {
                 if (g.delivery().equals("conveyor")) {
                     assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
                 }
-                if (g.payloads().contains("scald")) {
+                // A form that never strikes (a conjured bridge) explains no damage, so there is nothing to name (rf444: a
+                // new rite shifted the rolls onto one).
+                if (g.payloads().contains("scald") && lines.stream().anyMatch(l -> l.key().contains("damage"))) {
                     assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
                             && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
                 }

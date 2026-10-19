@@ -128,6 +128,22 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         /** A singularity collapsing: a its centre, radius how hard it pulled (and so how hard it throws back). */
         SINGULARITY_COLLAPSE,
         /**
+         * A Nullspace field (rf444, nullspace.NullspaceService), repeated while it's up: a its centre, b.x the bearer's
+         * entity id, b.y its poise (0 to 1), radius its reach, strength ticks to keep it (0: it drops).
+         */
+        NULL_FIELD,
+        /**
+         * Something the Nullspace stopped: a where, b the field's centre (or the point's), radius its size; strength 0 a
+         * thing held, 1 a shot sent back, 2 a thing unmade (an erasure, or a known creature shut out), 3 the field's poise
+         * breaking (a and b its centre, radius its reach).
+         */
+        NULL_STOP,
+        /**
+         * A Nullspace point, repeated while it stands: a its centre, b.x the owner's entity id, b.y its kind (0 pull,
+         * 1 push, 2 erasure), radius its reach, strength ticks left (0: it ends).
+         */
+        NULL_POINT,
+        /**
          * A fault line (rf125, rank.FaultLine), one column at a time: a the top of the column, b the way the crack runs,
          * radius its width; strength the depth when it opens (sent before the ground is taken), minus the depth when it shuts.
          */

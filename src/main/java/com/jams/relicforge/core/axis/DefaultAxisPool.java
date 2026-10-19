@@ -1229,7 +1229,23 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        nullspace(pool);   // rf444
         return pool;
+    }
+
+    /**
+     * rf444: Nullspace, a cornerstone rite (core.rite.NullspaceRite), last so every earlier entry keeps its order. The
+     * field's toggle; a payload whose hits open points (and so carry the rite on any relic); a motif that bends your own
+     * shots round your points; a modifier that widens the field.
+     */
+    private static void nullspace(AxisPool pool) {
+        delivery(pool, "null_field", 3, Rarity.RARE, tags("rite_cast", "self_only", "toggle", "nullspace", "rite:nullspace"),
+                "Hush", "Margin", "Null");
+        composed(pool, "gravity_point", 3, tags("control", "exotic", "nullspace", "rite:nullspace"), none(), tags("self_only"),
+                fx("gravity_well", "radius", 3, "seconds", 1.5, "strength", 0.6, "target", "point"));
+        pool.add(new AxisEntry("refraction", AxisType.MOTIF, 10, Rarity.RARE, none(), tags("rite:nullspace"), none(),
+                List.of("of Refraction", "of Bent Paths")));
+        modifier(pool, "vast", 6, none(), tags("nullspace"));
     }
 
     /**
