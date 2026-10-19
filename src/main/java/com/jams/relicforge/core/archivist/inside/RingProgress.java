@@ -1,0 +1,219 @@
+package com.jams.relicforge.core.archivist.inside;
+
+import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
+import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Where the server stands in ring one (I9A, I11A): doors opened, batteries' charge, spawners cleansed, great eyes
+ * opened, Font left in each well, the spoke inward, and what the Archivist's cells have learned of how they're hurt
+ * (I5A). Kept for everyone (progress is the server's), fought back by the Blight: open doors reseal unless powered,
+ * batteries drain unless topped up. Pure; the server's saved data wraps it and the tests drive it.
+ */
+public final class RingProgress {
+    static final int D = RingPlan.DISTRICTS, BATTERIES = RingPlan.BATTERIES.length, SPAWNERS = RingPlan.SPAWNERS.length, WELLS = RingPlan.WELLS.length;
+
+    public final boolean[] doorOpen = new boolean[D];
+    public final long[] doorOpenedAt = new long[D];
+    public final double[] doorPoured = new double[D];
+    public final double[] battery = new double[D * BATTERIES];
+    public final boolean[] spawnerClean = new boolean[D * SPAWNERS];
+    public final double[] spawnerPoured = new double[D * SPAWNERS];
+    public final boolean[] eyeOpen = new boolean[D];
+    public final double[] eyePoured = new double[D];
+    public final double[] well = new double[D * WELLS];
+    public boolean spokeOpen;
+    /** Damage the cells have taken by type, decaying: what they've learned to shrug off. */
+    public final Map<String, Double> learned = new HashMap<>();
+
+    public RingProgress() {
+        java.util.Arrays.fill(well, InsideRules.WELL);
+    }
+
+    /** What a pour did. */
+    public enum Outcome { NOTHING, POURED, OPENED, CLEANSED, LIT, EYE_OPENED, NOT_YET, FULL }
+
+    public record Poured(double used, Outcome outcome) {}
+
+    /** Pours up to {@code amount} of share into {@code f} at tick {@code now}. */
+    public Poured pour(Feature f, double amount, long now) {
+        if (amount <= 0) return new Poured(0, Outcome.NOTHING);
+        int d = f.district();
+        switch (f.kind()) {
+            case DOOR -> {
+                if (doorOpen[d]) return new Poured(0, Outcome.FULL);
+                double used = Math.min(amount, InsideRules.DOOR - doorPoured[d]);
+                doorPoured[d] += used;
+                if (doorPoured[d] >= InsideRules.DOOR - 1e-9) {
+                    open(d, now);
+                    return new Poured(used, Outcome.OPENED);
+                }
+                return new Poured(used, Outcome.POURED);
+            }
+            case BATTERY -> {
+                int i = d * BATTERIES + f.index();
+                if (battery[i] >= 1 - 1e-9) return new Poured(0, Outcome.FULL);
+                double room = (1 - battery[i]) / InsideRules.CHARGE_PER_SHARE;
+                double used = Math.min(amount, room);
+                boolean was = battery[i] >= InsideRules.LIT;
+                battery[i] = Math.min(1, battery[i] + used * InsideRules.CHARGE_PER_SHARE);
+                return new Poured(used, !was && battery[i] >= InsideRules.LIT ? Outcome.LIT : Outcome.POURED);
+            }
+            case SPAWNER -> {
+                int i = d * SPAWNERS + f.index();
+                if (spawnerClean[i]) return new Poured(0, Outcome.FULL);
+                double used = Math.min(amount, InsideRules.SPAWNER - spawnerPoured[i]);
+                spawnerPoured[i] += used;
+                if (spawnerPoured[i] >= InsideRules.SPAWNER - 1e-9) {
+                    spawnerClean[i] = true;
+                    return new Poured(used, Outcome.CLEANSED);
+                }
+                return new Poured(used, Outcome.POURED);
+            }
+            case SOCKET -> {
+                if (eyeOpen[d]) return new Poured(0, Outcome.FULL);
+                // the great eye takes Font only once its district is won: both spawners cleansed, its batteries lit
+                if (!eyeReady(d)) return new Poured(0, Outcome.NOT_YET);
+                double used = Math.min(amount, InsideRules.EYE - eyePoured[d]);
+                eyePoured[d] += used;
+                if (eyePoured[d] >= InsideRules.EYE - 1e-9) {
+                    eyeOpen[d] = true;
+                    return new Poured(used, Outcome.EYE_OPENED);
+                }
+                return new Poured(used, Outcome.POURED);
+            }
+            default -> {
+                return new Poured(0, Outcome.NOTHING);
+            }
+        }
+    }
+
+    public void open(int d, long now) {
+        doorOpen[d] = true;
+        doorOpenedAt[d] = now;
+        doorPoured[d] = 0;
+    }
+
+    public void seal(int d) {
+        doorOpen[d] = false;
+        doorPoured[d] = 0;
+    }
+
+    /** Whether district d's great eye will take Font now. */
+    public boolean eyeReady(int d) {
+        for (int i = 0; i < SPAWNERS; i++) if (!spawnerClean[d * SPAWNERS + i]) return false;
+        for (int i = 0; i < BATTERIES; i++) if (battery[d * BATTERIES + i] < InsideRules.LIT) return false;
+        return true;
+    }
+
+    public boolean districtClean(int d) {
+        for (int i = 0; i < SPAWNERS; i++) if (!spawnerClean[d * SPAWNERS + i]) return false;
+        return true;
+    }
+
+    public double battery(int d, int i) {
+        return battery[d * BATTERIES + i];
+    }
+
+    public boolean spawnerClean(int d, int i) {
+        return spawnerClean[d * SPAWNERS + i];
+    }
+
+    public double well(int d, int i) {
+        return well[d * WELLS + i];
+    }
+
+    public int lit() {
+        int n = 0;
+        for (double b : battery) if (b >= InsideRules.LIT) n++;
+        return n;
+    }
+
+    public int eyesOpen() {
+        int n = 0;
+        for (boolean b : eyeOpen) if (b) n++;
+        return n;
+    }
+
+    /** By district bit, as the sky's mesh wants them ({@code WitnessMesh.Look.cleansed / eyesOpen}). */
+    public int cleanMask() {
+        int m = 0;
+        for (int d = 0; d < D; d++) if (districtClean(d)) m |= 1 << d;
+        return m;
+    }
+
+    public int eyeMask() {
+        int m = 0;
+        for (int d = 0; d < D; d++) if (eyeOpen[d]) m |= 1 << d;
+        return m;
+    }
+
+    /** What changed in a tick, for the server to set blocks by. */
+    public record Ticked(int sealed, boolean spokeOpened) {}
+
+    /**
+     * A tick of the Blight fighting back: unpowered doors reseal after their hold, batteries drain, wells refill.
+     * Returns a mask of doors resealed and whether the spoke opened.
+     */
+    public Ticked tick(long now, int inside) {
+        int sealed = 0;
+        for (int d = 0; d < D; d++) {
+            if (doorOpen[d] && !InsideRules.powered(battery(d, 0)) && now - doorOpenedAt[d] > InsideRules.DOOR_HOLD) {
+                seal(d);
+                sealed |= 1 << d;
+            }
+            if (doorOpen[d] && InsideRules.powered(battery(d, 0))) doorOpenedAt[d] = now;
+        }
+        for (int i = 0; i < battery.length; i++) battery[i] = Math.max(0, battery[i] - InsideRules.BATTERY_DECAY);
+        for (int i = 0; i < well.length; i++) well[i] = Math.min(InsideRules.WELL, well[i] + InsideRules.refill(!districtClean(i / WELLS)));
+        for (Map.Entry<String, Double> e : learned.entrySet()) e.setValue(Math.max(0, e.getValue() - InsideRules.LEARN_BY * InsideRules.FORGET));
+        learned.values().removeIf(v -> v <= 0);
+        boolean opened = false;
+        if (!spokeOpen && lit() >= InsideRules.spokeNeeds(inside, battery.length)) {
+            spokeOpen = true;
+            opened = true;
+        }
+        return new Ticked(sealed, opened);
+    }
+
+    /** Drinks from well (d, i) for someone short of their cap by {@code room}; returns what they got. */
+    public double drink(int d, int i, double room) {
+        int k = d * WELLS + i;
+        double got = Math.min(Math.min(room, InsideRules.DRINK), well[k]);
+        if (got <= 0) return 0;
+        well[k] -= got;
+        return got;
+    }
+
+    /** A Mender on a battery. */
+    public void drain(int d, int i, double amount) {
+        int k = d * BATTERIES + i;
+        battery[k] = Math.max(0, battery[k] - amount);
+    }
+
+    /** The cells take {@code amount} damage of {@code type}: they learn it (only while a Scribe is writing). */
+    public void learn(String type, double amount) {
+        learned.merge(type, amount, Double::sum);
+        learned.computeIfPresent(type, (k, v) -> Math.min(v, InsideRules.LEARN_BY * 1.5));
+    }
+
+    /** The share of damage of {@code type} the cells shrug off now. */
+    public double resist(String type) {
+        return InsideRules.resist(learned.getOrDefault(type, 0.0));
+    }
+
+    /** The type they've learned best, or null. */
+    public String favourite() {
+        String best = null;
+        double v = 0;
+        for (Map.Entry<String, Double> e : learned.entrySet()) if (e.getValue() > v) { v = e.getValue(); best = e.getKey(); }
+        return best;
+    }
+
+    public static Kind kindOf(int featureId) {
+        Feature f = RingPlan.byId(featureId);
+        return f == null ? null : f.kind();
+    }
+}

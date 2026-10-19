@@ -870,6 +870,42 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
   between doors far apart. Access and the guest limit apply to doorways as to the threshold.
 
+## Nullspace: a cornerstone rite (built in rf445)
+
+Jams approved it from the cornerstone brainstorm (2026-10-19, idea 9): the space around you, made yours. Like the fold
+and necromancy it's a rite with something you collect, a panel page, entries on other relics that only matter with it,
+and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core.nullspace`, `nullspace.NullspaceService`.
+
+- **The field (Rare).** The `null_field` delivery (Rare, a toggle with Mana upkeep) raises a field 4-6.75 blocks round
+  your chest (+1 alone, x1.4 `vast`). Anything coming at you inside it keeps less of its approach the deeper it is (at
+  the inner edge, 1.25 blocks, it keeps 15/10/5% a tick by tier, and nothing past it), so shots slow to a crawl and hang
+  in the air short of you until the field drops, then fall. Only the part of a motion that points at you is touched:
+  things going past or away move freely. Creatures wade (their speed and motion are cut the same way) and are nudged
+  back out at the inner edge; players you may fight get Slowness instead. Blows struck from inside it land 20/30/40%
+  weaker.
+- **Poise.** The longer the field holds without a blow of 2 or more getting through, the cheaper it gets: up to 60% off
+  its upkeep after 20 s (70% after 14 s alone). A blow resets it, with a shiver if it was well poised.
+- **The Hush (what you collect).** Every kind of thing the field brings to a stop (each shot held, each creature pressed
+  to the inner edge, counted once per raising) is remembered on the relic: up to 6/9/12 kinds (+3 alone). A kind stopped
+  12 times is **known**: held harder (its kept share squared), its blows blunted half as much again, and its shots sent
+  straight back at whoever loosed them, now yours. Once the Hush is full a new kind isn't learnt until you forget one on
+  the panel, so what your field knows is your choice.
+- **Tuning (the panel, G).** Field state and poise; let allies through, let your shots out, let items through, send known
+  shots back (all on by default). With "let my shots out" off, your own shots hang at the field's edge and all fly on
+  together when it drops (a banked barrage). The Hush: each kind with its count against 12, known ones in gold, Forget.
+- **Points (Fabled).** Sneak-cast sets a point where you aim (6 Mana, field up or not): a pull that draws things in on a
+  spiral, or a push that throws them off, as picked on the panel (pull, push, or alternate). 2 stand at once (3 Mythic,
+  +1 alone), for 6/8 s (x1.5 alone). Items are pulled too, so a pull point gathers loot.
+- **Erasure (Mythic).** Set a pull and a push within 3 blocks of each other and they fuse into an erasure for 4 s: it
+  pulls, unmakes any shot that reaches its heart, and gnaws creatures there with the relic's payloads. And the field's
+  edge shuts known creatures out entirely (bosses excepted).
+- **Companion entries.** Payload `gravity_point` (a small gravity well; it binds the rite, so on any relic its hits
+  open points on what they strike: 15-25% chance, +10% alone, 3 s, rests 3 s; pull only below Fabled, then push or
+  alternate per the panel; Mythic hits can fuse too). Motif `refraction` (rite:nullspace relics only): your own shots
+  bend round your points, towards a pull or erasure and away from a push, keeping their speed. Modifier `vast`: the
+  field 40% wider, points a quarter wider.
+- Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
+
 ## Portals (built in rf67)
 
 A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
@@ -3208,7 +3244,52 @@ Test with `/relicforge archivist`.
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
 
-## Looking-Glass, the mirror world (cornerstone rite, RFLG; spec /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11)
+## Cornerstone: Mimicry (built in rf443)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 2 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `mimicry` (`core.rite.MimicryRite`), from Rare.
+
+- **Copying.** With the relic equipped, look at a creature (within 24-32 blocks, about 30 degrees of your eye line,
+  in sight) while it uses a move. Each sighting counts once per 2 s per creature and move; after 3 (a boss 4, alone 2,
+  Perfect Copy one fewer) the move is copied into the relic's **library**. Copyable moves are written down in
+  `core.mimicry.MoveBook`: 30 vanilla moves (shots, blasts, strikes, blinks), every Facsimile kit move, the Blight
+  Hegemon's and the Leviathan's moves, every Department Head room move (read against the pool: a move that is also a
+  delivery is cast as itself, a payload rides a bolt), and any other relic's cast (not a rite's or a set piece's).
+- **A copy** (`core.mimicry.Technique`) is a small relic: delivery, form, up to 3 payloads, elements. It is cast as the
+  mimic relic, at its rarity, level, potency and modifiers, through the normal cast path, and at 75-100% of its power
+  by mastery (0-12; +1 each cast and each fresh sighting). Trophies x1.15, fused x1.2, counterfeit x1.1. A copy of a
+  slower move keeps the copy's cooldown.
+- **The library** (on the stack, `RelicMimicry`, `core.mimicry.Library`): 6/9/12 copies (Rare/Fabled/Mythic, +3
+  alone); the oldest unreadied copy is forgotten for a new one. **Readied** copies: 3 (5 Mythic, +1 alone). Cast fires
+  the current copy; sneak-cast steps on to the next and fires it (`MimicryRite.actions`, CastBindings).
+- **Ranks.** Rare copies creatures; **Fabled** also bosses (their moves are **trophies**: up to 8 more, never forgotten)
+  and other players' relic casts; **Mythic** readies five, fuses two copies with mastery 6+ into a new move (the
+  first's delivery, both payloads alternating, both lead elements; up to 3 fused), and a kill copies its victim's last
+  move at once.
+- **Panel page** (G, `core.mimicry.LibraryPanel`): ready/put away each copy, which readied copy is next, forget one,
+  the moves still being learned (sightings so far), and fusion at Mythic.
+- **Supporting entries** (from Rare; each binds a relic to the rite, so a non-mimic relic with them answers its hits
+  with the current copy, 21-27% chance, rests 3 s): payload **Read** (a hit marks the creature for 10 s; sightings of
+  it count 3 times), motif **Counterfeit** (copies are also cast in this relic's lead element, 10% harder), modifier
+  **Perfect Copy** (only on a mimicking relic: copies fire at full mastery, one sighting fewer).
+- **Alone:** +3 library, +1 readied, one sighting fewer, +10% power. Psychic leans to it, spatial and shadow a little.
+
+## Puppetry (cornerstone idea 7; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold, built so it can't be mistaken for necromancy: thralls are raised, last
+a while and think for themselves; puppets are **built once, kept for good and steered**.
+- **Collect:** every kill leaves a frame on the relic's bench. **Shape:** on the panel's Bench tab pick a frame, graft
+  parts from others (the ossuary's rules), pick a rig and build: the frames are spent. On the Puppets tab name each one,
+  refit its rig, mend it with string, or scrap it (its frame goes back).
+- **Play:** cast drops the troupe on its strings; cast at a creature sends them at it, at the ground holds that spot;
+  sneak-cast pulls them back to guard (they strike what hits you and what you hit), and again folds them away. Strings
+  drag stragglers back and reel them in past twice their length. A puppet at no health breaks and goes back in.
+- **Companions:** `string` payload (ties a creature on for 8 s; binds puppetry to its relic, whose hits then steer the
+  troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
+- **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
+  changes the rules: bosses leave frames and one puppet can be a fallen boss.
+
+## Looking-Glass, the mirror world (cornerstone rite, rf446; spec /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11)
 Jams approved it as a cornerstone ("set piece": a build-enabling power at the heart of a power set, like necromancy or
 the fold).
 - **What it is.** `core.rite.LookingGlassRite`, bound to the `looking_glass` delivery (Rare, the fold's way; cost 0.35).

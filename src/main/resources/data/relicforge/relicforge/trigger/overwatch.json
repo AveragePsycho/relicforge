@@ -1,5 +1,5 @@
 {
-  "order": 654,
+  "order": 666,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["trigger:overwatch"],
