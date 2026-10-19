@@ -62,7 +62,8 @@ public final class Rites {
         register(new SiegeEngineRite());
         register(new SlipStreamRite());
         register(new MimicryRite());    // rf443: a cornerstone
-        register(new CovenantRite());   // rf444
+        register(new PuppetryRite());   // cornerstone puppetry
+        register(new CovenantRite());   // rf445
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 
 /**
- * The covenant as a relic panel page (rf444): the roster, the chosen spirit's bond, wounds and traits with it turning
+ * The covenant as a relic panel page (rf445): the roster, the chosen spirit's bond, wounds and traits with it turning
  * beside them, who a cast calls first, setting one free, fusing two (Fabled up), and the names of the fallen. Built
  * and applied here, pure, so tests can prove every action the page offers does what it says.
  */

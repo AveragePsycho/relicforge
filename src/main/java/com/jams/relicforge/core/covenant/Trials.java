@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.covenant;
 
 /**
- * Taming trials (rf444): how a creature is won into a covenant. Sneak-cast a covenant relic at a creature and it is
+ * Taming trials (rf445): how a creature is won into a covenant. Sneak-cast a covenant relic at a creature and it is
  * challenged. Which trial depends on what it is:
  * <ul>
  *   <li><b>Strength</b> (monsters): beat it down below a share of its health before time runs out. It can't die while

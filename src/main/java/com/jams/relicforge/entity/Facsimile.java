@@ -304,7 +304,7 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return !traits().winged() && !traits().fish() && !(traits().aquatic() && isInWater()) && super.canUse();
+                return !traits().winged() && !traits().fish() && !(traits().aquatic() && isInWater()) && !isPuppet() && super.canUse();
             }
         });
         goalSelector.addGoal(4, new SunkenForms.SchoolGoal(this));
@@ -318,7 +318,12 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(0, new DefendOwnerGoal());
-        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return !isPuppet() && super.canUse();   // a puppet strikes only what its strings send it at
+            }
+        });
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true) {
             @Override
             public boolean canUse() {
@@ -1936,6 +1941,11 @@ public class Facsimile extends Monster {
         return thrallOwner != null;
     }
 
+    /** A puppeteer's marionette on its strings (puppet.PuppetService): a thrall that does nothing of its own accord. Server side. */
+    public boolean isPuppet() {
+        return thrallOwner != null && getPersistentData().contains(com.jams.relicforge.puppet.PuppetService.TAG);
+    }
+
     @Nullable
     public UUID thrallOwner() {
         return thrallOwner;
@@ -2067,6 +2077,11 @@ public class Facsimile extends Monster {
             com.jams.relicforge.summon.ThrallService.crumble(this);
             return;
         }
+        if (isPuppet()) {
+            // Cornerstone puppetry: its strings steer it (target, place, rig), not a thrall's own wits.
+            com.jams.relicforge.puppet.PuppetService.tick(this);
+            return;
+        }
         if (tickCount % 10 != 0) return;
         LivingEntity t = getTarget();
         if (t != null && isAlliedTo(t)) setTarget(null);
@@ -2093,7 +2108,7 @@ public class Facsimile extends Monster {
 
         @Override
         public boolean canUse() {
-            if (thrallOwner == null || (getTarget() != null && getTarget().isAlive())) return false;
+            if (thrallOwner == null || isPuppet() || (getTarget() != null && getTarget().isAlive())) return false;
             LivingEntity o = owner();
             return o != null && distanceToSqr(o) > 36;
         }
@@ -2155,7 +2170,7 @@ public class Facsimile extends Monster {
         @Override
         public boolean canUse() {
             LivingEntity o = owner();
-            if (o == null) return false;
+            if (o == null || isPuppet()) return false;
             LivingEntity attacker = o.getLastHurtByMob();
             LivingEntity victim = o.getLastHurtMob();
             picked = attacker != null && attacker.isAlive() && !isAlliedTo(attacker) ? attacker
@@ -2323,10 +2338,11 @@ public class Facsimile extends Monster {
     public void die(DamageSource source) {
         boolean wasDead = dead;
         super.die(source);
+        if (isRemoved()) return;   // a puppet that broke instead (puppet.PuppetService) is already back in its relic
         if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
         if (!level().isClientSide()) combat().onDeath();
         if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);
-        // rf444: only a death that happened (a cancelled LivingDeathEvent leaves it standing, and a covenant spirit alive).
+        // rf445: only a death that happened (a cancelled LivingDeathEvent leaves it standing, and a covenant spirit alive).
         if (!level().isClientSide() && !wasDead && dead && thrallOwner != null) com.jams.relicforge.summon.ThrallService.onThrallDeath(this, owner());
         setNoGravity(false);   // a dead flier falls
     }
