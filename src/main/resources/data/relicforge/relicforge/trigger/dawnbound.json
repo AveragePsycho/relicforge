@@ -1,5 +1,5 @@
 {
-  "order": 657,
+  "order": 665,
   "weight": 3,
   "provides": ["trigger:dawnbound"],
   "words": ["Dawnbound", "Sunlit", "Daybreak"],

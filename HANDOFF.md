@@ -8413,3 +8413,80 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## Inside the Archivist: boarding and ring one (blight/archivist-inside-design.md, Jams I1-I14 A; build notes at its end)
+- The Return starts with `SetPiece.INSIDE` (then the Heart; Fingers/Rim/Falling Sky/Wheels only by test command). During it
+  `archivist.inside.Boarding` keeps Act 1's arms taking ground (`ArchivistFight.returnTick/takeNear/gripped`), reaching for
+  the top Font carrier; riders sit on a `BoardingSeat` that follows the lifted mesh (`LiftedGround.carry`), then land on
+  their ground grafted onto ring one (`InsideWork.graft`).
+- Ring one = dimension `relicforge:witness`: `core/archivist/inside` RingPlan (layout), InsidePlan (blocks, periodic),
+  RingProgress + InsideRules (pouring, slipping back, wells, spoke), InsideClient (synced by InsidePacket). Server:
+  Inside (travel, seam wrap, wells, pads, death motes, protection), InsideWork (restamps as state changes, grafts),
+  Pouring, InsideState (saved), cells in `archivist/inside/cells` (CellSpawning, CellMix). Client: `client/archivist/inside`
+  InsideSky/InsideView (worlds = 1 sky with bend), InsideHud, BoardingClient; ArchivistSky shows ring worlds during INSIDE.
+- Test: `/relicforge archivist inside` (go [1-6] / go eye n / board / share / open n / eye n / spoke / mark / out / reset).
+- Next: Jams plays it; then rings two and three, the Heart inside with Ascension, Ledger/guide pages.
+
+## rf443: Mimicry, a cornerstone rite (copy library)
+- Design: DESIGN.md "Cornerstone: Mimicry"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 2.
+- Core `core/mimicry/`: `Technique` (one copy), `Library` (copies, readied order, next; JSON on the stack),
+  `MimicrySpec` (rite params), `MimicryRules` (sightings, mastery power, elements, fusion), `MoveBook` (every copyable
+  move as delivery + payloads + elements), `LibraryPanel` (panel page). `core/rite/MimicryRite` (registered in `Rites`;
+  `actions` for the cast/sneak-cast bindings). Tests: `MimicryTest` (12).
+- MC `rite/MimicryService`: the handler (cast fires the copy as a synthesized genome via `EffectRunner.fire`, hit trigger
+  answers with it, panel), watching (Forge events for vanilla shots/blasts/strikes/blinks; calls from
+  `FacsimileCombat.start`, `BlightHegemon` move pick, `Leviathan.start`, `DepartmentHead` startTell x2,
+  `EffectRunner.fire/fireAt` for relic casts), `read` payload (`PayloadApplier`), Mythic kill copy. Sightings, read
+  marks and last moves are in memory; a 10-tick watcher scan gates everything, so it costs nothing with no mimic equipped.
+- Pool: delivery `mimic`, payload `read`, motif `counterfeit`, modifier `perfect_copy` (`DefaultAxisPool.mimicry`, last).
+  Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
+- Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
+
+## rf444: Puppetry, a cornerstone rite (cornerstone idea 7)
+- Rite `core/rite/PuppetryRite` (from Rare; psychic leans 3, force and spatial 1). Bound by the new `pull_strings`
+  delivery (cast; Rare) and the `string` payload (any delivery: trigger HIT, the relic's hits unfurl the troupe and send
+  it at what was hit). Fingers 2/5/10 (Rare/Fabled/Mythic, +1 alone, +1 `nimble_fingers`, cap 10), power 0.45/0.55/0.65
+  (+0.1 alone, cap 0.85), string range 12/16/20 (x1.25 nimble), bench 4/6/10 frames (+2 cast), parts 1/2/3 (+1 alone).
+  Mythic: bosses leave frames and one puppet may be a boss.
+- The troupe (`core/puppet/Troupe`, JSON on the relic stack under `RelicTroupe`): frames (`Frame` = necromancy `Remains`
+  + boss flag) filed by every kill of the player, their puppets or anything on their strings, deduped, oldest out; puppets
+  (`Puppet`: id, name, frame, body JSON, rig, condition). Building spends the base frame and every graft donor (unlike the
+  ossuary, which never spends). Scrapping returns the frame. Broken puppets (condition 0) are mended with string (1 per
+  10% missing) from the panel.
+- Panel page `core/puppet/TroupePanel` (G / sneak-use): tabs Puppets (name input, rig, condition gauge, mend, scrap,
+  3D look) and Bench (ossuary-style grafting, rig, Build). Mend/scrap/refit come back as `Outcome` for the server.
+- Rigs (`core/puppet/Rigs`): blades x1.3 attack, launcher (arrows every 1.5 s to 18 blocks, credited to the owner, x0.6
+  melee), Fabled poison tank (poison cloud every 5 s on hit) and shield (x1.5 health, guarding within 4 blocks takes 40%
+  of the owner's hurt), Mythic grapnel (hauls the struck target in once per order).
+- Runtime `puppet/PuppetService`: puppets are Facsimile thralls with `RelicforgePuppet` in persistent data and a
+  never-ending lifetime; `Facsimile.isPuppet()` turns off their HurtByTarget, DefendOwner and FollowOwner goals and
+  hands their tick to `PuppetService.tick` (string drag past range, reeled in past 2x, guard slot fan behind the owner,
+  hold spot, steering from the owner's last attacker / last victim). CastBindings: none out -> CAST unfurl; out -> CAST
+  strike (aimed creature, or hold the aimed block), SNEAK_CAST recall (again at your side: fold away). A puppet at 0 health
+  breaks (death cancelled, condition 0, back into the relic). Logout, death, dimension change, server stop all fold the
+  troupe back; a puppet left in the world after a crash discards itself. Hidden blade motif: a second hit for 50% 4 ticks
+  later. `string_up` primitive (the `string` payload, 8 s): PUPPETED plus following the owner's troupe orders.
+- Strings: `network/PuppetStringsPacket` (protocol 86) every 5 ticks to trackers; `client/vfx/PuppetStrings` draws three
+  sagging glowing threads per puppet (head, both shoulders) from the owner's fingers (right hand 0-4, left 5-9), tight
+  while striking. Demos `pull_strings`, `pull_strings_mythic`, `string`. Tests `PuppetryTest` (10). Not playtested.
+
+## rf445: the Exosuit, a cornerstone rite (cornerstone idea 8)
+- Rite `core/rite/ExosuitRite` (from Rare, only on the `exosuit` delivery): rank, rack 4/6/8 (+1 alone), power
+  1 + 0.1/step (+0.1 alone, ±0.05), vent 3 + step (+1 alone), Mythic mode siege or phantom, light from `light_frame`.
+  Spec `core/exo/ExoSpec`; numbers in `core/exo/ExoRules` (Loadout, Weapon, share/heat by mode).
+- Frame `core/exo/ExoFrame` (rack of `ModuleStack` + slot fitting, JSON on the relic stack under `RelicExoFrame`),
+  slots `ExoSlot`, modules `ExoModule` (colour, weapon, minimum suit rank, slots). Panel page `core/exo/ExoPanel`
+  (rack choice, Load, Eject, a cycle per slot, suit summary and volley-heat gauge).
+- Runtime `exo/Exosuits` (handler registered in RiteRuntime; `press` hooked into CastingService after SiegeEngine):
+  deploy/stow, CastBindings FIRE (CAST, when armed) and STOW (SNEAK_CAST, CAST), Heat through `Resources.gain` and
+  the core's resource spend, attributes (armour, toughness, speed, knockback in siege; UUIDs 6b1f9a7e-...301-304),
+  mayfly thrusters with heat debt, servos jump/fall, drone heals, blade on outgoing hits, frontal shield on incoming,
+  beam (`Targeting.alongRay`) and missiles (`RelicProjectile.launchArms`), siege/phantom by crouching still 20 ticks.
+  `ResourceRules.uses` shows Heat on the HUD for an exosuit relic. `self: suited` condition (Conditions, RuleFacts).
+- Items `exo/ExoRegistry` (own DeferredRegister): `exo_module` (NBT `ExoModule`, model by `relicforge:module`
+  property), `exo_schematic` (shapeless recipe). Hearth: one schematic + 3 metal = JobKind.MODULE (HearthPlan,
+  WorkshopService, anvil pattern = module; `JobKind.patternKey`).
+- Client: `ExoPacket` (protocol 87) to trackers; `client/exo/ClientExo`, `ExoDraw`, `ExoLayer` (player skins),
+  first person on RenderArmEvent. Item models `tools/gen_exo_items.py`; previews `tools/exo_preview.py` with
+  `ExoPreviewDump` (test sources); stills in /mnt/project-files/relic-powers/exosuit/.
+- Demos `exosuit`, `exosuit_light`, `afterburner`. Tests `ExoTest` (7). Not playtested.

@@ -470,10 +470,16 @@ public final class DemoRelics {
             passive("foresight", Rarity.FABLED, "foresight", e("psychic")),
             spec("doppelganger", Rarity.FABLED, "doppelganger", p("burst_damage"), none(), none(), e("psychic")), // rf126
             spec("familiar", Rarity.FABLED, "familiar", p("burst_damage"), none(), none(), e("fire")),
+            // Cornerstone puppetry: the strings, a Mythic troupe (boss puppets, every rig), and a bolt that strings what it hits.
+            spec("pull_strings", Rarity.FABLED, "pull_strings", p("burst_damage"), mo("hidden_blade"), m("nimble_fingers"), e("psychic")),
+            spec("pull_strings_mythic", Rarity.MYTHIC, "pull_strings", p("burst_damage", "string"), mo("hidden_blade"), none(), e("psychic")),
+            spec("string", Rarity.RARE, "bolt", p("burst_damage", "string"), none(), none(), e("force")),
             spec("forge_heart", Rarity.MYTHIC, "bolt", p("burst_damage"), mo("forge_heart"), none(), e("fire")),
             spec("possession", Rarity.FABLED, "possession", p("burst_damage"), none(), none(), e("psychic")), // rf127
             spec("siege_engine", Rarity.FABLED, "siege_engine", p("burst_damage"), none(), none(), e("earth")),
             spec("slip_stream", Rarity.FABLED, "slip_stream", p("burst_damage"), none(), none(), e("spatial")),
+            spec("mimic", Rarity.RARE, "mimic", p("burst_damage"), none(), none(), e("psychic")), // rf443
+            spec("read", Rarity.RARE, "bolt", p("burst_damage", "read"), mo("counterfeit"), none(), e("psychic")),
             // The Exosuit cornerstone: a Mythic suit (a mode), a light Fabled one, and a motif that wakes inside one.
             spec("exosuit", Rarity.MYTHIC, "exosuit", p("burst_damage"), none(), none(), e("lightning")),
             spec("exosuit_light", Rarity.FABLED, "exosuit", p("burst_damage"), none(), m("light_frame"), e("fire")),

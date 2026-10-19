@@ -3207,3 +3207,76 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Cornerstone: Mimicry (built in rf443)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 2 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `mimicry` (`core.rite.MimicryRite`), from Rare.
+
+- **Copying.** With the relic equipped, look at a creature (within 24-32 blocks, about 30 degrees of your eye line,
+  in sight) while it uses a move. Each sighting counts once per 2 s per creature and move; after 3 (a boss 4, alone 2,
+  Perfect Copy one fewer) the move is copied into the relic's **library**. Copyable moves are written down in
+  `core.mimicry.MoveBook`: 30 vanilla moves (shots, blasts, strikes, blinks), every Facsimile kit move, the Blight
+  Hegemon's and the Leviathan's moves, every Department Head room move (read against the pool: a move that is also a
+  delivery is cast as itself, a payload rides a bolt), and any other relic's cast (not a rite's or a set piece's).
+- **A copy** (`core.mimicry.Technique`) is a small relic: delivery, form, up to 3 payloads, elements. It is cast as the
+  mimic relic, at its rarity, level, potency and modifiers, through the normal cast path, and at 75-100% of its power
+  by mastery (0-12; +1 each cast and each fresh sighting). Trophies x1.15, fused x1.2, counterfeit x1.1. A copy of a
+  slower move keeps the copy's cooldown.
+- **The library** (on the stack, `RelicMimicry`, `core.mimicry.Library`): 6/9/12 copies (Rare/Fabled/Mythic, +3
+  alone); the oldest unreadied copy is forgotten for a new one. **Readied** copies: 3 (5 Mythic, +1 alone). Cast fires
+  the current copy; sneak-cast steps on to the next and fires it (`MimicryRite.actions`, CastBindings).
+- **Ranks.** Rare copies creatures; **Fabled** also bosses (their moves are **trophies**: up to 8 more, never forgotten)
+  and other players' relic casts; **Mythic** readies five, fuses two copies with mastery 6+ into a new move (the
+  first's delivery, both payloads alternating, both lead elements; up to 3 fused), and a kill copies its victim's last
+  move at once.
+- **Panel page** (G, `core.mimicry.LibraryPanel`): ready/put away each copy, which readied copy is next, forget one,
+  the moves still being learned (sightings so far), and fusion at Mythic.
+- **Supporting entries** (from Rare; each binds a relic to the rite, so a non-mimic relic with them answers its hits
+  with the current copy, 21-27% chance, rests 3 s): payload **Read** (a hit marks the creature for 10 s; sightings of
+  it count 3 times), motif **Counterfeit** (copies are also cast in this relic's lead element, 10% harder), modifier
+  **Perfect Copy** (only on a mimicking relic: copies fire at full mastery, one sighting fewer).
+- **Alone:** +3 library, +1 readied, one sighting fewer, +10% power. Psychic leans to it, spatial and shadow a little.
+
+## Puppetry (cornerstone idea 7; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold, built so it can't be mistaken for necromancy: thralls are raised, last
+a while and think for themselves; puppets are **built once, kept for good and steered**.
+- **Collect:** every kill leaves a frame on the relic's bench. **Shape:** on the panel's Bench tab pick a frame, graft
+  parts from others (the ossuary's rules), pick a rig and build: the frames are spent. On the Puppets tab name each one,
+  refit its rig, mend it with string, or scrap it (its frame goes back).
+- **Play:** cast drops the troupe on its strings; cast at a creature sends them at it, at the ground holds that spot;
+  sneak-cast pulls them back to guard (they strike what hits you and what you hit), and again folds them away. Strings
+  drag stragglers back and reel them in past twice their length. A puppet at no health breaks and goes back in.
+- **Companions:** `string` payload (ties a creature on for 8 s; binds puppetry to its relic, whose hits then steer the
+  troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
+- **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
+  changes the rules: bosses leave frames and one puppet can be a fallen boss.
+
+## The Exosuit (cornerstone idea 8, built in rf445; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold: a suit of modules the player forges, racks and fits over time.
+- **Collect:** modules are forged at the Hearth. An **Exo Schematic** (paper, iron, redstone and a relic shard) plus
+  three of any artifact metal makes a module; the anvil's pattern picks which one, the metal's rank and the forging's
+  quality set its grade (0.8 for Common metal up to 1.4 for Mythic, times 0.85-1.15).
+- **Shape:** the suit's panel page (G) has a rack (4/6/8 modules at Rare/Fabled/Mythic, +1 alone) loaded from the
+  inventory, six slots to fit them in, and a summary of what the fitted suit adds up to. Ejecting gives the item back.
+- **Slots:** chest, arms, legs (Rare), back and right shoulder (Fabled), left shoulder (Mythic).
+- **Modules:** plating (armour, toughness), servos (speed, jump, no fall damage), shield (turns part of a frontal blow
+  for Heat), heat sink (vents faster), blade (extra melee damage), drone (slow heals), and from a Fabled suit
+  thrusters (flight that costs Heat each second), beam (chest) and launcher (shoulders, three missiles).
+- **Heat** is the shared `heat` resource: weapons, flight, shields and drones warm the suit, it vents each second, and
+  overheating takes the suit offline (no flight, no weapons, slow falling if airborne) until it cools.
+- **Play:** cast folds the suit out around you. While it's on, cast fires every weapon in one volley and sneak-cast
+  stows it (CastBindings; with no weapons, cast also stows). Death, logout, a dimension change or losing the relic stow it.
+- **Ranks:** Rare is a partial suit (armour and utility), Fabled adds flight and weapons, and Mythic changes the rules
+  with a second mode: **siege** (crouch still for a second to plant: weapons hit 1.5x for half the Heat, plates hold
+  1.5x, you can't move) or **phantom** (crouch still to cloak: invisible and dropped by mobs while crouched, warming
+  steadily; the first volley out of the cloak hits twice as hard).
+- **Supporting entries:** modifier `light_frame` (only on a suit: half the armour, faster, 1.3x venting, flight 0.6x
+  Heat), motifs `afterburner` (while suited, this relic's casts hit 1.3x and add 12 Heat) and `salvage` (while suited,
+  kills heal 15%). Both motifs check the new `self: suited` condition.
+- **Alone:** +1 rack slot, +10% weapon power, +1 venting.
+- **Look:** the suit is drawn in 3D on the player (`client.exo.ExoLayer`, boxes from `core.exo.ExoMesh`) and on the
+  first-person arms: a gunmetal frame with the relic's colour, each module's own shape in its colour, glowing parts
+  full-bright (dark while offline). Previews: `tools/exo_preview.py`.
