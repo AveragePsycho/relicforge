@@ -123,6 +123,10 @@ public final class InsidePlan {
     }
 
     static void column(int x, int z, int minY, int maxY, View v, Sink s) {
+        if (Bands.ring(z) == 2) {
+            Bands.two(x, z, minY, maxY, s);
+            return;
+        }
         int r = wrap(x), u = across(z);
         int lo = Math.max(minY, BASE), hi = maxY - 1;
         if (u > HALF + WALL_THICK) return;

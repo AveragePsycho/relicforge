@@ -1,6 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.archivist.beyond.Beyond;
+import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.InsideRules.Fever;
@@ -71,6 +72,14 @@ final class Hazards {
     }
 
     static void spitOut(ServerLevel level, ServerPlayer p) {
+        if (Bands.ring(p.getZ()) != 1) {
+            // ring two has no rifts yet: whoever falls off it is put back on its floor where they were
+            p.teleportTo(level, p.getX(), RingPlan.FLOOR + 1, Math.max(Bands.TWO_Z - Bands.TWO_HALF + 2, Math.min(Bands.TWO_Z + Bands.TWO_HALF - 3, p.getZ())),
+                    p.getYRot(), p.getXRot());
+            p.setDeltaMovement(0, 0, 0);
+            p.resetFallDistance();
+            return;
+        }
         int r = RingPlan.wrap((int) Math.floor(p.getX()));
         int d = RingPlan.district(r), l = RingPlan.local(r);
         int rift = RingPlan.rift(d);
@@ -96,11 +105,13 @@ final class Hazards {
 
     /** The fever's phase where {@code p} stands now. */
     static Fever feverAt(InsideState s, ServerPlayer p) {
+        if (Bands.ring(p.getZ()) != 1) return Fever.NONE;
         int d = RingPlan.district(RingPlan.wrap((int) Math.floor(p.getX())));
         return InsideRules.fever(s.time, d, s.progress.districtClean(d));
     }
 
     static int feverLeft(InsideState s, ServerPlayer p) {
+        if (Bands.ring(p.getZ()) != 1) return 0;
         int d = RingPlan.district(RingPlan.wrap((int) Math.floor(p.getX())));
         return InsideRules.feverLeft(s.time, d, s.progress.districtClean(d));
     }
@@ -120,7 +131,7 @@ final class Hazards {
     static void fever(ServerLevel level, InsideState s, List<ServerPlayer> inside) {
         long t = s.time;
         for (ServerPlayer p : inside) {
-            if (p.isSpectator()) continue;
+            if (p.isSpectator() || Bands.ring(p.getZ()) != 1) continue;
             int d = RingPlan.district(RingPlan.wrap((int) Math.floor(p.getX())));
             boolean clean = s.progress.districtClean(d);
             Fever f = InsideRules.fever(t, d, clean), was = InsideRules.fever(t - 1, d, clean);

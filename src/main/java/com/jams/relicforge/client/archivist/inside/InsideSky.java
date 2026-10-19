@@ -4,6 +4,7 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.archivist.SkyQuads;
 import com.jams.relicforge.client.archivist.WitnessMesh;
 import com.jams.relicforge.client.sky.SkyShaders;
+import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsideClient;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -116,15 +117,15 @@ public final class InsideSky {
     private static final SkyQuads WORK_QUADS = new SkyQuads();
 
     /** What a build was asked for. */
-    private record Ask(double x, double eyeH, double z, double time, int clean, int eyes, float cut) {
+    private record Ask(int ring, double x, double eyeH, double z, double time, int clean, int eyes, float cut) {
         boolean stale(Ask now) {
-            return now.clean != clean || now.eyes != eyes || Math.abs(now.cut - cut) > 4 || now.time - time >= EVERY || now.time < time - 2 * AHEAD
+            return now.ring != ring || now.clean != clean || now.eyes != eyes || Math.abs(now.cut - cut) > 4 || now.time - time >= EVERY || now.time < time - 2 * AHEAD
                     || Math.abs(near(now.x) - now.x) > MOVE || Math.abs(now.z - z) > MOVE_ACROSS || Math.abs(now.eyeH - eyeH) > MOVE_UP;
         }
 
         /** This build's x on the copy of the ring nearest {@code cx}. */
         double near(double cx) {
-            return x + RingPlan.LEN * Math.rint((cx - x) / RingPlan.LEN);
+            return x + Bands.len(ring) * Math.rint((cx - x) / Bands.len(ring));
         }
     }
 
@@ -179,7 +180,7 @@ public final class InsideSky {
         WitnessMesh.Look l = InsideView.look(a.time, a.clean, a.eyes);
         BufferBuilder b = WORK_BUFFER;
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        InsideView.paint(l, RingPlan.meshF(a.x), (float) a.eyeH, (float) a.z, a.cut, WORK_QUADS,
+        InsideView.paint(l, Bands.meshRing(a.ring), Bands.meshF(a.ring, a.x), (float) a.eyeH, (float) a.z, a.cut, WORK_QUADS,
                 (x, y, z, r, g, bl, al) -> b.vertex(x, y, z).color(clamp(r), clamp(g), clamp(bl), clamp(al)).endVertex());
         return b.end();
     }
@@ -210,7 +211,10 @@ public final class InsideSky {
         Vec3 cam = camera.getPosition();
         double time = level.getGameTime() + partial + AHEAD;
         double eyeH = Math.max(-16, Math.min(400, cam.y - (RingPlan.FLOOR + 1)));
-        if (!failed) keep(new Ask(cam.x, eyeH, Math.max(-240, Math.min(240, cam.z)), time, InsideClient.cleanMask(),
+        // which ring you stand on (bands lie side by side across z), and where across it
+        int ring = Math.max(1, Bands.ring(cam.z));
+        double across = cam.z - Bands.middle(ring);
+        if (!failed) keep(new Ask(ring, cam.x, eyeH, Math.max(-240, Math.min(240, across)), time, InsideClient.cleanMask(),
                 InsideClient.eyeMask(), cut()));
         Matrix4f view = new Matrix4f(stack.last().pose());
         pushProjection();
@@ -235,9 +239,9 @@ public final class InsideSky {
                 }
                 // walked on from where it was built: ring one curves up under you, so the body turns about ring one's
                 // axis (the core, R over the floor) rather than sliding, and the horizon keeps up with you
-                double r = WitnessMesh.floorR(InsideView.RING) * InsideView.K;
+                double r = WitnessMesh.floorR(Bands.meshRing(shown.ring)) * InsideView.K;
                 float turn = (float) ((cam.x - shown.near(cam.x)) / r);
-                Matrix4f pose = new Matrix4f(view).translate(0, (float) (RingPlan.FLOOR + 1 - cam.y), (float) -cam.z)
+                Matrix4f pose = new Matrix4f(view).translate(0, (float) (RingPlan.FLOOR + 1 - cam.y), (float) (Bands.middle(shown.ring) - cam.z))
                         .translate(0, (float) r, 0).rotateZ(-turn).translate(0, (float) -r, 0);
                 body.bind();
                 body.drawWithShader(pose, RenderSystem.getProjectionMatrix(), SkyShaders.color());

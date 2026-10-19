@@ -1,6 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.archivist.beyond.Beyond;
+import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
@@ -40,6 +41,11 @@ public final class InsideCommands {
                 .executes(InsideCommands::describe)
                 .then(Commands.literal("go")
                         .executes(c -> go(c, 0, false))
+                        .then(Commands.literal("two").executes(c -> {
+                            // ring two (its layout still to come): the sky from there
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            return Inside.send(p, Bands.TWO_OFFSET + 30.5, Bands.TWO_Z + 0.5, -90f) ? 1 : fail(c, "The inside of the Archivist isn't loaded");
+                        }))
                         .then(Commands.argument("district", IntegerArgumentType.integer(1, RingPlan.DISTRICTS))
                                 .executes(c -> go(c, IntegerArgumentType.getInteger(c, "district") - 1, false)))
                         .then(Commands.literal("eye").then(Commands.argument("district", IntegerArgumentType.integer(1, RingPlan.DISTRICTS))

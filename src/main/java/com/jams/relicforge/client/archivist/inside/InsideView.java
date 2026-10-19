@@ -52,13 +52,19 @@ public final class InsideView {
         return l;
     }
 
-    /** Ring one's floor under {@code f} (0..1 round it, {@code RingPlan.meshF}): x along it, y up toward the core, z across. */
+    /** A ring world's floor under {@code f} (0..1 round it, {@code RingPlan.meshF}): x along it, y up toward the core, z across. */
     public static final class Frame {
         final float[] ex, et, ez;
-        final float fr = WitnessMesh.floorR(RING);
+        final float fr;
 
         public Frame(WitnessMesh.Look l, float f) {
-            float[] p0 = WitnessMesh.ringPoint(l, RING, f), p1 = WitnessMesh.ringPoint(l, RING, f + 0.25f);
+            this(l, f, RING);
+        }
+
+        /** On mesh ring {@code ring} (2 ring one, 1 ring two, 0 ring three). */
+        public Frame(WitnessMesh.Look l, float f, int ring) {
+            fr = WitnessMesh.floorR(ring);
+            float[] p0 = WitnessMesh.ringPoint(l, ring, f), p1 = WitnessMesh.ringPoint(l, ring, f + 0.25f);
             ex = norm(p0);
             // square to ex, so the frame stays true whatever the ring's shape does
             float[] t = norm(p1);
@@ -100,11 +106,17 @@ public final class InsideView {
 
     /** How far {@link #bend} lowers {@code p}, blocks. */
     static float drop(float[] p, float cut) {
-        float R = WitnessMesh.floorR(RING) * K;
+        return drop(p, cut, RING);
+    }
+
+    /** As {@link #drop(float[], float)}, standing on mesh ring {@code ring}. */
+    static float drop(float[] p, float cut, int ring) {
+        float R = WitnessMesh.floorR(ring) * K;
         float dy = R - p[1];
         float fromCentre = (float) Math.sqrt(p[0] * p[0] + dy * dy);
-        // ring one's own (its floor, walls and bulkheads); ring two, some 62 blocks over you at the nearest, stays true
-        float w = smooth((fromCentre - (R - OWN - 4)) / 8);
+        // the ring's own (its floor, walls and bulkheads, its band down to its outer face): the next ring in, some 62
+        // blocks over ring one at the nearest, and the next ring out, under ring two's floor, stay true
+        float w = smooth((fromCentre - (R - OWN - 4)) / 8) * (1 - smooth((fromCentre - R - outside(ring)) / 8));
         if (w <= 0) return 0;
         float s = R * (float) Math.abs(Math.atan2(p[0], dy));
         float yCut = R * (1 - (float) Math.cos(cut / R));
@@ -116,8 +128,18 @@ public final class InsideView {
 
     /** Whether a point (blocks round the floor point) is ring one's own: only those are cut where the blocks stand. */
     public static boolean own(float x, float y, float z) {
-        float R = WitnessMesh.floorR(RING) * K, dy = R - y;
-        return x * x + dy * dy >= (R - OWN) * (R - OWN);
+        return own(x, y, z, RING);
+    }
+
+    /** As {@link #own(float, float, float)}, standing on mesh ring {@code ring}. */
+    public static boolean own(float x, float y, float z, int ring) {
+        float R = WitnessMesh.floorR(ring) * K, dy = R - y, d2 = x * x + dy * dy, out = R + outside(ring);
+        return d2 >= (R - OWN) * (R - OWN) && d2 <= out * out;
+    }
+
+    /** How far past a ring's floor its own band reaches (to its outer face and a little), blocks. */
+    static float outside(int ring) {
+        return WitnessMesh.bandT(ring) * K + 4;
     }
 
     /**
@@ -126,7 +148,12 @@ public final class InsideView {
      * and farthest first, into {@code out} in blocks round the floor point. {@code scratch} is reused.
      */
     public static void paint(WitnessMesh.Look l, float f, float eyeH, float camZ, float cut, SkyQuads scratch, SkySink out) {
-        Frame fr = new Frame(l, f);
+        paint(l, RING, f, eyeH, camZ, cut, scratch, out);
+    }
+
+    /** As {@link #paint(WitnessMesh.Look, float, float, float, float, SkyQuads, SkySink)}, standing on mesh ring {@code ring}. */
+    public static void paint(WitnessMesh.Look l, int ring, float f, float eyeH, float camZ, float cut, SkyQuads scratch, SkySink out) {
+        Frame fr = new Frame(l, f, ring);
         float[] me = fr.eye(eyeH);
         l.ex = me[0];
         l.ey = me[1];
@@ -135,11 +162,11 @@ public final class InsideView {
         float[] p = new float[3];
         WitnessMesh.build(l, (x, y, z, r, g, b, a) -> {
             fr.toLocal(x, y, z, p);
-            p[1] -= drop(p, cut);
+            p[1] -= drop(p, cut, ring);
             scratch.v(p[0], p[1], p[2], r, g, b, a);
         });
         float top = WitnessMesh.BULKHEAD + 4;
-        scratch.drawSorted(0, eyeH, camZ, (q, i) -> !(Math.hypot(q.cx(i), q.cz(i) - camZ) < cut && q.cy(i) < top && own(q.cx(i), q.cy(i), q.cz(i))), out);
+        scratch.drawSorted(0, eyeH, camZ, (q, i) -> !(Math.hypot(q.cx(i), q.cz(i) - camZ) < cut && q.cy(i) < top && own(q.cx(i), q.cy(i), q.cz(i), ring)), out);
     }
 
     /** The dark's colour looking along unit {@code d}: lit warm toward the core, straight overhead. */

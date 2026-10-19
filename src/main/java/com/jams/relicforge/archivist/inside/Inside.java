@@ -6,6 +6,7 @@ import com.jams.relicforge.archivist.ArchivistStageEvent;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.setpieces.FontMote;
 import com.jams.relicforge.core.archivist.Stage;
+import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
@@ -319,8 +320,9 @@ public final class Inside {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || !in(p.level())) return;
         if (p.isPassenger()) return;
         double x = p.getX();
-        if (x < -SEAM_SLACK) wrap(p, RingPlan.LEN);
-        else if (x >= RingPlan.LEN + SEAM_SLACK) wrap(p, -RingPlan.LEN);
+        int len = Bands.len(Bands.ring(p.getZ()));
+        if (x < -SEAM_SLACK) wrap(p, len);
+        else if (x >= len + SEAM_SLACK) wrap(p, -len);
     }
 
     /** Moves a player round the ring by {@code by} blocks (the same place, on the far side of the seam). */
@@ -335,8 +337,9 @@ public final class Inside {
     static void wrapCreatures(ServerLevel level) {
         for (Entity e : level.getAllEntities()) {
             if (e instanceof Player || !(e instanceof LivingEntity) || e.isPassenger()) continue;
-            if (e.getX() < -SEAM_SLACK * 2) e.teleportTo(e.getX() + RingPlan.LEN, e.getY(), e.getZ());
-            else if (e.getX() >= RingPlan.LEN + SEAM_SLACK * 2) e.teleportTo(e.getX() - RingPlan.LEN, e.getY(), e.getZ());
+            int len = Bands.len(Bands.ring(e.getZ()));
+            if (e.getX() < -SEAM_SLACK * 2) e.teleportTo(e.getX() + len, e.getY(), e.getZ());
+            else if (e.getX() >= len + SEAM_SLACK * 2) e.teleportTo(e.getX() - len, e.getY(), e.getZ());
         }
     }
 
