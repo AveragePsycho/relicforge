@@ -1,0 +1,7 @@
+{
+  "order": 107,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["manifest", "rite:manifest", "rite_cast"],
+  "words": ["Stand", "Spirit", "Manifest"]
+}

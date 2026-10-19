@@ -69,7 +69,7 @@ public final class Summons {
     private Summons() {}
 
     /** Marks a summon on the entity itself, so one met after a restart is known and sent away. */
-    static final String TAG = "RelicforgeSummon";
+    public static final String TAG = "RelicforgeSummon";
     /** Marks lightning a relic called down (rf254): it strikes no player the caster may not harm, and none of their allies. */
     static final String BOLT = "RelicforgeBolt";
     /** rf270: a bolt that spares its caster too ({@code "spare_caster": true}; sigil bolts struck at arm's length). */
