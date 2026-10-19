@@ -180,24 +180,11 @@ public final class CastingService {
             refuse(player, slot, JuiceRules.Refusal.COOLDOWN);
             return;
         }
-        // Transmutation: no circle drawn, a clap off the ground or nobody to petrify: no cast, nothing spent.
-        Component unclapped = com.jams.relicforge.transmute.TransmuteService.refusal(player, genome, action);
-        if (unclapped != null) {
-            actionBar(player, unclapped.copy().withStyle(ChatFormatting.GRAY));
-            refuse(player, slot, JuiceRules.Refusal.OTHER);
-            return;
-        }
-        // rf456: an Arcana press with nothing to do (a cut with one card left): no cast, nothing spent.
-        Component misdealt = com.jams.relicforge.arcana.ArcanaService.refusal(player, genome, action);
-        if (misdealt != null) {
-            actionBar(player, misdealt.copy().withStyle(ChatFormatting.GRAY));
-            refuse(player, slot, JuiceRules.Refusal.OTHER);
-            return;
-        }
-        // rf444: a puppeteer with no whole puppet to unfurl (none built yet, or all broken): no cast, nothing spent.
-        Component unstrung = com.jams.relicforge.puppet.PuppetService.refusal(player, genome, action);
-        if (unstrung != null) {
-            actionBar(player, unstrung);
+        // A cornerstone press that would do nothing (no circle drawn, nothing readied, no one aimed at, too bright...):
+        // no cast, nothing spent, and the cooldown doesn't start (RiteHandler.refusal).
+        Component idle = com.jams.relicforge.rite.RiteRuntime.refusal(player, genome, action);
+        if (idle != null) {
+            actionBar(player, idle.copy().withStyle(ChatFormatting.GRAY));
             refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }

@@ -111,6 +111,14 @@ public final class FortuneService {
             return Targeting.Hit.none();
         }
 
+        /** Passing the curse with no foe in your sights: refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            if (!FortuneRite.PASS.equals(action)) return null;
+            return passTarget(CastContext.of(player, genome, 1.0), player) == null
+                    ? Component.translatable("message.relicforge.rite.fortune.pass_none") : null;
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             ItemStack stack = stackFor(player, genome.seed());
@@ -303,11 +311,8 @@ public final class FortuneService {
     /** Sneak-cast in debt: the creature you look at takes your bad luck as a jinx, and the debt is gone. */
     static void passCurse(CastContext ctx, ServerPlayer player, ItemStack stack, FortuneSpec spec, Fortune f) {
         if (f.debt() <= 0) return;
-        LivingEntity aimed = RuleFacts.aimed(ctx);
-        // Only a foe takes a curse: a monster, something after you, or a player you may fight. A chicken won't do.
-        boolean foe = aimed instanceof Enemy || (aimed instanceof Mob m && m.getTarget() == player)
-                || (aimed instanceof Player other && com.jams.relicforge.support.Allies.foe(player, other));
-        if (aimed == null || aimed == player || !foe || EffectPrimitives.boss(aimed) || aimed.distanceTo(player) > PASS_RANGE) {
+        LivingEntity aimed = passTarget(ctx, player);
+        if (aimed == null) {
             com.jams.relicforge.juice.Juice.refused(player, Component.translatable("message.relicforge.rite.fortune.pass_none").withStyle(ChatFormatting.GRAY));
             return;
         }
@@ -318,6 +323,17 @@ public final class FortuneService {
         Visuals.tether(ctx, player.getEyePosition(), aimed.getBoundingBox().getCenter());
         tell(player, Component.translatable("message.relicforge.rite.fortune.passed", aimed.getDisplayName(), curse.seconds())
                 .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+    }
+
+    /** The creature aimed at that would take a passed curse, or null. */
+    @Nullable
+    static LivingEntity passTarget(CastContext ctx, ServerPlayer player) {
+        LivingEntity aimed = RuleFacts.aimed(ctx);
+        // Only a foe takes a curse: a monster, something after you, or a player you may fight. A chicken won't do.
+        boolean foe = aimed instanceof Enemy || (aimed instanceof Mob m && m.getTarget() == player)
+                || (aimed instanceof Player other && com.jams.relicforge.support.Allies.foe(player, other));
+        if (aimed == null || aimed == player || !foe || EffectPrimitives.boss(aimed) || aimed.distanceTo(player) > PASS_RANGE) return null;
+        return aimed;
     }
 
     // --- jinxes ----------------------------------------------------------------------------------------------

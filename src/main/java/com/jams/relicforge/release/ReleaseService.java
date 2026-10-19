@@ -124,6 +124,29 @@ public final class ReleaseService {
             return ReleaseRite.actions(where(player, genome, rite));
         }
 
+        /** A release while the blade still rests, a technique still resting: refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            if (action == null) return null; // a draw
+            Active a = ACTIVE.get(player.getUUID());
+            if (a != null && a.seed != genome.seed()) return null;
+            boolean release = action.equals(ReleaseRite.RELEASE) || action.equals(ReleaseRite.FULL) || action.equals(ReleaseRite.UNION);
+            if (release && a == null && !rested(player, genome.seed())) return Component.translatable("message.relicforge.release.resting");
+            SpiritBond b = bond(player, genome.seed());
+            String art = switch (action) {
+                case ReleaseRite.TECH -> b.primaryArt();
+                case ReleaseRite.TECH_SECOND -> b.secondaryArt().isEmpty() ? b.primaryArt() : b.secondaryArt();
+                case ReleaseRite.TECH_FULL -> b.fullArt();
+                case ReleaseRite.TECH_UNION -> b.unionArt();
+                default -> null;
+            };
+            if (art == null || a == null || MartialArt.byId(art) == null) return null;
+            long now = player.level().getGameTime();
+            Long ready = TECH_READY.getOrDefault(player.getUUID(), Map.of()).get(art);
+            return ready != null && now < ready ? Component.translatable("message.relicforge.release.technique_resting",
+                    Component.translatable("relicforge.delivery." + art), (ready - now + 19) / 20) : null;
+        }
+
         @Override
         public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, ItemStack stack, RelicGenome genome, Rite rite,
                 Map<String, String> view) {

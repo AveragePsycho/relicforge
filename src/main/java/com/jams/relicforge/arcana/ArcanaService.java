@@ -68,6 +68,12 @@ public final class ArcanaService {
             "weather", "time", "reveal");
 
     public static final RiteHandler HANDLER = new RiteHandler() {
+        /** rf456: a press with nothing to do (a cut with one card left): no cast, nothing spent. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            return ArcanaService.refusal(player, genome, action);
+        }
+
         @Override
         public Targeting.Hit cast(CastContext ctx, Rite rite) {
             if (!(ctx.caster() instanceof ServerPlayer p) || ctx.echo() || ctx.depth() > 0) return Targeting.Hit.none();
@@ -227,10 +233,10 @@ public final class ArcanaService {
 
     /**
      * Why a press of an Arcana relic would do nothing, or null if it would do something: checked before the cast
-     * (CastingService), so a cut with one card left, or a draw with nothing left to draw, costs nothing.
+     * (the handler's refusal), so a cut with one card left, or a draw with nothing left to draw, costs nothing.
      */
     @Nullable
-    public static Component refusal(ServerPlayer p, RelicGenome genome, @Nullable String action) {
+    private static Component refusal(ServerPlayer p, RelicGenome genome, @Nullable String action) {
         Rite rite = genome.signature().rite();
         if (!rite.kind().equals(ArcanaRite.ID) || !rite.trigger().equals(Rite.CAST)) return null;
         ItemStack stack = ThrallService.relicStack(p, genome.seed());

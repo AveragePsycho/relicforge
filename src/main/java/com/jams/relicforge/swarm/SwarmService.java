@@ -217,6 +217,20 @@ public final class SwarmService {
             }
         }
 
+        /** Sending an empty colony, or scattering one too thin to carry you: refused before it's paid for. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            // Read, not made: the press's actions have woken it already if it can be.
+            Swarm s = SWARMS.get(key(player.getUUID(), genome.seed()));
+            if (s == null) return null;
+            if (action == null) action = SwarmRules.SEND;
+            boolean shape = action.equals(SwarmRules.SHAPE) && s.spec.shapeList().contains(s.colony.shape());
+            if (!action.equals(SwarmRules.SEND) && !shape) return null;
+            if (s.colony.motes() <= 0) return Component.translatable("message.relicforge.swarm.empty");
+            return shape && s.colony.shape().equals(SwarmSpec.SCATTER) && s.colony.fullness(s.spec) <= SwarmRules.SCATTER_FLOOR * 2
+                    ? Component.translatable("message.relicforge.swarm.too_few") : null;
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             Swarm s = swarm(player, genome);

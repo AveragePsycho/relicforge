@@ -170,6 +170,12 @@ public final class PuppetService {
             return Targeting.Hit.none();
         }
 
+        /** rf444: no whole puppet to unfurl (none built yet, or all broken): no cast, nothing spent. */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            return PuppetService.refusal(player, genome, action);
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             boolean out = !out(player.getUUID(), genome.seed()).isEmpty();
@@ -242,7 +248,7 @@ public final class PuppetService {
 
     /** Why a press would unfurl nothing (none built, or all broken), before it costs anything; null when it would. */
     @Nullable
-    public static Component refusal(ServerPlayer p, RelicGenome relic, @Nullable String action) {
+    private static Component refusal(ServerPlayer p, RelicGenome relic, @Nullable String action) {
         if (action != null && !action.equals(PuppetryRite.UNFURL)) return null;   // the press went to something else
         Rite rite = relic.signature().rite();
         if (!rite.kind().equals(PuppetryRite.ID) || !rite.trigger().equals(Rite.CAST) || !out(p.getUUID(), relic.seed()).isEmpty()) return null;

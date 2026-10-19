@@ -108,6 +108,17 @@ public final class GroveService {
             plant(p, ctx.genome(), rite, subject.position(), ctx.profile().damage(), false);
         }
 
+        /** A sowing with no ground where it aims: refused before it's paid for (whether the land is theirs, the cast asks). */
+        @Override
+        public Component refusal(ServerPlayer player, RelicGenome genome, Rite rite, @Nullable String action) {
+            if (GroveRite.UPROOT.equals(action) || GroveRite.ROAD.equals(action)) return null; // only offered when there's one
+            CastContext ctx = CastContext.of(player, genome, 1.0);
+            Vec3 aim = Targeting.blockEnd(ctx, ctx.eye(), ctx.look(), Math.min(SOW_RANGE, Math.max(6, ctx.profile().range())));
+            // (A library is never out of seeds: an empty one is given the starting two.)
+            return ground(player.serverLevel(), aim.subtract(ctx.look().scale(0.3))) == null
+                    ? Component.translatable("message.relicforge.grove.no_ground") : null;
+        }
+
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             return GroveRite.actions(lookedAt(player, genome.seed()) != null, roadOpen(player, genome, rite) != null);
