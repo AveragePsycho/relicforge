@@ -1,0 +1,9 @@
+{
+  "order": 331,
+  "weight": 3,
+  "provides": ["control", "exotic", "shadow"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "shadow_bind", "seconds": 3}
+  ]
+}

@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Spilled blood (rf452): pools on the ground that a hemomancer's casts draw from and that they drink by standing in.
+ * Spilled blood (rf453): pools on the ground that a hemomancer's casts draw from and that they drink by standing in.
  * Blood is spilled where creatures bleed near a hemomancer, where a hemomancer pays in their own health, by the
  * {@code exsanguinate} payload and by kills. A pool keeps to the block it fell on, merges with one beside it (and
  * takes its colour from whichever blood is more), and dries up a minute after it was last fed. In memory only: a

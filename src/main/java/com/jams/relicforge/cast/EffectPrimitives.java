@@ -338,7 +338,7 @@ public final class EffectPrimitives {
                         (int) Math.round(Math.max(0.5, e.num("seconds", 8)) * 20), e.num("multiplier", 1.5));
             }
             case "cast_relic" -> castSelected(ctx, target, e.num("power", 1));
-            // Hemomancy (rf452): hemo.Hemomancy.
+            // Hemomancy (rf453): hemo.Hemomancy.
             case "exsanguinate" -> com.jams.relicforge.hemo.Hemomancy.exsanguinate(ctx, target,
                     ctx.profile().damage() * e.num("share", 0.25) * power);
             case "blood_burst" -> com.jams.relicforge.hemo.Hemomancy.crimsonTide(ctx, target, e.num("radius", 3), e.num("share", 0.5));
@@ -403,6 +403,15 @@ public final class EffectPrimitives {
             }
             // A flare (rf100): effect.Flares.
             case "flare" -> com.jams.relicforge.effect.Flares.light(ctx, point, ticks(ctx, e, 20));
+            // Umbral (core.rite.UmbralRite): umbral.UmbralService.
+            case "shadow_bind" -> {
+                if (target != null && target != caster) {
+                    int t = ticks(ctx, e, 3);
+                    status(target, ModEffects.ROOTED.get(), t, 0, caster);
+                    com.jams.relicforge.umbral.UmbralService.bind(target, t);
+                }
+            }
+            case "nightfall" -> com.jams.relicforge.umbral.UmbralService.nightfall(ctx, point, e.num("radius", 2.5), ticks(ctx, e, 6));
             // rf109: a navigation sense does nothing on its own; the survey or waymark reads it (nav.Survey).
             case "sense" -> { }
             // rf236: aim does nothing itself; cast.Presses reads it to make the relic aim then confirm.

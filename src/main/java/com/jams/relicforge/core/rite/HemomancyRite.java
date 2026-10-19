@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Hemomancy (rf452): you spend blood instead of Mana. Blood spilled near you stays on the ground as pools for a
+ * Hemomancy (rf453): you spend blood instead of Mana. Blood spilled near you stays on the ground as pools for a
  * minute, and a cast draws from a pool before anything else; the relic keeps a reservoir of what it has drunk (kills,
  * pools you stand in, the {@code exsanguinate} payload), by blood type, and spends that before your own health.
  *
