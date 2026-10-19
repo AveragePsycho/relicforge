@@ -54,7 +54,6 @@ public final class PatronRite implements RiteKind {
         if (ctx.hasElement("radiance")) w += 3;
         if (ctx.hasElement("psychic")) w += 2;
         if (ctx.hasElement("shadow")) w += 2;
-        if (ctx.hasElement("blood")) w += 1;
         if (ctx.hasElement("water")) w += 1;
         return w;
     }

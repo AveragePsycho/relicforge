@@ -3219,7 +3219,7 @@ by doing what it asks. Built on the rite pattern (necromancy, the fold).
   a boon, four gifts in order and the deeds it asks for. Every relic's patron also gets its own name ("Ulmarrow, the
   Drowned God"); the signature is named for it ("the Oath of the Drowned God").
 - **Which relics** (`core.rite.PatronRite`, from Rare): the `beseech` delivery performs it on cast; the `offering`
-  payload and `invocation` motif bind it; radiance, psychic and shadow relics (blood and water a little) roll it by
+  payload and `invocation` motif bind it; radiance, psychic and shadow relics (water a little) roll it by
   affinity. Trigger: cast (beseech), kill (a relic kill may draw the boon, 20-50%, rests 20 s), or fatal on a pure
   passive (a killing blow turned aside for twice a boon's favour, rests 300 s).
 - **The pact** (`core.patron.Pact`, on the relic's stack as `RelicPact`, so it goes with the relic): favour 0-100,
