@@ -168,6 +168,8 @@ public final class CastingService {
         ResourcePool pool = core.pool(profile.resource());
         // blood_pact (and any composed cost_to_health): instant casts are paid in health instead.
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
+        // rf443: a hemomancy relic's instant casts are paid in blood (fireInstant): no Mana check before them.
+        if (profile.mode() == CastMode.INSTANT && com.jams.relicforge.hemo.Hemomancy.paysInBlood(genome)) bloodShare = Math.max(bloodShare, 1e-6);
         // rf236: more inputs (core.cast.PressRules): a plain sneak-cast nothing else took, aim then confirm, tap or hold.
         java.util.List<com.jams.relicforge.core.compose.EffectSpec> moves = EffectPrimitives.payloadEffects(genome);
         // rf251: only a relic with a sneak move has a sneak press; on any other, shift+cast is a plain cast (a tap, or a hold).
@@ -187,7 +189,7 @@ public final class CastingService {
                     return;
                 }
                 if (mark == null) {
-                    if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
+                    if (paid && bloodShare <= 0 && !com.jams.relicforge.hemo.Hemomancy.affords(player, genome, profile, pool)) {
                         tooDear(player, slot, profile.resource(), profile.cost());
                         return;
                     }
@@ -203,7 +205,7 @@ public final class CastingService {
         boolean timed = profile.mode() == CastMode.INSTANT && mark == null && !sneakPress
                 && com.jams.relicforge.core.cast.PressRules.holds(moves);
         if (profile.mode() == CastMode.INSTANT && mark == null && (fx.overcharge() || drawn)) {
-            if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
+            if (paid && bloodShare <= 0 && !com.jams.relicforge.hemo.Hemomancy.affords(player, genome, profile, pool)) {
                 tooDear(player, slot, profile.resource(), profile.cost());
                 return;
             }
@@ -217,7 +219,7 @@ public final class CastingService {
         }
         // rf236: a relic with a held move waits to see how long the key stays down (released in release or tickHolds).
         if (timed) {
-            if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
+            if (paid && bloodShare <= 0 && !com.jams.relicforge.hemo.Hemomancy.affords(player, genome, profile, pool)) {
                 tooDear(player, slot, profile.resource(), profile.cost());
                 return;
             }
@@ -232,6 +234,7 @@ public final class CastingService {
         }
         // rf238: a sustained relic pays its data resources once, as it starts.
         if (Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, true) < 0) return;
+        com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf443: Mythic hemomancy's sovereign Mana
         if (!pool.trySpend(profile.cost())) {
             tooDear(player, slot, profile.resource(), profile.cost());
             return;
@@ -294,15 +297,24 @@ public final class CastingService {
         if (step <= 1) {
             ResourcePool pool = core.pool(profile.resource());
             double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book(), CastContext.level(player)));
-            if (bloodShare > 0) {
+            if (com.jams.relicforge.hemo.Hemomancy.paysInBlood(genome)) {
+                // rf443: hemomancy: pools, the reservoir, then health (Hemomancy.pay says why when it can't).
+                if (!com.jams.relicforge.hemo.Hemomancy.pay(player, genome, profile.cost())) {
+                    refuse(player, slot, JuiceRules.Refusal.HEALTH);
+                    return;
+                }
+            } else if (bloodShare > 0) {
                 if (!MotifRuntime.payHealth(player, bloodShare)) {
                     actionBar(player, Component.translatable("message.relicforge.not_enough_health"));
                     refuse(player, slot, JuiceRules.Refusal.HEALTH);
                     return;
                 }
-            } else if (!pool.trySpend(profile.cost())) {
-                tooDear(player, slot, profile.resource(), profile.cost());
-                return;
+            } else {
+                com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf443: Mythic hemomancy's sovereign Mana
+                if (!pool.trySpend(profile.cost())) {
+                    tooDear(player, slot, profile.resource(), profile.cost());
+                    return;
+                }
             }
         }
         double power = Resources.pay(player, core, genome, press, false);
@@ -446,6 +458,12 @@ public final class CastingService {
                 factor = 1 + Math.max(0, Math.min(extra, pool.current()) / Math.max(1e-6, profile.cost()));
                 if (factor > 1) pool.trySpend((factor - 1) * profile.cost());
             }
+        } else if (com.jams.relicforge.hemo.Hemomancy.paysInBlood(genome)) {
+            // rf443: hemomancy pays the charged cost in blood (pools, the reservoir, then health).
+            if (!com.jams.relicforge.hemo.Hemomancy.pay(player, genome, profile.cost() * factor)) {
+                refuse(player, slot, JuiceRules.Refusal.HEALTH);
+                return;
+            }
         } else if (bloodShare > 0) {
             // Paid in health, scaled by the charge, but never more than you can survive.
             double affordable = (player.getHealth() - 1.01) / Math.max(1e-6, player.getMaxHealth() * bloodShare);
@@ -456,6 +474,7 @@ public final class CastingService {
                 return;
             }
         } else {
+            com.jams.relicforge.hemo.Hemomancy.coverMana(player, genome, profile, pool); // rf443: sovereign Mana covers the plain cost
             factor = Math.min(factor, pool.current() / profile.cost());   // charge only as far as you can pay
             if (factor < 1 || !pool.trySpend(profile.cost() * factor)) {
                 tooDear(player, slot, profile.resource(), profile.cost());

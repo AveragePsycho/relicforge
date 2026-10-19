@@ -1,0 +1,15 @@
+{
+  "order": 452,
+  "weight": 4,
+  "provides": ["blood"],
+  "requires_any": ["blood_rite", "damage"],
+  "words": ["of the Crimson Tide", "of Red Tides"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "blood_burst", "radius": 3, "share": 0.5}
+      ]
+    }
+  ]
+}

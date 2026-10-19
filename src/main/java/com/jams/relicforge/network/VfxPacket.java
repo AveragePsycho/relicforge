@@ -225,7 +225,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * A Gatehouse's membrane (rf401, rune.Gatehouses): a standing portal filling a rectangular frame, a its centre, b
          * one block along its facing, radius and strength its half width and height. Closed with PORTAL_CLOSE.
          */
-        FRAME_PORTAL
+        FRAME_PORTAL,
+        /**
+         * Spilled blood (rf443, hemo.BloodPools): a standing pool at a (on the ground), radius its size, strength its
+         * colour (0xRRGGBB). Re-sent every second while it lasts; left alone it soaks away.
+         */
+        BLOOD_POOL
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

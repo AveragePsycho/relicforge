@@ -1229,7 +1229,21 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        hemomancy(pool);   // rf443
         return pool;
+    }
+
+    /**
+     * rf443: hemomancy, a cornerstone (core.rite.HemomancyRite). The bloodshaping delivery casts it; exsanguinate and
+     * crimson_tide work on any relic but feed a hemomancer's reservoir and pools; clotting (bloodshaping only) heals
+     * back a share of the health its casts take.
+     */
+    private static void hemomancy(AxisPool pool) {
+        delivery(pool, "bloodshaping", 3, Rarity.RARE, tags("rite_cast", "blood_rite", "rite:hemomancy"), "Vein", "Bloodshaper", "Haemorrhage");
+        composed(pool, "exsanguinate", 4, tags("exotic", "blood"), none(), tags("self_only"), fx("exsanguinate", "share", 0.25));
+        ruleProviding(pool, "crimson_tide", 4, tags("blood"), tags("damage", "blood_rite"), none(),
+                new String[]{"of the Crimson Tide", "of Red Tides"}, MotifRule.of("kill", Map.of(), fx("blood_burst", "radius", 3, "share", 0.5)));
+        modifier(pool, "clotting", 6, none(), tags("blood_rite"));
     }
 
     /**

@@ -47,6 +47,13 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
+ * Hemomancy (rf443; runtime in hemo.Hemomancy, numbers in core.hemo.HemoSpec):
+ *   exsanguinate  [share]                       the hit draws share of the relic's damage as blood: into the caster's
+ *                                               hemomancy reservoir if one has room, else half of it heals them; the
+ *                                               wound spills a pool either way
+ *   blood_burst   [radius, share]               (a kill) the dead burst, striking what's within radius for share of a
+ *                                               hit; pools there are swallowed into it (up to double) and what it
+ *                                               strikes bleeds
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
@@ -171,7 +178,9 @@ public final class Primitives {
             // rf282: the Parkade's
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
-            "silence");
+            "silence",
+            // rf443: hemomancy's companions
+            "exsanguinate", "blood_burst");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

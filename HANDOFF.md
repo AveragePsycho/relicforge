@@ -8413,3 +8413,17 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rf443: Hemomancy, a cornerstone rite (blood instead of Mana)
+- Design and numbers: DESIGN.md "Hemomancy". Core `core/hemo/` (`BloodType`, `BloodForm`, `HemoSpec`, `Reservoir`,
+  `HemoPanel`) and `core/rite/HemomancyRite` (registered in `Rites`), `HemomancyTest`. Runtime `hemo/Hemomancy` (handler
+  registered in `RiteRuntime`: forms, grip, paying, drinking, clotting, wards, the Blood Moon, sovereign Mana) and
+  `hemo/BloodPools` (pools in memory, re-sent every second as VfxPacket `BLOOD_POOL`, drawn by `RelicVfx.bloodPool` with
+  `Liquids.pool`, which now takes a refreshed pool's new size and colour).
+- Hooks: `CastingService` (a hemomancy relic's instant and charged casts call `Hemomancy.pay` instead of spending Mana;
+  `Hemomancy.coverMana` tops up any other relic's Mana from blood under a Mythic hemomancy relic), `EffectPrimitives`
+  (`exsanguinate`, `blood_burst`, also listed in `Primitives.EFFECTS`), `DefaultAxisPool.hemomancy` (delivery
+  `bloodshaping`, payload `exsanguinate`, motif `crimson_tide`, modifier `clotting`; shipped data regenerated),
+  `PowerExplainer`, `DemoRelics` (bloodshaping, bloodshaping_mythic, exsanguinate), `RelicItem` hint.
+- The id is `bloodshaping` because a `bloodletting` modifier already exists.
+- Test in game: the demo relics Bloodshaping (Rare) and the Mythic one in the creative test tab. Not playtested.

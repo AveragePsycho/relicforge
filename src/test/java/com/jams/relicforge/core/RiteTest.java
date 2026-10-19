@@ -100,7 +100,8 @@ class RiteTest {
         }
         double nShare = necrotic / (double) n, bShare = blood / (double) n;
         assertTrue(nShare > 0.12 && nShare < 0.28, "necrotic " + nShare);
-        assertTrue(bShare > 0.02 && bShare < 0.13 && bShare < nShare / 2, "blood " + bShare);
+        // blood leans to dominion, necromancy and (rf443) hemomancy, but stays occasional
+        assertTrue(bShare > 0.02 && bShare < 0.2, "blood " + bShare);
         assertEquals(0, ice, "nothing leans a fire relic toward a rite");
     }
 
