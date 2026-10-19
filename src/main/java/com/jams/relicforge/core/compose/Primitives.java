@@ -50,6 +50,17 @@ import java.util.Set;
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
  *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
  *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
+ * Hemomancy (rf454; runtime in hemo.Hemomancy, numbers in core.hemo.HemoSpec):
+ *   exsanguinate  [share]                       the hit draws share of the relic's damage as blood: into the caster's
+ *                                               hemomancy reservoir if one has room, else half of it heals them; the
+ *                                               wound spills a pool either way
+ *   blood_burst   [radius, share]               (a kill) the dead burst, striking what's within radius for share of a
+ *                                               hit; pools there are swallowed into it (up to double) and what it
+ *                                               strikes bleeds
+ * Release (2026-10-19; numbers in core.release.ReleaseRules):
+ *   spirit_cut    [seconds]                     cuts the caster's blade spirit into the target: their released blade hits it
+ *                                               harder, and gets time back for it
+ *   resonate      [share]                       while the caster's blade is released, the hit deals share more, as its spirit
  * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
@@ -147,6 +158,9 @@ import java.util.Set;
  *                                               swallow it whatever its health
  *   nightfall     [radius, seconds]             a patch of night where it lands: dark enough to sink into, and creatures
  *                                               in it lose sight of anything more than a few blocks off
+ * Arcana (rf456; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
+ *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
+ *                                               card into its hand, if it has room (nothing without one)
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -195,7 +209,13 @@ public final class Primitives {
             // Umbral (core.rite.UmbralRite)
             "shadow_bind", "nightfall",
             // rf453: the Fortune rite's jinx (rite.FortuneService)
-            "jinx");
+            "jinx",
+            // rf454: hemomancy's companions
+            "exsanguinate", "blood_burst",
+            // Release (2026-10-19): the spirit's marks and a released blade's echo
+            "spirit_cut", "resonate",
+            // rf456: Arcana's companion (a hit draws a card for the deck the caster carries)
+            "draw_card");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;
