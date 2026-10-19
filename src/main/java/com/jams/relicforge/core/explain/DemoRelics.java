@@ -429,6 +429,11 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
+            // --- Nullspace, a cornerstone (rf445) --------------------------------------------------------
+            spec("null_field", Rarity.RARE, "null_field", p("barrier"), none(), none(), e("spatial")),
+            spec("null_field_fabled", Rarity.FABLED, "null_field", p("burst_damage"), mo("refraction"), none(), e("force")),
+            spec("null_field_mythic", Rarity.MYTHIC, "null_field", p("burst_damage"), none(), m("vast"), e("void")),
+            spec("gravity_point", Rarity.FABLED, "bolt", p("burst_damage", "gravity_point"), mo("refraction"), none(), e("spatial")),
             // --- intangible forms (rf87) -----------------------------------------------------------------
             spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
             spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),

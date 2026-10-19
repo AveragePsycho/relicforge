@@ -364,9 +364,8 @@ public final class WitnessMesh {
     /** Ring {@code i}'s frame this tick: its axis, and two directions round it. */
     static float[][] frame(Ctx c, int i) {
         float[] tilt = RING_TILT[i];
-        float t = (float) c.look.time;
         // the axis wanders slowly round the vertical
-        float wander = t * 0.00025f * (i % 2 == 0 ? 1 : -1) + i * 1.3f;
+        float wander = (float) (c.look.time * 0.00025 % (Math.PI * 2)) * (i % 2 == 0 ? 1 : -1) + i * 1.3f;
         float[] axis = {0, 1, 0};
         axis = rot(axis, new float[] {1, 0, 0}, tilt[0]);
         axis = rot(axis, new float[] {0, 0, 1}, tilt[1]);
@@ -380,11 +379,16 @@ public final class WitnessMesh {
 
     /** How far ring {@code i} has turned: smoothly while it is its own, in steps on the beat once mostly the Blight's. */
     static float spin(Ctx c, int i) {
-        float t = (float) c.look.time;
-        float own = RING_SPIN[i] * t;
-        if (taken(c, i) < 0.5f) return own;
+        double t = c.look.time;
+        if (taken(c, i) < 0.5f) return (float) (RING_SPIN[i] * t % (Math.PI * 2));
         // the Blight drags it round a notch each beat
         float notch = (float) (Math.PI * 2 / RING_EYES[i]) * 0.25f;
+        if (c.look.worlds > 0) {
+            // inside, the rings hang a stone's throw over you: each notch is a lurch over a third of the beat, not a jump
+            double b = t / BEAT, whole = Math.floor(b);
+            double steps = whole + smooth((float) ((b - whole) / 0.35));
+            return (float) ((RING_SPIN[i] * t * 0.6 + notch * steps) % (Math.PI * 2)) + i;
+        }
         return RING_SPIN[i] * BEAT * c.beat * 0.6f + notch * (c.beat % 4) + i;
     }
 
@@ -402,6 +406,11 @@ public final class WitnessMesh {
         if (share <= 0) return false;
         float n = 0.65f * loop(f, 7 + i, 30 + i) + 0.35f * loop(f, 19 + i, 40 + i);
         return n < share * 0.95f + (share >= 1 ? 1 : 0);
+    }
+
+    /** Where the eye looking at the body is, body units. */
+    static float[] eyeAt(Ctx c) {
+        return new float[] {c.look.ex, c.look.ey, c.look.ez};
     }
 
     static boolean world(Ctx c, int i) {
@@ -446,10 +455,18 @@ public final class WitnessMesh {
             float[] e0 = add(mul(uu, (float) Math.cos(t0)), mul(vv, (float) Math.sin(t0)));
             float[] e1 = add(mul(uu, (float) Math.cos(t1)), mul(vv, (float) Math.sin(t1)));
             boolean b = blighted(c, i, (f0 + f1) / 2);
+            // inside, the sky has no depth test, so a face turned away from the eye would paint over the one in front:
+            // a ring world's floor only shows from the core's side of it, its outer face only from beyond it
+            float seen = world ? dot(eyeAt(c), norm(add(e0, e1))) : 0;
+            boolean outer = !world || seen > ro, under = world && seen < ri;
             float[] lo = mul(axis, -W / 2), hi = mul(axis, W / 2);
             float[] o00 = add(mul(e0, ro), lo), o01 = add(mul(e0, ro), hi), o11 = add(mul(e1, ro), hi), o10 = add(mul(e1, ro), lo);
             float[] i00 = add(mul(e0, ri), lo), i01 = add(mul(e0, ri), hi), i11 = add(mul(e1, ri), hi), i10 = add(mul(e1, ri), lo);
-            if (!b) {
+            if (!outer) {
+                // only its edges and spines show from the floor's side
+                c.lit(o00, o10, i10, i00, b ? rgb(CHITIN_EDGE) : stoneDeep, b ? 0 : 0.04f);
+                c.lit(o01, i01, i11, o11, b ? rgb(CHITIN_EDGE) : stoneDeep, b ? 0 : 0.04f);
+            } else if (!b) {
                 // the outer face: a pale band between darker rims, with an engraved line that glows a little
                 float[] m0 = add(mul(e0, ro), mul(axis, -W * 0.3f)), m1 = add(mul(e0, ro), mul(axis, W * 0.3f));
                 float[] n0 = add(mul(e1, ro), mul(axis, -W * 0.3f)), n1 = add(mul(e1, ro), mul(axis, W * 0.3f));
@@ -474,7 +491,7 @@ public final class WitnessMesh {
                 comb(c, e0, e1, axis, ro, ri, W, RING_W[i], i, k, segs, !world, c.look.worlds > 0 ? spineRoom(c, i, ro) : Float.MAX_VALUE);
             }
             if (world) {
-                floor(c, e0, e1, axis, ri, W, i, f0, f1);
+                if (under) floor(c, e0, e1, axis, ri, W, i, f0, f1);
                 walls(c, e0, e1, axis, ri, W, b);
             }
         }
@@ -488,7 +505,8 @@ public final class WitnessMesh {
                 float gw = lerp1(RING_W[i], W * 0.6f, clamp(c.look.worlds));
                 // a bulkhead across the floor where the district before gives on to this one, its iris door lit
                 float fb = (float) d / DISTRICTS, tb = (float) (Math.PI * 2 * fb);
-                bulkhead(c, add(mul(uu, (float) Math.cos(tb)), mul(vv, (float) Math.sin(tb))), axis, ri, W, blighted(c, i, fb + 1e-3f));
+                float[] eb = add(mul(uu, (float) Math.cos(tb)), mul(vv, (float) Math.sin(tb)));
+                if (dot(eyeAt(c), eb) < ri) bulkhead(c, eb, axis, ri, W, blighted(c, i, fb + 1e-3f));
                 if ((c.look.eyesOpen[i] >> d & 1) != 0) eye(c, mul(er, ro + 6), er, et, axis, gw, i, 100 + d);
                 else sealed(c, mul(er, ro + 6), er, et, axis, gw, i, 100 + d);
             }
