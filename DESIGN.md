@@ -3600,7 +3600,7 @@ Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `rel
   tails). Modifier `loaded_dice` (bends 25% cheaper, +10% odds on every charm, 60% heads).
 - Code: `core/rite/FortuneRite`, `core/fortune/*`, `rite/FortuneService`.
 
-## Cornerstone: Arcana (built in rf455)
+## Cornerstone: Arcana (built in rf456)
 
 User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
 idea 4 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `arcana` (`core.rite.ArcanaRite`), from Rare.

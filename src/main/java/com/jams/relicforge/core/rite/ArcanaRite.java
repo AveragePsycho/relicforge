@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Arcana (rf455): the relic is a deck of cards. Each cast draws a card into a hand of three (the card
+ * Arcana (rf456): the relic is a deck of cards. Each cast draws a card into a hand of three (the card
  * flickers off as it's drawn); a full hand, or a sneak-cast, plays it, and pairs, runs, flushes and
  * trips multiply what it does ({@code core.arcana.Combo}). The deck is built on the relic's panel from
  * loot: a shard makes a card of its element's suit, a Facsimile part a fixed card of its own

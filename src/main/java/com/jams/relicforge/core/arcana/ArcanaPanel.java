@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The deck as a relic panel page (rf455): the hand and what it makes, the deck ten cards to a page (pick
+ * The deck as a relic panel page (rf456): the hand and what it makes, the deck ten cards to a page (pick
  * one to read it or take it out), and the shards and Facsimile parts in your pack that would make a new
  * card. Built and applied here, pure, like the ossuary's page: the runtime hands in what the pack holds
  * ({@link Offer}s) and takes out whatever an add used up.

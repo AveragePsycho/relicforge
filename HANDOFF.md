@@ -8669,7 +8669,7 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
 - The id is `bloodshaping` because a `bloodletting` modifier already exists.
 - Test in game: the demo relics Bloodshaping (Rare) and the Mythic one in the creative test tab. Not playtested.
 
-## rf455: Arcana, a cornerstone rite (a deck of cards)
+## rf456: Arcana, a cornerstone rite (a deck of cards)
 - Design: DESIGN.md "Cornerstone: Arcana"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 4.
 - Core `core/arcana/`: `Card`, `Suit`, `Deck` (cards, pile, hand; JSON on the stack), `Combo` (hand evaluation,
   jokers), `MajorArcana` (22 majors as composed effects + 3 rule majors), `ArcanaRules` (card effects, element riders,

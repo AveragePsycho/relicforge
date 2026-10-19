@@ -154,7 +154,7 @@ import java.util.Set;
  *                                               swallow it whatever its health
  *   nightfall     [radius, seconds]             a patch of night where it lands: dark enough to sink into, and creatures
  *                                               in it lose sight of anything more than a few blocks off
- * Arcana (rf455; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
+ * Arcana (rf456; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
  *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
  *                                               card into its hand, if it has room (nothing without one)
  * Motif actions only:
@@ -208,7 +208,7 @@ public final class Primitives {
             "jinx",
             // rf454: hemomancy's companions
             "exsanguinate", "blood_burst",
-            // rf455: Arcana's companion (a hit draws a card for the deck the caster carries)
+            // rf456: Arcana's companion (a hit draws a card for the deck the caster carries)
             "draw_card");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */

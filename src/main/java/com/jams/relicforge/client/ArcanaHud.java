@@ -27,7 +27,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.List;
 
 /**
- * The Arcana hand (rf455): while the picked core relic is a deck, its hand sits to the right of the hotbar as
+ * The Arcana hand (rf456): while the picked core relic is a deck, its hand sits to the right of the hotbar as
  * small cards, each its rank and suit pip in the suit's colour (a trump gilded, a major in gold), with empty
  * places for the cards still to come, what the hand makes over it ("Pair x1.6"), and, with the stacked deck,
  * the next card face up beside it. Read straight off the relic stack's NBT, which the core sends after every draw.

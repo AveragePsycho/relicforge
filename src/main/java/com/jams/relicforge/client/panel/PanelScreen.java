@@ -532,7 +532,7 @@ public class PanelScreen extends Screen {
             if (i > 0) for (int sy = p.y() + 3; sy < p.y() + p.h() - 3; sy += 4) g.fill(x0 - 2, sy, x0, sy + 2, BRASS);
             Component t = text(tiles.get(i).get("text"));
             String clipped = font.plainSubstrByWidth(t.getString(), x1 - x0 - 6);
-            // A tile's text may carry its own colour (rf455: an Arcana card's suit).
+            // A tile's text may carry its own colour (rf456: an Arcana card's suit).
             int ink = tiles.get(i).get("text") instanceof Map<?, ?> tm && tm.get("c") instanceof Number c ? 0xFF000000 | c.intValue() : INK;
             g.drawCenteredString(font, clipped, (x0 + x1) / 2, p.y() + (p.h() - 8) / 2, picked ? 0xFFFFFFFF : ink);
         }

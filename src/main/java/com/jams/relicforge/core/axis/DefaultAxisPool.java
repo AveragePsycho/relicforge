@@ -1241,7 +1241,7 @@ public final class DefaultAxisPool {
         umbral(pool);   // cornerstone: Umbral
         fortune(pool);   // rf453: cornerstone 18
         hemomancy(pool);   // rf454
-        arcana(pool);   // rf455
+        arcana(pool);   // rf456
         return pool;
     }
 
@@ -1385,7 +1385,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf455, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
+     * rf456, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
      * matter beside one. draw (on shots: a hit draws a card for the deck you carry), stacked_deck (on the deck: the next card
      * shows, and an empty hand's sneak-cast cuts it) and wild_card (each relic carrying it deals a joker into the deck).
      */

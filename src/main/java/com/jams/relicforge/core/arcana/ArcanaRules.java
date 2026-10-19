@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Arcana's numbers and rules (rf455), pure so tests can hold them: what each card does, how a hand
+ * Arcana's numbers and rules (rf456), pure so tests can hold them: what each card does, how a hand
  * plays, what a shard or a Facsimile part becomes, the starter deck and what a press of the cast key
  * means. The runtime (arcana.ArcanaService) only finds targets and applies the effects.
  */

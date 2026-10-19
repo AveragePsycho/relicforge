@@ -438,7 +438,7 @@ public final class DemoRelics {
             spec("null_field_fabled", Rarity.FABLED, "null_field", p("burst_damage"), mo("refraction"), none(), e("force")),
             spec("null_field_mythic", Rarity.MYTHIC, "null_field", p("burst_damage"), none(), m("vast"), e("void")),
             spec("gravity_point", Rarity.FABLED, "bolt", p("burst_damage", "gravity_point"), mo("refraction"), none(), e("spatial")),
-            // --- Arcana (rf455) ---------------------------------------------------------------------------
+            // --- Arcana (rf456) ---------------------------------------------------------------------------
             spec("deal", Rarity.RARE, "deal", p("burst_damage"), mo("stacked_deck"), none(), e("psychic")),
             spec("draw", Rarity.RARE, "bolt", p("burst_damage", "draw"), none(), m("wild_card"), e("fire")),
             // --- intangible forms (rf87) -----------------------------------------------------------------

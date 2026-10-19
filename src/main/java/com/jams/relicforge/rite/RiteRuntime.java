@@ -95,7 +95,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.UmbralRite.ID, com.jams.relicforge.umbral.UmbralService.HANDLER); // cornerstone: Umbral
         register(com.jams.relicforge.core.rite.FortuneRite.ID, FortuneService.HANDLER); // rf453
         register(com.jams.relicforge.core.rite.HemomancyRite.ID, com.jams.relicforge.hemo.Hemomancy.HANDLER); // rf454
-        register(com.jams.relicforge.core.rite.ArcanaRite.ID, com.jams.relicforge.arcana.ArcanaService.HANDLER); // rf455
+        register(com.jams.relicforge.core.rite.ArcanaRite.ID, com.jams.relicforge.arcana.ArcanaService.HANDLER); // rf456
     }
 
     public static void register(String kind, RiteHandler handler) {
