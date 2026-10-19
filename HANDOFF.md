@@ -8442,7 +8442,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
   Shipped JSON re-exported (order numbers moved). Mimicry is player-only for bearers (`RiteRuntime.PLAYER_ONLY`).
 - Try it: `/relicforge relic mimic psychic fabled`, equip it, watch a skeleton shoot 3 times (the action bar counts), cast; G opens the library. Not playtested.
 
-## rf444: Manifest, a cornerstone rite (a Stand that fights beside you)
+## rf445: Manifest, a cornerstone rite (a Stand that fights beside you)
 - Design: cornerstone idea 2 in `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (Jams approved all ten).
 - Core: `core/rite/ManifestRite` (Rare up, only the `manifest` delivery performs it; params points, ability (Fabled+),
   deed (Mythic), automatic), `core/manifest/StandRules` (grades E..A, S once evolved; what each grade means; points
