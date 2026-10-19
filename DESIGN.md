@@ -870,6 +870,42 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
   between doors far apart. Access and the guest limit apply to doorways as to the threshold.
 
+## Nullspace: a cornerstone rite (built in rf445)
+
+Jams approved it from the cornerstone brainstorm (2026-10-19, idea 9): the space around you, made yours. Like the fold
+and necromancy it's a rite with something you collect, a panel page, entries on other relics that only matter with it,
+and a Mythic tier that changes its rules. Code: `core.rite.NullspaceRite`, `core.nullspace`, `nullspace.NullspaceService`.
+
+- **The field (Rare).** The `null_field` delivery (Rare, a toggle with Mana upkeep) raises a field 4-6.75 blocks round
+  your chest (+1 alone, x1.4 `vast`). Anything coming at you inside it keeps less of its approach the deeper it is (at
+  the inner edge, 1.25 blocks, it keeps 15/10/5% a tick by tier, and nothing past it), so shots slow to a crawl and hang
+  in the air short of you until the field drops, then fall. Only the part of a motion that points at you is touched:
+  things going past or away move freely. Creatures wade (their speed and motion are cut the same way) and are nudged
+  back out at the inner edge; players you may fight get Slowness instead. Blows struck from inside it land 20/30/40%
+  weaker.
+- **Poise.** The longer the field holds without a blow of 2 or more getting through, the cheaper it gets: up to 60% off
+  its upkeep after 20 s (70% after 14 s alone). A blow resets it, with a shiver if it was well poised.
+- **The Hush (what you collect).** Every kind of thing the field brings to a stop (each shot held, each creature pressed
+  to the inner edge, counted once per raising) is remembered on the relic: up to 6/9/12 kinds (+3 alone). A kind stopped
+  12 times is **known**: held harder (its kept share squared), its blows blunted half as much again, and its shots sent
+  straight back at whoever loosed them, now yours. Once the Hush is full a new kind isn't learnt until you forget one on
+  the panel, so what your field knows is your choice.
+- **Tuning (the panel, G).** Field state and poise; let allies through, let your shots out, let items through, send known
+  shots back (all on by default). With "let my shots out" off, your own shots hang at the field's edge and all fly on
+  together when it drops (a banked barrage). The Hush: each kind with its count against 12, known ones in gold, Forget.
+- **Points (Fabled).** Sneak-cast sets a point where you aim (6 Mana, field up or not): a pull that draws things in on a
+  spiral, or a push that throws them off, as picked on the panel (pull, push, or alternate). 2 stand at once (3 Mythic,
+  +1 alone), for 6/8 s (x1.5 alone). Items are pulled too, so a pull point gathers loot.
+- **Erasure (Mythic).** Set a pull and a push within 3 blocks of each other and they fuse into an erasure for 4 s: it
+  pulls, unmakes any shot that reaches its heart, and gnaws creatures there with the relic's payloads. And the field's
+  edge shuts known creatures out entirely (bosses excepted).
+- **Companion entries.** Payload `gravity_point` (a small gravity well; it binds the rite, so on any relic its hits
+  open points on what they strike: 15-25% chance, +10% alone, 3 s, rests 3 s; pull only below Fabled, then push or
+  alternate per the panel; Mythic hits can fuse too). Motif `refraction` (rite:nullspace relics only): your own shots
+  bend round your points, towards a pull or erasure and away from a push, keeping their speed. Modifier `vast`: the
+  field 40% wider, points a quarter wider.
+- Bearers never cast the field (`RiteRuntime.PLAYER_ONLY`); a bearer's gravity_point hits still open points.
+
 ## Portals (built in rf67)
 
 A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
@@ -3207,3 +3243,91 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## Cornerstone: Mimicry (built in rf443)
+
+User's ask (Jams, 2026-10-19): cornerstone "set pieces" like necromancy and the fold that a whole build grows around;
+idea 2 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `mimicry` (`core.rite.MimicryRite`), from Rare.
+
+- **Copying.** With the relic equipped, look at a creature (within 24-32 blocks, about 30 degrees of your eye line,
+  in sight) while it uses a move. Each sighting counts once per 2 s per creature and move; after 3 (a boss 4, alone 2,
+  Perfect Copy one fewer) the move is copied into the relic's **library**. Copyable moves are written down in
+  `core.mimicry.MoveBook`: 30 vanilla moves (shots, blasts, strikes, blinks), every Facsimile kit move, the Blight
+  Hegemon's and the Leviathan's moves, every Department Head room move (read against the pool: a move that is also a
+  delivery is cast as itself, a payload rides a bolt), and any other relic's cast (not a rite's or a set piece's).
+- **A copy** (`core.mimicry.Technique`) is a small relic: delivery, form, up to 3 payloads, elements. It is cast as the
+  mimic relic, at its rarity, level, potency and modifiers, through the normal cast path, and at 75-100% of its power
+  by mastery (0-12; +1 each cast and each fresh sighting). Trophies x1.15, fused x1.2, counterfeit x1.1. A copy of a
+  slower move keeps the copy's cooldown.
+- **The library** (on the stack, `RelicMimicry`, `core.mimicry.Library`): 6/9/12 copies (Rare/Fabled/Mythic, +3
+  alone); the oldest unreadied copy is forgotten for a new one. **Readied** copies: 3 (5 Mythic, +1 alone). Cast fires
+  the current copy; sneak-cast steps on to the next and fires it (`MimicryRite.actions`, CastBindings).
+- **Ranks.** Rare copies creatures; **Fabled** also bosses (their moves are **trophies**: up to 8 more, never forgotten)
+  and other players' relic casts; **Mythic** readies five, fuses two copies with mastery 6+ into a new move (the
+  first's delivery, both payloads alternating, both lead elements; up to 3 fused), and a kill copies its victim's last
+  move at once.
+- **Panel page** (G, `core.mimicry.LibraryPanel`): ready/put away each copy, which readied copy is next, forget one,
+  the moves still being learned (sightings so far), and fusion at Mythic.
+- **Supporting entries** (from Rare; each binds a relic to the rite, so a non-mimic relic with them answers its hits
+  with the current copy, 21-27% chance, rests 3 s): payload **Read** (a hit marks the creature for 10 s; sightings of
+  it count 3 times), motif **Counterfeit** (copies are also cast in this relic's lead element, 10% harder), modifier
+  **Perfect Copy** (only on a mimicking relic: copies fire at full mastery, one sighting fewer).
+- **Alone:** +3 library, +1 readied, one sighting fewer, +10% power. Psychic leans to it, spatial and shadow a little.
+
+## Puppetry (cornerstone idea 7; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold, built so it can't be mistaken for necromancy: thralls are raised, last
+a while and think for themselves; puppets are **built once, kept for good and steered**.
+- **Collect:** every kill leaves a frame on the relic's bench. **Shape:** on the panel's Bench tab pick a frame, graft
+  parts from others (the ossuary's rules), pick a rig and build: the frames are spent. On the Puppets tab name each one,
+  refit its rig, mend it with string, or scrap it (its frame goes back).
+- **Play:** cast drops the troupe on its strings; cast at a creature sends them at it, at the ground holds that spot;
+  sneak-cast pulls them back to guard (they strike what hits you and what you hit), and again folds them away. Strings
+  drag stragglers back and reel them in past twice their length. A puppet at no health breaks and goes back in.
+- **Companions:** `string` payload (ties a creature on for 8 s; binds puppetry to its relic, whose hits then steer the
+  troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
+- **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
+  changes the rules: bosses leave frames and one puppet can be a fallen boss.
+
+## Umbral (cornerstone idea 12, built in rf446)
+
+Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19): living in
+shadows. Built on the fold/necromancy pattern: a rite kind, a collection shaped over time (the shadow's hold), a panel
+page, entries on other axes, Rare/Fabled/Mythic tiers and a lone-rite bonus. It sits near necromancy but nothing in it
+is dead: the hold keeps living creatures as they were, and a servant that falls sinks back wounded rather than crumbling.
+
+- **Which relics.** The `umbral` delivery (Rare, rite_cast) always casts it. From Rare up a relic leaning into the dark
+  rolls it by affinity (shadow element 4, otherwise void 2, psychic 1); such a relic doesn't cast it, its hits do
+  (trigger `hit`, 12-16% chance, rests 6 s): standing in the dark, a hit steps you through the target's shadow to come up
+  behind it, or swallows it when it's worn down and the hold has room.
+- **Sink** (cast, Rare up). Where the light is at or below the rite's `dark` (7; 11 with `deep_shadow`; +1 alone), or in
+  a nightfall or eclipse patch, you sink into your shadow for 8/12/16 s (x1.5 alone): hidden whole (the vanish packet:
+  armour and held items too), Speed II, and nothing hunts you from more than 1.5 blocks. Only an ink shadow sliding over
+  the floor shows where you are. Stepping into light, a blow, your own swing or the time running out bring you up.
+- **Come up** (cast while under). Looking at a creature up to `reach` blocks off (16/24/32, x1.5 alone) you come up out
+  of its shadow, behind its back (else beside it), facing it, and the cast's payloads land on it. The way there must be
+  connected darkness: sampled a block apart, one bright block in eight is let through, never two in a row
+  (`UmbralSpec.connected`). Not looking at anything: you come up where you are. The first blow within 2 s of coming up
+  is an ambush, x1.5.
+- **The hold** (Fabled up; relic panel G, page "Shadow"). Stacks: 6 (Mythic 12, +3 alone), sunk from your main hand and
+  taken back from the page (never a relic). Creatures: 2 (Mythic 4, +1 alone), swallowed with a sneak-cast at one within
+  6 blocks under 30% health (Mythic 40%), or at any health once shadow-bound, up to 60 max health (Mythic 150). Your own
+  pets go in at any health (a pet carrier). Bosses, players, thralls and others' servants or pets never.
+- **Servants.** Sneak-cast (or Raise on the page) raises the next creature out of a dark spot (where you look, or your
+  feet from the page) for 30/45 s (+15 alone). It is the creature itself, gear, name and all, fighting for you as a
+  dominated creature does (`DominionService.bind`). Every 3 kills it makes deepen its bond (up to 5): +10% health and
+  attack each, transient. When its time is up it sinks back as it is now; if it falls it sinks back at half health and
+  rests 60 s. The page picks which one rises next, raises any, calls one back, or lets one go free at your feet.
+- **Eclipse** (Mythic). Sneak-cast while under: the light is swallowed 14 blocks around you (17.5 alone) for 15 s,
+  rests 90 s (60 alone). Inside, everything counts as dark, your foes get Darkness and lose any target more than 4
+  blocks off, and you stay under as long as it lasts.
+- **Entries.** Payload `shadow_bind` (roots for 3 s and pins the shadow: swallowable at any health). Motif `nightfall`
+  (hits leave a 2.5-block patch of night for 6 s: dark enough to sink into or rise from, creatures inside lose targets
+  past 4 blocks, players get Darkness). Modifier `deep_shadow` (needs less dark: +4 light). New primitives
+  `shadow_bind` and `nightfall`.
+- **Presses** (core.cast.CastBindings): above ground cast sinks; sneak-cast swallows the creature aimed at when it can be
+  taken, else raises from the hold, else is left to the relic's secondary. Under, cast comes up; sneak-cast is the
+  eclipse when it's ready.
+- **Saved.** The hold is JSON on the relic stack (`RelicShadowHold`), creature and stack data as the game saves them.
+  Sinking, ambushes, patches and servants live in memory; a servant out when the server stops (or its owner logs out)
+  sinks back. The hold keeps each creature as it was when it rose, so Call back restores a servant that can't be found.
