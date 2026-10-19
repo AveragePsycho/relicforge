@@ -7748,5 +7748,17 @@
   "message.relicforge.inside.full_socket": "This great eye is already open.",
   "message.relicforge.inside.splash_unneeded": "Nobody here is Marked.",
   "message.relicforge.inside.washed": "The mark washes off.",
-  "message.relicforge.inside.to_the_heart": "The ring lets you go. Its clean arms set you down by the tear: the Heart is next."
+  "message.relicforge.inside.to_the_heart": "The ring lets you go. Its clean arms set you down by the tear: the Heart is next.",
+  "hud.relicforge.inside.font": "Font: %s%% of %s%%",
+  "hud.relicforge.inside.batteries": "Batteries lit: %s of %s for the spoke",
+  "hud.relicforge.inside.spoke_open": "The spoke inward is open",
+  "hud.relicforge.inside.marked": "MARKED",
+  "hud.relicforge.inside.marked_hint": "Everything here is coming for you. A splash of Font (sneak + use) washes it off.",
+  "entity.relicforge.cell_engulfer": "Engulfer",
+  "entity.relicforge.cell_swarmer": "Swarmer",
+  "entity.relicforge.cell_marker": "Marker",
+  "entity.relicforge.cell_lancer": "Lancer",
+  "entity.relicforge.cell_mender": "Mender",
+  "entity.relicforge.cell_scribe": "Scribe",
+  "message.relicforge.inside.engulfed": "Engulfed! Hit your way out, or have a friend hit it."
 }

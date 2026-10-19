@@ -12,6 +12,22 @@ public final class InsideClient {
     private static boolean spoke;
     private static long markedUntil, whiteFrom, whiteUntil;
     private static float[] batteries = new float[0];
+    /** Taken ground grafted onto ring one, as the sky's mesh wants it ({@code WitnessMesh.Look.grafts}: ring, f, across, radius). */
+    private static float[][] grafts = new float[0][];
+
+    /** Grafts as {r, z, radius} triples in blocks. */
+    public static void grafts(int[] rzr) {
+        int n = rzr == null ? 0 : rzr.length / 3;
+        float[][] out = new float[n][];
+        for (int i = 0; i < n; i++) {
+            out[i] = new float[] {2, RingPlan.meshF(rzr[i * 3] + 0.5), (rzr[i * 3 + 1] + 0.5f) / RingPlan.HALF, rzr[i * 3 + 2]};
+        }
+        grafts = out;
+    }
+
+    public static float[][] grafts() {
+        return grafts;
+    }
 
     public static void set(int cleanMask, int eyeMask, int litNow, int spokeNeeds, boolean spokeOpen, float[] charge) {
         clean = cleanMask;
@@ -75,5 +91,6 @@ public final class InsideClient {
         set(0, 0, 0, 0, false, null);
         markedUntil = 0;
         whiteUntil = 0;
+        grafts = new float[0][];
     }
 }

@@ -6,6 +6,7 @@ import com.jams.relicforge.client.vfx.ScreenFx;
 import com.jams.relicforge.core.archivist.ArchivistClient;
 import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.fight.Pace;
+import com.jams.relicforge.core.archivist.inside.InsideClient;
 import com.jams.relicforge.core.archivist.setpieces.ReturnClient;
 import com.jams.relicforge.core.archivist.setpieces.SetPiece;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -35,7 +36,9 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>OPENING: the three blows as the server lands them, the burst, the claws ripping it open and holding the flaps;
  *   the body far off until it is open, then coming down to it; its arms reaching for the ground as Act 1's reaches say.
  *   Every later blow widens the wound.</li>
- *   <li>RETURN: the same, with freed arms going back to gold and Act 3's pieces steering the hands.</li>
+ *   <li>RETURN: the same, with freed arms going back to gold and Act 3's pieces steering the hands. In the INSIDE piece
+ *   its arms keep reaching for ground (boarders ride it up), and its inner rings show as the ring worlds they are inside,
+ *   ring one won back district by district as the fight inside goes.</li>
  *   <li>AFTERMATH: the sky still open; the body its own again. CURED: the sky is whole.</li>
  * </ul>
  *
@@ -312,6 +315,14 @@ public final class ArchivistSky {
             l.freedMask = ReturnClient.freed();
         }
         l.dish = 0.6f;
+        if (test == null && inside(stage)) {
+            // the fight inside it, as the server has it: its inner rings are the ring worlds people are on, and ring
+            // one's districts turn gold and its great eyes open as they are won (rings two and three not yet fought)
+            l.worlds = 1;
+            l.cleansed = new int[] {0, 0, InsideClient.cleanMask() & 63};
+            l.eyesOpen = new int[] {0, 0, InsideClient.eyeMask() & 63};
+            l.grafts = InsideClient.grafts();
+        }
         // the body glides; everything torn moves on the tick (its pieces are built once a tick)
         f.core = new float[] {s.cx, FingerSky.core(coreY(s.t, s.wound)), s.cz};
         s.t = Math.floor(s.t);
@@ -326,7 +337,8 @@ public final class ArchivistSky {
         java.util.Arrays.fill(l.point, -1);
         float[][] was = l.reachTo.clone();
         if (stage != Stage.AFTERMATH) {
-            if (test == null && stage == Stage.OPENING) reaches(s, l, now, mc);
+            // the Return's INSIDE piece: takings carry on, now for boarding, so its arms reach for ground as in Act 1
+            if (test == null && (stage == Stage.OPENING || inside(stage))) reaches(s, l, now, mc);
             if (test == null && stage == Stage.RETURN) setPieces(s, l);
         }
         for (int j = 0; j < WitnessMesh.ARMS; j++) {
@@ -341,6 +353,11 @@ public final class ArchivistSky {
         if (test == null && stage == Stage.RETURN) FingerSky.after(l, built);
         f.look = l;
         f.built = built;
+    }
+
+    /** The Return's INSIDE piece: people riding the ground it takes up into it, and fighting in its outer ring. */
+    private static boolean inside(Stage stage) {
+        return stage == Stage.RETURN && ReturnClient.piece() == SetPiece.INSIDE;
     }
 
     private static float[] add(float[] a, float[] b) {

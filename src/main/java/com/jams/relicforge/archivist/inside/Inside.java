@@ -447,13 +447,27 @@ public final class Inside {
         Long until = MARKED.get(p.getUUID());
         int marked = until == null ? 0 : (int) Math.max(0, Math.min(Integer.MAX_VALUE, until - s.time));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(g.cleanMask(), g.eyeMask(), g.lit(),
-                InsideRules.spokeNeeds(insideCount(p.server), g.battery.length), g.spokeOpen, charge, marked, fade));
+                InsideRules.spokeNeeds(insideCount(p.server), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s)));
+    }
+
+    /** Grafted ground as {r, z, radius} triples, for the sky to paint. */
+    static int[] graftData(InsideState s) {
+        int[] out = new int[s.grafts.size() * 3];
+        for (int i = 0; i < s.grafts.size(); i++) {
+            InsideState.Graft g = s.grafts.get(i);
+            int[] at = g.at();
+            out[i * 3] = at[0];
+            out[i * 3 + 1] = at[1];
+            out[i * 3 + 2] = g.radius();
+        }
+        return out;
     }
 
     /** Everyone's copy, when it changed (or {@code force}). */
     public static void syncAll(MinecraftServer server, boolean force) {
         RingProgress g = InsideState.of(server).progress;
-        long h = g.cleanMask() * 31L + g.eyeMask() * 997L + g.lit() * 7919L + (g.spokeOpen ? 1 : 0) + insideCount(server) * 104729L;
+        long h = g.cleanMask() * 31L + g.eyeMask() * 997L + g.lit() * 7919L + (g.spokeOpen ? 1 : 0) + insideCount(server) * 104729L
+                + InsideState.of(server).grafts.size() * 1299709L;
         for (double b : g.battery) h = h * 13 + (long) (b * 20);
         if (!force && h == sentHash) return;
         sentHash = h;

@@ -29,5 +29,6 @@ public final class InsideContent {
     /** Loads this class (so the registers hear of everything above) and the dimension's keeper. */
     public static void init() {
         Inside.init();
+        com.jams.relicforge.archivist.inside.cells.CellContent.init();
     }
 }
