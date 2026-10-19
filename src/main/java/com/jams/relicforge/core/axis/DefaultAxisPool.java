@@ -1235,6 +1235,9 @@ public final class DefaultAxisPool {
         manifest(pool);   // the Manifest cornerstone
         covenant(pool);   // rf447
         PatronEntries.add(pool);   // cornerstone 16: the Patron
+        exosuit(pool);   // the Exosuit cornerstone
+        grove(pool);   // cornerstone: the Grove
+        contagion(pool);   // cornerstone 20
         transmutation(pool);   // the Transmutation cornerstone
         return pool;
     }
@@ -1305,7 +1308,40 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf449: Transmutation (2026-10-19, a cornerstone rite: core.rite.TransmutationRite): the delivery that claps a circle
+     * The Exosuit, a cornerstone rite (core.exo, core.rite.ExosuitRite): its delivery, the light frame that only means
+     * something on a suit, and two motifs any relic can carry that only wake while you wear one (the "suited" state).
+     * Last, so every earlier entry keeps its order.
+     */
+    private static void exosuit(AxisPool pool) {
+        delivery(pool, "exosuit", 3, Rarity.RARE, tags("rite_cast", "construct", "projectile", "set_piece", "rite:exosuit"),
+                "Exosuit", "Frame", "Rig");
+        modifier(pool, com.jams.relicforge.core.rite.ExosuitRite.LIGHT_FRAME, 6, none(), tags("rite:exosuit"));
+        // Afterburner: while suited, this relic's casts hit harder and warm the suit.
+        rule(pool, "afterburner", 2, none(), tags("toggle", "channel"), new String[]{"of the Afterburner", "of Overdrive"},
+                MotifRule.of("cast", Map.of("self", "suited"), fx("power", "multiplier", 1.3),
+                        fx("gain", "resource", com.jams.relicforge.core.exo.ExoRules.HEAT, "amount", 12, "target", "self")));
+        // Salvage: while suited, what this relic kills patches the suit (and you) up.
+        rule(pool, "salvage", 2, none(), none(), new String[]{"of Salvage", "of the Scrapyard"},
+                MotifRule.of("kill", Map.of("self", "suited"), fx("heal", "share", 0.15, "target", "self")));
+    }
+
+    /**
+     * Contagion, cornerstone idea 20 (core.rite.ContagionRite): a plague of the relic's own that spreads between creatures
+     * and evolves. The delivery sows it where you aim; patient zero infects what the relic hits (both bind the rite); the
+     * outbreak motif bursts dying hosts over everything near; the dormant modifier lets a new infection sleep, then bite.
+     */
+    private static void contagion(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.ContagionRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "plague", "rite:" + com.jams.relicforge.core.rite.ContagionRite.ID), "Plague", "Contagion", "Pestilence");
+        pool.add(new AxisEntry("patient_zero", AxisType.PAYLOAD, 3, Rarity.RARE, tags("exotic", "plague", "rite:contagion"), none(),
+                tags("self_only", "toggle", "channel"), List.of(), List.of(fx("infect")), List.of(), ""));
+        pool.add(new AxisEntry("outbreak", AxisType.MOTIF, 8, Rarity.RARE, none(), tags("rite:contagion"), none(),
+                List.of("of Outbreaks", "of the Spreading")));
+        pool.add(new AxisEntry("dormant", AxisType.MODIFIER, 6, Rarity.RARE, none(), tags("rite:contagion"), none(), List.of()));
+    }
+
+    /**
+     * rf452: Transmutation (2026-10-19, a cornerstone rite: core.rite.TransmutationRite): the delivery that claps a circle
      * into the ground, and its supporting entries. Exchange and circleless only roll on a relic that transmutes (they
      * change how its circles work); deconstruct stands on its own (it breaks armour off what it hits) and teaches a
      * transmuting relic's book. Last, so every earlier entry keeps its order.
@@ -1326,6 +1362,19 @@ public final class DefaultAxisPool {
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
+    /**
+     * The Grove (cornerstone, Jams 2026-10-19): sow plants the picked seed where you aim, a seedling hit plants one in
+     * what it hits, overgrowth makes every hit tend the groves near it, fast bloom halves the time they take to grow.
+     * The "garden" tag is what the motif and the modifier need.
+     */
+    private static void grove(AxisPool pool) {
+        delivery(pool, "sow", 3, Rarity.RARE, tags("rite_cast", "ground", "area", "garden", "rite:grove"), "Grove", "Garden", "Thicket");
+        composed(pool, "seedling", 3, tags("garden", "exotic", "rite:grove"), none(), tags("self_only"), fx("plant_seed", "seconds", 8));
+        rule(pool, "overgrowth", 4, tags("garden"), none(), new String[]{"of Overgrowth", "of the Thicket"},
+                MotifRule.of("hit", Map.of(), fx("tend_grove", "share", 0.04, "radius", 16)));
+        modifier(pool, "fast_bloom", 5, none(), tags("garden"));
+    }
+
     private static void minimap(AxisPool pool) {
         pool.add(new AxisEntry("minimap", AxisType.BOON, 6, Rarity.COMMON,
                 tags("boon", "boon:senses", com.jams.relicforge.core.nav.MapMotif.TAG), none(), none(),

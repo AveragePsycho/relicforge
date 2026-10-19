@@ -1,5 +1,5 @@
 {
-  "order": 687,
+  "order": 699,
   "weight": 3,
   "provides": ["trigger:proximity_sensor"],
   "words": ["Alarmed", "Sensing", "Beeping"],

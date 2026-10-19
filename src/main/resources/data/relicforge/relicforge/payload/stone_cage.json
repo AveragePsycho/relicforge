@@ -1,5 +1,5 @@
 {
-  "order": 166,
+  "order": 169,
   "weight": 3,
   "provides": ["control", "earthwork"],
   "requires_any": ["area", "ground", "missile", "projectile", "zone"],

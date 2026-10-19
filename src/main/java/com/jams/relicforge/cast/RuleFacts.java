@@ -141,6 +141,7 @@ public final class RuleFacts {
             case "full_health" -> e.getHealth() >= e.getMaxHealth();
             case "invisible" -> e.isInvisible();
             case "glowing" -> e.isCurrentlyGlowing();
+            case "suited" -> com.jams.relicforge.exo.Exosuits.suited(e); // wearing a deployed Exosuit
             // the target against the caster
             case "behind" -> e != caster && behind(e, caster);
             case "unaware" -> e != caster && !(e instanceof Player) && !(e instanceof Mob m && m.getTarget() == caster);

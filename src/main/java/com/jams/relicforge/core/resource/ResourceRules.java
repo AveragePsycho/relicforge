@@ -82,6 +82,8 @@ public final class ResourceRules {
     public static Set<String> uses(RelicGenome g, AxisPool pool) {
         Set<String> out = new LinkedHashSet<>();
         for (AxisEntry e : entries(g, pool)) named(e, out);
+        // The Exosuit runs on heat (core.exo.ExoRules): its relic shows the heat bar and is locked while it vents.
+        if (g.signature().rite().kind().equals(com.jams.relicforge.core.rite.ExosuitRite.ID)) out.add(com.jams.relicforge.core.exo.ExoRules.HEAT);
         return out;
     }
 
