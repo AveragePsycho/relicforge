@@ -1,5 +1,5 @@
 {
-  "order": 419,
+  "order": 421,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["of the Gold Star", "of Top Marks"],
