@@ -79,6 +79,11 @@ public final class WitnessMesh {
         return WORLD_R[i] - RING_W[i] * RING_T / 2;
     }
 
+    /** Ring {@code i}'s band's thickness, floor to outer face, body units. */
+    public static float bandT(int i) {
+        return RING_W[i] * RING_T;
+    }
+
     static final int GOLD = 0xE6CF96, GOLD_DEEP = 0xA6864C, STONE = 0x948D7E, STONE_DEEP = 0x5A554C, LID = 0xD9BD8C,
             SCLERA = 0xFFF2D6, IRIS_IN = 0xFFE58A, IRIS_OUT = 0xE07A1C, LIMBUS = 0x5A2A08, PUPIL = 0x0C0705,
             CHITIN = 0x0D0E12, CHITIN_EDGE = 0x22252E, SUN = 0xFFF5D8, SUN_EDGE = 0xFFC060, SUN_IRIS = 0xE8561A, SUN_PUPIL = 0x0A0610;
@@ -567,6 +572,11 @@ public final class WitnessMesh {
             if (r > socket * 0.84f) { float[] s = c.seam(1.2f); return new float[] {s[0], s[1], s[2], 1}; }
             if (Math.abs(da) < W * 0.012f) { float[] s = c.seam(1.5f); return new float[] {s[0], s[1], s[2], 1}; }
             return rgb(CHITIN);
+        }
+        if (i == WORLDS - 1) {
+            // ring one's rift across each district (RingPlan.RIFT_AT, 12 blocks, 78 before the great eye): the dark below
+            float blocks = ds * INSIDE;
+            if (blocks > -78 && blocks < -66) return new float[] {0.03f, 0.02f, 0.03f, 1};
         }
         if (c.look.grafts != null) {
             for (float[] g : c.look.grafts) {

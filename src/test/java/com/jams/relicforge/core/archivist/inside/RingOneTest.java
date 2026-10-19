@@ -164,6 +164,70 @@ class RingOneTest {
         assertTrue(g.well(0, 0) > 0.3, "a contested well wells up slower, but it does");
     }
 
+    @Test
+    void riftsCutTheBandClearOfOrgansAndGrafts() {
+        for (int d = 0; d < RingPlan.DISTRICTS; d++) {
+            int r0 = RingPlan.rift(d);
+            assertEquals(d, RingPlan.district(r0));
+            assertFalse(RingPlan.nearSeam(r0, RingPlan.RIFT_LEN + 8), "district " + d + "'s rift clears the seam");
+            for (Feature f : RingPlan.features()) {
+                if (f.kind() == Kind.DOOR) continue;
+                int along = RingPlan.toward(r0, f.r());
+                assertTrue(along < -f.radius() - 3 || along > RingPlan.RIFT_LEN + f.radius() + 2, f + " clears the rift");
+            }
+            for (int[] g : RingPlan.graftSlots()) {
+                int along = RingPlan.toward(r0, g[0]);
+                // taken ground is cut to 18 from its middle
+                assertTrue(along < -20 || along > RingPlan.RIFT_LEN + 19, "graft slot " + g[0] + " clears the rift");
+            }
+        }
+        // the batteries either side of it are 0 (before) and 1 (after)
+        assertTrue(RingPlan.BATTERIES[0][0] < RingPlan.RIFT_AT && RingPlan.BATTERIES[1][0] > RingPlan.RIFT_AT + RingPlan.RIFT_LEN);
+    }
+
+    @Test
+    void aRiftIsOpenUntilItsBridgeIsUp() {
+        int x = RingPlan.rift(2) + RingPlan.RIFT_LEN / 2;
+        for (int y = InsidePlan.BASE; y <= RingPlan.FLOOR + 2; y++) assertNull(InsidePlan.at(x, y, 0, InsidePlan.FRESH), "open at y " + y);
+        InsidePlan.View up = new Fresh() {
+            @Override public boolean bridge(int d) { return d == 2; }
+        };
+        assertEquals(Fill.BRIDGE, InsidePlan.at(x, RingPlan.FLOOR, 0, up));
+        assertEquals(Fill.BRIDGE, InsidePlan.at(x, RingPlan.FLOOR, -RingPlan.BRIDGE_HALF, up));
+        assertNull(InsidePlan.at(x, RingPlan.FLOOR, RingPlan.BRIDGE_HALF + 1, up), "only the bridge's width");
+        assertNull(InsidePlan.at(x, RingPlan.FLOOR - 1, 0, up), "nothing under it but the dark");
+        assertEquals(Fill.RIFT_LIP, InsidePlan.at(RingPlan.rift(2), RingPlan.FLOOR, 30, InsidePlan.FRESH));
+        RingProgress g = new RingProgress();
+        assertFalse(g.bridge(2));
+        g.battery[2 * RingPlan.BATTERIES.length + 1] = 1;
+        assertTrue(g.bridge(2), "the battery after the rift holds it up as well as the one before");
+    }
+
+    @Test
+    void theFeverRisesThenBurnsAndSparesWonDistricts() {
+        int rising = 0, burning = 0;
+        for (long t = InsideRules.FEVER_EVERY; t < InsideRules.FEVER_EVERY * 2L; t++) {
+            InsideRules.Fever f = InsideRules.fever(t, 3, false);
+            if (f == InsideRules.Fever.RISING) rising++;
+            if (f == InsideRules.Fever.SURGE) {
+                burning++;
+                assertEquals(InsideRules.Fever.RISING, InsideRules.fever(t - burning, 3, false), "it warns before it burns");
+            }
+            assertEquals(InsideRules.Fever.NONE, InsideRules.fever(t, 3, true));
+        }
+        assertEquals(InsideRules.FEVER_WARN, rising);
+        assertEquals(InsideRules.FEVER_SURGE, burning);
+        // its ticks left count down to the turn of the phase
+        for (long t = 0; t < InsideRules.FEVER_EVERY * 2L; t++) {
+            InsideRules.Fever f = InsideRules.fever(t, 0, false);
+            if (f == InsideRules.Fever.NONE) continue;
+            int left = InsideRules.feverLeft(t, 0, false);
+            assertTrue(left >= 1);
+            assertEquals(f, InsideRules.fever(t + left - 1, 0, false));
+            assertTrue(InsideRules.fever(t + left, 0, false) != f);
+        }
+    }
+
     /** The fresh view, to override a piece of. */
     private static class Fresh implements InsidePlan.View {
         public boolean clean(int d) { return false; }

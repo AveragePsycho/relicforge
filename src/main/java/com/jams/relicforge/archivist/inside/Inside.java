@@ -6,6 +6,7 @@ import com.jams.relicforge.archivist.ArchivistStageEvent;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.setpieces.FontMote;
 import com.jams.relicforge.core.archivist.Stage;
+import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
@@ -290,10 +291,13 @@ public final class Inside {
                 }
             }
             if (t.spokeOpened()) spokeOpened(server);
+            Hazards.fever(level, s, inside);
+            Hazards.swallow(level, inside);
             if (s.time % 20 == 0) s.setDirty();
         }
         if (server.getTickCount() % 10 == 0) {
             refresh(level, s);
+            Hazards.bridges(level, s);
             for (ServerPlayer p : inside) {
                 wells(p, s);
                 pads(p, s);
@@ -316,8 +320,9 @@ public final class Inside {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || !in(p.level())) return;
         if (p.isPassenger()) return;
         double x = p.getX();
-        if (x < -SEAM_SLACK) wrap(p, RingPlan.LEN);
-        else if (x >= RingPlan.LEN + SEAM_SLACK) wrap(p, -RingPlan.LEN);
+        int len = Bands.len(Bands.ring(p.getZ()));
+        if (x < -SEAM_SLACK) wrap(p, len);
+        else if (x >= len + SEAM_SLACK) wrap(p, -len);
     }
 
     /** Moves a player round the ring by {@code by} blocks (the same place, on the far side of the seam). */
@@ -332,8 +337,9 @@ public final class Inside {
     static void wrapCreatures(ServerLevel level) {
         for (Entity e : level.getAllEntities()) {
             if (e instanceof Player || !(e instanceof LivingEntity) || e.isPassenger()) continue;
-            if (e.getX() < -SEAM_SLACK * 2) e.teleportTo(e.getX() + RingPlan.LEN, e.getY(), e.getZ());
-            else if (e.getX() >= RingPlan.LEN + SEAM_SLACK * 2) e.teleportTo(e.getX() - RingPlan.LEN, e.getY(), e.getZ());
+            int len = Bands.len(Bands.ring(e.getZ()));
+            if (e.getX() < -SEAM_SLACK * 2) e.teleportTo(e.getX() + len, e.getY(), e.getZ());
+            else if (e.getX() >= len + SEAM_SLACK * 2) e.teleportTo(e.getX() - len, e.getY(), e.getZ());
         }
     }
 
@@ -447,7 +453,8 @@ public final class Inside {
         Long until = MARKED.get(p.getUUID());
         int marked = until == null ? 0 : (int) Math.max(0, Math.min(Integer.MAX_VALUE, until - s.time));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(g.cleanMask(), g.eyeMask(), g.lit(),
-                InsideRules.spokeNeeds(insideCount(p.server), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s)));
+                InsideRules.spokeNeeds(insideCount(p.server), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s),
+                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p)));
     }
 
     /** Grafted ground as {r, z, radius} triples, for the sky to paint. */
@@ -482,6 +489,7 @@ public final class Inside {
         ON_PAD.clear();
         SHOWN.clear();
         shownClean = -1;
+        Hazards.clear();
         sentHash = Long.MIN_VALUE;
         leaveAt = -1;
         InsideWork.clear();

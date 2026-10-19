@@ -83,6 +83,37 @@ public final class InsideClient {
         return batteries;
     }
 
+    private static int fever;
+    private static long feverUntil;
+    private static boolean shielded;
+
+    /** The fever where you stand: 0 none, 1 rising, 2 burning; ticks left of that; whether a lit battery shields you. */
+    public static void fever(int phase, int left, boolean shield) {
+        fever = phase;
+        feverUntil = System.currentTimeMillis() + left * 50L;
+        shielded = shield;
+    }
+
+    /** The fever's phase now (a rising one that has run out is burning until the server says otherwise). */
+    public static int fever() {
+        long now = System.currentTimeMillis();
+        if (fever == 1 && now >= feverUntil) {
+            fever = 2;
+            feverUntil += InsideRules.FEVER_SURGE * 50L;
+        }
+        if (fever == 2 && now >= feverUntil) fever = 0;
+        return fever;
+    }
+
+    /** Seconds left of the fever's present phase. */
+    public static int feverSeconds() {
+        return (int) Math.max(0, Math.ceil((feverUntil - System.currentTimeMillis()) / 1000.0));
+    }
+
+    public static boolean shielded() {
+        return shielded;
+    }
+
     public static boolean marked() {
         return System.currentTimeMillis() < markedUntil;
     }
@@ -92,5 +123,6 @@ public final class InsideClient {
         markedUntil = 0;
         whiteUntil = 0;
         grafts = new float[0][];
+        fever = 0;
     }
 }

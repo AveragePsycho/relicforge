@@ -108,6 +108,11 @@ public final class RingProgress {
         return true;
     }
 
+    /** Whether district d's rift has its light bridge up (battery 0 before it or battery 1 after it lit). */
+    public boolean bridge(int d) {
+        return InsideRules.bridge(battery(d, 0), battery(d, 1));
+    }
+
     public boolean districtClean(int d) {
         for (int i = 0; i < SPAWNERS; i++) if (!spawnerClean[d * SPAWNERS + i]) return false;
         return true;

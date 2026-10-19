@@ -47,6 +47,9 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> STEAM = key("steam");
     /** rf161: the Boiler Rooms' machine shops (not a relic's damage: not in {@link #ALL}). */
     public static final ResourceKey<DamageType> MACHINERY = key("machinery");
+    /** The Archivist's insides: a district's fever, and the dark under its rifts (not a relic's damage: not in {@link #ALL}). */
+    public static final ResourceKey<DamageType> FEVER = key("fever");
+    public static final ResourceKey<DamageType> DIGESTED = key("digested");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,

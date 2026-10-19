@@ -93,6 +93,8 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case PAD -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
             case PAD_RING -> (tag == 1 ? Blocks.SEA_LANTERN : Blocks.CUT_SANDSTONE).defaultBlockState();
             case PAD_CORE -> (tag == 1 ? Blocks.SEA_LANTERN : Blocks.SMOOTH_SANDSTONE).defaultBlockState();
+            case RIFT_LIP -> (tag == 1 ? Blocks.SEA_LANTERN : Blocks.POLISHED_DEEPSLATE).defaultBlockState();
+            case BRIDGE -> (tag == 1 ? Blocks.PEARLESCENT_FROGLIGHT : Blocks.WHITE_STAINED_GLASS).defaultBlockState();
             case HOLLOW -> null;
         };
     }

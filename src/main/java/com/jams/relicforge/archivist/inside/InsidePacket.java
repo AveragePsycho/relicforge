@@ -9,9 +9,10 @@ import java.util.function.Supplier;
 /**
  * Server to client: where ring one stands (districts won back, great eyes open, batteries lit and how many the spoke
  * needs, their charges), whether this player is Marked and for how long, and a white fade to play (boarding, the way
- * home), into {@link InsideClient}.
+ * home), and the fever where they stand, into {@link InsideClient}.
  */
-public record InsidePacket(int clean, int eyes, int lit, int needs, boolean spoke, float[] charge, int marked, int fade, int[] grafts) {
+public record InsidePacket(int clean, int eyes, int lit, int needs, boolean spoke, float[] charge, int marked, int fade, int[] grafts,
+                           int fever, int feverLeft, boolean shielded) {
     public static void encode(InsidePacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.clean);
         buf.writeVarInt(m.eyes);
@@ -23,6 +24,9 @@ public record InsidePacket(int clean, int eyes, int lit, int needs, boolean spok
         buf.writeVarInt(m.marked);
         buf.writeVarInt(m.fade);
         buf.writeVarIntArray(m.grafts);
+        buf.writeByte(m.fever);
+        buf.writeVarInt(m.feverLeft);
+        buf.writeBoolean(m.shielded);
     }
 
     public static InsidePacket decode(FriendlyByteBuf buf) {
@@ -32,7 +36,8 @@ public record InsidePacket(int clean, int eyes, int lit, int needs, boolean spok
         float[] charge = new float[n];
         for (int i = 0; i < n; i++) charge[i] = buf.readFloat();
         int marked = buf.readVarInt(), fade = buf.readVarInt();
-        return new InsidePacket(clean, eyes, lit, needs, spoke, charge, marked, fade, buf.readVarIntArray(256));
+        int[] grafts = buf.readVarIntArray(256);
+        return new InsidePacket(clean, eyes, lit, needs, spoke, charge, marked, fade, grafts, buf.readByte(), buf.readVarInt(), buf.readBoolean());
     }
 
     public static void handle(InsidePacket m, Supplier<NetworkEvent.Context> ctx) {
@@ -40,5 +45,6 @@ public record InsidePacket(int clean, int eyes, int lit, int needs, boolean spok
         InsideClient.marked(m.marked);
         InsideClient.white(m.fade);
         InsideClient.grafts(m.grafts);
+        InsideClient.fever(m.fever, m.feverLeft, m.shielded);
     }
 }

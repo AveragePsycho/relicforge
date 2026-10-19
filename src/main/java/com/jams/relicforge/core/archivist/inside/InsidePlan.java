@@ -44,6 +44,8 @@ public final class InsidePlan {
         WELL_RIM, WELL_BED, FONT,
         /** A put-back pad, its ring and its middle: tag 1 while it's lit (the way home). */
         PAD, PAD_RING, PAD_CORE,
+        /** A rift's lip (tag 1 the Blight's lit seam along it), and its light bridge while powered (tag 1 the rails). */
+        RIFT_LIP, BRIDGE,
         /** Cleared on purpose (the open eye's window well): air over what the floor would have been. */
         HOLLOW
     }
@@ -70,6 +72,11 @@ public final class InsidePlan {
         int well(int d, int i);
 
         boolean padLit(int d);
+
+        /** Whether district d's rift has its light bridge up. */
+        default boolean bridge(int d) {
+            return false;
+        }
     }
 
     /** The ring as it starts: all held, all shut, wells full. */
@@ -116,6 +123,10 @@ public final class InsidePlan {
     }
 
     static void column(int x, int z, int minY, int maxY, View v, Sink s) {
+        if (Bands.ring(z) == 2) {
+            Bands.two(x, z, minY, maxY, s);
+            return;
+        }
         int r = wrap(x), u = across(z);
         int lo = Math.max(minY, BASE), hi = maxY - 1;
         if (u > HALF + WALL_THICK) return;
@@ -127,6 +138,10 @@ public final class InsidePlan {
         boolean clean = v.clean(d);
         if (u >= HALF) {
             wall(x, z, r, u, lo, hi, clean, s);
+            return;
+        }
+        if (inRift(l)) {
+            rift(x, z, l, lo, hi, v.bridge(d), clean, s);
             return;
         }
         int top = top(x, z);
@@ -248,6 +263,25 @@ public final class InsidePlan {
         }
     }
 
+    /**
+     * A rift: nothing under the floor here but the dark, a plate lip along both edges with the Blight's seam lit in it
+     * (gold once cleansed), and while a battery beside it is lit, a bridge of light across the middle.
+     */
+    static void rift(int x, int z, int l, int lo, int hi, boolean bridge, boolean clean, Sink s) {
+        boolean lip = l == RIFT_AT || l == RIFT_AT + RIFT_LEN - 1;
+        if (lip) {
+            // a lip hangs a little way down the gash's face, and the seam runs along its top
+            for (int y = Math.max(lo, FLOOR - 3); y <= Math.min(hi, FLOOR); y++) {
+                s.put(x, y, z, Fill.RIFT_LIP, y == FLOOR && !(bridge && onBridge(z)) && Math.floorMod(z, 4) != 0 ? 1 : 0);
+            }
+            if (!clean && inY(FLOOR, lo, hi) && hash(wrap(x), z, 30) > 0.9) s.put(x, FLOOR, z, Fill.CRUST, 1);
+            return;
+        }
+        if (bridge && onBridge(z) && inY(FLOOR, lo, hi)) {
+            s.put(x, FLOOR, z, Fill.BRIDGE, z == -BRIDGE_HALF || z == BRIDGE_HALF - 1 ? 1 : 0);
+        }
+    }
+
     /** A district's great eye in the floor: sealed under a chitin lid, or open, a window onto an eye below. */
     static void socket(int x, int z, int top, int lo, int hi, double rr, double zc, boolean open, int r, boolean clean, Sink s) {
         int R = SOCKET_R;
@@ -267,7 +301,7 @@ public final class InsidePlan {
             int bottom = FLOOR - PIT;
             // clear the window's well, then the eye at its bottom
             for (int y = Math.max(lo, bottom + 1); y <= Math.min(hi, FLOOR - 1); y++) s.put(x, y, z, Fill.HOLLOW, 0);
-            if (inY(bottom, lo, hi)) s.put(x, bottom, z, rr < R * 0.3 ? Fill.PUPIL : Fill.IRIS, hash(x, z, 29) > 0.6 ? 1 : 0);
+            if (inY(bottom, lo, hi)) s.put(x, bottom, z, rr < R * 0.3 ? Fill.PUPIL : Fill.IRIS, hash(wrap(x), z, 29) > 0.6 ? 1 : 0);
             return;
         }
         Fill f;
@@ -310,4 +344,7 @@ public final class InsidePlan {
     public static boolean solid(Fill f) {
         return f != null && f != Fill.HOLLOW;
     }
+
+    /** The rifts' depth under the floor before the dark swallows whoever falls (they are put back, scalded). */
+    public static final int SWALLOW = 20;
 }
