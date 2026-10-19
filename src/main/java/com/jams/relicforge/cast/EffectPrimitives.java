@@ -347,6 +347,10 @@ public final class EffectPrimitives {
                     com.jams.relicforge.summon.ThrallService.graveMark(target, caster, ctx.genome(), ticks(ctx, e, 8));
                 }
             }
+            case "string_up" -> {
+                if (target instanceof net.minecraft.world.entity.Mob mob && target != caster && !boss(target))
+                    com.jams.relicforge.puppet.PuppetService.stringUp(ctx, mob, ticks(ctx, e, 8));
+            }
             // Release (2026-10-19): release.ReleaseService.
             case "spirit_cut" -> {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.release.ReleaseService.cut(caster, target, ticks(ctx, e, 8));

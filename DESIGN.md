@@ -3238,7 +3238,22 @@ idea 2 of `relic-powers/cornerstone-rites-ideas.md`. Rite kind `mimicry` (`core.
   **Perfect Copy** (only on a mimicking relic: copies fire at full mastery, one sighting fewer).
 - **Alone:** +3 library, +1 readied, one sighting fewer, +10% power. Psychic leans to it, spatial and shadow a little.
 
-## Cornerstone: Release (built in rf444)
+## Puppetry (cornerstone idea 7; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold, built so it can't be mistaken for necromancy: thralls are raised, last
+a while and think for themselves; puppets are **built once, kept for good and steered**.
+- **Collect:** every kill leaves a frame on the relic's bench. **Shape:** on the panel's Bench tab pick a frame, graft
+  parts from others (the ossuary's rules), pick a rig and build: the frames are spent. On the Puppets tab name each one,
+  refit its rig, mend it with string, or scrap it (its frame goes back).
+- **Play:** cast drops the troupe on its strings; cast at a creature sends them at it, at the ground holds that spot;
+  sneak-cast pulls them back to guard (they strike what hits you and what you hit), and again folds them away. Strings
+  drag stragglers back and reel them in past twice their length. A puppet at no health breaks and goes back in.
+- **Companions:** `string` payload (ties a creature on for 8 s; binds puppetry to its relic, whose hits then steer the
+  troupe), `hidden_blade` motif and `nimble_fingers` modifier (both need a puppeteer's relic).
+- **Ranks:** Rare 2 fingers (blades, launcher), Fabled 5 (+ poison tank, shield), Mythic 10 (+ grapnel), and Mythic
+  changes the rules: bosses leave frames and one puppet can be a fallen boss.
+
+## Cornerstone: Release (built in rf445)
 
 User's ask (Jams, 2026-10-19): idea 5 of `relic-powers/cornerstone-rites-ideas.md`, a sealed blade with a spirit inside;
 each release stage is learned by beating the spirit in a duel. Rite kind `release` (`core.rite.ReleaseRite`), delivery

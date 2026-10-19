@@ -62,6 +62,7 @@ public final class Rites {
         register(new SiegeEngineRite());
         register(new SlipStreamRite());
         register(new MimicryRite());    // rf443: a cornerstone
+        register(new PuppetryRite());   // cornerstone puppetry
         register(new ReleaseRite());    // the Release cornerstone (2026-10-19)
     }
 

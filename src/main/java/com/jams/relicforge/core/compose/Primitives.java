@@ -47,6 +47,8 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
+ *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
+ *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
  * Release (2026-10-19; numbers in core.release.ReleaseRules):
  *   spirit_cut    [seconds]                     cuts the caster's blade spirit into the target: their released blade hits it
  *                                               harder, and gets time back for it
@@ -176,6 +178,8 @@ public final class Primitives {
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
             "silence",
+            // cornerstone puppetry: tie what it hits on as a puppet for a while
+            "string_up",
             // Release (2026-10-19): the spirit's marks and a released blade's echo
             "spirit_cut", "resonate");
 

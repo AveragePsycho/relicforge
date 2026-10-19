@@ -1,5 +1,5 @@
 {
-  "order": 265,
+  "order": 266,
   "weight": 3,
   "provides": ["control", "zone"],
   "requires_any": ["area", "ground", "missile", "projectile", "zone"],
