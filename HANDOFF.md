@@ -8852,3 +8852,16 @@ necromancy/fold pattern: a collection shaped over time, a panel page, supporting
 - `CastingService.stilled` also refuses while Stunned (the Exosuit volley ran before press's stun check).
 - Grove refusals go through `Juice.refused(player, why)` like the rest. Verified: whole mod compiles; 1621/1622 core
   tests pass (VersionFeatureTest needs a Maven jar the sandbox lacks, as before). Not playtested.
+
+## rf463: Jams's answers to the cornerstone pass
+- A cornerstone press that would do nothing is refused before anything is paid: `RiteHandler.refusal(player, genome,
+  rite, action)` (side-effect free), asked once from `CastingService.press` via `RiteRuntime.refusal`. Mimicry, Covenant,
+  Patron, Grove, Contagion, Umbral, Fortune, Release, Swarm, Looking-Glass gained refusals; Transmutation/Arcana/Puppetry
+  moved theirs in. In-cast checks stay as a safety net. New cornerstones: put press-time refusals in `refusal`.
+- Grove plants: your own swings pass through (client `isPickable` is false for the keeper unless sneaking, so sneak to
+  look one over), and your and your allies' shots fly through (`GroveKeeping.onImpact`, SKIP_ENTITY).
+- Grove plants wither with their relic: `GroveKeeping` counts play time the keeper spends without the relic on them
+  (core, inventory, ender chest, emblems); past an hour (`AWAY_LIMIT`) every plant and the tree go, with a banner.
+  Away time is saved in `GroveSavedData` ("Away"). Offline time doesn't count.
+- Arcana: the panel's "Shuffle everything" is gone (no free redraw); the deck reshuffles only when the pile runs dry.
+- Verified: compile ok, 1578/1579 core tests (VersionFeatureTest needs a Maven jar the sandbox lacks). Not playtested.
