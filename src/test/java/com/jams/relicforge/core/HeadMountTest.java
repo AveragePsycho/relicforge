@@ -70,6 +70,19 @@ class HeadMountTest {
         return new double[]{f[0] - o[0], f[1] - o[1], f[2] - o[2]};
     }
 
+    /** {@code g}'s head turns and nods the way a plain head on the same body does. */
+    static void turnsLikeAPlainHead(BodyPool pool, BodyGenome g) {
+        BodyGenome plain = BodyGenome.fromJson(g.toJson().replace("\"head\": \"" + g.head() + "\"", "\"head\": \"blank\""));
+        assertEquals("blank", plain.head());
+        BodyAssembly.Assembled odd = BodyAssembly.assemble(pool, g), ref = BodyAssembly.assemble(pool, plain);
+        for (float[] turn : new float[][]{{45, 0}, {-45, 0}, {0, 35}, {0, -35}}) {
+            double[] a = look(odd, turn[0], turn[1]), b = look(ref, turn[0], turn[1]);
+            double dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+            assertTrue(dot > 0.95, g.head() + " looks " + java.util.Arrays.toString(a) + " where a plain head looks "
+                    + java.util.Arrays.toString(b) + " (turn " + turn[0] + ", " + turn[1] + ")");
+        }
+    }
+
     @Test
     void oddHeadsTurnAndNodTheSameWayAsAPlainOne() throws IOException {
         BodyPool pool = FacsimileTest.pool();
@@ -77,15 +90,7 @@ class HeadMountTest {
         for (long seed = 0; seed < 3000 && checked < 80; seed++) {
             BodyGenome g = BodyGenerator.generate(pool, seed * 104729 + 7);
             if (!java.util.Set.of("upside_down", "backwards", "split", "rent", "borrowed").contains(g.head())) continue;
-            BodyGenome plain = BodyGenome.fromJson(g.toJson().replace("\"head\": \"" + g.head() + "\"", "\"head\": \"blank\""));
-            assertEquals("blank", plain.head());
-            BodyAssembly.Assembled odd = BodyAssembly.assemble(pool, g), ref = BodyAssembly.assemble(pool, plain);
-            for (float[] turn : new float[][]{{45, 0}, {-45, 0}, {0, 35}, {0, -35}}) {
-                double[] a = look(odd, turn[0], turn[1]), b = look(ref, turn[0], turn[1]);
-                double dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-                assertTrue(dot > 0.95, g.head() + " looks " + java.util.Arrays.toString(a) + " where a plain head looks "
-                        + java.util.Arrays.toString(b) + " (turn " + turn[0] + ", " + turn[1] + ")");
-            }
+            turnsLikeAPlainHead(pool, g);
             checked++;
         }
         assertTrue(checked >= 10, "checked " + checked);
@@ -122,6 +127,6 @@ class HeadMountTest {
                 assertTrue(tr[0] - tl[0] > 6, "the halves' tops stand well apart: " + (tr[0] - tl[0]));
             }
         }
-        assertEquals(split.weight() > 0, true);
+        assertTrue(split.weight() > 0);
     }
 }

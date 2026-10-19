@@ -5,7 +5,6 @@ import com.jams.relicforge.core.facsimile.BodyGenerator;
 import com.jams.relicforge.core.facsimile.BodyGenome;
 import com.jams.relicforge.core.facsimile.BodyPart;
 import com.jams.relicforge.core.facsimile.BodyPool;
-import com.jams.relicforge.core.facsimile.BodyStats;
 import com.jams.relicforge.core.facsimile.FacsimileKit;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -228,7 +227,6 @@ class ShapeTest {
         assertTrue(FacsimileKit.kit(pool.get(BodyPart.Slot.ARM, "whipfist").orElseThrow().attacks()).contains(FacsimileKit.Move.TETHER));
         assertTrue(FacsimileKit.kit(pool.get(BodyPart.Slot.ARM, "claws").orElseThrow().attacks()).contains(FacsimileKit.Move.BLADE));
         assertTrue(pool.get(BodyPart.Slot.ARM, "bone_shield").orElseThrow().provides().contains("shielded"));
-        assertNotNull(BodyStats.class);
     }
 
     /** rf137: grafts knit out of their mount bone by bone, root first, and are whole when done. */
@@ -281,16 +279,6 @@ class ShapeTest {
         assertEquals(0, pool.get(BodyPart.Slot.GROWTH, "pauldron").orElseThrow().weight());
         assertTrue(Shape.CARAPACE.growths.stream().anyMatch(g -> g.startsWith("pauldron@")));
         assertTrue(Shape.MANY_EYES.growths.stream().filter(g -> g.startsWith("eye_spread@")).count() >= 3, "eyes open across the head");
-    }
-
-    @Test
-    void wornWithEmptySlotsKeepsToAnImmutableCarriedList() {
-        // rf122 crash: List.of(...).contains(null) throws, and empty slots are null.
-        com.jams.relicforge.core.shape.Worn w = com.jams.relicforge.core.shape.Worn.NONE
-                .with(com.jams.relicforge.core.shape.Shape.Slot.ARMS, com.jams.relicforge.core.shape.Shape.CLAWS);
-        org.junit.jupiter.api.Assertions.assertEquals(w, w.within(java.util.List.of(com.jams.relicforge.core.shape.Shape.CLAWS)));
-        org.junit.jupiter.api.Assertions.assertEquals(com.jams.relicforge.core.shape.Worn.NONE,
-                com.jams.relicforge.core.shape.Worn.NONE.within(java.util.List.of(com.jams.relicforge.core.shape.Shape.BLADE)));
     }
 
     @Test

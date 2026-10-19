@@ -125,7 +125,6 @@ class SealRunesTest {
 
     @Test
     void everySealTextIsTranslated() throws Exception {
-        String lang = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         List<String> keys = new ArrayList<>();
         for (String w : com.jams.relicforge.core.rune.RuneTypes.SEAL_WHEN) {
             keys.add("rune.relicforge.seal.when." + w);
@@ -145,6 +144,6 @@ class SealRunesTest {
                 "rune.relicforge.name.burning")) {
             keys.add(k);
         }
-        for (String k : keys) assertTrue(lang.contains("\"" + k + "\""), "missing lang key " + k);
+        TestLang.assertHas(keys);
     }
 }

@@ -146,26 +146,6 @@ class AlchemyGamesTest {
     }
 
     @Test
-    void aCleanPourAndPressSealsWell() {
-        SealGame s = new SealGame(1.0, 3);
-        while (!s.poured()) {
-            s.pour(s.wax() < SealGame.POUR_TARGET - 0.005);
-            s.tick();
-        }
-        while (!s.setting()) {
-            if (Math.abs(s.cursor() - SealGame.MARK) < s.pressHalf * 0.3) s.pressDown();
-            else s.tick();
-        }
-        // Held while the wax sets (rf191).
-        while (!s.done()) {
-            if (s.held() >= SealGame.SET) s.pressUp();
-            else s.tick();
-        }
-        assertTrue(s.score() > 0.9, "score " + s.score());
-        assertTrue(s.ticks() >= SealGame.leastTicks());
-    }
-
-    @Test
     void overpouringSpills() {
         SealGame s = new SealGame(1.0, 3);
         while (!s.poured()) {

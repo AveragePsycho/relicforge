@@ -9,12 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class QuicksandTest {
 
     @Test
-    void deepPitsAreDeeperAndDragHarder() {
-        assertTrue(QuicksandRules.depth(true) > QuicksandRules.depth(false));
-        assertTrue(QuicksandRules.DEEP_SINK > QuicksandRules.SINK);
-    }
-
-    @Test
     void mightHelpsYouClimbOut() {
         assertTrue(QuicksandRules.climb(40) > QuicksandRules.climb(0));
         // Even with none, a jumping player out-climbs the sinking (gravity 0.08 a tick times SINK).

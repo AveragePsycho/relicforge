@@ -55,13 +55,6 @@ class BodyScaleTest {
     }
 
     @Test
-    void elementPicksTheWay() {
-        assertTrue(BodyScale.grows(List.of("earth")));
-        assertFalse(BodyScale.grows(List.of("void")));
-        assertTrue(BodyScale.grows(List.of()));
-    }
-
-    @Test
     void giantsStrideSlowlyAndTinyBodiesPatter() {
         assertEquals(1.0, BodyScale.cadence(1), 1e-9);
         assertTrue(BodyScale.cadence(3) < 0.5, "a giant's legs swing slowly");

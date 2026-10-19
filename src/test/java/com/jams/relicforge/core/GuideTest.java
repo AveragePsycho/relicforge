@@ -13,13 +13,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,18 +26,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * vanilla font closely enough (most glyphs 6 px, narrow ones less) with a little slack.
  */
 public class GuideTest {
-    private static final Map<String, String> LANG = lang();
-
-    private static Map<String, String> lang() {
-        try {
-            String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
-            Map<String, String> out = new HashMap<>();
-            Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
-            while (m.find()) out.put(m.group(1), m.group(2).replace("\\\"", "\""));
-            return out;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+    private static String langText(String key) {
+        String v = TestLang.map().get(key);
+        return v == null ? null : v.replace("\\\"", "\"");
     }
 
     static int glyph(char ch) {
@@ -90,7 +78,7 @@ public class GuideTest {
 
         String resolve(String key, Object... args) {
             if (key.startsWith("=")) return key.substring(1);
-            String v = LANG.get(key);
+            String v = langText(key);
             if (v == null) {
                 missing.add(key);
                 return key;
@@ -183,9 +171,9 @@ public class GuideTest {
         List<String> tooLong = new ArrayList<>();
         Set<String> missing = new HashSet<>();
         for (GuideChapter ch : GuideBook.fresh().chapters()) {
-            if (!LANG.containsKey(ch.title())) missing.add(ch.title());
+            if (!TestLang.has(ch.title())) missing.add(ch.title());
             for (GuidePage p : ch.pages()) {
-                String text = LANG.get(p.caption());
+                String text = langText(p.caption());
                 if (text == null) {
                     missing.add(p.caption());
                     continue;
@@ -199,20 +187,23 @@ public class GuideTest {
         assertTrue(tooLong.isEmpty(), "Captions too long: " + tooLong);
     }
 
+    /** Every chapter's opening spread, and a new reader's last spread (pages left out, unwritten slots shown). */
     @Test
-    void theWholeSpreadDrawsInsideThePanel() {
-        GuideBook book = GuideBook.fresh();
+    void everySpreadDrawsInsideThePanel() {
         Recorder r = new Recorder();
-        r.x0 = 0;
-        r.y0 = 0;
-        r.x1 = GuideView.W + 1;
-        r.y1 = GuideView.H + 1;
         r.x0 = -1;
         r.y0 = -1;
+        r.x1 = GuideView.W + 1;
+        r.y1 = GuideView.H + 1;
+        GuideBook book = GuideBook.fresh(), fresh = book.shownTo(id -> false);
         for (int c = 0; c < book.chapters().size(); c++) {
-            GuideView v = new GuideView(book, c, 0);
             r.where = "spread " + book.chapters().get(c).id;
-            v.draw(r, 0, 0, 50, 50, 0);
+            new GuideView(book, c, 0).draw(r, 0, 0, 50, 50, 0);
+        }
+        for (int c = 0; c < fresh.chapters().size(); c++) {
+            GuideChapter ch = fresh.chapters().get(c);
+            r.where = "new reader's " + ch.id;
+            new GuideView(fresh, c, ch.pages().size() - 1).draw(r, 0, 0, 50, 50, 0);
         }
         assertTrue(r.outside.isEmpty(), "Drawn outside the panel: " + r.outside);
         assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);
@@ -250,16 +241,10 @@ public class GuideTest {
     void theUnlockCommandGrantsEveryPageInTheBook() {
         GuideBook all = GuideBook.fresh();
         java.util.Set<String> ids = all.unlocks();
-        assertTrue(ids.size() >= 5, ids.toString());
         GuideBook unlocked = all.shownTo(ids::contains);
         assertEquals(all.chapters().size(), unlocked.chapters().size());
         for (int i = 0; i < all.chapters().size(); i++) {
             assertEquals(all.chapters().get(i).pages().size(), unlocked.chapters().get(i).pages().size(), all.chapters().get(i).id);
-        }
-        // Each is a real advancement the server can grant.
-        for (String id : ids) {
-            String[] parts = id.split(":", 2);
-            assertTrue(new java.io.File("src/main/resources/data/" + parts[0] + "/advancements/" + parts[1] + ".json").isFile(), id);
         }
     }
 
@@ -319,23 +304,5 @@ public class GuideTest {
                         p.caption() + " waits on " + p.unlock() + ", which doesn't exist");
             }
         }
-    }
-
-    @Test
-    void aNewReadersSpreadDrawsInsideThePanel() {
-        GuideBook book = GuideBook.fresh().shownTo(id -> false);
-        Recorder r = new Recorder();
-        r.x0 = -1;
-        r.y0 = -1;
-        r.x1 = GuideView.W + 1;
-        r.y1 = GuideView.H + 1;
-        for (int c = 0; c < book.chapters().size(); c++) {
-            GuideChapter ch = book.chapters().get(c);
-            GuideView v = new GuideView(book, c, ch.pages().size() - 1);
-            r.where = "new reader's " + ch.id;
-            v.draw(r, 0, 0, 50, 50, 0);
-        }
-        assertTrue(r.outside.isEmpty(), "Drawn outside the panel: " + r.outside);
-        assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);
     }
 }

@@ -293,6 +293,7 @@ class MinigamePolishTest {
     void theSealMustSet() {
         SealGame held = seal(SealGame.SET), tapped = seal(0), forgotten = seal(10 * SealGame.SET);
         assertTrue(held.score() > 0.9, "held while it sets: " + held.score());
+        assertTrue(held.ticks() >= SealGame.leastTicks());
         assertTrue(tapped.score() < held.score() - 0.15, "lifted at once it smears: " + tapped.score());
         assertTrue(forgotten.score() < held.score() - 0.1, "held too long it cracks: " + forgotten.score());
         assertTrue(forgotten.held() <= 2 * SealGame.SET, "and lifts on its own");
@@ -318,10 +319,12 @@ class MinigamePolishTest {
 
     @Test
     void gradesFollowTheQualityBands() {
-        assertEquals("S", StageReport.grade(0.95));
-        assertEquals("A", StageReport.grade(0.85));
-        assertEquals("B", StageReport.grade(0.7));
-        assertEquals("C", StageReport.grade(0.5));
-        assertEquals("D", StageReport.grade(0.1));
+        double[] at = {Grading.PERFECT, Grading.MASTERWORK, Grading.FINE, Grading.PLAIN};
+        String[] letters = {"S", "A", "B", "C", "D"};
+        for (int i = 0; i < at.length; i++) {
+            assertEquals(letters[i], StageReport.grade(at[i]));
+            assertEquals(letters[i + 1], StageReport.grade(at[i] - 1e-6), "each band runs up to the next");
+        }
+        assertEquals("D", StageReport.grade(0));
     }
 }

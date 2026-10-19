@@ -222,7 +222,6 @@ class RuneTest {
 
     @Test
     void everyRuneTextIsTranslated() throws Exception {
-        String lang = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         Set<String> keys = new TreeSet<>();
         RuneBook book = shipped();
         for (RuneDef r : book.all()) keys.add("rune.relicforge.name." + r.id());
@@ -244,7 +243,7 @@ class RuneTest {
         for (String f : List.of("lapidary", "wright", "verdant", "grave", "sanguine")) keys.add("rune.relicforge.family." + f);
         for (String k : List.of("not", "join.or", "join.and", "line.when", "line.who", "line.who_all", "line.cost", "line.blood",
                 "line.only_when", "line.module", "line.works")) keys.add("rune.relicforge." + k);
-        for (String k : keys) assertTrue(lang.contains("\"" + k + "\""), "missing lang key " + k);
+        TestLang.assertHas(keys);
     }
 
     /** The guide's rune list names every shipped rune once, under its clause, with the shape it's drawn with. */

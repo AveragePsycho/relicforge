@@ -3,7 +3,6 @@ package com.jams.relicforge.core;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.fusion.Fusion;
-import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -21,16 +20,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.jams.relicforge.core.TestRelics.relic;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** rf50 signatures: composition, determinism, balance and the stack rules. */
 class SignatureTest {
     private final AxisPool pool = DefaultAxisPool.create();
-    private final RelicGenerator gen = new RelicGenerator(pool);
-
-    private RelicGenome relic(Rarity r, long seed) {
-        return gen.generate(r, Seeds.mix(seed), Set.of());
-    }
 
     @Test
     void everyRelicHasOneAndItIsDeterministic() {
@@ -297,12 +292,11 @@ class SignatureTest {
 
     @Test
     void everyLineHasText() throws Exception {
-        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         for (Rarity r : Rarity.values()) {
             for (long seed = 0; seed < 400; seed++) {
                 Signature s = relic(r, seed).signature();
                 for (SignatureText.Line line : SignatureText.explain(s, 40)) {
-                    assertTrue(lang.contains("\"" + line.key() + "\""), "missing lang key " + line.key());
+                    assertTrue(TestLang.has(line.key()), "missing lang key " + line.key());
                 }
             }
         }

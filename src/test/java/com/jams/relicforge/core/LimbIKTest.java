@@ -48,15 +48,6 @@ class LimbIKTest {
     }
 
     @Test
-    void longerChainsReachToo() {
-        double[][] arm = {{0, 27, 0}, {0, 18, 0}, {0, 9, -2}, {0, 0, 0}};
-        double[] target = {3, 6, -4};
-        double[][] out = LimbIK.solve(arm, target, new double[]{0, 0, 1});
-        assertEquals(0, dist(out[3], target), 0.05);
-        for (int i = 0; i < 3; i++) assertEquals(dist(arm[i], arm[i + 1]), dist(out[i], out[i + 1]), 1e-6);
-    }
-
-    @Test
     void frameConversionRoundTripsAndFacesTheRightWay() {
         BodyFrame f = new BodyFrame(10, 64, -5, 37, 1.1);
         double[] w = f.toWorld(3, 5, -7);

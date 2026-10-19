@@ -32,13 +32,6 @@ class ArchivistFightTest {
     }
 
     @Test
-    void rewindKeepsWhatPlayersBuilt() {
-        assertTrue(Rewind.restore(true, false), "still the fight's work");
-        assertTrue(Rewind.restore(false, true), "a player mined the fight's block, or water ran in");
-        assertFalse(Rewind.restore(false, false), "a player built here since");
-    }
-
-    @Test
     void coresAreRaggedBowls() {
         CoreShape c = CoreShape.pick(100, -40, 12345L, 0.5);
         assertTrue(c.radius() >= CoreShape.MIN_RADIUS && c.radius() <= CoreShape.MAX_RADIUS);

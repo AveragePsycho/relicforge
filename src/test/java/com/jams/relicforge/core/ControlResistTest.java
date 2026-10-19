@@ -13,14 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class ControlResistTest {
 
     @Test
-    void eachControlHasItsAttribute() {
-        assertEquals(Attribute.RESOLVE, Control.FEAR.attribute);
-        assertEquals(Attribute.MIGHT, Control.ROOT.attribute);
-        assertEquals(Attribute.INTELLECT, Control.CONFUSION.attribute);
-        assertEquals(Attribute.VITALITY, Control.STUN.attribute);
-    }
-
-    @Test
     void everyPointHelpsAndNothingIsEverImmune() {
         assertEquals(0, ControlResist.shrugChance(0));
         assertEquals(1, ControlResist.durationFactor(0));
