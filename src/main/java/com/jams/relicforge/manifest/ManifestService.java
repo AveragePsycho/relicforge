@@ -89,8 +89,10 @@ public final class ManifestService {
         /** Where it was sent (null: at your side). */
         @Nullable Vec3 sentTo;
         boolean guarding;
-        /** A rush that is a counter (evolved) lands half the blows. */
+        /** When an evolved spirit may next counter. */
         long counterReady;
+        /** It was guarding when a counter pulled it away: back on guard after. */
+        boolean resumeGuard;
         long lastSearch;
     }
 
@@ -106,7 +108,7 @@ public final class ManifestService {
         @Override
         public Targeting.Hit cast(CastContext ctx, Rite rite) {
             if (ctx.echo() || ctx.depth() > 0 || !(ctx.caster() instanceof ServerPlayer p)) return Targeting.Hit.none();
-            press(p, ctx.genome(), rite);
+            press(p, ctx.genome(), rite, com.jams.relicforge.cast.PressBindings.taken(p, ctx.genome()));
             return Targeting.Hit.none();
         }
 
@@ -140,7 +142,8 @@ public final class ManifestService {
             setState(stack, after);
             ManifestSpirit s = spirit(player, genome.seed());
             Run run = s == null ? null : RUNS.get(s.getUUID());
-            if (run != null) run.state = after;
+            // Only the grades come from the sheet: the run may hold kills and deed progress not yet saved.
+            if (run != null) run.state = new StandState(after.grades(), run.state.kills(), run.state.deed(), run.state.evolved() || after.evolved());
         }
     };
 
@@ -157,8 +160,14 @@ public final class ManifestService {
 
     // --- presses --------------------------------------------------------------------------------
 
-    private static void press(ServerPlayer p, RelicGenome genome, Rite rite) {
-        String action = com.jams.relicforge.cast.PressBindings.taken(p, genome);
+    /** A free command (send, call back, guard, withdraw) from CastingService, before cooldown and cost. */
+    public static void command(ServerPlayer p, RelicGenome genome, String action) {
+        Rite rite = genome.signature().rite();
+        if (!rite.kind().equals(ManifestRite.ID)) return;
+        press(p, genome, rite, action);
+    }
+
+    private static void press(ServerPlayer p, RelicGenome genome, Rite rite, @Nullable String action) {
         ManifestSpirit s = spirit(p, genome.seed());
         if (s == null) {
             if (action == null || action.equals(StandRules.SUMMON)) summon(p, genome, rite);
@@ -174,7 +183,7 @@ public final class ManifestService {
         switch (action) {
             case StandRules.RUSH -> {
                 LivingEntity t = aimed(p, s, run);
-                if (t != null) rush(s, run, t, StandRules.blows(run.state.grade(StandRules.SPEED)));
+                if (t != null) rush(s, run, t, StandRules.blows(run.state.grade(StandRules.SPEED)), false);
             }
             case StandRules.SEND -> {
                 double reach = reach(run);
@@ -188,6 +197,7 @@ public final class ManifestService {
                 RelicSounds.play(p.level(), s.getX(), s.getY(), s.getZ(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.6f, 1.4f);
             }
             case StandRules.CALL_BACK -> {
+                unlure(s, p);
                 run.sentTo = null;
                 run.target = null;
                 run.blowsLeft = 0;
@@ -195,6 +205,7 @@ public final class ManifestService {
                 RelicSounds.play(p.level(), s.getX(), s.getY(), s.getZ(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.6f, 0.9f);
             }
             case StandRules.GUARD -> {
+                unlure(s, p);
                 run.guarding = true;
                 run.sentTo = null;
                 run.target = null;
@@ -215,7 +226,7 @@ public final class ManifestService {
         Vec3 eye = p.getEyePosition();
         Vec3 end = Targeting.blockEnd(ctx, eye, p.getLookAngle(), reach + 2);
         for (LivingEntity e : Targeting.alongRay(ctx, eye, end)) {
-            if (e == s || e.distanceTo(p) > reach + 1) continue;
+            if (e == s || e.distanceTo(p) > reach + 1 || !com.jams.relicforge.support.Allies.pvp(p, e)) continue;
             return e;
         }
         return null;
@@ -261,16 +272,37 @@ public final class ManifestService {
 
     /** The spirit goes back into its relic (its progress kept). */
     public static void withdraw(ManifestSpirit s) {
-        Run run = RUNS.remove(s.getUUID());
-        s.ownerId().ifPresent(id -> SPIRITS.remove(id, s));
-        if (run != null && s.owner() instanceof ServerPlayer p) {
-            flush(p, run);
-            if (s.level() instanceof ServerLevel level) {
-                Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, run.genome, s.position(), p.position(), s.getBbHeight(), 0);
-            }
+        Run run = RUNS.get(s.getUUID());
+        ServerPlayer p = player(s);
+        if (run != null && p != null && s.level() instanceof ServerLevel level) {
+            unlure(s, p);
+            Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, run.genome, s.position(), s.position(), s.getBbHeight(), 0);
             RelicSounds.play(s.level(), s.getX(), s.getY(), s.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6f, 1.6f);
         }
+        forget(s);
         s.discard();
+    }
+
+    /** The spirit is gone from the world, however it went: its progress saved, its entries dropped. */
+    public static void forget(ManifestSpirit s) {
+        Run run = RUNS.remove(s.getUUID());
+        s.ownerId().ifPresent(id -> SPIRITS.remove(id, s));
+        ServerPlayer p = player(s);
+        if (run != null && p != null) flush(p, run);
+    }
+
+    /** Its owner wherever they are on the server (they may have left its level already). */
+    @Nullable
+    private static ServerPlayer player(ManifestSpirit s) {
+        var server = s.getServer();
+        return server == null ? null : s.ownerId().map(id -> server.getPlayerList().getPlayer(id)).orElse(null);
+    }
+
+    /** What it drew comes back off it: back after its owner. */
+    private static void unlure(ManifestSpirit s, ServerPlayer p) {
+        for (Mob m : s.level().getEntitiesOfClass(Mob.class, s.getBoundingBox().inflate(24), m -> m.getTarget() == s)) {
+            m.setTarget(p.level() == m.level() ? p : null);
+        }
     }
 
     /** The player's spirit out of the relic with this seed, or null. */
@@ -324,6 +356,14 @@ public final class ManifestService {
                 return;
             }
             flush(p, run);
+            // The relic may have levelled or changed since it was called: read it again.
+            RelicGenome g = RelicNbt.fromStack(stack).orElse(null);
+            if (g == null || !g.signature().rite().kind().equals(ManifestRite.ID)) {
+                withdraw(s);
+                return;
+            }
+            run.genome = g;
+            run.rite = g.signature().rite();
             StandState fresh = StandRules.fit(run.rite, run.genome.level(), state(stack));
             run.state = fresh;
             s.setEvolved(fresh.evolved());
@@ -347,6 +387,10 @@ public final class ManifestService {
             target = null;
             run.target = null;
         }
+        if (target == null && run.resumeGuard) {
+            run.resumeGuard = false;
+            run.guarding = true;
+        }
         // On its own (sent, or automatic, or evolved and idle) it looks for something to hit.
         if (target == null && (run.sentTo != null || automatic) && now - run.lastSearch >= 10) {
             run.lastSearch = now;
@@ -354,7 +398,7 @@ public final class ManifestService {
             LivingEntity found = nearestFoe(p, run, from, run.sentTo != null ? 4.5 : reach);
             if (found != null) {
                 target = found;
-                rush(s, run, found, StandRules.blows(speed));
+                rush(s, run, found, StandRules.blows(speed), false);
             }
         }
 
@@ -425,9 +469,10 @@ public final class ManifestService {
         return s.level() instanceof ServerLevel l && l.getEntity(id) instanceof LivingEntity le ? le : null;
     }
 
-    private static void rush(ManifestSpirit s, Run run, LivingEntity t, int blows) {
+    private static void rush(ManifestSpirit s, Run run, LivingEntity t, int blows, boolean counter) {
         run.target = t.getUUID();
         run.blowsLeft = Math.max(1, blows);
+        run.resumeGuard = counter && (run.guarding || run.resumeGuard);
         run.guarding = false;
         s.setMode(ManifestSpirit.RUSH);
         RelicSounds.play(s.level(), s.getX(), s.getY(), s.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 1.3f);
@@ -444,6 +489,9 @@ public final class ManifestService {
             boolean foe = e instanceof Enemy || (e instanceof Mob m && m.getTarget() == p) || e.getLastHurtByMob() == p
                     || (e instanceof Mob m2 && m2.getTarget() instanceof ManifestSpirit ms && ms.ownedBy(p));
             if (!foe || !com.jams.relicforge.support.Allies.foe(p, e)) continue;
+            // Never through walls: you or (sent) the spirit must see it.
+            ManifestSpirit s = spirit(p);
+            if (!p.hasLineOfSight(e) && !(run.sentTo != null && s != null && s.hasLineOfSight(e))) continue;
             if (e.distanceTo(p) > reach(run) + 1) continue;
             double d = e.position().distanceToSqr(from);
             if (d < bestD) {
@@ -458,7 +506,7 @@ public final class ManifestService {
     private static void lure(ManifestSpirit s, ServerPlayer p) {
         if (s.tickCount % 20 != 0) return;
         for (Mob m : s.level().getEntitiesOfClass(Mob.class, s.getBoundingBox().inflate(6),
-                m -> m instanceof Enemy && (m.getTarget() == null || m.getTarget() == p))) {
+                m -> m instanceof Enemy && m.getTarget() == p)) {
             m.setTarget(s);
         }
     }
@@ -466,6 +514,10 @@ public final class ManifestService {
     // --- blows ----------------------------------------------------------------------------------
 
     private static void blow(ServerPlayer p, ManifestSpirit s, Run run, LivingEntity target, boolean last) {
+        if (!com.jams.relicforge.support.Allies.pvp(p, target)) {
+            run.blowsLeft = 1; // the rush ends here
+            return;
+        }
         int power = run.state.grade(StandRules.POWER);
         Vec3 dir = target.getBoundingBox().getCenter().subtract(s.getEyePosition()).normalize();
         CastContext ctx = CastContext.of(p, run.genome, StandRules.blowPower(power)).from(s.position(), dir);
@@ -558,10 +610,17 @@ public final class ManifestService {
     public static void hurt(ManifestSpirit s, DamageSource source, float amount) {
         Run run = RUNS.get(s.getUUID());
         LivingEntity o = s.owner();
-        if (run == null || o == null || amount <= 0) return;
+        if (run == null || o == null || amount <= 0 || HURTING.get()) return;
         float share = (float) StandRules.feedback(run.state.grade(StandRules.DURABILITY));
-        o.hurt(source, amount * share);
+        HURTING.set(true);
+        try {
+            o.hurt(source, amount * share);
+        } finally {
+            HURTING.set(false);
+        }
     }
+
+    private static final ThreadLocal<Boolean> HURTING = ThreadLocal.withInitial(() -> false);
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent event) {
@@ -577,7 +636,9 @@ public final class ManifestService {
         Run run = s == null ? null : RUNS.get(s.getUUID());
         if (run == null) return;
         // Guarding: it takes its share of the blow (and the deed of a guardian counts it).
-        if (run.guarding && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
+        // Only blows and shots: it can't stand between you and lava, a fall or a cactus.
+        if (run.guarding && event.getSource().getEntity() != null && !HURTING.get()
+                && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
             double taken = event.getAmount() * StandRules.guard(run.state.grade(StandRules.DURABILITY));
             event.setAmount((float) (event.getAmount() - taken));
             if (s.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.CRIT, s.getX(), s.getY() + 1.2, s.getZ(), 4, 0.3, 0.3, 0.3, 0.1);
@@ -589,7 +650,7 @@ public final class ManifestService {
                 && event.getSource().getEntity() instanceof LivingEntity attacker && attacker != p && attacker.isAlive()
                 && attacker.distanceTo(p) <= reach(run) + 1 && com.jams.relicforge.support.Allies.foe(p, attacker)) {
             run.counterReady = now + StandRules.COUNTER_GAP;
-            rush(s, run, attacker, Math.max(2, StandRules.blows(run.state.grade(StandRules.SPEED)) / 2));
+            rush(s, run, attacker, Math.max(2, StandRules.blows(run.state.grade(StandRules.SPEED)) / 2), true);
         }
     }
 
@@ -613,7 +674,9 @@ public final class ManifestService {
         if (ctx.depth() > 0 || ctx.echo() || ctx.sustained() || ctx.fromAfar() || !(ctx.caster() instanceof ServerPlayer p)) return ctx;
         if (!ctx.genome().activeMotifs().contains("remote") || ctx.genome().delivery().equals(ManifestRite.DELIVERY)) return ctx;
         ManifestSpirit s = spirit(p);
-        if (s == null || s.level() != p.level() || s.distanceTo(p) < 2.5) return ctx;
+        Run run = s == null ? null : RUNS.get(s.getUUID());
+        if (s == null || run == null || s.level() != p.level() || s.distanceTo(p) < 2.5 || s.distanceTo(p) > reach(run) + 2
+                || !p.hasLineOfSight(s)) return ctx;
         Vec3 eye = p.getEyePosition();
         Vec3 aim = Targeting.blockEnd(ctx, eye, p.getLookAngle(), 64);
         Vec3 from = s.getEyePosition();
@@ -628,6 +691,28 @@ public final class ManifestService {
     }
 
     // --- housekeeping ---------------------------------------------------------------------------
+
+    /** Each player's spirit, checked from their side too: one left far behind (a teleport) comes home or goes back in. */
+    @SubscribeEvent
+    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
+        ManifestSpirit s = SPIRITS.get(p.getUUID());
+        if (s == null) return;
+        Run run = RUNS.get(s.getUUID());
+        if (s.isRemoved() || run == null || s.level() != p.level() || !p.isAlive()) {
+            if (!s.isRemoved()) withdraw(s);
+            else forget(s);
+            return;
+        }
+        if (s.distanceTo(p) > reach(run) + 8) {
+            unlure(s, p);
+            run.sentTo = null;
+            run.target = null;
+            run.blowsLeft = 0;
+            Vec3 at = shoulder(p, s.tickCount);
+            s.teleportTo(at.x, at.y, at.z);
+        }
+    }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {

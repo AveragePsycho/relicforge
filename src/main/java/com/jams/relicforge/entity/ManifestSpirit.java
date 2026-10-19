@@ -138,9 +138,33 @@ public class ManifestSpirit extends PathfinderMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide()) return false;
+        // /kill and the void end the spirit; they never reach its owner.
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            ManifestService.withdraw(this);
+            return false;
+        }
         if (source.getEntity() != null && ownedBy(source.getEntity())) return false;
         ManifestService.hurt(this, source, amount);
         return false;
+    }
+
+    @Override
+    public void kill() {
+        if (!level().isClientSide()) ManifestService.withdraw(this);
+        else discard();
+    }
+
+    /** It has no body for poisons, potions or clouds to work on. */
+    @Override
+    public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) {
+        return false;
+    }
+
+    /** However it leaves the world (its chunk unloads, the server stops), its relic keeps what it learned. */
+    @Override
+    public void onRemovedFromWorld() {
+        super.onRemovedFromWorld();
+        if (!level().isClientSide()) ManifestService.forget(this);
     }
 
     @Override

@@ -139,6 +139,8 @@ public final class StandRules {
     public static final String SUMMON = "manifest_summon", RUSH = "manifest_rush", SEND = "manifest_send", CALL_BACK = "manifest_back";
     /** Sneak-cast: guard you; again, withdraw it. */
     public static final String GUARD = "manifest_guard", WITHDRAW = "manifest_withdraw";
+    /** Commands that steer a spirit already out: free, and they work while the relic recharges. */
+    public static final java.util.Set<String> FREE = java.util.Set.of(SEND, CALL_BACK, GUARD, WITHDRAW);
     /** Above the relic's own sneak secondary, as every rite's controls are. */
     public static final int PRIORITY = 5;
 

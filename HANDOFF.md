@@ -8427,7 +8427,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Test: `/relicforge archivist inside` (go [1-6] / go eye n / board / share / open n / eye n / spoke / mark / out / reset).
 - Next: Jams plays it; then rings two and three, the Heart inside with Ascension, Ledger/guide pages.
 
-## rfNNN: Manifest, a cornerstone rite (a Stand that fights beside you)
+## rf444: Manifest, a cornerstone rite (a Stand that fights beside you)
 - Design: cornerstone idea 2 in `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (Jams approved all ten).
 - Core: `core/rite/ManifestRite` (Rare up, only the `manifest` delivery performs it; params points, ability (Fabled+),
   deed (Mythic), automatic), `core/manifest/StandRules` (grades E..A, S once evolved; what each grade means; points
@@ -8446,5 +8446,9 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Entries beside it: payload `in_sync` (new primitive: extra hit on what the spirit struck in the last 1.5 s, or you,
   for its blow), motif `remote` (`EffectRunner.fire` casts from the spirit when it's away), modifier `automatic`
   (only rolls on a Manifest relic). Your own spirit is never a target of your powers (`Targeting.isValidTarget`).
+- Review fixes: steering commands (send, call back, guard, withdraw) are free and work on cooldown (`StandRules.FREE`,
+  `CastingService`); `/kill` and the void withdraw the spirit instead of reaching its owner; it takes no potion effects;
+  `Allies.pvp` treats a spirit as its owner; guard only covers blows with an attacker; automatic/sent spirits need line
+  of sight; `remote` only within reach and sight; a player-tick check brings a stranded spirit home.
 - Not playtested. Things to watch: rush numbers (`StandRules.blowPower/blows`), whether blows laying stacks every hit
   is too strong, the spirit's look.
