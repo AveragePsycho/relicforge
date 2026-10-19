@@ -143,6 +143,10 @@ import java.util.Set;
  *   decoy         [seconds, radius, hits, count] a double of the caster draws the creatures hunting them (self or
  *                                               point); with count, a ring of them, each drawing those nearest it
  *   images        [count, seconds]              mirror images circle the caster; blows may strike one instead
+ *   shadow_bind   [seconds]                     the target's shadow is pinned: it can't move, and an Umbral shadow can
+ *                                               swallow it whatever its health
+ *   nightfall     [radius, seconds]             a patch of night where it lands: dark enough to sink into, and creatures
+ *                                               in it lose sight of anything more than a few blocks off
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -188,8 +192,9 @@ public final class Primitives {
             "plant_seed", "tend_grove",
             // cornerstone 20: Contagion (core.rite.ContagionRite) infects what it hits with the relic's strain
             "infect",
-
-            // rf452: the Fortune rite's jinx (rite.FortuneService)
+            // Umbral (core.rite.UmbralRite)
+            "shadow_bind", "nightfall",
+            // rf453: the Fortune rite's jinx (rite.FortuneService)
             "jinx");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */

@@ -3471,7 +3471,50 @@ strain; it spreads between creatures on its own, wearing them down, and the stra
   infection draws a thread from its source; dormant ones show nothing. Symptom damage has no attacker, so sick creatures
   don't know who made them sick, but your kill still counts.
 
-## Fortune (built in rf452; cornerstone 18)
+## Umbral (cornerstone idea 12, built in rf452)
+
+Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19): living in
+shadows. Built on the fold/necromancy pattern: a rite kind, a collection shaped over time (the shadow's hold), a panel
+page, entries on other axes, Rare/Fabled/Mythic tiers and a lone-rite bonus. It sits near necromancy but nothing in it
+is dead: the hold keeps living creatures as they were, and a servant that falls sinks back wounded rather than crumbling.
+
+- **Which relics.** The `umbral` delivery (Rare, rite_cast) always casts it. From Rare up a relic leaning into the dark
+  rolls it by affinity (shadow element 4, otherwise void 2, psychic 1); such a relic doesn't cast it, its hits do
+  (trigger `hit`, 12-16% chance, rests 6 s): standing in the dark, a hit steps you through the target's shadow to come up
+  behind it, or swallows it when it's worn down and the hold has room.
+- **Sink** (cast, Rare up). Where the light is at or below the rite's `dark` (7; 11 with `deep_shadow`; +1 alone), or in
+  a nightfall or eclipse patch, you sink into your shadow for 8/12/16 s (x1.5 alone): hidden whole (the vanish packet:
+  armour and held items too), Speed II, and nothing hunts you from more than 1.5 blocks. Only an ink shadow sliding over
+  the floor shows where you are. Stepping into light, a blow, your own swing or the time running out bring you up.
+- **Come up** (cast while under). Looking at a creature up to `reach` blocks off (16/24/32, x1.5 alone) you come up out
+  of its shadow, behind its back (else beside it), facing it, and the cast's payloads land on it. The way there must be
+  connected darkness: sampled a block apart, one bright block in eight is let through, never two in a row
+  (`UmbralSpec.connected`). Not looking at anything: you come up where you are. The first blow within 2 s of coming up
+  is an ambush, x1.5.
+- **The hold** (Fabled up; relic panel G, page "Shadow"). Stacks: 6 (Mythic 12, +3 alone), sunk from your main hand and
+  taken back from the page (never a relic). Creatures: 2 (Mythic 4, +1 alone), swallowed with a sneak-cast at one within
+  6 blocks under 30% health (Mythic 40%), or at any health once shadow-bound, up to 60 max health (Mythic 150). Your own
+  pets go in at any health (a pet carrier). Bosses, players, thralls and others' servants or pets never.
+- **Servants.** Sneak-cast (or Raise on the page) raises the next creature out of a dark spot (where you look, or your
+  feet from the page) for 30/45 s (+15 alone). It is the creature itself, gear, name and all, fighting for you as a
+  dominated creature does (`DominionService.bind`). Every 3 kills it makes deepen its bond (up to 5): +10% health and
+  attack each, transient. When its time is up it sinks back as it is now; if it falls it sinks back at half health and
+  rests 60 s. The page picks which one rises next, raises any, calls one back, or lets one go free at your feet.
+- **Eclipse** (Mythic). Sneak-cast while under: the light is swallowed 14 blocks around you (17.5 alone) for 15 s,
+  rests 90 s (60 alone). Inside, everything counts as dark, your foes get Darkness and lose any target more than 4
+  blocks off, and you stay under as long as it lasts.
+- **Entries.** Payload `shadow_bind` (roots for 3 s and pins the shadow: swallowable at any health). Motif `nightfall`
+  (hits leave a 2.5-block patch of night for 6 s: dark enough to sink into or rise from, creatures inside lose targets
+  past 4 blocks, players get Darkness). Modifier `deep_shadow` (needs less dark: +4 light). New primitives
+  `shadow_bind` and `nightfall`.
+- **Presses** (core.cast.CastBindings): above ground cast sinks; sneak-cast swallows the creature aimed at when it can be
+  taken, else raises from the hold, else is left to the relic's secondary. Under, cast comes up; sneak-cast is the
+  eclipse when it's ready.
+- **Saved.** The hold is JSON on the relic stack (`RelicShadowHold`), creature and stack data as the game saves them.
+  Sinking, ambushes, patches and servants live in memory; a servant out when the server stops (or its owner logs out)
+  sinks back. The hold keeps each creature as it was when it rose, so Call back restores a servant that can't be found.
+
+## Fortune (built in rf453; cornerstone 18)
 
 Jams approved the second ten cornerstones on 2026-10-19 (spec: project file `relic-powers/cornerstone-rites-ideas-2.md`,
 18). A luck meter you spend to bend chances; luck spent short turns into debt that comes back as bad luck.

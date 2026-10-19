@@ -1,5 +1,5 @@
 {
-  "order": 333,
+  "order": 335,
   "weight": 6,
   "requires_any": ["construct", "terrain"],
   "words": ["of Shattering", "of Splinters"]

@@ -70,7 +70,8 @@ public final class Rites {
         register(new ExosuitRite());     // a cornerstone: the Exosuit (core.exo)
         register(new GroveRite());      // cornerstone: the Grove
         register(new ContagionRite()); // cornerstone 20
-        register(new FortuneRite());    // rf452: cornerstone 18
+        register(new UmbralRite());     // cornerstone: Umbral
+        register(new FortuneRite());    // rf453: cornerstone 18
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

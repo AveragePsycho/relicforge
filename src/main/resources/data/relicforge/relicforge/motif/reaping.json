@@ -1,5 +1,5 @@
 {
-  "order": 342,
+  "order": 344,
   "weight": 5,
   "requires_any": ["damage"],
   "words": ["of Reaping", "of the Harvest"],

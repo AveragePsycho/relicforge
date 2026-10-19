@@ -1238,7 +1238,8 @@ public final class DefaultAxisPool {
         exosuit(pool);   // the Exosuit cornerstone
         grove(pool);   // cornerstone: the Grove
         contagion(pool);   // cornerstone 20
-        fortune(pool);   // rf452: cornerstone 18
+        umbral(pool);   // cornerstone: Umbral
+        fortune(pool);   // rf453: cornerstone 18
         return pool;
     }
 
@@ -1341,7 +1342,23 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * The Fortune rite's entries (rf452, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * Umbral, a cornerstone rite (core.rite.UmbralRite): the delivery that casts it, and the entries around it. Each
+     * provides "shadow" so the deep_shadow modifier finds the relics that care about the dark.
+     */
+    private static void umbral(AxisPool pool) {
+        delivery(pool, "umbral", 3, Rarity.RARE, tags("rite_cast", "mobility", "shadow", "set_piece", "rite:umbral"),
+                "Shade", "Umbra", "Gloaming");
+        // A creature's shadow is pinned under it: it can't move, and an Umbral shadow can swallow it whatever its health.
+        composed(pool, "shadow_bind", 3, tags("control", "exotic", "shadow"), none(), tags("self_only"), fx("shadow_bind", "seconds", 3));
+        // Your hits darken where they land: a patch of night that counts as dark for sinking, and blinds creatures in it.
+        ruleProviding(pool, "nightfall", 4, tags("shadow"), tags("damage", "area", "projectile", "ground"), none(),
+                new String[]{"of Nightfall", "of the Gloaming"}, MotifRule.of("hit", Map.of(), fx("nightfall", "radius", 2.5, "seconds", 6)));
+        // Needs less dark: an Umbral relic sinks into light four levels brighter.
+        modifier(pool, "deep_shadow", 5, none(), tags("shadow", "element:shadow"));
+    }
+
+    /**
+     * The Fortune rite's entries (rf453, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
      * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
      */
     private static void fortune(AxisPool pool) {

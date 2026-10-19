@@ -63,7 +63,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Fortune rite in play (core.rite.FortuneRite, rf452). The relic's state (core.fortune.Fortune) lives on
+ * The Fortune rite in play (core.rite.FortuneRite, rf453). The relic's state (core.fortune.Fortune) lives on
  * its stack; this service bends the mod's chance moments through it while the relic is equipped:
  * <ul>
  *   <li>crits ({@link #crit}, from stats.StatEffects): the rabbit's foot;</li>

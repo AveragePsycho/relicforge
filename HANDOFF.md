@@ -8615,7 +8615,28 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   keeps the kill), infections are in memory only (a restart or unloaded chunk ends them), an outbreak ends when its owner
   logs out, Rare strains are fixed. Not playtested.
 
-## rf452: Fortune, a luck cornerstone (cornerstone 18, Jams approved 2026-10-19)
+## rf452: Umbral, a cornerstone rite (cornerstone idea 12, living in shadows)
+- Pitch: Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Full
+  description in DESIGN.md "Umbral".
+- Core: `core/rite/UmbralRite` (tiers, alone bonus, affinity shadow 4 / void 2 / psychic 1, the presses),
+  `core/umbral/UmbralSpec` (numbers, connected darkness, swallowing, bonds), `ShadowHold` (stacks and creatures, JSON on
+  the stack under `RelicShadowHold`), `ShadowHoldPanel` (the G page). Test: `UmbralTest`.
+- Server: `umbral/UmbralService` is the rite handler, sinking (player tick, the vanish packet hides the player whole),
+  coming up behind, the ambush (`LivingHurtEvent`), swallowing (the creature saved whole, then discarded), servants
+  (`DominionService.bind`, own pets unbound; death cancelled and sent back wounded; kills deepen the bond), nightfall and
+  eclipse patches, and the shadow_bind mark. `RiteRuntime.PLAYER_ONLY` gains umbral.
+- Entries (appended last in `DefaultAxisPool.umbral`): delivery `umbral` (Rare, rite_cast; the id `shadow_step` was
+  already a payload), payload `shadow_bind`, motif `nightfall`, modifier `deep_shadow`. Shipped data re-exported.
+  Demos: `umbral`, `umbral_eclipse`, `shadow_bind`, `nightfall`.
+- Defaults picked where the spec forked: coming up needs the creature in sight (the darkness between is sampled along
+  the straight line, not pathed round corners); the servant look is ink particles at the feet (no recoloured model);
+  the eclipse is Darkness on foes plus lost targets (no real lighting change).
+- `FloorStockTest.generateWithPlacesExactlyThatOneEntry` (report_card) fails on master too before this merge; not this
+  change's.
+- Not playtested. Watch: the light threshold outdoors at night (sky light dims to 4 under a clear night), whether 1.5
+  blocks of notice is too safe, servants that were sitting pets, and creatures with large saved data.
+
+## rf453: Fortune, a luck cornerstone (cornerstone 18, Jams approved 2026-10-19)
 - Spec: project file `relic-powers/cornerstone-rites-ideas-2.md` section 18. Design and numbers: DESIGN.md "Fortune".
 - Core: `core/rite/FortuneRite` (kind `fortune`, from Rare, any relic fits; radiance 2, psychic/void/metal 1 affinity;
   cast through `roll_the_bones`, else kill-fed), `core/fortune/Charm` (six charms, tin/silver/gold by copies),

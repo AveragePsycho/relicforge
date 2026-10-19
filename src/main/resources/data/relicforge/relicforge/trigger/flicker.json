@@ -1,5 +1,5 @@
 {
-  "order": 698,
+  "order": 702,
   "weight": 3,
   "provides": ["trigger:flicker"],
   "words": ["Flickering", "Buzzing", "Failing"],

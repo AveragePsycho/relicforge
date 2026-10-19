@@ -101,7 +101,7 @@ public final class PayloadApplier {
         if (share > 0) {
             double amount = ctx.profile().damage() * share * ctx.intensity();
             amount *= MotifRuntime.hitMultiplier(ctx, target);
-            amount *= com.jams.relicforge.rite.FortuneService.coin(ctx, target); // rf452: double or nothing
+            amount *= com.jams.relicforge.rite.FortuneService.coin(ctx, target); // rf453: double or nothing
             amount *= com.jams.relicforge.stats.StatEffects.relicHit(ctx, target); // stat crits and armour penetration
             amount *= AfflictionService.cascadeMultiplier(ctx, target);
             amount *= SignatureService.unleash(caster); // full unleash blessings are spent on the next hit

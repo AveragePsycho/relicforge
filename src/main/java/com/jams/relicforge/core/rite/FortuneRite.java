@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Fortune (rf452, cornerstone 18): a luck meter that bends chances. The relic's charms (core.fortune.Charm,
+ * Fortune (rf453, cornerstone 18): a luck meter that bends chances. The relic's charms (core.fortune.Charm,
  * collected from kills and set on its panel page, G) each bend one kind of chance in the bearer's favour:
  * crits land, blows miss, drops roll twice, the relic's own procs come up, relics turn up, a death is cheated.
  * Every bend spends luck; short of it, the relic borrows, and debt comes back as bad luck until it's paid

@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A Fortune relic's page on its relic panel (rf452, the G key): the luck meter and any debt, borrowing on
+ * A Fortune relic's page on its relic panel (rf453, the G key): the luck meter and any debt, borrowing on
  * or off, paying debt off with experience, the charms set in its slots, the charm case, and on a Mythic,
  * rerolling one of the relic's own shifts once. Pure: the runtime passes what it knows and carries out the
  * {@link Change}.
