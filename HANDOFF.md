@@ -8525,7 +8525,7 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,
   `GlassSpec`, `GlassCollection` anchors + trophies, `GlassPanel` the G page). `LookingGlassTest` (9 tests).
 - Runtime: `glass/GlassService` (handler, the in-glass side, pulls, traps, trophies, decoys, reflect payload, every
-  event that keeps the sides apart), `glass/GlassPacket` (protocol 88), `glass/TrappedReflectionItem` (+
+  event that keeps the sides apart), `glass/GlassPacket` (protocol 87), `glass/TrappedReflectionItem` (+
   `ModItems.TRAPPED_REFLECTION`, art from `tools/gen_looking_glass.py`). `PayloadApplier.applyTo` skips targets across
   the glass. Client: `client/glass/ClientGlass` (hides what's in the glass from outside, silver flakes off half-in
   creatures), `client/glass/GlassShader` (post chain `looking_glass`), client setting `lookingGlassFlip`.
