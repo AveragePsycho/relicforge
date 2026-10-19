@@ -142,6 +142,12 @@ public final class CastingService {
             com.jams.relicforge.manifest.ManifestService.command(player, genome, action);
             return;
         }
+        // rf444 Puppetry: with the troupe out, sending it and pulling it back are free and work while the relic
+        // recharges, as a spirit's steering is; only unfurling it pays. Aimed at nothing, the press thunks.
+        if (com.jams.relicforge.core.rite.PuppetryRite.STRIKE.equals(action) || com.jams.relicforge.core.rite.PuppetryRite.RECALL.equals(action)) {
+            if (!com.jams.relicforge.puppet.PuppetService.command(player, genome, action)) refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
         // The Swarm cornerstone: calling squads back, redirecting them, and using or letting go of a shape are free and
         // ignore the cooldown; sending a squad from home and taking a shape are casts.
         if (action != null && com.jams.relicforge.core.swarm.SwarmRules.ACTIONS.contains(action)
@@ -194,6 +200,13 @@ public final class CastingService {
         Component misdealt = com.jams.relicforge.arcana.ArcanaService.refusal(player, genome, action);
         if (misdealt != null) {
             actionBar(player, misdealt.copy().withStyle(ChatFormatting.GRAY));
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
+        // rf444: a puppeteer with no whole puppet to unfurl (none built yet, or all broken): no cast, nothing spent.
+        Component unstrung = com.jams.relicforge.puppet.PuppetService.refusal(player, genome, action);
+        if (unstrung != null) {
+            actionBar(player, unstrung);
             refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }

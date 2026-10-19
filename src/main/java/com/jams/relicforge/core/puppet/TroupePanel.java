@@ -121,6 +121,8 @@ public final class TroupePanel {
         String rig = Rigs.orDefault(t.draftRig(), spec.rank());
         mid.add(Widgets.cycle(DRAFT_RIG, Txt.of("panel.relicforge.troupe.rig"), rigs, rig, true));
         String why = t.refusal(spec);
+        // A part that won't take (listed in red beside the preview) would still spend its frame: take it off first.
+        if (why == null && !refused.isEmpty()) why = "graft";
         mid.add(Widgets.button(BUILD, Txt.of("panel.relicforge.troupe.build", spent(t, spec)), why == null).with("style", "primary"));
         if (why != null) mid.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.troupe.why." + why), BROKEN)));
         mid.add(Widgets.button(RESET, Txt.of("screen.relicforge.ossuary.reset"), !d.none()).with("style", "danger"));

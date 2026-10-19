@@ -8469,6 +8469,13 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Strings: `network/PuppetStringsPacket` (protocol 86) every 5 ticks to trackers; `client/vfx/PuppetStrings` draws three
   sagging glowing threads per puppet (head, both shoulders) from the owner's fingers (right hand 0-4, left 5-9), tight
   while striking. Demos `pull_strings`, `pull_strings_mythic`, `string`. Tests `PuppetryTest` (10). Not playtested.
+- Review fixes: strike and recall are free and work on cooldown (`CastingService`, like Manifest steering; a strike
+  aimed at nothing thunks); unfurling with nothing whole to drop is refused before it costs anything (`PuppetService.refusal`,
+  says whether to kill something first, build, or mend); a hit relic unfurls quietly. Puppets, launcher bolts, poison
+  clouds and strung creatures never go for the owner's pets, thralls, strung creatures or a player PvP spares
+  (`PuppetService.fair`, via `Allies`). Build is held back while a graft won't take (it would spend the frame). Spawn
+  out of walls, no fall damage while dragged, grapnel once per target, shields ignore void and /kill, renames reach a
+  puppet that's out, aquatic puppets don't swim off, the running condition sync no longer resends the whole core.
 
 ## rf445: Nullspace, a cornerstone rite (field, Hush, points, erasure)
 - Pitch: Jams approved idea 9 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas.md` (2026-10-19). Built

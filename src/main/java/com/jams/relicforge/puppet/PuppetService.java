@@ -162,7 +162,7 @@ public final class PuppetService {
             boolean out = !out(p.getUUID(), ctx.genome().seed()).isEmpty();
             if (action == null) action = out ? PuppetryRite.STRIKE : PuppetryRite.UNFURL;
             switch (action) {
-                case PuppetryRite.UNFURL -> unfurl(p, ctx.genome(), rite);
+                case PuppetryRite.UNFURL -> unfurl(p, ctx.genome(), rite, false);
                 case PuppetryRite.STRIKE -> strike(p, ctx.genome(), rite);
                 case PuppetryRite.RECALL -> recall(p, ctx.genome());
                 default -> {}
@@ -184,8 +184,9 @@ public final class PuppetService {
         @Override
         public void trigger(CastContext ctx, Rite rite, String trigger, LivingEntity subject) {
             if (!(ctx.caster() instanceof ServerPlayer p) || !subject.isAlive()) return;
-            if (out(p.getUUID(), ctx.genome().seed()).isEmpty()) unfurl(p, ctx.genome(), rite);
-            order(p, ctx.genome().seed(), subject, null);
+            // Quietly: a relic with nothing to unfurl shouldn't say so on every hit.
+            if (out(p.getUUID(), ctx.genome().seed()).isEmpty()) unfurl(p, ctx.genome(), rite, true);
+            if (fair(p, subject)) order(p, ctx.genome().seed(), subject, null);
         }
 
         @Override
@@ -202,7 +203,10 @@ public final class PuppetService {
         public void apply(ServerPlayer player, ItemStack stack, RelicGenome genome, Rite rite, PanelAction action, Map<String, String> view) {
             PuppetSpec spec = PuppetSpec.of(rite);
             Troupe t = troupe(stack);
-            TroupePanel.Outcome o = TroupePanel.apply(t, spec, draft(t, spec).body, action, view);
+            Draft d = draft(t, spec);
+            // A part that won't take would still spend its frame: the page holds Build back until it's taken off.
+            if (action.widget().equals(TroupePanel.BUILD) && !d.refused.isEmpty()) return;
+            TroupePanel.Outcome o = TroupePanel.apply(t, spec, d.body, action, view);
             for (Long id : o.stow()) stowPuppet(player, genome.seed(), id);
             // Stowing writes the troupe back; read it again so this change lands on top.
             Troupe now = o.stow().isEmpty() ? o.troupe() : reapply(troupe(stack), o.troupe(), o.stow());
@@ -211,8 +215,53 @@ public final class PuppetService {
                 RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.1f);
             }
             if (!now.equals(t)) setTroupe(player, stack, now);
+            if (action.widget().equals(TroupePanel.NAME)) {
+                // one out on its string answers to its new name at once
+                for (Active a : out(player.getUUID(), genome.seed())) {
+                    Puppet pup = now.puppet(a.id);
+                    Facsimile f = entity(player.serverLevel(), a.self);
+                    if (pup != null && f != null) f.setCustomName(nameOf(pup));
+                }
+            }
         }
     };
+
+    /**
+     * Free steering (CastingService, like a Manifest spirit's): with the troupe out, sending it and pulling it back
+     * cost nothing and work while the relic recharges; only unfurling it is a cast. False when the press did nothing.
+     */
+    public static boolean command(ServerPlayer p, RelicGenome relic, String action) {
+        Rite rite = relic.signature().rite();
+        if (!rite.kind().equals(PuppetryRite.ID) || out(p.getUUID(), relic.seed()).isEmpty()) return false;
+        if (action.equals(PuppetryRite.RECALL)) {
+            recall(p, relic);
+            return true;
+        }
+        return strike(p, relic, rite);
+    }
+
+    /** Why a press would unfurl nothing (none built, or all broken), before it costs anything; null when it would. */
+    @Nullable
+    public static Component refusal(ServerPlayer p, RelicGenome relic, @Nullable String action) {
+        if (action != null && !action.equals(PuppetryRite.UNFURL)) return null;   // the press went to something else
+        Rite rite = relic.signature().rite();
+        if (!rite.kind().equals(PuppetryRite.ID) || !rite.trigger().equals(Rite.CAST) || !out(p.getUUID(), relic.seed()).isEmpty()) return null;
+        Troupe t = troupe(ThrallService.relicStack(p, relic.seed()));
+        PuppetSpec spec = PuppetSpec.of(rite);
+        for (int i = 0; i < t.puppets().size(); i++) if (t.playable(i, spec)) return null;
+        return Component.translatable(emptyKey(t)).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** What to tell a puppeteer with nothing to unfurl. */
+    private static String emptyKey(Troupe t) {
+        if (!t.puppets().isEmpty()) return "message.relicforge.troupe.broken";
+        return t.frames().isEmpty() ? "message.relicforge.troupe.no_frames" : "message.relicforge.troupe.empty";
+    }
+
+    private static Component nameOf(Puppet pup) {
+        return Component.translatable("entity.relicforge.puppet.named", pup.name().isEmpty()
+                ? Component.translatable("entity.relicforge.puppet", Component.translatable(pup.frame().name())) : Component.literal(pup.name()));
+    }
 
     /** A scrap or refit computed on the troupe before its puppets were called in, put on the troupe after. */
     private static Troupe reapply(Troupe stowed, Troupe changed, Set<Long> ids) {
@@ -248,19 +297,27 @@ public final class PuppetService {
     }
 
     private static void setTroupe(Player p, ItemStack stack, Troupe t) {
+        setTroupe(p, stack, t, true);
+    }
+
+    /**
+     * @param resync whether the core is marked dirty (its contents resent, an emblem's members written back now);
+     *               the running condition sync doesn't, the core saves the seat as it stands anyway
+     */
+    private static void setTroupe(Player p, ItemStack stack, Troupe t, boolean resync) {
         if (stack.isEmpty()) return;
         if (t.isEmpty()) stack.removeTagKey(TROUPE);
         else stack.getOrCreateTag().putString(TROUPE, t.toJson());
-        SpatialCore.get(p).ifPresent(SpatialCore::markAllDirty);
+        if (resync) SpatialCore.get(p).ifPresent(SpatialCore::markAllDirty);
     }
 
     /** Writes puppet {@code id}'s condition back to its relic, if the relic is still to hand. */
-    private static void writeCondition(Player owner, long relic, long id, double condition) {
+    private static void writeCondition(Player owner, long relic, long id, double condition, boolean resync) {
         ItemStack stack = ThrallService.relicStack(owner, relic);
         if (stack.isEmpty()) return;
         Troupe t = troupe(stack);
         Puppet p = t.puppet(id);
-        if (p != null && Math.abs(p.condition() - condition) > 1e-4) setTroupe(owner, stack, t.withCondition(id, condition));
+        if (p != null && Math.abs(p.condition() - condition) > 1e-4) setTroupe(owner, stack, t.withCondition(id, condition), resync);
     }
 
     /** Spends string from the player's pack to mend puppet {@code id} whole. */
@@ -327,7 +384,7 @@ public final class PuppetService {
     }
 
     /** Drops every whole puppet that isn't out yet beside {@code p}, each on its own finger's string. */
-    private static void unfurl(ServerPlayer p, RelicGenome relic, Rite rite) {
+    private static void unfurl(ServerPlayer p, RelicGenome relic, Rite rite, boolean quiet) {
         if (!RelicContent.bodies().complete()) return;
         ItemStack stack = ThrallService.relicStack(p, relic.seed());
         Troupe t = troupe(stack);
@@ -342,8 +399,7 @@ public final class PuppetService {
             if (spawn(p, relic, spec, pup, i, level) != null) dropped++;
         }
         if (dropped == 0) {
-            p.displayClientMessage(Component.translatable(t.puppets().isEmpty() ? "message.relicforge.troupe.empty"
-                    : "message.relicforge.troupe.broken").withStyle(ChatFormatting.GRAY), true);
+            if (!quiet) p.displayClientMessage(Component.translatable(emptyKey(t)).withStyle(ChatFormatting.GRAY), true);
             return;
         }
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.LEASH_KNOT_PLACE, SoundSource.PLAYERS, 1.0f, 0.8f);
@@ -371,9 +427,10 @@ public final class PuppetService {
         double attack = spec.attack(pup.frame(), pup.rig(), relic.level(), relic.potency());
         ThrallSpec as = new ThrallSpec(spec.fingers(), spec.power(), FOREVER_SECONDS, 0, 0, 0, "", 0);
         f.becomeThrall(owner, relic, as, frame, body, health, attack);
+        // Not into a wall behind you (it would choke and break): at your feet instead.
+        if (!level.noCollision(f, f.getBoundingBox())) f.moveTo(owner.getX(), owner.getY(), owner.getZ(), owner.getYRot(), 0);
         f.setHealth((float) Math.max(1, f.getMaxHealth() * pup.condition()));
-        f.setCustomName(Component.translatable("entity.relicforge.puppet.named", pup.name().isEmpty()
-                ? Component.translatable("entity.relicforge.puppet", Component.translatable(frame.name())) : Component.literal(pup.name())));
+        f.setCustomName(nameOf(pup));
         CompoundTag tag = new CompoundTag();
         tag.putUUID("Owner", owner.getUUID());
         tag.putLong("Relic", relic.seed());
@@ -400,7 +457,7 @@ public final class PuppetService {
     }
 
     /** The troupe at what the puppeteer aims at; aimed at the ground, to hold that spot. */
-    private static void strike(ServerPlayer p, RelicGenome relic, Rite rite) {
+    private static boolean strike(ServerPlayer p, RelicGenome relic, Rite rite) {
         PuppetSpec spec = PuppetSpec.of(rite);
         Vec3 eye = p.getEyePosition(), far = eye.add(p.getLookAngle().scale(spec.range() + 8));
         BlockHitResult block = p.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
@@ -408,7 +465,7 @@ public final class PuppetService {
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, to, new AABB(eye, to).inflate(1),
                 e -> aimable(p, Targeting.living(e)), 0.4f);
         LivingEntity target = hit == null ? null : Targeting.living(hit.getEntity());
-        if (target == null && block.getType() == HitResult.Type.MISS) return;
+        if (target == null && block.getType() == HitResult.Type.MISS) return false;
         Vec3 spot = block.getLocation();
         if (spot.distanceTo(p.position()) > spec.range() - 1) {
             // no further than the strings reach
@@ -416,19 +473,35 @@ public final class PuppetService {
         }
         order(p, relic.seed(), target, target == null ? spot : null);
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.7f, 1.4f);
+        return true;
     }
 
     private static boolean aimable(ServerPlayer p, @Nullable LivingEntity le) {
-        return le != null && le != p && le.isAlive() && !p.isAlliedTo(le) && !isPuppetOf(le, p);
+        return le != null && fair(p, le);
+    }
+
+    /**
+     * Whether the strings may send anything at {@code e}: never its puppeteer or what's on their side (their pets,
+     * thralls, puppets and strung creatures), never a player PvP spares (a puppet's blow is a mob's, which PvP rules
+     * wouldn't stop on their own).
+     */
+    private static boolean fair(Player owner, LivingEntity e) {
+        if (e == owner || !e.isAlive() || isPuppetOf(e, owner)) return false;
+        Strung s = STRUNG.get(e.getUUID());
+        if (s != null && s.owner().equals(owner.getUUID())) return false;
+        if (e instanceof Player) return com.jams.relicforge.support.Allies.pvp(owner, e) && !owner.isAlliedTo(e);
+        return !com.jams.relicforge.support.Allies.of(owner, e);
     }
 
     /** Sends the relic's puppets at {@code target}, or to hold {@code spot}. */
     private static void order(ServerPlayer p, long relic, @Nullable LivingEntity target, @Nullable Vec3 spot) {
         for (Active a : out(p.getUUID(), relic)) {
+            UUID next = target == null ? null : target.getUUID();
+            // A grapnel hooks once per target: a hit relic sending it at the same one again doesn't haul it again.
+            a.hooked = a.hooked && next != null && next.equals(a.target);
             a.mode = target != null ? Mode.STRIKE : Mode.HOLD;
-            a.target = target == null ? null : target.getUUID();
+            a.target = next;
             a.hold = spot;
-            a.hooked = false;
             Facsimile f = entity(p.serverLevel(), uuidOf(a));
             if (f != null && target != null) f.setTarget(target);
         }
@@ -474,8 +547,14 @@ public final class PuppetService {
             Active a = e.getValue();
             if (a.relic != relic || a.id != id || !a.owner.equals(p.getUUID())) continue;
             if (p.serverLevel().getEntity(e.getKey()) instanceof Facsimile f) stow(f, false);
-            else ACTIVE.remove(e.getKey());
+            else lost(e.getKey(), a);
         }
+    }
+
+    /** A puppet whose body isn't to hand: forgotten (it went back as it was; the body discards itself if it loads). */
+    private static void lost(UUID self, Active a) {
+        ACTIVE.remove(self);
+        ThrallService.roster(a.owner, a.relic).remove(self.toString());
     }
 
     /** Back into the relic: its condition written back (0 when it broke), the body gone from the world. */
@@ -485,7 +564,7 @@ public final class PuppetService {
         if (a != null && f.level() instanceof ServerLevel sl) {
             Player owner = sl.getServer().getPlayerList().getPlayer(a.owner);
             double condition = broke ? 0 : f.getHealth() / Math.max(1, f.getMaxHealth());
-            if (owner != null) writeCondition(owner, a.relic, a.id, condition);
+            if (owner != null) writeCondition(owner, a.relic, a.id, condition, true);
             RelicGenome g = f.thrallGenome();
             Vec3 at = f.getBoundingBox().getCenter();
             if (g != null) {
@@ -524,7 +603,7 @@ public final class PuppetService {
                 if (ent != null) break;
             }
             if (ent instanceof Facsimile f) stow(f, false);
-            else ACTIVE.remove(e.getKey());
+            else lost(e.getKey(), e.getValue());
         }
     }
 
@@ -558,6 +637,7 @@ public final class PuppetService {
             Vec3 pull = owner.position().subtract(f.position()).normalize().scale(0.12 * Math.min(4, d - spec.range()));
             f.setDeltaMovement(f.getDeltaMovement().add(pull.x, Math.max(0, pull.y) + 0.04, pull.z));
             f.hurtMarked = true;
+            f.resetFallDistance();   // hauled along on its string, it isn't falling
         }
         LivingEntity target = steer(f, a, owner, level);
         f.setTarget(target);
@@ -572,7 +652,8 @@ public final class PuppetService {
         if (now % SYNC_TICKS == f.getId() % SYNC_TICKS) {
             double c = f.getHealth() / Math.max(1, f.getMaxHealth());
             if (Math.abs(c - a.synced) > 0.01) {
-                writeCondition(owner, a.relic, a.id, c);
+                // only against a crash: not worth resending the whole core every two seconds of a fight
+                writeCondition(owner, a.relic, a.id, c, false);
                 a.synced = c;
             }
         }
@@ -583,20 +664,20 @@ public final class PuppetService {
     private static LivingEntity steer(Facsimile f, Active a, Player owner, ServerLevel level) {
         if (a.mode == Mode.STRIKE) {
             Entity t = a.target == null ? null : level.getEntity(a.target);
-            if (t instanceof LivingEntity le && le.isAlive() && f.canAttack(le) && le.distanceTo(owner) < PuppetSpec.of(riteOf(f)).range() * 2) return le;
+            if (t instanceof LivingEntity le && le.isAlive() && f.canAttack(le) && fair(owner, le) && le.distanceTo(owner) < PuppetSpec.of(riteOf(f)).range() * 2) return le;
             a.mode = Mode.GUARD;
             a.target = null;
         }
         int now = owner.tickCount;
         LivingEntity by = owner.getLastHurtByMob();
-        if (by != null && by.isAlive() && now - owner.getLastHurtByMobTimestamp() < STEER_TICKS && f.canAttack(by) && by != f) return by;
+        if (by != null && by.isAlive() && now - owner.getLastHurtByMobTimestamp() < STEER_TICKS && f.canAttack(by) && fair(owner, by)) return by;
         LivingEntity hit = owner.getLastHurtMob();
-        if (hit != null && hit.isAlive() && now - owner.getLastHurtMobTimestamp() < STEER_TICKS && f.canAttack(hit) && !isPuppetOf(hit, owner)) return hit;
+        if (hit != null && hit.isAlive() && now - owner.getLastHurtMobTimestamp() < STEER_TICKS && f.canAttack(hit) && fair(owner, hit)) return hit;
         if (a.mode == Mode.HOLD && a.hold != null && f.tickCount % 10 == 0) {
             LivingEntity near = null;
             double best = 36;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(a.hold, a.hold).inflate(6),
-                    e -> e instanceof Enemy && e.isAlive() && f.canAttack(e))) {
+                    e -> e instanceof Enemy && e.isAlive() && f.canAttack(e) && fair(owner, e))) {
                 double dd = e.distanceToSqr(a.hold);
                 if (dd < best) {
                     best = dd;
@@ -610,7 +691,7 @@ public final class PuppetService {
             }
         }
         LivingEntity cur = f.getTarget();
-        return a.mode == Mode.HOLD && cur != null && cur.isAlive() && cur instanceof Enemy && f.canAttack(cur) ? cur : null;
+        return a.mode == Mode.HOLD && cur != null && cur.isAlive() && cur instanceof Enemy && f.canAttack(cur) && fair(owner, cur) ? cur : null;
     }
 
     private static boolean isPuppetOf(LivingEntity e, Player owner) {
@@ -627,7 +708,7 @@ public final class PuppetService {
                 @Override
                 protected boolean canHitEntity(Entity e) {
                     // its bolts fly past its puppeteer, their allies and the rest of the troupe
-                    return super.canHitEntity(e) && e != owner && !f.isAlliedTo(e) && !owner.isAlliedTo(e);
+                    return super.canHitEntity(e) && !f.isAlliedTo(e) && (!(e instanceof LivingEntity le) || fair(owner, le));
                 }
             };
             arrow.setOwner(owner);
@@ -668,7 +749,7 @@ public final class PuppetService {
             cloud.setFixedColor(0x5E8F2A);
             level.addFreshEntity(cloud);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(2.2),
-                    e -> e.isAlive() && e != owner && e != f && !f.isAlliedTo(e) && !(owner instanceof Player op && op.isAlliedTo(e)))) {
+                    e -> e.isAlive() && e != owner && e != f && !f.isAlliedTo(e) && !(owner instanceof Player op && !fair(op, e)))) {
                 e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0), owner);
             }
             RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.BREWING_STAND_BREW, SoundSource.PLAYERS, 0.8f, 1.6f);
@@ -715,13 +796,13 @@ public final class PuppetService {
     private static LivingEntity pulledAt(ServerPlayer owner, LivingEntity self) {
         for (Active a : ACTIVE.values()) {
             if (!a.owner.equals(owner.getUUID()) || a.mode != Mode.STRIKE || a.target == null) continue;
-            if (owner.serverLevel().getEntity(a.target) instanceof LivingEntity le && le.isAlive() && le != self) return le;
+            if (owner.serverLevel().getEntity(a.target) instanceof LivingEntity le && le.isAlive() && le != self && fair(owner, le)) return le;
         }
         int now = owner.tickCount;
         LivingEntity by = owner.getLastHurtByMob();
-        if (by != null && by != self && by.isAlive() && now - owner.getLastHurtByMobTimestamp() < STEER_TICKS) return by;
+        if (by != null && by != self && now - owner.getLastHurtByMobTimestamp() < STEER_TICKS && fair(owner, by)) return by;
         LivingEntity hit = owner.getLastHurtMob();
-        if (hit != null && hit != self && hit.isAlive() && now - owner.getLastHurtMobTimestamp() < STEER_TICKS && !isPuppetOf(hit, owner)) return hit;
+        if (hit != null && hit != self && now - owner.getLastHurtMobTimestamp() < STEER_TICKS && fair(owner, hit)) return hit;
         return null;
     }
 
@@ -762,7 +843,8 @@ public final class PuppetService {
     /** A guarding shield puppet near its puppeteer takes a share of what hurts them. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || event.getAmount() <= 0 || ACTIVE.isEmpty()) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getAmount() <= 0 || ACTIVE.isEmpty()
+                || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;   // not the void or /kill
         for (Map.Entry<UUID, Active> e : ACTIVE.entrySet()) {
             Active a = e.getValue();
             if (!a.owner.equals(p.getUUID()) || !a.rig.equals(Rigs.SHIELD) || a.mode != Mode.GUARD) continue;
@@ -800,7 +882,7 @@ public final class PuppetService {
                 continue;
             }
             LivingEntity at = pulledAt(owner, mob);
-            if (at != null && at != owner && !owner.isAlliedTo(at)) mob.setTarget(at);
+            if (at != null) mob.setTarget(at);
             strungBy.computeIfAbsent(owner.getUUID(), k -> new ArrayList<>()).add(mob);
             byOwner.computeIfAbsent(owner.getUUID(), k -> new ArrayList<>());
         }
@@ -815,7 +897,7 @@ public final class PuppetService {
                 Entity ent = owner == null ? null : owner.serverLevel().getEntity(e.getKey());
                 if (!(ent instanceof Facsimile f) || !f.isAlive() || f.isRemoved()) {
                     // Crumbled or pushed out some other way: it went back into the relic as it was.
-                    if (owner == null || ent == null || ent.isRemoved()) ACTIVE.remove(e.getKey());
+                    if (owner == null || ent == null || ent.isRemoved()) lost(e.getKey(), e.getValue());
                     continue;
                 }
                 // Its own tick does this, but not in a chunk that's loaded and no longer ticking (the owner pearled away).
