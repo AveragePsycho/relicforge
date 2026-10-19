@@ -3,7 +3,7 @@ package com.jams.relicforge.core.hemo;
 import java.util.Locale;
 
 /**
- * What kind of blood a hemomancer holds (rf449). Every creature that bleeds bleeds one of these, its
+ * What kind of blood a hemomancer holds (rf452). Every creature that bleeds bleeds one of these, its
  * pools are that colour, and a blood form cast with it carries its rider ({@link #rider}). Creatures
  * that don't bleed (the undead, golems, blazes, slimes, vexes) leave nothing.
  */

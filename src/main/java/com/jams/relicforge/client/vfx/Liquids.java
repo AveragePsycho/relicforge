@@ -118,7 +118,7 @@ public final class Liquids {
         for (Mark m : MARKS) {
             if (m.type == Mark.Type.POOL && m.center.distanceToSqr(ground) < 0.09 && now < m.born + m.life) {
                 m.heldUntil = now + hold;
-                // rf449: a pool fed or drawn from again (hemomancy's spilled blood) takes its new size and colour.
+                // rf452: a pool fed or drawn from again (hemomancy's spilled blood) takes its new size and colour.
                 double[] fresh = reach(level, ground, radius);
                 System.arraycopy(fresh, 0, m.reach, 0, Math.min(fresh.length, m.reach.length));
                 m.rgb = rgb;

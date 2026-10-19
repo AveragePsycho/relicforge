@@ -9,7 +9,9 @@ public enum JobKind {
     /** Ten shards of one rank, formed into a relic. */
     SHARDS,
     /** Metal, gems or remains (and optionally relic shards to raise the rank): an artifact. */
-    ARTIFACT;
+    ARTIFACT,
+    /** An Exo Schematic and metal: an Exosuit module (core.exo), the anvil's pattern picking which. */
+    MODULE;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
@@ -21,6 +23,15 @@ public enum JobKind {
     }
 
     public boolean relic() {
-        return this != ARTIFACT;
+        return this == FUSION || this == SHARDS;
+    }
+
+    /** The lang key of one of the anvil's patterns for this kind of work: a delivery family, an artifact kind, a module. */
+    public String patternKey(String id) {
+        return switch (this) {
+            case ARTIFACT -> "artifact.relicforge.kind." + id;
+            case MODULE -> "exo.relicforge.module." + id;
+            default -> "workshop.relicforge.family." + id;
+        };
     }
 }

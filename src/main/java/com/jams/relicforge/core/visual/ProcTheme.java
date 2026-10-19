@@ -161,6 +161,7 @@ public enum ProcTheme {
             case "frozen" -> FROST;
             case "sneaking", "invisible" -> SHADOW;
             case "full_health" -> LIFE;
+            case "suited" -> FIRE;
             default -> NONE;
         };
     }

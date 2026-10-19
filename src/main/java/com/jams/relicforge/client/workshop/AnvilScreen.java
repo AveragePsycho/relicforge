@@ -42,7 +42,8 @@ public class AnvilScreen extends WorkshopScreen {
         super.init();
         patternButtons.clear();
         if (!choosing) return;
-        boolean relic = open.job() != com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal();
+        com.jams.relicforge.core.workshop.JobKind job = job();
+        boolean relic = job.relic();
         List<String> opts = new ArrayList<>(open.options());
         if (relic) opts.add("");
         // Three wide while they fit; the full armoury (iron makes 22 kinds) packs four to a row.
@@ -50,11 +51,18 @@ public class AnvilScreen extends WorkshopScreen {
         for (int i = 0; i < opts.size(); i++) {
             String id = opts.get(i);
             Component label = id.isEmpty() ? Component.translatable("workshop.relicforge.family.none")
-                    : relic ? Component.translatable("workshop.relicforge.family." + id) : Component.translatable("artifact.relicforge.kind." + id);
+                    : Component.translatable(job.patternKey(id));
             int bx = px + 10 + (i % cols) * (bw + gap), by = py + 40 + (i / cols) * (bh + gap);
             Button b = button(label, btn -> choose(id), bx, by, bw, bh);
             patternButtons.add(addRenderableWidget(b));
         }
+    }
+
+    /** The kind of work on the anvil. */
+    private com.jams.relicforge.core.workshop.JobKind job() {
+        int j = open.job();
+        var kinds = com.jams.relicforge.core.workshop.JobKind.values();
+        return j >= 0 && j < kinds.length ? kinds[j] : com.jams.relicforge.core.workshop.JobKind.ARTIFACT;
     }
 
     private void choose(String id) {
@@ -145,8 +153,8 @@ public class AnvilScreen extends WorkshopScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (choosing) {
-            g.drawString(font, Component.translatable(open.job() == com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal()
-                    ? "screen.relicforge.workshop.pattern" : "screen.relicforge.workshop.lean"), px + 10, py + 26, TEXT, false);
+            g.drawString(font, Component.translatable(job().relic() ? "screen.relicforge.workshop.lean" : "screen.relicforge.workshop.pattern"),
+                    px + 10, py + 26, TEXT, false);
             art.draw(g, px + panelW / 2 - AnvilArt.W, py + panelH - 34, 2, ticks() + partialTick, -1, false);
             return;
         }
@@ -196,8 +204,7 @@ public class AnvilScreen extends WorkshopScreen {
                 game.streak()), px + 20, py + 152, game.perfectRun() >= 3 ? 0xFFFFE8A0 : MUTED, false);
         g.drawString(font, Component.translatable("screen.relicforge.workshop.form", Math.round(game.form() * 100) + "%"), px + 20, py + 164, TEXT, false);
         if (!lean.isEmpty()) {
-            Component l = open.job() == com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal()
-                    ? Component.translatable("artifact.relicforge.kind." + lean) : Component.translatable("workshop.relicforge.family." + lean);
+            Component l = Component.translatable(job().patternKey(lean));
             g.drawString(font, l, px + panelW - 20 - font.width(l), py + 152, EMBER, false);
         }
     }

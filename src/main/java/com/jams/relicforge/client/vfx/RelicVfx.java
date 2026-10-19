@@ -163,7 +163,7 @@ public final class RelicVfx {
     }
 
     /**
-     * A hemomancy pool (rf449): blood standing on the ground, held full while the server keeps sending it. Without
+     * A hemomancy pool (rf452): blood standing on the ground, held full while the server keeps sending it. Without
      * physical effects, a few dark drops on the ground instead.
      */
     private static void bloodPool(Fx f, Vec3 ground, float radius, int rgb) {

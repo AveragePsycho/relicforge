@@ -50,7 +50,7 @@ import java.util.Set;
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
  *   string_up     [seconds]                     (puppetry) the target hangs from the caster's fingers: it fights what they
  *                                               fight and their puppets' orders, never them; dying strung it leaves a frame
- * Hemomancy (rf449; runtime in hemo.Hemomancy, numbers in core.hemo.HemoSpec):
+ * Hemomancy (rf452; runtime in hemo.Hemomancy, numbers in core.hemo.HemoSpec):
  *   exsanguinate  [share]                       the hit draws share of the relic's damage as blood: into the caster's
  *                                               hemomancy reservoir if one has room, else half of it heals them; the
  *                                               wound spills a pool either way
@@ -190,7 +190,12 @@ public final class Primitives {
             "trial_mark",
             // cornerstone 16: the Patron's offering payload and invocation motif
             "offering_mark", "invoke_patron",
-            // rf449: hemomancy's companions
+            // the Grove: plant_seed [seconds] seeds what it hits (it sprouts where it falls), tend_grove [share, radius]
+            // grows the caster's plants near the hit and has their grown spitters fire at it
+            "plant_seed", "tend_grove",
+            // cornerstone 20: Contagion (core.rite.ContagionRite) infects what it hits with the relic's strain
+            "infect",
+            // rf452: hemomancy's companions
             "exsanguinate", "blood_burst");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */

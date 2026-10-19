@@ -47,7 +47,8 @@ public final class Conditions {
             "monster", "golem", "villager", "flying", "ally", "baby", "large", "small");
     /** What a creature is doing or suffering; the caster can be asked these too. */
     public static final Set<String> STATES = Set.of("burning", "frozen", "wet", "in_water", "underwater", "in_lava", "airborne",
-            "sneaking", "sprinting", "mounted", "gliding", "blocking", "full_health", "invisible", "glowing");
+            "sneaking", "sprinting", "mounted", "gliding", "blocking", "full_health", "invisible", "glowing",
+            "suited");
     /** States only a target has, measured against the caster. */
     public static final Set<String> TARGET_STATES = Set.of("behind", "unaware");
     /** The world where the caster stands. */

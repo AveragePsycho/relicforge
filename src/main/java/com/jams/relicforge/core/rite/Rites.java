@@ -67,7 +67,10 @@ public final class Rites {
         register(new ManifestRite());   // the Manifest cornerstone
         register(new CovenantRite());   // rf447
         register(new PatronRite());     // cornerstone 16
-        register(new HemomancyRite()); // rf449: a cornerstone (blood instead of Mana)
+        register(new ExosuitRite());     // a cornerstone: the Exosuit (core.exo)
+        register(new GroveRite());      // cornerstone: the Grove
+        register(new ContagionRite()); // cornerstone 20
+        register(new HemomancyRite()); // rf452: a cornerstone (blood instead of Mana)
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */
