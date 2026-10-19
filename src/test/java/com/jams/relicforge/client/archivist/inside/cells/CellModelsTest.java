@@ -70,6 +70,23 @@ class CellModelsTest {
         check((m, g, t, p) -> CellModels.scribe(m, g, t, p, 7), 1200, -0.05f, 3.0f, 2.2f);
     }
 
+    @Test
+    void echo() {
+        // whole, then fading (all of it see-through, nothing solid left)
+        check((m, g, t, p) -> CellModels.echo(m, t, t * 0.1f, 1, p, 0xB06BFF, 1, 7), 300, -0.05f, 2.1f, 1.6f);
+        check((m, g, t, p) -> CellModels.echo(m, t, 0, 0, p, 0xFF7A2E, 0.5f, 7), 300, -0.05f, 2.1f, 1.6f);
+        CellMesh m = new CellMesh();
+        CellModels.echo(m, 10, 0, 0, 0, 0xFF7A2E, 0.5f, 7);
+        assertEquals(0, m.vertices(CellMesh.TISSUE) + m.vertices(CellMesh.GLOW), "a fading Echo is all see-through");
+    }
+
+    @Test
+    void censor() {
+        check((m, g, t, p) -> CellModels.censor(m, g, t, 0, 7), 400, 0f, 2.45f, 1.6f);
+        // with its blank drawn round it, 6 out
+        check((m, g, t, p) -> CellModels.censor(m, g, t, 6, 7), 1500, -4.6f, 7.8f, 6.3f);
+    }
+
     /** Built again and again, the mesh stops growing: no allocation per frame once warm. */
     @Test
     void reusesItsArrays() {

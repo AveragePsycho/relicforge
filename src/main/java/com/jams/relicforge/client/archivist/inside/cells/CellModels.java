@@ -601,4 +601,229 @@ public final class CellModels {
     }
 
     private static final float[][] STROKES = {{0, -0.2f, 0, 0}, {0, 0, -0.13f, 0.15f}, {0, 0, 0.13f, 0.15f}};
+
+    // ---- ring two: the Stacks (archivist-inside-design.md R3A) ------------------------------------------------------
+
+    public static final int VELLUM = 0xF1EBDD, VELLUM_SHADE = 0xD9D0BC, INK = 0x15161C, GHOST = 0x5C6F9A, CENSOR_BLACK = 0x0E0F12,
+            CENSOR_EDGE = 0x2A2D38, RED_INK = 0xD8402E;
+
+    private static final int[] FRONT_BACK = {4, 5};
+
+    /** A player's model is 32 of these pixels tall, drawn at the game's 15/16. */
+    private static final float PX = 0.9375f / 16;
+
+    /**
+     * An Echo: the Archivist's memory of someone who fought it in ring one, the size and build of a player, made of
+     * vellum and ink: flat paper-white blocks ruled with ink lines, a blank page of a face with two ink dots for eyes, and
+     * a faint ghost double of it drawn a few pixels off, like a second try at the same drawing. It carries a block copy of
+     * a sword whose blade is tinted {@code blade} (the damage type the server used most against it) and lit along its
+     * edge. {@code walk} (0..1) is how much it's walking, {@code strode} how far it has walked (its legs and arms swing
+     * by it), {@code swing} its strike (0..1: wind up overhead, slash down across, recover). {@code fade} runs from 1
+     * (whole) to 0 (gone) as it's struck down: everything turns see-through.
+     */
+    public static void echo(CellMesh m, float t, float strode, float walk, float swing, int blade, float fade, int seed) {
+        if (fade <= 0.01f) return;
+        boolean whole = fade >= 0.999f;
+        int body = whole ? TISSUE : MEMBRANE;
+        // the strike: wind up overhead, slash down across, recover
+        float up, across;
+        if (swing <= 0) {
+            up = 0;
+            across = 0;
+        } else if (swing < 0.35f) {
+            float s = ease(swing / 0.35f);
+            up = s;
+            across = -0.3f * s;
+        } else if (swing < 0.6f) {
+            float s = ease((swing - 0.35f) / 0.25f);
+            up = 1 - 1.35f * s;
+            across = -0.3f + 0.9f * s;
+        } else {
+            float s = ease((swing - 0.6f) / 0.4f);
+            up = -0.35f * (1 - s);
+            across = 0.6f * (1 - s);
+        }
+        float twist = across * 0.6f;
+        // the ghost first (faint, see-through, a few pixels off), then the drawing itself
+        echoFigure(m, MEMBRANE, GHOST, 0.38f * fade, 0.08f, 0.05f, -0.06f, t, strode, walk, up, across, twist, blade, false, seed);
+        echoFigure(m, body, VELLUM, fade, 0, 0, 0, t, strode, walk, up, across, twist, blade, true, seed);
+        m.identity();
+    }
+
+    private static void echoFigure(CellMesh m, int layer, int paper, float alpha, float ox, float oy, float oz, float t, float strode, float walk,
+                                   float up, float across, float twist, int blade, boolean inked, int seed) {
+        float cyc = strode / 1.6f * TAU;
+        float legSwing = 0.75f * sin(cyc) * walk;
+        float armSwing = 0.55f * sin(cyc) * walk;
+        float idle = 0.04f * sin(t * 0.067f + seed);
+        float bob = Math.abs(sin(cyc)) * 0.03f * walk;
+        int ink = layer == TISSUE ? TISSUE : layer;
+        // legs, from the hips
+        for (int s = -1; s <= 1; s += 2) {
+            m.frame(ox + s * 2 * PX, oy + 12 * PX + bob, oz, 0, s * legSwing, 0);
+            m.paint(paper, alpha).box(layer, 0, -6 * PX, 0, 2 * PX, 6 * PX, 2 * PX);
+            if (inked) {
+                m.paint(INK, alpha);
+                m.face(ink, 4, -1, -0.85f, 1, -0.7f, 0.006f);
+                m.face(ink, 0, -0.12f, -1, 0.12f, 1, 0.006f);
+                m.face(ink, 1, -0.12f, -1, 0.12f, 1, 0.006f);
+            }
+        }
+        // body, turned with the strike
+        m.frame(ox, oy + bob, oz, twist, 0.05f * up, 0);
+        m.paint(paper, alpha).box(layer, 0, 18 * PX, 0, 4 * PX, 6 * PX, 2 * PX);
+        if (inked) {
+            m.paint(INK, alpha);
+            m.face(ink, 4, -0.08f, -1, 0.08f, 1, 0.006f);
+            m.face(ink, 4, -1, -0.9f, 1, -0.78f, 0.006f);
+            m.face(ink, 4, -1, 0.42f, 1, 0.52f, 0.006f);
+            m.face(ink, 5, -0.08f, -1, 0.08f, 1, 0.006f);
+            m.face(ink, 5, -1, 0.42f, 1, 0.52f, 0.006f);
+            m.face(ink, 0, -1, 0.42f, 1, 0.52f, 0.006f);
+            m.face(ink, 1, -1, 0.42f, 1, 0.52f, 0.006f);
+        }
+        // head: a blank page, two ink dots
+        m.frame(ox, oy + bob + 24 * PX, oz, twist * 0.5f + 0.1f * sin(t * 0.03f + seed), -0.1f * up + idle, 0);
+        m.paint(paper, alpha).box(layer, 0, 4 * PX, 0, 4 * PX, 4 * PX, 4 * PX);
+        if (inked) {
+            m.paint(INK, alpha);
+            m.face(ink, 4, -0.62f, -0.05f, -0.3f, 0.25f, 0.006f);
+            m.face(ink, 4, 0.3f, -0.05f, 0.62f, 0.25f, 0.006f);
+            m.face(ink, 2, -1, -1, 1, -0.8f, 0.006f);
+            m.face(ink, 0, -1, 0.75f, 1, 0.9f, 0.006f);
+            m.face(ink, 1, -1, 0.75f, 1, 0.9f, 0.006f);
+            m.face(ink, 5, -1, 0.75f, 1, 0.9f, 0.006f);
+        }
+        // arms from the shoulders: the left swings, the right holds the sword and strikes
+        float c = cos(twist), sn = sin(twist);
+        for (int s = -1; s <= 1; s += 2) {
+            float pitch, roll, yaw = 0;
+            if (s < 0) {
+                pitch = -armSwing + 0.15f * up;
+                roll = -0.06f;
+            } else {
+                // held forward at rest; raised overhead winding up; slashed down and across
+                pitch = -0.45f + armSwing * (1 - Math.min(1, Math.abs(up) + Math.abs(across))) - 2.3f * Math.max(0, up) + 0.5f * Math.max(0, -up);
+                roll = 0.06f + 0.25f * across;
+                yaw = -0.5f * across;
+            }
+            float sx = s * 6 * PX, sy = 22 * PX;
+            m.frame(ox + c * sx, oy + bob + sy, oz - sn * sx, twist + yaw, pitch, roll);
+            m.paint(paper, alpha).box(layer, 0, -4 * PX, 0, 2 * PX, 6 * PX, 2 * PX);
+            if (inked) {
+                m.paint(INK, alpha);
+                m.face(ink, 4, -1, -0.82f, 1, -0.68f, 0.006f);
+                m.face(ink, 5, -1, -0.82f, 1, -0.68f, 0.006f);
+            }
+            if (s > 0) {
+                // the sword, in the hand, pointing on from it
+                float hy = -9 * PX;
+                m.paint(paper == VELLUM ? 0x6B5A44 : paper, alpha).box(layer, 0, hy, 0, 0.7f * PX, 0.7f * PX, 2.2f * PX);
+                m.paint(paper == VELLUM ? INK : paper, alpha).box(layer, 0, hy, 2.4f * PX, 3.2f * PX, 0.9f * PX, 0.7f * PX);
+                m.paint(paper == VELLUM ? blade : paper, alpha).box(layer, 0, hy, 10 * PX, 0.5f * PX, 1.6f * PX, 7 * PX);
+                if (inked) {
+                    m.paint(mix(blade, 0xFFFFFF, 0.45f), alpha);
+                    m.face(layer == TISSUE ? GLOW : layer, 2, -1, -1, 1, 0.95f, 0.01f);
+                    m.face(layer == TISSUE ? GLOW : layer, 0, -0.9f, 0.55f, 1, 1, 0.01f);
+                    m.face(layer == TISSUE ? GLOW : layer, 1, -0.9f, 0.55f, 1, 1, 0.01f);
+                }
+                m.paint(paper == VELLUM ? blade : paper, alpha).box(layer, 0, hy, 17.6f * PX, 0.4f * PX, 1.0f * PX, 0.8f * PX);
+            }
+        }
+    }
+
+    /**
+     * A Censor: hangs in the Stacks' halls and blanks a sphere round it where relic powers don't fire. A heavy black
+     * slab (a redaction bar) with a stamped seal lit in each face (Annex blue when blighted, gold once cleansed), a ring
+     * of small black bars orbiting it, tassels of small blocks hanging under it that sway with lag down their length, and
+     * the blank's edge drawn faint round it as a cage of thin see-through bars {@code radius} out (none at 0), pulsing.
+     * Its slab hangs at y 1.6 in its own frame.
+     */
+    public static void censor(CellMesh m, boolean gold, float t, float radius, int seed) {
+        Look l = look(gold);
+        float cy = 1.6f + 0.08f * sin(t * 0.06f + seed);
+        m.frame(0, cy, 0, 0.15f * sin(t * 0.013f + seed), 0.05f * sin(t * 0.05f + seed), 0.04f * sin(t * 0.041f + seed));
+        // the slab, edged, the seal stamped front and back
+        m.paint(CENSOR_BLACK).box(TISSUE, 0, 0, 0, 0.95f, 0.36f, 0.2f);
+        m.paint(CENSOR_EDGE);
+        for (int f : FRONT_BACK) {
+            m.face(TISSUE, f, -1, 0.86f, 1, 1, 0.006f);
+            m.face(TISSUE, f, -1, -1, 1, -0.86f, 0.006f);
+        }
+        float glow = 0.85f + 0.15f * sin(t * 0.2f + seed);
+        int seal = mix(CENSOR_BLACK, l.trim, glow), sealTip = mix(CENSOR_BLACK, l.tip, glow);
+        for (int f : FRONT_BACK) {
+            m.paint(seal);
+            m.face(GLOW, f, -0.42f, -0.78f, 0.42f, -0.62f, 0.012f);
+            m.face(GLOW, f, -0.42f, 0.62f, 0.42f, 0.78f, 0.012f);
+            m.face(GLOW, f, -0.42f, -0.62f, -0.34f, 0.62f, 0.012f);
+            m.face(GLOW, f, 0.34f, -0.62f, 0.42f, 0.62f, 0.012f);
+            m.paint(sealTip);
+            m.face(GLOW, f, -0.12f, -0.32f, 0.12f, 0.32f, 0.012f);
+            m.face(GLOW, f, -0.24f, -0.06f, 0.24f, 0.06f, 0.012f);
+            // the struck-out lines either side of its seal
+            m.paint(CENSOR_EDGE);
+            m.face(TISSUE, f, -0.9f, -0.15f, -0.55f, 0.15f, 0.006f);
+            m.face(TISSUE, f, 0.55f, -0.15f, 0.9f, 0.15f, 0.006f);
+        }
+        if (!gold) {
+            m.paint(CHITIN_EDGE).box(TISSUE, 0.7f, 0.45f, 0.05f, 0.07f, 0.18f, 0.07f, 0.3f, 0.2f, -0.4f);
+            m.paint(l.tip).box(GLOW, 0.78f, 0.62f, 0.07f, 0.035f, 0.035f, 0.035f);
+        }
+        m.identity();
+        // the orbiting bars, on a tilted ring
+        m.paint(CENSOR_BLACK);
+        float tilt = 0.12f, spin = t * 0.025f + seed;
+        for (int i = 0; i < 8; i++) {
+            float a = spin + i * TAU / 8;
+            float x = sin(a) * 1.3f, z0 = cos(a) * 1.3f;
+            float y = cy + z0 * sin(tilt), z = z0 * cos(tilt);
+            m.box(TISSUE, x, y, z, 0.05f, 0.11f, 0.05f, a, 0, 0);
+        }
+        // tassels: short chains of small blocks under its middle, swaying, the sway running down them, a seal tag on each
+        float[] p = m.joints;
+        for (int k = 0; k < 5; k++) {
+            float ax = -0.36f + k * 0.18f, ang = 0, angZ = 0;
+            p[0] = ax;
+            p[1] = cy - 0.36f;
+            p[2] = (k & 1) * 0.08f - 0.04f;
+            int n = 4 + (k == 2 ? 2 : k % 2);
+            for (int j = 1; j < n; j++) {
+                ang += 0.12f * sin(t * 0.09f - j * 0.7f + k * 1.3f + seed);
+                angZ += 0.1f * sin(t * 0.07f - j * 0.6f + k * 0.9f);
+                p[j * 3] = p[j * 3 - 3] + sin(ang) * 0.15f;
+                p[j * 3 + 1] = p[j * 3 - 2] - cos(ang) * cos(angZ) * 0.15f;
+                p[j * 3 + 2] = p[j * 3 - 1] + sin(angZ) * 0.15f;
+            }
+            m.paint(CENSOR_EDGE);
+            for (int j = 0; j + 1 < n; j++)
+                m.bone(TISSUE, p[j * 3], p[j * 3 + 1], p[j * 3 + 2], p[j * 3 + 3], p[j * 3 + 4], p[j * 3 + 5], 0.025f, 0.025f, 0);
+            int e = (n - 1) * 3;
+            m.paint(CENSOR_BLACK).box(TISSUE, p[e], p[e + 1] - 0.08f, p[e + 2], 0.08f, 0.08f, 0.02f, angZ, 0, ang);
+            m.paint(seal).face(GLOW, 4, -0.5f, -0.5f, 0.5f, 0.5f, 0.012f);
+            m.face(GLOW, 5, -0.5f, -0.5f, 0.5f, 0.5f, 0.012f);
+        }
+        // the blank's edge: a faint cage of thin bars, breathing
+        if (radius > 0) {
+            float r = radius * (1 + 0.015f * sin(t * 0.08f + seed));
+            float a = 0.22f + 0.1f * sin(t * 0.08f + seed);
+            m.paint(gold ? 0xFFE9B8 : 0xC4E2FF, a);
+            int segs = 20;
+            for (int ring = -1; ring <= 1; ring++) {
+                float lat = ring * 0.62f, rr = r * cos(lat), y = cy + r * sin(lat);
+                for (int i = 0; i < segs; i++) {
+                    float a0 = TAU * i / segs, a1 = TAU * (i + 1) / segs;
+                    m.bone(MEMBRANE, sin(a0) * rr, y, cos(a0) * rr, sin(a1) * rr, y, cos(a1) * rr, 0.04f, 0.04f, 0.01f);
+                }
+            }
+            for (int mer = 0; mer < 4; mer++) {
+                float lon = mer * PI / 4 + t * 0.002f;
+                for (int i = 0; i < segs; i++) {
+                    float v0 = TAU * i / segs, v1 = TAU * (i + 1) / segs;
+                    m.bone(MEMBRANE, sin(lon) * sin(v0) * r, cy + cos(v0) * r, cos(lon) * sin(v0) * r, sin(lon) * sin(v1) * r, cy + cos(v1) * r,
+                            cos(lon) * sin(v1) * r, 0.04f, 0.04f, 0.01f);
+                }
+            }
+        }
+    }
 }
