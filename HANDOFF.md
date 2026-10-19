@@ -8413,3 +8413,21 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Gear procs with no look now get one (`ProcTheme.ofGear`: poisons GLOOM, extra damage HUNT, cast_relic MANA...).
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
+
+## rfGROVE: the Grove cornerstone (a garden that fights)
+- Jams approved idea 14 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md. DESIGN.md "The Grove" has the
+  numbers. Defaults picked where the spec forked: plants are entities drawn from vanilla block models (not real blocks,
+  so no griefing or claim trouble beyond a place check); crossing costs one XP level; the World Tree is raised from the
+  panel; wild seeds come from cutting plant blocks or slaying creatures; the root road is sneak-cast near your plants.
+- Core: `core/grove` (Species, Seed, Crossing, SeedLibrary, WildSeeds, GroveSpec, GrovePanel), `core/rite/GroveRite`
+  (registered in `Rites`). `GroveTest` covers seeds, crossing, the library, wild seeds, growth, tiers, bindings, the page
+  and its lang.
+- Game: `grove/GroveContent` (entity `relicforge:grove_plant`, own register, called from `RelicForge`), `GrovePlant`,
+  `GroveService` (RiteHandler in `RiteRuntime`, events for wild seeds and seedling marks), `GroveSavedData`
+  (`relicforge_groves`). Client: `client/grove/GrovePlantRenderer` (+ its own renderer registration).
+- Entries in `DefaultAxisPool.grove`: delivery `sow`, payload `seedling` (`plant_seed`), motif `overgrowth`
+  (`tend_grove`), modifier `fast_bloom`; both primitives are player-only for bearers. Demo relic `sow`.
+- **Check in game:** plant with a sow relic and watch it grow (G picks the seed; `/time add` doesn't speed growth, game
+  ticks do); a thornwall blocks mobs; pods turn and spit; a ward oak stops skeleton arrows; cross at Fabled; raise the
+  World Tree at Mythic and take the root road; break grass in a desert with a Grove relic on until a cactus seed turns
+  up. Not playtested.

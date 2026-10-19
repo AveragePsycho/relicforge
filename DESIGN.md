@@ -3207,3 +3207,43 @@ Test with `/relicforge archivist`.
   (client, op).
 - rf428: the body glides down to the hole over 30 s (no lurches); held flaps stand up at the rim and the hands close
   over their top edges; the blink's lids close over the painted sun itself.
+
+## The Grove: a garden that fights (cornerstone rite, built rfGROVE; Jams 2026-10-19, idea 14)
+Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 14. A rite kind (`core.rite.GroveRite`,
+handler `grove.GroveService`) on the necromancy and fold pattern.
+- **Who gets it.** From Rare. Bound by the `sow` delivery (Rare, cast: plant the picked seed where you aim) and the
+  `seedling` payload; otherwise by affinity (verdant 4, earth 1, water 1), whose relics plant on a kill (49-63% of them)
+  or a hit (30-40%), resting 6 s between. Name: "the Wild Grove", "the Ashen Thicket"...
+- **Plants** (`grove.GrovePlant`, an entity drawn from vanilla block models by `client.grove.GrovePlantRenderer`) grow
+  over real time from a seedling (a quarter size) to full: untended 4/3.5/3/2.5/2 minutes by rank (x0.8 alone, x0.5
+  `fast_bloom`), times the seed's haste. A tended grove grows faster: +20% per own plant within 8 blocks (up to 3),
+  +40% with the keeper within 16, x1.5 with a World Tree standing in the dimension (`core.grove.GroveSpec`). They work
+  from 35% grown at half strength, full when grown; time spent unloaded counts as untended. Plants: 2/3/4/6/8 at once
+  (+2 alone; the oldest withers), health 16-48 x vigour (+25% alone), strength 0.8 + 0.1 per rank (x1.2 alone) of the
+  relic's hit. Allies can't hurt them; foes and blasts can, fire can't. Their roll call is `grove.GroveSavedData`.
+- **Species** (`core.grove.Species`): the green four, thornwall (a solid wall: cuts and slows what pushes in), mendtree
+  (heals allies 5% within 6 every 3 s), spitting pod (45% of a hit at the nearest foe within 12 in sight, every 1.5 s;
+  the pod turns to it) and ward oak (Resistance I within 6, foes' projectiles stop in its crown). Wild seeds
+  (`core.grove.WildSeeds`), found by cutting plant blocks (12%) or slaying creatures (8%; a blighted one gives the
+  Blight's seed, 25%) in a place the library lacks: needle cactus (desert: spine burst), rimebloom (snow: slows),
+  strangler vine (jungle: roots), bog lily (swamp: poison), puffcap (mushroom/dark forest: blinds), tidekelp (water and
+  the Abyss: pulls foes in), emberroot (Nether: burns), chorus spire (End: blinks foes away), hum-lily (the Backrooms
+  and the mod's other places: reveals foes through walls), chitin bloom (the Blight and the Annex: drains foes to heal
+  allies). Plains give the mendtree, forests the oak, savanna the pod, anything else the thorn.
+- **The seed library** (relic stack `RelicGrove`, `core.grove.SeedLibrary`): 4/5/6/10/14 seeds (+2 alone), starting with
+  two of the green four (a verdant relic always with the thorn). The panel page (G, `core.grove.GrovePanel`) picks the
+  seed planted next, throws one out, lists the plants standing (growth, distance) and, from Fabled, **crosses** two
+  seeds for a level of experience (`core.grove.Crossing`): the child grows into the first's species and does the
+  second's work too at 60% (its graft, shown as blooms in its crown); vigour, haste and reach are the parents' mean
+  +-0.12 (a cross of one kind sharpens instead: +-0.2, keeping the graft). Each cross of the same pair breeds anew.
+- **Mythic: the World Tree.** Raised from the panel where you stand (not in the mod's own dimensions), one per relic:
+  300 health, Resistance I and 3% healing to everyone of yours within 10, mends your plants within 24, and every plant
+  of the relic in its dimension grows x1.5. Sneak-cast beside your plants walks the **root road** to the tree; at the
+  tree, it goes to your newest grove more than 24 blocks off.
+- **Cast bindings** (`GroveRite.actions`): cast plants; looking at one of your plants, sneak-cast uproots it; otherwise
+  with the road open, sneak-cast takes it; with neither, sneak-cast stays the relic's secondary.
+- **Supporting entries:** payload `seedling` (`plant_seed`: the target is slowed by roots for 8 s; if it dies meanwhile
+  your picked seed sprouts where it fell, or on a relic with no Grove a stray thornwall for 30 s), motif `overgrowth`
+  (needs a garden relic; `tend_grove`: every hit grows your plants within 16 of the target by 4%), modifier
+  `fast_bloom` (halves growing time). All three, and sow, carry the `garden` tag; plants are a player's (bearers never
+  carry them).

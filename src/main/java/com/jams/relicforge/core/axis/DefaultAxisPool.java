@@ -1229,6 +1229,7 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        grove(pool);   // cornerstone: the Grove
         return pool;
     }
 
@@ -1236,6 +1237,19 @@ public final class DefaultAxisPool {
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
+    /**
+     * The Grove (cornerstone, Jams 2026-10-19): sow plants the picked seed where you aim, a seedling hit plants one in
+     * what it hits, overgrowth makes every hit tend the groves near it, fast bloom halves the time they take to grow.
+     * The "garden" tag is what the motif and the modifier need.
+     */
+    private static void grove(AxisPool pool) {
+        delivery(pool, "sow", 3, Rarity.RARE, tags("rite_cast", "ground", "area", "garden", "rite:grove"), "Grove", "Garden", "Thicket");
+        composed(pool, "seedling", 3, tags("garden", "exotic", "rite:grove"), none(), tags("self_only"), fx("plant_seed", "seconds", 8));
+        rule(pool, "overgrowth", 4, tags("garden"), none(), new String[]{"of Overgrowth", "of the Thicket"},
+                MotifRule.of("hit", Map.of(), fx("tend_grove", "share", 0.04, "radius", 16)));
+        modifier(pool, "fast_bloom", 5, none(), tags("garden"));
+    }
+
     private static void minimap(AxisPool pool) {
         pool.add(new AxisEntry("minimap", AxisType.BOON, 6, Rarity.COMMON,
                 tags("boon", "boon:senses", com.jams.relicforge.core.nav.MapMotif.TAG), none(), none(),

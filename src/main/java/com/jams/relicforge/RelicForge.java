@@ -52,6 +52,7 @@ public class RelicForge {
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         com.jams.relicforge.archivist.fight.FightRegistry.register(modBus); // the Archivist finale: Act 1 and the Godbox
+        com.jams.relicforge.grove.GroveContent.register(modBus); // cornerstone: the Grove's plants
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         com.jams.relicforge.registry.ModVillagers.POI_TYPES.register(modBus); // rf228: the Ledger board's Warden
         com.jams.relicforge.registry.ModVillagers.PROFESSIONS.register(modBus);

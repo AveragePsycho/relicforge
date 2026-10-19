@@ -1,0 +1,14 @@
+{
+  "order": 452,
+  "weight": 4,
+  "requires_any": ["garden"],
+  "words": ["of Overgrowth", "of the Thicket"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "tend_grove", "share": 0.04, "radius": 16}
+      ]
+    }
+  ]
+}

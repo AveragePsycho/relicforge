@@ -353,6 +353,13 @@ public final class EffectPrimitives {
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
+            // The Grove: a seedling hit and the overgrowth motif (grove.GroveService).
+            case "plant_seed" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.grove.GroveService.seed(ctx, target, ticks(ctx, e, 8));
+            }
+            case "tend_grove" -> {
+                if (target != null) com.jams.relicforge.grove.GroveService.tend(ctx, target, e.num("share", 0.04), e.num("radius", 16));
+            }
             // Quicksand (rf97d): effect.Quicksand.
             case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
                     com.jams.relicforge.core.control.QuicksandRules.ticks(Primitives.seconds(e, 6, ctx.sustained())));
