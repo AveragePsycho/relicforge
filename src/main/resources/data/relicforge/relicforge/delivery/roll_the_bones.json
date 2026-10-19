@@ -1,0 +1,7 @@
+{
+  "order": 114,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["luck", "rite:fortune", "rite_cast", "self_only"],
+  "words": ["Bones", "Dice", "Lots"]
+}

@@ -57,7 +57,7 @@ public final class StatEvents {
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim
                 && !com.jams.relicforge.sigil.SigilPowers.sweeping()
                 && com.jams.relicforge.artifact.ArtifactRules.meleeBlow(source, attacker)) {
-            boolean crit = StatEffects.crit(attacker);
+            boolean crit = StatEffects.crit(attacker, victim);
             if (crit) {
                 amount *= (float) StatBook.critMultiplier(StatValues.derived(attacker));
                 StatEffects.critFlourish(attacker.serverLevel(), victim);

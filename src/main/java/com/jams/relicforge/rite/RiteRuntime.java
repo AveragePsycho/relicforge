@@ -37,7 +37,7 @@ public final class RiteRuntime {
             com.jams.relicforge.core.rite.PuppetryRite.ID,
             com.jams.relicforge.core.rite.NullspaceRite.ID,
             com.jams.relicforge.core.rite.ManifestRite.ID,
-            com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.core.rite.GroveRite.ID, com.jams.relicforge.core.rite.ContagionRite.ID);
+            com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.core.rite.GroveRite.ID, com.jams.relicforge.core.rite.ContagionRite.ID, com.jams.relicforge.core.rite.UmbralRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -92,6 +92,8 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.patron.PatronService.HANDLER); // cornerstone 16
         register(com.jams.relicforge.core.rite.GroveRite.ID, com.jams.relicforge.grove.GroveService.HANDLER); // cornerstone: the Grove
         register(com.jams.relicforge.core.rite.ContagionRite.ID, com.jams.relicforge.plague.ContagionService.HANDLER); // cornerstone 20
+        register(com.jams.relicforge.core.rite.UmbralRite.ID, com.jams.relicforge.umbral.UmbralService.HANDLER); // cornerstone: Umbral
+        register(com.jams.relicforge.core.rite.FortuneRite.ID, FortuneService.HANDLER); // rf453
         register(com.jams.relicforge.core.rite.SwarmRite.ID, com.jams.relicforge.swarm.SwarmService.HANDLER); // the Swarm cornerstone
     }
 
@@ -140,7 +142,9 @@ public final class RiteRuntime {
         Rite rite = ctx.genome().signature().rite();
         if (rite.none() || !rite.trigger().equals(Rite.HIT) || ctx.depth() > 0 || !target.isAlive()) return;
         if (!ready(ctx.caster(), ctx.genome(), rite)) return;
-        if (ctx.level().getRandom().nextDouble() >= handler(rite.kind()).hitChance(rite, target)) return;
+        double chance = handler(rite.kind()).hitChance(rite, target);
+        boolean rolled = ctx.level().getRandom().nextDouble() < chance;
+        if (!FortuneService.proc(ctx.caster(), rolled, chance > 0)) return; // rf453: luck bends it
         fire(ctx, rite, Rite.HIT, target);
     }
 
