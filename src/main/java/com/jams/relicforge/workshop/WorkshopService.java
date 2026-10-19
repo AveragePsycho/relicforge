@@ -443,12 +443,14 @@ public final class WorkshopService {
             return out;
         }
         if (w.kind == JobKind.FUSION) return HearthPlan.of(WorkpieceNbt.inputs(stack), 0).patterns();
+        if (w.kind == JobKind.MODULE) return com.jams.relicforge.core.exo.ExoModule.ids();
         return List.of();
     }
 
     /** The inscription table's runes and what each can offer (computed the same way when the pick comes back). */
     static List<List<StageOpenPacket.Choice>> candidates(ServerPlayer player, ItemStack stack, WorkState w) {
         List<List<StageOpenPacket.Choice>> out = new ArrayList<>();
+        if (w.kind == JobKind.MODULE) return out; // a module's runes only give it strength
         if (w.kind == JobKind.ARTIFACT) {
             ArtifactGenome planned = planned(stack, w);
             if (planned == null) return out;
@@ -600,7 +602,7 @@ public final class WorkshopService {
             case SHAPE -> {
                 List<String> options = patterns(stack, w);
                 String lean = msg.lean();
-                if (!options.isEmpty() && !options.contains(lean)) lean = w.kind == JobKind.ARTIFACT ? options.get(0) : "";
+                if (!options.isEmpty() && !options.contains(lean)) lean = w.kind.relic() ? "" : options.get(0);
                 if (options.isEmpty()) lean = "";
                 w.lean = lean;
                 w.scores.put(Stage.SHAPE, score);
@@ -720,6 +722,13 @@ public final class WorkshopService {
                 com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf124
                 name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));
             }
+        } else if (w.kind == JobKind.MODULE) {
+            // An Exosuit module: the anvil's pattern, at the metal's (graded) rank and the forging's quality.
+            var kind = com.jams.relicforge.core.exo.ExoModule.byId(w.lean);
+            if (kind != null) {
+                result = com.jams.relicforge.exo.ExoModuleItem.create(new com.jams.relicforge.core.exo.ModuleStack(kind, o.rarity(), o.quality()));
+                name = result.getHoverName();
+            }
         } else {
             String element = null;
             if (w.medium == Medium.ESSENCE) {
@@ -788,7 +797,7 @@ public final class WorkshopService {
         ServerLevel level = player.serverLevel();
         List<ItemStack> inputs = WorkpieceNbt.inputs(stack);
         player.setItemInHand(hand, ItemStack.EMPTY);
-        if (w.kind == JobKind.ARTIFACT) {
+        if (!w.kind.relic()) {
             for (ItemStack s : inputs) {
                 ItemStack half = s.copyWithCount(s.getCount() / 2);
                 if (!half.isEmpty()) give(player, half);
