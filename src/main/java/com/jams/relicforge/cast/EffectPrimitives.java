@@ -371,6 +371,13 @@ public final class EffectPrimitives {
             case "infect" -> {
                 if (target != null && target != caster) com.jams.relicforge.plague.ContagionService.infectFrom(ctx, target);
             }
+            // Release (2026-10-19): release.ReleaseService.
+            case "spirit_cut" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.release.ReleaseService.cut(caster, target, ticks(ctx, e, 8));
+            }
+            case "resonate" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.release.ReleaseService.resonate(ctx, target, e.num("share", 0.2));
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }

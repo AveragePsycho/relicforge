@@ -1,5 +1,5 @@
 {
-  "order": 547,
+  "order": 550,
   "weight": 5,
   "min_rarity": "rare",
   "requires_any": ["patron"]

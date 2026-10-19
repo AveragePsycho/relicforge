@@ -1,0 +1,15 @@
+{
+  "order": 490,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "excludes": ["release", "self_only"],
+  "words": ["of the Kindred Edge", "of the Second Blade"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "resonate", "share": 0.2}
+      ]
+    }
+  ]
+}

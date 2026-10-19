@@ -73,6 +73,7 @@ public final class Rites {
         register(new UmbralRite());     // cornerstone: Umbral
         register(new FortuneRite());    // rf453: cornerstone 18
         register(new HemomancyRite()); // rf454: a cornerstone (blood instead of Mana)
+        register(new ReleaseRite());    // the Release cornerstone (2026-10-19)
         register(new LookingGlassRite()); // cornerstone: the mirror world
     }
 

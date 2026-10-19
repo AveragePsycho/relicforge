@@ -8669,7 +8669,23 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
 - The id is `bloodshaping` because a `bloodletting` modifier already exists.
 - Test in game: the demo relics Bloodshaping (Rare) and the Mythic one in the creative test tab. Not playtested.
 
-## rf455: Looking-Glass, the mirror world (cornerstone rite)
+## rf455: Release, a cornerstone rite (sealed blade, spirit duels)
+- Design: DESIGN.md "Cornerstone: Release"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 5.
+- Core `core/release/`: `ReleaseRules` (all numbers, technique pools, forms by element), `SpiritNames`, `SpiritBond`
+  (stages, wins, techniques, picks, rest; JSON on the stack), `SpiritPanel` (page). `core/rite/ReleaseRite`
+  (registered in `Rites`; `actions(Press)` for the bindings). Tests: `ReleaseTest` (8).
+- MC `release/ReleaseService` (handler: draw, release, techniques, seal, attribute modifiers, Union ally, Spirit Cut and
+  Kindred Edge hooks, expiry) and `release/SpiritTrials` (spirit duels on `DuelService`, a HIGHEST death cancel spares
+  the challenger, `DuelService.yieldFight` ends the arena). `Doppelganger.makeSpirit(rgb, foe)` (synced light, own
+  fight); `DoppelgangerRenderer` draws spirits translucent and tinted. `Martial.fire(ctx, art)` overload. PowerCues
+  RELEASE, SEAL, RELEASE_AURA, SPIRIT_CUT.
+- Pool: delivery `release`, modifiers `quick_release`/`sustained_release`, motif `kindred_edge` (the spec's
+  "resonance" id was taken), payload `spirit_cut` (effects `spirit_cut`, `resonate`); `DefaultAxisPool.release`, after
+  mimicry. Shipped JSON re-exported. Player-only for bearers.
+- Try it: `/relicforge relic release water mythic`, cast to draw, G for the spirit page, challenge, win, cast with the blade
+  in hand to release, sneak-cast to climb. Not playtested.
+
+## rf456: Looking-Glass, the mirror world (cornerstone rite)
 - Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11 (Jams approved 2026-10-19). Full write-up
   in DESIGN.md "Looking-Glass, the mirror world".
 - Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,

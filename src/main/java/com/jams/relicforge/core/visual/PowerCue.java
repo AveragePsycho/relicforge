@@ -135,7 +135,15 @@ public enum PowerCue {
     /** A thrall falling to dust (theme 1 when sacrificed): a its feet, radius its height. */
     THRALL_CRUMBLE,
     /** Flakes off a Blight-touched relic as it goes: a the hand. */
-    GRAFT;
+    GRAFT,
+    /** A blade released (theme its stage: 1 Release, 2 Full, 3 Union; 0 a blade spirit stepping out): a the feet, b the hand, radius the height. */
+    RELEASE,
+    /** A released blade sealed again (theme the stage it held): a the feet, b the hand, radius the height. */
+    SEAL,
+    /** A Full Release or Union's light, twice a second (theme the stage): a the feet, b the hand, radius the height. */
+    RELEASE_AURA,
+    /** A blade spirit cut into a creature (colour): a its middle, b the cutter. */
+    SPIRIT_CUT;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

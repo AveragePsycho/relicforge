@@ -1,5 +1,5 @@
 {
-  "order": 570,
+  "order": 575,
   "weight": 5,
   "provides": ["element:metal"],
   "words": ["Ironclad", "Riveted", "Bladed"],
