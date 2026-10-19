@@ -400,4 +400,7 @@ public final class ModItems {
     public static final RegistryObject<Item> RUBBING = ITEMS.register("rubbing", () -> new com.jams.relicforge.item.RubbingItem(new Item.Properties()));
     /** A Bearing (grand works, rf403): a place fixed for a Lodestar Gate to tear open onto. */
     public static final RegistryObject<Item> BEARING = ITEMS.register("bearing", () -> new com.jams.relicforge.item.BearingItem(new Item.Properties().stacksTo(16)));
+    /** Looking-Glass (Mythic): a boss trapped in a mirror for good; use it to send its reflection out as a decoy. */
+    public static final RegistryObject<Item> TRAPPED_REFLECTION = ITEMS.register("trapped_reflection",
+            () -> new com.jams.relicforge.glass.TrappedReflectionItem(new Item.Properties()));
 }

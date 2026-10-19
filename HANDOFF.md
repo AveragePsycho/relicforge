@@ -8702,7 +8702,96 @@ built on the necromancy/fold pattern. Design: DESIGN.md "The Covenant".
   name steam (it deals no damage).
 - Try it: `/relicforge relic deal psychic rare`, equip it, cast three times, cast again to play; G builds the deck
   from shards and Facsimile parts in your pack. Not playtested.
-## rf457: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
+
+## rf457: the Swarm cornerstone (idea 13 of /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md; Jams approved)
+- Rite kind `swarm` (`core/rite/SwarmRite`, Rare up; verdant leans to it most, corrosive, shadow and lightning a little).
+  The new `swarm` delivery (Rare, `rite:swarm`) casts it; any other relic that rolls it (affinity, or the `infest`
+  payload's binding) sends its swarm after what it hits (trigger hit, chance 18-24%, sortie 8-10 s, rests 8 s).
+- Pure rules in `core/swarm`: `Colony` (on the relic stack as JSON under `RelicSwarm`: motes, food eaten since the last
+  queen, royal jelly, queens, reigning, panel shape and squads), `Queen` (traits venom, armour, speed, light, fury,
+  fecund, 1-3; `cross` mixes, a shared trait goes up a level, past the limit the weakest go), `Food` (kills, flowers,
+  ore, glowing things, each with its queen traits), `SwarmSpecies` (wasps, sparks, embers, crows, moths, motes by lead
+  element; the favourite food is worth double), `SwarmSpec`, `SwarmRules` (presses, sting/loss/flight/shape numbers),
+  `SwarmPanel` (the G page), `SwarmLook` (packet codes shared with the client). `SwarmTest` covers them.
+- Ranks: Rare one cloud, no queens (cap 24 motes); Fabled shapes (shield, spear, wings), 2 squads, 2 queens of 2 traits
+  (cap 40); Mythic scatter, 3 squads, 3 queens of 3 traits (cap 64). Alone: x1.5 motes, x1.2 sting, +1 squad, +1 queen
+  slot (Fabled up). `brood` modifier: x1.5 cap, food and jelly. `hive_mind` motif: every sting is the relic's own hit
+  (payloads and stacks); otherwise only the first sting on each creature per sortie is.
+- Presses (`SwarmRules.actions`, through CastBindings): home, cast sends the next squad where you aim (a cast), sneak-cast
+  takes the panel's shape (a cast); out, cast redirects them (free once all are out), sneak-cast calls them back (free);
+  shaped, cast uses the shape and sneak-cast lets it go (free). `CastingService` runs the free ones before the cooldown.
+- Runtime `swarm/SwarmService`: squads fly server side (home circling you and guarding within 3.5 blocks at half sting;
+  out stinging their target and what fights you nearby; an idle squad grazes small and tall flowers, coal, copper,
+  redstone, quartz and nether gold ore (down to stone), glow lichen, glow berries and amethyst buds, through
+  `Casters.mayEdit`). Kills by the owner feed every swarm they keep (bosses 5 bites). Shield: 25-60% of each blow, a mote
+  per 3 damage taken, swats projectiles. Spear: hurled through a line (`Targeting.alongRay`), the cloud stays out where it
+  lands. Wings: slow fall, cast beats you upward. Scatter (Mythic): flight, invisibility, blows cost motes instead of
+  health (`LivingAttackEvent` cancelled), back together under 15% of the cap; flight is put back as it was.
+- `infest` payload (primitive `infest`): a nest in what it hits hatches a brood when it dies (x1.5) or after its seconds;
+  the brood stings round it 8 s, then joins its layer's colony. Game rule `relicforgeSwarmSpreads` (off): no nests in
+  players or villagers, and no squad or brood picks one out by itself (sent straight at a player, PvP rules apply).
+- Client `client/vfx/SwarmFx`: every mote simulated (springs to its place in the cloud) and drawn as a tiny model: wasps
+  striped with blurred wings, crows flapping, moths with soft wings and a halo, sparks/embers/motes as glowing specks
+  with trails. Home and shaped clouds are placed from the owner every frame (shell, lance at the hand, beating wings,
+  scattered whirl). VfxPacket kinds `SWARM` (state every 4 ticks) and `SWARM_FX` (moments).
+- Demos: `swarm`, `swarm_fabled`, `swarm_mythic`, `infest`. Lang under `rite.relicforge.swarm.*`, `panel.relicforge.swarm.*`,
+  `swarm.relicforge.*`, `message.relicforge.swarm.*`. Defaults I picked where the spec forked: grazing ore takes only the
+  cheap ores (never iron, gold, diamond...); shapes are the swarm delivery's only. Not playtested.
+
+## rf458: Looking-Glass, the mirror world (cornerstone rite)
+- Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 11 (Jams approved 2026-10-19). Full write-up
+  in DESIGN.md "Looking-Glass, the mirror world".
+- Core: `core/rite/LookingGlassRite` (kind, numbers, explain, names, presses), `core/glass/` (`MirrorSurfaces`,
+  `GlassSpec`, `GlassCollection` anchors + trophies, `GlassPanel` the G page). `LookingGlassTest` (9 tests).
+- Runtime: `glass/GlassService` (handler, the in-glass side, pulls, traps, trophies, decoys, reflect payload, every
+  event that keeps the sides apart), `glass/GlassPacket` (protocol 88), `glass/TrappedReflectionItem` (+
+  `ModItems.TRAPPED_REFLECTION`, art from `tools/gen_looking_glass.py`). `PayloadApplier.applyTo` skips targets across
+  the glass. Client: `client/glass/ClientGlass` (hides what's in the glass from outside, silver flakes off half-in
+  creatures), `client/glass/GlassShader` (post chain `looking_glass`), client setting `lookingGlassFlip`.
+- Entries: delivery `looking_glass` (Rare), payload `reflect` (primitive `reflect`), motif `through_the_glass`,
+  modifier `silvered` (all in `DefaultAxisPool.lookingGlass`, last). Demos `looking_glass`, `looking_glass_mythic`,
+  `reflect`.
+- Defaults picked where the spec forked: the mirror world is a side of the real world (not a copied dimension);
+  anchors are shards left from the panel beside a mirror (no shard item); trapping kills the foe at your hand (loot
+  drops) and keeps its reflection; a decoy is the creature itself, frozen and silent.
+- **Check in game:** step in beside glass/ice/still water/polished stone; mobs lose you, can't hit you; other players
+  see only your shadow; the flipped silver screen (and lookingGlassFlip off); step out beside another surface; time up;
+  anchors on the panel and sneak-cast out at home; Fabled pull, fight, trophy, decoy lures mobs; Mythic trap under half
+  health, boss item; reflect payload slows and sheds silver; through_the_glass relic hits land from inside. Not
+  playtested.
+
+## rf459: Transmutation, a cornerstone rite (clap the ground into what you drew)
+Idea 3 of the 2026-10-19 cornerstone pitch (/mnt/project-files/relic-powers/cornerstone-rites-ideas.md), built to the
+necromancy/fold pattern: a collection shaped over time, a panel page, supporting entries, Mythic changing the rules.
+- Core `core/transmute`: `Ground` (what a block is: stone, earth, sand, metal, ice, wood, nether, crystal; flesh only
+  from the exchange motif; `classify` by id and tags, `madeAs`: sand rises as glass, other falling blocks firm),
+  `Shape` (spear, wall, pillar from Rare; lance, cannon, dome from Fabled; petrify, rebuild forbidden at Mythic; sizes
+  1-3, `cost` in blocks of ground), `Plan` (cells in the circle's frame, rise delays, `truncate` for thin ground,
+  harvest order), `CircleBook` (on the relic stack as NBT `relicforge_circles`: known shapes, drawn circles with one
+  ready, insight, codex of grounds worked, tolls taken), `Toll` (arm: -15% attack speed, leg: -10% speed, heart: -2
+  hearts, while the relic sits in the core), `TransmuteSpec`, `TransmutePanel` (page "circles": draw each circle's
+  shape, size and near/far, make one ready, learn shapes for insight, codex).
+- Rite `core.rite.TransmutationRite` (from Rare): cast trigger on the new delivery `transmute`; by affinity (earth,
+  force, ice) a hit trigger on other relics (chance, 8 s rest, 0.7 power). Slots 2/3/4 (+1 alone), size cap 2/3/3,
+  starting insight 0/3/8. Insight: +2 a new ground, +3 at 12 uses (mastered: shapes hit 1.25x), +1 a kill by a shape.
+- Server `transmute/TransmuteService`: clap (8 ticks, no clap with circleless; needs the ground under you), the circle
+  opens round you or crawls out to your aim, takes ground (Earthworks: claims hold, top layer ring by ring then the
+  layer under it, never under the shape, you or its target), the shape rises from exactly those blocks (CONJURE_RISE)
+  and stands the rite's seconds, then crumbles and the ground regrows. Shape blocks never drop: breaking or blowing one
+  up just removes it, and a server stopping puts every shape back into its ground. At most 4 shapes per player. The
+  ground bites (`bite`): sand shreds, ice slows, nether burns, wood roots, earth heaves, crystal glows, metal hits 1.4x.
+  Sneak-cast readies the next circle for free (`CastingService` -> `TransmuteService.next`); `refusal` stops a cast
+  with no circle, off the ground or with nobody to petrify before it's paid for. Creature bearers raise spikes instead.
+- Supporting entries (end of `DefaultAxisPool`, shipped data re-exported, so later `order` numbers moved): delivery
+  `transmute`, motif `exchange` (Fabled; short ground is bled from the nearest enemy as blood blocks, conjured ramparts
+  that melt by themselves), modifier `circleless` (Rare; no clap, works airborne, +4 reach), payload `deconstruct`
+  (effect `deconstruct`: a mob's armour piece falls off as a little of its material, a player's pieces lose 10%
+  durability; teaches a transmuting relic's book). Both rite-only entries require `rite:transmutation`.
+- VFX kind `TRANSMUTE` (protocol 85): `client/vfx/TransmuteFx` chalks two rings and a hexagram in the ground's colour,
+  then flares and jets dust when the ground answers. Demos `transmute`, `transmute_mythic`. Tests: `TransmuteTest` (11).
+- Not playtested. Known gaps: pistons can still push a shape's blocks; Petrify's shell is sized for creatures up to a
+  block wide.
+## rf460: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
 - Pitch: Jams approved idea 17 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Built on
   the fold/necromancy pattern: a rite kind, a collection shaped on the relic (the tuning library), a panel page (G),
   companion entries, and Rare/Fabled/Mythic tiers. Full description in DESIGN.md "Sonance".

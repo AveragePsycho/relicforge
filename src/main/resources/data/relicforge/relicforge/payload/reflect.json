@@ -1,0 +1,10 @@
+{
+  "order": 344,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "reflect", "seconds": 4}
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "order": 319,
+  "order": 322,
   "weight": 5,
   "min_rarity": "rare",
   "provides": ["control", "debuff"],

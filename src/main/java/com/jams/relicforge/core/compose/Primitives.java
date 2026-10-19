@@ -31,6 +31,9 @@ import java.util.Set;
  *   cloud         [radius, seconds, effects]    rf282: a haze left lying (a step behind you for "self"); twice a
  *                                               second its effects land on what stands in it
  *   self_damage   [share]                       the caster pays share of max health
+ *   infest        [seconds, motes]              the Swarm cornerstone: lays a nest in the target that hatches a brood of
+ *                                               motes when it dies or the time runs out (never in players or villagers
+ *                                               unless the game rule relicforgeSwarmSpreads allows it)
  * Stack actions (payoffs; "stacks" means this relic's affliction stacks on the target):
  *   add_stacks    [amount]                      adds stacks (may set off further rules)
  *   consume_stacks []                           spends them all
@@ -215,7 +218,13 @@ public final class Primitives {
             // Release (2026-10-19): the spirit's marks and a released blade's echo
             "spirit_cut", "resonate",
             // rf456: Arcana's companion (a hit draws a card for the deck the caster carries)
-            "draw_card");
+            "draw_card",
+            // the Swarm cornerstone: a nest that hatches into a brood
+            "infest",
+            // the Looking-Glass cornerstone: half into the glass
+            "reflect",
+            // the Transmutation cornerstone: armour broken into what it was made of
+            "deconstruct");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

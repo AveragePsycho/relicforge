@@ -1,5 +1,5 @@
 {
-  "order": 491,
+  "order": 497,
   "weight": 4,
   "provides": ["blood"],
   "requires_any": ["blood_rite", "damage"],

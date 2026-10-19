@@ -1243,6 +1243,9 @@ public final class DefaultAxisPool {
         hemomancy(pool);   // rf454
         release(pool);   // the Release cornerstone (2026-10-19)
         arcana(pool);   // rf456
+        swarm(pool);   // the Swarm cornerstone
+        lookingGlass(pool);   // cornerstone: the mirror world
+        transmutation(pool);   // the Transmutation cornerstone
         com.jams.relicforge.core.sonance.SonanceEntries.add(pool);   // the Sonance cornerstone
         return pool;
     }
@@ -1399,6 +1402,24 @@ public final class DefaultAxisPool {
     }
 
     /**
+     * rf459: Transmutation (2026-10-19, a cornerstone rite: core.rite.TransmutationRite): the delivery that claps a circle
+     * into the ground, and its supporting entries. Exchange and circleless only roll on a relic that transmutes (they
+     * change how its circles work); deconstruct stands on its own (it breaks armour off what it hits) and teaches a
+     * transmuting relic's book. Last, so every earlier entry keeps its order.
+     */
+    private static void transmutation(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.TransmutationRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "ground", "area", "terrain", "rite:transmutation"), "Circle", "Array", "Exchange");
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.TransmutationRite.EXCHANGE, AxisType.MOTIF, 10, Rarity.FABLED, none(),
+                tags("rite:transmutation"), none(), List.of("of Exchange", "of the Red Stone")));
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.TransmutationRite.CIRCLELESS, AxisType.MODIFIER, 8, Rarity.RARE, none(),
+                tags("rite:transmutation"), none(), List.of()));
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.TransmutationRite.DECONSTRUCT, AxisType.PAYLOAD, 3, Rarity.RARE,
+                tags("debuff", "exotic"), none(), tags("self_only"), List.of("Deconstruction", "Unmaking"),
+                List.of(fx("deconstruct", "share", 0.1)), List.of(), ""));
+    }
+
+    /**
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
@@ -1413,6 +1434,20 @@ public final class DefaultAxisPool {
         rule(pool, "overgrowth", 4, tags("garden"), none(), new String[]{"of Overgrowth", "of the Thicket"},
                 MotifRule.of("hit", Map.of(), fx("tend_grove", "share", 0.04, "radius", 16)));
         modifier(pool, "fast_bloom", 5, none(), tags("garden"));
+    }
+
+    /**
+     * The Swarm cornerstone (core.rite.SwarmRite): a delivery that sends the relic's living cloud, a payload whose hits
+     * leave nests that hatch more of it, a motif that makes every sting count as the relic's hit, and a modifier for a
+     * bigger, faster-breeding colony. Last, so every earlier entry keeps its order.
+     */
+    private static void swarm(AxisPool pool) {
+        delivery(pool, "swarm", 3, Rarity.RARE, tags("rite_cast", "summon", "area", "swarm", "rite:swarm"), "Swarm", "Hive", "Brood");
+        composed(pool, "infest", 3, tags("summon", "exotic", "swarm", "rite:swarm"), none(), tags("self_only"),
+                fx("infest", "seconds", 6, "motes", 4));
+        pool.add(new AxisEntry("hive_mind", AxisType.MOTIF, 10, Rarity.RARE, none(), tags("rite:swarm"), none(),
+                List.of("of the Hive Mind", "of One Mind")));
+        modifier(pool, "brood", 6, none(), tags("rite:swarm"));
     }
 
     private static void minimap(AxisPool pool) {
@@ -2206,5 +2241,21 @@ public final class DefaultAxisPool {
         pool.add(new AxisEntry("remote", AxisType.MOTIF, 3, Rarity.COMMON, none(), tags("projectile", "channel", "ground", "area", "missile"),
                 tags("self_only", "centered", "conjured", "rite_cast", "toggle", "touch", "dash", "blink"), List.of("of Proxies", "of the Far Hand")));
         modifier(pool, "automatic", 5, none(), tags("manifest"));
+    }
+
+    /**
+     * Looking-Glass (cornerstone, 2026-10-19; core.rite.LookingGlassRite): a delivery whose cast steps you into the
+     * mirror world, and its supporting entries. Last, so every earlier entry keeps its order.
+     */
+    private static void lookingGlass(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.LookingGlassRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "mirror", "self_only", "mobility", "rite:looking_glass"), "Glass", "Mirror", "Reflection");
+        // Anyone's payload: what it hits is pushed halfway into the glass (slowed, its blows weaker; a Looking-Glass relic pulls it from farther).
+        pool.add(new AxisEntry("reflect", AxisType.PAYLOAD, 3, Rarity.RARE, tags("control", "exotic"), none(), tags("self_only"), List.of(),
+                List.of(fx("reflect", "seconds", 4)), List.of(), ""));
+        // Your casts reach out of the glass; you stay half again as long.
+        pool.add(new AxisEntry(com.jams.relicforge.core.rite.LookingGlassRite.THROUGH, AxisType.MOTIF, 10, Rarity.FABLED, none(),
+                tags("mirror"), none(), List.of("of the Other Side", "of Reflections")));
+        modifier(pool, com.jams.relicforge.core.rite.LookingGlassRite.SILVERED, 8, none(), tags("mirror"));
     }
 }

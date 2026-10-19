@@ -1,5 +1,5 @@
 {
-  "order": 563,
+  "order": 575,
   "weight": 5,
   "requires_any": ["sonance"]
 }

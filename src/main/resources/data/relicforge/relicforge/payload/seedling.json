@@ -1,5 +1,5 @@
 {
-  "order": 333,
+  "order": 336,
   "weight": 3,
   "provides": ["exotic", "garden", "rite:grove"],
   "excludes": ["self_only"],

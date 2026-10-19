@@ -151,6 +151,7 @@ public final class RelicVfx {
             case POSSESSION -> RideFx.possession(f, a, b, r, s >= 0.5f);
             case BEHEMOTH -> RideFx.behemoth(f, a, b, r, (int) s);
             case SIEGE -> SiegeFx.play(f, a, b, r, (int) s);
+            case TRANSMUTE -> TransmuteFx.play(f, a, b, r, (int) s);
             case SLIP -> SlipFx.play(f, a, b, r, (int) s);
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
             case SHOT -> shot(f, a, b, r, Math.round(s));
@@ -158,6 +159,8 @@ public final class RelicVfx {
             case CUE -> PowerCueVfx.play(f, p);
             case WORKS -> WorksFx.play(f, a, b, r, Math.round(s));
             case ELEMENT_HIT -> ElementHitFx.play(f, a, b.x, b.y, (int) Math.round(b.z), Math.round(s));
+            case SWARM -> SwarmFx.state(f, a, b, r, Math.round(s));
+            case SWARM_FX -> SwarmFx.moment(f, a, b, r, Math.round(s));
             case BLOOD_POOL -> bloodPool(f, a, r, Math.round(s));
         }
     }

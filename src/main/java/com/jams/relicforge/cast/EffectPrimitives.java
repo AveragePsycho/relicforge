@@ -387,6 +387,12 @@ public final class EffectPrimitives {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.rite.FortuneService.jinx(caster, target,
                         ticks(ctx, e, 8), e.num("strength", com.jams.relicforge.core.rite.FortuneRite.JINX_STRENGTH));
             }
+            // The Swarm cornerstone: a nest that hatches into a brood (swarm.SwarmService).
+            case "infest" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.swarm.SwarmService.nest(ctx, target, ticks(ctx, e, 6), Math.max(1, e.integer("motes", 4)));
+                }
+            }
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
@@ -396,6 +402,10 @@ public final class EffectPrimitives {
             }
             case "tend_grove" -> {
                 if (target != null) com.jams.relicforge.grove.GroveService.tend(ctx, target, e.num("share", 0.04), e.num("radius", 16));
+            }
+            // Looking-Glass: half into the glass (glass.GlassService).
+            case "reflect" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.glass.GlassService.halfIn(target, ticks(ctx, e, 4));
             }
             // Quicksand (rf97d): effect.Quicksand.
             case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
@@ -471,6 +481,10 @@ public final class EffectPrimitives {
             // rf220: items (core.compose.ItemRules, effect.ItemWorks), players only.
             case "steal" -> com.jams.relicforge.effect.ItemWorks.steal(ctx, e, target);
             case "transmute" -> com.jams.relicforge.effect.ItemWorks.transmute(ctx, e, target != null ? target.position() : point);
+            // The Transmutation cornerstone's deconstruct payload: armour broken into what it was made of.
+            case "deconstruct" -> {
+                if (target != null) com.jams.relicforge.transmute.TransmuteService.deconstruct(ctx, target, e.num("share", 0.1));
+            }
             case "enchant" -> com.jams.relicforge.effect.ItemWorks.enchant(ctx, e, ticks(ctx, e, 20));
             case "repair" -> com.jams.relicforge.effect.ItemWorks.repair(ctx, e, recipients(ctx, e, target));
             case "give" -> com.jams.relicforge.effect.ItemWorks.give(ctx, e);

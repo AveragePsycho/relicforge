@@ -486,6 +486,10 @@ public final class DemoRelics {
             spec("tidal_wall", Rarity.FABLED, "tidal_wall", p("burst_damage"), none(), none(), e("water")),
             passive("foresight", Rarity.FABLED, "foresight", e("psychic")),
             spec("doppelganger", Rarity.FABLED, "doppelganger", p("burst_damage"), none(), none(), e("psychic")), // rf126
+            // The Looking-Glass cornerstone: the mirror world at Rare and Mythic, and its payload on anyone's bolt.
+            spec("looking_glass", Rarity.RARE, "looking_glass", p("haste"), none(), none(), e("ice")),
+            spec("looking_glass_mythic", Rarity.MYTHIC, "looking_glass", p("haste"), m("through_the_glass"), m("silvered"), e("psychic")),
+            spec("reflect", Rarity.RARE, "bolt", p("reflect"), none(), none(), e("ice")),
             spec("familiar", Rarity.FABLED, "familiar", p("burst_damage"), none(), none(), e("fire")),
             // Cornerstone puppetry: the strings, a Mythic troupe (boss puppets, every rig), and a bolt that strings what it hits.
             spec("pull_strings", Rarity.FABLED, "pull_strings", p("burst_damage"), mo("hidden_blade"), m("nimble_fingers"), e("psychic")),
@@ -591,7 +595,15 @@ public final class DemoRelics {
             spec("nightfall", Rarity.RARE, "bolt", p("burst_damage"), mo("nightfall"), none(), e("shadow")),
             // rf453: Fortune (cornerstone 18).
             spec("roll_the_bones", Rarity.MYTHIC, "roll_the_bones", p("haste"), none(), m("loaded_dice"), e("radiance")),
-            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal"))
+            spec("jinx", Rarity.FABLED, "bolt", p("burst_damage", "jinx"), mo("double_or_nothing"), none(), e("metal")),
+            // The Swarm cornerstone (core.rite.SwarmRite): a Rare cloud, Fabled queens and shapes, Mythic scattering.
+            spec("swarm", Rarity.RARE, "swarm", p("burst_damage"), none(), none(), e("verdant")),
+            spec("swarm_fabled", Rarity.FABLED, "swarm", p("burst_damage"), mo("hive_mind"), m("brood"), e("lightning")),
+            spec("swarm_mythic", Rarity.MYTHIC, "swarm", p("burst_damage", "infest"), mo("hive_mind"), m("brood"), e("shadow")),
+            spec("infest", Rarity.RARE, "bolt", p("burst_damage", "infest"), none(), none(), e("fire")),
+            // The Transmutation cornerstone: a circle book, and at Mythic the forbidden circles.
+            spec("transmute", Rarity.FABLED, "transmute", p("burst_damage"), none(), none(), e("earth")),
+            spec("transmute_mythic", Rarity.MYTHIC, "transmute", p("burst_damage", "deconstruct"), mo("exchange"), m("circleless"), e("earth"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {
