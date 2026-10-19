@@ -363,16 +363,27 @@ public final class EffectPrimitives {
             case "invoke_patron" -> {
                 if (target != null && target != caster) com.jams.relicforge.patron.PatronService.invoke(ctx, target, e.num("share", 0.6));
             }
+            // Contagion (cornerstone 20): what it hits catches the relic's strain (plague.ContagionService).
+            case "infect" -> {
+                if (target != null && target != caster) com.jams.relicforge.plague.ContagionService.infectFrom(ctx, target);
+            }
             case "command_thralls" -> {
                 if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
             }
-            // Fortune (rf450): the creature's luck turns bad (rite.FortuneService).
+            // Fortune (rf452): the creature's luck turns bad (rite.FortuneService).
             case "jinx" -> {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.rite.FortuneService.jinx(caster, target,
                         ticks(ctx, e, 8), e.num("strength", com.jams.relicforge.core.rite.FortuneRite.JINX_STRENGTH));
             }
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
+            }
+            // The Grove: a seedling hit and the overgrowth motif (grove.GroveService).
+            case "plant_seed" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.grove.GroveService.seed(ctx, target, ticks(ctx, e, 8));
+            }
+            case "tend_grove" -> {
+                if (target != null) com.jams.relicforge.grove.GroveService.tend(ctx, target, e.num("share", 0.04), e.num("radius", 16));
             }
             // Quicksand (rf97d): effect.Quicksand.
             case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),

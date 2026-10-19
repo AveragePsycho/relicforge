@@ -1236,7 +1236,9 @@ public final class DefaultAxisPool {
         covenant(pool);   // rf447
         PatronEntries.add(pool);   // cornerstone 16: the Patron
         exosuit(pool);   // the Exosuit cornerstone
-        fortune(pool);   // rf450: cornerstone 18
+        grove(pool);   // cornerstone: the Grove
+        contagion(pool);   // cornerstone 20
+        fortune(pool);   // rf452: cornerstone 18
         return pool;
     }
 
@@ -1324,7 +1326,22 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * The Fortune rite's entries (rf450, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
+     * Contagion, cornerstone idea 20 (core.rite.ContagionRite): a plague of the relic's own that spreads between creatures
+     * and evolves. The delivery sows it where you aim; patient zero infects what the relic hits (both bind the rite); the
+     * outbreak motif bursts dying hosts over everything near; the dormant modifier lets a new infection sleep, then bite.
+     */
+    private static void contagion(AxisPool pool) {
+        delivery(pool, com.jams.relicforge.core.rite.ContagionRite.DELIVERY, 3, Rarity.RARE,
+                tags("rite_cast", "plague", "rite:" + com.jams.relicforge.core.rite.ContagionRite.ID), "Plague", "Contagion", "Pestilence");
+        pool.add(new AxisEntry("patient_zero", AxisType.PAYLOAD, 3, Rarity.RARE, tags("exotic", "plague", "rite:contagion"), none(),
+                tags("self_only", "toggle", "channel"), List.of(), List.of(fx("infect")), List.of(), ""));
+        pool.add(new AxisEntry("outbreak", AxisType.MOTIF, 8, Rarity.RARE, none(), tags("rite:contagion"), none(),
+                List.of("of Outbreaks", "of the Spreading")));
+        pool.add(new AxisEntry("dormant", AxisType.MODIFIER, 6, Rarity.RARE, none(), tags("rite:contagion"), none(), List.of()));
+    }
+
+    /**
+     * The Fortune rite's entries (rf452, core.rite.FortuneRite): a delivery whose cast is a Lucky Streak, a payload
      * that turns a creature's luck bad, a coin-toss motif, and loaded dice for anything lucky.
      */
     private static void fortune(AxisPool pool) {
@@ -1339,6 +1356,19 @@ public final class DefaultAxisPool {
      * rf386 (Jams, 2026-10-15): the minimap, a passive navigation relic, and its map motifs (core.nav.MapMotif), which only a
      * relic with the minimap boon rolls. Last, so every earlier entry keeps its order.
      */
+    /**
+     * The Grove (cornerstone, Jams 2026-10-19): sow plants the picked seed where you aim, a seedling hit plants one in
+     * what it hits, overgrowth makes every hit tend the groves near it, fast bloom halves the time they take to grow.
+     * The "garden" tag is what the motif and the modifier need.
+     */
+    private static void grove(AxisPool pool) {
+        delivery(pool, "sow", 3, Rarity.RARE, tags("rite_cast", "ground", "area", "garden", "rite:grove"), "Grove", "Garden", "Thicket");
+        composed(pool, "seedling", 3, tags("garden", "exotic", "rite:grove"), none(), tags("self_only"), fx("plant_seed", "seconds", 8));
+        rule(pool, "overgrowth", 4, tags("garden"), none(), new String[]{"of Overgrowth", "of the Thicket"},
+                MotifRule.of("hit", Map.of(), fx("tend_grove", "share", 0.04, "radius", 16)));
+        modifier(pool, "fast_bloom", 5, none(), tags("garden"));
+    }
+
     private static void minimap(AxisPool pool) {
         pool.add(new AxisEntry("minimap", AxisType.BOON, 6, Rarity.COMMON,
                 tags("boon", "boon:senses", com.jams.relicforge.core.nav.MapMotif.TAG), none(), none(),
