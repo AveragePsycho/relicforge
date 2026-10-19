@@ -76,11 +76,16 @@ final class Takings {
 
     /** Sends an arm down to take ground near someone; false if nowhere would do this time. */
     static boolean begin(ServerLevel level, FightData d, ServerPlayer near, boolean blighted) {
+        return begin(level, d, near, blighted, NEAR, FAR);
+    }
+
+    /** As above, {@code nearR} to {@code farR} blocks from them (0 to 0: right under them). */
+    static boolean begin(ServerLevel level, FightData d, ServerPlayer near, boolean blighted, int nearR, int farR) {
         RandomSource rng = level.getRandom();
         List<BlockPos> homes = Ground.homes(level);
         double scale = Math.min(1, d.taken / (double) Pace.MAX_TAKEN + 0.3);
         for (int tries = 0; tries < 10; tries++) {
-            double a = rng.nextDouble() * Math.PI * 2, r = NEAR + rng.nextDouble() * (FAR - NEAR);
+            double a = rng.nextDouble() * Math.PI * 2, r = nearR + rng.nextDouble() * (farR - nearR);
             int cx = (int) Math.floor(near.getX() + Math.cos(a) * r), cz = (int) Math.floor(near.getZ() + Math.sin(a) * r);
             CoreShape shape = CoreShape.pick(cx, cz, rng.nextLong(), scale);
             if (!placeable(level, shape, homes)) continue;

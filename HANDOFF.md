@@ -8414,6 +8414,19 @@ From `polish/state-of-the-mod-2026-10-16.md`. Not playtested.
 - Sounds: 21 under `sounds/juice/`, made by `tools/gen_juice_sounds.py`. Client settings: hitFeedback, hitStop,
   feedbackVolume, dropBeams (screenEffects still scales shake, flash and kick). Not playtested.
 
+## Inside the Archivist: boarding and ring one (blight/archivist-inside-design.md, Jams I1-I14 A; build notes at its end)
+- The Return starts with `SetPiece.INSIDE` (then the Heart; Fingers/Rim/Falling Sky/Wheels only by test command). During it
+  `archivist.inside.Boarding` keeps Act 1's arms taking ground (`ArchivistFight.returnTick/takeNear/gripped`), reaching for
+  the top Font carrier; riders sit on a `BoardingSeat` that follows the lifted mesh (`LiftedGround.carry`), then land on
+  their ground grafted onto ring one (`InsideWork.graft`).
+- Ring one = dimension `relicforge:witness`: `core/archivist/inside` RingPlan (layout), InsidePlan (blocks, periodic),
+  RingProgress + InsideRules (pouring, slipping back, wells, spoke), InsideClient (synced by InsidePacket). Server:
+  Inside (travel, seam wrap, wells, pads, death motes, protection), InsideWork (restamps as state changes, grafts),
+  Pouring, InsideState (saved), cells in `archivist/inside/cells` (CellSpawning, CellMix). Client: `client/archivist/inside`
+  InsideSky/InsideView (worlds = 1 sky with bend), InsideHud, BoardingClient; ArchivistSky shows ring worlds during INSIDE.
+- Test: `/relicforge archivist inside` (go [1-6] / go eye n / board / share / open n / eye n / spoke / mark / out / reset).
+- Next: Jams plays it; then rings two and three, the Heart inside with Ascension, Ledger/guide pages.
+
 ## rf443: Mimicry, a cornerstone rite (copy library)
 - Design: DESIGN.md "Cornerstone: Mimicry"; pitch in `relic-powers/cornerstone-rites-ideas.md` idea 2.
 - Core `core/mimicry/`: `Technique` (one copy), `Library` (copies, readied order, next; JSON on the stack),
