@@ -129,6 +129,12 @@ public final class CastingService {
             com.jams.relicforge.cast.martial.Reach.recall(player);
             return;
         }
+        // Manifest: steering a spirit that is out (send, call back, guard, withdraw) is free and works while the relic
+        // recharges; only calling it and rushing pay.
+        if (action != null && com.jams.relicforge.core.manifest.StandRules.FREE.contains(action)) {
+            com.jams.relicforge.manifest.ManifestService.command(player, genome, action);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);

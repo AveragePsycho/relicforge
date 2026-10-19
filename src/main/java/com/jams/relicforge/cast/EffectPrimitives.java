@@ -351,6 +351,9 @@ public final class EffectPrimitives {
                 if (target instanceof net.minecraft.world.entity.Mob mob && target != caster && !boss(target))
                     com.jams.relicforge.puppet.PuppetService.stringUp(ctx, mob, ticks(ctx, e, 8));
             }
+            case "trial_mark" -> {   // rf447: core.covenant.Trials
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.covenant.CovenantService.mark(target, ticks(ctx, e, 15));
+            }
             // The Patron (cornerstone 16): patron.PatronService.
             case "offering_mark" -> {
                 if (target != null && target != caster && target.isAlive()) {
@@ -490,6 +493,15 @@ public final class EffectPrimitives {
             case "later" -> later(ctx, e, e.target().equals("self") ? caster : target, point);
             // rf282: a haze left lying a while that keeps putting its effects on whatever stands in it (the Parkade's Exhaust).
             case "cloud" -> cloud(ctx, e, point);
+            // The in_sync payload (Manifest): more of a hit on what your spirit (or, for its blow, you) struck a moment ago.
+            case "in_sync" -> {
+                if (target != null && target != caster && com.jams.relicforge.manifest.ManifestService.inSync(caster, target)) {
+                    target.invulnerableTime = 0;
+                    AfflictionService.damage(ctx, target, ctx.profile().damage() * e.num("share", 0.5) * power, e.str("type", ""));
+                    com.jams.relicforge.effect.RelicSounds.play(level, target.getX(), target.getY() + 1, target.getZ(),
+                            SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.5f);
+                }
+            }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }
