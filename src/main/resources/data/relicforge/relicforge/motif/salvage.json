@@ -1,0 +1,14 @@
+{
+  "order": 470,
+  "weight": 2,
+  "words": ["of Salvage", "of the Scrapyard"],
+  "rules": [
+    {
+      "when": "kill",
+      "if": {"self": "suited"},
+      "do": [
+        {"type": "heal", "share": 0.15, "target": "self"}
+      ]
+    }
+  ]
+}

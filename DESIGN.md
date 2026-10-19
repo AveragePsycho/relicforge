@@ -3366,7 +3366,35 @@ by doing what it asks. Built on the rite pattern (necromancy, the fold).
   a content patron strikes for 60% of a relic hit, 2 favour; primitive `invoke_patron`), modifier `faithful`.
 - Players only: a bearer's patron relic does nothing (`RiteRuntime.PLAYER_ONLY`).
 
-## The Grove: a garden that fights (cornerstone rite, built rf449; Jams 2026-10-19, idea 14)
+## The Exosuit (cornerstone idea 8, built in rf449; Jams approved the ten cornerstones 2026-10-19)
+
+A cornerstone rite like necromancy and the fold: a suit of modules the player forges, racks and fits over time.
+- **Collect:** modules are forged at the Hearth. An **Exo Schematic** (paper, iron, redstone and a relic shard) plus
+  three of any artifact metal makes a module; the anvil's pattern picks which one, the metal's rank and the forging's
+  quality set its grade (0.8 for Common metal up to 1.4 for Mythic, times 0.85-1.15).
+- **Shape:** the suit's panel page (G) has a rack (4/6/8 modules at Rare/Fabled/Mythic, +1 alone) loaded from the
+  inventory, six slots to fit them in, and a summary of what the fitted suit adds up to. Ejecting gives the item back.
+- **Slots:** chest, arms, legs (Rare), back and right shoulder (Fabled), left shoulder (Mythic).
+- **Modules:** plating (armour, toughness), servos (speed, jump, no fall damage), shield (turns part of a frontal blow
+  for Heat), heat sink (vents faster), blade (extra melee damage), drone (slow heals), and from a Fabled suit
+  thrusters (flight that costs Heat each second), beam (chest) and launcher (shoulders, three missiles).
+- **Heat** is the shared `heat` resource: weapons, flight, shields and drones warm the suit, it vents each second, and
+  overheating takes the suit offline (no flight, no weapons, slow falling if airborne) until it cools.
+- **Play:** cast folds the suit out around you. While it's on, cast fires every weapon in one volley and sneak-cast
+  stows it (CastBindings; with no weapons, cast also stows). Death, logout, a dimension change or losing the relic stow it.
+- **Ranks:** Rare is a partial suit (armour and utility), Fabled adds flight and weapons, and Mythic changes the rules
+  with a second mode: **siege** (crouch still for a second to plant: weapons hit 1.5x for half the Heat, plates hold
+  1.5x, you can't move) or **phantom** (crouch still to cloak: invisible and dropped by mobs while crouched, warming
+  steadily; the first volley out of the cloak hits twice as hard).
+- **Supporting entries:** modifier `light_frame` (only on a suit: half the armour, faster, 1.3x venting, flight 0.6x
+  Heat), motifs `afterburner` (while suited, this relic's casts hit 1.3x and add 12 Heat) and `salvage` (while suited,
+  kills heal 15%). Both motifs check the new `self: suited` condition.
+- **Alone:** +1 rack slot, +10% weapon power, +1 venting.
+- **Look:** the suit is drawn in 3D on the player (`client.exo.ExoLayer`, boxes from `core.exo.ExoMesh`) and on the
+  first-person arms: a gunmetal frame with the relic's colour, each module's own shape in its colour, glowing parts
+  full-bright (dark while offline). Previews: `tools/exo_preview.py`.
+
+## The Grove: a garden that fights (cornerstone rite, built rf450; Jams 2026-10-19, idea 14)
 Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 14. A rite kind (`core.rite.GroveRite`,
 handler `grove.GroveService`) on the necromancy and fold pattern.
 - **Who gets it.** From Rare. Bound by the `sow` delivery (Rare, cast: plant the picked seed where you aim) and the
