@@ -72,9 +72,14 @@ final class InsideWork {
 
     /** Redraws the ring's blocks in ring box [r0, r1] by [z0, z1] (and its copies either side). */
     static void restamp(ServerLevel level, int r0, int z0, int r1, int z1, int y0, int y1) {
+        restamp(level, RingPlan.LEN, r0, z0, r1, z1, y0, y1);
+    }
+
+    /** The same on a ring {@code len} round (world z). */
+    static void restamp(ServerLevel level, int len, int r0, int z0, int r1, int z1, int y0, int y1) {
         InsideState s = InsideState.of(level.getServer());
         for (int k = -1; k <= 1; k++) {
-            int x0 = r0 + k * RingPlan.LEN, x1 = r1 + k * RingPlan.LEN;
+            int x0 = r0 + k * len, x1 = r1 + k * len;
             for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
                 for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
                     if (level.hasChunk(cx, cz)) {
@@ -99,14 +104,32 @@ final class InsideWork {
         restamp(level, f.r() - pad, f.z() - pad, f.r() + pad, f.z() + pad, LO, RingPlan.FLOOR + 10);
     }
 
+    /** Redraws a ring two feature's footprint (its z is across from the band's middle). */
+    static void restampTwo(ServerLevel level, RingPlan.Feature f) {
+        int z = Bands.TWO_Z + f.z(), base = StacksPlan.levelY(StacksPlan.level(f));
+        if (f.kind() == RingPlan.Kind.DOOR) {
+            int half = Bands.TWO_HALF + RingPlan.WALL_THICK;
+            restamp(level, Bands.TWO_LEN, f.r() - 2, Bands.TWO_Z - half, f.r() + 2, Bands.TWO_Z + half, RingPlan.FLOOR, StacksPlan.G2 + 12);
+            return;
+        }
+        int pad = f.radius() + 2;
+        restamp(level, Bands.TWO_LEN, f.r() - pad, z - pad, f.r() + pad, z + pad, base - 1, base + 12);
+    }
+
+    /** Redraws a whole ring two district (its rails and floor once its desks are cleansed). */
+    static void restampDistrictTwo(ServerLevel level, int d) {
+        int s = StacksPlan.start(d), half = Bands.TWO_HALF + RingPlan.WALL_THICK;
+        restamp(level, Bands.TWO_LEN, s, Bands.TWO_Z - half, s + StacksPlan.DLEN - 1, Bands.TWO_Z + half - 1, LO, HI);
+    }
+
     /** Ring two's bulkhead layout; 1 closed the gallery arches round its doors (Jams playtest 2026-10-19). */
     static final int STACKS_LAYOUT = 1;
 
     /** Ring two's bulkheads redrawn once in a world laid out before {@link #STACKS_LAYOUT}. */
     static void stacksLayout(ServerLevel level) {
         InsideState s = InsideState.of(level.getServer());
-        if (s.stacks >= STACKS_LAYOUT) return;
-        s.stacks = STACKS_LAYOUT;
+        if (s.stacksLayout >= STACKS_LAYOUT) return;
+        s.stacksLayout = STACKS_LAYOUT;
         s.setDirty();
         int half = Bands.TWO_HALF + RingPlan.WALL_THICK;
         for (int d = 0; d < StacksPlan.DISTRICTS; d++) {

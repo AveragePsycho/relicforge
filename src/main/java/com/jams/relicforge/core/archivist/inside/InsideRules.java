@@ -15,6 +15,8 @@ public final class InsideRules {
     public static final double POUR = 0.03;
     /** What it takes to open an iris door, cleanse a spawner, open a district's great eye. */
     public static final double DOOR = 0.15, SPAWNER = 0.45, EYE = 0.6;
+    /** What it takes to light one of ring two's index stones (it then shows the way to its district's great eye). */
+    public static final double INDEX = 0.1;
     /** A battery's charge per share poured, and when it counts as lit (powers its district, counts toward the spoke). */
     public static final double CHARGE_PER_SHARE = 2.5, LIT = 0.8;
     /** A sneak-splash that washes a Marker's tag off you. */
@@ -39,6 +41,74 @@ public final class InsideRules {
     /** Lit batteries the ring needs at once before its spoke inward opens: more with more people inside. */
     public static int spokeNeeds(int inside, int batteries) {
         return Math.min(batteries, Math.max(6, 3 + 3 * Math.max(1, inside)));
+    }
+
+    // ---- ring two: the spoke ride (R2A) and the Page-turn (R4A) -------------------------------------------------------
+
+    /** Once ring one's spoke is open, its lift inward runs this often (the first at once); how long it gathers, and how near its middle counts as on it. */
+    public static final int SPOKE_EVERY = 20 * 150, SPOKE_GATHER = 20 * 12;
+    public static final double SPOKE_R = 9;
+
+    /** Ticks into a spoke cycle (0 when it opened), and the ticks left before the next lift rises (0 while it rises). */
+    public static long spokePhase(long now, long openedAt) {
+        return Math.floorMod(now - openedAt, (long) SPOKE_EVERY);
+    }
+
+    /** Whether the spoke's lift is gathering riders (its last {@link #SPOKE_GATHER} ticks before it rises). */
+    public static boolean spokeGathering(long now, long openedAt) {
+        long ph = spokePhase(now, openedAt);
+        return ph < SPOKE_GATHER;
+    }
+
+    /** Whether the lift rises on this tick (the gathering's end). */
+    public static boolean spokeRises(long now, long openedAt) {
+        return now > openedAt && spokePhase(now, openedAt) == SPOKE_GATHER;
+    }
+
+    /**
+     * The Page-turn: every {@link #PAGE_EVERY} ticks of ring two's clock a wall of white sweeps round the whole ring at
+     * {@link #PAGE_SPEED} blocks a tick, from district 0's door; you hear it {@link #PAGE_WARN} ticks before it starts.
+     * Anyone it passes over takes {@link #PAGE_HIT} and drops {@link #PAGE_DROP} of the Font they carry, unless in a
+     * margin or within {@link #FEVER_SHIELD} of a lit battery.
+     */
+    public static final int PAGE_EVERY = 20 * 60 * 4, PAGE_WARN = 20 * 10, PAGE_OFFSET = 20 * 90;
+    public static final double PAGE_SPEED = 3.0, PAGE_HIT = 14, PAGE_DROP = 0.5;
+
+    /** Ticks a sweep takes round ring two. */
+    public static int pageLap() {
+        return (int) Math.ceil(Bands.TWO_LEN / PAGE_SPEED);
+    }
+
+    /** Ticks into the Page-turn's cycle (staggered off the fever's start). */
+    static long pagePhase(long t) {
+        return Math.floorMod(t - PAGE_OFFSET, (long) PAGE_EVERY);
+    }
+
+    /** How far round the page has come at {@code t} (blocks from where it starts, 0..TWO_LEN), or -1 while none sweeps. */
+    public static double pageRun(long t) {
+        long ph = pagePhase(t);
+        return ph < pageLap() ? Math.min(Bands.TWO_LEN, ph * PAGE_SPEED) : -1;
+    }
+
+    /** The page's front at {@code t}, as ring two's x (0..TWO_LEN), or NaN while none sweeps. */
+    public static double pageX(long t) {
+        double run = pageRun(t);
+        return run < 0 ? Double.NaN : Math.floorMod(Bands.TWO_OFFSET + (long) Math.floor(run), Bands.TWO_LEN) + (run - Math.floor(run));
+    }
+
+    /** Ticks until the next sweep starts (0 while one sweeps). */
+    public static long pageIn(long t) {
+        long ph = pagePhase(t);
+        return ph < pageLap() ? 0 : PAGE_EVERY - ph;
+    }
+
+    /** Whether the page's front passed ring two's x {@code x} between ticks {@code t - 1} and {@code t}. */
+    public static boolean pagePassed(long t, double x) {
+        double a = pageRun(t - 1), b = pageRun(t);
+        if (b < 0) return false;
+        if (a < 0) a = 0;
+        double at = Math.floorMod((long) Math.floor(x) - Bands.TWO_OFFSET, Bands.TWO_LEN) + (x - Math.floor(x));
+        return at >= a && at < b || (b >= Bands.TWO_LEN && at < 1e-9);
     }
 
     // ---- rifts and the fever (I4A, I9A: light bridges over the rifts; a heat surge a charged battery holds off) ----

@@ -80,6 +80,11 @@ public final class InsidePlan {
         default boolean bridge(int d) {
             return false;
         }
+
+        /** Ring two (the Stacks) as it stands. */
+        default StacksPlan.View stacks() {
+            return StacksPlan.FRESH;
+        }
     }
 
     /** The ring as it starts: all held, all shut, wells full. */
@@ -127,7 +132,7 @@ public final class InsidePlan {
 
     static void column(int x, int z, int minY, int maxY, View v, Sink s) {
         if (Bands.ring(z) == 2) {
-            Bands.two(x, z, minY, maxY, s);
+            Bands.two(x, z, minY, maxY, v.stacks(), s);
             return;
         }
         int r = wrap(x), u = across(z);

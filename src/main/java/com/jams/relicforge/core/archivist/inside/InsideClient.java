@@ -91,6 +91,38 @@ public final class InsideClient {
         return batteries;
     }
 
+    private static int ring = 1, liftIn = -1, eyesOpen;
+    private static long time, timeAt;
+
+    /** The ring the player stands on, ticks to ring one's next spoke lift (-1 none), the rings' clock, and great eyes open on this ring. */
+    public static void ring(int on, int lift, long clock, int eyes) {
+        ring = on;
+        liftIn = lift;
+        time = clock;
+        timeAt = System.currentTimeMillis();
+        eyesOpen = eyes;
+    }
+
+    public static int ring() {
+        return ring;
+    }
+
+    /** Seconds to ring one's next spoke lift (-1 while the spoke is shut). */
+    public static int liftSeconds() {
+        if (liftIn < 0) return -1;
+        long left = liftIn * 50L - (System.currentTimeMillis() - timeAt);
+        return (int) Math.max(0, Math.ceil(left / 1000.0));
+    }
+
+    /** The rings' clock now, in (fractional) ticks, run on from the last sync. */
+    public static double time() {
+        return time + Math.min(20 * 60, (System.currentTimeMillis() - timeAt) / 50.0);
+    }
+
+    public static int eyesOpen() {
+        return eyesOpen;
+    }
+
     private static int fever;
     private static long feverUntil;
     private static boolean shielded;
@@ -132,5 +164,7 @@ public final class InsideClient {
         whiteUntil = 0;
         grafts = new float[0][];
         fever = 0;
+        ring = 1;
+        liftIn = -1;
     }
 }

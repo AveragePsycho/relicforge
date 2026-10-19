@@ -50,6 +50,8 @@ public final class ModDamageTypes {
     /** The Archivist's insides: a district's fever, and the dark under its rifts (not a relic's damage: not in {@link #ALL}). */
     public static final ResourceKey<DamageType> FEVER = key("fever");
     public static final ResourceKey<DamageType> DIGESTED = key("digested");
+    /** Ring two's Page-turn wiping whoever it passes over. */
+    public static final ResourceKey<DamageType> PAGE_TURN = key("page_turn");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,

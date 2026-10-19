@@ -104,7 +104,8 @@ public final class RingPlan {
     /** The district's local band left clear for the seam (r = 0 falls inside district 5's). */
     static final int SEAM_LO = 210, SEAM_HI = 270;
 
-    public enum Kind { DOOR, SOCKET, BATTERY, SPAWNER, WELL, PAD }
+    /** INDEX: ring two's index stones (ring one has none). */
+    public enum Kind { DOOR, SOCKET, BATTERY, SPAWNER, WELL, PAD, INDEX }
 
     /** One thing in the ring: what it is, its district, its index among its kind there, and where (ring r, z). */
     public record Feature(Kind kind, int district, int index, int r, int z, int radius) {

@@ -48,7 +48,7 @@ public final class Bands {
     }
 
     /** Ring two's column at (x, z): the Stacks ({@link StacksPlan}). */
-    static void two(int x, int z, int minY, int maxY, InsidePlan.Sink s) {
-        StacksPlan.column(x, z, minY, maxY, StacksPlan.FRESH, s);
+    static void two(int x, int z, int minY, int maxY, StacksPlan.View v, InsidePlan.Sink s) {
+        StacksPlan.column(x, z, minY, maxY, v, s);
     }
 }

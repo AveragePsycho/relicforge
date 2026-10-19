@@ -3,6 +3,15 @@ package com.jams.relicforge.core.archivist.inside;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Sink;
 
+import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
+import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import static com.jams.relicforge.core.archivist.inside.Bands.TWO_HALF;
 import static com.jams.relicforge.core.archivist.inside.Bands.TWO_LEN;
 import static com.jams.relicforge.core.archivist.inside.Bands.TWO_OFFSET;
@@ -46,7 +55,9 @@ public final class StacksPlan {
     public static final int[][] DESKS = {{100, 33, 0}, {196, -10, 0}};
     public static final int[][] WELLS = {{70, 37, 2}, {232, 7, 0}};
     public static final int[] INDEX = {185, -21, 0};
-    public static final int BATTERY_R = 2, DESK_R = 3, WELL_R = 3;
+    /** The put-back pad in the nave by each district's door (the way home, as on ring one; also where the spoke sets you down). */
+    public static final int[] PAD = {16, 0, 0};
+    public static final int BATTERY_R = 2, DESK_R = 3, WELL_R = 3, PAD_R = 4;
 
     /** Where the fight stands on ring two, as far as blocks show it. */
     public interface View {
@@ -57,6 +68,7 @@ public final class StacksPlan {
         default boolean eyeOpen(int d) { return false; }
         default int well(int d, int i) { return 2; }
         default boolean indexLit(int d) { return false; }
+        default boolean padLit(int d) { return false; }
     }
 
     public static final View FRESH = new View() {};
@@ -71,6 +83,100 @@ public final class StacksPlan {
 
     public static int start(int d) {
         return Math.floorMod(TWO_OFFSET + d * DLEN, TWO_LEN);
+    }
+
+    public static int wrap(int r) {
+        return Math.floorMod(r, TWO_LEN);
+    }
+
+    /** The shortest way from a to b round ring two, signed. */
+    public static int toward(int a, int b) {
+        int d = Math.floorMod(b - a, TWO_LEN);
+        return d > TWO_LEN / 2 ? d - TWO_LEN : d;
+    }
+
+    // ---- what's in it, as features (ring one's kinds; z is across from the band's middle, zl) -----------------------
+
+    /** Each feature's level (0 floor, 1 first gallery, 2 second); filled by {@link #build()}, so declared first. */
+    private static final Map<Feature, Integer> LEVEL = new HashMap<>();
+    private static final List<Feature> FEATURES = build();
+
+    private static List<Feature> build() {
+        List<Feature> out = new ArrayList<>();
+        for (int d = 0; d < DISTRICTS; d++) {
+            int s = start(d);
+            add(out, new Feature(Kind.DOOR, d, 0, wrap(s + 1), 0, RingPlan.DOOR_R), 0);
+            add(out, new Feature(Kind.SOCKET, d, 0, wrap(s + EYE_AT), 0, SOCKET_R), 0);
+            for (int i = 0; i < BATTERIES.length; i++) add(out, new Feature(Kind.BATTERY, d, i, wrap(s + BATTERIES[i][0]), BATTERIES[i][1], BATTERY_R), BATTERIES[i][2]);
+            for (int i = 0; i < DESKS.length; i++) add(out, new Feature(Kind.SPAWNER, d, i, wrap(s + DESKS[i][0]), DESKS[i][1], DESK_R), DESKS[i][2]);
+            for (int i = 0; i < WELLS.length; i++) add(out, new Feature(Kind.WELL, d, i, wrap(s + WELLS[i][0]), WELLS[i][1], WELL_R), WELLS[i][2]);
+            add(out, new Feature(Kind.PAD, d, 0, wrap(s + PAD[0]), PAD[1], PAD_R), PAD[2]);
+            add(out, new Feature(Kind.INDEX, d, 0, wrap(s + INDEX[0]), INDEX[1], 1), INDEX[2]);
+        }
+        return Collections.unmodifiableList(out);
+    }
+
+    private static void add(List<Feature> out, Feature f, int level) {
+        out.add(f);
+        LEVEL.put(f, level);
+    }
+
+    public static List<Feature> features() {
+        return FEATURES;
+    }
+
+    public static Feature feature(Kind kind, int district, int index) {
+        for (Feature f : FEATURES) if (f.kind() == kind && f.district() == district && f.index() == index) return f;
+        return null;
+    }
+
+    /** The level a feature stands on (0 floor, 1 first gallery, 2 second). */
+    public static int level(Feature f) {
+        Integer l = LEVEL.get(f);
+        return l == null ? 0 : l;
+    }
+
+    /** The y someone stands at on a feature's level (one over its deck). */
+    public static int standY(Feature f) {
+        return levelY(level(f)) + 1;
+    }
+
+    /**
+     * The feature at ring two's (x, y, z) (world z), within {@code slack} of its footprint and on its level (from its
+     * deck to {@code reach} over it); null if none.
+     */
+    public static Feature at(double x, double y, double z, double slack, double reach) {
+        double zl = z - TWO_Z;
+        Feature best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Feature f : FEATURES) {
+            int base = levelY(level(f));
+            if (y < base - 1 || y > base + reach) continue;
+            double dr = toward(f.r(), (int) Math.floor(x)) + (x - Math.floor(x)), dz = zl - f.z();
+            double d;
+            if (f.kind() == Kind.DOOR) {
+                d = Math.abs(dr) <= RingPlan.BULKHEAD_THICK + slack ? Math.max(0, Math.abs(dz) - f.radius()) : Double.MAX_VALUE;
+            } else {
+                d = Math.max(0, Math.hypot(dr, dz) - f.radius());
+            }
+            if (d <= slack && d < bestD) {
+                bestD = d;
+                best = f;
+            }
+        }
+        return best;
+    }
+
+    /** Whether (x, y, z) (world z) is sheltered from the Page-turn in a margin: in one of the alcoves cut into the walls. */
+    public static boolean inMargin(double x, double y, double z) {
+        int zl = (int) Math.floor(z) - TWO_Z, u = InsidePlan.across(zl);
+        if (u < TWO_HALF || u >= TWO_HALF + MARGIN_DEEP) return false;
+        int l = local(wrap((int) Math.floor(x)));
+        if (l <= 3 || Math.floorMod(l - MARGIN_AT, MARGIN_EVERY) >= MARGIN_W) return false;
+        int by = (int) Math.floor(y);
+        int level = by > G2 ? 2 : by > G1 ? 1 : 0;
+        int h = by - levelY(level);
+        return h >= 1 && h <= MARGIN_H;
     }
 
     /** The y a level's floor is laid at (what stands on it starts one above). */
@@ -262,6 +368,11 @@ public final class StacksPlan {
                 }
                 return true;
             }
+        }
+        double pad = Math.hypot(lc - PAD[0], zc - PAD[1]);
+        if (pad < PAD_R) {
+            if (in(FLOOR, lo, hi)) s.put(x, FLOOR, z, pad > PAD_R - 1 ? Fill.PAD_RING : pad < 1.5 ? Fill.PAD_CORE : Fill.PAD, v.padLit(d) ? 1 : 0);
+            return true;
         }
         if (Math.abs(lc - INDEX[0]) < 1 && Math.abs(zc - INDEX[1]) < 1) {
             for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + 2); y++) s.put(x, y, z, Fill.INDEX, v.indexLit(d) ? 1 : 0);

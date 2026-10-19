@@ -7,33 +7,60 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Where the server stands in ring one (I9A, I11A): doors opened, batteries' charge, spawners cleansed, great eyes
+ * Where the server stands in a ring (ring one by default; ring two, the Stacks, with its own counts) (I9A, I11A): doors opened, batteries' charge, spawners cleansed, great eyes
  * opened, Font left in each well, the spoke inward, and what the Archivist's cells have learned of how they're hurt
  * (I5A). Kept for everyone (progress is the server's), fought back by the Blight: open doors reseal unless powered,
  * batteries drain unless topped up. Pure; the server's saved data wraps it and the tests drive it.
  */
 public final class RingProgress {
-    static final int D = RingPlan.DISTRICTS, BATTERIES = RingPlan.BATTERIES.length, SPAWNERS = RingPlan.SPAWNERS.length, WELLS = RingPlan.WELLS.length;
+    static final int D = RingPlan.DISTRICTS;
+    /** Per district: batteries, spawners (ring two's copying desks), wells. */
+    public final int BATTERIES, SPAWNERS, WELLS;
 
     public final boolean[] doorOpen = new boolean[D];
     public final long[] doorOpenedAt = new long[D];
     public final double[] doorPoured = new double[D];
-    public final double[] battery = new double[D * BATTERIES];
-    public final boolean[] spawnerClean = new boolean[D * SPAWNERS];
-    public final double[] spawnerPoured = new double[D * SPAWNERS];
+    public final double[] battery;
+    public final boolean[] spawnerClean;
+    public final double[] spawnerPoured;
     public final boolean[] eyeOpen = new boolean[D];
     public final double[] eyePoured = new double[D];
-    public final double[] well = new double[D * WELLS];
+    public final double[] well;
+    /** Ring two's index stones: Font poured, and lit (it shows the way to its district's great eye). */
+    public final double[] indexPoured = new double[D];
+    public final boolean[] indexLit = new boolean[D];
     public boolean spokeOpen;
     /** Damage the cells have taken by type, decaying: what they've learned to shrug off. */
     public final Map<String, Double> learned = new HashMap<>();
 
+    /** Ring one. */
     public RingProgress() {
+        this(RingPlan.BATTERIES.length, RingPlan.SPAWNERS.length, RingPlan.WELLS.length);
+    }
+
+    public RingProgress(int batteries, int spawners, int wells) {
+        BATTERIES = batteries;
+        SPAWNERS = spawners;
+        WELLS = wells;
+        battery = new double[D * batteries];
+        spawnerClean = new boolean[D * spawners];
+        spawnerPoured = new double[D * spawners];
+        well = new double[D * wells];
         java.util.Arrays.fill(well, InsideRules.WELL);
     }
 
+    /** Ring two's. */
+    public static RingProgress stacks() {
+        return new RingProgress(StacksPlan.BATTERIES.length, StacksPlan.DESKS.length, StacksPlan.WELLS.length);
+    }
+
+    /** An empty copy with the same counts. */
+    public RingProgress fresh() {
+        return new RingProgress(BATTERIES, SPAWNERS, WELLS);
+    }
+
     /** What a pour did. */
-    public enum Outcome { NOTHING, POURED, OPENED, CLEANSED, LIT, EYE_OPENED, NOT_YET, FULL }
+    public enum Outcome { NOTHING, POURED, OPENED, CLEANSED, LIT, EYE_OPENED, NOT_YET, FULL, INDEX_LIT }
 
     public record Poured(double used, Outcome outcome) {}
 
@@ -81,6 +108,16 @@ public final class RingProgress {
                 if (eyePoured[d] >= InsideRules.EYE - 1e-9) {
                     eyeOpen[d] = true;
                     return new Poured(used, Outcome.EYE_OPENED);
+                }
+                return new Poured(used, Outcome.POURED);
+            }
+            case INDEX -> {
+                if (indexLit[d]) return new Poured(0, Outcome.FULL);
+                double used = Math.min(amount, InsideRules.INDEX - indexPoured[d]);
+                indexPoured[d] += used;
+                if (indexPoured[d] >= InsideRules.INDEX - 1e-9) {
+                    indexLit[d] = true;
+                    return new Poured(used, Outcome.INDEX_LIT);
                 }
                 return new Poured(used, Outcome.POURED);
             }
@@ -220,5 +257,29 @@ public final class RingProgress {
     public static Kind kindOf(int featureId) {
         Feature f = RingPlan.byId(featureId);
         return f == null ? null : f.kind();
+    }
+
+    /** Copies everything the blocks show (and the clock-kept parts) from {@code from} into {@code to} (same counts). */
+    public static void copyInto(RingProgress from, RingProgress to) {
+        System.arraycopy(from.doorOpen, 0, to.doorOpen, 0, from.doorOpen.length);
+        System.arraycopy(from.doorOpenedAt, 0, to.doorOpenedAt, 0, from.doorOpenedAt.length);
+        System.arraycopy(from.doorPoured, 0, to.doorPoured, 0, from.doorPoured.length);
+        System.arraycopy(from.battery, 0, to.battery, 0, from.battery.length);
+        System.arraycopy(from.spawnerClean, 0, to.spawnerClean, 0, from.spawnerClean.length);
+        System.arraycopy(from.spawnerPoured, 0, to.spawnerPoured, 0, from.spawnerPoured.length);
+        System.arraycopy(from.eyeOpen, 0, to.eyeOpen, 0, from.eyeOpen.length);
+        System.arraycopy(from.eyePoured, 0, to.eyePoured, 0, from.eyePoured.length);
+        System.arraycopy(from.well, 0, to.well, 0, from.well.length);
+        System.arraycopy(from.indexPoured, 0, to.indexPoured, 0, from.indexPoured.length);
+        System.arraycopy(from.indexLit, 0, to.indexLit, 0, from.indexLit.length);
+        to.spokeOpen = from.spokeOpen;
+    }
+
+    /** A full copy. */
+    public RingProgress copy() {
+        RingProgress c = fresh();
+        copyInto(this, c);
+        c.learned.putAll(learned);
+        return c;
     }
 }

@@ -108,6 +108,13 @@ public final class Inside {
         return players(server).size();
     }
 
+    /** Players inside on ring {@code ring} (2 ring two; anything else ring one). */
+    public static List<ServerPlayer> onRing(MinecraftServer server, int ring) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : players(server)) if ((Bands.ring(p.getZ()) == 2) == (ring == 2)) out.add(p);
+        return out;
+    }
+
     public static InsideState state(MinecraftServer server) {
         return InsideState.of(server);
     }
@@ -191,6 +198,9 @@ public final class Inside {
         // the fight is over: nobody stays inside
         if (level == null || !ArchivistState.of(player.server).stage().fighting()) return null;
         double z = Math.max(-RingPlan.HALF + 2, Math.min(RingPlan.HALF - 2, player.getZ()));
+        if (player.level() == level && Math.abs(player.getZ() - Bands.TWO_Z) < 200) {
+            z = Math.max(Bands.TWO_Z - Bands.TWO_HALF + 2, Math.min(Bands.TWO_Z + Bands.TWO_HALF - 3, player.getZ()));
+        }
         double x = player.getX();
         if (player.level() != level) {
             int[] at = RingPlan.graftSlots().get(0);
@@ -291,6 +301,7 @@ public final class Inside {
                 }
             }
             if (t.spokeOpened()) spokeOpened(server);
+            Stacks.tick(server, level, s, inside);
             Hazards.fever(level, s, inside);
             Hazards.swallow(level, inside);
             if (s.time % 20 == 0) s.setDirty();
@@ -300,10 +311,12 @@ public final class Inside {
             refresh(level, s);
             Hazards.bridges(level, s);
             for (ServerPlayer p : inside) {
+                if (Stacks.on(p)) continue;
                 wells(p, s);
                 pads(p, s);
             }
             if (!inside.isEmpty()) padLights(level, s);
+            Stacks.slow(level, s, inside);
         }
         if (server.getTickCount() % 20 == 0) syncAll(server, false);
         if (leaveAt >= 0 && server.getTickCount() >= leaveAt) {
@@ -361,6 +374,7 @@ public final class Inside {
                 case SPAWNER -> v.spawnerClean(f.district(), f.index()) ? 1 : 0;
                 case WELL -> v.well(f.district(), f.index());
                 case PAD -> v.padLit(f.district()) ? 1 : 0;
+                case INDEX -> 0;
             };
             Integer was = SHOWN.put(f.id(), now);
             if (was != null && was != now) InsideWork.restamp(level, f);
@@ -427,15 +441,26 @@ public final class Inside {
         }
     }
 
-    /** All the ring's batteries lit at once: the spoke inward opens. */
+    /** All ring one's batteries lit at once: the spoke inward opens, and its lift up to ring two runs from now on (R2A). */
     static void spokeOpened(MinecraftServer server) {
-        InsideState.of(server).setDirty();
+        InsideState s = InsideState.of(server);
+        s.spokeAt = s.time;
+        s.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.spoke_open"), false);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
+    }
+
+    /** Ring two's batteries lit at once: its spoke opens, and the piece is won (R7A). */
+    static void ringTwoWon(MinecraftServer server) {
+        InsideState.of(server).setDirty();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.displayClientMessage(Component.translatable("message.relicforge.inside.two_spoke_open"), false);
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
+        }
         com.jams.relicforge.archivist.setpieces.SetPieces.insideWon(server);
-        // rings two and three come next build: until then the Heart is fought outside, so everyone is set back down
+        // ring three comes next build: until then the Heart is fought outside, so everyone is set back down
         if (ArchivistState.of(server).stage() == Stage.RETURN) leaveAt = server.getTickCount() + LEAVE_AFTER;
     }
 
@@ -448,14 +473,17 @@ public final class Inside {
     /** Sends {@code p} where ring one stands, and a white fade lasting {@code fade} ticks (0: none). */
     public static void sync(ServerPlayer p, int fade) {
         InsideState s = InsideState.of(p.server);
-        RingProgress g = s.progress;
+        int ring = in(p.level()) && Stacks.on(p) ? 2 : 1;
+        RingProgress g = s.ring(ring);
+        RingProgress one = s.progress;
         float[] charge = new float[g.battery.length];
         for (int i = 0; i < charge.length; i++) charge[i] = (float) g.battery[i];
         Long until = MARKED.get(p.getUUID());
         int marked = until == null ? 0 : (int) Math.max(0, Math.min(Integer.MAX_VALUE, until - s.time));
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(g.cleanMask(), g.eyeMask(), g.lit(),
-                InsideRules.spokeNeeds(insideCount(p.server), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s),
-                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p)));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(one.cleanMask(), one.eyeMask(), g.lit(),
+                InsideRules.spokeNeeds(onRing(p.server, ring).size(), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s),
+                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p), ring, ring == 1 ? Stacks.liftIn(s) : -1,
+                s.time, g.eyesOpen()));
     }
 
     /** Grafted ground as {r, z, radius} triples, for the sky to paint. */
@@ -473,10 +501,12 @@ public final class Inside {
 
     /** Everyone's copy, when it changed (or {@code force}). */
     public static void syncAll(MinecraftServer server, boolean force) {
-        RingProgress g = InsideState.of(server).progress;
-        long h = g.cleanMask() * 31L + g.eyeMask() * 997L + g.lit() * 7919L + (g.spokeOpen ? 1 : 0) + insideCount(server) * 104729L
-                + InsideState.of(server).grafts.size() * 1299709L;
-        for (double b : g.battery) h = h * 13 + (long) (b * 20);
+        InsideState s = InsideState.of(server);
+        long h = s.grafts.size() * 1299709L + onRing(server, 2).size() * 15485863L + (s.spokeAt >= 0 ? 7 : 0);
+        for (RingProgress g : new RingProgress[] {s.progress, s.stacks}) {
+            h = h * 31 + g.cleanMask() * 31L + g.eyeMask() * 997L + g.lit() * 7919L + (g.spokeOpen ? 1 : 0) + insideCount(server) * 104729L;
+            for (double b : g.battery) h = h * 13 + (long) (b * 20);
+        }
         if (!force && h == sentHash) return;
         sentHash = h;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) sync(p, 0);
@@ -494,6 +524,7 @@ public final class Inside {
         sentHash = Long.MIN_VALUE;
         leaveAt = -1;
         InsideWork.clear();
+        Stacks.clear();
         InsideState.of(event.getServer()).publish();
     }
 
@@ -549,7 +580,10 @@ public final class Inside {
             s.reset();
             s.publish();
             ServerLevel level = level(server);
-            if (level != null) for (int d = 0; d < RingPlan.DISTRICTS; d++) InsideWork.restampDistrict(level, d);
+            if (level != null) {
+                for (int d = 0; d < RingPlan.DISTRICTS; d++) InsideWork.restampDistrict(level, d);
+                for (int d = 0; d < com.jams.relicforge.core.archivist.inside.StacksPlan.DISTRICTS; d++) InsideWork.restampDistrictTwo(level, d);
+            }
             syncAll(server, true);
         }
     }
