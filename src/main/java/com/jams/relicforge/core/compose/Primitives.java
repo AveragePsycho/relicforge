@@ -187,6 +187,11 @@ public final class Primitives {
             "trial_mark",
             // cornerstone 16: the Patron's offering payload and invocation motif
             "offering_mark", "invoke_patron",
+            // the Grove: plant_seed [seconds] seeds what it hits (it sprouts where it falls), tend_grove [share, radius]
+            // grows the caster's plants near the hit and has their grown spitters fire at it
+            "plant_seed", "tend_grove",
+            // cornerstone 20: Contagion (core.rite.ContagionRite) infects what it hits with the relic's strain
+            "infect",
             // Umbral (core.rite.UmbralRite)
             "shadow_bind", "nightfall");
 

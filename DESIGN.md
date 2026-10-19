@@ -3394,7 +3394,84 @@ A cornerstone rite like necromancy and the fold: a suit of modules the player fo
   first-person arms: a gunmetal frame with the relic's colour, each module's own shape in its colour, glowing parts
   full-bright (dark while offline). Previews: `tools/exo_preview.py`.
 
-## Umbral (cornerstone idea 12, built in rf450)
+## The Grove: a garden that fights (cornerstone rite, built rf450; Jams 2026-10-19, idea 14)
+Spec: /mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md, idea 14. A rite kind (`core.rite.GroveRite`,
+handler `grove.GroveService`) on the necromancy and fold pattern.
+- **Who gets it.** From Rare. Bound by the `sow` delivery (Rare, cast: plant the picked seed where you aim) and the
+  `seedling` payload; otherwise by affinity (verdant 4, earth 1, water 1), whose relics plant on a kill (49-63% of them)
+  or a hit (30-40%), resting 6 s between. Name: "the Wild Grove", "the Ashen Thicket"...
+- **Plants** (`grove.GrovePlant`, an entity drawn from vanilla block models by `client.grove.GrovePlantRenderer`) grow
+  over real time from a seedling (a quarter size) to full: untended 4/3.5/3/2.5/2 minutes by rank (x0.8 alone, x0.5
+  `fast_bloom`), times the seed's haste. A tended grove grows faster: +20% per own plant within 8 blocks (up to 3),
+  +40% with the keeper within 16, x1.5 with a World Tree standing in the dimension (`core.grove.GroveSpec`). They work
+  from 35% grown at half strength, full when grown; time spent unloaded counts as untended. Plants: 2/3/4/6/8 at once
+  (+2 alone; the oldest withers), health 16-48 x vigour (+25% alone), strength 0.8 + 0.1 per rank (x1.2 alone) of the
+  relic's hit. Allies can't hurt them; foes and blasts can, fire can't. Their roll call is `grove.GroveSavedData`.
+- **Species** (`core.grove.Species`): the green four, thornwall (a solid wall: cuts and slows what pushes in), mendtree
+  (heals allies 5% within 6 every 3 s), spitting pod (45% of a hit at the nearest foe within 12 in sight, every 1.5 s;
+  the pod turns to it) and ward oak (Resistance I within 6, foes' projectiles stop in its crown). Wild seeds
+  (`core.grove.WildSeeds`), found by cutting plant blocks (12%) or slaying creatures (8%; a blighted one gives the
+  Blight's seed, 25%) in a place the library lacks: needle cactus (desert: spine burst), rimebloom (snow: slows),
+  strangler vine (jungle: roots), bog lily (swamp: poison), puffcap (mushroom/dark forest: blinds), tidekelp (water and
+  the Abyss: pulls foes in), emberroot (Nether: burns), chorus spire (End: blinks foes away), hum-lily (the Backrooms
+  and the mod's other places: reveals foes through walls), chitin bloom (the Blight and the Annex: drains foes to heal
+  allies). Plains give the mendtree, forests the oak, savanna the pod, anything else the thorn.
+- **The seed library** (relic stack `RelicGrove`, `core.grove.SeedLibrary`): 4/5/6/10/14 seeds (+2 alone), starting with
+  two of the green four (a verdant relic always with the thorn). The panel page (G, `core.grove.GrovePanel`) picks the
+  seed planted next, throws one out, lists the plants standing (growth, distance) and, from Fabled, **crosses** two
+  seeds for a level of experience (`core.grove.Crossing`): the child grows into the first's species and does the
+  second's work too at 60% (its graft, shown as blooms in its crown); vigour, haste and reach are the parents' mean
+  +-0.12 (a cross of one kind sharpens instead: +-0.2, keeping the graft). Each cross of the same pair breeds anew.
+- **Mythic: the World Tree.** Raised from the panel where you stand (not in the mod's own dimensions), one per relic:
+  300 health, Resistance I and 3% healing to everyone of yours within 10, mends your plants within 24, and every plant
+  of the relic in its dimension grows x1.5. Sneak-cast beside your plants walks the **root road** to the tree; at the
+  tree, it goes to your newest grove more than 24 blocks off.
+- **Cast bindings** (`GroveRite.actions`): cast plants; looking at one of your plants, sneak-cast uproots it; otherwise
+  with the road open, sneak-cast takes it; with neither, sneak-cast stays the relic's secondary.
+- **Supporting entries:** payload `seedling` (`plant_seed`: the target is slowed by roots for 8 s; if it dies meanwhile
+  your picked seed sprouts where it fell, or on a relic with no Grove a stray thornwall for 30 s), motif `overgrowth`
+  (needs a garden relic; `tend_grove`: every hit grows your plants within 16 of the target by 4%), modifier
+  `fast_bloom` (halves growing time). All three, and sow, carry the `garden` tag; plants are a player's (bearers never
+  carry them).
+
+## Contagion, a plague you design (cornerstone idea 20, rf451)
+
+Jams's ask (2026-10-19): a set piece that is the cornerstone of a plague-bearer's power set. Infect a creature with your
+strain; it spreads between creatures on its own, wearing them down, and the strain evolves as it spreads.
+
+- **The rite** (`contagion`, from Rare). The `sow_plague` delivery's cast infects the creature you aim at (20 blocks)
+  and lands the relic's payloads on it. Other relics roll it by affinity (corrosive, verdant, necrotic) or through the
+  `patient_zero` payload: then a share of hits infect (18% up, rests 4 s), or what the relic kills bursts over what's
+  within 4 blocks.
+- **Hosts.** Rare 8 at once for 20 s, Fabled 16 for 30 s, Mythic 24 for 40 s (alone: half again, +10 s). A host that
+  recovers can't catch the same strain for a minute.
+- **Symptoms** (tier I-III, every second): Rot (5/8/12% of a relic hit), Fever (3/5/8% as heat, Weakness I/I/II),
+  Madness (12/20/30% a second to turn on the nearest creature), Wasting (Vulnerable I-III), Lethargy (Slowness I-III).
+- **Ways to spread:** Airborne (2.5/3.5/4.5 blocks, 12/20/30% a second), Touch (50/75/100% per blow either way, brushing
+  15/25/35% a second), Waterborne (while wet, to wet creatures within 5/7/9 blocks, 20/30/40%), Bloodborne (a wounded
+  host spatters 2/3/4 blocks at 30/45/60%; a dying one infects everything one block farther). At most two new hosts per
+  host a second.
+- **Every strain differs.** The rite rolls one symptom and one way to spread (Mythic: three symptoms, one at II, and two
+  ways), leaning on the relic's elements: corrosive and necrotic rot, fire fevers, psychic maddens, blood wastes, ice
+  slows; wind carries it on the air, water in water, blood in blood.
+- **Evolution (Fabled up).** Each new host earns a point (1.5 alone). The relic panel's Strain page (G) shows every
+  symptom and way to spread with its numbers and buys the next tier: 2, 5 and 10 points. Reset gives half the points
+  back. Ending the outbreak cures every host at once.
+- **Pandemic (Mythic).** A switch on the panel: three times the hosts, spreading half again as often, 1.5 blocks
+  farther, three new hosts a second each. Off again whenever you like.
+- **Flare-up (Fabled up, sneak-cast).** Every host within 24 blocks wakes, its symptoms bite twice as hard once, and it
+  sheds the plague. Rests 12 s.
+- **Supporting entries.** Payload `patient_zero` (what it hits catches the strain; binds the rite). Motif `outbreak`
+  (a dying host bursts over 4 blocks, infecting all of it and hurting it for half a hit). Modifier `dormant` (a new
+  infection sleeps unseen for 8 s, spreading half as well, then its symptoms come on half again as hard).
+- **Who's safe.** Never the owner, allies, pets, thralls or servants, armour stands, or anything under Blightward (a dose
+  cures a host and keeps it clean for two minutes). Players and villagers only with the `relicforgeContagionPeople` game
+  rule (off by default), and players only where PvP allows. Bosses catch it, suffer half and never go mad.
+- **How it reads.** Hosts breathe a sickly puff of the element's colour tinted green (red in a pandemic); a new
+  infection draws a thread from its source; dormant ones show nothing. Symptom damage has no attacker, so sick creatures
+  don't know who made them sick, but your kill still counts.
+
+## Umbral (cornerstone idea 12, built in rf452)
 
 Jams approved idea 12 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19): living in
 shadows. Built on the fold/necromancy pattern: a rite kind, a collection shaped over time (the shadow's hold), a panel
