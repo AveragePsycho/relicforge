@@ -3,7 +3,6 @@ package com.jams.relicforge.core;
 import com.jams.relicforge.core.backrooms.AbyssLevel;
 import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.Tile;
-import com.jams.relicforge.core.backrooms.boss.BossSheet;
 import com.jams.relicforge.core.backrooms.boss.LeviathanBody;
 import com.jams.relicforge.core.backrooms.boss.LeviathanChain;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
@@ -150,12 +149,5 @@ class LeviathanTest {
         assertTrue(AbyssLevel.inFunnel(t, g[0] + 0.5, g[1] + 3, g[2] + 0.5) >= 0);
         assertTrue(AbyssLevel.inFunnel(t, g[0] + 0.5, g[1] + 3 + AbyssLevel.PERIOD, g[2] + 0.5) >= 0, "the loop's copy");
         assertEquals(-1, AbyssLevel.inFunnel(t, g[0] + 30.5, g[1] + 3, g[2] + 0.5));
-    }
-
-    @Test
-    void theAbyssSheetIsTheLeviathans() {
-        assertEquals(BossSheet.ABYSS, BossSheet.of("abyss"));
-        assertEquals("relicforge:abyss", BossSheet.ABYSS.origin());
-        assertTrue(BossSheet.LeviathanMoves.ALL.contains(BossSheet.ABYSS.signature()));
     }
 }

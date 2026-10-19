@@ -20,30 +20,12 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf279: relic provenance. Entries with an origin (the Lobby's five) roll only where that origin is asked for or inherited. */
+/** rf279: relic provenance. Entries with an origin roll only where that origin is asked for or inherited (each level's: BossContractTest). */
 class ProvenanceTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator gen = new RelicGenerator(pool);
 
-    private static final List<String> LOBBY = List.of("noclip", "lights_out", "damp", "housekeeping", "rearranged");
     private static final Set<String> LOBBY_ORIGINS = Set.of(Provenance.LOBBY, Provenance.floorOf(Provenance.LOBBY));
-
-    @Test
-    void theLobbysFiveCarryItsOriginAndAreValid() {
-        int n = 0;
-        for (AxisType axis : AxisType.values()) {
-            for (AxisEntry e : pool.entries(axis)) {
-                // rf281 floor stock (FloorStockTest) and rf282 boss levels (their own tests) are checked elsewhere.
-                if (!e.hasOrigin() || !e.origin().equals(Provenance.LOBBY)) continue;
-                n++;
-                assertTrue(LOBBY.contains(e.id()), e.id());
-                assertEquals(Rarity.UNCOMMON, e.minRarity(), e.id());
-                assertFalse(e.words().isEmpty(), e.id() + " needs words");
-                assertNull(AxisJson.problem(e), e.id());
-            }
-        }
-        assertEquals(LOBBY.size(), n);
-    }
 
     @Test
     void originEntriesNeverRollOnOrdinaryRelics() {
@@ -53,26 +35,6 @@ class ProvenanceTest {
                 assertTrue(Provenance.originsOf(g, pool).isEmpty(), "an origin entry on an ordinary relic: " + g);
             }
         }
-    }
-
-    @Test
-    void anOriginsRelicAlwaysCarriesOneOfItsEntries() {
-        int[] seen = new int[LOBBY.size()];
-        for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
-            for (long seed = 0; seed < 600; seed++) {
-                RelicGenome g = gen.generate(r, seed, Set.of(), Provenance.LOBBY);
-                // rf281 (94A): the Lobby's floor stock may join its own entries.
-                Set<String> origins = Provenance.originsOf(g, pool);
-                assertTrue(origins.contains(Provenance.LOBBY), "no lobby entry: " + g);
-                assertTrue(LOBBY_ORIGINS.containsAll(origins), "another origin: " + g);
-                assertEquals(g, gen.generate(r, seed, Set.of(), Provenance.LOBBY), "deterministic");
-                for (int i = 0; i < LOBBY.size(); i++) {
-                    String id = LOBBY.get(i);
-                    if (g.delivery().equals(id) || g.payloads().contains(id) || g.motifs().contains(id)) seen[i]++;
-                }
-            }
-        }
-        for (int i = 0; i < LOBBY.size(); i++) assertTrue(seen[i] > 0, LOBBY.get(i) + " never came up");
     }
 
     @Test
@@ -139,11 +101,12 @@ class ProvenanceTest {
 
     @Test
     void originRoundTripsAndIsChecked() {
-        for (String id : LOBBY) {
-            AxisEntry e = pool.get(AxisType.PAYLOAD, id).or(() -> pool.get(AxisType.MOTIF, id)).or(() -> pool.get(AxisType.DELIVERY, id)).orElseThrow();
-            AxisEntry back = AxisJson.read(e.axis(), id, Json.parseObject(Json.write(AxisJson.write(e, 0))));
-            assertEquals(Provenance.LOBBY, back.origin(), id);
-        }
+        for (AxisType axis : AxisType.values())
+            for (AxisEntry e : pool.entries(axis)) {
+                if (!e.hasOrigin()) continue;
+                AxisEntry back = AxisJson.read(axis, e.id(), Json.parseObject(Json.write(AxisJson.write(e, 0))));
+                assertEquals(e.origin(), back.origin(), e.id());
+            }
         AxisEntry bolt = pool.require(AxisType.DELIVERY, "bolt");
         assertFalse(AxisJson.write(bolt, 0).containsKey("origin"));
         assertNotNull(AxisJson.problem(bolt.withOrigin("Not An Id")));

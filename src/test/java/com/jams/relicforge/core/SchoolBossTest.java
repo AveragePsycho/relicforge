@@ -1,40 +1,17 @@
 package com.jams.relicforge.core;
 
-import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
-import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
-import com.jams.relicforge.core.axis.Provenance;
 import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.SchoolLevel;
 import com.jams.relicforge.core.backrooms.Tile;
-import com.jams.relicforge.core.backrooms.boss.BossBodies;
-import com.jams.relicforge.core.backrooms.boss.BossSheet;
-import com.jams.relicforge.core.cast.ProjectileSpec;
-import com.jams.relicforge.core.data.AxisJson;
-import com.jams.relicforge.core.explain.PowerExplainer;
-import com.jams.relicforge.core.facsimile.BodyAssembly;
-import com.jams.relicforge.core.facsimile.BodyGenerator;
-import com.jams.relicforge.core.facsimile.BodyPart;
-import com.jams.relicforge.core.facsimile.BodyPool;
-import com.jams.relicforge.core.facsimile.Mutant;
-import com.jams.relicforge.core.generation.RelicGenerator;
-import com.jams.relicforge.core.relic.Rarity;
-import com.jams.relicforge.core.relic.RelicGenome;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
+import static com.jams.relicforge.core.BossFixture.at;
+import static com.jams.relicforge.core.BossFixture.explained;
+import static com.jams.relicforge.core.BossFixture.relic;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -42,12 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * and a scoreboard), its sheet and body, its five relic entries.
  */
 class SchoolBossTest {
-    private static final BossSheet SHEET = BossSheet.SCHOOL;
-    private static final List<String> ENTRIES = List.of("dodgeball", "detention", "hall_pass", "the_bell", "pop_quiz");
-
-    private static Epochs at(int epoch) {
-        return (rx, rz) -> epoch;
-    }
 
     /** One region in each 4x4 group can hold a lair, open about 60% of its epochs, and its gym is always drawn there. */
     @Test
@@ -155,237 +126,16 @@ class SchoolBossTest {
         assertTrue(scoreboards >= checked * 3 / 4, "the scoreboard is up, nearly always: " + scoreboards + " in " + checked);
     }
 
-    /** The fittings are the lair's alone: an ordinary region has no lockers on its court and no arena. */
+    // --- the five entries (the rest: BossContractTest) ---------------------------------------------------------
+
+    /** Each reads on its own, and the Principal's own calls have their words. */
     @Test
-    void ordinaryRegionsHaveNoLair() {
-        SchoolLevel level = new SchoolLevel(91);
-        for (int rx = -6; rx < 6; rx++)
-            for (int rz = -6; rz < 6; rz++)
-                if (!level.lair(rx, rz, 0)) {
-                    assertTrue(level.lairDoors(rx, rz, 0).isEmpty());
-                    assertNull(level.lairArena(rx, rz, 0));
-                }
-    }
-
-    /** Every Principal rises with its crown first, four parts and at least three moves, The Bell among them. */
-    @Test
-    void principalRolls() {
-        Set<String> crowns = new HashSet<>();
-        Map<String, Integer> moves = new HashMap<>();
-        int four = 0;
-        for (long seed = 0; seed < 500; seed++) {
-            List<String> parts = SHEET.startParts(seed);
-            assertEquals(parts, SHEET.startParts(seed), "same seed, same boss");
-            assertTrue(SHEET.crowns().stream().anyMatch(c -> c.split("\\+")[0].equals(parts.get(0))), "crown first: " + parts);
-            assertTrue(parts.size() >= SHEET.startParts(), "four parts: " + parts);
-            assertEquals(parts.size(), new HashSet<>(parts).size());
-            Set<String> m = SHEET.moves(parts);
-            assertTrue(m.contains(BossSheet.SchoolMoves.THE_BELL));
-            assertTrue(m.size() >= 3, "three moves: " + parts + " " + m);
-            if (m.size() >= 4) four++;
-            for (String mv : m) moves.merge(mv, 1, Integer::sum);
-            int heads = 0, legs = 0;
-            for (String p : parts) {
-                if (BossSheet.slot(p).equals("head")) heads++;
-                if (BossSheet.slot(p).equals("legs")) legs++;
-            }
-            assertTrue(heads <= 1 && legs <= 1);
-            crowns.add(parts.get(0));
-        }
-        assertEquals(SHEET.crowns().size(), crowns.size(), "every crown turns up");
-        assertEquals(5, moves.size(), "every move turns up: " + moves);
-        assertTrue(four >= 250, "four moves to start, mostly: " + four);
-        assertEquals("the Principal of Homeroom 7", String.format(SHEET.title(), 7));
-        assertEquals("relicforge:locker_key", SHEET.material());
-        assertSame(SHEET, BossSheet.of("school"));
-        assertEquals(Rarity.RARE, SHEET.relic());
-    }
-
-    /** 100 Principals: each wears its crown and every part it rolled, has its moves, and fits the gym; stages pull fixtures on. */
-    @Test
-    void principalBodiesWearTheirPartsAndFit() throws IOException {
-        BodyPool pool = FacsimileTest.pool();
-        SchoolLevel level = new SchoolLevel(5);
-        int[] arena = null;
-        for (int r = 0; arena == null && r < 256; r++) arena = level.lairArena(r % 16, r / 16, 0);
-        assertNotNull(arena);
-        int roomHeight = arena[4] - arena[1] - 1, roomWidth = Math.min(arena[3] - arena[0], arena[5] - arena[2]) - 1;
-        int pulled = 0;
-        double tallest = 0;
-        for (long seed = 0; seed < 100; seed++) {
-            List<String> want = SHEET.startParts(seed);
-            BossBodies.Rolled r = BossBodies.roll(pool, SHEET, want, seed);
-            assertNotNull(r);
-            assertTrue(r.parts().contains(want.get(0)), "crown worn: " + want + " -> " + r.parts());
-            assertEquals(want.size(), r.parts().size(), "every part worn: " + want + " -> " + r.parts());
-            assertTrue(SHEET.moves(r.parts()).size() >= 3);
-            BodyAssembly.Assembled a = BodyAssembly.assemble(pool, r.body());
-            double h = Math.min(Mutant.MAX_HEIGHT, a.heightBlocks()), wd = Math.min(Mutant.MAX_WIDTH, a.widthBlocks());
-            tallest = Math.max(tallest, h);
-            assertTrue(h < roomHeight && h < 9, "fits the gym: " + h);
-            assertTrue(wd < roomWidth / 2.0, "fits the court, room to spare: " + wd);
-            List<String> has = new ArrayList<>(r.parts());
-            var g = r.body();
-            for (int stage = 1; stage <= 2; stage++) {
-                for (String p = SHEET.pull(has, stage); p != null; p = SHEET.pull(has, stage)) {
-                    assertEquals("fixture", BossSheet.slot(p));
-                    var next = BossBodies.wear(pool, g, p, seed + stage);
-                    has.add(p);
-                    if (next != null) {
-                        g = next;
-                        pulled++;
-                        break;
-                    }
-                }
-            }
-        }
-        assertTrue(pulled >= 120, "stage pulls go on: " + pulled + "/200");
-        assertTrue(tallest > 3, "tall: " + tallest);
-    }
-
-    /** Its parts are the School's own: tagged with the level, never on an ordinary body. */
-    @Test
-    void schoolPartsAreTheLevelsOwn() throws IOException {
-        BodyPool pool = FacsimileTest.pool();
-        Set<String> fixtures = new HashSet<>();
-        for (BodyPart p : BodyGenerator.fixtures(pool, "level:school")) fixtures.add(p.id());
-        Set<String> want = new HashSet<>();
-        Set<String> all = new HashSet<>(SHEET.parts());
-        for (String c : SHEET.crowns()) all.addAll(List.of(c.split("\\+")));
-        for (String p : SHEET.pulls()) all.add(p);
-        for (String p : all) {
-            BodyPart.Slot slot = switch (BossSheet.slot(p)) {
-                case "head" -> BodyPart.Slot.HEAD;
-                case "legs" -> BodyPart.Slot.LEG;
-                default -> BodyPart.Slot.FIXTURE;
-            };
-            BodyPart part = pool.get(slot, BossSheet.id(p)).orElseThrow(() -> new AssertionError("no part " + p));
-            assertTrue(part.provides().contains("level:school"), p);
-            if (slot == BodyPart.Slot.FIXTURE) want.add(part.id());
-            else assertTrue(BodyGenerator.levelGated(part), p + " must never roll on an ordinary body");
-        }
-        assertEquals(want, fixtures);
-        for (long seed = 0; seed < 400; seed++) {
-            var g = BodyGenerator.generate(pool, seed);
-            assertNotEquals("pa_horn", g.head(), "a level's head on an ordinary body");
-            assertNotEquals("desk_legs", g.legL());
-        }
-    }
-
-    // --- the five entries ---------------------------------------------------------------------------------------
-
-    private final AxisPool axes = DefaultAxisPool.create();
-    private final RelicGenerator gen = new RelicGenerator(axes);
-
-    private AxisEntry entry(String id) {
-        for (AxisType t : AxisType.values()) {
-            var e = axes.get(t, id);
-            if (e.isPresent() && Provenance.SCHOOL.equals(e.get().origin())) return e.get();
-        }
-        throw new AssertionError(id);
-    }
-
-    @Test
-    void theFiveCarryTheSchoolOrigin() {
-        int n = 0;
-        for (AxisType axis : AxisType.values())
-            for (AxisEntry e : axes.entries(axis)) if (Provenance.SCHOOL.equals(e.origin())) n++;
-        assertEquals(ENTRIES.size(), n);
-        for (String id : ENTRIES) {
-            AxisEntry e = entry(id);
-            assertEquals(Provenance.SCHOOL, e.origin(), id);
-            assertEquals(Rarity.RARE, e.minRarity(), id);
-            assertFalse(e.words().isEmpty(), id);
-            assertNull(AxisJson.problem(e), id);
-        }
-        // No clash with the School's floor stock (relicforge:floor/school) or anything else of the same axis.
-        for (String id : ENTRIES) {
-            AxisEntry e = entry(id);
-            int same = 0;
-            for (AxisEntry o : axes.entries(e.axis())) if (o.id().equals(id)) same++;
-            assertEquals(1, same, id + " clashes");
-        }
-        assertEquals(AxisType.DELIVERY, entry("dodgeball").axis());
-        assertEquals(AxisType.PAYLOAD, entry("detention").axis());
-        assertEquals(AxisType.PAYLOAD, entry("hall_pass").axis());
-        assertEquals(AxisType.MOTIF, entry("the_bell").axis());
-        assertEquals(AxisType.MOTIF, entry("pop_quiz").axis());
-        assertEquals(ProjectileSpec.Look.BALL, ProjectileSpec.Look.valueOf("BALL"));
-    }
-
-    @Test
-    void aPrincipalsRelicCarriesOneOfThem() {
-        int[] seen = new int[ENTRIES.size()];
-        for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
-            for (long seed = 0; seed < 600; seed++) {
-                RelicGenome g = gen.generate(r, seed, Set.of(), Provenance.SCHOOL);
-                assertTrue(Provenance.originsOf(g, axes).contains(Provenance.SCHOOL), "no school entry: " + g);
-                assertTrue(Set.of(Provenance.SCHOOL, Provenance.floorOf(Provenance.SCHOOL)).containsAll(Provenance.originsOf(g, axes)),
-                        "another origin: " + g);
-                for (int i = 0; i < ENTRIES.size(); i++) {
-                    String id = ENTRIES.get(i);
-                    if (g.delivery().equals(id) || g.payloads().contains(id) || g.motifs().contains(id)) seen[i]++;
-                }
-            }
-        }
-        for (int i = 0; i < ENTRIES.size(); i++) assertTrue(seen[i] > 0, ENTRIES.get(i) + " never came up");
-        for (long seed = 0; seed < 2000; seed++) {
-            RelicGenome g = gen.generate(Rarity.RARE, seed * 7919, Set.of());
-            assertFalse(Provenance.originsOf(g, axes).contains(Provenance.SCHOOL), "a school entry on an ordinary relic");
-        }
-    }
-
-    /** Each reads through the explainer with every line and name in the lang file; the boss's own keys are there. */
-    @Test
-    void theyReadWell() throws IOException {
-        Map<String, String> lang = lang();
-        for (String id : ENTRIES) assertTrue(lang.containsKey("relicforge." + entry(id).axis().id() + "." + id), id + " has no name");
-        for (long seed = 0; seed < 300; seed++) {
-            RelicGenome g = gen.generate(Rarity.RARE, seed, Set.of(), Provenance.SCHOOL);
-            for (PowerExplainer.Line l : PowerExplainer.explain(g, axes)) check(l.key(), l.args(), lang);
-        }
-        for (String payload : List.of("detention", "hall_pass")) {
-            RelicGenome p = new RelicGenome(1, Rarity.RARE, 1, 1.0, "bolt", List.of(payload), List.of(), List.of(), List.of("force"),
-                    List.of(), List.of(), "x");
-            List<PowerExplainer.Line> lines = PowerExplainer.explain(p, axes);
-            for (PowerExplainer.Line l : lines) check(l.key(), l.args(), lang);
-            assertFalse(lines.isEmpty(), payload);
-        }
-        for (String motif : List.of("the_bell", "pop_quiz")) {
-            RelicGenome m = new RelicGenome(1, Rarity.RARE, 1, 1.0, "bolt", List.of("burst_damage"), List.of(motif), List.of(), List.of("force"),
-                    List.of(), List.of(), "x");
-            List<PowerExplainer.Line> lines = PowerExplainer.explain(m, axes);
-            for (PowerExplainer.Line l : lines) check(l.key(), l.args(), lang);
-            assertFalse(lines.isEmpty(), motif);
-        }
-        RelicGenome ball = new RelicGenome(1, Rarity.RARE, 1, 1.0, "dodgeball", List.of("burst_damage"), List.of(), List.of(), List.of("force"),
-                List.of(), List.of(), "x");
-        for (PowerExplainer.Line l : PowerExplainer.explain(ball, axes)) check(l.key(), l.args(), lang);
-        for (String k : List.of("entity.relicforge.department_head.principal", "item.relicforge.name_badge.level.school",
-                "item.relicforge.requisition_school", "item.relicforge.requisition_school.desc", "item.relicforge.requisition_school.wrong_level",
-                "message.relicforge.backrooms.boss.wake.school", "item.relicforge.locker_key",
-                "message.relicforge.backrooms.boss.principal.pop_quiz", "message.relicforge.backrooms.boss.principal.detention",
+    void eachReadsAndThePrincipalSpeaks() {
+        AxisPool axes = DefaultAxisPool.create();
+        explained(relic("dodgeball", "detention", "the_bell", "force"), axes);
+        explained(relic("bolt", "hall_pass", "pop_quiz", "force"), axes);
+        TestLang.assertHas("message.relicforge.backrooms.boss.principal.pop_quiz", "message.relicforge.backrooms.boss.principal.detention",
                 "message.relicforge.backrooms.boss.principal.roll_call", "message.relicforge.backrooms.boss.principal.shape.circle",
-                "message.relicforge.backrooms.boss.principal.shape.square", "message.relicforge.backrooms.boss.principal.shape.triangle")) {
-            assertTrue(lang.containsKey(k), k);
-        }
-    }
-
-    private static void check(String key, List<Object> args, Map<String, String> lang) {
-        for (String vanilla : List.of("effect.minecraft.", "entity.minecraft.", "block.minecraft.", "attribute.name.", "biome.minecraft.", "item.minecraft.", "enchantment.minecraft.")) {
-            if (key.startsWith(vanilla)) return;
-        }
-        String template = lang.get(key);
-        assertNotNull(template, "missing lang " + key);
-        assertEquals(args.size(), template.replace("%%", "").split("%s", -1).length - 1, key + " argument count");
-        for (Object a : args) if (a instanceof PowerExplainer.Key k) check(k.key(), k.args(), lang);
-    }
-
-    private static Map<String, String> lang() throws IOException {
-        String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
-        Map<String, String> out = new HashMap<>();
-        Matcher m = Pattern.compile("\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]++|\\\\.)*+)\"").matcher(json);
-        while (m.find()) out.put(m.group(1), m.group(2));
-        return out;
+                "message.relicforge.backrooms.boss.principal.shape.square", "message.relicforge.backrooms.boss.principal.shape.triangle");
     }
 }
