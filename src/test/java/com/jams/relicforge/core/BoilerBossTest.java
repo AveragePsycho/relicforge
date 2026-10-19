@@ -242,7 +242,8 @@ class BoilerBossTest {
                 if (g.delivery().equals("conveyor")) {
                     assertTrue(lines.stream().anyMatch(l -> l.key().endsWith("delivery.shape.area.belt")), "the belt is explained: " + g);
                 }
-                if (g.payloads().contains("scald")) {
+                // A placed structure (a bridge) deals no damage of its own, so it has no damage type to name.
+                if (g.payloads().contains("scald") && lines.stream().noneMatch(l -> l.key().endsWith("conjured.placeable"))) {
                     assertTrue(lines.stream().anyMatch(l -> l.args().stream().anyMatch(a -> a instanceof PowerExplainer.Key k
                             && k.key().endsWith("damage_type.steam"))), "steam is named: " + g);
                 }

@@ -140,6 +140,9 @@ import java.util.Set;
  *   decoy         [seconds, radius, hits, count] a double of the caster draws the creatures hunting them (self or
  *                                               point); with count, a ring of them, each drawing those nearest it
  *   images        [count, seconds]              mirror images circle the caster; blows may strike one instead
+ * Arcana (rf443; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
+ *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
+ *                                               card into its hand, if it has room (nothing without one)
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -171,7 +174,9 @@ public final class Primitives {
             // rf282: the Parkade's
             "later", "cloud",
             // rf289: the Hotel's (Silenced: no relic casting)
-            "silence");
+            "silence",
+            // rf443: Arcana's companion (a hit draws a card for the deck the caster carries)
+            "draw_card");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

@@ -429,6 +429,9 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
+            // --- Arcana (rf443) ---------------------------------------------------------------------------
+            spec("deal", Rarity.RARE, "deal", p("burst_damage"), mo("stacked_deck"), none(), e("psychic")),
+            spec("draw", Rarity.RARE, "bolt", p("burst_damage", "draw"), none(), m("wild_card"), e("fire")),
             // --- intangible forms (rf87) -----------------------------------------------------------------
             spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
             spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),

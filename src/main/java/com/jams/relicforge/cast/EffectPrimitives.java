@@ -339,6 +339,7 @@ public final class EffectPrimitives {
             }
             case "cast_relic" -> castSelected(ctx, target, e.num("power", 1));
             // Necromancy and folding (rf58): summon.ThrallService, cast.Banishment.
+            case "draw_card" -> com.jams.relicforge.arcana.ArcanaService.drawFor(ctx, target, point); // rf443
             case "raise_thrall" -> {
                 if (target != null && target != caster && !target.isAlive()) com.jams.relicforge.summon.ThrallService.raiseFrom(ctx, target);
             }

@@ -1229,7 +1229,20 @@ public final class DefaultAxisPool {
         school(pool);   // rf291
         abyss(pool);   // Abyss step 6
         minimap(pool);   // rf386
+        arcana(pool);   // rf443
         return pool;
+    }
+
+    /**
+     * rf443, Arcana (core.rite.ArcanaRite): the deal delivery is the deck itself; the rest are companions that only
+     * matter beside one. draw (on shots: a hit draws a card for the deck you carry), stacked_deck (on the deck: the next card
+     * shows, and an empty hand's sneak-cast cuts it) and wild_card (each relic carrying it deals a joker into the deck).
+     */
+    private static void arcana(AxisPool pool) {
+        delivery(pool, "deal", 3, Rarity.RARE, tags("rite_cast", "deck", "rite:arcana"), "Deck", "Hand", "Arcana");
+        composed(pool, "draw", 2, none(), tags("projectile", "missile"), tags("self_only"), fx("draw_card"));
+        motif(pool, "stacked_deck", 4, none(), tags("deck"), "of the Stacked Deck", "of Marked Cards");
+        modifier(pool, "wild_card", 2, none(), none());
     }
 
     /**
