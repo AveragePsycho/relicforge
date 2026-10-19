@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "rail=false": {
+      "model": "relicforge:block/archivist_light_bridge"
+    },
+    "rail=true": {
+      "model": "relicforge:block/archivist_light_bridge_rail"
+    }
+  }
+}

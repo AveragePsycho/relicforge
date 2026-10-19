@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "relicforge:block/archivist_iris_rim"
+    },
+    "open=true": {
+      "model": "relicforge:block/archivist_iris_rim_open"
+    }
+  }
+}

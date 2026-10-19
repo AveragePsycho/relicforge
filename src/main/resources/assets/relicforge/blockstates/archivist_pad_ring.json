@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "relicforge:block/archivist_pad_ring"
+    },
+    "lit=true": {
+      "model": "relicforge:block/archivist_pad_ring_lit"
+    }
+  }
+}

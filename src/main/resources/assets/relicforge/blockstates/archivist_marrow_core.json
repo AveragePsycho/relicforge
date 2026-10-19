@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "cleansed=false": {
+      "model": "relicforge:block/archivist_marrow_core"
+    },
+    "cleansed=true": {
+      "model": "relicforge:block/archivist_marrow_core_cleansed"
+    }
+  }
+}

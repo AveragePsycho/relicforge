@@ -250,7 +250,7 @@ public final class InsidePlan {
                 double ang = Math.atan2(dy, dz) + rr * 0.18;
                 double k = (ang / (Math.PI * 2) + 1) * 8;
                 double frac = k - Math.floor(k);
-                s.put(x, y, z, Fill.DOOR_LID, frac < 0.12 || rr < 0.8 ? 2 : ((int) Math.floor(k)) & 1);
+                s.put(x, y, z, Fill.DOOR_LID, frac < 0.2 || rr < 0.8 ? 2 : ((int) Math.floor(k)) & 1);
             } else if (rr < DOOR_R + 1.5) {
                 s.put(x, y, z, Fill.DOOR_RIM, open ? 1 : 0);
             } else if (y == topY) {

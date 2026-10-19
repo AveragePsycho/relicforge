@@ -1,0 +1,208 @@
+package com.jams.relicforge.archivist.inside;
+
+import com.jams.relicforge.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
+
+/**
+ * The Archivist's own blocks, ring one's body inside it (blight/archivist-inside-design.md), in the look the sky paints
+ * it ({@code WitnessMesh}): pale tissue, gold plate, the Blight's lit blue on what it holds and the body's warm gold once
+ * cleansed. They're a boss arena: unbreakable (bedrock's hardness, no explosion moves them), drop nothing, can't be
+ * pushed, and have no items (as the dark between's blocks). Textures, models and blockstates come from
+ * tools/gen_inside_blocks.py. {@link InsideChunkGenerator#state} says which block each fill is.
+ */
+public final class InsideBlocks {
+    private InsideBlocks() {}
+
+    public static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, 2);
+    /** Gold-lit (the body's) rather than the Blight's blue. */
+    public static final BooleanProperty CLEANSED = BooleanProperty.create("cleansed");
+    public static final IntegerProperty BLADE = IntegerProperty.create("blade", 0, 1);
+    public static final BooleanProperty GLINT = BooleanProperty.create("glint");
+    public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 3);
+    public static final BooleanProperty SEAM = BooleanProperty.create("seam");
+    public static final BooleanProperty RAIL = BooleanProperty.create("rail");
+    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
+
+    private static BlockBehaviour.Properties body(MapColor colour, SoundType sound, ToIntFunction<BlockState> light) {
+        return BlockBehaviour.Properties.of().mapColor(colour).strength(-1f, 3_600_000f).sound(sound).lightLevel(light)
+                .pushReaction(PushReaction.BLOCK).noLootTable().isValidSpawn((s, l, p, e) -> false);
+    }
+
+    private static BlockBehaviour.Properties body(MapColor colour, SoundType sound) {
+        return body(colour, sound, s -> 0);
+    }
+
+    /** See-through (a lens, a battery's crystal, hard light): lets light and sight through, never suffocates. */
+    private static BlockBehaviour.Properties clear(BlockBehaviour.Properties p) {
+        return p.noOcclusion().isViewBlocking((s, l, pos) -> false).isSuffocating((s, l, pos) -> false)
+                .isRedstoneConductor((s, l, pos) -> false);
+    }
+
+    private static <B extends Block> RegistryObject<B> reg(String name, Supplier<B> block) {
+        return ModBlocks.BLOCKS.register(name, block);
+    }
+
+    private static RegistryObject<Block> plain(String name, BlockBehaviour.Properties p) {
+        return reg(name, () -> new Block(p));
+    }
+
+    // ---- tissue, veins, crust ---------------------------------------------------------------------------------------
+    public static final RegistryObject<Block> TISSUE = reg("archivist_tissue",
+            () -> new Stated(body(MapColor.SAND, SoundType.MUD), VARIANT));
+    public static final RegistryObject<Block> TISSUE_DEEP = plain("archivist_tissue_deep", body(MapColor.DIRT, SoundType.PACKED_MUD));
+    /** Tissue the Blight's crust is creeping over (the crust's edge). */
+    public static final RegistryObject<Block> CRUST_EDGE = plain("archivist_crust_edge", body(MapColor.COLOR_BLACK, SoundType.MUD, s -> 3));
+    public static final RegistryObject<Block> VEIN = reg("archivist_vein",
+            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(CLEANSED) ? 12 : 9), CLEANSED));
+
+    // ---- plate -------------------------------------------------------------------------------------------------------
+    public static final RegistryObject<Block> PLATE = plain("archivist_plate", body(MapColor.GOLD, SoundType.METAL));
+    public static final RegistryObject<Block> PLATE_RIB = plain("archivist_plate_rib", body(MapColor.GOLD, SoundType.METAL));
+    public static final RegistryObject<Block> PLATE_CAP = plain("archivist_plate_cap", body(MapColor.COLOR_BROWN, SoundType.METAL));
+    public static final RegistryObject<Block> LAMP = plain("archivist_lamp", body(MapColor.GOLD, SoundType.FROGLIGHT, s -> 15));
+
+    // ---- iris doors --------------------------------------------------------------------------------------------------
+    public static final RegistryObject<Block> IRIS_BLADE = reg("archivist_iris_blade",
+            () -> new Stated(body(MapColor.GOLD, SoundType.METAL), BLADE));
+    /** The Blight's seam: a column, its lit face at the ends of its axis (x in a door, y in a socket's floor). */
+    public static final RegistryObject<Block> IRIS_SEAM = reg("archivist_iris_seam",
+            () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.SCULK, s -> s.getValue(CLEANSED) ? 12 : 9), AXIS, CLEANSED));
+    public static final RegistryObject<Block> IRIS_RIM = reg("archivist_iris_rim",
+            () -> new Stated(body(MapColor.GOLD, SoundType.METAL, s -> s.getValue(OPEN) ? 13 : 7), OPEN));
+
+    // ---- great eyes --------------------------------------------------------------------------------------------------
+    public static final RegistryObject<Block> SOCKET_RIM = plain("archivist_socket_rim", body(MapColor.GOLD, SoundType.METAL));
+    public static final RegistryObject<Block> SOCKET_LID = plain("archivist_socket_lid", body(MapColor.COLOR_BLACK, SoundType.SCULK));
+    public static final RegistryObject<Block> LENS = reg("archivist_lens",
+            () -> new Clear(clear(body(MapColor.SNOW, SoundType.GLASS))));
+    public static final RegistryObject<Block> LENS_RIM = plain("archivist_lens_rim", body(MapColor.GOLD, SoundType.FROGLIGHT, s -> 12));
+    public static final RegistryObject<Block> EYE_IRIS = reg("archivist_eye_iris",
+            () -> new Stated(body(MapColor.COLOR_ORANGE, SoundType.SLIME_BLOCK, s -> s.getValue(GLINT) ? 10 : 2), GLINT));
+    public static final RegistryObject<Block> EYE_PUPIL = plain("archivist_eye_pupil", body(MapColor.COLOR_BLACK, SoundType.SLIME_BLOCK));
+
+    // ---- batteries ---------------------------------------------------------------------------------------------------
+    public static final RegistryObject<Block> BATTERY_SHELL = reg("archivist_battery_shell",
+            () -> new ClearStated(clear(body(MapColor.COLOR_YELLOW, SoundType.AMETHYST, s -> new int[] {0, 3, 7, 13}[s.getValue(CHARGE)])), CHARGE));
+    public static final RegistryObject<Block> BATTERY_CORE = reg("archivist_battery_core",
+            () -> new Stated(body(MapColor.COLOR_YELLOW, SoundType.AMETHYST, s -> new int[] {0, 6, 11, 15}[s.getValue(CHARGE)]), CHARGE));
+
+    // ---- spawners (marrow) -------------------------------------------------------------------------------------------
+    public static final RegistryObject<Block> MARROW = reg("archivist_marrow",
+            () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.SCULK, s -> 6), CLEANSED));
+    public static final RegistryObject<Block> MARROW_CORE = reg("archivist_marrow_core",
+            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.SCULK_CATALYST, s -> 13), CLEANSED));
+
+    // ---- Font wells, put-back pads -----------------------------------------------------------------------------------
+    public static final RegistryObject<Block> WELL_RIM = plain("archivist_well_rim", body(MapColor.QUARTZ, SoundType.BONE_BLOCK));
+    public static final RegistryObject<Block> WELL_BED = plain("archivist_well_bed", body(MapColor.SNOW, SoundType.CALCITE));
+    public static final RegistryObject<Block> PAD = plain("archivist_pad", body(MapColor.COLOR_BROWN, SoundType.METAL));
+    public static final RegistryObject<Block> PAD_RING = reg("archivist_pad_ring",
+            () -> new Stated(body(MapColor.GOLD, SoundType.METAL, s -> s.getValue(LIT) ? 12 : 0), LIT));
+    public static final RegistryObject<Block> PAD_CORE = reg("archivist_pad_core",
+            () -> new Stated(body(MapColor.GOLD, SoundType.METAL, s -> s.getValue(LIT) ? 15 : 0), LIT));
+
+    // ---- rifts and their light bridges -------------------------------------------------------------------------------
+    /** A rift's plate lip; with {@link #SEAM} the Blight's lit seam along its top (gold-lit once cleansed). */
+    public static final RegistryObject<Block> RIFT_LIP = reg("archivist_rift_lip",
+            () -> new Stated(body(MapColor.GOLD, SoundType.METAL, s -> s.getValue(SEAM) ? (s.getValue(CLEANSED) ? 12 : 9) : 0), SEAM, CLEANSED));
+    /** Hard light over a rift while its battery is lit: walkable, see-through, full-bright; rails along its edges. */
+    public static final RegistryObject<Block> LIGHT_BRIDGE = reg("archivist_light_bridge",
+            () -> new ClearStated(clear(body(MapColor.COLOR_YELLOW, SoundType.AMETHYST, s -> s.getValue(RAIL) ? 15 : 13))
+                    .emissiveRendering((s, l, p) -> true), RAIL));
+
+    /** Loads this class so the shared block register hears of everything above. */
+    static void init() {}
+
+    // ---- the block types ---------------------------------------------------------------------------------------------
+
+    /**
+     * A body block with the given state properties (booleans default false, an axis y, numbers their least). The properties travel in a
+     * thread-local because {@link Block}'s constructor builds the state definition before a subclass's fields are set.
+     */
+    public static class Stated extends Block {
+        private static final ThreadLocal<net.minecraft.world.level.block.state.properties.Property<?>[]> PENDING = new ThreadLocal<>();
+
+        public Stated(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>... props) {
+            super(pending(p, props));
+            PENDING.remove();
+            BlockState s = stateDefinition.any();
+            for (var prop : props) if (prop instanceof BooleanProperty bool) s = s.setValue(bool, false);
+            if (s.hasProperty(AXIS)) s = s.setValue(AXIS, Direction.Axis.Y);
+            registerDefaultState(s);
+        }
+
+        private static BlockBehaviour.Properties pending(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>[] props) {
+            PENDING.set(props);
+            return p;
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            net.minecraft.world.level.block.state.properties.Property<?>[] props = PENDING.get();
+            if (props != null && props.length > 0) b.add(props);
+        }
+    }
+
+    /** See-through, sharing light and hiding its own inner faces, like glass. */
+    public static class Clear extends Block {
+        public Clear(BlockBehaviour.Properties p) {
+            super(p);
+        }
+
+        @Override
+        public boolean skipRendering(BlockState state, BlockState next, Direction side) {
+            return next.is(this) || super.skipRendering(state, next, side);
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+            return true;
+        }
+
+        @Override
+        public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+            return 1f;
+        }
+    }
+
+    /** {@link Clear} with state properties. */
+    public static class ClearStated extends Stated {
+        public ClearStated(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>... props) {
+            super(p, props);
+        }
+
+        @Override
+        public boolean skipRendering(BlockState state, BlockState next, Direction side) {
+            return next.is(this) || super.skipRendering(state, next, side);
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+            return true;
+        }
+
+        @Override
+        public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+            return 1f;
+        }
+    }
+}
