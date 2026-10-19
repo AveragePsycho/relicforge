@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "axis=y,cleansed=false": {
+      "model": "relicforge:block/archivist_iris_seam"
+    },
+    "axis=z,cleansed=false": {
+      "model": "relicforge:block/archivist_iris_seam",
+      "x": 90
+    },
+    "axis=x,cleansed=false": {
+      "model": "relicforge:block/archivist_iris_seam",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,cleansed=true": {
+      "model": "relicforge:block/archivist_iris_seam_cleansed"
+    },
+    "axis=z,cleansed=true": {
+      "model": "relicforge:block/archivist_iris_seam_cleansed",
+      "x": 90
+    },
+    "axis=x,cleansed=true": {
+      "model": "relicforge:block/archivist_iris_seam_cleansed",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

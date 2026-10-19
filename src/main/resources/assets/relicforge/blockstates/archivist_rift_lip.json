@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "cleansed=false,seam=false": {
+      "model": "relicforge:block/archivist_rift_lip"
+    },
+    "cleansed=true,seam=false": {
+      "model": "relicforge:block/archivist_rift_lip"
+    },
+    "cleansed=false,seam=true": {
+      "model": "relicforge:block/archivist_rift_seam"
+    },
+    "cleansed=true,seam=true": {
+      "model": "relicforge:block/archivist_rift_seam_cleansed"
+    }
+  }
+}

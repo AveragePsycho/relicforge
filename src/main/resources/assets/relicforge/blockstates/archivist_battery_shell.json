@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "relicforge:block/archivist_battery_shell_0"
+    },
+    "charge=1": {
+      "model": "relicforge:block/archivist_battery_shell_1"
+    },
+    "charge=2": {
+      "model": "relicforge:block/archivist_battery_shell_2"
+    },
+    "charge=3": {
+      "model": "relicforge:block/archivist_battery_shell_3"
+    }
+  }
+}

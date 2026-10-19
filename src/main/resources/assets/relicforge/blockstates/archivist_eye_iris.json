@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "glint=false": {
+      "model": "relicforge:block/archivist_eye_iris"
+    },
+    "glint=true": {
+      "model": "relicforge:block/archivist_eye_iris_glint"
+    }
+  }
+}

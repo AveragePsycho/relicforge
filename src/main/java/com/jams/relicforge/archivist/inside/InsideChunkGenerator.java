@@ -1,16 +1,14 @@
 package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.archivist.beyond.BeyondContent;
-import com.jams.relicforge.blight.block.BlightBlocks;
-import com.jams.relicforge.blight.block.BlightConduitBlock;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
-import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.registry.ModBlocks;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -28,6 +26,7 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraftforge.registries.RegistryObject;
 
 import java.util.HashSet;
 import java.util.List;
@@ -55,50 +54,68 @@ public class InsideChunkGenerator extends ChunkGenerator {
         return CODEC;
     }
 
-    /** The block a fill is (the sky's mesh colours, from vanilla blocks and the Blight's own). Null is air. */
+    /**
+     * The block a fill is: the Archivist's own ({@link InsideBlocks}, the sky's mesh colours), the Blight's chitin for
+     * the heart of its crust, the Font, and a barrier. Null is air. The same (fill, tag) always gives the same state, so
+     * a restamp only touches what changed.
+     */
     public static BlockState state(Fill fill, int tag) {
-        int annex = Aspect.ANNEX.ordinal();
         return switch (fill) {
-            case TISSUE -> (tag == 1 ? Blocks.MUSHROOM_STEM : tag == 2 ? Blocks.STRIPPED_BIRCH_WOOD : Blocks.WHITE_TERRACOTTA).defaultBlockState();
-            case TISSUE_DEEP -> Blocks.PACKED_MUD.defaultBlockState();
-            case CRUST -> tag == 1 ? Blocks.POLISHED_BLACKSTONE.defaultBlockState() : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
-            case VEIN -> tag == 1 ? Blocks.OCHRE_FROGLIGHT.defaultBlockState() : conduit(annex);
-            case PLATE -> Blocks.CUT_SANDSTONE.defaultBlockState();
-            case PLATE_RIB -> Blocks.SMOOTH_SANDSTONE.defaultBlockState();
-            case PLATE_DARK -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-            case LAMP -> Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState();
+            case TISSUE -> InsideBlocks.TISSUE.get().defaultBlockState().setValue(InsideBlocks.VARIANT, Math.min(2, Math.max(0, tag)));
+            case TISSUE_DEEP -> InsideBlocks.TISSUE_DEEP.get().defaultBlockState();
+            case CRUST -> tag == 1 ? InsideBlocks.CRUST_EDGE.get().defaultBlockState() : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+            case VEIN -> cleansed(InsideBlocks.VEIN, tag == 1);
+            case PLATE -> InsideBlocks.PLATE.get().defaultBlockState();
+            case PLATE_RIB -> InsideBlocks.PLATE_RIB.get().defaultBlockState();
+            case PLATE_DARK -> InsideBlocks.PLATE_CAP.get().defaultBlockState();
+            case LAMP -> InsideBlocks.LAMP.get().defaultBlockState();
             case BARRIER -> Blocks.BARRIER.defaultBlockState();
-            case DOOR_LID -> tag == 2 ? conduit(annex) : (tag == 1 ? Blocks.SMOOTH_SANDSTONE : Blocks.CUT_SANDSTONE).defaultBlockState();
-            case DOOR_RIM -> tag == 1 ? Blocks.OCHRE_FROGLIGHT.defaultBlockState() : conduit(annex);
-            case SOCKET_RIM -> Blocks.CUT_SANDSTONE.defaultBlockState();
-            case SOCKET_SEAM -> conduit(annex);
-            case SOCKET_LID -> ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
-            case LENS -> Blocks.BLACK_STAINED_GLASS.defaultBlockState();
-            case LENS_RIM -> Blocks.OCHRE_FROGLIGHT.defaultBlockState();
-            case PUPIL -> Blocks.BLACK_CONCRETE.defaultBlockState();
-            case IRIS -> (tag == 1 ? Blocks.SHROOMLIGHT : Blocks.ORANGE_CONCRETE).defaultBlockState();
-            case BATTERY_SHELL -> (switch (tag) {
-                case 1 -> Blocks.PURPLE_STAINED_GLASS;
-                case 2 -> Blocks.LIGHT_BLUE_STAINED_GLASS;
-                case 3 -> Blocks.WHITE_STAINED_GLASS;
-                default -> Blocks.TINTED_GLASS;
-            }).defaultBlockState();
-            case BATTERY_CORE -> (tag >= 2 ? Blocks.SEA_LANTERN : tag == 1 ? Blocks.AMETHYST_BLOCK : Blocks.OBSIDIAN).defaultBlockState();
-            case MARROW -> tag == 1 ? Blocks.HONEYCOMB_BLOCK.defaultBlockState()
-                    : ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, annex);
-            case MARROW_CORE -> tag == 1 ? Blocks.OCHRE_FROGLIGHT.defaultBlockState() : conduit(annex);
-            case WELL_RIM -> Blocks.QUARTZ_BRICKS.defaultBlockState();
-            case WELL_BED -> Blocks.CALCITE.defaultBlockState();
+            // the door stands across the band (its face looks along x): the seam's lit face turns to match
+            case DOOR_LID -> tag == 2 ? seam(Direction.Axis.X)
+                    : InsideBlocks.IRIS_BLADE.get().defaultBlockState().setValue(InsideBlocks.BLADE, tag == 1 ? 1 : 0);
+            case DOOR_RIM -> InsideBlocks.IRIS_RIM.get().defaultBlockState().setValue(InsideBlocks.OPEN, tag == 1);
+            case SOCKET_RIM -> InsideBlocks.SOCKET_RIM.get().defaultBlockState();
+            case SOCKET_SEAM -> seam(Direction.Axis.Y);
+            case SOCKET_LID -> InsideBlocks.SOCKET_LID.get().defaultBlockState();
+            case LENS -> InsideBlocks.LENS.get().defaultBlockState();
+            case LENS_RIM -> InsideBlocks.LENS_RIM.get().defaultBlockState();
+            case PUPIL -> InsideBlocks.EYE_PUPIL.get().defaultBlockState();
+            case IRIS -> InsideBlocks.EYE_IRIS.get().defaultBlockState().setValue(InsideBlocks.GLINT, tag == 1);
+            case BATTERY_SHELL -> charge(InsideBlocks.BATTERY_SHELL, tag);
+            case BATTERY_CORE -> charge(InsideBlocks.BATTERY_CORE, tag);
+            case MARROW -> cleansed(InsideBlocks.MARROW, tag == 1);
+            case MARROW_CORE -> cleansed(InsideBlocks.MARROW_CORE, tag == 1);
+            case WELL_RIM -> InsideBlocks.WELL_RIM.get().defaultBlockState();
+            case WELL_BED -> InsideBlocks.WELL_BED.get().defaultBlockState();
             case FONT -> BeyondContent.FONT.get().defaultBlockState();
-            case PAD -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-            case PAD_RING -> (tag == 1 ? Blocks.SEA_LANTERN : Blocks.CUT_SANDSTONE).defaultBlockState();
-            case PAD_CORE -> (tag == 1 ? Blocks.SEA_LANTERN : Blocks.SMOOTH_SANDSTONE).defaultBlockState();
+            case PAD -> InsideBlocks.PAD.get().defaultBlockState();
+            case PAD_RING -> InsideBlocks.PAD_RING.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
+            case PAD_CORE -> InsideBlocks.PAD_CORE.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
+            // once the plan has them: case RIFT_LIP -> riftLip(tag); case BRIDGE -> bridge(tag);
             case HOLLOW -> null;
         };
     }
 
-    private static BlockState conduit(int aspect) {
-        return ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect).setValue(BlightConduitBlock.LIT, true);
+    /** A rift's lip: tag 0 the plate lip, 1 the Blight's lit seam along its top. */
+    public static BlockState riftLip(int tag) {
+        return InsideBlocks.RIFT_LIP.get().defaultBlockState().setValue(InsideBlocks.SEAM, tag == 1).setValue(InsideBlocks.CLEANSED, false);
+    }
+
+    /** A light bridge over a rift: tag 0 the deck, 1 the rails along its edges. */
+    public static BlockState bridge(int tag) {
+        return InsideBlocks.LIGHT_BRIDGE.get().defaultBlockState().setValue(InsideBlocks.RAIL, tag == 1);
+    }
+
+    private static BlockState seam(Direction.Axis axis) {
+        return InsideBlocks.IRIS_SEAM.get().defaultBlockState().setValue(InsideBlocks.AXIS, axis).setValue(InsideBlocks.CLEANSED, false);
+    }
+
+    private static BlockState cleansed(RegistryObject<Block> block, boolean clean) {
+        return block.get().defaultBlockState().setValue(InsideBlocks.CLEANSED, clean);
+    }
+
+    private static BlockState charge(RegistryObject<Block> block, int tag) {
+        return block.get().defaultBlockState().setValue(InsideBlocks.CHARGE, Math.min(3, Math.max(0, tag)));
     }
 
     private static Set<Block> palette;
@@ -111,6 +128,8 @@ public class InsideChunkGenerator extends ChunkGenerator {
                 BlockState s = state(f, t);
                 if (s != null) out.add(s.getBlock());
             }
+            out.add(riftLip(0).getBlock());
+            out.add(bridge(0).getBlock());
             palette = out;
         }
         return palette;

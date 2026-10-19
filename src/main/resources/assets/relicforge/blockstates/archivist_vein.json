@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "cleansed=false": {
+      "model": "relicforge:block/archivist_vein"
+    },
+    "cleansed=true": {
+      "model": "relicforge:block/archivist_vein_cleansed"
+    }
+  }
+}

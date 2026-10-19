@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "relicforge:block/archivist_tissue_0"
+    },
+    "variant=1": {
+      "model": "relicforge:block/archivist_tissue_1"
+    },
+    "variant=2": {
+      "model": "relicforge:block/archivist_tissue_2"
+    }
+  }
+}

@@ -11,8 +11,8 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * What the inside of the Archivist adds to the game's registers (blight/archivist-inside-design.md): ring one's
- * generator. Its cells register themselves ({@code archivist.inside.cells}). Registered into the shared registers when
- * {@link #init} loads this class.
+ * generator and the Archivist's own blocks ({@link InsideBlocks}). Its cells register themselves
+ * ({@code archivist.inside.cells}). Registered into the shared registers when {@link #init} loads this class.
  */
 public final class InsideContent {
     private InsideContent() {}
@@ -28,6 +28,7 @@ public final class InsideContent {
 
     /** Loads this class (so the registers hear of everything above) and the dimension's keeper. */
     public static void init() {
+        InsideBlocks.init();
         Inside.init();
         com.jams.relicforge.archivist.inside.cells.CellContent.init();
     }
