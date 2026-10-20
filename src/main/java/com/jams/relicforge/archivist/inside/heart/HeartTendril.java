@@ -1,7 +1,10 @@
 package com.jams.relicforge.archivist.inside.heart;
 
 import com.jams.relicforge.archivist.inside.HeartFight;
+import com.jams.relicforge.archivist.inside.HeartRoom;
+import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.archivist.inside.InsideCues;
+import com.jams.relicforge.archivist.inside.InsideState;
 import com.jams.relicforge.core.archivist.inside.HeartPlan;
 import com.jams.relicforge.core.archivist.inside.heart.HeartMoves;
 import net.minecraft.core.BlockPos;
@@ -149,8 +152,13 @@ public class HeartTendril extends Monster {
     private void setPhase(int p, int length) {
         entityData.set(PHASE, p);
         age = 0;
-        len = length;
+        // each tendril cut makes the rest quicker to rear and to strike again (P3A)
+        len = p == HeartMoves.T_REAR || p == HeartMoves.T_IDLE ? HeartMoves.hasted(length, cuts()) : length;
         from = tip(1);
+    }
+
+    private int cuts() {
+        return level() instanceof ServerLevel level && level.getServer() != null ? HeartFight.cutCount(level.getServer()) : 0;
     }
 
     @Override
@@ -277,6 +285,16 @@ public class HeartTendril extends Monster {
             mine.add(p);
             if (HeartMoves.onLedge(rib, p.getX(), p.getY(), p.getZ())) onLedge.add(p);
         }
+        // a ledge nearly full draws it: it goes for the battery before the lance can fire (P3A)
+        if (HeartFight.ledgeCharge(level.getServer(), rib) >= HeartMoves.LEDGE_DRAW && random.nextDouble() < 0.85) {
+            double[] c = HeartPlan.cell(rib);
+            Player on = onLedge.isEmpty() ? null : onLedge.get(random.nextInt(onLedge.size()));
+            aim = aimAt(base, on != null ? on.position() : new Vec3(c[0], HeartPlan.LEDGE_STAND, c[1]));
+            mark = on == null ? null : on.getUUID();
+            setPhase(HeartMoves.T_REAR, HeartMoves.REAR_T);
+            level.playSound(null, BlockPos.containing(tip(1)), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 3f, 0.4f);
+            return;
+        }
         Player target = null;
         if (!onLedge.isEmpty() && random.nextDouble() < 0.6) target = onLedge.get(random.nextInt(onLedge.size()));
         else if (!mine.isEmpty()) target = mine.get(random.nextInt(mine.size()));
@@ -309,6 +327,9 @@ public class HeartTendril extends Monster {
 
     private Vec3 aimAt(Vec3 base, Vec3 at) {
         double[] a = HeartMoves.clampAim(base.x, base.y, base.z, at.x, at.y, at.z);
+        // on the floor as the room stands: up on a risen plate, down in a sunk one or the pit
+        if (a[1] == HeartMoves.FLOOR_TOP && level() instanceof ServerLevel level && Inside.in(level))
+            a[1] = HeartRoom.floorTop(InsideState.of(level.getServer()).heart().arena, a[0], a[2]);
         return new Vec3(a[0], a[1], a[2]);
     }
 
@@ -341,6 +362,7 @@ public class HeartTendril extends Monster {
             p.hurtMarked = true;
         }
         if (HeartMoves.onLedge(rib, at.x, at.y, at.z)) HeartFight.ledgeStruck(level, rib);
+        else if (Inside.in(level)) HeartRoom.slammed(level, at.x, at.z);
     }
 
     /** A sweep: whoever's on the floor in its path (not jumping it, not behind cover) is hurt and thrown aside. */
@@ -392,6 +414,15 @@ public class HeartTendril extends Monster {
         super.die(source);
         if (level() instanceof ServerLevel level) {
             InsideCues.tendrilDeath(level, position());
+            HeartCues.thrash(level, position());
+            HeartCues.shake(level, position(), 0.35f, 40);
+            // the stump thrashes where it fell: whoever's right by it is thrown off
+            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(3, 2, 3), this::valid)) {
+                Vec3 out = p.position().subtract(position()).multiply(1, 0, 1);
+                out = out.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : out.normalize();
+                p.push(out.x * 0.9, 0.4, out.z * 0.9);
+                p.hurtMarked = true;
+            }
             HeartFight.tendrilCut(this);
         }
     }

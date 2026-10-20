@@ -134,6 +134,7 @@ public final class InsideVfx {
                 if (m.cue() >= InsideCues.PHAGOCYTE_CUES && m.cue() < InsideCues.CURATOR_CUES) PhagocyteVfx.play(level, m.cue(), a, b, p, x, y, c);
                 else if (m.cue() >= InsideCues.CURATOR_CUES && m.cue() < InsideCues.SCRIVENER_CUES) CuratorVfx.play(level, m.cue(), a, b, p, x, y, c);
                 else if (m.cue() >= InsideCues.SCRIVENER_CUES && m.cue() < InsideCues.SCRIVENER_CUES + 20) ScrivenerVfx.play(level, m.cue(), a, b, p, x, y, c);
+                else if (m.cue() >= InsideCues.HEART_CUES && m.cue() < InsideCues.HEART_CUES + 30) HeartVfx.play(level, m.cue(), a, b, p, x, y, c);
             }
         }
     }

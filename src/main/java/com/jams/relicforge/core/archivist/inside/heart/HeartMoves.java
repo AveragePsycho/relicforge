@@ -27,6 +27,9 @@ public final class HeartMoves {
     /** Its moves (synced for its pose). */
     public static final int IDLE = 0, FALLING = 1, CHARGE_UP = 2, CHARGE = 3, STUN = 4, RECOVER = 5, SLAM_UP = 6, SLAM = 7,
             REACH = 8, HOLD = 9, BURST_UP = 10, BURST = 11;
+    /** Region 7 (P3A-P5A): the plate throw (wind-up, hurl), the ledge leap (up, on the ledge, back down), the root lash, the drag to the pupil, the caged stare. */
+    public static final int THROW_UP = 12, HURL = 13, LEAP_UP = 14, LEAP = 15, LEDGE = 16, DROP = 17, LASH_UP = 18, LASH = 19,
+            DRAG = 20, STARE_UP = 21, STARE = 22;
 
     /** Wind-ups at no plate shed (ticks); each plate shed takes a tenth off. */
     public static final int CHARGE_UP_T = 26, SLAM_UP_T = 22, REACH_T = 14;
@@ -118,6 +121,117 @@ public final class HeartMoves {
         return HeartPlan.reach(x + dx / l * half, z + dz / l * half) >= Bands.HEART_R - 2;
     }
 
+    // ---- the Fallen's further moves (P4A) ------------------------------------------------------------------------
+
+    /** The plate throw: its wind-up, the slab's flight, the least it throws from, its landing's reach and hurt, its cooldown. */
+    public static final int THROW_UP_T = 22, THROW_T = 12, SLAB_FLIGHT = 26, THROW_COOLDOWN = 220;
+    public static final double THROW_FROM = 13, SLAB_R = 3.5;
+    public static final float SLAB_HIT = 9;
+    /** The ledge leap: crouching, the leap up, on the ledge (its swipe the first tick), the drop back, its cooldown; the swipe's reach and hurt. */
+    public static final int LEAP_UP_T = 20, LEAP_T = 18, LEDGE_T = 22, DROP_T = 14, LEAP_COOLDOWN = 300;
+    public static final double LEDGE_SWIPE_R = 6.5;
+    public static final float LEDGE_SWIPE_HIT = 9;
+    /** How long someone has to stay on a ledge before it goes up after them (ticks). */
+    public static final int LEDGE_CAMP = 60;
+    /** The root lash: its wind-up, its follow-through, its cooldown, its reach, how high its whip runs over its feet, its hurt. */
+    public static final int LASH_UP_T = 18, LASH_T = 14, LASH_COOLDOWN = 140;
+    public static final double LASH_R = 6.5, LASH_TOP = 1.2;
+    public static final float LASH_HIT = 7;
+    /** How many close round it (within {@link #LASH_R}) before it lashes. */
+    public static final int LASH_CROWD = 2;
+    /** A missed charge's slam: its short wind-up. */
+    public static final int CHARGE_SLAM_UP_T = 10;
+    /** A ram's blow to it (a share of its health) and the stun; the open pupil's fall: the stun and how much more hits count in the pit. */
+    public static final float RAM_HURT = 0.08f, PIT_MULT = 1.5f;
+    public static final int RAM_STUN = 80, PIT_STUN = 140;
+    /** Dragged to the pupil for its last stand: blocks a tick. */
+    public static final double DRAG_SPEED = 0.45;
+    /** Falling from its cage, slowly: blocks a tick. */
+    public static final double FALL_SPEED = 0.42;
+
+    /** What the Fallen weighs when it picks a move. */
+    public record Sight(double dist, boolean onLedge, int ledgeTicks, int crowd, boolean grabReady, boolean throwReady, boolean leapReady,
+            boolean lashReady) {}
+
+    /**
+     * Which move it starts ({@code roll} a random 0..1), or -1 to walk closer: lash a crowd round it; go up after someone
+     * who has stayed on a ledge (or throw at them); throw at someone far off now and then; else as {@link #pick}.
+     */
+    public static int pick(Sight s, double roll) {
+        if (s.crowd() >= LASH_CROWD && s.lashReady() && roll < 0.7) return LASH_UP;
+        if (s.onLedge()) {
+            if (s.ledgeTicks() >= LEDGE_CAMP && s.leapReady() && roll < 0.65) return LEAP_UP;
+            if (s.throwReady() && s.dist() >= 8) return THROW_UP;
+            if (s.leapReady() && s.ledgeTicks() >= LEDGE_CAMP) return LEAP_UP;
+        }
+        if (s.dist() >= THROW_FROM && s.throwReady() && roll < 0.35) return THROW_UP;
+        return pick(s.dist(), roll, s.grabReady());
+    }
+
+    /** Where something thrown or leaping from a to b is at {@code k} (0..1) of the way, arcing {@code height} over the straight line. */
+    public static double[] arc(double ax, double ay, double az, double bx, double by, double bz, double height, double k) {
+        k = Math.max(0, Math.min(1, k));
+        double lift = 4 * height * k * (1 - k);
+        return new double[] {ax + (bx - ax) * k, ay + (by - ay) * k + lift, az + (bz - az) * k};
+    }
+
+    /** Where it lands leaping onto rib i's ledge: on the ledge, in from its battery toward the hall. */
+    public static double[] ledgeLanding(int rib) {
+        double a = HeartPlan.ribAngle(rib), r = Bands.HEART_R - HeartPlan.LEDGE_DEEP + 2.2;
+        return new double[] {Bands.HEART_X + 0.5 + Math.cos(a) * r, HeartPlan.LEDGE_STAND, Bands.HEART_Z + 0.5 + Math.sin(a) * r};
+    }
+
+    /** Where it drops back to from rib i's ledge: out on the floor toward the middle. */
+    public static double[] ledgeDrop(int rib) {
+        double a = HeartPlan.ribAngle(rib), r = Bands.HEART_R - HeartPlan.LEDGE_DEEP - 9;
+        return new double[] {Bands.HEART_X + 0.5 + Math.cos(a) * r, FLOOR_TOP, Bands.HEART_Z + 0.5 + Math.sin(a) * r};
+    }
+
+    // ---- the caged Heart's stare (P3A) ---------------------------------------------------------------------------
+
+    /** The stare: its wind-up (its eye fixing), how long it sweeps, the least and most rest between, its path's speed, reach, hurt. */
+    public static final int STARE_UP_T = 30, STARE_T = 50, STARE_REST = 200, STARE_SPREAD = 100, STARE_HIT_EVERY = 10;
+    public static final double STARE_SPEED = 0.42, STARE_R = 1.8, STARE_LEAD = 9;
+    public static final float STARE_HIT = 5;
+
+    /** Where the stare's spot starts on the floor for a target at (tx, tz): {@link #STARE_LEAD} short of them, on the Heart's side. */
+    public static double[] stareStart(double hx, double hz, double tx, double tz) {
+        double dx = hx - tx, dz = hz - tz, l = Math.hypot(dx, dz);
+        if (l < 1e-6) return new double[] {tx + STARE_LEAD, tz};
+        return new double[] {tx + dx / l * STARE_LEAD, tz + dz / l * STARE_LEAD};
+    }
+
+    /** The stare's spot a tick on, from (x, z) toward its target at (tx, tz), at most {@link #STARE_SPEED}. */
+    public static double[] stareStep(double x, double z, double tx, double tz) {
+        double dx = tx - x, dz = tz - z, l = Math.hypot(dx, dz);
+        if (l <= STARE_SPEED) return new double[] {tx, tz};
+        return new double[] {x + dx / l * STARE_SPEED, z + dz / l * STARE_SPEED};
+    }
+
+    // ---- the room's pace (P1A, P2A) --------------------------------------------------------------------------------
+
+    /** Caged, it bucks the floor under players every this many ticks; how long a bucked plate stays up; hurt and lift. */
+    public static final int BUCK_EVERY = 160, BUCK_STAY = 100;
+    public static final float BUCK_HIT = 3;
+    public static final double BUCK_LIFT = 0.95;
+    /** Plates it bucks at once with {@code players} in the chamber. */
+    public static int bucks(int players) {
+        return Math.min(3, 1 + Math.max(0, players - 1) / 2);
+    }
+
+    /** The Fallen's slam tears up plates whose middles lie within this of where it lands; they stand this long. */
+    public static final double TEAR_R = 15;
+    public static final int TEAR_STAY = 180, TEAR_TELL = 8;
+    /** The rams beat every this many ticks (four heartbeats) while the Fallen stands, this many at once; a ram's hurt. */
+    public static final int RAM_EVERY = BEAT * 4, RAMS_AT_ONCE = 2;
+    public static final float RAM_HIT = 8;
+    /** After each plate it sheds the pupil stays open this long. */
+    public static final int PUPIL_STAY = 200;
+    /** The open pit's Blight wash: hurt every second. */
+    public static final float WASH = 2;
+    /** The last stand: the rams creep in every this many ticks; plates risen as cover before each burst, how many. */
+    public static final int CREEP_EVERY = 160, COVER = 6;
+
     // ---- the last stand -----------------------------------------------------------------------------------------
 
     /** The last stand's burst: its wind-up, the rest between bursts, its ring's speed (blocks a tick) and start. */
@@ -158,6 +272,14 @@ public final class HeartMoves {
     public static final double SWEEP_CHANCE = 0.3;
     /** How far round from its rib a sweep swings, either side (radians). */
     public static final double SWEEP_ARC = 0.9;
+
+    /** A ledge at least this full draws its rib's tendril to it first (P3A). */
+    public static final double LEDGE_DRAW = 0.75;
+
+    /** A rear or idle of {@code base} ticks with {@code cuts} tendrils cut: a tenth quicker for each (at most half). */
+    public static int hasted(int base, int cuts) {
+        return Math.max(1, Math.round(base * (1 - Math.min(0.5f, 0.1f * Math.max(0, cuts)))));
+    }
 
     /** The order the six first strike in: neighbours apart. */
     private static final int[] ORDER = {0, 3, 1, 4, 2, 5};

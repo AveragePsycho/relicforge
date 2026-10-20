@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -364,7 +365,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
         }
         ClientPocket.Pile f = shown.get(focus);
         if (!cabinet()) {
-            g.drawCenteredString(font, f.stack().getHoverName(), cx, py + 64, rarityColor(f));
+            marquee(g, f.stack().getHoverName().getString(), px + 16, py + 64, width - 32, 1f, rarityColor(f), true, true);
             small(g, (focus + 1) + " / " + shown.size(), cx - (int) (font.width((focus + 1) + " / " + shown.size()) * TINY / 2), py + 77, TINY, 0xFFB8A8E0);
             chevron(g, px + 4, cy - 4, true, in(mx, my, px, cy - 12, 14, 24) ? ForgeFrame.BRASS_LIGHT : VIOLET_LIGHT);
             chevron(g, px + width - 9, cy - 4, false, in(mx, my, px + width - 14, cy - 12, 14, 24) ? ForgeFrame.BRASS_LIGHT : VIOLET_LIGHT);
@@ -400,8 +401,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
         g.pose().translate(0, 0, 210);
         g.fill(kx - 1, ky - 1, kx + kw + 1, ky + 80, 0xFF3A2860);
         g.fill(kx, ky, kx + kw, ky + 79, 0xD00A0614);
-        String name = font.plainSubstrByWidth(p.stack().getHoverName().getString(), kw - 6);
-        g.drawString(font, name, kx + 3, ky + 3, rarityColor(p));
+        marquee(g, p.stack().getHoverName().getString(), kx + 3, ky + 3, kw - 6, 1f, rarityColor(p), true, false);
         PocketFacets f = p.facets();
         String rank = f.rarity() >= 0 ? Component.translatable("rarity.relicforge." + Rarity.values()[f.rarity()].id()).getString() : "";
         if (f.level() > 0) rank += "  " + Component.translatable("screen.relicforge.pocket.level", f.level()).getString();
@@ -588,7 +588,13 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
                 g.fill(px + 18, ry + 3, px + 20, ry + 9, rarityColor(p));
                 String rn = Component.translatable("rarity.relicforge." + rar.id()).getString();
                 g.drawString(font, rn, px + 22, ry + 2, ForgeFrame.mix(rarityColor(p), 0xFF000000, 0.45), false);
-                if (drawer == Drawer.SHARDS) small(g, p.stack().getHoverName().getString(), px + 24 + font.width(rn), ry + 4, TINY, INK_SOFT);
+                if (drawer == Drawer.SHARDS) {
+                    // The rank is already written beside it, so "Uncommon Relic Shard" reads as "Relic Shard", kept out of the affinity column.
+                    String sn = p.stack().getHoverName().getString();
+                    if (sn.startsWith(rn + " ")) sn = sn.substring(rn.length() + 1);
+                    int sx = px + 24 + font.width(rn);
+                    marquee(g, sn, sx, ry + 4, px + 106 - sx, TINY, INK_SOFT, false, false);
+                }
             }
             int ax = px + 110;
             if (drawer == Drawer.SHARDS) {
@@ -603,8 +609,8 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
                     ax += w + 3;
                 }
             } else {
-                String n = font.plainSubstrByWidth(p.stack().getHoverName().getString(), 96);
-                g.drawString(font, n, rc >= 0 ? ax : px + 22, ry + 2, INK_DARK, false);
+                int nx = rc >= 0 ? ax : px + 22;
+                marquee(g, p.stack().getHoverName().getString(), nx, ry + 2, px + 206 - nx, 1f, INK_DARK, false, false);
             }
             String c = "x" + String.format(Locale.ROOT, "%,d", p.count());
             g.drawString(font, c, px + 250 - font.width(c), ry + 2, INK_DARK, false);
@@ -1041,6 +1047,36 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
         g.pose().scale(scale, scale, 1);
         g.drawString(font, s, 0, 0, argb, false);
         g.pose().popPose();
+    }
+
+    /**
+     * Draws a name in maxW; one too long for it slides back and forth like a banner (resting at each end) so all of it can be read.
+     * Centered text that fits is centered in maxW.
+     */
+    private void marquee(GuiGraphics g, String s, int x, int y, int maxW, float scale, int argb, boolean shadow, boolean center) {
+        float w = font.width(s) * scale;
+        float over = w - maxW, off = 0;
+        if (over <= 0) {
+            g.pose().pushPose();
+            g.pose().translate(center ? x + (maxW - w) / 2 : x, y, 0);
+            g.pose().scale(scale, scale, 1);
+            g.drawString(font, s, 0, 0, argb, shadow);
+            g.pose().popPose();
+            return;
+        }
+        long rest = 1200, slide = (long) (over / 20f * 1000) + 1; // 20 gui pixels a second
+        long t = Util.getMillis() % (2 * (rest + slide));
+        if (t < rest) off = 0;
+        else if (t < rest + slide) off = over * (t - rest) / slide;
+        else if (t < 2 * rest + slide) off = over;
+        else off = over * (1 - (t - 2 * rest - slide) / (float) slide);
+        g.enableScissor(x, y - 1, x + maxW, y + (int) Math.ceil(9 * scale) + 1);
+        g.pose().pushPose();
+        g.pose().translate(x - Math.round(off / scale) * scale, y, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, s, 0, 0, argb, shadow);
+        g.pose().popPose();
+        g.disableScissor();
     }
 
     private void plate(GuiGraphics g, int[] r, Component text, boolean over, int accent) {

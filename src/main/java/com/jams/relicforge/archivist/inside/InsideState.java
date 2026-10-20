@@ -243,6 +243,8 @@ public final class InsideState extends SavedData {
         t.putInt("HeartCut", heart.cutMask);
         t.putInt("HeartRecall", heart.recallStrength);
         t.putLong("HeartFormAt", heart.formAt);
+        t.putInt("HeartBars", heart.bars);
+        t.putIntArray("HeartRoom", heart.arena.save());
         ListTag g = new ListTag();
         for (Graft x : grafts) g.add(new net.minecraft.nbt.IntArrayTag(new int[] {x.slot, x.core, x.radius, x.depth}));
         t.put("Grafts", g);
@@ -286,6 +288,8 @@ public final class InsideState extends SavedData {
         s.heart.cutMask = t.getInt("HeartCut");
         s.heart.recallStrength = t.getInt("HeartRecall");
         s.heart.formAt = t.getLong("HeartFormAt");
+        s.heart.bars = t.contains("HeartBars") ? t.getInt("HeartBars") : HeartPlan.BARS;
+        s.heart.arena.load(t.contains("HeartRoom") ? t.getIntArray("HeartRoom") : null);
         for (Tag x : t.getList("Grafts", Tag.TAG_INT_ARRAY)) {
             int[] v = ((net.minecraft.nbt.IntArrayTag) x).getAsIntArray();
             if (v.length >= 4) s.grafts.add(new Graft(v[0], v[1], v[2], v[3]));

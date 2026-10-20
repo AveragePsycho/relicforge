@@ -152,4 +152,46 @@ class HeartMovesTest {
         assertTrue(max > 0.95f);
         assertEquals(HeartMoves.beat(3), HeartMoves.beat(3 + HeartMoves.BEAT), 1e-5);
     }
+
+    @Test
+    void theFallenPicksByWhatItSees() {
+        HeartMoves.Sight crowd = new HeartMoves.Sight(4, false, 0, 3, true, true, true, true);
+        assertEquals(HeartMoves.LASH_UP, HeartMoves.pick(crowd, 0.1));
+        HeartMoves.Sight camper = new HeartMoves.Sight(30, true, HeartMoves.LEDGE_CAMP + 5, 0, false, false, true, false);
+        assertEquals(HeartMoves.LEAP_UP, HeartMoves.pick(camper, 0.9), "goes up after a ledge camper whatever the roll");
+        HeartMoves.Sight fresh = new HeartMoves.Sight(30, true, 5, 0, false, true, true, false);
+        assertEquals(HeartMoves.THROW_UP, HeartMoves.pick(fresh, 0.9), "throws at someone just up on a ledge");
+        HeartMoves.Sight far = new HeartMoves.Sight(HeartMoves.THROW_FROM + 5, false, 0, 0, false, true, false, false);
+        assertEquals(HeartMoves.THROW_UP, HeartMoves.pick(far, 0.1));
+        HeartMoves.Sight near = new HeartMoves.Sight(2, false, 0, 1, false, false, false, false);
+        assertEquals(HeartMoves.pick(2, 0.5, false), HeartMoves.pick(near, 0.5), "else as before");
+    }
+
+    @Test
+    void leapsArcOntoTheLedgeAndBack() {
+        double[] a = HeartMoves.arc(0, 0, 0, 10, 4, 0, 6, 0), b = HeartMoves.arc(0, 0, 0, 10, 4, 0, 6, 1), m = HeartMoves.arc(0, 0, 0, 10, 4, 0, 6, 0.5);
+        assertEquals(0, a[0], 1e-9);
+        assertEquals(10, b[0], 1e-9);
+        assertEquals(4, b[1], 1e-9);
+        assertEquals(2 + 6, m[1], 1e-9);
+        for (int i = 0; i < HeartPlan.RIBS; i++) {
+            double[] l = HeartMoves.ledgeLanding(i);
+            assertTrue(HeartMoves.onLedge(i, l[0], l[1], l[2]), "lands on ledge " + i);
+            double[] d = HeartMoves.ledgeDrop(i);
+            assertTrue(HeartPlan.reach(d[0], d[2]) < Bands.HEART_R - HeartPlan.LEDGE_DEEP - 2, "drops back to the floor");
+        }
+    }
+
+    @Test
+    void cutsHasteTheRestAndTheStareCreeps() {
+        assertEquals(100, HeartMoves.hasted(100, 0));
+        assertEquals(80, HeartMoves.hasted(100, 2));
+        assertEquals(50, HeartMoves.hasted(100, 9));
+        double[] s = HeartMoves.stareStart(0, 0, 20, 0);
+        assertEquals(20 - HeartMoves.STARE_LEAD, s[0], 1e-9);
+        double[] n = HeartMoves.stareStep(s[0], s[1], 20, 0);
+        assertEquals(HeartMoves.STARE_SPEED, n[0] - s[0], 1e-9);
+        double[] there = HeartMoves.stareStep(19.9, 0, 20, 0);
+        assertEquals(20, there[0], 1e-9);
+    }
 }

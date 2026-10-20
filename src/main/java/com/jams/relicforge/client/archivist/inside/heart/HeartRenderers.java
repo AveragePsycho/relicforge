@@ -1,22 +1,28 @@
 package com.jams.relicforge.client.archivist.inside.heart;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.archivist.inside.InsideChunkGenerator;
 import com.jams.relicforge.archivist.inside.heart.HeartContent;
+import com.jams.relicforge.archivist.inside.heart.HeartSlab;
 import com.jams.relicforge.archivist.inside.heart.HeartTendril;
 import com.jams.relicforge.archivist.inside.heart.TheHeart;
 import com.jams.relicforge.client.archivist.inside.cells.CellMesh;
 import com.jams.relicforge.client.archivist.inside.cells.HeartModels;
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
+import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.heart.HeartMoves;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -213,6 +219,47 @@ public final class HeartRenderers {
         }
     }
 
+    // ---- a thrown slab -----------------------------------------------------------------------------------------
+
+    /** A slab of iris plate in flight: three blocks of plate across, tumbling end over end along its arc. */
+    public static class Slab extends EntityRenderer<HeartSlab> {
+        Slab(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            shadowRadius = 1.2f;
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(HeartSlab e) {
+            return RelicRenderTypes.WHITE;
+        }
+
+        @Override
+        public void render(HeartSlab e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            float t = e.tickCount + partial;
+            Vec3 now = e.at(t), was = new Vec3(Mth.lerp(partial, e.xOld, e.getX()), Mth.lerp(partial, e.yOld, e.getY()), Mth.lerp(partial, e.zOld, e.getZ()));
+            Vec3 d = e.to().subtract(e.from());
+            BlockState plate = InsideChunkGenerator.state(InsidePlan.Fill.PLATE, 0), dark = InsideChunkGenerator.state(InsidePlan.Fill.PLATE_DARK, 0);
+            var blocks = Minecraft.getInstance().getBlockRenderer();
+            pose.pushPose();
+            pose.translate(now.x - was.x, now.y - was.y, now.z - was.z);
+            pose.mulPose(Axis.YP.rotation((float) Math.atan2(d.x, d.z)));
+            pose.mulPose(Axis.XP.rotationDegrees(t * 14f));
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    pose.pushPose();
+                    pose.translate(x - 0.5, -0.5, z - 0.5);
+                    blocks.renderSingleBlock(plate, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+                    pose.translate(0, -0.6, 0);
+                    pose.scale(1, 0.6f, 1);
+                    blocks.renderSingleBlock(dark, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+                    pose.popPose();
+                }
+            }
+            pose.popPose();
+            super.render(e, yaw, partial, pose, buffers, light);
+        }
+    }
+
     @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModEvents {
         private ModEvents() {}
@@ -222,6 +269,7 @@ public final class HeartRenderers {
             event.registerEntityRenderer(HeartContent.HEART.get(), Heart::new);
             event.registerEntityRenderer(HeartContent.TENDRIL.get(), Tendril::new);
             event.registerEntityRenderer(HeartContent.GRAB_SEAT.get(), NoopRenderer::new);
+            event.registerEntityRenderer(HeartContent.SLAB.get(), Slab::new);
         }
     }
 }

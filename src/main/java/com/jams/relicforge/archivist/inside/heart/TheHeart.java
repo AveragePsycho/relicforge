@@ -1,7 +1,9 @@
 package com.jams.relicforge.archivist.inside.heart;
 
 import com.jams.relicforge.archivist.inside.HeartFight;
+import com.jams.relicforge.archivist.inside.HeartRoom;
 import com.jams.relicforge.archivist.inside.Inside;
+import com.jams.relicforge.archivist.inside.InsideState;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.HeartPlan;
@@ -90,6 +92,17 @@ public class TheHeart extends Monster {
     private int mash;
     /** A lance's hurt is applied as it comes, not as a hit on its shut eye. */
     private boolean raw;
+    /** Region 7: cooldowns on its further moves; how long its target has stood on a ledge; the leap's rib, from and to. */
+    private int throwCooldown = 80, leapCooldown = 120, lashCooldown, ledgeTicks, leapRib = -1;
+    private Vec3 leapFrom = Vec3.ZERO, leapTo = Vec3.ZERO, throwAt = Vec3.ZERO;
+    /** Stunned down in the open pit (hits count more). */
+    private boolean pitStun;
+    /** Caged: ticks to its next stare, its spot on the floor, who it's after, when it last struck each. */
+    private int stareRest = HeartMoves.STARE_REST / 2;
+    private double stareX, stareZ;
+    @Nullable
+    private UUID stareTarget;
+    private final java.util.Map<UUID, Integer> stareHit = new java.util.HashMap<>();
 
     // ---- the client's, for its pose -----------------------------------------------------------------------------
     /** When its move, form and last flinch changed (its age). */
@@ -101,6 +114,8 @@ public class TheHeart extends Monster {
         setPersistenceRequired();
         xpReward = 0;
         noCulling = true;
+        // the pit's steps and the iris's seams are a block: it walks up them (a risen plate it smashes, see walking)
+        setMaxUpStep(1.1f);
         // it walks and turns itself (see step); the stock controls would undo that each tick
         moveControl = new MoveControl(this) {
             @Override
@@ -170,6 +185,7 @@ public class TheHeart extends Monster {
         entityData.set(MOVE, m);
         moveAge = 0;
         moveLen = len;
+        pitStun = false;
         entityData.set(EYE, m == HeartMoves.STUN || m == HeartMoves.HOLD);
     }
 
@@ -202,12 +218,16 @@ public class TheHeart extends Monster {
         entityData.set(FLINCH, entityData.get(FLINCH) + 1);
         if (!(level() instanceof ServerLevel level)) return;
         level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 3f, 0.5f);
-        int f = form();
-        if (f != FALLEN || move() == HeartMoves.FALLING) return;
-        // it reels, its eye forced open, and the lance's hurt goes straight in
-        release(false);
-        int left = move() == HeartMoves.STUN ? moveLen - moveAge : 0;
-        setMove(HeartMoves.STUN, Math.max(left, HeartProgress.LANCE_STUN));
+        int f = form(), m = move();
+        if (f != FALLEN || m == HeartMoves.FALLING) return;
+        // it reels, its eye forced open, and the lance's hurt goes straight in (in mid-leap it only takes the hurt)
+        if (m != HeartMoves.LEAP && m != HeartMoves.DROP) {
+            release(false);
+            int left = m == HeartMoves.STUN ? moveLen - moveAge : 0;
+            boolean pit = pitStun;
+            setMove(HeartMoves.STUN, Math.max(left, HeartProgress.LANCE_STUN));
+            pitStun = pit;
+        }
         if (damage > 0) {
             raw = true;
             invulnerableTime = 0;
@@ -226,31 +246,81 @@ public class TheHeart extends Monster {
         setNoGravity(false);
         fallTicks = 0;
         setMove(HeartMoves.FALLING, 0);
-        // drop from where it hangs, its feet a little under its middle
+        // drop from where it hangs, slowly, through the pupil's light (a set piece, P5A)
         if (Inside.in(level())) setPos(Bands.HEART_X + 0.5, getY(), Bands.HEART_Z + 0.5);
-        setDeltaMovement(0, -0.2, 0);
+        setNoGravity(true);
+        setDeltaMovement(0, -HeartMoves.FALL_SPEED, 0);
         if (level() instanceof ServerLevel level) {
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.6f);
             InsideCues.heartShed(level, position().add(0, 1.5, 0), false);
+            HeartCues.rootTear(level, position().add(0, getBbHeight() + 1, 0));
+            HeartCues.shake(level, position(), 0.6f, 90);
         }
     }
 
-    /** The Recall wasn't enough: Form 3. */
+    /** The Recall wasn't enough: Form 3, put straight on the pupil (as when it's put back after a reload). */
     public void lastStand() {
+        lastStand(false);
+    }
+
+    /** Form 3; {@code drag}: dragged across the floor to the pupil first (the set piece, P5A), else put there at once. */
+    public void lastStand(boolean drag) {
         if (form() == LAST) return;
         release(false);
-        if (form() == CAGED) setNoGravity(false);
         setForm(LAST);
         entityData.set(SHED, 3);
+        setDeltaMovement(Vec3.ZERO);
+        boolean far = Inside.in(level()) && HeartPlan.reach(getX(), getZ()) > 1.5;
+        if (drag && far) {
+            setMove(HeartMoves.DRAG, 400);
+            if (level() instanceof ServerLevel level) level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.4f);
+            return;
+        }
+        if (Inside.in(level())) teleportTo(Bands.HEART_X + 0.5, RingPlan.FLOOR + 1, Bands.HEART_Z + 0.5);
+        rooted();
+    }
+
+    /** On the pupil for its last stand: the root bursts out of its back. */
+    private void rooted() {
         setMove(HeartMoves.IDLE, 0);
         rest = 60;
-        if (Inside.in(level())) teleportTo(Bands.HEART_X + 0.5, RingPlan.FLOOR + 1, Bands.HEART_Z + 0.5);
         setDeltaMovement(Vec3.ZERO);
         if (level() instanceof ServerLevel level) {
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.5f);
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.4f);
             InsideCues.heartRouse(level, position().add(0, 3, 0));
+            HeartCues.rootTear(level, position().add(0, 4, 0));
+            HeartCues.shake(level, position(), 0.7f, 90);
         }
+    }
+
+    /** A ram strikes it (P2A): it reels, its eye forced open, and takes a share of its health. */
+    public void rammed(Vec3 away) {
+        if (!(level() instanceof ServerLevel level) || form() != FALLEN) return;
+        int m = move();
+        if (m == HeartMoves.FALLING || m == HeartMoves.LEAP || m == HeartMoves.LEDGE || m == HeartMoves.DROP) return;
+        release(false);
+        setMove(HeartMoves.STUN, HeartMoves.RAM_STUN);
+        setDeltaMovement(away.x * 0.6, 0.25, away.z * 0.6);
+        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 4f, 0.5f);
+        HeartCues.shake(level, position(), 0.35f, 30);
+        raw = true;
+        invulnerableTime = 0;
+        try {
+            hurt(damageSources().magic(), getMaxHealth() * HeartMoves.RAM_HURT);
+        } finally {
+            raw = false;
+        }
+    }
+
+    /** Where its eye is in the world (its weak point, and where its stare starts). */
+    public Vec3 eyeAt() {
+        Vec3 f = facing();
+        return switch (form()) {
+            case CAGED -> position().add(0, getBbHeight() * 0.5, 0).add(f.scale(1.3));
+            case LAST -> position().add(0, 3.1, 0).add(f.scale(1.0));
+            default -> position().add(0, 3.5, 0).add(f.scale(1.3));
+        };
     }
 
     // ---- where things are ---------------------------------------------------------------------------------------
@@ -333,6 +403,10 @@ public class TheHeart extends Monster {
         if (form() == CAGED && tickCount % HeartMoves.BEAT == 0 && level().random.nextInt(3) == 0)
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.archivist.inside.InsideVfx.heartBeat(level(),
                     getX(), getY() + getBbHeight() * 0.5, getZ()));
+        if (Inside.in(level()) && isAlive()) {
+            Vec3 eyeAt = eyeOpen() || form() == LAST ? eyeAt() : null;
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.archivist.inside.HeartVfx.ambient(level(), tickCount, caged(), eyeAt));
+        }
     }
 
     // poses for the renderer
@@ -364,22 +438,99 @@ public class TheHeart extends Monster {
         if (home == null) home = position();
         setPos(home.x, home.y, home.z);
         setDeltaMovement(Vec3.ZERO);
-        Player p = nearest(64, false);
-        if (p != null) turnToward(p.position(), 2);
         if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 4f, 0.5f);
+        Player watched = stareTarget == null ? null : level.getPlayerByUUID(stareTarget);
+        if (watched != null && !valid(watched)) watched = null;
+        Player p = watched != null ? watched : nearest(64, false);
+        if (p != null) turnToward(p.position(), move() == HeartMoves.STARE ? 6 : 2);
+        stare(level, watched);
+    }
+
+    /** Caged, its stare (P3A): its eye fixes on someone, then a beam of the Blight sweeps the floor after them. */
+    private void stare(ServerLevel level, @Nullable Player watched) {
+        boolean free = Inside.in(level) && level.getServer() != null && HeartFight.form(level.getServer()) == HeartProgress.ROOT
+                && HeartFight.cageWhole(level.getServer());
+        switch (move()) {
+            case HeartMoves.STARE_UP -> {
+                if (watched == null || !free) {
+                    endStare();
+                    return;
+                }
+                if (moveAge % 3 == 0) HeartCues.stareUp(level, eyeAt(), Math.min(1f, moveAge / (float) moveLen));
+                if (moveAge >= moveLen) {
+                    double[] st = HeartMoves.stareStart(getX(), getZ(), watched.getX(), watched.getZ());
+                    stareX = st[0];
+                    stareZ = st[1];
+                    setMove(HeartMoves.STARE, HeartMoves.STARE_T);
+                    level.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 3f, 0.5f);
+                }
+            }
+            case HeartMoves.STARE -> {
+                if (!free) {
+                    endStare();
+                    return;
+                }
+                if (watched != null) {
+                    double[] st = HeartMoves.stareStep(stareX, stareZ, watched.getX(), watched.getZ());
+                    stareX = st[0];
+                    stareZ = st[1];
+                }
+                double top = HeartRoom.floorTop(InsideState.of(level.getServer()).heart().arena, stareX, stareZ);
+                Vec3 eye = eyeAt(), spot = new Vec3(stareX, top, stareZ);
+                if (moveAge % 2 == 0) HeartCues.stareBeam(level, eye, spot);
+                if (moveAge % 8 == 0) level.playSound(null, BlockPos.containing(spot), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.2f, 0.5f);
+                for (Player q : level.getEntitiesOfClass(Player.class, new AABB(spot, spot).inflate(HeartMoves.STARE_R + 1, 3, HeartMoves.STARE_R + 1), this::valid)) {
+                    if (Math.hypot(q.getX() - spot.x, q.getZ() - spot.z) > HeartMoves.STARE_R || Math.abs(q.getY() - spot.y) > 2.5) continue;
+                    Integer last = stareHit.get(q.getUUID());
+                    if (last != null && tickCount - last < HeartMoves.STARE_HIT_EVERY) continue;
+                    if (hidden(level, eye, q)) continue;
+                    stareHit.put(q.getUUID(), tickCount);
+                    q.hurt(damageSources().indirectMagic(this, this), HeartMoves.STARE_HIT);
+                }
+                if (moveAge >= moveLen) endStare();
+            }
+            default -> {
+                if (!free || --stareRest > 0) return;
+                Player p = nearest(72, false);
+                if (p == null) {
+                    stareRest = 40;
+                    return;
+                }
+                stareTarget = p.getUUID();
+                setMove(HeartMoves.STARE_UP, HeartMoves.STARE_UP_T);
+                level.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 3f, 0.6f);
+            }
+        }
+    }
+
+    private void endStare() {
+        setMove(HeartMoves.IDLE, 0);
+        stareTarget = null;
+        stareHit.clear();
+        stareRest = HeartMoves.STARE_REST + random.nextInt(HeartMoves.STARE_SPREAD);
     }
 
     private void fallen(ServerLevel level) {
         int m = move(), sh = shed();
         setSpeed(0);
+        if (throwCooldown > 0) throwCooldown--;
+        if (leapCooldown > 0) leapCooldown--;
+        if (lashCooldown > 0) lashCooldown--;
         if (m == HeartMoves.FALLING) {
             fallTicks++;
+            setNoGravity(true);
+            setDeltaMovement(0, -HeartMoves.FALL_SPEED, 0);
+            if (fallTicks % 3 == 0) InsideCues.heartDust(level, position().add(0, getBbHeight(), 0), level.getBlockState(blockPosition().above(8)), 1.0);
             if (onGround() && fallTicks > 2) {
                 land(level);
             } else if (fallTicks > 200) {
                 if (Inside.in(level)) teleportTo(Bands.HEART_X + 0.5, RingPlan.FLOOR + 1, Bands.HEART_Z + 0.5);
                 land(level);
             }
+            return;
+        }
+        if (m == HeartMoves.LEAP || m == HeartMoves.DROP) {
+            leaping(level, m);
             return;
         }
         if (tickCount % 20 == 0) keepIn();
@@ -389,30 +540,56 @@ public class TheHeart extends Monster {
             target = nearest(96, true);
             setTarget(target);
         }
+        int ledgeRib = target == null ? -1 : ledgeOf(target);
+        ledgeTicks = ledgeRib >= 0 ? ledgeTicks + 1 : 0;
         switch (m) {
             case HeartMoves.IDLE -> {
                 if (rest > 0) rest--;
                 if (target == null) return;
                 double d = horizontal(target.position());
-                int next = rest > 0 ? -1 : HeartMoves.pick(d, random.nextDouble(), grabCooldown <= 0);
-                if (next == HeartMoves.CHARGE_UP) {
-                    setMove(next, HeartMoves.windup(HeartMoves.CHARGE_UP_T, sh));
-                    level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.6f);
-                } else if (next == HeartMoves.SLAM_UP) {
-                    setMove(next, HeartMoves.windup(HeartMoves.SLAM_UP_T, sh));
-                    level.playSound(null, blockPosition(), SoundEvents.WARDEN_ANGRY, SoundSource.HOSTILE, 3f, 0.5f);
-                } else if (next == HeartMoves.REACH) {
-                    setMove(next, HeartMoves.windup(HeartMoves.REACH_T, sh));
-                    level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 2f, 0.5f);
-                } else {
-                    // walk at it
-                    turnToward(target.position(), 7);
-                    setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * HeartMoves.walk(sh)));
+                HeartMoves.Sight sight = new HeartMoves.Sight(d, ledgeRib >= 0, ledgeTicks, crowd(), grabCooldown <= 0, throwCooldown <= 0,
+                        leapCooldown <= 0, lashCooldown <= 0);
+                int next = rest > 0 ? -1 : HeartMoves.pick(sight, random.nextDouble());
+                switch (next) {
+                    case HeartMoves.CHARGE_UP -> {
+                        setMove(next, HeartMoves.windup(HeartMoves.CHARGE_UP_T, sh));
+                        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.6f);
+                    }
+                    case HeartMoves.SLAM_UP -> {
+                        setMove(next, HeartMoves.windup(HeartMoves.SLAM_UP_T, sh));
+                        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ANGRY, SoundSource.HOSTILE, 3f, 0.5f);
+                    }
+                    case HeartMoves.REACH -> {
+                        setMove(next, HeartMoves.windup(HeartMoves.REACH_T, sh));
+                        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 2f, 0.5f);
+                    }
+                    case HeartMoves.THROW_UP -> {
+                        setMove(next, HeartMoves.windup(HeartMoves.THROW_UP_T, sh));
+                        Vec3 v = target.getDeltaMovement();
+                        throwAt = new Vec3(target.getX() + v.x * HeartMoves.SLAB_FLIGHT * 0.5, target.getY(), target.getZ() + v.z * HeartMoves.SLAB_FLIGHT * 0.5);
+                        Vec3 front = position().add(facing().scale(getBbWidth() * 0.5 + 1.5));
+                        HeartRoom.rip(level, front.x, front.z);
+                        level.playSound(null, blockPosition(), SoundEvents.ANVIL_BREAK, SoundSource.HOSTILE, 3f, 0.4f);
+                        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ANGRY, SoundSource.HOSTILE, 3f, 0.7f);
+                    }
+                    case HeartMoves.LEAP_UP -> {
+                        leapRib = ledgeRib;
+                        double[] to = HeartMoves.ledgeLanding(leapRib);
+                        leapTo = new Vec3(to[0], to[1], to[2]);
+                        setMove(next, HeartMoves.windup(HeartMoves.LEAP_UP_T, sh));
+                        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.8f);
+                    }
+                    case HeartMoves.LASH_UP -> {
+                        setMove(next, HeartMoves.windup(HeartMoves.LASH_UP_T, sh));
+                        level.playSound(null, blockPosition(), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 4f, 0.5f);
+                    }
+                    default -> walking(level, target, sh);
                 }
             }
             case HeartMoves.CHARGE_UP -> {
                 if (target != null) turnToward(target.position(), 6);
                 if (moveAge % 6 == 0) InsideCues.heartDust(level, position().add(0, 0.1, 0), level.getBlockState(blockPosition().below()), 1.2);
+                if (moveAge % 4 == 0) HeartCues.chargeLine(level, position().add(0, 0.05, 0), chargeEnd(), Math.min(1f, moveAge / (float) Math.max(1, moveLen)));
                 if (moveAge >= moveLen) {
                     chargeDir = facing();
                     struck.clear();
@@ -429,7 +606,7 @@ public class TheHeart extends Monster {
                     rest = HeartMoves.rest(sh) / 2;
                 }
             }
-            case HeartMoves.RECOVER, HeartMoves.SLAM -> {
+            case HeartMoves.RECOVER, HeartMoves.SLAM, HeartMoves.HURL, HeartMoves.LASH -> {
                 if (moveAge >= moveLen) {
                     setMove(HeartMoves.IDLE, 0);
                     rest = HeartMoves.rest(sh);
@@ -437,6 +614,7 @@ public class TheHeart extends Monster {
             }
             case HeartMoves.SLAM_UP -> {
                 if (target != null && moveAge < moveLen - 6) turnToward(target.position(), 5);
+                if (moveAge % 4 == 0) HeartCues.slamTell(level, slamPoint(), HeartMoves.SLAM_R, Math.min(1f, moveAge / (float) Math.max(1, moveLen)));
                 if (moveAge >= moveLen) slam(level);
             }
             case HeartMoves.REACH -> {
@@ -444,13 +622,163 @@ public class TheHeart extends Monster {
                 if (moveAge >= moveLen) seize(level);
             }
             case HeartMoves.HOLD -> holding(level, sh);
+            case HeartMoves.THROW_UP -> {
+                if (target != null) turnToward(target.position(), 6);
+                if (moveAge % 4 == 0) HeartCues.throwTell(level, throwAt, HeartMoves.SLAB_R, Math.min(1f, moveAge / (float) Math.max(1, moveLen)));
+                if (moveAge >= moveLen) {
+                    Vec3 from = position().add(0, 5.2, 0).add(facing().scale(0.8));
+                    HeartSlab.launch(level, this, from, throwAt);
+                    throwCooldown = HeartMoves.THROW_COOLDOWN;
+                    setMove(HeartMoves.HURL, HeartMoves.THROW_T);
+                    level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 3f, 0.5f);
+                }
+            }
+            case HeartMoves.LEAP_UP -> {
+                turnToward(leapTo, 8);
+                if (moveAge % 4 == 0) HeartCues.leapTell(level, leapTo.add(0, 0.05, 0), Math.min(1f, moveAge / (float) Math.max(1, moveLen)));
+                if (moveAge % 5 == 0) InsideCues.heartDust(level, position().add(0, 0.1, 0), level.getBlockState(blockPosition().below()), 1.4);
+                if (moveAge >= moveLen) {
+                    release(false);
+                    leapFrom = position();
+                    noPhysics = true;
+                    setNoGravity(true);
+                    setMove(HeartMoves.LEAP, HeartMoves.LEAP_T);
+                    level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4f, 0.9f);
+                }
+            }
+            case HeartMoves.LEDGE -> {
+                Vec3 mid = new Vec3(Bands.HEART_X + 0.5, getY(), Bands.HEART_Z + 0.5);
+                turnToward(mid, 6);
+                if (moveAge >= moveLen) {
+                    double[] to = HeartMoves.ledgeDrop(Math.max(0, leapRib));
+                    leapFrom = position();
+                    leapTo = new Vec3(to[0], to[1], to[2]);
+                    noPhysics = true;
+                    setNoGravity(true);
+                    setMove(HeartMoves.DROP, HeartMoves.DROP_T);
+                }
+            }
+            case HeartMoves.LASH_UP -> {
+                if (moveAge % 3 == 0) HeartCues.lashTell(level, position().add(0, 0.05, 0), HeartMoves.LASH_R, Math.min(1f, moveAge / (float) Math.max(1, moveLen)));
+                if (moveAge >= moveLen) lash(level);
+            }
             default -> setMove(HeartMoves.IDLE, 0);
         }
     }
 
+    /** Walks at its target; a risen plate in its way it smashes back down. */
+    private void walking(ServerLevel level, Player target, int sh) {
+        turnToward(target.position(), 7);
+        setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * HeartMoves.walk(sh)));
+        if (horizontalCollision && Inside.in(level) && tickCount % 10 == 0) {
+            Vec3 ahead = position().add(facing().scale(getBbWidth() * 0.5 + 1));
+            int plate = com.jams.relicforge.core.archivist.inside.HeartArena.plateAt(ahead.x, ahead.z);
+            if (plate >= 0) {
+                HeartRoom.smash(level, plate);
+                InsideCues.heartSlam(level, ahead, 2.5, level.getBlockState(BlockPos.containing(ahead).below()));
+            }
+        }
+    }
+
+    /** The rib whose ledge {@code p} stands on, or -1. */
+    private static int ledgeOf(Player p) {
+        for (int i = 0; i < HeartPlan.RIBS; i++) if (HeartMoves.onLedge(i, p.getX(), p.getY(), p.getZ())) return i;
+        return -1;
+    }
+
+    /** Players close round it (a crowd it lashes). */
+    private int crowd() {
+        int n = 0;
+        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(HeartMoves.LASH_R, 2, HeartMoves.LASH_R), this::valid))
+            if (horizontal(p.position()) <= HeartMoves.LASH_R) n++;
+        return n;
+    }
+
+    /** Where a charge from here would end: at the wall, a risen plate, or the open pit. */
+    private Vec3 chargeEnd() {
+        Vec3 f = facing(), at = position();
+        com.jams.relicforge.core.archivist.inside.HeartArena a = level().getServer() == null ? null : InsideState.of(level().getServer()).heart().arena;
+        for (int i = 1; i <= 60; i++) {
+            Vec3 next = position().add(f.scale(i));
+            if (HeartPlan.reach(next.x, next.z) >= Bands.HEART_R - 2) break;
+            if (a != null && Inside.in(level())) {
+                double top = HeartRoom.floorTop(a, next.x, next.z);
+                if (top > getY() + 1.2 || top < getY() - 1.2) {
+                    at = next;
+                    break;
+                }
+            }
+            at = next;
+        }
+        return new Vec3(at.x, getY() + 0.05, at.z);
+    }
+
+    private Vec3 slamPoint() {
+        return position().add(facing().scale(HeartMoves.SLAM_AHEAD)).add(0, 0.05, 0);
+    }
+
+    /** Up onto a ledge or back down off it, in an arc. */
+    private void leaping(ServerLevel level, int m) {
+        int len = Math.max(1, moveLen);
+        double k = Math.min(1, moveAge / (double) len);
+        double[] at = HeartMoves.arc(leapFrom.x, leapFrom.y, leapFrom.z, leapTo.x, leapTo.y, leapTo.z, m == HeartMoves.LEAP ? 7 : 3, k);
+        setDeltaMovement(Vec3.ZERO);
+        setPos(at[0], at[1], at[2]);
+        if (moveAge < len) return;
+        noPhysics = false;
+        setNoGravity(false);
+        setPos(leapTo.x, leapTo.y, leapTo.z);
+        if (m == HeartMoves.LEAP) {
+            // onto the ledge: a swipe along it, and the battery's charge spills
+            setMove(HeartMoves.LEDGE, HeartMoves.LEDGE_T);
+            leapCooldown = HeartMoves.LEAP_COOLDOWN;
+            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.7f);
+            level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 3f, 0.5f);
+            InsideCues.heartSlam(level, position(), HeartMoves.LEDGE_SWIPE_R, level.getBlockState(blockPosition().below()));
+            HeartCues.shake(level, position(), 0.4f, 40);
+            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(HeartMoves.LEDGE_SWIPE_R, 2, HeartMoves.LEDGE_SWIPE_R), this::valid)) {
+                if (horizontal(p.position()) > HeartMoves.LEDGE_SWIPE_R) continue;
+                Vec3 out = new Vec3(Bands.HEART_X + 0.5 - p.getX(), 0, Bands.HEART_Z + 0.5 - p.getZ());
+                out = out.lengthSqr() < 1e-4 ? facing() : out.normalize();
+                p.hurt(damageSources().mobAttack(this), HeartMoves.LEDGE_SWIPE_HIT);
+                p.push(out.x * 1.3, 0.6, out.z * 1.3);
+                p.hurtMarked = true;
+            }
+            if (leapRib >= 0) HeartFight.ledgeStruck(level, leapRib);
+        } else {
+            setMove(HeartMoves.IDLE, 0);
+            rest = HeartMoves.rest(shed());
+            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.6f);
+            InsideCues.heartLand(level, position(), HeartMoves.LAND_R * 0.5);
+            shockwave(level, position(), HeartMoves.LAND_R * 0.5, HeartMoves.LAND_HIT, 1.0);
+            HeartCues.shake(level, position(), 0.35f, 40);
+        }
+    }
+
+    /** The root on its back whips round it: whoever's close and not jumping it is hurt and thrown out. */
+    private void lash(ServerLevel level) {
+        setMove(HeartMoves.LASH, HeartMoves.LASH_T);
+        lashCooldown = HeartMoves.LASH_COOLDOWN;
+        HeartCues.lash(level, position(), HeartMoves.LASH_R);
+        level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 3f, 0.4f);
+        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.6f);
+        for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(HeartMoves.LASH_R, 2, HeartMoves.LASH_R), this::valid)) {
+            if (horizontal(p.position()) > HeartMoves.LASH_R || p.getY() > getY() + HeartMoves.LASH_TOP) continue;
+            Vec3 out = p.position().subtract(position()).multiply(1, 0, 1);
+            out = out.lengthSqr() < 1e-4 ? facing() : out.normalize();
+            p.hurt(damageSources().mobAttack(this), HeartMoves.LASH_HIT);
+            p.push(out.x * 1.2, 0.45, out.z * 1.2);
+            p.hurtMarked = true;
+        }
+    }
+
     private void land(ServerLevel level) {
+        setNoGravity(false);
+        setDeltaMovement(Vec3.ZERO);
         setMove(HeartMoves.IDLE, 0);
         rest = 50;
+        HeartRoom.landed(level);
+        HeartCues.shake(level, position(), 0.9f, 90);
         level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4f, 0.5f);
         level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4f, 0.5f);
         InsideCues.heartLand(level, position(), HeartMoves.LAND_R);
@@ -491,6 +819,10 @@ public class TheHeart extends Monster {
             p.hurtMarked = true;
             level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 2f, 0.6f);
         }
+        if (Inside.in(level) && moveAge > 2 && HeartRoom.overPit(level.getServer(), getX(), getZ())) {
+            pitFall(level);
+            return;
+        }
         boolean wall = moveAge > 2 && (horizontalCollision
                 || Inside.in(level) && HeartMoves.atWall(getX(), getZ(), chargeDir.x, chargeDir.z, getBbWidth() * 0.5 + 0.3));
         if (wall) {
@@ -501,14 +833,34 @@ public class TheHeart extends Monster {
             level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 4f, 0.5f);
             Vec3 f = position().add(chargeDir.scale(getBbWidth() * 0.5 + 0.5));
             InsideCues.heartWall(level, f.add(0, 2.5, 0));
+            HeartCues.shake(level, f, 0.5f, 40);
+            if (Inside.in(level)) {
+                // a risen plate it ran into is beaten back down by the blow
+                int plate = com.jams.relicforge.core.archivist.inside.HeartArena.plateAt(f.x, f.z);
+                if (plate >= 0) HeartRoom.smash(level, plate);
+            }
         } else if (moveAge >= moveLen) {
-            setMove(HeartMoves.RECOVER, HeartMoves.RECOVER_T);
+            // missed: it skids to a stop and slams where it stands (P4A)
+            if (struck.isEmpty()) setMove(HeartMoves.SLAM_UP, HeartMoves.CHARGE_SLAM_UP_T);
+            else setMove(HeartMoves.RECOVER, HeartMoves.RECOVER_T);
         }
+    }
+
+    /** It charged into the open pupil: down in the pit, long stunned, its eye open and hits counting more. */
+    private void pitFall(ServerLevel level) {
+        setDeltaMovement(chargeDir.x * 0.3, -0.3, chargeDir.z * 0.3);
+        setMove(HeartMoves.STUN, HeartMoves.PIT_STUN);
+        pitStun = true;
+        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 4f, 0.4f);
+        level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 4f, 0.4f);
+        HeartCues.shake(level, position(), 0.6f, 60);
     }
 
     private void slam(ServerLevel level) {
         Vec3 at = position().add(facing().scale(HeartMoves.SLAM_AHEAD));
         setMove(HeartMoves.SLAM, HeartMoves.SLAM_T);
+        HeartCues.shake(level, at, 0.45f, 36);
+        if (Inside.in(level)) HeartRoom.tearUp(level, at, this);
         level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.6f);
         level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.4f);
         InsideCues.heartSlam(level, at, HeartMoves.SLAM_R, level.getBlockState(BlockPos.containing(at).below()));
@@ -617,6 +969,10 @@ public class TheHeart extends Monster {
     }
 
     private void last(ServerLevel level) {
+        if (move() == HeartMoves.DRAG) {
+            dragged(level);
+            return;
+        }
         if (Inside.in(level)) setPos(Bands.HEART_X + 0.5, RingPlan.FLOOR + 1, Bands.HEART_Z + 0.5);
         setDeltaMovement(Vec3.ZERO);
         Player near = nearest(96, true);
@@ -637,9 +993,29 @@ public class TheHeart extends Monster {
                 else {
                     setMove(HeartMoves.BURST_UP, HeartMoves.BURST_UP_T);
                     level.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 5f, 0.5f);
+                    if (Inside.in(level)) HeartRoom.cover(level, HeartMoves.BURST_UP_T + HeartMoves.burstT() + 30);
                 }
             }
         }
+    }
+
+    /** Dragged across the floor to the pupil by the Recall's pull, ploughing it up; there, it roots. */
+    private void dragged(ServerLevel level) {
+        Vec3 mid = new Vec3(Bands.HEART_X + 0.5, getY(), Bands.HEART_Z + 0.5);
+        Vec3 d = mid.subtract(position()).multiply(1, 0, 1);
+        double l = d.length();
+        if (!Inside.in(level) || l <= HeartMoves.DRAG_SPEED || moveAge >= moveLen) {
+            if (Inside.in(level)) teleportTo(Bands.HEART_X + 0.5, RingPlan.FLOOR + 1, Bands.HEART_Z + 0.5);
+            rooted();
+            return;
+        }
+        Vec3 step = d.scale(HeartMoves.DRAG_SPEED / l);
+        // facing away from where it's pulled: it digs in against it
+        turnToward(position().subtract(step), 10);
+        setPos(getX() + step.x, Math.max(getY(), RingPlan.FLOOR + 1), getZ() + step.z);
+        setDeltaMovement(Vec3.ZERO);
+        if (moveAge % 2 == 0) HeartCues.drag(level, position(), mid);
+        if (moveAge % 6 == 0) level.playSound(null, blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.HOSTILE, 3f, 0.4f);
     }
 
     /** The last stand's burst: its ring runs out across the hall; whoever it passes in the open is hurt and thrown. */
@@ -757,6 +1133,12 @@ public class TheHeart extends Monster {
                 level().playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 3f, 0.7f);
             }
             amount = HeartMoves.taken(amount, eyeOpen(), front);
+            if (pitStun) amount *= HeartMoves.PIT_MULT;
+            if (eyeOpen() && front && source.getEntity() instanceof Player && level() instanceof ServerLevel sl) {
+                HeartCues.eyeHit(sl, eyeAt(), pitStun);
+                sl.playSound(null, blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.HOSTILE, 2f, 0.5f);
+                sl.playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.HOSTILE, 2f, 0.6f);
+            }
         }
         // while the fight runs, its health is HeartFight's to take past a quarter (the Recall): players can't finish it
         if (Inside.in(level()) && level().getServer() != null && HeartFight.form(level().getServer()) == HeartProgress.FALLEN)
@@ -783,6 +1165,8 @@ public class TheHeart extends Monster {
         level.playSound(null, blockPosition(), SoundEvents.ANVIL_BREAK, SoundSource.HOSTILE, 3f, 0.5f);
         level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.7f);
         InsideCues.heartShed(level, position().add(0, 3.5, 0), true);
+        HeartCues.shake(level, position(), 0.4f, 50);
+        if (Inside.in(level)) HeartRoom.shed(level);
     }
 
     @Override

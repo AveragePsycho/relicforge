@@ -11,7 +11,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * The Heart's fight inside the sun-eye in the game's registers (blight/archivist-inside-design.md H4 again, three
- * forms): the Heart itself (caged, then fallen, then its last stand), its six tendrils, and the seat in its hand. Registered into the shared
+ * forms): the Heart itself (caged, then fallen, then its last stand), its six tendrils, the seat in its hand, and the slabs it throws. Registered into the shared
  * registers when {@link #init} loads this class.
  */
 public final class HeartContent {
@@ -32,6 +32,12 @@ public final class HeartContent {
             () -> EntityType.Builder.<GrabSeat>of(GrabSeat::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).noSummon().fireImmune().clientTrackingRange(16).updateInterval(1)
                     .build(RelicForge.id("archivist_heart_grab_seat").toString()));
+
+    /** A slab of iris plate the Fallen throws (Region 7, P4A). */
+    public static final RegistryObject<EntityType<HeartSlab>> SLAB = ModEntities.ENTITIES.register("archivist_heart_slab",
+            () -> EntityType.Builder.<HeartSlab>of(HeartSlab::new, MobCategory.MISC)
+                    .sized(2.4f, 0.8f).noSummon().fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .build(RelicForge.id("archivist_heart_slab").toString()));
 
     /** Loads this class, so the registers hear of everything above. */
     public static void init() {}

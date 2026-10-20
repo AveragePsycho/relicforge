@@ -5,6 +5,7 @@ import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.inside.cells.Cell;
 import com.jams.relicforge.archivist.inside.cells.CellContent;
 import com.jams.relicforge.archivist.inside.heart.HeartContent;
+import com.jams.relicforge.archivist.inside.heart.HeartCues;
 import com.jams.relicforge.archivist.inside.heart.HeartTendril;
 import com.jams.relicforge.archivist.inside.heart.TheHeart;
 import com.jams.relicforge.core.archivist.Stage;
@@ -90,7 +91,12 @@ public final class HeartFight {
             if (!here.isEmpty() && allowed(s)) begin(server, level, s, here.size());
             return;
         }
-        if (!h.running() || here.isEmpty()) return;
+        if (!h.running()) {
+            // won: the room settles back flush at its own pace
+            if (s.time % 2 == 0) HeartRoom.settle(level, s);
+            return;
+        }
+        if (here.isEmpty()) return;
         int n = here.size();
         h.tick();
         if (h.form == HeartProgress.LAST && s.time % 20 == 0) refresh(level, s);
@@ -99,8 +105,12 @@ public final class HeartFight {
         if (heart == null) return;
         switch (h.form) {
             case HeartProgress.ROOT -> {
-                for (int i = 0; i < HeartProgress.RIBS; i++) if (h.full(i)) lanceCage(server, level, s, heart, i, n);
-                if (h.rootBroken(n)) fall(server, level, s, heart);
+                if (h.bars < HeartPlan.BARS) {
+                    breaking(server, level, s, heart);
+                } else {
+                    for (int i = 0; i < HeartProgress.RIBS; i++) if (h.full(i)) lanceCage(server, level, s, heart, i, n);
+                    if (h.rootBroken(n)) breakCage(server, level, s, heart);
+                }
             }
             case HeartProgress.FALLEN -> {
                 for (int i = 0; i < HeartProgress.RIBS; i++) if (h.full(i)) lanceFallen(level, s, heart, i);
@@ -111,13 +121,19 @@ public final class HeartFight {
             }
             default -> {}
         }
+        HeartRoom.tick(server, level, s, here, heart);
+        if (s.time % 10 == 0) {
+            for (int i = 0; i < HeartProgress.RIBS; i++) if (h.ledgeLevel(i) >= 2) HeartCues.ledgeHum(level, i, h.ledgeLevel(i));
+        }
         if (s.time % HeartProgress.HELP_EVERY == 0) help(server, level, here);
         if (s.time % HeartProgress.DRIP_EVERY == 0 && h.form != HeartProgress.LAST) drip(level, here);
     }
 
     static void begin(MinecraftServer server, ServerLevel level, InsideState s, int n) {
         HeartProgress h = s.heart;
+        boolean moved = h.arena.unsettled();
         h.reset();
+        if (moved) HeartRoom.redrawAll(level);
         h.enter(HeartProgress.ROOT, s.time);
         s.setDirty();
         clear(level);
@@ -125,6 +141,7 @@ public final class HeartFight {
         for (int i = 0; i < HeartProgress.RIBS; i++) spawnTendril(level, i, n);
         refresh(level, s);
         tellChamber(server, Component.translatable("message.relicforge.inside.heart_root"));
+        banner(server, "root", 0x9B5CFF);
         for (ServerPlayer p : Inside.onRing(server, 4)) {
             level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 2f, 0.5f);
             level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 3f, 0.4f);
@@ -182,6 +199,7 @@ public final class HeartFight {
     /** A lance's beam, from its ledge to {@code to}. */
     static void beam(ServerLevel level, Vec3 from, Vec3 to) {
         InsideCues.lance(level, from, to);
+        HeartCues.lanceScar(level, from, to);
         level.playSound(null, BlockPos.containing(from), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 3f, 1.4f);
         level.playSound(null, BlockPos.containing(to), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2f, 0.7f);
     }
@@ -215,6 +233,43 @@ public final class HeartFight {
         refresh(level, s);
     }
 
+    /** Form 1 is broken: the tendrils wither and the cage's bars begin to snap, one every few ticks (P5A). */
+    static void breakCage(MinecraftServer server, ServerLevel level, InsideState s, TheHeart heart) {
+        HeartProgress h = s.heart;
+        for (HeartTendril t : tendrils(level)) {
+            InsideCues.tendrilDeath(level, t.position());
+            t.discard();
+        }
+        java.util.Arrays.fill(h.ledge, 0);
+        h.bars = HeartPlan.BARS;
+        s.setDirty();
+        snapBar(level, s);
+        for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 2f, 0.4f);
+        tellChamber(server, Component.translatable("message.relicforge.inside.heart_cage_breaking"));
+    }
+
+    /** The cage breaking: another bar snaps every five ticks; with the last, the Heart falls. */
+    static void breaking(MinecraftServer server, ServerLevel level, InsideState s, TheHeart heart) {
+        if (s.time % 5 != 0) return;
+        if (s.heart.bars > 0) snapBar(level, s);
+        if (s.heart.bars <= 0) fall(server, level, s, heart);
+    }
+
+    /** One bar of the cage snaps: chips, a crack of light, a clang carried across the hall. */
+    static void snapBar(ServerLevel level, InsideState s) {
+        HeartProgress h = s.heart;
+        int k = HeartPlan.barSnapping(h.bars);
+        h.bars--;
+        s.setDirty();
+        double a = (double) k / HeartPlan.BARS * Math.PI * 2;
+        Vec3 at = new Vec3(HEART_X + 0.5 + Math.cos(a) * HeartPlan.CAGE_R, FLOOR + (HeartPlan.CAGE_LO + HeartPlan.CAGE_HI) * 0.5,
+                HEART_Z + 0.5 + Math.sin(a) * HeartPlan.CAGE_R);
+        HeartCues.barSnap(level, at, net.minecraft.world.level.block.Block.getId(InsideChunkGenerator.state(com.jams.relicforge.core.archivist.inside.InsidePlan.Fill.CRUST, 1)));
+        level.playSound(null, BlockPos.containing(at), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 4f, 0.5f);
+        level.playSound(null, BlockPos.containing(at), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3f, 0.4f + 0.05f * h.bars);
+        refresh(level, s);
+    }
+
     /** Form 1 is over: the tendrils wither, the cage's bars are gone, and the Heart falls onto the iris. */
     static void fall(MinecraftServer server, ServerLevel level, InsideState s, TheHeart heart) {
         HeartProgress h = s.heart;
@@ -225,10 +280,12 @@ public final class HeartFight {
             InsideCues.tendrilDeath(level, t.position());
             t.discard();
         }
+        h.bars = 0;
         heart.fall();
         refresh(level, s);
         for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.HOSTILE, 2f, 0.5f);
         tellChamber(server, Component.translatable("message.relicforge.inside.heart_fallen"));
+        banner(server, "fallen", 0xF6C35A);
     }
 
     /** At a quarter of its health: every Finding the server's players were paid, given back to it (W6). */
@@ -251,9 +308,11 @@ public final class HeartFight {
         heart.setHealth(Math.min(heart.getHealth(), Math.max(1, heart.getMaxHealth() * left)));
         h.enter(HeartProgress.LAST, s.time);
         java.util.Arrays.fill(h.ledge, 0);
-        heart.lastStand();
+        heart.lastStand(true);
+        HeartRoom.lastStand(level);
         refresh(level, s);
         tellChamber(server, Component.translatable("message.relicforge.inside.heart_last_stand"));
+        banner(server, "last", 0x2FC9D8);
     }
 
     /** The last stand: all six ledges full at once, and all six lances fire together. */
@@ -265,6 +324,9 @@ public final class HeartFight {
         }
         s.setDirty();
         InsideCues.finale(level, c);
+        Vec3[] from = new Vec3[HeartProgress.RIBS];
+        for (int i = 0; i < HeartProgress.RIBS; i++) from[i] = lanceAt(i);
+        HeartCues.finale(level, c, from);
         heart.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
         if (s.heart.running()) won(server, level, s);
     }
@@ -443,6 +505,31 @@ public final class HeartFight {
         }
         int cr = HeartPlan.CAGE_R + 2;
         InsideWork.restampHeart(level, HEART_X - cr, HEART_Z - cr, HEART_X + cr, HEART_Z + cr, FLOOR + HeartPlan.CAGE_LO - 1, FLOOR + HeartPlan.CAGE_HI);
+    }
+
+    /** A form's title across the screen of everyone in the chamber (the juice pass's banner), its name and a line under it. */
+    static void banner(MinecraftServer server, String form, int rgb) {
+        Component title = Component.translatable("message.relicforge.inside.heart_banner_" + form);
+        Component line = Component.translatable("message.relicforge.inside.heart_banner_" + form + "_line");
+        for (ServerPlayer p : Inside.onRing(server, 4)) com.jams.relicforge.juice.Juice.banner(p, title, line, rgb, "banner");
+    }
+
+    // ---- what the room and its creatures read ----------------------------------------------------------------------
+
+    /** Tendrils cut so far (the rest grow quicker for each). */
+    public static int cutCount(MinecraftServer server) {
+        return InsideState.of(server).heart.cutCount();
+    }
+
+    /** Rib i's ledge battery charge, 0..1. */
+    public static double ledgeCharge(MinecraftServer server, int rib) {
+        HeartProgress h = InsideState.of(server).heart;
+        return rib < 0 || rib >= HeartProgress.RIBS ? 0 : h.ledge[rib];
+    }
+
+    /** Whether the cage stands whole (not breaking). */
+    public static boolean cageWhole(MinecraftServer server) {
+        return InsideState.of(server).heart.bars >= HeartPlan.BARS;
     }
 
     static void tellChamber(MinecraftServer server, Component c) {
