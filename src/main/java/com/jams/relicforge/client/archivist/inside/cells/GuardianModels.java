@@ -745,9 +745,9 @@ public final class GuardianModels {
     public static final int HAND = 0xEFE6D2, HAND_SHADE = 0xD2C6AC, FONT = 0xFFF3D6;
 
     // the writing grip, in the hand's frame (wrist at the origin, fingers +z, back of the hand +y, thumb -x)
-    private static final float PINCH_X = -0.9f, PINCH_Y = -0.8f, PINCH_Z = 2.45f;
+    private static final float PINCH_X = -0.95f, PINCH_Y = -0.85f, PINCH_Z = 2.5f;
     // up out of the web between thumb and index, clear of the palm on the thumb side (as a pen lies)
-    private static final float QDX = -0.62f, QDY = 0.62f, QDZ = -0.48f;
+    private static final float QDX = -0.25f, QDY = 0.55f, QDZ = -0.8f;
     /** How far the nib reaches below the pinch, and the quill's length above it. */
     static final float NIB_BELOW = 1.9f, QUILL_ABOVE = 3.6f;
     /** The hand is built at 1 and grown about its wrist by this: about 7 blocks from cuff to fingertip. */
@@ -775,7 +775,8 @@ public final class GuardianModels {
         // ---- the nib's target and the hand's turn, pose by pose
         float drift = 0.12f * sin(t * 0.04f + seed);
         float nx = 0.8f + 0.3f * sin(t * 0.017f + seed), ny = 2.7f + drift, nz = 2.2f;
-        float yaw = -0.3f + 0.08f * sin(t * 0.02f + seed), pitch = 0.45f, roll = -0.2f;
+        // as a hand writes: rolled onto its little finger's side, thumb up, the quill laid back over the web
+        float yaw = -0.3f + 0.08f * sin(t * 0.02f + seed), pitch = 0.2f, roll = -0.75f;
         if (wr > 0) {
             float down = ease(span(wr, 0, 0.12f)) * (1 - ease(span(wr, 0.93f, 1)));
             float u = span(wr, 0.1f, 0.95f);
