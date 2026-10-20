@@ -9753,5 +9753,14 @@
   "message.relicforge.inside.curator_silenced": "The Curator's lamp is on you. Nothing pours while it looks.",
   "message.relicforge.inside.curator_drawer": "The Curator's card drawer springs open. Strike it now!",
   "message.relicforge.inside.curator_refused": "Its oak turns the blow. Strike the card drawer in its chest.",
-  "message.relicforge.inside.curator_reshelves": "The Curator reshelves the stacks around you."
+  "message.relicforge.inside.curator_reshelves": "The Curator reshelves the stacks around you.",
+  "message.relicforge.inside.scrivener_dips": "The Scrivener dips its quill. Pour Font into its inkwell now!",
+  "message.relicforge.inside.scrivener_chokes": "The Scrivener chokes on the Font! Its seal is open: strike it.",
+  "message.relicforge.inside.scrivener_choking": "Its well is already boiling over. Strike the seal on its palm!",
+  "message.relicforge.inside.scrivener_turns": "Its vellum turns the blow. Pour Font into its inkwell while it dips.",
+  "message.relicforge.inside.scrivener_poured": "Font in the Scrivener's inkwell: %s%%",
+  "message.relicforge.inside.scrivener_erasing": "The Scrivener lays its hand flat over the page: get off it!",
+  "message.relicforge.inside.scrivener_spat": "The erased page spits you back up.",
+  "message.relicforge.inside.scrivener_dry": "The well won't take Font now. Wait for the Scrivener to dip its quill.",
+  "message.relicforge.inside.scrivener_burns": "The ink line burns. Step off it!"
 }

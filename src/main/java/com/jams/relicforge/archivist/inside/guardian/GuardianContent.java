@@ -28,7 +28,7 @@ public final class GuardianContent {
 
     public static final RegistryObject<EntityType<Scrivener>> SCRIVENER = ModEntities.ENTITIES.register("archivist_scrivener",
             () -> EntityType.Builder.<Scrivener>of(Scrivener::new, MobCategory.MONSTER)
-                    .sized(3.0f, 6.0f).fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .sized(5.0f, 6.0f).fireImmune().clientTrackingRange(16).updateInterval(1)
                     .build(RelicForge.id("archivist_scrivener").toString()));
 
     /** A new (unplaced) guardian for ring {@code ring}. */
