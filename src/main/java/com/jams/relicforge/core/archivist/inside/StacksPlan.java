@@ -455,6 +455,18 @@ public final class StacksPlan {
             return -1;
         }
 
+        /**
+         * The nave falling stack whose wall shelf block (l, zl) is (the shelf at the nave's edge it stands flush in, over
+         * the run it falls across), or -1.
+         */
+        public int leanAt(int l, int zl) {
+            for (int i = 0; i < groups.size(); i++) {
+                int[] g = groups.get(i);
+                if (g[4] == 0 && l >= g[0] && l <= g[1] && zl == zOf(g[6], NAVE)) return i;
+            }
+            return -1;
+        }
+
         /** Falling stacks at block (l, zl), as (group << 2 | role), or -1. */
         public int fallAt(int l, int zl) {
             return l >= 0 && l < DLEN && zl >= -TWO_HALF && zl < TWO_HALF ? fall[idx(l, zl)] : -1;
@@ -666,7 +678,9 @@ public final class StacksPlan {
             }
             case SHELF -> {
                 deck(x, z, r, l, zl, u, f, false, lo, hi, s);
-                shelf(x, z, r, zl, y + 1, top, false, lo, hi, s);
+                int lean = f == 0 ? P.leanAt(l, zl) : -1;
+                if (lean >= 0 && !v.fallen(d, lean)) leaning(x, z, r, l, zl, y + 1, top, P.groups.get(lean), lo, hi, s);
+                else shelf(x, z, r, zl, y + 1, top, false, lo, hi, s);
             }
             case RAIL -> {
                 deck(x, z, r, l, zl, u, f, false, lo, hi, s);
@@ -796,29 +810,54 @@ public final class StacksPlan {
     // ---- falling stacks -----------------------------------------------------------------------------------------------
 
     /**
-     * Falling stacks: standing, a stack leans out of the nave's edge over the way (or the screen's ends sag over its
-     * gap); fallen, its books lie across the way (a gap's fill it with a heap two high).
+     * Falling stacks: standing, a nave stack stands flush in the shelf at the nave's edge like any other ({@link #leaning}
+     * draws it there, its tell only up close: books working loose a pixel or two, a cracked board sagging), and the
+     * screen's ends sag over its gap as a lintel, as loose; fallen, its books lie across the way (a gap's fill it with a
+     * heap two high). Nothing of a standing stack stands out in the way.
      */
     static void stack(int x, int z, int r, int l, int zl, int u, int[] g, int role, boolean down, int lo, int hi, Sink s) {
         switch (role) {
-            case 1 -> {
-                if (!down) for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + 6); y++) s.put(x, y, z, y % 3 == 0 ? Fill.SHELF : Fill.BOOKS, (int) (hash(r, y, 49) * 4));
-            }
             case 2 -> {
-                if (down) {
-                    if (in(FLOOR + 1, lo, hi)) s.put(x, FLOOR + 1, z, Fill.BOOKS, (int) (hash(r, zl, 50) * 4));
-                } else if (u == NAVE - 2) {
-                    for (int y = Math.max(lo, FLOOR + 5); y <= Math.min(hi, FLOOR + 9); y++) s.put(x, y, z, y == FLOOR + 9 ? Fill.SHELF : Fill.BOOKS, (int) (hash(r, y, 51) * 4));
-                }
+                if (down && in(FLOOR + 1, lo, hi)) s.put(x, FLOOR + 1, z, Fill.BOOKS, (int) (hash(r, zl, 50) * 4));
             }
             case 3 -> {
                 if (down) {
                     for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + 2); y++) s.put(x, y, z, Fill.BOOKS, (int) (hash(r, zl * 3 + y, 52) * 4));
                 } else if (l == g[5]) {
-                    for (int y = Math.max(lo, FLOOR + 9); y <= Math.min(hi, FLOOR + SHELF_H); y++) s.put(x, y, z, y == FLOOR + SHELF_H ? Fill.SHELF : Fill.BOOKS, (int) (hash(r, y, 53) * 4));
+                    // the lintel faces along the hall, east or west, as the hash has it
+                    int face = hash(r, zl, 54) < 0.5f ? 1 : 3;
+                    for (int y = Math.max(lo, FLOOR + 9); y <= Math.min(hi, FLOOR + SHELF_H); y++) {
+                        int shuffle = (int) (hash(r, y, 53) * 4);
+                        if (y == FLOOR + SHELF_H) s.put(x, y, z, Fill.SHELF, Looks.looseTag(0, face));
+                        else s.put(x, y, z, Fill.BOOKS, hash(r, zl * 5 + y, 55) < 0.45f ? Looks.looseTag(shuffle, face) : shuffle);
+                    }
                 }
             }
             default -> { }
+        }
+    }
+
+    /**
+     * The shelf a nave stack stands flush in while it stands: the shelf as any other, but its books only (no jar, no
+     * lamp), the board over its middle course cracked and sagging (over the run's middle) and some of its books working
+     * loose toward the way.
+     */
+    static void leaning(int x, int z, int r, int l, int zl, int y0, int y1, int[] g, int lo, int hi, Sink s) {
+        int face = g[6] == 0 ? 2 : 0;
+        boolean middle = l == (g[0] + g[1]) / 2;
+        for (int y = Math.max(lo, y0); y <= Math.min(hi, y1); y++) {
+            int k = Math.floorMod(y - y0, 4), course = (y - y0) / 4;
+            int shuffle = (int) (hash(r, zl * 31 + course, 43) * 5) % 4;
+            if (y == y1 || k == 3) {
+                // the board over the middle course cracked and sagging: over the run's middle, and now and then beside it
+                boolean cracked = course == 1 && y != y1 && (middle || hash(r, zl, 57) < 0.3f);
+                s.put(x, y, z, Fill.SHELF, cracked ? Looks.looseTag(0, face) : 0);
+            } else {
+                // the middle course works loosest (the middle book of the run always), the lowest a little
+                float loose = course == 1 ? 0.4f : course == 0 ? 0.15f : 0f;
+                boolean out = (middle && course == 1 && k == 1) || hash(r, zl * 7 + y, 56) < loose;
+                s.put(x, y, z, Fill.BOOKS, out ? Looks.looseTag(shuffle, face) : shuffle);
+            }
         }
     }
 

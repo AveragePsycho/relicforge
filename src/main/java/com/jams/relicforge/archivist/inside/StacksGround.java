@@ -142,10 +142,8 @@ final class StacksGround {
                 int key = d * StacksState.GROUPS + i;
                 boolean now = g.fallen(d, i, t);
                 Boolean was = SHOWN_FALL.put(key, now);
-                if (was != null && was != now) {
-                    if (!now) standBack(level, d, P.groups.get(i), two);
-                    restampGroup(level, d, P.groups.get(i));
-                }
+                // standing again, a stack goes back flush into its shelf: nothing comes up in the way to step out of
+                if (was != null && was != now) restampGroup(level, d, P.groups.get(i));
             }
             // pulled shelves: a warning before one slides back, and redrawn as it goes
             for (int b = 0; b < P.bridges.size(); b++) {
@@ -282,11 +280,13 @@ final class StacksGround {
                 boolean clock = near && Math.floorMod(t + (long) (d * 131 + i * 977), (long) FALL_EVERY) == 0;
                 if (!under && !clock) continue;
                 CREAKING.put(key, t + FALL_WARN);
-                double gx = StacksPlan.start(d) + (G[0] + G[1]) * 0.5 + 0.5, gz = Bands.TWO_Z + (G[4] == 1 ? 0 : G[6] == 0 ? -StacksPlan.NAVE + 0.5 : StacksPlan.NAVE - 0.5);
+                // the creak comes off the shelf's face where the stack stands flush (a gap's lintel over its middle)
+                double gx = StacksPlan.start(d) + (G[0] + G[1]) * 0.5 + 0.5, gz = Bands.TWO_Z + (G[4] == 1 ? 0 : G[6] == 0 ? -StacksPlan.NAVE + 0.15 : StacksPlan.NAVE - 0.15);
+                float out = G[4] == 1 ? 0 : G[6] == 0 ? 1 : -1;
                 for (ServerPlayer p : two) {
                     double px = Stacks.nearestCopy(gx, p.getX());
                     if (Math.abs(px - p.getX()) > NEAR) continue;
-                    InsideCues.stackCreak(p, px, RingPlan.FLOOR + (G[4] == 1 ? 10 : 7), gz, (G[1] - G[0] + 1) * 0.5f);
+                    InsideCues.stackCreak(p, px, RingPlan.FLOOR + (G[4] == 1 ? 10 : 6), gz, (G[1] - G[0] + 1) * 0.5f, out);
                     level.playSound(null, BlockPos.containing(px, RingPlan.FLOOR + 6, gz), SoundEvents.CHISELED_BOOKSHELF_HIT, SoundSource.BLOCKS, 2f, 0.4f);
                     level.playSound(null, BlockPos.containing(px, RingPlan.FLOOR + 6, gz), SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 1.6f, 0.5f);
                 }
@@ -322,7 +322,8 @@ final class StacksGround {
         for (ServerPlayer p : two) {
             double px = Stacks.nearestCopy(gx, p.getX());
             if (Math.abs(px - p.getX()) > NEAR * 2) continue;
-            InsideCues.stackFall(p, new Vec3(px, RingPlan.FLOOR + 1, Bands.TWO_Z + G[2]), new Vec3(px + G[1] - G[0] + 1, RingPlan.FLOOR + (gap ? 3 : 2), Bands.TWO_Z + G[3] + 1));
+            InsideCues.stackFall(p, new Vec3(px, RingPlan.FLOOR + 1, Bands.TWO_Z + G[2]), new Vec3(px + G[1] - G[0] + 1, RingPlan.FLOOR + (gap ? 3 : 2), Bands.TWO_Z + G[3] + 1),
+                    gap ? 0 : G[6] == 0 ? 1 : 2);
         }
         BlockPos at = BlockPos.containing(gx + (G[1] - G[0]) * 0.5, RingPlan.FLOOR + 2, Bands.TWO_Z + (G[2] + G[3]) * 0.5);
         for (ServerPlayer p : two) {
@@ -331,17 +332,6 @@ final class StacksGround {
             level.playSound(null, here, SoundEvents.CHISELED_BOOKSHELF_BREAK, SoundSource.BLOCKS, 3f, 0.5f);
             level.playSound(null, here, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 3f, 0.4f);
             level.playSound(null, here, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 2f, 0.6f);
-        }
-    }
-
-    /** Stacks standing back up: anyone in the leaning stack's row steps out toward the nave's middle first. */
-    static void standBack(ServerLevel level, int d, int[] G, List<ServerPlayer> two) {
-        if (G[4] == 1) return;
-        int towerZ = G[6] == 0 ? -StacksPlan.NAVE : StacksPlan.NAVE - 1;
-        for (ServerPlayer p : two) {
-            Pos q = Pos.of(p.getX(), p.getY(), p.getZ());
-            if (q.d != d || q.floor != 0 || q.l < G[0] || q.l > G[1] || q.zl != towerZ) continue;
-            p.teleportTo(level, p.getX(), RingPlan.FLOOR + 1, p.getZ() + (G[6] == 0 ? 2 : -2), p.getYRot(), p.getXRot());
         }
     }
 

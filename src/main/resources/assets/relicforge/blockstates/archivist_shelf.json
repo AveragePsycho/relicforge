@@ -1,7 +1,31 @@
 {
   "variants": {
-    "": {
+    "facing=south,loose=false": {
       "model": "relicforge:block/archivist_shelf"
+    },
+    "facing=south,loose=true": {
+      "model": "relicforge:block/archivist_shelf_cracked"
+    },
+    "facing=west,loose=false": {
+      "model": "relicforge:block/archivist_shelf"
+    },
+    "facing=west,loose=true": {
+      "model": "relicforge:block/archivist_shelf_cracked",
+      "y": 90
+    },
+    "facing=north,loose=false": {
+      "model": "relicforge:block/archivist_shelf"
+    },
+    "facing=north,loose=true": {
+      "model": "relicforge:block/archivist_shelf_cracked",
+      "y": 180
+    },
+    "facing=east,loose=false": {
+      "model": "relicforge:block/archivist_shelf"
+    },
+    "facing=east,loose=true": {
+      "model": "relicforge:block/archivist_shelf_cracked",
+      "y": 270
     }
   }
 }

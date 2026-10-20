@@ -329,14 +329,21 @@ public final class InsideCues {
         near(level, BOOK_LIFT, new Vec3(x, y, z), NEAR, (float) height, progress, up ? 1 : 0);
     }
 
-    /** Falling stacks about to come down: dust and loose pages shaken off the leaning top at (x, y, z), {@code halfLen} along, for one player. */
-    public static void stackCreak(ServerPlayer p, double x, double y, double z, float halfLen) {
-        to(p, STACK_CREAK, x, y, z, halfLen, 0, 0);
+    /**
+     * Falling stacks about to come down: dust and loose pages shaken off the shelf's face at (x, y, z), {@code halfLen}
+     * along, a few chips of books slipping out toward {@code out} (+1 / -1 along z, 0 a gap's lintel), for one player.
+     */
+    public static void stackCreak(ServerPlayer p, double x, double y, double z, float halfLen, float out) {
+        to(p, STACK_CREAK, x, y, z, halfLen, out, 0);
     }
 
-    /** Falling stacks down: a burst of dust and pages over the box from {@code a} to {@code b}, for one player. */
-    public static void stackFall(ServerPlayer p, Vec3 a, Vec3 b) {
-        to(p, STACK_FALL, a.x, a.y, a.z, 0, 0, 0, b);
+    /**
+     * Falling stacks down over the box from {@code a} to {@code b}: the stack tipping out of its shelf and the books
+     * landing, for one player. {@code tip}: 1 it tips from the box's low-z side toward +z, 2 from its high-z side toward
+     * -z, 0 a gap's lintel dropping straight in.
+     */
+    public static void stackFall(ServerPlayer p, Vec3 a, Vec3 b, int tip) {
+        to(p, STACK_FALL, a.x, a.y, a.z, 0, 0, tip, b);
     }
 
     /** A reshelving section sliding to its next arrangement: dust along the box from {@code a} to {@code b}, for one player. */
