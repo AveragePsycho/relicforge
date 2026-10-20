@@ -222,8 +222,8 @@ public final class ScriptoriumPlan {
         chains(x, z, l, u, lo, hi, s);
         int k = page(l);
         if (k == -1) {
-            // the gap: a quill shaft across it, or the drop to ring two
-            if (shaft(d, l, zl) && u < PAGE_HALF && in(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.QUILL, 0);
+            // the gap: a quill shaft laid across it (tag 2: along the band), or the drop to ring two
+            if (shaft(d, l, zl) && u < PAGE_HALF && in(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.QUILL, 2);
             return;
         }
         if (u >= PAGE_HALF) return;
