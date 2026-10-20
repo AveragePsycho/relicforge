@@ -9745,5 +9745,9 @@
   "message.relicforge.inside.guardian_eyes_first": "Something waits behind this inkwell. Open every great eye first.",
   "message.relicforge.inside.guardian_fell_1": "The Phagocyte bursts. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
   "message.relicforge.inside.guardian_fell_2": "The Curator falls apart. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
-  "message.relicforge.inside.guardian_fell_3": "The Scrivener's quill snaps. Its inkwell lights and the cells hold back: %s of %s lit for the spoke."
+  "message.relicforge.inside.guardian_fell_3": "The Scrivener's quill snaps. Its inkwell lights and the cells hold back: %s of %s lit for the spoke.",
+  "message.relicforge.inside.phagocyte_swallowed": "Swallowed! Strike its nucleus to burst out.",
+  "message.relicforge.inside.phagocyte_nucleus": "Strike the nucleus: %s more to burst out (%ss before it spits you out)",
+  "message.relicforge.inside.phagocyte_burst": "You burst out of the Phagocyte! Its iris hangs open.",
+  "message.relicforge.inside.phagocyte_spat": "The Phagocyte spits you out."
 }
