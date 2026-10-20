@@ -274,6 +274,14 @@ public final class ThrallService {
             Entity old = level.getEntity(UUID.fromString(gone));
             if (old instanceof Facsimile f) crumble(f);
         }
+        if (owner instanceof ServerPlayer sp && NecromancyRite.ID.equals(relic.signature().rite().kind())) {
+            com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/root");
+            com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/necromancy");
+            if (thralls(sp).stream().filter(f -> f.thrallGenome() != null
+                    && NecromancyRite.ID.equals(f.thrallGenome().signature().rite().kind())).count() >= 10) {
+                com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/necromancy_mythic");
+            }
+        }
         Visuals.cue(level, relic, com.jams.relicforge.core.visual.PowerCue.THRALL_RISE, at, at, thrall.getBbHeight(), 0);
         com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.9f, 0.6f);
         return thrall;

@@ -80,6 +80,7 @@ public final class AlchemyService {
         double before = toxicity(e);
         double after = before + amount;
         setToxicity(e, after);
+        if (after >= Toxicity.CAP && e instanceof ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "workshop/toxic");
         if (Toxicity.poisoned(after)) {
             double over = after - Toxicity.CAP;
             e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));

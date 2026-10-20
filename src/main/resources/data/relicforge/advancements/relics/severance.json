@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:artifact_katana"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.severance.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.severance.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/martial",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

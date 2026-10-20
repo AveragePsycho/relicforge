@@ -363,6 +363,7 @@ public final class Survey {
         BlockPos at = hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK
                 ? b.getBlockPos().relative(b.getDirection()) : player.blockPosition();
         setWaymark(player, at);
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/waymark");
     }
 
     public static void setWaymark(ServerPlayer player, BlockPos at) {

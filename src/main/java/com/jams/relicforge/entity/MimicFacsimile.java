@@ -265,6 +265,7 @@ public class MimicFacsimile extends Facsimile {
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide() && disguised()) {
             if (source.getEntity() instanceof LivingEntity by && !(by instanceof Player p && (p.isCreative() || p.isSpectator()))) setTarget(by);
+            if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/camo");
             reveal();
         }
         return hit;

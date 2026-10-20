@@ -118,6 +118,13 @@ public final class ArtifactRules {
     /** The gear rules for {@code when} that {@code pick} takes, each on its own cooldown. */
     public static Firing fireOnly(ServerPlayer player, String when, java.util.function.Predicate<ArtifactLoadout.GearRule> pick,
                                   @Nullable LivingEntity target, @Nullable Vec3 at) {
+        return fireOnly(player, when, pick, g -> {}, target, at);
+    }
+
+    /** As above, telling {@code onFired} each picked rule that really went off (not cooling, condition passed). */
+    public static Firing fireOnly(ServerPlayer player, String when, java.util.function.Predicate<ArtifactLoadout.GearRule> pick,
+                                  java.util.function.Consumer<ArtifactLoadout.GearRule> onFired,
+                                  @Nullable LivingEntity target, @Nullable Vec3 at) {
         ArtifactLoadout l = ArtifactService.loadout(player);
         long now = player.level().getGameTime();
         Map<String, Long> ready = READY.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
@@ -132,7 +139,10 @@ public final class ArtifactRules {
                 continue;
             }
             RelicGenome relic = g.relic();
-            if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) fired++;
+            if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) {
+                fired++;
+                onFired.accept(g);
+            }
         }
         return new Firing(fired, waiting, waiting == 0 ? 0 : soonest);
     }
@@ -188,6 +198,9 @@ public final class ArtifactRules {
         MotifRule.Situation s = com.jams.relicforge.cast.RuleFacts.situation(player, 0, 0, 0,
                 target != null && target != player ? target : null, relic.seed());
         if (!r.passes(s)) return false;
+        // rf321: a Fixtures level's own perk going off (its rule key names the material; the 4/8 set bonuses don't count).
+        if (key.startsWith("set/fixtures") && com.jams.relicforge.core.artifact.DefaultArtifactPool.FIXTURES.stream().anyMatch(m -> key.contains("/" + m + "/")))
+            com.jams.relicforge.advancement.CodeAdvancements.award(player, "personnel/fixtures");
         double cd = defaultCooldown(r);
         if (cd > 0) ready.put(key, now + Math.round(cd * 20));
 

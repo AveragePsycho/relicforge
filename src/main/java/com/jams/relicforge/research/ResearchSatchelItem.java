@@ -90,6 +90,7 @@ public class ResearchSatchelItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!(player instanceof ServerPlayer p)) return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         open(p, stack);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/satchel");
         stack.shrink(1);
         return InteractionResultHolder.consume(stack);
     }

@@ -84,6 +84,8 @@ public final class StatService {
             int gained = st.addXp(xp);
             player.displayClientMessage(Component.translatable("message.relicforge.assimilation_xp", xp).withStyle(ChatFormatting.DARK_AQUA), true);
             if (gained > 0) levelUp(player, st);
+            if (gained > 0 && st.level() >= 10) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/level_10");
+            if (gained > 0 && st.level() >= 30) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/level_30");
             sync(player, core);
         });
     }

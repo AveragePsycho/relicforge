@@ -319,6 +319,7 @@ public final class GlassService {
         long now = level.getGameTime();
         Inside in = new Inside(g.seed(), spec, now + spec.seconds() * 20L);
         INSIDE.put(p.getUUID(), in);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/looking_glass");
         AttributeInstance speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null && speed.getModifier(SPEED) == null && spec.speed() > 0) {
             speed.addTransientModifier(new AttributeModifier(SPEED, "Looking-Glass", spec.speed(), AttributeModifier.Operation.MULTIPLY_TOTAL));
@@ -454,6 +455,7 @@ public final class GlassService {
         e.hurt(ModDamageTypes.source(e.level(), ModDamageTypes.SPATIAL, p), Float.MAX_VALUE);
         if (e.isAlive()) e.kill();
         p.displayClientMessage(Component.translatable("message.relicforge.rite.looking_glass.trapped", e.getDisplayName()), true);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/looking_glass_mythic");
         RelicSounds.play(e.level(), e.getX(), e.getY(), e.getZ(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.2f, 0.6f);
     }
 

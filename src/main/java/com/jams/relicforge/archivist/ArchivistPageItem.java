@@ -49,6 +49,8 @@ public class ArchivistPageItem extends Item {
         } else if (player instanceof ServerPlayer sp) {
             // It only crumbles when it counts (a page kept past the cure stays a keepsake).
             if (ArchivistState.markRead(sp.getServer(), sp.getUUID(), n)) {
+                com.jams.relicforge.advancement.CodeAdvancements.award(sp, "beyond/journal");
+                if (ArchivistState.of(sp.getServer()).readMask(sp.getUUID()) == (1 << Journal.ENTRIES) - 1) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "beyond/all_journal");
                 level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.3f, 1.6f);
                 if (!player.getAbilities().instabuild) st.shrink(1);
             }

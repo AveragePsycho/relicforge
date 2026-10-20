@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:trapped_reflection"
+    },
+    "title": {
+      "translate": "advancements.relicforge.cornerstones.looking_glass_mythic.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.cornerstones.looking_glass_mythic.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:cornerstones/looking_glass",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

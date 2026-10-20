@@ -96,6 +96,8 @@ public final class Research {
                 w.encode(), day, place);
         data.setDirty();
         if (o == null || !o.notable()) return o;
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/finding");
+        if (o.grade() == Grade.LEGEND) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/legend");
         if (o.earned() != null && o.earned().first()) {
             data.firstSignatures.add(o.earned().signature());
             data.firsts.add(0, new ResearchData.First(o.earned().signature(), o.earned().name(), p.getGameProfile().getName(), day));
@@ -124,11 +126,13 @@ public final class Research {
             if (o.earned().first())
                 server.getPlayerList().broadcastSystemMessage(Component.translatable("research.relicforge.first_broadcast",
                         p.getDisplayName(), Component.literal(o.earned().name()).withStyle(ChatFormatting.GOLD)), false);
+            if (o.earned().rank() == com.jams.relicforge.core.relic.Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/title_mythic");
             titlesChanged(p);
         } else if (o.grown() != null) {
             p.sendSystemMessage(Component.translatable("research.relicforge.title_grown", Component.literal(o.grown().name()).withStyle(ChatFormatting.GOLD),
                     Component.translatable("rarity.relicforge." + o.grown().rank().name().toLowerCase(java.util.Locale.ROOT))));
             titlesChanged(p);
+            if (o.grown().rank() == com.jams.relicforge.core.relic.Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/title_mythic");
         }
         if (o.closed() != null) {
             p.sendSystemMessage(Component.translatable("research.relicforge.inquiry_closed",
@@ -152,6 +156,7 @@ public final class Research {
         SpatialCore.get(p).ifPresent(SpatialCore::markArtifactsDirty);
         sendSelf(p);
         TitleNames.refresh(p);
+        if (!wearing(p).isEmpty()) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/title");
     }
 
     /** The player's own worn titles, for the client's loadout (its tooltips and numbers). */

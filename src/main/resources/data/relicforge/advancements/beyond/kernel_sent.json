@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:hegemon_kernel"
+    },
+    "title": {
+      "translate": "advancements.relicforge.beyond.kernel_sent.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.beyond.kernel_sent.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:beyond/journal",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

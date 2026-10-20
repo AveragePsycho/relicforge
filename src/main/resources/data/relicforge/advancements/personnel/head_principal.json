@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:requisition_school"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.head_principal.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.head_principal.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/department_head",
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:school"
+          }
+        }
+      }
+    }
+  }
+}

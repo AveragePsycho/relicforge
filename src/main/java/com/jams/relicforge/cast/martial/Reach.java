@@ -300,6 +300,7 @@ public final class Reach {
             List<LivingEntity> cut = new ArrayList<>(ctx.level().getEntitiesOfClass(LivingEntity.class, box, e -> Targeting.isValidTarget(ctx, e)));
             cut.removeIf(e -> distanceToSegment(e.getBoundingBox().getCenter(), from, to) > MartialRules.SEVER_HALF_WIDTH + e.getBbWidth() * 0.5 + e.getBbHeight() * 0.25);
             cut.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(from)));
+            if (!cut.isEmpty() && s.caster instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "relics/severance");
             boolean first = true;
             for (LivingEntity e : cut) {
                 s.hit(e, s.art.weapon, s.art.relic, first ? e.position() : null);

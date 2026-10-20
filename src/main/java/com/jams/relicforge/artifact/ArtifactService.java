@@ -49,6 +49,18 @@ public final class ArtifactService {
     @SubscribeEvent
     public static void equipment(LivingEquipmentChangeEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(SpatialCore::markArtifactsDirty);
+        // workshop/full_set: four armour artifacts of one class worn.
+        if (event.getEntity() instanceof ServerPlayer p && event.getSlot().getType() == net.minecraft.world.entity.EquipmentSlot.Type.ARMOR
+                && event.getTo().getItem() instanceof ArtifactArmorItem) {
+            com.jams.relicforge.core.artifact.ArmorClass cls = ArtifactArmorItem.armorClass(event.getTo());
+            boolean full = cls != null;
+            for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+                    net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+                net.minecraft.world.item.ItemStack worn = p.getItemBySlot(slot);
+                if (!full || !(worn.getItem() instanceof ArtifactArmorItem) || ArtifactArmorItem.armorClass(worn) != cls) full = false;
+            }
+            if (full) com.jams.relicforge.advancement.CodeAdvancements.award(p, "workshop/full_set");
+        }
     }
 
     @SubscribeEvent

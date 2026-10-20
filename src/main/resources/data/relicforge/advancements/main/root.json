@@ -13,7 +13,7 @@
     "show_toast": false,
     "announce_to_chat": false,
     "hidden": false,
-    "background": "minecraft:textures/block/deepslate_tiles.png"
+    "background": "relicforge:textures/gui/binder/bg_workshop_tile.png"
   },
   "criteria": {
     "tick": {

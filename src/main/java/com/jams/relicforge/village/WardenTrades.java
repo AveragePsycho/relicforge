@@ -152,6 +152,11 @@ public final class WardenTrades {
     /** Counts a shard purchase against the player's stock. */
     @SubscribeEvent
     public static void onTrade(net.minecraftforge.event.entity.player.TradeWithVillagerEvent event) {
+        // Bought from it (not sold to it: an offer that pays out emeralds is the Warden buying your remains).
+        if (event.getEntity() instanceof ServerPlayer buyer && event.getAbstractVillager() instanceof Villager w
+                && w.getVillagerData().getProfession() == ModVillagers.LEDGER_WARDEN.get()
+                && !event.getMerchantOffer().getResult().is(net.minecraft.world.item.Items.EMERALD))
+            com.jams.relicforge.advancement.CodeAdvancements.award(buyer, "personnel/warden_shop");
         if (!(event.getEntity() instanceof ServerPlayer p) || !(event.getAbstractVillager() instanceof Villager v)
                 || v.getVillagerData().getProfession() != ModVillagers.LEDGER_WARDEN.get() || !shardOffer(event.getMerchantOffer())) return;
         String key = key(event.getMerchantOffer());

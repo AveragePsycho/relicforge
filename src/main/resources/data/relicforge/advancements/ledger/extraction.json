@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:recall_flare"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.extraction.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.extraction.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/annex",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

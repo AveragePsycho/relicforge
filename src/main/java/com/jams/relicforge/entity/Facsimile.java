@@ -1321,6 +1321,17 @@ public class Facsimile extends Monster {
                 case SCREAM -> sounds().play(FacsimileSounds.Cue.SCREAM);
                 default -> {}
             }
+            // A gaze freeze (unseen watched, or a stalker its prey looks at) while it was walking: the watchers stopped it.
+            if (r.event() == Hold.Event.FREEZE && getDeltaMovement().horizontalDistanceSqr() > 1.0E-3) {
+                if (watched) {
+                    for (Player p : level().players()) {
+                        if (p instanceof net.minecraft.server.level.ServerPlayer sp && p.distanceToSqr(this) <= 48 * 48 && watchedBy(p))
+                            com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/frozen");
+                    }
+                } else if (targetWatching && has("stalker") && target instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/frozen");
+                }
+            }
         }
     }
 
@@ -2344,6 +2355,14 @@ public class Facsimile extends Monster {
         if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);
         // rf447: only a death that happened (a cancelled LivingDeathEvent leaves it standing, and a covenant spirit alive).
         if (!level().isClientSide() && !wasDead && dead && thrallOwner != null) com.jams.relicforge.summon.ThrallService.onThrallDeath(this, owner());
+        if (!level().isClientSide() && !wasDead && dead && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && body() != null) {
+            // Legs counted at the hip: a leg bone hung off something that isn't more of the same leg.
+            List<BodyAssembly.Placed> bones = body().bones();
+            int legs = 0;
+            for (BodyAssembly.Placed p : bones)
+                if (p.kind() == BodyAssembly.Kind.LEG && p.parent() >= 0 && bones.get(p.parent()).kind() != BodyAssembly.Kind.LEG) legs++;
+            if (legs >= 9) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/nine_legs");
+        }
         setNoGravity(false);   // a dead flier falls
     }
 

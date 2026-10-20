@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:sun_shard"
+    },
+    "title": {
+      "translate": "advancements.relicforge.beyond.archivist.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.beyond.archivist.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:beyond/finger",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

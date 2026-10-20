@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:mannequin_hand"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.level_mall.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.level_mall.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "enter": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "relicforge:mall"
+      }
+    }
+  }
+}

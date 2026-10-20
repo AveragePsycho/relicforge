@@ -72,6 +72,7 @@ public final class BlightRewards {
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         Blight.State s = Blight.get(mob);
+        if (s != null && s.stage() >= Strain.INFECTED && s.stage() < Strain.SALVAGED) com.jams.relicforge.advancement.CodeAdvancements.award(player, "ledger/blight_mob");
         if (s == null || s.stage() < Strain.BLIGHTED || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
         long xp = mob instanceof com.jams.relicforge.entity.BlightSovereign ? com.jams.relicforge.core.blight.Sovereign.xp(s.strain())
                 : BlightForms.warden(mob) ? com.jams.relicforge.core.blight.Sovereign.wardenXp(s.strain())

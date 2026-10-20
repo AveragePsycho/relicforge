@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:yellow_bed"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.nap.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.nap.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

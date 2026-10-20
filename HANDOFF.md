@@ -8895,3 +8895,35 @@ pairs) and Facsimile parts (372 pairs) still fought (49 Facsimile parts).
   registrations are deleted, along with the one-block-tall render boxes on `RelicForgeBlockEntity` and
   `StationBlockEntity`. The `workshop_station` block entity type stays registered (it now draws nothing) so stations
   in existing worlds load without missing-type warnings. Not playtested.
+
+## rf471: the advancements expansion and the ring binder
+
+Jams asked 2026-10-20 for more advancements and a tab with personality ("coffee stained ring binder"); design and
+mocks in project files `advancements/` (answers: all A). Not playtested.
+
+- **187 advancements in seven dividers** (was 38 in one tab). `tools/gen_advancements.py` writes them: Workshop
+  (`main/root`), Relics and Casting (`main/relic`), Cornerstones (`cornerstones/root`), Field Notes (`main/facsimile`),
+  Personnel File (`main/backrooms`), the Ledger (`main/ichor`) and Beyond the Wall (`main/the_wall`, hidden, so the
+  divider only shows once someone reaches the wall). The old 38 keep their `main/` ids (GuideContent unlocks and
+  Research deeds key on them); only parents moved. New ids are `<divider>/<name>`, lang keys
+  `advancements.relicforge.<divider>.<name>`. The generator now rewrites its own changed lang values in place.
+- **Code grants:** `CodeAdvancements.award(player, "<divider>/<name>")` (bare name = `main/`), plus
+  `award(player, id, criterion)` for Arsenal's conjured forms and To Go's splash/oil. About 110 call sites, one line each,
+  in the systems' own services (grep `CodeAdvancements.award`). `CodeAdvancements.onEarn` grants the counted ones:
+  Card Catalogue (6 rites), Polymath (all 20 rites) and Stain Remover (every other Relic Forge advancement).
+  Resonant-all keeps per-player station ids in persistent data (`relicforge_resonant_stations`, from now on only).
+- **Corrected while hooking** (the design's guesses vs what the code does): several cornerstone Mythic moves (fold sews a
+  second room, puppet from a boss, nullspace erasure, Manifest Requiem, Covenant mantle, Exosuit siege/cloak, World Tree,
+  Pandemic, shift reroll, Blood Moon, Union, a major card, Scatter, the world's note); levels are Assimilation levels;
+  "regrow" is coming back to moved rooms. Dropped as undetectable: awl panel rune, "hold a signature" (every relic has
+  one), "die to your own relic", "close a Breach from inside" (now Extraction: leave the Annex with a haul).
+- **The binder** (`client/advancement/`): `BinderEvents` opens vanilla's advancements screen as `BinderScreen` (only the
+  exact vanilla class, so a replacement screen mod wins) and swaps our advancement toasts for `BinderToast`.
+  `BinderScreen` shadows vanilla's listener callbacks to keep its own model and draws the whole window itself while one
+  of our dividers is selected: per-divider paper, coffee rings / doodles / pencil margin notes that appear as the
+  divider fills, ink and pencil lines, index-card / stamp / gold-seal frames with red ticks, ghosted icons, a sticky-note
+  hover with tally progress, the board with rings and a typed label, divider tabs (rotated on the side rows). Other tabs
+  stay vanilla; with more than 26 tabs (vanilla pages them) it steps aside. Redacted pages (Beyond the Wall, jokes) are
+  black bars until earned (`assets/relicforge/binder.json`). Textures: `tools/gen_binder_textures.py`. Client setting
+  `advancementBinder` turns it off. No mixins (the build has no refmap set up), no private vanilla state except the
+  toast's advancement field, found by type.

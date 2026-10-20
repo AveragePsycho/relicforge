@@ -243,6 +243,7 @@ public final class ContagionService {
         String why = refusal(o, target);
         if (why != null) refuse(player, Component.translatable(why));
         else if (infect(o, target, Targeting.handPos(player))) {
+            com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/contagion");
             tell(player, Component.translatable("message.relicforge.rite.contagion.sown", target.getDisplayName(), ctx.genome().signature().name(),
                     o.hosts.size(), o.cap()).withStyle(ChatFormatting.GREEN));
         }
@@ -659,6 +660,7 @@ public final class ContagionService {
             }
             case StrainPanel.PANDEMIC -> {
                 boolean on = next.pandemic();
+                if (on) com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/contagion_mythic");
                 tell(player, Component.translatable(on ? "message.relicforge.rite.contagion.pandemic_on" : "message.relicforge.rite.contagion.pandemic_off")
                         .withStyle(on ? ChatFormatting.RED : ChatFormatting.GRAY));
                 RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(),

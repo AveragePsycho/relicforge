@@ -163,6 +163,7 @@ public final class MimicryService {
             Library next = LibraryPanel.apply(lib, MimicrySpec.of(rite), action, view);
             if (next.equals(lib)) return;
             if (next.fusedCount() > lib.fusedCount()) {
+                com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/mimicry_mythic");
                 player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ILLUSIONER_PREPARE_MIRROR,
                         SoundSource.PLAYERS, 1.0f, 0.8f);
             }
@@ -405,6 +406,8 @@ public final class MimicryService {
         Library lib = library(stack);
         if (lib.has(t.id())) return;
         setLibrary(stack, lib.learn(t, spec));
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/mimicry");
         SpatialCore.get(p).ifPresent(SpatialCore::markAllDirty);
         ServerLevel sl = p.serverLevel();
         sl.playSound(null, p.getX(), p.getY(), p.getZ(), t.trophy() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.ILLUSIONER_MIRROR_MOVE,

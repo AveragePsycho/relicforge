@@ -1,0 +1,157 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:paper"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.all_requisitions.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.all_requisitions.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/requisition",
+  "criteria": {
+    "form_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_lobby"
+            ]
+          }
+        ]
+      }
+    },
+    "form_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_parkade"
+            ]
+          }
+        ]
+      }
+    },
+    "form_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_boiler_rooms"
+            ]
+          }
+        ]
+      }
+    },
+    "form_3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_pool_rooms"
+            ]
+          }
+        ]
+      }
+    },
+    "form_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_mall"
+            ]
+          }
+        ]
+      }
+    },
+    "form_5": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_hotel"
+            ]
+          }
+        ]
+      }
+    },
+    "form_6": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_school"
+            ]
+          }
+        ]
+      }
+    },
+    "form_7": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_library"
+            ]
+          }
+        ]
+      }
+    },
+    "form_8": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:requisition_abyss"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "form_0"
+    ],
+    [
+      "form_1"
+    ],
+    [
+      "form_2"
+    ],
+    [
+      "form_3"
+    ],
+    [
+      "form_4"
+    ],
+    [
+      "form_5"
+    ],
+    [
+      "form_6"
+    ],
+    [
+      "form_7"
+    ],
+    [
+      "form_8"
+    ]
+  ]
+}

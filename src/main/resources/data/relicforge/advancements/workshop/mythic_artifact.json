@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:artifact_katana"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.mythic_artifact.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.mythic_artifact.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:workshop/every_artifact",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

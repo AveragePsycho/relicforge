@@ -102,6 +102,8 @@ public final class Vanish {
 
     @SubscribeEvent
     public static void onMelee(AttackEntityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && HIDDEN.contains(p.getUUID()) && event.getTarget() instanceof net.minecraft.world.entity.LivingEntity)
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "relics/vanish");
         if (event.getEntity() instanceof ServerPlayer p) reveal(p, -1);
     }
 

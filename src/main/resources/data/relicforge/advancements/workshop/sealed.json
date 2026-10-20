@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:flask_sealed"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.sealed.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.sealed.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:workshop/first_brew",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

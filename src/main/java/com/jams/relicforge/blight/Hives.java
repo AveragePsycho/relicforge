@@ -640,6 +640,7 @@ public final class Hives extends SavedData {
         level.playSound(null, h.heart, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3, 0.6f);
         if (by != null) {
             StatService.award(by, com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
+            com.jams.relicforge.advancement.CodeAdvancements.award(by, "ledger/hive_cleared");
             ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);
         }
         BlightRewards.heart(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), strain);

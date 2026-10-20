@@ -1,0 +1,472 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:artifact_greatsword"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.every_artifact.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.every_artifact.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/artifact",
+  "criteria": {
+    "kind_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_helmet"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_chestplate"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_leggings"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_boots"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_blade"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_5": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_battleaxe"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_6": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_hammer"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_7": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_spear"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_8": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_bow"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_9": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_dagger"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_10": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_greatsword"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_11": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_katana"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_12": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_rapier"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_13": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_scythe"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_14": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_mace"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_15": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_polearm"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_16": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_staff"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_17": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_claws"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_18": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_pickaxe"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_19": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_shovel"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_20": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_hatchet"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_21": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_hoe"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_22": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_awl"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_23": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_ring"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_24": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_amulet"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_25": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_charm"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_26": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_key"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_27": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_lantern"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_28": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_compass"
+            ]
+          }
+        ]
+      }
+    },
+    "kind_29": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:artifact_rebreather"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kind_0"
+    ],
+    [
+      "kind_1"
+    ],
+    [
+      "kind_2"
+    ],
+    [
+      "kind_3"
+    ],
+    [
+      "kind_4"
+    ],
+    [
+      "kind_5"
+    ],
+    [
+      "kind_6"
+    ],
+    [
+      "kind_7"
+    ],
+    [
+      "kind_8"
+    ],
+    [
+      "kind_9"
+    ],
+    [
+      "kind_10"
+    ],
+    [
+      "kind_11"
+    ],
+    [
+      "kind_12"
+    ],
+    [
+      "kind_13"
+    ],
+    [
+      "kind_14"
+    ],
+    [
+      "kind_15"
+    ],
+    [
+      "kind_16"
+    ],
+    [
+      "kind_17"
+    ],
+    [
+      "kind_18"
+    ],
+    [
+      "kind_19"
+    ],
+    [
+      "kind_20"
+    ],
+    [
+      "kind_21"
+    ],
+    [
+      "kind_22"
+    ],
+    [
+      "kind_23"
+    ],
+    [
+      "kind_24"
+    ],
+    [
+      "kind_25"
+    ],
+    [
+      "kind_26"
+    ],
+    [
+      "kind_27"
+    ],
+    [
+      "kind_28"
+    ],
+    [
+      "kind_29"
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:sealing_bench"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.dose.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.dose.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:workshop/sealed",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

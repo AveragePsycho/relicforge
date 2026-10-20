@@ -72,6 +72,7 @@ public final class PocketEvents {
         int in = pocket.stow(stack);
         if (in <= 0) return;
         p.take(entity, in);
+        if (pocket.piles().total() >= 1000) com.jams.relicforge.advancement.CodeAdvancements.award(p, "workshop/pocket_full");
         if (stack.isEmpty()) {
             entity.discard();
             event.setCanceled(true);

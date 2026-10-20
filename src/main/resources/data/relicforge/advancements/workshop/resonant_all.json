@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:resonance_altar"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.resonant_all.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.resonant_all.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/resonant",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

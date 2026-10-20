@@ -119,6 +119,7 @@ public final class Ascension {
         level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.5f, 1.4f);
         level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 4, p.getZ(), 120, 3, 8, 3, 0.2);
         SetPieces.tookPart(p);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/ascend");
         p.displayClientMessage(Component.translatable("archivist.relicforge.return.ascended"), true);
         syncAll(p.server);
     }

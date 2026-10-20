@@ -211,6 +211,7 @@ public final class SetPieces {
     /** Pays {@code p} the fight's rewards if they took part and haven't been paid in this world. */
     static void reward(ServerPlayer p, ReturnData d) {
         if (!d.took.contains(p.getUUID())) return;
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/archivist");
         if (!ArchivistState.markRewarded(p.server, p.getUUID())) return;
         WritingService.reward(p);
     }

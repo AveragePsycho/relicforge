@@ -219,7 +219,11 @@ public final class PatronService {
         switch (o.event()) {
             case OFFERED -> tell(p, Component.translatable("message.relicforge.patron.asks", who,
                     Component.translatable("message.relicforge.patron.see_panel")), ChatFormatting.GOLD);
-            case ACCEPTED -> tell(p, Component.translatable("message.relicforge.patron.accepted", who), ChatFormatting.GOLD);
+            case ACCEPTED -> {
+                tell(p, Component.translatable("message.relicforge.patron.accepted", who), ChatFormatting.GOLD);
+                com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+                com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/patron");
+            }
             case REFUSED -> tell(p, Component.translatable("message.relicforge.patron.refused", who), ChatFormatting.GRAY);
             case DONE -> {
                 tell(p, Component.translatable("message.relicforge.patron.done", who), ChatFormatting.GOLD);
@@ -263,6 +267,8 @@ public final class PatronService {
             return;
         }
         setPact(p, stack, paid);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/patron");
         int ticks = (int) Math.round(spec.boonSeconds() * mood.boon * 20);
         for (PatronKind.Effect e : spec.patron().boon()) give(p, e, spec.boonBoost(), ticks, false);
         cue(p, genome, PowerCue.BOON, spec);
@@ -323,6 +329,7 @@ public final class PatronService {
         Facsimile f = ThrallService.raise(p, genome, as, self, body, p.serverLevel(), at);
         if (f == null) return;
         setPact(p, stack, paid);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/patron_mythic");
         CALLED.put(p.getUUID() + "|" + genome.seed(), now + spec.callSeconds() * 20L);
         f.setCustomName(Component.literal(spec.fullName()));
         Visuals.cue(p.serverLevel(), genome, PowerCue.SUMMON_BOUND, at, p.getBoundingBox().getCenter(), f.getBbHeight(), 0);

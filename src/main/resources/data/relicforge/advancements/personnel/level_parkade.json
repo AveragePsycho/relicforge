@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:headlight_lens"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.level_parkade.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.level_parkade.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "enter": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "relicforge:parkade"
+      }
+    }
+  }
+}

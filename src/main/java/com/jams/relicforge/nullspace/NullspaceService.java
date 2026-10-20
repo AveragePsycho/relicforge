@@ -284,6 +284,11 @@ public final class NullspaceService {
             if (NullRules.fuses(kind, p.kind, p.centre.distanceTo(at), spec.erase()) && (other == null
                     || p.centre.distanceToSqr(at) < other.centre.distanceToSqr(at))) other = p;
         }
+        if (owner instanceof ServerPlayer sp) {
+            com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/root");
+            com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/nullspace");
+            if (other != null) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/nullspace_mythic"); // two points fused into an erasure
+        }
         if (other != null) {
             close(other, false);
             Vec3 mid = other.centre.add(at).scale(0.5);
@@ -342,6 +347,8 @@ public final class NullspaceService {
             f = new Field(player, genome, NullSpec.of(genome.signature().rite()), now);
             FIELDS.put(player.getUUID(), f);
             f.hush = hush(ThrallService.relicStack(player, genome.seed()));
+            com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/root");
+            com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/nullspace");
             Vec3 c = f.centre();
             RelicSounds.play(player.level(), c.x, c.y, c.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8f, 0.5f);
             RelicSounds.play(player.level(), c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 0.6f);

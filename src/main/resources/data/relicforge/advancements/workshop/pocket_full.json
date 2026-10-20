@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:resonant_pocket_seam"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.pocket_full.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.pocket_full.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:workshop/pocket",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

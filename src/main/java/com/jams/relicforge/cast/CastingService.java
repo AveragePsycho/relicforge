@@ -300,6 +300,7 @@ public final class CastingService {
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.backrooms.LibraryNoise.cast(player, core.genome(slot)); // rf291: the Archivist hears it
         if (!first) return;
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/cast");
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
@@ -605,7 +606,25 @@ public final class CastingService {
             }
         }
 
-        if (core.consumeContentsDirty()) ModNetwork.sendContents(player, core);
+        if (core.consumeContentsDirty()) {
+            ModNetwork.sendContents(player, core);
+            // Only when the core's contents changed: a socketed relic, and all ten slots full.
+            int filled = 0;
+            for (int i = 0; i < SpatialCore.SLOTS; i++) if (!core.getSlot(i).isEmpty()) filled++;
+            if (filled > 0) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/socket");
+            if (filled == SpatialCore.SLOTS) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/full_core");
+            // A relic whose rite is a cornerstone seated in the core.
+            java.util.Set<String> cornerstones = java.util.Set.of("necromancy", "pocket_realm", "mimicry", "puppetry", "nullspace", "manifest",
+                    "covenant", "patron", "exosuit", "grove", "contagion", "umbral", "fortune", "hemomancy", "release", "arcana", "swarm",
+                    "looking_glass", "transmutation", "sonance");
+            for (int i = 0; i < SpatialCore.SEATS; i++) {
+                var g = core.genome(i);
+                if (g != null && cornerstones.contains(g.signature().rite().kind())) {
+                    com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/root");
+                    break;
+                }
+            }
+        }
         // Resources change every tick while regenerating; a few ticks of lag on the bars is fine.
         // Polish package 23: on the beat only when something on the bars changed, plus a slow refresh.
         boolean urgent = core.consumeStateDirty();

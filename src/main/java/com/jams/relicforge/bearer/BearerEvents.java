@@ -231,6 +231,7 @@ public final class BearerEvents {
             BearerArms.restore(mob, b);
             b.windupSlot = b.toggled = b.channeling = b.kitSlot = b.markSlot = -1;
             Infusions.forget(mob);
+            if (event.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/bearer");
         });
     }
 

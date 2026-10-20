@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:assimilation_tonic"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.tonic.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.tonic.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/athanor",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

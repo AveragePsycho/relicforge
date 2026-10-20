@@ -25,6 +25,12 @@ public record SelectSlotPacket(int seat, boolean whole) {
     public static void handle(SelectSlotPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
         if (player == null || !Seats.valid(msg.seat)) return;
-        SpatialCore.get(player).ifPresent(core -> core.setSelected(msg.whole ? core.seatOf(Seats.slot(msg.seat)) : msg.seat));
+        SpatialCore.get(player).ifPresent(core -> {
+            core.setSelected(msg.whole ? core.seatOf(Seats.slot(msg.seat)) : msg.seat);
+            // Only the radial sends a whole slot; a single member comes from an emblem's fan (or the next-in-emblem key).
+            if (msg.whole && !core.getSlot(Seats.slot(msg.seat)).isEmpty()) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/radial");
+            if (!msg.whole && core.isEmblem(Seats.slot(msg.seat)) && !core.seatStack(msg.seat).isEmpty())
+                com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/emblem_fan");
+        });
     }
 }

@@ -219,6 +219,12 @@ public final class PuppetService {
             if (o.mend() != 0) now = mend(player, now, o.mend());
             if (action.widget().equals(TroupePanel.BUILD) && now.puppets().size() > t.puppets().size()) {
                 RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.1f);
+                com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/root");
+                com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/puppetry");
+                // Mythic: a boss's frame built into a puppet.
+                if (now.puppets().stream().anyMatch(pup -> pup.frame().boss() && t.puppet(pup.id()) == null)) {
+                    com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/puppetry_mythic");
+                }
             }
             if (!now.equals(t)) setTroupe(player, stack, now);
             if (action.widget().equals(TroupePanel.NAME)) {

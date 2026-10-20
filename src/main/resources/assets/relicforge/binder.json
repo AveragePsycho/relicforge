@@ -1,0 +1,27 @@
+{
+  "dividers": {
+    "relicforge:main/root": "workshop",
+    "relicforge:main/relic": "relics",
+    "relicforge:cornerstones/root": "cornerstones",
+    "relicforge:main/facsimile": "field",
+    "relicforge:main/backrooms": "personnel",
+    "relicforge:main/ichor": "ledger",
+    "relicforge:main/the_wall": "beyond"
+  },
+  "redacted": [
+    "relicforge:beyond/all_journal",
+    "relicforge:beyond/anchor",
+    "relicforge:beyond/archivist",
+    "relicforge:beyond/ascend",
+    "relicforge:beyond/beyond",
+    "relicforge:beyond/crack",
+    "relicforge:beyond/finger",
+    "relicforge:beyond/godbox",
+    "relicforge:beyond/ink",
+    "relicforge:beyond/journal",
+    "relicforge:beyond/kernel_sent",
+    "relicforge:personnel/nap",
+    "relicforge:relics/no_refunds",
+    "relicforge:workshop/ink_blot"
+  ]
+}

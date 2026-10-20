@@ -170,6 +170,9 @@ public final class ClientRegistration {
         // Support plates cache their block sprites (rf86).
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
                 com.jams.relicforge.client.vfx.SupportDraw.forget());
+        // The advancement binder's toasts cache binder.json (rf471).
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
+                com.jams.relicforge.client.advancement.BinderEvents.forget());
     }
 
     /** Our sprites use Lodestone's particle class, so they take its colour, scale and render-type data. */

@@ -1066,6 +1066,7 @@ public final class Holds extends SavedData {
         hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
         hs.setDirty();
         Ledger.dethroned(level.getServer(), hold);
+        for (ServerPlayer p : below(level.getServer(), hold)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/hive_cleared"); // its Hive's Heart breaks with it
         for (Floor f : hold.floors) {
             ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
             if (fl == null || !f.built) continue;

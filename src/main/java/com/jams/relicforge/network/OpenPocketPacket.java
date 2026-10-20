@@ -25,6 +25,7 @@ public record OpenPocketPacket() {
             pocket.markDirty();
             NetworkHooks.openScreen(player, new SimpleMenuProvider((id, inventory, p) -> new PocketMenu(id, inventory, pocket),
                     Component.translatable("screen.relicforge.pocket")));
+            com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/pocket");
         });
     }
 }

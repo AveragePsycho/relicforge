@@ -129,6 +129,7 @@ public final class Beyond {
         float yaw = (float) Math.toDegrees(Math.atan2(at[2], at[0])) - 90f;
         if (!DimensionTravel.send(player, LEVEL, new Vec3(at[0], at[1], at[2]), yaw)) return false;
         LAST_TRAVEL.put(player.getUUID(), player.server.getTickCount());
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "beyond/beyond");
         to.playSound(null, feet, SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2.0f, 0.5f);
         player.displayClientMessage(Component.translatable("message.relicforge.beyond.out"), true);
         sync(player);
@@ -270,7 +271,10 @@ public final class Beyond {
         level.playSound(null, c[0], c[1], c[2], SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 6.0f, 0.5f);
         level.playSound(null, c[0], c[1], c[2], SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 6.0f, 0.4f);
         ArchivistState.cutAnchor(server, anchor);
-        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, around(anchor, 64))) notice(p, Reach.REGARD_CUT);
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, around(anchor, 64))) {
+            notice(p, Reach.REGARD_CUT);
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/anchor"); // whoever is at it when it goes
+        }
         int left = BeyondMap.ANCHORS - BeyondState.of(server).cutCount();
         Component msg = Component.translatable(anchor == BeyondMap.HEART_ANCHOR ? "message.relicforge.beyond.cut_heart"
                 : "message.relicforge.beyond.cut", left);

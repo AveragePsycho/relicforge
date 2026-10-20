@@ -56,6 +56,12 @@ public class Bargainer extends WanderingTrader {
     }
 
     @Override
+    public void notifyTrade(net.minecraft.world.item.trading.MerchantOffer offer) {
+        super.notifyTrade(offer);
+        if (getTradingPlayer() instanceof ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "ledger/bargainer");
+    }
+
+    @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         CompoundTag s = new CompoundTag();

@@ -749,6 +749,7 @@ public final class Breaches extends SavedData {
         int haul = Haul.extract(p);
         DimensionTravel.returnHome(p);
         flash(p.serverLevel(), p.position());
+        if (haul > 0) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/extraction");
         p.displayClientMessage(haul > 0 ? Component.translatable("annex.relicforge.extracted_haul", haul)
                 : Component.translatable("annex.relicforge.extracted"), true);
     }

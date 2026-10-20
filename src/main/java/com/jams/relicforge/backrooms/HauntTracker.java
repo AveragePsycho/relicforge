@@ -310,6 +310,17 @@ public final class HauntTracker {
     @SubscribeEvent
     public static void onSleep(PlayerSleepInBedEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) warm(p, SLEEP);
+        if (event.getEntity() instanceof ServerPlayer p && Backrooms.inside(p.level())) com.jams.relicforge.advancement.CodeAdvancements.award(p, "personnel/nap");
+    }
+
+    /** Trying a bed in here (a placed one won't work: the levels' bed_works is false; a hotel bed is only furniture). */
+    @SubscribeEvent
+    public static void onBedUse(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !Backrooms.inside(p.level())) return;
+        BlockState st = p.level().getBlockState(event.getPos());
+        if (st.is(net.minecraft.tags.BlockTags.BEDS) || (st.getBlock() instanceof HotelFurnitureBlock
+                && BackroomsFurnitureBlock.piece(st) <= com.jams.relicforge.core.backrooms.Tile.FURN_BED_FOOT_R))
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "personnel/nap");
     }
 
     @SubscribeEvent

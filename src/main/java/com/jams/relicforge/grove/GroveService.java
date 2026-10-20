@@ -217,6 +217,8 @@ public final class GroveService {
         List<UUID> gone = GroveSavedData.get(p.server).add(new GroveSavedData.Plant(plant.getUUID(), p.getUUID(), genome.seed(),
                 level.dimension(), spot, level.getGameTime(), false, seed.species(), seed.graft()), spec.plants());
         for (UUID id : gone) if (loaded(p.server, id) instanceof GrovePlant old) old.wither(false);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/grove");
         return plant;
     }
 
@@ -364,6 +366,7 @@ public final class GroveService {
         if (tree == null) return;
         data.add(new GroveSavedData.Plant(tree.getUUID(), p.getUUID(), genome.seed(), level.dimension(), spot, level.getGameTime(), true,
                 Species.WARD_OAK.id(), ""), spec.plants());
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/grove_mythic");
         RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.5f);
         Juice.banner(p, Component.translatable("message.relicforge.grove.tree_raised"), Component.translatable("message.relicforge.grove.tree_raised_line"),
                 0x7FD36B, "banner");

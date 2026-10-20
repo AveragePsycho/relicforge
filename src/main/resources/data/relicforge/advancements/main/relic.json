@@ -12,9 +12,9 @@
     "frame": "goal",
     "show_toast": true,
     "announce_to_chat": true,
-    "hidden": false
+    "hidden": false,
+    "background": "relicforge:textures/gui/binder/bg_relics_tile.png"
   },
-  "parent": "relicforge:main/root",
   "criteria": {
     "relic": {
       "trigger": "minecraft:inventory_changed",
