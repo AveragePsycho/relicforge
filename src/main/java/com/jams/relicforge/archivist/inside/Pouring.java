@@ -68,6 +68,12 @@ public final class Pouring {
             }
             return;
         }
+        // ring two's ground: a margin note poured into, a marked shelf pulled (StacksGround)
+        if (ring == 2 && StacksGround.use(p, pos)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         Feature f;
         if (ring == 2) {
             f = StacksPlan.at(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0, REACH_TWO);

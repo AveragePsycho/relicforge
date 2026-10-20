@@ -9376,5 +9376,19 @@
   "entity.relicforge.archivist_heart_grab_seat": "The Heart's Grip",
   "message.relicforge.inside.heart_grabbed": "It has you! Sneak again and again to break free, or have a friend hit its eye.",
   "message.relicforge.inside.heart_mash": "Break free: sneak %s more times",
-  "message.relicforge.inside.heart_broke_free": "You tear free of its hand."
+  "message.relicforge.inside.heart_broke_free": "You tear free of its hand.",
+  "message.relicforge.inside.lift_up": "The book lift takes your weight. Hold still: it rises to the upper stacks.",
+  "message.relicforge.inside.lift_down": "The book lift takes your weight. Hold still: it sinks to the nave.",
+  "message.relicforge.inside.shelf_slipping": "The pulled shelf is sliding back into the stacks!",
+  "message.relicforge.inside.stacks_fell_on": "The stacks come down on you.",
+  "message.relicforge.inside.reshelved": "Behind the Page, the shelves slide. The maze has changed.",
+  "message.relicforge.inside.reading_room": "A reading room. Quiet here: no running, no fighting.",
+  "message.relicforge.inside.reading_woke": "The reading room heard you. Censors wake.",
+  "message.relicforge.inside.catalogue_open_already": "The catalogue is already open.",
+  "message.relicforge.inside.mark_lit_already": "That margin note is already lit.",
+  "message.relicforge.inside.catalogue_open": "The margin notes are all lit: district %s's catalogue locks open.",
+  "message.relicforge.inside.mark_lit": "The margin note lights (%s of %s). Watch the order they flash in.",
+  "message.relicforge.inside.mark_wrong": "Wrong note: the margin notes go dark. Watch the order they flash in.",
+  "message.relicforge.inside.shelf_out": "The shelf is already out (%s s).",
+  "message.relicforge.inside.shelf_pulled": "You pull the shelf out across the gap. It holds for %s s."
 }

@@ -26,6 +26,9 @@ public final class InsideCues {
             HEART_SHED = 35, HEART_ROUSE = 36, HEART_DUST = 37, HEART_STUN = 38, HEART_LAND = 39, HEART_WALL = 40,
             HEART_SLAM = 41, HEART_SQUEEZE = 42, HEART_BURST_UP = 43, HEART_BURST_RING = 44, TENDRIL_SWEEP_TELL = 45,
             TENDRIL_TELL = 46, TENDRIL_SLAM = 47, TENDRIL_DEATH = 48;
+    // ring two, the Stacks' ground (its seeded library, G3A/G4A): ids from 120 so the rings' blocks don't collide
+    public static final int BOOK_LIFT = 120, STACK_CREAK = 121, STACK_FALL = 122, RESHELVE = 123, READING_WAKE = 124,
+            MARK_HINT = 125, SHELF_PULL = 126, INDEX_PATH = 127;
 
     /** {@link #POUR_BURST} kinds: what the Font just finished. */
     public static final int DOOR = 0, BATTERY = 1, SPAWNER = 2, EYE = 3, INDEX = 4, SEAL = 5;
@@ -289,6 +292,50 @@ public final class InsideCues {
     /** A Mender at work: sealing a door ({@code sealing}) or draining a battery. */
     public static void mender(ServerLevel level, Entity m, boolean sealing) {
         near(level, MENDER, m.position(), NEAR, 0, 0, sealing ? 1 : 0);
+    }
+
+    // ---- ring two, the Stacks' ground --------------------------------------------------------------------------------
+
+    /** A book lift's platform at (x, y, z): light gathering as {@code progress} (0..1) fills, a column up (or down) the shaft {@code height} tall. */
+    public static void bookLift(ServerLevel level, double x, double y, double z, double height, float progress, boolean up) {
+        near(level, BOOK_LIFT, new Vec3(x, y, z), NEAR, (float) height, progress, up ? 1 : 0);
+    }
+
+    /** Falling stacks about to come down: dust and loose pages shaken off the leaning top at (x, y, z), {@code halfLen} along, for one player. */
+    public static void stackCreak(ServerPlayer p, double x, double y, double z, float halfLen) {
+        to(p, STACK_CREAK, x, y, z, halfLen, 0, 0);
+    }
+
+    /** Falling stacks down: a burst of dust and pages over the box from {@code a} to {@code b}, for one player. */
+    public static void stackFall(ServerPlayer p, Vec3 a, Vec3 b) {
+        to(p, STACK_FALL, a.x, a.y, a.z, 0, 0, 0, b);
+    }
+
+    /** A reshelving section sliding to its next arrangement: dust along the box from {@code a} to {@code b}, for one player. */
+    public static void reshelve(ServerPlayer p, Vec3 a, Vec3 b) {
+        to(p, RESHELVE, a.x, a.y, a.z, 0, 0, 0, b);
+    }
+
+    /** A reading room woken by noise: a ring of the Archivist's script rushing out from {@code at}, {@code radius} across. */
+    public static void readingWake(ServerLevel level, Vec3 at, double radius) {
+        near(level, READING_WAKE, at, NEAR, (float) radius, 0, 0);
+    }
+
+    /** A margin note flashing its place in the catalogue's order at (x, y, z): {@code pulses} rings (its place), gold if lit, for one player. */
+    public static void markHint(ServerPlayer p, double x, double y, double z, int pulses, boolean lit) {
+        to(p, MARK_HINT, x, y, z, lit ? 1 : 0, 0, pulses);
+    }
+
+    /** A shelf pulled out across a gap, from {@code a} to {@code b}: glints running along it. */
+    public static void shelfPull(ServerLevel level, Vec3 a, Vec3 b) {
+        near(level, SHELF_PULL, a, NEAR, 0, 0, 0, b);
+    }
+
+    /** A lit index stone's way through the maze to its eye, turn by turn (at most {@link InsideFxPacket#MAX_POINTS} + 1 points), for one player. */
+    public static void indexPath(ServerPlayer p, Vec3[] pts, int phase) {
+        if (pts.length < 2) return;
+        Vec3[] more = java.util.Arrays.copyOfRange(pts, 1, Math.min(pts.length, InsideFxPacket.MAX_POINTS + 1));
+        to(p, INDEX_PATH, pts[0].x, pts[0].y, pts[0].z, 0, 0, phase, more);
     }
 
     // ---- sending ----------------------------------------------------------------------------------------------------

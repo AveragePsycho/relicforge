@@ -9,6 +9,7 @@ import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
+import com.jams.relicforge.core.archivist.inside.StacksState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -37,6 +38,8 @@ public final class InsideState extends SavedData {
     final RingProgress three = RingProgress.scriptorium();
     /** The Heart's fight in its chamber: the ledges, the cage, the tendrils cut, which form. */
     final HeartProgress heart = new HeartProgress();
+    /** Ring two's ground: its falling stacks, margin notes and catalogue locks, pulled shelves, reshelving nudges. */
+    final StacksState stacksGround = new StacksState();
     /** When ring one's spoke opened (its lift runs from then on), or -1 while shut. */
     long spokeAt = -1;
     /** When ring two's spoke opened (its lift up to ring three runs from then on), or -1 while shut. */
@@ -65,7 +68,7 @@ public final class InsideState extends SavedData {
     }
 
     /** The view as the generator draws it, off the server thread. */
-    private static volatile Snapshot shown = new Snapshot(new RingProgress(), RingProgress.stacks(), RingProgress.scriptorium(), new HeartProgress(), 0);
+    private static volatile Snapshot shown = new Snapshot(new RingProgress(), RingProgress.stacks(), RingProgress.scriptorium(), new HeartProgress(), 0, new StacksState());
 
     public static InsideState of(MinecraftServer server) {
         InsideState s = server.overworld().getDataStorage().computeIfAbsent(InsideState::load, InsideState::new, NAME);
@@ -120,12 +123,12 @@ public final class InsideState extends SavedData {
 
     /** The view the blocks should show now. */
     public InsidePlan.View view() {
-        return new Snapshot(progress, stacks, three, heart, time);
+        return new Snapshot(progress, stacks, three, heart, time, stacksGround);
     }
 
     /** Publishes the view for the generator. */
     void publish() {
-        shown = new Snapshot(progress.copy(), stacks.copy(), three.copy(), heart.copy(), time);
+        shown = new Snapshot(progress.copy(), stacks.copy(), three.copy(), heart.copy(), time, stacksGround.copy());
     }
 
     /** Off the server thread: the view as last published. */
@@ -142,6 +145,7 @@ public final class InsideState extends SavedData {
         RingProgress.copyInto(three.fresh(), three);
         three.learned.clear();
         heart.reset();
+        stacksGround.reset();
         spokeAt = -1;
         twoSpokeAt = -1;
         threeSpokeAt = -1;
@@ -150,7 +154,7 @@ public final class InsideState extends SavedData {
     }
 
     /** The fight's state as blocks show it (pure; the progress is a copy when published). */
-    record Snapshot(RingProgress p, RingProgress two, RingProgress tri, HeartProgress h, long time) implements InsidePlan.View {
+    record Snapshot(RingProgress p, RingProgress two, RingProgress tri, HeartProgress h, long time, StacksState sg) implements InsidePlan.View {
         public boolean clean(int d) { return p.districtClean(d); }
         public boolean doorOpen(int d) { return p.doorOpen[d]; }
         public int battery(int d, int i) { return InsidePlan.batteryLevel(p.battery(d, i)); }
@@ -159,7 +163,7 @@ public final class InsideState extends SavedData {
         public int well(int d, int i) { return InsidePlan.wellLevel(p.well(d, i)); }
         public boolean padLit(int d) { return InsideState.padLit(time, d); }
         public boolean bridge(int d) { return p.bridge(d); }
-        public StacksPlan.View stacks() { return new Stacks(two, time); }
+        public StacksPlan.View stacks() { return sg.over(new Stacks(two, time), time); }
         public ScriptoriumPlan.View three() { return new Scriptorium(tri, time); }
         public HeartPlan.View heart() { return h.view(); }
     }
@@ -212,6 +216,10 @@ public final class InsideState extends SavedData {
         t.putLongArray("Pending", pending.stream().mapToLong(Long::longValue).toArray());
         t.putInt("Stacks", stacksLayout);
         t.putInt("Layout", layout);
+        t.putByteArray("TwoLocks", bytes(stacksGround.lockOpen));
+        t.putLongArray("TwoGround", stacksGround.times());
+        t.putIntArray("TwoMarks", stacksGround.marks);
+        t.putIntArray("TwoReshelve", stacksGround.reshelveBump);
         return t;
     }
 
@@ -238,6 +246,11 @@ public final class InsideState extends SavedData {
         for (long c : t.getLongArray("Pending")) s.pending.add(c);
         s.stacksLayout = t.getInt("Stacks");
         s.layout = t.getInt("Layout");
+        bools(t.getByteArray("TwoLocks"), s.stacksGround.lockOpen);
+        s.stacksGround.times(t.getLongArray("TwoGround"));
+        int[] marks = t.getIntArray("TwoMarks"), bump = t.getIntArray("TwoReshelve");
+        System.arraycopy(marks, 0, s.stacksGround.marks, 0, Math.min(marks.length, s.stacksGround.marks.length));
+        System.arraycopy(bump, 0, s.stacksGround.reshelveBump, 0, Math.min(bump.length, s.stacksGround.reshelveBump.length));
         return s;
     }
 

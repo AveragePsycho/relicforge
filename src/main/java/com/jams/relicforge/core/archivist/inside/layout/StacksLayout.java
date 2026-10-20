@@ -419,6 +419,26 @@ public final class StacksLayout {
         }
     }
 
+    /**
+     * Arrangement {@code k} of a reshelving section (the nave maze's cells i0 .. i0 + w - 1 right across one wing): the
+     * same cells re-carved from the world's seed (a spanning tree plus the nave maze's loops), so every cell of it is still
+     * reached and its ways out stay where they were. Returns {east, south}: open walls from cell (i - i0, J) to
+     * (i - i0 + 1, J) and to (i - i0, J + 1), indexed (i - i0) * NJ + J. Arrangement 0 is the layout's own.
+     */
+    public static boolean[][] reshelve(long worldSeed, int d, int i0, int w, int k) {
+        Random rnd = new Random(DistrictLayout.mix(worldSeed ^ DistrictLayout.mix(0x5E5E1FL + d * 0x9E3779B97F4A7C15L + k * 0xC2B2AE3D27D4EB4FL + i0)));
+        Maze m = new Maze(w, NJ);
+        m.carve(rnd, LOOPS[0]);
+        boolean[] east = new boolean[w * NJ], south = new boolean[w * NJ];
+        for (int i = 0; i < w; i++) {
+            for (int j = 0; j < NJ; j++) {
+                east[i * NJ + j] = i + 1 < w && m.east[m.at(i, j)];
+                south[i * NJ + j] = j + 1 < NJ && m.south[m.at(i, j)];
+            }
+        }
+        return new boolean[][] {east, south};
+    }
+
     /** A cell's interior (and with {@code walls} 0, its walls too) set to g. */
     static void cellBox(DistrictLayout L, int f, int s, int l0, int ua, int inner, Ground g) {
         int a = inner == 1 ? 1 : 0, z = inner == 1 ? CELL : CELL + 1;

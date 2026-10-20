@@ -119,6 +119,8 @@ public final class InsideCommands {
                                     if (level != null) Stacks.refresh(level, s);
                                     return describe(c);
                                 })))
+                        // ring two's ground: the book lift, falling stacks, reshelving, catalogue locks, pulled shelves, reading rooms
+                        .then(StacksGround.command())
                         .then(Commands.literal("page").executes(c -> {
                             // the rings' clock on to just before the Page-turn's warning
                             InsideState s = InsideState.of(c.getSource().getServer());

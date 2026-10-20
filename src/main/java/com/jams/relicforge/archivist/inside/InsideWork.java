@@ -110,7 +110,7 @@ final class InsideWork {
         int z = Bands.TWO_Z + f.z(), base = StacksPlan.levelY(StacksPlan.level(f));
         if (f.kind() == RingPlan.Kind.DOOR) {
             int half = Bands.TWO_HALF + RingPlan.WALL_THICK;
-            restamp(level, Bands.TWO_LEN, f.r() - 2, Bands.TWO_Z - half, f.r() + 2, Bands.TWO_Z + half, RingPlan.FLOOR, StacksPlan.G2 + 12);
+            restamp(level, Bands.TWO_LEN, f.r() - 2, Bands.TWO_Z - half, f.r() + 2, Bands.TWO_Z + half, RingPlan.FLOOR, RingPlan.FLOOR + RingPlan.WALL);
             return;
         }
         int pad = f.radius() + 2;

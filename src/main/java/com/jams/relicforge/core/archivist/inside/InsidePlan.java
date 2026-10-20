@@ -53,7 +53,11 @@ public final class InsidePlan {
          *  seal once poured). */
         CHAIN, QUILL, WAX,
         /** Cleared on purpose (the open eye's window well): air over what the floor would have been. */
-        HOLLOW
+        HOLLOW,
+        // ---- ring two, the Stacks (its seeded four-floor library, G4A) ----
+        /** A step of a spiral stair (tag the way up it faces: 0 north, 1 east, 2 south, 3 west), and a rolling ladder on a
+         *  shelf (tag the way it faces, away from the shelf). */
+        STAIR, LADDER
     }
 
     @FunctionalInterface
