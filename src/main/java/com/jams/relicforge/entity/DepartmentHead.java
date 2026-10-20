@@ -722,6 +722,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** Blows from well outside its room don't land: it can't be whittled down from somewhere it can't follow. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide() && room().immuneTo(this, source)) return false;   // rf466
         if (!level().isClientSide() && source.getEntity() instanceof Player p && !p.isCreative() && !inRoom(p, OUTSIDE)
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (p instanceof ServerPlayer sp && tickCount % 10 == 0) {
