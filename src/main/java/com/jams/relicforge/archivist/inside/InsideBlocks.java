@@ -26,7 +26,7 @@ import java.util.function.ToIntFunction;
  * The Archivist's own blocks, ring one's body inside it (blight/archivist-inside-design.md), in the look the sky paints
  * it ({@code WitnessMesh}): pale tissue, gold plate, the Blight's lit blue on what it holds and the body's warm gold once
  * cleansed; and ring two's, the Stacks (vellum, walnut, books, specimens, gallery rails, the index stone, the copying
- * desk). They're a boss arena: unbreakable (bedrock's hardness, no explosion moves them), drop nothing, can't be
+ * desk); and ring three's, the Scriptorium (quill shafts, steel nibs, sealing wax). They're a boss arena: unbreakable (bedrock's hardness, no explosion moves them), drop nothing, can't be
  * pushed, and have no items (as the dark between's blocks). Textures, models and blockstates come from
  * tools/gen_inside_blocks.py. {@link InsideChunkGenerator#state} says which block each fill is.
  */
@@ -152,6 +152,16 @@ public final class InsideBlocks {
             () -> new Stated(body(MapColor.QUARTZ, SoundType.STONE, s -> s.getValue(LIT) ? 10 : 0), LIT));
     /** A copying desk's top: a sheet of vellum on walnut, written on. */
     public static final RegistryObject<Block> DESK = plain("archivist_desk", body(MapColor.COLOR_BROWN, SoundType.WOOD));
+
+    // ---- ring three, the Scriptorium ---------------------------------------------------------------------------------
+    /** A quill's shaft, its hollow calamus at the ends of its axis: the gaps' bridges and the racks' standing quills. */
+    public static final RegistryObject<Block> QUILL = reg("archivist_quill",
+            () -> new Stated(body(MapColor.SAND, SoundType.BONE_BLOCK), AXIS));
+    /** A quill's steel nib on its inkwell, its slit lit with the Font it writes. */
+    public static final RegistryObject<Block> NIB = plain("archivist_nib", body(MapColor.COLOR_GRAY, SoundType.METAL, s -> 6));
+    /** Red sealing wax pressed with the Archivist's mark; poured, the seal stands raised and its mark lights gold. */
+    public static final RegistryObject<Block> WAX = plain("archivist_wax", body(MapColor.COLOR_RED, SoundType.CANDLE));
+    public static final RegistryObject<Block> WAX_LIT = plain("archivist_wax_lit", body(MapColor.COLOR_RED, SoundType.CANDLE, s -> 11));
 
     /** Loads this class so the shared block register hears of everything above. */
     static void init() {}

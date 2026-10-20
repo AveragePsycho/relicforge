@@ -4,7 +4,8 @@ door seen face on (shut and open), and isometric pieces of district 1 as ring on
 bulkhead, a battery, a spawner, a Font well, a great eye's socket, a wall lamp, a put-back pad, a rift and its light
 bridge), blighted and won back, each block drawn with the texture InsideChunkGenerator.state gives its fill.
 
-Run from the repo root: python3 tools/inside_preview/blocks_preview.py <out.png>
+Run from the repo root: python3 tools/inside_preview/blocks_preview.py <out.png> [ring3]
+(ring3: only ring three's sheet, the Scriptorium's blocks)
 (compiles tools/inside_preview/BlockDump.java with the plan to read the layout)
 """
 import json
@@ -121,6 +122,13 @@ def tex_for(fill, tag):
     elif fill == 'RAIL':
         # drawn from its model's boxes (it's a balustrade, not a cube); never hides what's beside it
         return (a + 'rail' + ('_cleansed' if tag == 1 else ''), None, 'model', True)
+    # ring three, the Scriptorium (its chains are vanilla chain, not drawn here)
+    elif fill == 'QUILL':
+        if tag == 1:
+            return (a + 'nib_top', a + 'nib', 'y', False)
+        return (a + 'quill_end', a + 'quill', 'x' if tag == 2 else 'y', False)
+    elif fill == 'WAX':
+        t = a + 'wax' + ('_lit' if tag == 1 else '')
     else:
         return None  # BARRIER, HOLLOW
     trans = t in G.TRANSLUCENT or t == 'font_light'
@@ -141,12 +149,15 @@ def dump(box, view):
                                os.path.join(src, 'InsidePlan.java'), os.path.join(src, 'RingPlan.java'),
                                os.path.join(src, 'InsideRules.java'), os.path.join(src, 'Bands.java'),
                                os.path.join(src, 'StacksPlan.java'), os.path.join(HERE, 'BlockDump.java'),
-                               os.path.join(HERE, 'StacksDump.java')],
+                               os.path.join(src, 'ScriptoriumPlan.java'), os.path.join(HERE, 'StacksDump.java'),
+                               os.path.join(HERE, 'ScriptoriumDump.java')],
                               stderr=subprocess.DEVNULL)
     out = os.path.join(_CLASSES, 'dump.txt')
     x0, x1, z0, z1, y0, y1 = box
-    # ring two (z round Bands.TWO_Z) goes through StacksDump, which can show it won back
-    main_class = 'com.jams.relicforge.core.archivist.inside.StacksDump' if z0 > 512 else 'BlockDump'
+    # ring two (z round Bands.TWO_Z) goes through StacksDump, ring three (round THREE_Z) ScriptoriumDump; both can show
+    # their ring won back
+    main_class = ('com.jams.relicforge.core.archivist.inside.ScriptoriumDump' if z0 > 1536 else
+                  'com.jams.relicforge.core.archivist.inside.StacksDump' if z0 > 512 else 'BlockDump')
     subprocess.check_call(['java', '-cp', _CLASSES, main_class, str(x0), str(x1), str(z0), str(z1), str(y0), str(y1),
                            view, out], stderr=subprocess.DEVNULL)
     blocks = {}
@@ -308,14 +319,19 @@ def elevation(blocks, title, px=12):
 # --- the sheet ------------------------------------------------------------------------------------------------------
 
 STACKS_TEX = ('vellum', 'ink', 'shelf', 'books', 'specimen', 'rail', 'index', 'desk')
+SCRIPTORIUM_TEX = ('quill', 'nib', 'wax')
 
 
 def stacks_tex(name):
     return name.replace('archivist_', '').split('_')[0] in STACKS_TEX
 
 
+def scriptorium_tex(name):
+    return name.replace('archivist_', '').split('_')[0] in SCRIPTORIUM_TEX
+
+
 def texture_grid(width, names=None, title='textures (x4, glow at the beat\'s swell)'):
-    names = names if names is not None else [n for n in TEX if not stacks_tex(n)]
+    names = names if names is not None else [n for n in TEX if not stacks_tex(n) and not scriptorium_tex(n)]
     cell_w, cell_h, sc = 116, 96, 4
     cols = max(1, width // cell_w)
     rows = (len(names) + cols - 1) // cols
@@ -404,7 +420,38 @@ def stacks_section(width):
     return compose([[head], [grid], [body]], gap=0)
 
 
+def scriptorium_section(width=0):
+    """Ring three, the Scriptorium: its new blocks' textures, and pieces of district 0 as ScriptoriumPlan lays them
+    (ring three's band is round z 2048, Bands.THREE_Z; district 0 starts at x 40), held by the Blight and won back."""
+    F, Z, X = 64, 2048, 40
+    seal = (X + 58, X + 67, Z - 20, Z - 11, F, F + 3)         # the district's seal, l 62 zl -16
+    inkwell = (X + 24, X + 33, Z - 20, Z - 11, F, F + 7)      # an inkwell and its nib, l 28 zl -16
+    rack = (X + 54, X + 63, Z + 12, Z + 21, F, F + 9)         # a quill rack, l 58 zl 16
+    gap = (X + 34, X + 44, Z - 26, Z + 26, F, F + 1)          # the gap after the first page, its quill shafts
+    rows = []
+    for view, label in (('fresh', 'held by the Blight'), ('won', 'won back (sealed, charged, cleansed)')):
+        rows.append([zoomed(iso(dump(box, view), ''), 3, '%s, %s' % (name, label))
+                     for name, box in (('seal', seal), ('inkwell and nib', inkwell), ('quill rack', rack))])
+    shafts = {c: t for c, t in dump(gap, 'fresh').items() if t[0] == 'archivist_quill_end'}
+    laid = {c: ('archivist_quill_end', 'archivist_quill', 'x', False) for c in shafts}
+    rows.append([zoomed(iso(shafts, ''), 2, 'gap bridge shafts as the plan tags them now (0: standing)'),
+                 zoomed(iso(laid, ''), 2, 'the same laid along the walk (tag 2: axis x)')])
+    rows.append([elevation(dump((X + 1, X + 3, Z - 12, Z + 12, F + 1, F + 22), 'fresh'),
+                           'bulkhead folio door face on, its wax seal pressed', 16)])
+    body = compose(rows)
+    W = max(width, body.width)
+    head = Image.new('RGBA', (W, 36), BG + (255,))
+    ImageDraw.Draw(head).text((10, 8), 'Ring three, the Scriptorium: quill shafts, steel nibs, sealing wax (pressed, and '
+                                       'poured with its mark lit); its chains stay vanilla', fill=INK, font=F16)
+    grid = texture_grid(W, [n for n in TEX if scriptorium_tex(n)], 'Scriptorium textures (x4, glow shown)')
+    return compose([[head], [grid], [body]], gap=0)
+
+
 def main(out):
+    if len(sys.argv) > 2 and sys.argv[2] == 'ring3':
+        scriptorium_section().convert('RGB').save(out)
+        print(out)
+        return
     # district 0 starts at r 100 (RingPlan.start(0)); local {along, z} below
     door = (96, 107, -13, 14, 63, 106)
     vign = [

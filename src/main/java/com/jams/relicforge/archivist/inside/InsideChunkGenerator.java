@@ -102,10 +102,14 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case RAIL -> cleansed(InsideBlocks.RAIL_BLOCK, tag == 1);
             case INDEX -> InsideBlocks.INDEX.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
             case DESK -> InsideBlocks.DESK.get().defaultBlockState();
-            // ring three, the Scriptorium (vanilla stand-ins until its blocks are made)
+            // ring three, the Scriptorium (its pages hang on plain chain)
             case CHAIN -> Blocks.CHAIN.defaultBlockState();
-            case QUILL -> tag == 1 ? Blocks.IRON_BLOCK.defaultBlockState() : Blocks.BONE_BLOCK.defaultBlockState();
-            case WAX -> tag == 1 ? Blocks.SHROOMLIGHT.defaultBlockState() : Blocks.RED_CONCRETE.defaultBlockState();
+            // a quill: tag 1 its steel nib; else its shaft, standing (0), or laid along x (2) or z (3)
+            case QUILL -> tag == 1 ? InsideBlocks.NIB.get().defaultBlockState()
+                    : InsideBlocks.QUILL.get().defaultBlockState().setValue(InsideBlocks.AXIS,
+                    tag == 2 ? Direction.Axis.X : tag == 3 ? Direction.Axis.Z : Direction.Axis.Y);
+            // a seal's wax: tag 1 poured, raised, its mark lit
+            case WAX -> (tag == 1 ? InsideBlocks.WAX_LIT : InsideBlocks.WAX).get().defaultBlockState();
             case HOLLOW -> null;
         };
     }
