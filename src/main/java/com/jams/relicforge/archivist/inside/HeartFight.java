@@ -17,7 +17,6 @@ import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import com.jams.relicforge.core.archivist.setpieces.ReturnRules;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -182,13 +181,7 @@ public final class HeartFight {
 
     /** A lance's beam, from its ledge to {@code to}. */
     static void beam(ServerLevel level, Vec3 from, Vec3 to) {
-        Vec3 d = to.subtract(from);
-        int k = Math.max(8, (int) (d.length() * 1.5));
-        for (int j = 0; j <= k; j++) {
-            Vec3 at = from.add(d.scale(j / (double) k));
-            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 2, 0.08, 0.08, 0.08, 0);
-        }
-        level.sendParticles(ParticleTypes.FLASH, to.x, to.y, to.z, 1, 0, 0, 0, 0);
+        InsideCues.lance(level, from, to);
         level.playSound(null, BlockPos.containing(from), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 3f, 1.4f);
         level.playSound(null, BlockPos.containing(to), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2f, 0.7f);
     }
@@ -229,7 +222,7 @@ public final class HeartFight {
         java.util.Arrays.fill(h.ledge, 0);
         s.setDirty();
         for (HeartTendril t : tendrils(level)) {
-            level.sendParticles(ParticleTypes.SCULK_SOUL, t.getX(), t.getY() + 1, t.getZ(), 30, 1, 2, 1, 0.05);
+            InsideCues.tendrilDeath(level, t.position());
             t.discard();
         }
         heart.fall();
@@ -246,8 +239,7 @@ public final class HeartFight {
         h.recallStrength = strength;
         s.setDirty();
         Vec3 c = middle(heart);
-        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 4, c.z, 400, 10, 10, 10, 0.4);
-        level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 2, c.z, 3, 2, 2, 2, 0);
+        InsideCues.recall(level, c);
         for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.MASTER, 1f, 0.5f);
         tellChamber(server, Component.translatable("archivist.relicforge.return.recall", found, strength));
         float left = ReturnRules.afterRecall(strength);
@@ -272,7 +264,7 @@ public final class HeartFight {
             beam(level, lanceAt(i), c);
         }
         s.setDirty();
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 6, 3, 3, 3, 0);
+        InsideCues.finale(level, c);
         heart.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
         if (s.heart.running()) won(server, level, s);
     }
@@ -417,8 +409,7 @@ public final class HeartFight {
         c.setGold(gold);
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
         if (!level.addFreshEntity(c)) return null;
-        level.sendParticles(gold ? ParticleTypes.WAX_ON : ParticleTypes.SCULK_SOUL, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(),
-                14, c.getBbWidth() * 0.5, c.getBbHeight() * 0.4, c.getBbWidth() * 0.5, 0.05);
+        InsideCues.cellSpawn(level, c, gold ? InsideCues.GOLD : InsideCues.SCULK);
         return c;
     }
 

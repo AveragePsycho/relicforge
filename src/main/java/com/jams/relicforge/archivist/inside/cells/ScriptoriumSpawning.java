@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.archivist.inside.InsideState;
@@ -11,7 +12,6 @@ import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -129,13 +129,12 @@ public final class ScriptoriumSpawning {
     /** Its rack cleansed: a Redactor or Quill crumbles (the rack's own ink); a Lancer or Swarmer turns gold. */
     private static void cleansed(ServerLevel level, Cell c) {
         if (c instanceof Redactor || c instanceof Quill) {
-            level.sendParticles(ParticleTypes.SQUID_INK, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(), 24, 0.5, 0.6, 0.5, 0.05);
-            level.sendParticles(ParticleTypes.ASH, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(), 30, 0.5, 0.6, 0.5, 0.02);
+            InsideCues.cellCrumble(level, c, true);
             level.playSound(null, c.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.2f, 0.6f);
             c.discard();
         } else if (!c.gold()) {
             c.setGold(true);
-            level.sendParticles(ParticleTypes.WAX_ON, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(), 12, 0.5, 0.5, 0.5, 0.1);
+            InsideCues.cellGild(level, c);
         }
     }
 
@@ -191,8 +190,7 @@ public final class ScriptoriumSpawning {
         c.tagRack(f.district(), f.id());
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.MOB_SUMMONED, null, null);
         if (!level.addFreshEntity(c)) return null;
-        level.sendParticles(ParticleTypes.SQUID_INK, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(),
-                14, c.getBbWidth() * 0.4, c.getBbHeight() * 0.4, c.getBbWidth() * 0.4, 0.03);
+        InsideCues.cellSpawn(level, c, InsideCues.INK);
         level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.4f, slides ? 0.5f : 1.1f);
         return c;
     }

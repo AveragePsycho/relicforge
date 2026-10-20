@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.nbt.CompoundTag;
@@ -180,7 +181,7 @@ public class Engulfer extends Cell {
         if (tickCount % 20 == 0) {
             p.hurt(damageSources().mobAttack(this), InsideRules.DIGEST);
             if (level() instanceof ServerLevel level)
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, p.getX(), p.getY() + 1, p.getZ(), 6, 0.4, 0.5, 0.4, 0.05);
+                InsideCues.engulf(level, p);
         }
     }
 

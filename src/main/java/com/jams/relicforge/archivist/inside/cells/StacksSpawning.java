@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.archivist.inside.InsideState;
@@ -11,7 +12,6 @@ import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -104,13 +104,12 @@ public final class StacksSpawning {
     /** Its desk cleansed: an Echo or Censor crumbles (there's no gold copy of you); a Lancer or Swarmer turns gold. */
     private static void cleansed(ServerLevel level, Cell c) {
         if (c instanceof Echo || c instanceof Censor) {
-            level.sendParticles(ParticleTypes.WAX_ON, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(), 16, 0.4, 0.6, 0.4, 0.1);
-            level.sendParticles(ParticleTypes.ASH, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(), 30, 0.4, 0.6, 0.4, 0.02);
+            InsideCues.cellCrumble(level, c, false);
             level.playSound(null, c.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.2f, 0.6f);
             c.discard();
         } else if (!c.gold()) {
             c.setGold(true);
-            level.sendParticles(ParticleTypes.WAX_ON, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(), 12, 0.5, 0.5, 0.5, 0.1);
+            InsideCues.cellGild(level, c);
         }
     }
 
@@ -161,8 +160,7 @@ public final class StacksSpawning {
         if (c instanceof Censor censor) censor.post(new Vec3(sx, stand + 3, sz));
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.MOB_SUMMONED, null, null);
         if (!level.addFreshEntity(c)) return null;
-        level.sendParticles(ParticleTypes.GLOW, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(),
-                14, c.getBbWidth() * 0.5, c.getBbHeight() * 0.4, c.getBbWidth() * 0.5, 0.05);
+        InsideCues.cellSpawn(level, c, InsideCues.BLIGHT);
         level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.4f, hangs ? 0.5f : 0.8f);
         return c;
     }

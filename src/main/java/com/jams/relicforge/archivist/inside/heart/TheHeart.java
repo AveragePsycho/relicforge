@@ -2,14 +2,13 @@ package com.jams.relicforge.archivist.inside.heart;
 
 import com.jams.relicforge.archivist.inside.HeartFight;
 import com.jams.relicforge.archivist.inside.Inside;
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.HeartPlan;
 import com.jams.relicforge.core.archivist.inside.HeartProgress;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.heart.HeartMoves;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -36,10 +35,11 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 import javax.annotation.Nullable;
 import java.util.HashSet;
@@ -231,8 +231,7 @@ public class TheHeart extends Monster {
         setDeltaMovement(0, -0.2, 0);
         if (level() instanceof ServerLevel level) {
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.6f);
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GOLD_BLOCK.defaultBlockState()), getX(), getY() + 1.5, getZ(),
-                    60, 1.5, 1.5, 1.5, 0.2);
+            InsideCues.heartShed(level, position().add(0, 1.5, 0), false);
         }
     }
 
@@ -250,7 +249,7 @@ public class TheHeart extends Monster {
         if (level() instanceof ServerLevel level) {
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.5f);
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.4f);
-            level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 3, getZ(), 80, 1.5, 2, 1.5, 0.08);
+            InsideCues.heartRouse(level, position().add(0, 3, 0));
         }
     }
 
@@ -332,7 +331,8 @@ public class TheHeart extends Monster {
         grabO = grab;
         grab += (gWant - grab) * (gWant > grab ? 0.4f : 0.15f);
         if (form() == CAGED && tickCount % HeartMoves.BEAT == 0 && level().random.nextInt(3) == 0)
-            level().addParticle(ParticleTypes.SCULK_SOUL, getX(), getY() + getBbHeight() * 0.5, getZ(), 0, 0.02, 0);
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.archivist.inside.InsideVfx.heartBeat(level(),
+                    getX(), getY() + getBbHeight() * 0.5, getZ()));
     }
 
     // poses for the renderer
@@ -412,8 +412,7 @@ public class TheHeart extends Monster {
             }
             case HeartMoves.CHARGE_UP -> {
                 if (target != null) turnToward(target.position(), 6);
-                if (moveAge % 6 == 0) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(blockPosition().below())),
-                        getX(), getY() + 0.1, getZ(), 12, 1.2, 0.1, 1.2, 0.1);
+                if (moveAge % 6 == 0) InsideCues.heartDust(level, position().add(0, 0.1, 0), level.getBlockState(blockPosition().below()), 1.2);
                 if (moveAge >= moveLen) {
                     chargeDir = facing();
                     struck.clear();
@@ -424,7 +423,7 @@ public class TheHeart extends Monster {
             case HeartMoves.CHARGE -> charging(level, sh);
             case HeartMoves.STUN -> {
                 setDeltaMovement(getDeltaMovement().multiply(0.5, 1, 0.5));
-                if (moveAge % 10 == 0) level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 4.2, getZ(), 4, 0.6, 0.3, 0.6, 0.02);
+                if (moveAge % 10 == 0) InsideCues.heartStun(level, position().add(0, 4.2, 0));
                 if (moveAge >= moveLen) {
                     setMove(HeartMoves.IDLE, 0);
                     rest = HeartMoves.rest(sh) / 2;
@@ -454,17 +453,12 @@ public class TheHeart extends Monster {
         rest = 50;
         level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4f, 0.5f);
         level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4f, 0.5f);
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5, getZ(), 1, 0, 0, 0, 0);
+        InsideCues.heartLand(level, position(), HeartMoves.LAND_R);
         shockwave(level, position(), HeartMoves.LAND_R, HeartMoves.LAND_HIT, 1.6);
     }
 
     /** A ring of shock on the floor round {@code at}: everyone in {@code r} knocked away, hurt less with distance. */
     private void shockwave(ServerLevel level, Vec3 at, double r, float hurt, double knock) {
-        for (int k = 0; k < 24; k++) {
-            double a = k * Math.PI * 2 / 24;
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GOLD_BLOCK.defaultBlockState()),
-                    at.x + Math.cos(a) * r * 0.5, at.y + 0.2, at.z + Math.sin(a) * r * 0.5, 4, 0.5, 0.1, 0.5, 0.15);
-        }
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(at, at).inflate(r, 4, r), this::valid)) {
             Vec3 d = p.position().subtract(at).multiply(1, 0, 1);
             double dist = d.length();
@@ -484,8 +478,7 @@ public class TheHeart extends Monster {
         yBodyRot = yaw;
         yHeadRot = yaw;
         if (moveAge % 3 == 0) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(blockPosition().below())),
-                    getX(), getY() + 0.1, getZ(), 10, 1.0, 0.1, 1.0, 0.1);
+            InsideCues.heartDust(level, position().add(0, 0.1, 0), level.getBlockState(blockPosition().below()), 1.0);
             level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 2f, 0.6f);
         }
         for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(0.6), this::valid)) {
@@ -507,8 +500,7 @@ public class TheHeart extends Monster {
             level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 4f, 0.4f);
             level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 4f, 0.5f);
             Vec3 f = position().add(chargeDir.scale(getBbWidth() * 0.5 + 0.5));
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GOLD_BLOCK.defaultBlockState()), f.x, f.y + 2.5, f.z, 50, 0.6, 1.5, 0.6, 0.2);
-            level.sendParticles(ParticleTypes.EXPLOSION, f.x, f.y + 2.5, f.z, 2, 0.5, 0.5, 0.5, 0);
+            InsideCues.heartWall(level, f.add(0, 2.5, 0));
         } else if (moveAge >= moveLen) {
             setMove(HeartMoves.RECOVER, HeartMoves.RECOVER_T);
         }
@@ -519,13 +511,7 @@ public class TheHeart extends Monster {
         setMove(HeartMoves.SLAM, HeartMoves.SLAM_T);
         level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.6f);
         level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.4f);
-        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.3, at.z, 3, 1, 0.1, 1, 0);
-        for (int k = 0; k < 20; k++) {
-            double a = k * Math.PI * 2 / 20;
-            for (double r = 2; r <= HeartMoves.SLAM_R; r += 2)
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at).below())),
-                        at.x + Math.cos(a) * r, at.y + 0.2, at.z + Math.sin(a) * r, 2, 0.2, 0.1, 0.2, 0.1);
-        }
+        InsideCues.heartSlam(level, at, HeartMoves.SLAM_R, level.getBlockState(BlockPos.containing(at).below()));
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(at, at).inflate(HeartMoves.SLAM_R, 3, HeartMoves.SLAM_R), this::valid)) {
             Vec3 d = p.position().subtract(at).multiply(1, 0, 1);
             float hurt = HeartMoves.slamHurt(d.length());
@@ -583,7 +569,7 @@ public class TheHeart extends Monster {
         if (moveAge % HeartMoves.SQUEEZE_EVERY == 0) {
             p.hurt(damageSources().mobAttack(this), HeartMoves.SQUEEZE);
             level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.5f, 0.7f);
-            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.getX(), p.getY() + 1, p.getZ(), 3, 0.3, 0.3, 0.3, 0.1);
+            InsideCues.heartSqueeze(level, p);
         }
         if (moveAge % 20 == 10)
             p.displayClientMessage(Component.translatable("message.relicforge.inside.heart_mash", Math.max(0, HeartMoves.MASH - mash)), true);
@@ -638,7 +624,7 @@ public class TheHeart extends Monster {
         if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 4f, 0.45f);
         switch (move()) {
             case HeartMoves.BURST_UP -> {
-                if (moveAge % 4 == 0) level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 3.5, getZ(), 6, 1.2, 1.2, 1.2, 0.05);
+                if (moveAge % 4 == 0) InsideCues.heartBurstUp(level, position().add(0, 3.5, 0));
                 if (moveAge >= moveLen) {
                     struck.clear();
                     setMove(HeartMoves.BURST, HeartMoves.burstT());
@@ -660,15 +646,7 @@ public class TheHeart extends Monster {
     private void burst(ServerLevel level) {
         double was = HeartMoves.burstR(moveAge - 1), now = HeartMoves.burstR(moveAge);
         Vec3 c = position().add(0, 2.5, 0);
-        if (moveAge % 2 == 0) {
-            int n = Math.min(96, (int) (now * Math.PI * 2 / 3) + 6);
-            for (int k = 0; k < n; k++) {
-                double a = (k + 0.5 * (moveAge & 2)) * Math.PI * 2 / n;
-                double x = getX() + Math.cos(a) * now, z = getZ() + Math.sin(a) * now;
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, RingPlan.FLOOR + 1.3, z, 1, 0.1, 0.3, 0.1, 0.01);
-                if ((k & 1) == 0) level.sendParticles(ParticleTypes.SCULK_SOUL, x, RingPlan.FLOOR + 2.6, z, 1, 0.1, 0.4, 0.1, 0.01);
-            }
-        }
+        if (moveAge % 2 == 0) InsideCues.heartBurstRing(level, getX(), RingPlan.FLOOR, getZ(), now, moveAge);
         double reach = now + 2;
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(c, c).inflate(reach, 40, reach), this::valid)) {
             double d = horizontal(p.position());
@@ -804,10 +782,7 @@ public class TheHeart extends Monster {
         entityData.set(SHED, now);
         level.playSound(null, blockPosition(), SoundEvents.ANVIL_BREAK, SoundSource.HOSTILE, 3f, 0.5f);
         level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.7f);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GOLD_BLOCK.defaultBlockState()), getX(), getY() + 3.5, getZ(),
-                80, 1.2, 1.2, 1.2, 0.3);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.RAW_GOLD_BLOCK.defaultBlockState()), getX(), getY() + 3, getZ(),
-                40, 1.2, 1.5, 1.2, 0.25);
+        InsideCues.heartShed(level, position().add(0, 3.5, 0), true);
     }
 
     @Override

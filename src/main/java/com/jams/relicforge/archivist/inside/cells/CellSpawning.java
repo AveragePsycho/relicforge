@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
@@ -9,7 +10,6 @@ import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,7 +88,7 @@ public final class CellSpawning {
             boolean clean = g.spawnerClean(f.district(), f.index());
             if (clean && !c.gold()) {
                 c.setGold(true);
-                level.sendParticles(ParticleTypes.WAX_ON, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(), 12, 0.5, 0.5, 0.5, 0.1);
+                InsideCues.cellGild(level, c);
             }
             have[slot(f)][c.kind().ordinal()]++;
             if (!c.gold() && c.kind() == CellMix.Kind.MENDER && c.district() >= 0 && c.district() < RingPlan.DISTRICTS) mender[c.district()] = true;
@@ -157,8 +157,7 @@ public final class CellSpawning {
         c.tag(f.district(), f.id());
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.MOB_SUMMONED, null, null);
         if (!level.addFreshEntity(c)) return null;
-        level.sendParticles(gold ? ParticleTypes.WAX_ON : ParticleTypes.GLOW, c.getX(), c.getY() + c.getBbHeight() * 0.5, c.getZ(),
-                14, c.getBbWidth() * 0.5, c.getBbHeight() * 0.4, c.getBbWidth() * 0.5, 0.05);
+        InsideCues.cellSpawn(level, c, gold ? InsideCues.GOLD : InsideCues.BLIGHT);
         level.playSound(null, at, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.HOSTILE, 1.2f, kind == CellMix.Kind.ENGULFER ? 0.4f : 1.0f);
         return c;
     }

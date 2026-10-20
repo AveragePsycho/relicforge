@@ -11,7 +11,6 @@ import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import com.jams.relicforge.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -165,7 +164,7 @@ final class Scriptorium {
         s.setDirty();
         ArchivistState.addShare(server, p.getUUID(), (float) got);
         Beyond.sync(p);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.5, p.getZ(), 4, 0.5, 0.4, 0.5, 0.02);
+        InsideCues.well(p.serverLevel(), p);
         if (server.getTickCount() % 40 == 0) {
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 0.6f + (float) have);
             p.displayClientMessage(Component.translatable("message.relicforge.inside.drinking", (int) Math.round((have + got) * 100),
@@ -186,7 +185,7 @@ final class Scriptorium {
             return;
         }
         int stood = ON_PAD.merge(p.getUUID(), 10, Integer::sum);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.2, p.getZ(), 10, 0.6, 1.2, 0.6, 0.05);
+        InsideCues.padStand(p.serverLevel(), p);
         if (stood == 10) {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.pad_rising"), true);
             Inside.sync(p, Inside.PAD_STAND + 20);
@@ -204,7 +203,7 @@ final class Scriptorium {
             for (ServerPlayer p : three) {
                 double x = nearestCopy(f.r() + 0.5, p.getX());
                 if (Math.abs(x - p.getX()) > SEE) continue;
-                level.sendParticles(p, ParticleTypes.END_ROD, true, x, ScriptoriumPlan.STAND + 1, Bands.THREE_Z + f.z() + 0.5, 12, 0.8, 6, 0.8, 0.01);
+                InsideCues.padLight(p, x, ScriptoriumPlan.STAND + 1, Bands.THREE_Z + f.z() + 0.5);
             }
         }
     }
@@ -235,8 +234,7 @@ final class Scriptorium {
             double[] g = nearestStare(f, p.getX(), p.getZ());
             double gap = Math.hypot(g[0] - p.getX(), g[1] - p.getZ());
             if (gap < 48 && t % 3 == 0) {
-                level.sendParticles(p, ParticleTypes.END_ROD, true, g[0], ScriptoriumPlan.STAND + 12, g[1], 30, InsideRules.GAZE_R * 0.4, 10, InsideRules.GAZE_R * 0.4, 0.01);
-                level.sendParticles(p, ParticleTypes.FLAME, true, g[0], ScriptoriumPlan.STAND + 0.2, g[1], 6, InsideRules.GAZE_R * 0.5, 0.05, InsideRules.GAZE_R * 0.5, 0.01);
+                InsideCues.gaze(p, g[0], ScriptoriumPlan.STAND + 0.2, g[1], InsideRules.GAZE_R);
             }
             if (gap < 32 && t % 10 == 0) level.playSound(null, BlockPos.containing(g[0], p.getY() + 3, g[1]), SoundEvents.FIRE_AMBIENT, SoundSource.HOSTILE, 3f, 0.5f);
             if (gap <= InsideRules.GAZE_R && t % 20 == 0) seared(level, s, p);
@@ -307,13 +305,7 @@ final class Scriptorium {
                 for (ServerPlayer p : two) {
                     double x = Stacks.nearestCopy(f.r() + 0.5, p.getX());
                     if (Math.abs(x - p.getX()) > SEE) continue;
-                    double a0 = (t / 4 % 16) * Math.PI / 8;
-                    for (int k = 0; k < 8; k++) {
-                        double a = a0 + k * Math.PI / 4;
-                        level.sendParticles(p, ParticleTypes.END_ROD, true, x + Math.cos(a) * InsideRules.SPOKE_R, y + 0.3,
-                                Bands.TWO_Z + f.z() + 0.5 + Math.sin(a) * InsideRules.SPOKE_R, 1, 0, 0.05, 0, 0);
-                    }
-                    level.sendParticles(p, ParticleTypes.END_ROD, true, x, y + 11, Bands.TWO_Z + f.z() + 0.5, 8, 1, 10, 1, 0.01);
+                    InsideCues.liftGather(p, x, y + 0.3, Bands.TWO_Z + f.z() + 0.5, InsideRules.SPOKE_R, (t / 4 % 16) * Math.PI / 8);
                 }
             }
         }
@@ -357,7 +349,7 @@ final class Scriptorium {
                 it.remove();
                 continue;
             }
-            p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() - 0.5, p.getZ(), 3, 0.4, 0.2, 0.4, 0.02);
+            InsideCues.liftRider(p.serverLevel(), p);
             if (server.getTickCount() < e.getValue()[0]) continue;
             it.remove();
             arrive(p, e.getValue()[1]);

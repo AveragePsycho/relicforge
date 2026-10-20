@@ -1,9 +1,9 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import com.jams.relicforge.effect.NullZones;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +18,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /**
  * A Censor (ring two, blight/archivist-inside-design.md R3A): a black redaction bar that hangs in the Stacks' halls,
@@ -34,7 +33,6 @@ public class Censor extends Cell implements NullZones.Holder {
     /** How far from its post it drifts, across and up, and how fast. */
     static final double DRIFT = 5, DRIFT_UP = 2.5, SPEED = 0.012;
 
-    private static final DustParticleOptions MOTE = new DustParticleOptions(new Vector3f(0.77f, 0.89f, 1.0f), 0.8f);
 
     /** Where it hangs about (its desk's hall, set when it's put out; x is round the ring, taken at the nearest copy). */
     private Vec3 post;
@@ -113,11 +111,7 @@ public class Censor extends Cell implements NullZones.Holder {
 
     /** A few ink-blue motes on its blank's edge, so it shows where relics stop working. */
     private void edge(ServerLevel level) {
-        Vec3 c = nullCenter();
-        for (int i = 0; i < 6; i++) {
-            double u = random.nextDouble() * 2 - 1, a = random.nextDouble() * Math.PI * 2, s = Math.sqrt(1 - u * u);
-            level.sendParticles(MOTE, c.x + Math.cos(a) * s * RADIUS, c.y + u * RADIUS, c.z + Math.sin(a) * s * RADIUS, 1, 0, 0, 0, 0);
-        }
+        InsideCues.censorEdge(level, nullCenter(), RADIUS);
     }
 
     @Override
@@ -131,8 +125,7 @@ public class Censor extends Cell implements NullZones.Holder {
         if (level() instanceof ServerLevel level) {
             // the blank lifts
             level.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.5f, 1.4f);
-            Vec3 c = nullCenter();
-            level.sendParticles(MOTE, c.x, c.y, c.z, 80, RADIUS * 0.5, RADIUS * 0.4, RADIUS * 0.5, 0);
+            InsideCues.censorDeath(level, nullCenter(), RADIUS);
         }
     }
 

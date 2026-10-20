@@ -1,9 +1,9 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -149,7 +149,7 @@ public class Quill extends Cell {
         Vec3 aim = t.position().add(0, t.getBbHeight() * 0.5, 0);
         fly(aim, DIVE_SPEED, 0.3);
         if (level() instanceof ServerLevel level && tickCount % 2 == 0)
-            level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 0.4, getZ(), 2, 0.1, 0.1, 0.1, 0);
+            InsideCues.inkTrail(level, position().add(0, 0.4, 0));
         if (distanceToSqr(aim) < HIT * HIT || getBoundingBox().inflate(0.3).intersects(t.getBoundingBox())) {
             pin(t);
             climb();
@@ -184,7 +184,7 @@ public class Quill extends Cell {
         if (t instanceof ServerPlayer p) InkPacket.send(p, 0, ticks);
         BlockPos below = floorUnder(level, t.position(), 4);
         if (below != null) InkPool.pour(level, new Vec3(t.getX(), below.getY() + 1, t.getZ()), gold());
-        level.sendParticles(ParticleTypes.SQUID_INK, t.getX(), t.getY() + t.getBbHeight() * 0.5, t.getZ(), 24, 0.3, 0.5, 0.3, 0.08);
+        InsideCues.inkSplash(level, t, 1.0);
         level.playSound(null, t.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.HOSTILE, 1.2f, 1.4f);
         level.playSound(null, t.blockPosition(), SoundEvents.INK_SAC_USE, SoundSource.HOSTILE, 1.0f, 0.8f);
     }
@@ -227,8 +227,7 @@ public class Quill extends Cell {
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 0.4, getZ(), 24, 0.4, 0.3, 0.4, 0.05);
-            level.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + 0.4, getZ(), 20, 0.6, 0.3, 0.6, 0.02);
+            InsideCues.inkDeath(level, position().add(0, 0.4, 0), 0.4, true);
         }
     }
 

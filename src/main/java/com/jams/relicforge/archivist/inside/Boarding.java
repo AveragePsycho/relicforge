@@ -10,7 +10,6 @@ import com.jams.relicforge.core.archivist.fight.CoreShape;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -155,7 +154,7 @@ public final class Boarding {
         }
         Beyond.spendShare(p, InsideRules.CALL);
         REACHING.put(core, p.getUUID());
-        level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.2, p.getZ(), 30, 0.4, 0.1, 0.4, 0.2);
+        InsideCues.boardCall(level, p);
         level.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.5f);
         p.displayClientMessage(Component.translatable("message.relicforge.inside.called"), false);
         return true;
@@ -182,13 +181,7 @@ public final class Boarding {
                 continue;
             }
             CoreShape s = c.shape;
-            int n = Math.max(24, s.radius() * 5);
-            double phase = level.getGameTime() * 0.05;
-            for (int k = 0; k < n; k++) {
-                double a = phase + k * Math.PI * 2 / n;
-                double x = s.cx() + 0.5 + Math.cos(a) * s.radius(), z = s.cz() + 0.5 + Math.sin(a) * s.radius();
-                level.sendParticles(ParticleTypes.END_ROD, x, c.surface + 1.2, z, 1, 0, 0.4, 0, 0.01);
-            }
+            InsideCues.boardRing(level, s.cx() + 0.5, c.surface + 1.2, s.cz() + 0.5, s.radius(), level.getGameTime() * 0.05);
         }
     }
 
