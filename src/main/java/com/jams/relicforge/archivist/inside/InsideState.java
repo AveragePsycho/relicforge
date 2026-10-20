@@ -186,6 +186,7 @@ public final class InsideState extends SavedData {
         public int well(int d, int i) { return InsidePlan.wellLevel(p.well(d, i)); }
         public boolean sealed(int d) { return p.indexLit[d]; }
         public boolean padLit(int d) { return InsideState.padLit(time, d + 1); }
+        public boolean gateOpen(int d, int i) { return p.gateOpen(d, i); }
     }
 
     // ---- saving -----------------------------------------------------------------------------------------------------
@@ -254,6 +255,8 @@ public final class InsideState extends SavedData {
         putDoubles(t, k + "Wells", p.well);
         t.putByteArray(k + "Index", bytes(p.indexLit));
         putDoubles(t, k + "IndexPoured", p.indexPoured);
+        t.putByteArray(k + "Gates", bytes(p.gateOpen));
+        putDoubles(t, k + "GatePoured", p.gatePoured);
         t.putBoolean(k + "Spoke", p.spokeOpen);
         CompoundTag learned = new CompoundTag();
         for (Map.Entry<String, Double> e : p.learned.entrySet()) learned.putDouble(e.getKey(), e.getValue());
@@ -273,6 +276,8 @@ public final class InsideState extends SavedData {
         if (t.contains(k + "Wells")) getDoubles(t, k + "Wells", p.well);
         bools(t.getByteArray(k + "Index"), p.indexLit);
         getDoubles(t, k + "IndexPoured", p.indexPoured);
+        bools(t.getByteArray(k + "Gates"), p.gateOpen);
+        getDoubles(t, k + "GatePoured", p.gatePoured);
         p.spokeOpen = t.getBoolean(k + "Spoke");
         CompoundTag learned = t.getCompound(k + "Learned");
         for (String key : learned.getAllKeys()) p.learned.put(key, learned.getDouble(key));

@@ -107,6 +107,11 @@ public final class InsideVfx {
             case InsideCues.TENDRIL_TELL -> tendrilTell(level, a, x, y);
             case InsideCues.TENDRIL_SLAM -> tendrilSlam(level, a, state(c));
             case InsideCues.TENDRIL_DEATH -> tendrilDeath(level, a);
+            // ring three's seeded ground
+            case InsideCues.THREE_INK -> threeInk(level, a, b, c == 1);
+            case InsideCues.THREE_BLOT -> threeBlot(level, a, b, c == 1);
+            case InsideCues.THREE_FOLD -> threeFold(level, a, b, c);
+            case InsideCues.THREE_GATE -> threeGate(level, a, b);
             default -> {}
         }
     }
@@ -764,6 +769,89 @@ public final class InsideVfx {
             Vec3 o = new Vec3(jitter(0.5), -1.2 - R.nextDouble() * 0.5, jitter(0.5));
             mote(FONT_GOLD, BLUE, 0.22f, 14).setMotion(o.scale(-1 / 14.0)).spawn(level, at.x + o.x, at.y + o.y, at.z + o.z);
         }
+    }
+
+    // ---- ring three's seeded ground (G3A) -------------------------------------------------------------------------------
+
+    /** A point somewhere in the box a..b (corners), at a's height. */
+    private static Vec3 inBox(Vec3 a, Vec3 b) {
+        return new Vec3(Mth.lerp(R.nextDouble(), a.x, b.x), a.y, Mth.lerp(R.nextDouble(), a.z, b.z));
+    }
+
+    /** How many to spread over a box: its area by {@code per} each 16 blocks, at least one, at most {@code max}. */
+    private static int over(Vec3 a, Vec3 b, double per, int max) {
+        double area = Math.abs(b.x - a.x) * Math.abs(b.z - a.z);
+        return n(Math.max(1, Math.min(max, (int) Math.round(area / 16 * per))));
+    }
+
+    /**
+     * Ink in a gutter (a..b): before the tide, black bubbles welling up out of its bed and bursting; risen, slow violet
+     * gloss rippling over its surface and ink lapping at the edges.
+     */
+    static void threeInk(Level level, Vec3 a, Vec3 b, boolean deep) {
+        if (!deep) {
+            for (int i = 0; i < over(a, b, 1.2, 14); i++) {
+                Vec3 at = inBox(a, b);
+                smoke(INK, 0.5f + R.nextFloat() * 0.3f, 0.85f, 18).setMotion(0, 0.05 + R.nextDouble() * 0.04, 0).spawn(level, at.x, at.y, at.z);
+                if (R.nextInt(3) == 0) sprite(ModParticles.DROPLET, INK, BLIGHT_DEEP, 0.1f, 14).setRenderType(LodestoneWorldParticleRenderType.TRANSPARENT)
+                        .setGravityStrength(0.7f).setMotion(jitter(0.05), 0.18, jitter(0.05)).spawn(level, at.x, at.y + 0.2, at.z);
+            }
+            return;
+        }
+        for (int i = 0; i < over(a, b, 0.6, 10); i++) {
+            Vec3 at = inBox(a, b);
+            ring(BLIGHT_DEEP, 0.8f + R.nextFloat() * 0.8f, 24).setTransparencyData(fade(0.45f)).spawn(level, at.x, at.y + 0.01, at.z);
+            if (R.nextInt(2) == 0) mote(BLIGHT, BLIGHT_DEEP, 0.18f, 20).setMotion(0, 0.01, 0).spawn(level, at.x, at.y + 0.1, at.z);
+        }
+    }
+
+    /**
+     * A blot (a..b): its written words fading before it's erased (letters lifting off the page, ink smoke thinning), or
+     * written back (letters settling down onto it out of the air).
+     */
+    static void threeBlot(Level level, Vec3 a, Vec3 b, boolean back) {
+        for (int i = 0; i < over(a, b, 1.5, 12); i++) {
+            Vec3 at = inBox(a, b);
+            if (back) {
+                glyph(INK, PAGE, 0.24f, 18).setRenderType(LodestoneWorldParticleRenderType.TRANSPARENT).setMotion(0, -0.05, 0)
+                        .spawn(level, at.x, at.y + 0.9, at.z);
+            } else {
+                glyph(INK, BLIGHT_DEEP, 0.24f, 22).setRenderType(LodestoneWorldParticleRenderType.TRANSPARENT).setMotion(jitter(0.01), 0.05, jitter(0.01))
+                        .spawn(level, at.x, at.y, at.z);
+                if (R.nextInt(2) == 0) smoke(INK, 0.4f, 0.6f, 16).setMotion(0, 0.02, 0).spawn(level, at.x, at.y, at.z);
+            }
+        }
+    }
+
+    /**
+     * A folding leaf's crease (a..b, a line across the page): creaking before it lifts (dust shaken off along the
+     * hinge, a crack of strain), or folding (a gust of paper dust and loose letters thrown off the leaf).
+     */
+    static void threeFold(Level level, Vec3 a, Vec3 b, int phase) {
+        int k = n(Math.max(2, Math.min(14, (int) (Math.abs(b.z - a.z) / 3))));
+        for (int i = 0; i < k; i++) {
+            Vec3 at = inBox(a, b);
+            if (phase == 0) {
+                smoke(PAGE, 0.35f, 0.5f, 18).setMotion(jitter(0.02), 0.03, jitter(0.02)).spawn(level, at.x, at.y, at.z);
+                if (R.nextInt(4) == 0) crack(0.6f, 30).spawn(level, at.x, at.y - 0.03, at.z);
+            } else {
+                smoke(PAGE, 0.7f, 0.55f, 24).setMotion(jitter(0.12), 0.08 + R.nextDouble() * 0.06, jitter(0.04)).spawn(level, at.x, at.y + 0.4, at.z);
+                if (R.nextInt(2) == 0) glyph(INK, PAGE, 0.2f, 22).setMotion(jitter(0.1), 0.1, jitter(0.1)).spawn(level, at.x, at.y + 0.6, at.z);
+            }
+        }
+    }
+
+    /** A seal gate poured open (a..b, its passage): the wax slumps and melts away in drips, the seal flares gold. */
+    static void threeGate(Level level, Vec3 a, Vec3 b) {
+        for (int i = 0; i < n(26); i++) {
+            Vec3 at = new Vec3(Mth.lerp(R.nextDouble(), a.x, b.x), Mth.lerp(R.nextDouble(), a.y, b.y), Mth.lerp(R.nextDouble(), a.z, b.z));
+            sprite(ModParticles.DROPLET, EMBER_DEEP, WAX_DEEP, 0.14f, 20).setRenderType(LodestoneWorldParticleRenderType.TRANSPARENT)
+                    .setGravityStrength(1f).setMotion(jitter(0.03), -0.02, jitter(0.03)).spawn(level, at.x, at.y, at.z);
+            if (R.nextInt(3) == 0) smoke(EMBER_DEEP, 0.6f, 0.5f, 24).setMotion(0, 0.04, 0).spawn(level, at.x, at.y, at.z);
+        }
+        Vec3 top = new Vec3((a.x + b.x) / 2, b.y + 0.5, (a.z + b.z) / 2);
+        flare(WAX, FONT_GOLD, 1.4f, 10).spawn(level, top.x, top.y, top.z);
+        for (int i = 0; i < n(8); i++) spark(FONT_GOLD, WAX, 0.6f, 0.08f, 10).setMotion(randomDir().scale(0.2)).spawn(level, top.x, top.y, top.z);
     }
 
     // ---- builders ---------------------------------------------------------------------------------------------------

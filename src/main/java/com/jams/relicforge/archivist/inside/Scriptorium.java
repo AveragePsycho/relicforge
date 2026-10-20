@@ -55,6 +55,7 @@ final class Scriptorium {
         shownSealed = -1;
         ON_PAD.clear();
         RIDING.clear();
+        ScriptoriumGround.clear();
     }
 
     static boolean on(Entity e) {
@@ -94,6 +95,7 @@ final class Scriptorium {
             }
         }
         if (t.spokeOpened()) Inside.ringThreeWon(server);
+        ScriptoriumGround.tick(level, s, three);
         gaze(level, s, three);
         lift(level, s, inside);
         riders(server);
@@ -356,13 +358,14 @@ final class Scriptorium {
         }
     }
 
-    /** Onto ring three at district d, on its first page a few steps past the pad (not on it, or it would take them straight home). */
+    /** Onto ring three at district d, on its landing a few steps beside the pad (not on it, or it would take them straight home). */
     static boolean arrive(ServerPlayer p, int d) {
         Feature f = ScriptoriumPlan.feature(Kind.PAD, d, 0);
         p.removeEffect(MobEffects.LEVITATION);
         p.resetFallDistance();
-        double x = f.r() + (ScriptoriumPlan.FIRST - ScriptoriumPlan.PAD[0]) + 2.5;
-        boolean ok = Inside.send(p, x, Bands.THREE_Z + f.z() + 0.5, -90f);
+        double x = f.r() + 0.5;
+        int z = f.z() + (f.z() >= 0 ? -(ScriptoriumPlan.PAD_R + 3) : ScriptoriumPlan.PAD_R + 3);
+        boolean ok = Inside.send(p, x, Bands.THREE_Z + z + 0.5, -90f);
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
             p.displayClientMessage(Component.translatable("message.relicforge.inside.arrived_three"), false);

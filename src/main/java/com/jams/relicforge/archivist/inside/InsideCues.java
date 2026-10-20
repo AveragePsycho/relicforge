@@ -291,6 +291,32 @@ public final class InsideCues {
         near(level, MENDER, m.position(), NEAR, 0, 0, sealing ? 1 : 0);
     }
 
+    // ---- ring three's seeded ground (G3A): ids 200.. kept apart from the other rings' ------------------------------------
+    public static final int THREE_INK = 200, THREE_BLOT = 201, THREE_FOLD = 202, THREE_GATE = 203;
+
+    /**
+     * Ink in a gutter along (x0, z0)-(x1, z1) at y, for one player: welling up before the tide ({@code deep} false), or
+     * risen, its glossy surface rippling.
+     */
+    public static void threeInk(ServerPlayer p, double x0, double y, double z0, double x1, double z1, boolean deep) {
+        to(p, THREE_INK, x0, y, z0, 0, 0, deep ? 1 : 0, new Vec3(x1, y, z1));
+    }
+
+    /** A blot over (x0, z0)-(x1, z1) at y, for one player: its written words fading before it's erased ({@code back} false), or written back. */
+    public static void threeBlot(ServerPlayer p, double x0, double y, double z0, double x1, double z1, boolean back) {
+        to(p, THREE_BLOT, x0, y, z0, 0, 0, back ? 1 : 0, new Vec3(x1, y, z1));
+    }
+
+    /** A folding leaf's crease along (x0, z0)-(x1, z1) at y, for one player: creaking before it lifts (0), or folding (1). */
+    public static void threeFold(ServerPlayer p, double x0, double y, double z0, double x1, double z1, int phase) {
+        to(p, THREE_FOLD, x0, y, z0, 0, 0, phase, new Vec3(x1, y, z1));
+    }
+
+    /** A seal gate poured open: its wax passage (corner to corner, a to b) melts away. */
+    public static void threeGate(ServerLevel level, Vec3 a, Vec3 b) {
+        near(level, THREE_GATE, a, NEAR, 0, 0, 0, b);
+    }
+
     // ---- sending ----------------------------------------------------------------------------------------------------
 
     private static Vec3 mid(Entity e) {

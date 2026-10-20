@@ -2,7 +2,12 @@ import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
+import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
+import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.Fold;
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout.Lane;
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout.Segment;
+import com.jams.relicforge.core.archivist.inside.layout.RingLayouts;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -11,30 +16,25 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.function.LongPredicate;
 
 /**
- * A district of ring three (the Scriptorium) from above, straight from {@link ScriptoriumPlan}: held, and won back (its
- * door poured open, inkwells lit, racks gold, seal poured, eye open). The top block of each column, coloured by fill and
- * shaded by height; the drop between the pages (to ring two) in black. Run: tools/inside_preview/map.sh scriptorium.
+ * A district of ring three (the Scriptorium) from above, as the generator draws it ({@link InsidePlan#fill} through
+ * {@link ScriptoriumPlan}) for a world seed's layout: once at rest (ink low, blots erased, the leaf flat, the seal gates
+ * shut) and once with its ground turned (ink deep in the gutters, one set of blots written back, the leaf standing as a
+ * wall, the gates poured open). The top block of each column under the canopies' roofs, coloured by fill and shaded by
+ * height; the drop between the pages (to ring two) in black. Run: SEED=.. DISTRICT=.. tools/inside_preview/map.sh scriptorium.
  */
 public class ScriptoriumMap {
     static final int K = 6, PAD = 6;
+    static final int F = RingPlan.FLOOR;
 
-    public static void main(String[] a) throws Exception {
-        int d = 1, s = ScriptoriumPlan.start(d) - PAD, len = ScriptoriumPlan.DLEN + PAD * 2;
-        int half = Bands.THREE_HALF + RingPlan.WALL_THICK + 1;
-        int top = RingPlan.FLOOR + ScriptoriumPlan.CANOPY_H + 2;
-        InsidePlan.View held = InsidePlan.FRESH;
-        ScriptoriumPlan.View wonThree = new ScriptoriumPlan.View() {
-            public boolean clean(int dd) { return true; }
-            public boolean doorOpen(int dd) { return true; }
-            public int inkwell(int dd, int i) { return 3; }
-            public boolean rackClean(int dd, int i) { return true; }
-            public boolean eyeOpen(int dd) { return true; }
-            public boolean sealed(int dd) { return true; }
-            public boolean padLit(int dd) { return true; }
+    static InsidePlan.View view(long t, boolean gates) {
+        ScriptoriumPlan.View three = new ScriptoriumPlan.View() {
+            public long time() { return t; }
+            public boolean gateOpen(int d, int i) { return gates; }
         };
-        InsidePlan.View won = new InsidePlan.View() {
+        return new InsidePlan.View() {
             public boolean clean(int dd) { return false; }
             public boolean doorOpen(int dd) { return false; }
             public int battery(int dd, int i) { return 0; }
@@ -42,58 +42,113 @@ public class ScriptoriumMap {
             public boolean eyeOpen(int dd) { return false; }
             public int well(int dd, int i) { return 2; }
             public boolean padLit(int dd) { return false; }
-            public ScriptoriumPlan.View three() { return wonThree; }
+            public ScriptoriumPlan.View three() { return three; }
         };
-        InsidePlan.View[] views = {held, won};
-        String[] names = {"held by the Blight (its writing crawls)", "won back (door open, inkwells lit, racks gold, seal poured, eye open)"};
-        int panelH = half * 2 * K, head = 26, w = len * K, h = (panelH + head) * 2 + 40;
+    }
+
+    static long first(LongPredicate p) {
+        for (long t = 0; t < 1_000_000; t++) if (p.test(t)) return t;
+        return 0;
+    }
+
+    public static void main(String[] a) throws Exception {
+        long seed = a.length > 1 ? Long.parseLong(a[1]) : 20261020L;
+        int d = a.length > 2 ? Integer.parseInt(a[2]) : 3;
+        RingLayouts.seed(seed);
+        long rest = first(t -> !ScriptoriumPlan.inkDeep(d, t) && !ScriptoriumPlan.blotBack(d, 0, t) && !ScriptoriumPlan.blotBack(d, 1, t)
+                && ScriptoriumPlan.fold(d, t) == Fold.FLAT);
+        long turned = first(t -> ScriptoriumPlan.inkDeep(d, t) && ScriptoriumPlan.fold(d, t) == Fold.WALL
+                && (ScriptoriumPlan.blotBack(d, 0, t) || ScriptoriumPlan.blotBack(d, 1, t)));
+        long ramp = first(t -> ScriptoriumPlan.fold(d, t) == Fold.RAMP);
+        if (turned == 0) turned = first(t -> ScriptoriumPlan.inkDeep(d, t) && ScriptoriumPlan.fold(d, t) == Fold.WALL);
+        int s = ScriptoriumPlan.start(d) - PAD, len = ScriptoriumPlan.DLEN + PAD * 2;
+        int half = Bands.THREE_HALF + RingPlan.WALL_THICK + 1;
+        int top = F + ScriptoriumPlan.CANOPY_H - 1;
+        InsidePlan.View[] views = {view(rest, false), view(turned, true), view(ramp, true)};
+        String[] names = {"at rest: ink low in its sunk gutters, the blots erased, the leaf flat, the seal gates shut (t " + rest + ")",
+                "turned: ink deep, a set of blots written back, the leaf standing as a wall at its crease, the gates poured open (t " + turned + ")",
+                "the leaf half up as a ramp, stairs climbing off its crease (t " + ramp + ")"};
+        int panelH = half * 2 * K, head = 22, w = len * K + 16, top0 = 70, h = top0 + (panelH + head + 8) * views.length + 10;
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setColor(new Color(0x141210));
         g.fillRect(0, 0, w, h);
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
         g.setColor(new Color(0xEBE1CD));
-        g.drawString("Ring three, the Scriptorium: district " + d + " from above (" + ScriptoriumPlan.DLEN + " blocks long, "
-                + Bands.THREE_HALF * 2 + " wide). Pages hung on chains over the drop to ring two; quill shafts across the gaps.", 8, 22);
-        for (int p = 0; p < 2; p++) {
-            int oy = 40 + p * (panelH + head);
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        g.drawString("Ring three in game: district " + d + " of world seed " + seed + ", drawn by the generator (" + ScriptoriumPlan.DLEN
+                + " long, " + Bands.THREE_HALF * 2 + " across)", 8, 22);
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        g.setColor(new Color(0xB4A890));
+        g.drawString("Top block of each column under the lecterns' roofs; black is the drop to ring two. Labels from ScriptoriumPlan's features and the layout's segments.", 8, 40);
+        // the chain's segments along the top
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        for (Segment sg : ScriptoriumPlan.pages(d).layout.segments) {
+            if (sg.lane() != Lane.MAIN) continue;
+            int x0 = 8 + (sg.l0() + PAD) * K, x1 = 8 + (sg.l1() + PAD) * K;
+            g.setColor(new Color(0xFFF2C0));
+            g.drawLine(x0, 58, x1 - 4, 58);
+            g.drawString(sg.type(), x0 + 2, 54);
+        }
+        for (int p = 0; p < views.length; p++) {
+            int oy = top0 + p * (panelH + head + 8);
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
             g.setColor(new Color(0xEBE1CD));
-            g.drawString(names[p], 8, oy + 17);
+            g.drawString(names[p], 8, oy + 15);
             oy += head;
             for (int l = 0; l < len; l++) {
                 for (int z = -half; z < half; z++) {
-                    int x = s + l, y0 = -1;
-                    Fill f = null;
-                    for (int y = top; y >= RingPlan.FLOOR - 6; y--) {
-                        f = InsidePlan.at(x, y, Bands.THREE_Z + z, views[p]);
+                    int x = s + l, wz = Bands.THREE_Z + z;
+                    Fill[] col = new Fill[top - (F - 6) + 1];
+                    int[] tags = new int[col.length];
+                    InsidePlan.fill(x, wz, 1, 1, F - 6, top + 1, views[p], (bx, by, bz, f, tg) -> { col[by - (F - 6)] = f; tags[by - (F - 6)] = tg; });
+                    int y0 = -1;
+                    for (int y = top; y >= F - 6; y--) {
+                        Fill f = col[y - (F - 6)];
                         if (f != null && f != Fill.HOLLOW && f != Fill.BARRIER && f != Fill.CHAIN) { y0 = y; break; }
                     }
-                    int rgb = y0 < 0 ? 0x020104 : colour(f, InsidePlan.at(x, y0, Bands.THREE_Z + z, views[p]) == f ? tag(x, y0, Bands.THREE_Z + z, views[p]) : 0);
-                    float shade = y0 < 0 ? 1 : 0.7f + 0.3f * Math.min(1, (y0 - RingPlan.FLOOR + 2) / 10f);
+                    int rgb;
+                    if (y0 < 0) rgb = 0x050308;
+                    else {
+                        Fill f = col[y0 - (F - 6)];
+                        int tg = tags[y0 - (F - 6)];
+                        rgb = colour(f, tg, y0);
+                        // a seal gate: wax under a dark lintel (orange shut, gold once poured)
+                        Fill lintel = col[F + ScriptoriumPlan.GATE_H + 1 - (F - 6)];
+                        if (f == Fill.PLATE_DARK && y0 == F + ScriptoriumPlan.WAX_H && lintel == Fill.WAX) {
+                            rgb = tags[F + ScriptoriumPlan.GATE_H + 1 - (F - 6)] == 1 ? 0xFFD07A : 0xF08A2E;
+                        }
+                    }
+                    float shade = y0 < 0 ? 1 : 0.72f + 0.28f * Math.min(1, Math.max(0, (y0 - F + 2) / 10f));
                     Color c = new Color(rgb);
                     int out = new Color(Math.min(255, (int) (c.getRed() * shade)), Math.min(255, (int) (c.getGreen() * shade)),
                             Math.min(255, (int) (c.getBlue() * shade))).getRGB();
-                    for (int i = 0; i < K; i++) for (int j = 0; j < K; j++) img.setRGB(l * K + i, oy + (z + half) * K + j, out);
+                    for (int i = 0; i < K; i++) for (int j = 0; j < K; j++) img.setRGB(8 + l * K + i, oy + (z + half) * K + j, out);
                 }
             }
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
-            for (int[] b : ScriptoriumPlan.INKWELLS) tag(g, b[0], b[1], "inkwell", oy, half);
-            for (int[] b : ScriptoriumPlan.RACKS) tag(g, b[0], b[1], "quill rack", oy, half);
-            for (int[] b : ScriptoriumPlan.WELLS) tag(g, b[0], b[1], "Font well", oy, half);
-            for (int[] b : ScriptoriumPlan.CANOPIES) tag(g, b[0] + ScriptoriumPlan.CANOPY, b[1], "lectern (cover)", oy, half);
-            tag(g, ScriptoriumPlan.SEAL[0], ScriptoriumPlan.SEAL[1], "seal", oy, half);
-            tag(g, ScriptoriumPlan.PAD[0], ScriptoriumPlan.PAD[1] + 4, "pad", oy, half);
-            tag(g, ScriptoriumPlan.EYE_AT + ScriptoriumPlan.SOCKET_R, 0, "great eye", oy, half);
-            tag(g, 1, -ScriptoriumPlan.PAGE_HALF + 4, "door", oy, half);
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+            for (Feature f : ScriptoriumPlan.features()) {
+                if (f.district() != d) continue;
+                int l = ScriptoriumPlan.local(f.r());
+                String n = switch (f.kind()) {
+                    case DOOR -> "folio door";
+                    case SOCKET -> "great eye";
+                    case BATTERY -> "inkwell " + f.index();
+                    case SPAWNER -> "quill rack";
+                    case WELL -> "Font well";
+                    case PAD -> "pad";
+                    case INDEX -> "seal";
+                };
+                tag(g, l, f.z(), n, oy, half);
+            }
+            for (int[] c : ScriptoriumPlan.pages(d).canopies) tag(g, c[0] + ScriptoriumPlan.CANOPY, c[1], "lectern", oy, half);
         }
         g.dispose();
         ImageIO.write(img, "png", new File(a[0]));
     }
 
     static void tag(Graphics2D g, int l, int zl, String name, int oy, int half) {
-        int px = (l + PAD) * K, py = oy + (zl + half) * K;
+        int px = 8 + (l + PAD) * K + K / 2, py = oy + (zl + half) * K + K / 2;
         g.setColor(Color.BLACK);
         g.drawString(name, px + 9, py + 5);
         g.setColor(new Color(0xFFF2C0));
@@ -101,21 +156,21 @@ public class ScriptoriumMap {
         g.drawString(name, px + 8, py + 4);
     }
 
-    static int tag(int x, int y, int z, InsidePlan.View v) {
-        int[] t = {0};
-        InsidePlan.fill(x, z, 1, 1, y, y + 1, v, (bx, by, bz, f, tg) -> t[0] = tg);
-        return t[0];
-    }
-
-    static int colour(Fill f, int tag) {
+    static int colour(Fill f, int tag, int y) {
         return switch (f) {
+            case VELLUM -> 0xE2D4B2;
+            case INK -> y < F ? 0x1C1A36 : 0x4A3E34;
+            case INK_FLOOD -> 0x2A2050;
             case CHAIN -> 0x4A4A52;
-            case QUILL -> tag == 1 ? 0x9AA4B0 : 0xF2EEE2;
-            case WAX -> tag == 1 ? 0xFF8A3A : 0xA81E1E;
-            case BATTERY_SHELL, BATTERY_CORE -> tag >= 3 ? 0xFFF4C0 : 0x2A3A5A;
+            case QUILL -> tag == 1 ? 0x3A3E46 : tag == 0 ? 0x4C4A44 : tag == 3 ? 0xBDB3A0 : 0xD9DCE6;
+            case WAX -> tag == 1 ? 0xFF8A3A : 0x9A1E1E;
+            case SHELF -> 0x4A3C24;
+            case FOLD_STAIR -> 0xCDB98E;
+            case BATTERY_SHELL, BATTERY_CORE -> tag >= 3 ? 0xFFF4C0 : 0x6FB6FF;
             case MARROW, MARROW_CORE -> tag == 1 ? 0xE6C35A : 0x4A6CC0;
             case PAD, PAD_RING, PAD_CORE -> tag == 1 ? 0xFFFFFF : 0xB8B0A0;
             case LENS, LENS_RIM -> 0x9AD8FF;
+            case PLATE -> 0xC9AE74;
             default -> StacksMap.colour(f);
         };
     }

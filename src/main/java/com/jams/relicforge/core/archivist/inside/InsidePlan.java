@@ -53,7 +53,12 @@ public final class InsidePlan {
          *  seal once poured). */
         CHAIN, QUILL, WAX,
         /** Cleared on purpose (the open eye's window well): air over what the floor would have been. */
-        HOLLOW
+        HOLLOW,
+        // ---- ring three, the Scriptorium's seeded ground (G3A) ----
+        /** Ink risen deep in a page's gutter on its tide: you wade through it, slowed and bitten. */
+        INK_FLOOD,
+        /** A folding leaf half up as a ramp: a stair climbing away from its crease (tag 0 up toward +x, 1 toward -x). */
+        FOLD_STAIR
     }
 
     @FunctionalInterface

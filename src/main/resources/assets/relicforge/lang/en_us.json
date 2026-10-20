@@ -9376,5 +9376,14 @@
   "entity.relicforge.archivist_heart_grab_seat": "The Heart's Grip",
   "message.relicforge.inside.heart_grabbed": "It has you! Sneak again and again to break free, or have a friend hit its eye.",
   "message.relicforge.inside.heart_mash": "Break free: sneak %s more times",
-  "message.relicforge.inside.heart_broke_free": "You tear free of its hand."
+  "message.relicforge.inside.heart_broke_free": "You tear free of its hand.",
+  "block.relicforge.archivist_ink_flood": "Deep Ink",
+  "message.relicforge.inside.ink_rising": "Ink wells up in the gutters: cross before it tops them!",
+  "message.relicforge.inside.ink_deep": "You wade through deep ink. It drags at you and burns.",
+  "message.relicforge.inside.blot_fading": "The words under your feet are fading: get off before they're erased!",
+  "message.relicforge.inside.fold_stirring": "The page creaks on its crease: the leaf is about to fold up.",
+  "message.relicforge.inside.fold_tipped": "The leaf folds up under you and tips you back onto the page.",
+  "message.relicforge.inside.poured_gate": "The gate's seal softens: %s%%",
+  "message.relicforge.inside.full_gate": "This seal gate already stands open.",
+  "message.relicforge.inside.gate_opened": "A seal gate in district %s's wax wall gives way, open for good."
 }

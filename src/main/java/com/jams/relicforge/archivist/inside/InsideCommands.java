@@ -221,6 +221,35 @@ public final class InsideCommands {
                                     if (level != null) Scriptorium.refresh(level, s);
                                     return describe(c);
                                 })))
+                        // ---- ring three's seeded ground (G3A) ----
+                        .then(Commands.literal("page").then(Commands.argument("district", IntegerArgumentType.integer(1, ScriptoriumPlan.DISTRICTS))
+                                .then(Commands.argument("page", IntegerArgumentType.integer(1, 8)).executes(c -> {
+                                    // onto the n-th page of the district's chain (the landing is 0), at its middle row
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    int d = IntegerArgumentType.getInteger(c, "district") - 1;
+                                    int[] at = ScriptoriumGround.pageStand(d, IntegerArgumentType.getInteger(c, "page"));
+                                    if (at == null) return fail(c, "No such page");
+                                    return Inside.send(p, ScriptoriumPlan.start(d) + at[0] + 0.5, Bands.THREE_Z + at[1] + 0.5, -90f) ? 1
+                                            : fail(c, "The inside of the Archivist isn't loaded");
+                                }))))
+                        .then(Commands.literal("gates").then(Commands.argument("district", IntegerArgumentType.integer(1, ScriptoriumPlan.DISTRICTS))
+                                .executes(c -> {
+                                    // every seal gate of the district poured open
+                                    MinecraftServer server = c.getSource().getServer();
+                                    InsideState s = InsideState.of(server);
+                                    int d = IntegerArgumentType.getInteger(c, "district") - 1;
+                                    for (int i = 0; i < ScriptoriumPlan.GATES; i++) s.three.pourGate(d, i, ScriptoriumPlan.GATE);
+                                    s.setDirty();
+                                    s.publish();
+                                    ServerLevel level = Inside.level(server);
+                                    if (level != null) ScriptoriumGround.redrawGates(level, d);
+                                    return describe(c);
+                                })))
+                        .then(Commands.literal("ground").executes(c -> {
+                            c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                                    ScriptoriumGround.describe(InsideState.of(c.getSource().getServer()))), false);
+                            return 1;
+                        }))
                         .then(Commands.literal("gaze").executes(c -> {
                             // the rings' clock on to just before the Gaze's warning
                             InsideState s = InsideState.of(c.getSource().getServer());

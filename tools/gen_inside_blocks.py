@@ -1159,6 +1159,24 @@ def wax(lit):
     return base, mask
 
 
+def ink_flood():
+    """Ink risen deep in a gutter (ring three's seeded ground): glossy violet-black, a little see-through, slow swirls
+    of the Blight's violet in it and a sheen of the page's light along its top."""
+    im = img()
+    s = smooth(461, 6)
+    n = noise(462)
+    for y in range(16):
+        for x in range(16):
+            k = 1.0 + 0.25 * s[y][x] + 0.05 * n[y][x]
+            c = shade(INK, k)
+            if s[y][x] > 0.4:
+                c = mix(c, (0x3A, 0x22, 0x5E), 0.35)          # a swirl of violet
+            if (x + 2 * y) % 11 == 0 and s[y][x] < -0.2:
+                c = mix(c, (0x9A, 0x8C, 0xB8), 0.3)           # the sheen
+            im.putpixel((x, y), px(c, 228))
+    return im
+
+
 # --- the set -------------------------------------------------------------------------------------------------------
 
 def textures():
@@ -1255,10 +1273,12 @@ def textures():
     t['archivist_wax'] = (wax(False)[0], None, None, False)
     b, m = wax(True)
     t['archivist_wax_lit'] = (b, m, MARK, False)
+    # ring three's seeded ground: deep ink on its tide
+    t['archivist_ink_flood'] = (ink_flood(), None, None, False)
     return t
 
 
-TRANSLUCENT = {'archivist_lens', 'archivist_light_bridge', 'archivist_light_bridge_rail'} | {'archivist_battery_shell_%d' % c for c in range(4)}
+TRANSLUCENT = {'archivist_lens', 'archivist_ink_flood', 'archivist_light_bridge', 'archivist_light_bridge_rail'} | {'archivist_battery_shell_%d' % c for c in range(4)}
 # textures whose glow layer is shared with another (same mask, same colour): name -> the glow texture's name
 FACES = ['down', 'up', 'north', 'south', 'west', 'east']
 
@@ -1403,6 +1423,7 @@ def main():
     states('archivist_nib', {'': {'model': 'relicforge:block/archivist_nib'}})
     states('archivist_wax', {'': {'model': mdl('archivist_wax')}})
     states('archivist_wax_lit', {'': {'model': mdl('archivist_wax_lit')}})
+    states('archivist_ink_flood', {'': {'model': mdl('archivist_ink_flood')}})
 
 
 def column_model(name, end, side, tex):

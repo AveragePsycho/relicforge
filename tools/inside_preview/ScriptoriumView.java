@@ -32,6 +32,7 @@ public class ScriptoriumView {
     static final List<float[]> lights = new ArrayList<>();
 
     public static void main(String[] a) throws Exception {
+        if (a.length > 1 && a[1].equals("ground")) { ground(a[0], Long.parseLong(a[2]), Integer.parseInt(a[3])); return; }
         int d = 1, s = ScriptoriumPlan.start(d);
         x0 = s - 12; nx = ScriptoriumPlan.DLEN + 24;
         y0 = RingPlan.FLOOR - 8; ny = RingPlan.WALL + 10;
@@ -101,6 +102,99 @@ public class ScriptoriumView {
                 "from above: the stare passing a lectern, the page round it blazing, its canopy's shade holding the player under it",
         };
         render(out, cams, names);
+    }
+
+    /** Loads district d's blocks (and a margin either side) as {@code v} draws them. */
+    static void load(int d, InsidePlan.View v) {
+        int s = ScriptoriumPlan.start(d);
+        x0 = s - 12; nx = ScriptoriumPlan.DLEN + 24;
+        y0 = RingPlan.FLOOR - 8; ny = RingPlan.WALL + 10;
+        z0 = Bands.THREE_Z - Bands.THREE_HALF - RingPlan.WALL_THICK; nz = (Bands.THREE_HALF + RingPlan.WALL_THICK) * 2;
+        fill = new Fill[nx * ny * nz];
+        tag = new byte[nx * ny * nz];
+        lights.clear();
+        InsidePlan.fill(x0, z0, nx, nz, y0, y0 + ny, v, (x, y, z, f, t) -> {
+            int i = idx(x - x0, y - y0, z - z0);
+            if (i < 0 || f == Fill.BARRIER || f == Fill.HOLLOW) return;
+            fill[i] = f;
+            tag[i] = (byte) t;
+            float[] c = glow(f, t);
+            if (c != null && c[3] > 0) lights.add(new float[] {x + 0.5f, y + 0.5f, z + 0.5f, c[0], c[1], c[2], c[3]});
+        });
+    }
+
+    static InsidePlan.View at(long t, boolean gates) {
+        ScriptoriumPlan.View three = new ScriptoriumPlan.View() {
+            public long time() { return t; }
+            public boolean gateOpen(int d, int i) { return gates; }
+        };
+        return new InsidePlan.View() {
+            public boolean clean(int dd) { return false; }
+            public boolean doorOpen(int dd) { return false; }
+            public int battery(int dd, int i) { return 0; }
+            public boolean spawnerClean(int dd, int i) { return false; }
+            public boolean eyeOpen(int dd) { return false; }
+            public int well(int dd, int i) { return 2; }
+            public boolean padLit(int dd) { return false; }
+            public ScriptoriumPlan.View three() { return three; }
+        };
+    }
+
+    static long first(java.util.function.LongPredicate p) {
+        for (long t = 0; t < 1_000_000; t++) if (p.test(t)) return t;
+        return 0;
+    }
+
+    /**
+     * Ring three's seeded ground as the generator draws it (G3A), for a world seed's district d: the ink deep in its
+     * gutter, the wax wall and its seal gate, the leaf standing as a wall at its crease (and half up as a ramp), the quill
+     * thicket's stems, and the blotted words, each from where a player would stand to cross it.
+     */
+    static void ground(String out, long seed, int d) throws Exception {
+        com.jams.relicforge.core.archivist.inside.layout.RingLayouts.seed(seed);
+        ScriptoriumPlan.Pages P = ScriptoriumPlan.pages(d);
+        int s = ScriptoriumPlan.start(d), F = RingPlan.FLOOR, zm = Bands.THREE_Z;
+        long turned = first(t -> ScriptoriumPlan.inkDeep(d, t) && ScriptoriumPlan.fold(d, t) == ScriptoriumPlan.Fold.WALL);
+        long ramp = first(t -> ScriptoriumPlan.fold(d, t) == ScriptoriumPlan.Fold.RAMP);
+        List<float[]> cams = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (var o : P.inks) {
+            if (o.l1() - o.l0() < o.z1() - o.z0()) continue;
+            // along a gutter, the ink risen deep in it
+            cams.add(new float[] {s + o.l0() - 3, F + 3.2f, zm + o.z0() - 2.5f, 8, -18, 80});
+            names.add("ink flood, risen: deep ink brimming in the page's gutter (sunk a block into the page; it drags and bites whoever wades in)");
+            break;
+        }
+        if (!P.gates.isEmpty()) {
+            var g = P.gates.get(0);
+            cams.add(new float[] {s + g.l0() - 7, F + 2.62f, zm + (g.z0() + g.z1()) / 2f + 0.5f, 0, 8, 80});
+            names.add("seal gate: the wax wall across the page, its gate between plate jambs under a sealed lintel; pour Font into it and it opens for good");
+        }
+        for (var f : P.leaves) {
+            float cz = zm + (f.z0() + f.z1()) / 2f + 0.5f;
+            cams.add(new float[] {s + f.crease() - f.dir() * 9 + 0.5f, F + 2.62f, cz - 9, f.dir() > 0 ? 25 : 155, 14, 84});
+            names.add("folding page, standing: the leaf past the crease folded straight up into a wall, the drop to ring two where it lay");
+            break;
+        }
+        for (var o : P.thickets) {
+            cams.add(new float[] {s + o.l0() - 3, F + 2.62f, zm + (o.z0() + o.z1()) / 2f, 0, 2, 80});
+            names.add("quill thicket: stems standing over a floor of fallen quills; slow going, and cells hide among them");
+            break;
+        }
+        for (var o : P.blots) {
+            cams.add(new float[] {s + o.l0() - 4, F + 5f, zm + (o.z0() + o.z1()) / 2f, 0, -30, 84});
+            names.add("blotted words: the page erased in blots (the drop beneath), a set written back for a while; the layout keeps a way across");
+            break;
+        }
+        load(d, at(turned, false));
+        render(out, cams.toArray(new float[0][]), names.toArray(new String[0]));
+        if (!P.leaves.isEmpty()) {
+            var f = P.leaves.get(0);
+            float cz = zm + (f.z0() + f.z1()) / 2f + 0.5f;
+            load(d, at(ramp, false));
+            render(out.replace(".png", "-ramp.png"), new float[][] {{s + f.crease() - f.dir() * 9 + 0.5f, F + 2.62f, cz - 9, f.dir() > 0 ? 25 : 155, 14, 84}},
+                    new String[] {"folding page, lifting: the leaf half up as a ramp, stairs climbing off its crease into the air over the drop"});
+        }
     }
 
     /** A blocky player: legs, body, arms, head (running: a stride and arms out). */
@@ -428,6 +522,8 @@ public class ScriptoriumView {
             case CHAIN -> (i >= 6 && i <= 9) ? mix(70 + noise(i, j, 17, 8), 70, 78) : 0x000000;
             case QUILL -> t == 1 ? mix(150, 160, 172) : mix(236 + noise(i, j, 19, 6), 230, 214 - (i == 7 || i == 8 ? 40 : 0));
             case WAX -> t == 1 ? mix(255, 150, 70) : mix(150 + noise(i, j, 21, 10), 24, 24);
+            case INK_FLOOD -> png(a + "ink_flood")[j * 16 + i];
+            case FOLD_STAIR -> vellum(i, j, x, z);
             default -> 0x888888;
         };
         return new float[] {lin((c >> 16) & 255), lin((c >> 8) & 255), lin(c & 255)};
