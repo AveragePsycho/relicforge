@@ -9370,5 +9370,11 @@
   "block.relicforge.archivist_quill": "Quill Shaft",
   "block.relicforge.archivist_nib": "Steel Nib",
   "block.relicforge.archivist_wax": "Sealing Wax",
-  "block.relicforge.archivist_wax_lit": "Poured Seal"
+  "block.relicforge.archivist_wax_lit": "Poured Seal",
+  "entity.relicforge.archivist_heart": "The Heart",
+  "entity.relicforge.archivist_heart_tendril": "Heart Tendril",
+  "entity.relicforge.archivist_heart_grab_seat": "The Heart's Grip",
+  "message.relicforge.inside.heart_grabbed": "It has you! Sneak again and again to break free, or have a friend hit its eye.",
+  "message.relicforge.inside.heart_mash": "Break free: sneak %s more times",
+  "message.relicforge.inside.heart_broke_free": "You tear free of its hand."
 }
