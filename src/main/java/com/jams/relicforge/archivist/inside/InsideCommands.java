@@ -51,7 +51,7 @@ public final class InsideCommands {
                         .then(Commands.literal("heart").executes(c -> {
                             // the Heart's chamber (a plain hall until H1-H8 are answered), near its wall
                             ServerPlayer p = c.getSource().getPlayerOrException();
-                            return Inside.send(p, Bands.HEART_X + 0.5, Bands.HEART_Z + Bands.HEART_R - 19.5, 180f) ? 1 : fail(c, "The inside of the Archivist isn't loaded");
+                            return Inside.send(p, Bands.HEART_X + 0.5, Bands.HEART_Z + Bands.HEART_R - 10.5, 180f) ? 1 : fail(c, "The inside of the Archivist isn't loaded");
                         }))
                         .then(Commands.literal("three").executes(c -> {
                             // ring three, the Scriptorium, on its first district's first page

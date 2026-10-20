@@ -137,7 +137,7 @@ final class Chamber {
     static boolean arrive(ServerPlayer p) {
         p.removeEffect(MobEffects.LEVITATION);
         p.resetFallDistance();
-        boolean ok = Inside.send(p, Bands.HEART_X + 0.5, Bands.HEART_Z + Bands.HEART_R - 19.5, 180f);
+        boolean ok = Inside.send(p, Bands.HEART_X + 0.5, Bands.HEART_Z + Bands.HEART_R - 10.5, 180f);
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
             p.displayClientMessage(Component.translatable("message.relicforge.inside.arrived_heart"), false);
