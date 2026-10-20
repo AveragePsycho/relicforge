@@ -49,6 +49,9 @@ public final class InsidePlan {
         /** Ring two, the Stacks: the ruled vellum floor and its ink; shelf boards, books on them (tag 0..3) and specimens
          *  in glass (tag 0..3); gallery rails (tag 1 once cleansed); an index stone (tag 1 lit); a copying desk's top. */
         VELLUM, INK, SHELF, BOOKS, SPECIMEN, RAIL, INDEX, DESK,
+        /** Ring three, the Scriptorium: the chains its pages hang from, a quill's shaft (tag 1 its steel nib), wax (tag 1 a
+         *  seal once poured). */
+        CHAIN, QUILL, WAX,
         /** Cleared on purpose (the open eye's window well): air over what the floor would have been. */
         HOLLOW
     }
@@ -84,6 +87,11 @@ public final class InsidePlan {
         /** Ring two (the Stacks) as it stands. */
         default StacksPlan.View stacks() {
             return StacksPlan.FRESH;
+        }
+
+        /** Ring three (the Scriptorium) as it stands. */
+        default ScriptoriumPlan.View three() {
+            return ScriptoriumPlan.FRESH;
         }
     }
 
@@ -137,7 +145,7 @@ public final class InsidePlan {
             return;
         }
         if (band == 3) {
-            Bands.three(x, z, minY, maxY, s);
+            ScriptoriumPlan.column(x, z, minY, maxY, v.three(), s);
             return;
         }
         int r = wrap(x), u = across(z);

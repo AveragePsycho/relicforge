@@ -102,6 +102,10 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case RAIL -> cleansed(InsideBlocks.RAIL_BLOCK, tag == 1);
             case INDEX -> InsideBlocks.INDEX.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
             case DESK -> InsideBlocks.DESK.get().defaultBlockState();
+            // ring three, the Scriptorium (vanilla stand-ins until its blocks are made)
+            case CHAIN -> Blocks.CHAIN.defaultBlockState();
+            case QUILL -> tag == 1 ? Blocks.IRON_BLOCK.defaultBlockState() : Blocks.BONE_BLOCK.defaultBlockState();
+            case WAX -> tag == 1 ? Blocks.SHROOMLIGHT.defaultBlockState() : Blocks.RED_CONCRETE.defaultBlockState();
             case HOLLOW -> null;
         };
     }
