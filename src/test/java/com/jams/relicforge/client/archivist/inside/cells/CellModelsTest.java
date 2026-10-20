@@ -87,6 +87,48 @@ class CellModelsTest {
         check((m, g, t, p) -> CellModels.censor(m, g, t, 6, 7), 1500, -4.6f, 7.8f, 6.3f);
     }
 
+    @Test
+    void redactor() {
+        // gliding, and striking (pose is the strike): taller than a player, wider than tall, never into the page
+        check((m, g, t, p) -> CellModels.redactor(m, g, t, 1, p, 7), 600, 0f, 3.4f, 2.6f);
+        check((m, g, t, p) -> CellModels.redactor(m, g, t, 0, 0, 7), 600, 0f, 3.4f, 2.6f);
+        CellMesh m = new CellMesh();
+        CellModels.redactor(m, false, 10, 0, 0, 7);
+        float[] box = bounds(m);
+        assertTrue(box[4] - box[1] > 1.95f, "taller than a player: " + (box[4] - box[1]));
+        assertTrue(box[3] - box[0] > box[4] - box[1], "wider than tall");
+    }
+
+    @Test
+    void quill() {
+        // flying, then diving (pose is the dive, its ink stroke streaming out behind)
+        check((m, g, t, p) -> CellModels.quill(m, g, t, p, 7), 500, -0.05f, 5.2f, 3.4f);
+        // stooped, its nib leads low and forward
+        CellMesh m = new CellMesh();
+        CellModels.quill(m, false, 10, 1, 7);
+        float[] box = bounds(m);
+        assertTrue(box[1] < 0.5f, "the dive brings its nib down: " + box[1]);
+    }
+
+    @Test
+    void inkPool() {
+        check((m, g, t, p) -> CellModels.inkPool(m, t, 0.2f + 0.8f * p, 7), 200, 0f, 0.05f, 2.7f);
+    }
+
+    /** The mesh's extent: min x y z, max x y z. */
+    static float[] bounds(CellMesh m) {
+        float[] b = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        for (int layer = 0; layer < CellMesh.LAYERS; layer++) {
+            float[] d = m.data(layer);
+            for (int v = 0; v < m.vertices(layer); v++)
+                for (int k = 0; k < 3; k++) {
+                    b[k] = Math.min(b[k], d[v * CellMesh.STRIDE + k]);
+                    b[k + 3] = Math.max(b[k + 3], d[v * CellMesh.STRIDE + k]);
+                }
+        }
+        return b;
+    }
+
     /** Built again and again, the mesh stops growing: no allocation per frame once warm. */
     @Test
     void reusesItsArrays() {
