@@ -9745,5 +9745,9 @@
   "message.relicforge.inside.guardian_eyes_first": "Something waits behind this inkwell. Open every great eye first.",
   "message.relicforge.inside.guardian_fell_1": "The Phagocyte bursts. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
   "message.relicforge.inside.guardian_fell_2": "The Curator falls apart. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
-  "message.relicforge.inside.guardian_fell_3": "The Scrivener's quill snaps. Its inkwell lights and the cells hold back: %s of %s lit for the spoke."
+  "message.relicforge.inside.guardian_fell_3": "The Scrivener's quill snaps. Its inkwell lights and the cells hold back: %s of %s lit for the spoke.",
+  "message.relicforge.inside.curator_silenced": "The Curator's lamp is on you. Nothing pours while it looks.",
+  "message.relicforge.inside.curator_drawer": "The Curator's card drawer springs open. Strike it now!",
+  "message.relicforge.inside.curator_refused": "Its oak turns the blow. Strike the card drawer in its chest.",
+  "message.relicforge.inside.curator_reshelves": "The Curator reshelves the stacks around you."
 }

@@ -18,7 +18,7 @@ public record InsideFxPacket(int cue, double x, double y, double z, float[] pts,
     public static final int MAX_POINTS = 32;
 
     public static void encode(InsideFxPacket m, FriendlyByteBuf buf) {
-        buf.writeByte(m.cue);
+        buf.writeVarInt(m.cue);
         buf.writeDouble(m.x);
         buf.writeDouble(m.y);
         buf.writeDouble(m.z);
@@ -31,7 +31,7 @@ public record InsideFxPacket(int cue, double x, double y, double z, float[] pts,
     }
 
     public static InsideFxPacket decode(FriendlyByteBuf buf) {
-        int cue = buf.readUnsignedByte();
+        int cue = buf.readVarInt();
         double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
         int n = Math.min(MAX_POINTS, buf.readUnsignedByte());
         float[] pts = new float[n * 3];
