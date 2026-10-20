@@ -111,4 +111,20 @@ public final class Looks {
         int r = Bands.ring(z);
         return r == 2 || r == 3 ? r : 1;
     }
+
+    // ---- BOOKS / SHELF on a falling stack (ring two): bit 2 loose (books jutting a pixel or two, a board cracked and
+    // sagging), bits 3..4 the face toward the way (0 north, 1 east, 2 south, 3 west); BOOKS' bits 0..1 stay its shuffle ----
+    public static final int LOOSE = 4;
+
+    public static int looseTag(int shuffle, int facing) {
+        return (shuffle & 3) | LOOSE | (facing & 3) << 3;
+    }
+
+    public static boolean loose(int tag) {
+        return (tag & LOOSE) != 0;
+    }
+
+    public static int looseFacing(int tag) {
+        return tag >> 3 & 3;
+    }
 }

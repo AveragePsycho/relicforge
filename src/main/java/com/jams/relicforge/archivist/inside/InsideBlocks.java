@@ -37,6 +37,8 @@ public final class InsideBlocks {
     public static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, 2);
     /** Ring two's books and specimens: which of four. */
     public static final IntegerProperty SHUFFLE = IntegerProperty.create("variant", 0, 3);
+    /** Ring two's books and boards on a falling stack: books working loose, a board cracked and sagging (toward FACING). */
+    public static final BooleanProperty LOOSE = BooleanProperty.create("loose");
     /** Gold-lit (the body's) rather than the Blight's blue. */
     public static final BooleanProperty CLEANSED = BooleanProperty.create("cleansed");
     public static final IntegerProperty BLADE = IntegerProperty.create("blade", 0, 1);
@@ -170,10 +172,12 @@ public final class InsideBlocks {
     /** The floor's ruled vellum, and the ink of its writing. */
     public static final RegistryObject<Block> VELLUM = reg("archivist_vellum", () -> new Stated(body(MapColor.SAND, SoundType.WOOL), PAGE));
     public static final RegistryObject<Block> INK = reg("archivist_ink", () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.WOOL), LOOK));
-    /** Walnut shelf boards; the books on them (four shuffles of spines) and specimens in their jars (four kinds). */
-    public static final RegistryObject<Block> SHELF = plain("archivist_shelf", body(MapColor.COLOR_BROWN, SoundType.WOOD));
+    /** Walnut shelf boards; the books on them (four shuffles of spines) and specimens in their jars (four kinds). A falling
+     *  stack's boards and books can be LOOSE (cracked and sagging, working loose toward FACING, the way). */
+    public static final RegistryObject<Block> SHELF = reg("archivist_shelf",
+            () -> new Stated(body(MapColor.COLOR_BROWN, SoundType.WOOD), LOOSE, FACING));
     public static final RegistryObject<Block> BOOKS = reg("archivist_books",
-            () -> new Stated(body(MapColor.COLOR_RED, SoundType.CHISELED_BOOKSHELF), SHUFFLE));
+            () -> new Stated(body(MapColor.COLOR_RED, SoundType.CHISELED_BOOKSHELF), SHUFFLE, LOOSE, FACING));
     public static final RegistryObject<Block> SPECIMEN = reg("archivist_specimen",
             () -> new Stated(body(MapColor.COLOR_CYAN, SoundType.GLASS, s -> 3), SHUFFLE));
     /** A gallery rail along the hall: gilt-capped walnut, its gilt bright once cleansed; nobody steps or jumps over it. */

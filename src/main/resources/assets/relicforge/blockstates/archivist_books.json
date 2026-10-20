@@ -1,16 +1,112 @@
 {
   "variants": {
-    "variant=0": {
+    "facing=south,loose=false,variant=0": {
       "model": "relicforge:block/archivist_books_0"
     },
-    "variant=1": {
+    "facing=south,loose=true,variant=0": {
+      "model": "relicforge:block/archivist_books_loose_0"
+    },
+    "facing=south,loose=false,variant=1": {
       "model": "relicforge:block/archivist_books_1"
     },
-    "variant=2": {
+    "facing=south,loose=true,variant=1": {
+      "model": "relicforge:block/archivist_books_loose_1"
+    },
+    "facing=south,loose=false,variant=2": {
       "model": "relicforge:block/archivist_books_2"
     },
-    "variant=3": {
+    "facing=south,loose=true,variant=2": {
+      "model": "relicforge:block/archivist_books_loose_2"
+    },
+    "facing=south,loose=false,variant=3": {
       "model": "relicforge:block/archivist_books_3"
+    },
+    "facing=south,loose=true,variant=3": {
+      "model": "relicforge:block/archivist_books_loose_3"
+    },
+    "facing=west,loose=false,variant=0": {
+      "model": "relicforge:block/archivist_books_0"
+    },
+    "facing=west,loose=true,variant=0": {
+      "model": "relicforge:block/archivist_books_loose_0",
+      "y": 90
+    },
+    "facing=west,loose=false,variant=1": {
+      "model": "relicforge:block/archivist_books_1"
+    },
+    "facing=west,loose=true,variant=1": {
+      "model": "relicforge:block/archivist_books_loose_1",
+      "y": 90
+    },
+    "facing=west,loose=false,variant=2": {
+      "model": "relicforge:block/archivist_books_2"
+    },
+    "facing=west,loose=true,variant=2": {
+      "model": "relicforge:block/archivist_books_loose_2",
+      "y": 90
+    },
+    "facing=west,loose=false,variant=3": {
+      "model": "relicforge:block/archivist_books_3"
+    },
+    "facing=west,loose=true,variant=3": {
+      "model": "relicforge:block/archivist_books_loose_3",
+      "y": 90
+    },
+    "facing=north,loose=false,variant=0": {
+      "model": "relicforge:block/archivist_books_0"
+    },
+    "facing=north,loose=true,variant=0": {
+      "model": "relicforge:block/archivist_books_loose_0",
+      "y": 180
+    },
+    "facing=north,loose=false,variant=1": {
+      "model": "relicforge:block/archivist_books_1"
+    },
+    "facing=north,loose=true,variant=1": {
+      "model": "relicforge:block/archivist_books_loose_1",
+      "y": 180
+    },
+    "facing=north,loose=false,variant=2": {
+      "model": "relicforge:block/archivist_books_2"
+    },
+    "facing=north,loose=true,variant=2": {
+      "model": "relicforge:block/archivist_books_loose_2",
+      "y": 180
+    },
+    "facing=north,loose=false,variant=3": {
+      "model": "relicforge:block/archivist_books_3"
+    },
+    "facing=north,loose=true,variant=3": {
+      "model": "relicforge:block/archivist_books_loose_3",
+      "y": 180
+    },
+    "facing=east,loose=false,variant=0": {
+      "model": "relicforge:block/archivist_books_0"
+    },
+    "facing=east,loose=true,variant=0": {
+      "model": "relicforge:block/archivist_books_loose_0",
+      "y": 270
+    },
+    "facing=east,loose=false,variant=1": {
+      "model": "relicforge:block/archivist_books_1"
+    },
+    "facing=east,loose=true,variant=1": {
+      "model": "relicforge:block/archivist_books_loose_1",
+      "y": 270
+    },
+    "facing=east,loose=false,variant=2": {
+      "model": "relicforge:block/archivist_books_2"
+    },
+    "facing=east,loose=true,variant=2": {
+      "model": "relicforge:block/archivist_books_loose_2",
+      "y": 270
+    },
+    "facing=east,loose=false,variant=3": {
+      "model": "relicforge:block/archivist_books_3"
+    },
+    "facing=east,loose=true,variant=3": {
+      "model": "relicforge:block/archivist_books_loose_3",
+      "y": 270
     }
   }
 }

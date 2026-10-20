@@ -104,8 +104,8 @@ public class InsideChunkGenerator extends ChunkGenerator {
             // ring two, the Stacks (ring three's pages are vellum too, in their own dress)
             case VELLUM -> InsideBlocks.VELLUM.get().defaultBlockState().setValue(InsideBlocks.PAGE, Looks.ring(z) == 3);
             case INK -> InsideBlocks.INK.get().defaultBlockState().setValue(InsideBlocks.LOOK, Looks.ink(Looks.ring(z), y));
-            case SHELF -> InsideBlocks.SHELF.get().defaultBlockState();
-            case BOOKS -> shuffle(InsideBlocks.BOOKS, tag);
+            case SHELF -> loose(InsideBlocks.SHELF.get().defaultBlockState(), tag);
+            case BOOKS -> loose(shuffle(InsideBlocks.BOOKS, tag), tag);
             case SPECIMEN -> shuffle(InsideBlocks.SPECIMEN, tag);
             case RAIL -> cleansed(InsideBlocks.RAIL_BLOCK, tag == 1);
             case INDEX -> InsideBlocks.INDEX.get().defaultBlockState().setValue(InsideBlocks.LIT, (tag & 1) == 1)
@@ -190,6 +190,11 @@ public class InsideChunkGenerator extends ChunkGenerator {
 
     private static BlockState shuffle(RegistryObject<Block> block, int tag) {
         return block.get().defaultBlockState().setValue(InsideBlocks.SHUFFLE, Math.floorMod(tag, 4));
+    }
+
+    // ---- ring two's falling stacks: a board or books gone loose toward the way (Looks.looseTag) ----
+    private static BlockState loose(BlockState s, int tag) {
+        return Looks.loose(tag) ? s.setValue(InsideBlocks.LOOSE, true).setValue(InsideBlocks.FACING, facing(Looks.looseFacing(tag))) : s;
     }
 
     private static BlockState charge(RegistryObject<Block> block, int tag) {

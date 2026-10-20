@@ -1264,6 +1264,122 @@ def blockstates():
 
 
 # =================================================================================================================
+# ring two's falling stacks (Jams: "falling shelving juts out unnaturally"): a standing stack now sits flush in the
+# shelf like any other; its tell only up close. Books working loose a pixel or two out of the row (archivist_books
+# loose=true) and the board over them cracked and sagging (archivist_shelf loose=true), both turned toward the way by
+# FACING. Self-contained: build() adds these textures, models and the two blocks' blockstates (over v1's).
+# =================================================================================================================
+
+def book_runs(variant):
+    """The spines of G.books(variant) as (e0, e1, gap): the same draws from its rng, in the same order."""
+    rng = random.Random(331 + variant * 17)
+    edges, at = [], 0
+    while at < 16:
+        edges.append(at)
+        at += 2 + rng.randrange(2)
+    out, last = [], -1
+    for q, e0 in enumerate(edges):
+        e1 = edges[q + 1] if q + 1 < len(edges) else 16
+        ci = rng.randrange(len(G.SPINES))
+        if ci == last:
+            ci = (ci + 1 + rng.randrange(len(G.SPINES) - 1)) % len(G.SPINES)
+        last = ci
+        gap = rng.choice([0, 1, 1, 2, 3])
+        rng.randrange(2)
+        out.append((e0, e1, gap))
+        if e1 - e0 >= 3:
+            rng.random()
+    return out
+
+
+SPLIT = (0x16, 0x0E, 0x08)        # the crack's dark
+RAW = (0xA8, 0x74, 0x46)          # fresh-split wood along its lip
+
+
+def shelf_cracked():
+    """v1's walnut board face with a crack running across the upper board (a dark split, raw wood lit along its upper
+    lip), a short split off it, and the joint between the boards bowed a pixel down through the middle: the sag."""
+    im = G.walnut()
+    hi = im.getpixel((8, 6))
+    # the sag: the joint (row 7) dips to row 8 between x 4 and 11; the board's lit edge follows it down
+    for x in range(4, 12):
+        im.putpixel((x, 7), hi)
+        im.putpixel((x, 8), px(shade(G.WALNUT, 0.62)))
+        im.putpixel((x, 9), px(shade(G.WALNUT, 1.08)))
+    # the crack: a stepped dark line across the upper board, raw wood above it
+    path = [(1, 2), (2, 2), (3, 3), (4, 3), (5, 3), (6, 4), (7, 4), (8, 5), (9, 5), (10, 5), (11, 4), (12, 4), (13, 5)]
+    for x, y in path:
+        im.putpixel((x, y), px(SPLIT))
+        im.putpixel((x, y - 1), px(shade(RAW, 0.92 + 0.05 * ((x * 7) % 3))))
+    # a short split down off it toward the sag
+    for x, y in ((8, 6), (9, 7)):
+        im.putpixel((x, y), px(SPLIT))
+    return im
+
+
+def book_edge():
+    """A book's top seen where it's pulled out of the row: cream page edges in fine lines, the boards dark at either side."""
+    im = img()
+    n = noise(613)
+    for y in range(16):
+        for x in range(16):
+            c = shade((0xDE, 0xD0, 0xA8), (0.86 if y % 2 else 1.0) + 0.04 * n[y][x])
+            if x in (0, 15):
+                c = shade(SPLIT, 2.2)
+            im.putpixel((x, y), px(c))
+    return im
+
+
+def falling_textures():
+    return {P + 'shelf_cracked': (shelf_cracked(), None, None, False), P + 'book_edge': (book_edge(), None, None, False)}
+
+
+# books pulled out of each shuffle's row: (spine index, how far out in px)
+LOOSE_BOOKS = {0: ((1, 3), (4, 1)), 1: ((0, 1), (3, 2), (5, 1)), 2: ((2, 2), (4, 1)), 3: ((1, 1), (3, 3))}
+
+
+def falling_models():
+    for v in range(4):
+        runs = book_runs(v)
+        els = [box((0, 0, 0), (16, 16, 16), sided({'up': 'e', 'down': 'e', 'side': 's'}))]
+        for q, out in LOOSE_BOOKS[v]:
+            e0, e1, gap = runs[min(q, len(runs) - 1)]
+            top = 16 - gap
+            w = min(out, e1 - e0)
+            # its spine pulled out, its sides the spine's own colour, its top and foot the pages' cream edge
+            els.append(box((e0, 0, 16), (e1, top, 16 + out),
+                           {'south': 's', 'east': 's', 'west': 's', 'up': 'p', 'down': 'p'},
+                           faces=('south', 'east', 'west', 'up', 'down'), cull=False,
+                           uv={'south': [e0, gap, e1, 16], 'west': [e0 + 1, gap, e0 + 1 + w / 2, 16],
+                               'east': [e1 - 1 - w / 2, gap, e1 - 1, 16],
+                               'up': [0, 0, e1 - e0, w], 'down': [0, 0, e1 - e0, w]}))
+        model('books_loose_%d' % v, els, {'s': V1('books_%d' % v), 'e': V1('shelf_top'), 'p': 'book_edge'}, render='solid')
+    # the cracked board: its face toward the way cracked and sagging, a splinter standing a pixel proud of the crack
+    model('shelf_cracked', [box((0, 0, 0), (16, 16, 16), sided({'up': 'e', 'down': 'e', 'side': 'w', 'south': 'c'})),
+                            box((7, 11, 16), (9, 12, 17), 'c', faces=('south', 'east', 'west', 'up', 'down'), cull=False,
+                                uv={'south': [7, 3, 9, 4], 'west': [7, 3, 8, 4], 'east': [8, 3, 9, 4],
+                                    'up': [7, 3, 9, 4], 'down': [7, 4, 9, 5]})],
+          {'w': V1('shelf'), 'e': V1('shelf_top'), 'c': 'shelf_cracked'}, render='solid')
+
+
+def falling_states():
+    """archivist_books (variant, loose, facing) and archivist_shelf (loose, facing): v1's models unless loose."""
+    def turned(name, d):
+        v = {'model': ref(name)}
+        if STEP_Y[d]:
+            v['y'] = STEP_Y[d]
+        return v
+    books, shelf = {}, {}
+    for d in STEP_Y:
+        for v in range(4):
+            books['facing=%s,loose=false,variant=%d' % (d, v)] = {'model': V1('books_%d' % v)}
+            books['facing=%s,loose=true,variant=%d' % (d, v)] = turned('books_loose_%d' % v, d)
+        shelf['facing=%s,loose=false' % d] = {'model': V1('shelf')}
+        shelf['facing=%s,loose=true' % d] = turned('shelf_cracked', d)
+    return {'archivist_books': {'variants': books}, 'archivist_shelf': {'variants': shelf}}
+
+
+# =================================================================================================================
 
 ANGLES = {-45, -22.5, 0, 22.5, 45}
 
@@ -1292,6 +1408,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
     """Writes the redo's textures, models and blockstates (into src/main/resources unless told otherwise)."""
     tex_dir, model_dir, state_dir = tex_dir or G.TEX, model_dir or G.MODELS, state_dir or G.STATES
     tex = textures()
+    tex.update(falling_textures())      # ring two's falling stacks
     for name, (base, mask, colour, animated) in tex.items():
         base.save(os.path.join(tex_dir, name + '.png'))
         meta = os.path.join(tex_dir, name + '.png.mcmeta')
@@ -1308,6 +1425,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
             elif os.path.exists(gmeta):
                 os.remove(gmeta)
     models = build_models()
+    falling_models()                    # ring two's falling stacks (into MODELS)
     bad = check(models)
     if bad:
         raise SystemExit('\n'.join(bad))
@@ -1316,6 +1434,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
             json.dump(zfight.tidy(m), f, indent=2)
             f.write('\n')
     states = blockstates()
+    states.update(falling_states())     # ring two's falling stacks
     for block, st in states.items():
         with open(os.path.join(state_dir, block + '.json'), 'w') as f:
             json.dump(st, f, indent=2)
