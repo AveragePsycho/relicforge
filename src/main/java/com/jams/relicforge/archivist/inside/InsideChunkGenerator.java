@@ -129,7 +129,8 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case STAIR -> InsideBlocks.SPIRAL_STEP.get().defaultBlockState().setValue(StairBlock.FACING, facing(tag));
             case LADDER -> InsideBlocks.ROLLING_LADDER.get().defaultBlockState().setValue(LadderBlock.FACING, facing(tag));
             // ring one's obstacles (FleshPlan)
-            case CYST -> InsideBlocks.CYST.get().defaultBlockState().setValue(InsideBlocks.OPEN, tag == 1);
+            case CYST -> InsideBlocks.CYST.get().defaultBlockState().setValue(InsideBlocks.OPEN, Looks.cystBurst(tag))
+                    .setValue(InsideBlocks.BLISTER, Looks.cystBlister(tag));
             case CANAL -> InsideBlocks.CANAL.get().defaultBlockState().setValue(InsideBlocks.BACK, tag == 1);
         };
     }

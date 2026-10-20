@@ -1,0 +1,91 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:solid",
+  "textures": {
+    "skin": "relicforge:block/archivist_cyst_skin",
+    "skinb": "relicforge:block/archivist_cyst_skin_b",
+    "rim": "relicforge:block/archivist_cyst_rim",
+    "yolk": "relicforge:block/archivist_cyst_yolk",
+    "dim": "relicforge:block/archivist_cyst_dim",
+    "in": "relicforge:block/archivist_cyst_hollow",
+    "shard": "relicforge:block/archivist_cyst_shard",
+    "g": "relicforge:block/archivist_cyst_yolk_glow",
+    "particle": "relicforge:block/archivist_cyst_skin"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#skin",
+          "cullface": "down",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#skin",
+          "cullface": "up",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#skin",
+          "cullface": "north",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#skin",
+          "cullface": "south",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#skin",
+          "cullface": "west",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#skin",
+          "cullface": "east",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

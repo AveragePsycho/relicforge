@@ -197,8 +197,8 @@ final class InsideWork {
         }
     }
 
-    /** Which layout the rings' blocks were laid with (0 the fixed plans; the seeded layouts, G1A-G4A, raise it). Bump to redraw every band. */
-    static final int SEEDED_LAYOUT = 4;
+    /** Which layout the rings' blocks were laid with (0 the fixed plans; the seeded layouts, G1A-G4A, raise it; 5 ring one's cysts as blisters). Bump to redraw every band. */
+    static final int SEEDED_LAYOUT = 5;
 
     /**
      * Every band redrawn once in a world laid out before {@link #SEEDED_LAYOUT}: loaded chunks now, the rest marked to be

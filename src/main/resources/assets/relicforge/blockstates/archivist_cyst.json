@@ -1,10 +1,194 @@
 {
   "variants": {
-    "open=false": {
-      "model": "relicforge:block/archivist_cyst"
-    },
-    "open=true": {
-      "model": "relicforge:block/archivist_cyst_open"
-    }
+    "blister=0,open=true": [
+      {
+        "model": "relicforge:block/archivist_cyst_husk"
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 270
+      }
+    ],
+    "blister=1,open=true": [
+      {
+        "model": "relicforge:block/archivist_cyst_husk"
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 270
+      }
+    ],
+    "blister=2,open=true": [
+      {
+        "model": "relicforge:block/archivist_cyst_husk"
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_husk",
+        "y": 270
+      }
+    ],
+    "blister=0,open=false": [
+      {
+        "model": "relicforge:block/archivist_cyst_body",
+        "weight": 3
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_body",
+        "weight": 3,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_body",
+        "weight": 3,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_body",
+        "weight": 3,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_body_b",
+        "weight": 2
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_body_b",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_body_b",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_body_b",
+        "weight": 2,
+        "y": 270
+      }
+    ],
+    "blister=1,open=false": [
+      {
+        "model": "relicforge:block/archivist_cyst_dome_0",
+        "weight": 3
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_0",
+        "weight": 3,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_0",
+        "weight": 3,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_0",
+        "weight": 3,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_1",
+        "weight": 2
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_1",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_1",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_1",
+        "weight": 2,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_2",
+        "weight": 3
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_2",
+        "weight": 3,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_2",
+        "weight": 3,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_dome_2",
+        "weight": 3,
+        "y": 270
+      }
+    ],
+    "blister=2,open=false": [
+      {
+        "model": "relicforge:block/archivist_cyst_blister_0",
+        "weight": 1
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_blister_0",
+        "weight": 1,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_blister_0",
+        "weight": 1,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_blister_0",
+        "weight": 1,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_blister_1",
+        "weight": 1
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_blister_1",
+        "weight": 1,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_blister_1",
+        "weight": 1,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_cyst_blister_1",
+        "weight": 1,
+        "y": 270
+      }
+    ]
   }
 }

@@ -26,6 +26,8 @@ What's in it, by question:
   B6  quiet ruling: vellum and page floors with faint rules, margin glyphs and inkblots as rare variants, a faded margin
       rule in place of the heavy ink dash, a stitched gutter
   B7  the photophore lamp: a lens recessed in a bezelled housing, dimming with the beat
+  and ring one's cysts as option A of the cyst sheet (stepped blisters): stepped domes with a lit yolk eye pulsing on
+      the beat, low dark blisters at a patch's edge, the burst husk a dark hollow ringed by torn membrane shards
 
 Every model goes through zfight, its uvs pinned inside 0..16, its rotations kept to -45..45 in 22.5 steps (check()).
 """
@@ -1413,6 +1415,199 @@ def falling_states():
 
 
 # =================================================================================================================
+# ring one's cysts: option A of the cyst redesign sheet (blocks-v2/cyst-options.png), "stepped blisters", as Jams
+# picked it. A patch as FleshPlan lays it (two high in its middle, one at its edge) on the tissue floor: the blocks
+# under a patch's top are plain skin (archivist_cyst blister=0); its top a stepped pixel dome in one of three shapes,
+# turned at random, a lit yolk eye on each, the yolk pulsing on the beat (blister=1); at the patch's edge low dark
+# blisters instead (blister=2, where the client lets a spore mote drift off now and then). Burst (open=true) the
+# floor's block is a dark hollow ringed by torn membrane shards with a little yolk left in it. Self-contained, as the
+# falling stacks: build() adds these textures, models and the block's blockstate (gen_flesh_blocks drew the old cube).
+# =================================================================================================================
+
+CYST_SKIN = (0xE2, 0xCC, 0x8C)
+CYST_SKIN_B = (0xD6, 0xBE, 0x80)
+CYST_VEIN = (0xC6, 0x8E, 0x70)    # the faint pink veins through the skin
+CYST_RIM = (0x8E, 0x66, 0x44)     # the edge's dark blisters
+YOLK = (0xFF, 0xC4, 0x34)
+YOLK_DIM = (0xB8, 0x86, 0x34)
+HOLLOW = (0x3A, 0x22, 0x1A)
+SHARD = (0xE8, 0xD6, 0xA0)
+
+
+def cyst_skin(base, seed):
+    """Taut blister skin: soft mottling, a fine darker vein or two wandering over it, a few paler sheen pixels."""
+    im = img()
+    n = noise(seed)
+    s = smooth(seed + 1, 4)
+    rng = random.Random(seed + 2)
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), px(shade(base, 1 + 0.05 * s[y][x] + 0.03 * n[y][x])))
+    for _ in range(2):
+        x, y = rng.randrange(16), rng.randrange(16)
+        for _ in range(9):
+            im.putpixel((x % 16, y % 16), px(shade(mix(base, CYST_VEIN, 0.55), 0.97 + 0.05 * rng.random())))
+            x += rng.choice((1, 1, 0))
+            y += rng.choice((1, 0, -1))
+    for _ in range(7):
+        im.putpixel((rng.randrange(16), rng.randrange(16)), px(shade(mix(base, (0xFF, 0xF4, 0xD6), 0.5), 1.0)))
+    return im
+
+
+def cyst_rim():
+    """The edge's low blisters: a darker, older skin, wrinkled."""
+    im = img()
+    n = noise(731)
+    s = smooth(732, 4)
+    for y in range(16):
+        for x in range(16):
+            k = 1 + 0.07 * s[y][x] + 0.05 * n[y][x] - (0.12 if (x + 2 * y) % 7 == 0 else 0)
+            im.putpixel((x, y), px(shade(CYST_RIM, k)))
+    return im
+
+
+def cyst_yolk():
+    """The yolk eye: deep gold, paler toward its middle; the mask says how strongly each pixel glows."""
+    im, mask = img(), empty_mask()
+    n = noise(741)
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5) / 8.0
+            im.putpixel((x, y), px(shade(mix(YOLK, (0xFF, 0xEE, 0x9A), max(0.0, 0.7 - d)), 1 + 0.05 * n[y][x])))
+            mask[y][x] = max(0.55, min(1.0, 1.05 - 0.5 * d + 0.05 * n[y][x]))
+    return im, mask
+
+
+def yolk_glow(mask):
+    """The yolk's full-bright layer, pulsing on the beat: a dim gold at rest, swelling bright, its middle whitening."""
+    out = img(16 * G.FRAMES)
+    for t in range(G.FRAMES):
+        b = G.beat(t)
+        for y in range(16):
+            for x in range(16):
+                m = mask[y][x]
+                c = mix(shade(YOLK, 0.66 + 0.4 * b), (255, 255, 255), max(0.0, m - 0.75) * 1.8 * b)
+                out.putpixel((x, y + 16 * t), px(c))
+    return out
+
+
+def cyst_dim(seed):
+    """Yolk gone dull: the edge blisters' tops, and what's left in a burst husk."""
+    im = img()
+    n = noise(seed)
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), px(shade(YOLK_DIM, 1 + 0.08 * n[y][x])))
+    return im
+
+
+def cyst_hollow():
+    """The burst husk's inside: dark and wet, a few glints and yolk specks."""
+    im = img()
+    n = noise(751)
+    rng = random.Random(752)
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), px(shade(HOLLOW, 1 + 0.12 * n[y][x])))
+    for _ in range(9):
+        im.putpixel((rng.randrange(16), rng.randrange(16)), px(shade(mix(HOLLOW, (0x9A, 0x6A, 0x36), 0.6), 1.0)))
+    for _ in range(3):
+        im.putpixel((rng.randrange(16), rng.randrange(16)), px(YOLK_DIM))
+    return im
+
+
+def cyst_shard():
+    """A shard of the torn membrane: pale and thin, veined, browning toward where it tore."""
+    im = img()
+    n = noise(761)
+    for y in range(16):
+        for x in range(16):
+            c = shade(SHARD, 1 + 0.06 * n[y][x])
+            if (x * 3 + y) % 9 == 0:
+                c = mix(c, CYST_VEIN, 0.5)
+            if y <= 1 or (y == 2 and x % 3 == 0):
+                c = shade(mix(SHARD, CYST_RIM, 0.55), 0.95)        # the torn top edge
+            im.putpixel((x, y), px(c))
+    return im
+
+
+def cyst_textures(tex_dir):
+    """Writes the cyst's textures (the yolk with its own pulsing glow layer); returns their names."""
+    out = {'cyst_skin': cyst_skin(CYST_SKIN, 701), 'cyst_skin_b': cyst_skin(CYST_SKIN_B, 711), 'cyst_rim': cyst_rim(),
+           'cyst_dim': cyst_dim(771), 'cyst_hollow': cyst_hollow(), 'cyst_shard': cyst_shard()}
+    yolk, mask = cyst_yolk()
+    out['cyst_yolk'] = yolk
+    for name, im in out.items():
+        im.save(os.path.join(tex_dir, P + name + '.png'))
+    glow = os.path.join(tex_dir, P + 'cyst_yolk_glow.png')
+    yolk_glow(mask).save(glow)
+    with open(glow + '.mcmeta', 'w') as f:
+        json.dump({'animation': {'frametime': 2, 'interpolate': True}}, f, indent=2)
+        f.write('\n')
+    return list(out) + ['cyst_yolk_glow']
+
+
+CYST_TEX = {'skin': 'cyst_skin', 'skinb': 'cyst_skin_b', 'rim': 'cyst_rim', 'yolk': 'cyst_yolk', 'dim': 'cyst_dim',
+            'in': 'cyst_hollow', 'shard': 'cyst_shard', 'g': 'cyst_yolk_glow'}
+
+
+def ring_tex(top, side):
+    return {'up': top, 'north': side, 'south': side, 'west': side, 'east': side}
+
+
+def cyst_models():
+    """The cyst's models (into MODELS): two skins of body, three domes, two edge blisters, the burst husk."""
+    t = dict(CYST_TEX)
+    model('cyst_body', [box((0, 0, 0), (16, 16, 16), 'skin')], dict(t, particle=CYST_TEX['skin']), render='solid')
+    model('cyst_body_b', [box((0, 0, 0), (16, 16, 16), 'skinb')], dict(t, particle=CYST_TEX['skin']), render='solid')
+    # the domes: stepped tiers of skin, the top tier ringing a lit yolk eye (glow on every face of the eye)
+    model('cyst_dome_0', [box((1, 0, 1), (15, 5, 15), 'skin'), box((3, 5, 3), (13, 9, 13), 'skinb'),
+                          box((5, 9, 5), (11, 12, 11), ring_tex('yolk', 'skin')),
+                          box((6, 12, 6), (10, 13, 10), 'yolk')], t, {3: 'g'})
+    model('cyst_dome_1', [box((0, 0, 2), (12, 4, 15), 'skinb'), box((2, 4, 4), (10, 8, 12), 'skin'),
+                          box((4, 8, 6), (8, 10, 10), 'yolk'),
+                          box((11, 0, 1), (16, 3, 7), 'skin'), box((12, 3, 2), (15, 5, 5), 'yolk')], t, {2: 'g', 4: 'g'})
+    model('cyst_dome_2', [box((2, 0, 0), (16, 6, 13), 'skin'), box((4, 6, 2), (14, 11, 11), 'skinb'),
+                          box((6, 11, 4), (12, 14, 9), ring_tex('yolk', 'skinb')),
+                          box((7, 14, 5), (11, 15, 8), 'yolk'), box((0, 0, 12), (5, 3, 16), 'skinb')], t, {3: 'g'})
+    # the edge: low dark blisters, their dull yolk showing at the top
+    model('cyst_blister_0', [box((1, 0, 1), (8, 3, 8), 'rim'), box((2, 3, 2), (7, 4, 7), 'dim'),
+                             box((9, 0, 7), (15, 4, 14), 'rim'), box((10, 4, 8), (14, 5, 13), 'dim'),
+                             box((3, 0, 10), (7, 2, 14), 'rim')], t)
+    model('cyst_blister_1', [box((2, 0, 2), (9, 4, 10), 'rim'), box((3, 4, 3), (8, 5, 9), 'dim'),
+                             box((10, 0, 3), (14, 3, 8), 'rim'), box((9, 0, 11), (15, 2, 15), 'rim'),
+                             box((11, 2, 12), (14, 3, 14), 'dim')], t)
+    # burst: a dark hollow sunk 3 px into the block, a lip of skin round it, torn shards of membrane standing on the
+    # lip (two peeled back), a little dull yolk left in the bottom
+    side = {'north': 'skin', 'south': 'skin', 'west': 'skin', 'east': 'skin'}
+    els = [box((0, 0, 0), (16, 13, 16), dict(side, up='in', down='skin')),
+           box((0, 13, 0), (16, 16, 2), dict(side, up='rim', south='in')),
+           box((0, 13, 14), (16, 16, 16), dict(side, up='rim', north='in')),
+           box((0, 13, 2), (2, 16, 14), {'up': 'rim', 'west': 'skin', 'east': 'in'}),
+           box((14, 13, 2), (16, 16, 14), {'up': 'rim', 'east': 'skin', 'west': 'in'}),
+           box((6, 13, 7), (10, 13.5, 10), 'dim'), box((11, 13, 4), (12.5, 13.3, 5.5), 'dim')]
+    shards = [((0, 16, 0), (3, 18, 1), None), ((3, 16, 0), (9, 21, 1), ('x', -22.5, (6, 16, 1))),
+              ((9, 16, 0), (12, 17.5, 1), None),
+              ((1, 16, 15), (6, 19, 16), None), ((6, 16, 15), (11, 21, 16), None),
+              ((0, 16, 2), (1, 18, 9), None),
+              ((15, 16, 4), (16, 20, 10), None), ((15, 16, 10), (16, 22, 15), ('z', -22.5, (15, 16, 12)))]
+    for f, to, rot in shards:
+        els.append(box(f, to, 'shard', rot=rot, cull=False))
+    model('cyst_husk', els, dict(t, particle=CYST_TEX['in']), render='solid')
+
+
+def cyst_states():
+    """archivist_cyst (blister, open): skin under a patch's top, a dome on it, low blisters at its edge; burst, its husk."""
+    v = {}
+    for bl in range(3):
+        v['blister=%d,open=true' % bl] = turns('cyst_husk')
+    v['blister=0,open=false'] = weighted([('cyst_body', 3), ('cyst_body_b', 2)])
+    v['blister=1,open=false'] = weighted([('cyst_dome_0', 3), ('cyst_dome_1', 2), ('cyst_dome_2', 3)])
+    v['blister=2,open=false'] = weighted([('cyst_blister_0', 1), ('cyst_blister_1', 1)])
+    return {'archivist_cyst': {'variants': v}}
+
+
+# =================================================================================================================
 
 ANGLES = {-45, -22.5, 0, 22.5, 45}
 
@@ -1442,6 +1637,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
     tex_dir, model_dir, state_dir = tex_dir or G.TEX, model_dir or G.MODELS, state_dir or G.STATES
     tex = textures()
     tex.update(falling_textures())      # ring two's falling stacks
+    cyst_textures(tex_dir)              # ring one's cysts (their own pulsing yolk glow)
     for name, (base, mask, colour, animated) in tex.items():
         base.save(os.path.join(tex_dir, name + '.png'))
         meta = os.path.join(tex_dir, name + '.png.mcmeta')
@@ -1459,6 +1655,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
                 os.remove(gmeta)
     models = build_models()
     falling_models()                    # ring two's falling stacks (into MODELS)
+    cyst_models()                       # ring one's cysts (into MODELS)
     bad = check(models)
     if bad:
         raise SystemExit('\n'.join(bad))
@@ -1468,6 +1665,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
             f.write('\n')
     states = blockstates()
     states.update(falling_states())     # ring two's falling stacks
+    states.update(cyst_states())        # ring one's cysts
     for block, st in states.items():
         with open(os.path.join(state_dir, block + '.json'), 'w') as f:
             json.dump(st, f, indent=2)

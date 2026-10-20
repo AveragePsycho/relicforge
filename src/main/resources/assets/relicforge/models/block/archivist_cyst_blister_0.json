@@ -1,0 +1,360 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "skin": "relicforge:block/archivist_cyst_skin",
+    "skinb": "relicforge:block/archivist_cyst_skin_b",
+    "rim": "relicforge:block/archivist_cyst_rim",
+    "yolk": "relicforge:block/archivist_cyst_yolk",
+    "dim": "relicforge:block/archivist_cyst_dim",
+    "in": "relicforge:block/archivist_cyst_hollow",
+    "shard": "relicforge:block/archivist_cyst_shard",
+    "g": "relicforge:block/archivist_cyst_yolk_glow",
+    "particle": "relicforge:block/archivist_cyst_skin"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        8,
+        3,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim",
+          "cullface": "down",
+          "uv": [
+            1,
+            8,
+            8,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#rim",
+          "uv": [
+            1,
+            1,
+            8,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#rim",
+          "uv": [
+            8,
+            13,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rim",
+          "uv": [
+            1,
+            13,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rim",
+          "uv": [
+            1,
+            13,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rim",
+          "uv": [
+            8,
+            13,
+            15,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        3,
+        2
+      ],
+      "to": [
+        7,
+        4,
+        7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#dim",
+          "uv": [
+            2,
+            9,
+            7,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#dim",
+          "uv": [
+            2,
+            2,
+            7,
+            7
+          ]
+        },
+        "north": {
+          "texture": "#dim",
+          "uv": [
+            9,
+            12,
+            14,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#dim",
+          "uv": [
+            2,
+            12,
+            7,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#dim",
+          "uv": [
+            2,
+            12,
+            7,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#dim",
+          "uv": [
+            9,
+            12,
+            14,
+            13
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        0,
+        7
+      ],
+      "to": [
+        15,
+        4,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim",
+          "cullface": "down",
+          "uv": [
+            9,
+            2,
+            15,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#rim",
+          "uv": [
+            9,
+            7,
+            15,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#rim",
+          "uv": [
+            1,
+            12,
+            7,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rim",
+          "uv": [
+            9,
+            12,
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rim",
+          "uv": [
+            7,
+            12,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rim",
+          "uv": [
+            2,
+            12,
+            9,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        4,
+        8
+      ],
+      "to": [
+        14,
+        5,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#dim",
+          "uv": [
+            10,
+            3,
+            14,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#dim",
+          "uv": [
+            10,
+            8,
+            14,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#dim",
+          "uv": [
+            2,
+            11,
+            6,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#dim",
+          "uv": [
+            10,
+            11,
+            14,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#dim",
+          "uv": [
+            8,
+            11,
+            13,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#dim",
+          "uv": [
+            3,
+            11,
+            8,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        10
+      ],
+      "to": [
+        7,
+        2,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim",
+          "cullface": "down",
+          "uv": [
+            3,
+            2,
+            7,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#rim",
+          "uv": [
+            3,
+            10,
+            7,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#rim",
+          "uv": [
+            9,
+            14,
+            13,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rim",
+          "uv": [
+            3,
+            14,
+            7,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rim",
+          "uv": [
+            10,
+            14,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rim",
+          "uv": [
+            2,
+            14,
+            6,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

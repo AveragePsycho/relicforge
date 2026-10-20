@@ -11,6 +11,7 @@ import java.io.PrintWriter;
  *
  *   java BlocksV2Dump held|won x0 x1 z0 z1 y0 y1 out.txt      the plan's blocks in [x0, x1) x [z0, z1) x [y0, y1)
  *   java BlocksV2Dump fallen x0 x1 z0 z1 y0 y1 out.txt        held, with every falling stack down
+ *   java BlocksV2Dump burst x0 x1 z0 z1 y0 y1 out.txt         held, with every cyst burst
  *   java BlocksV2Dump features out.txt                         every feature: ring kind district index x z (level)
  */
 public class BlocksV2Dump {
@@ -66,6 +67,16 @@ public class BlocksV2Dump {
             public int well(int d, int i) { return o.well(d, i); }
             public boolean padLit(int d) { return o.padLit(d); }
             public StacksPlan.View stacks() { return two; }
+        } : a[0].equals("burst") ? new InsidePlan.View() {
+            final InsidePlan.View o = InsidePlan.FRESH;
+            public boolean clean(int d) { return o.clean(d); }
+            public boolean doorOpen(int d) { return o.doorOpen(d); }
+            public int battery(int d, int i) { return o.battery(d, i); }
+            public boolean spawnerClean(int d, int i) { return o.spawnerClean(d, i); }
+            public boolean eyeOpen(int d) { return o.eyeOpen(d); }
+            public int well(int d, int i) { return o.well(d, i); }
+            public boolean padLit(int d) { return o.padLit(d); }
+            public boolean cystBurst(int d, int i) { return true; }
         } : InsidePlan.FRESH;
         try (PrintWriter w = new PrintWriter(new FileWriter(a[7]))) {
             InsidePlan.fill(x0, z0, x1 - x0, z1 - z0, y0, y1, v, (x, y, z, f, t) -> {
@@ -140,7 +151,7 @@ public class BlocksV2Dump {
             case FOLD_STAIR -> "archivist_leaf_ramp facing=" + (tag == 1 ? "west" : "east") + " 0";
             case STAIR -> "archivist_spiral_step facing=" + DIRS[Math.floorMod(tag, 4)] + " 0";
             case LADDER -> "archivist_rolling_ladder facing=" + DIRS[Math.floorMod(tag, 4)] + " 0";
-            case CYST -> "archivist_cyst open=" + b(tag == 1) + " " + (tag == 1 ? 0 : 5);
+            case CYST -> "archivist_cyst blister=" + Looks.cystBlister(tag) + ",open=" + b(Looks.cystBurst(tag)) + " " + (Looks.cystBurst(tag) ? 0 : 5);
             case CANAL -> "archivist_canal back=" + b(tag == 1) + " 8";
         };
     }

@@ -68,7 +68,7 @@ public final class InsidePlan {
          *  shelf (tag the way it faces, away from the shelf). */
         STAIR, LADDER,
         // ---- ring one's obstacles (the flesh ring, seeded layout G3A; FleshPlan) ----
-        /** A cyst: tag 0 whole, 1 its husk once burst. A vein canal's bed: tag 0 its current runs along the ring, 1 against. */
+        /** A cyst: tag bit 0 its husk once burst, else whole with its look bits (Looks.cystTag). A vein canal's bed: tag 0 its current runs along the ring, 1 against. */
         CYST, CANAL
     }
 
@@ -250,7 +250,7 @@ public final class InsidePlan {
             }
             case CYST -> {
                 int ci = m.cyst(l, z);
-                cyst(x, z, l, lo, hi, ci < 0 ? null : m.cysts.get(ci), ci >= 0 && v.cystBurst(d, ci), s);
+                cyst(x, z, l, lo, hi, ci < 0 ? null : m.cysts.get(ci), ci >= 0 && v.cystBurst(d, ci), ci >= 0 && cystEdge(m, ci, l, z), s);
                 return;
             }
             case PIT -> {
@@ -391,14 +391,24 @@ public final class InsidePlan {
         return FleshPlan.CRUST_LOW + (int) (hash(wrap(r), z, 67) * 3.99f);
     }
 
-    /** A cyst: a blocky blister on the floor, two high in its middle; burst, its husk flat in the floor. */
-    static void cyst(int x, int z, int l, int lo, int hi, FleshPlan.Box box, boolean burst, Sink s) {
-        if (inY(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.CYST, burst ? 1 : 0);
-        if (burst || box == null) return;
+    /**
+     * A cyst: a blocky blister on the floor, two high in its middle; burst, its husk in the floor. The top of each
+     * stack wears a dome, or a low blister on the patch's edge (Looks.cystTag); the shape is the same either way.
+     */
+    static void cyst(int x, int z, int l, int lo, int hi, FleshPlan.Box box, boolean burst, boolean edge, Sink s) {
+        if (burst || box == null) {
+            if (inY(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.CYST, burst ? 1 : 0);
+            return;
+        }
         double q = Math.hypot(l + 0.5 - box.midL(), z + 0.5 - box.midZ());
         double rad = Math.min(box.l1() - box.l0(), box.z1() - box.z0()) / 2.0;
         int h = q < rad * 0.55 ? 2 : 1;
-        for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + h); y++) s.put(x, y, z, Fill.CYST, 0);
+        for (int y = Math.max(lo, FLOOR); y <= Math.min(hi, FLOOR + h); y++) s.put(x, y, z, Fill.CYST, Looks.cystTag(y == FLOOR + h, edge));
+    }
+
+    /** Whether ring block (l, z) of cyst {@code ci} lies on its patch's edge (a side of it not the same cyst). */
+    static boolean cystEdge(FleshPlan.District m, int ci, int l, int z) {
+        return m.cyst(l - 1, z) != ci || m.cyst(l + 1, z) != ci || m.cyst(l, z - 1) != ci || m.cyst(l, z + 1) != ci;
     }
 
     private static boolean inY(int y, int lo, int hi) {

@@ -209,12 +209,15 @@ public final class InsideBlocks {
     /** Ink risen deep in a page's gutter on its tide: nothing to stand on; the server slows and bites whoever wades in. */
     public static final RegistryObject<Block> INK_FLOOD = reg("archivist_ink_flood",
             () -> new InkFlood(clear(body(MapColor.COLOR_BLACK, SoundType.HONEY_BLOCK)).noCollission()));
-    // ---- ring one's obstacles (the flesh ring, seeded layout G3A; textures from tools/gen_flesh_blocks.py) ------------
+    // ---- ring one's obstacles (the flesh ring, seeded G3A; canal: tools/gen_flesh_blocks.py, cyst: gen_inside_blocks_v2.py) ----
     /** A vein canal's bed running against the ring (holds you back), rather than with it. */
     public static final BooleanProperty BACK = BooleanProperty.create("back");
-    /** A cyst on the floor, its fluid glowing on the beat; {@link #OPEN}: burst, its husk. */
+    /** A cyst's look (core.archivist.inside.Looks.cystBlister): 0 plain skin under its patch's top, 1 a dome with a lit
+     *  yolk eye, 2 a low dark blister at the patch's edge. */
+    public static final IntegerProperty BLISTER = IntegerProperty.create("blister", 0, 2);
+    /** A cyst on the floor, its yolk glowing on the beat; {@link #OPEN}: burst, its husk. */
     public static final RegistryObject<Block> CYST = reg("archivist_cyst",
-            () -> new Stated(body(MapColor.COLOR_YELLOW, SoundType.SLIME_BLOCK, s -> s.getValue(OPEN) ? 0 : 5), OPEN));
+            () -> new Cyst(body(MapColor.COLOR_YELLOW, SoundType.SLIME_BLOCK, s -> s.getValue(OPEN) ? 0 : 5), OPEN, BLISTER));
     /** A vein canal's bed, the Blight's light streaming along it the way its current runs (blue with the ring, violet against). */
     public static final RegistryObject<Block> CANAL = reg("archivist_canal",
             () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> 8), BACK));
@@ -257,6 +260,42 @@ public final class InsideBlocks {
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             net.minecraft.world.level.block.state.properties.Property<?>[] props = PENDING.get();
             if (props != null && props.length > 0) b.add(props);
+        }
+    }
+
+    /**
+     * A cyst: it stops you as a full block whatever it shows (a dome, a low blister or its husk), but its outline (and
+     * so what it hides of the blocks round it) follows the blister, so the skin round a dome's foot still draws. Its
+     * edge blisters now and then let a spore mote drift off (client only, InsideVfx).
+     */
+    public static class Cyst extends Stated {
+        private static final VoxelShape DOME = Block.box(1, 0, 1, 15, 15, 15);
+        private static final VoxelShape LOW = Block.box(1, 0, 1, 15, 5, 15);
+
+        public Cyst(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>... props) {
+            super(p, props);
+        }
+
+        @Override
+        public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            if (state.getValue(OPEN)) return net.minecraft.world.phys.shapes.Shapes.block();
+            return switch (state.getValue(BLISTER)) {
+                case 1 -> DOME;
+                case 2 -> LOW;
+                default -> net.minecraft.world.phys.shapes.Shapes.block();
+            };
+        }
+
+        @Override
+        public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return net.minecraft.world.phys.shapes.Shapes.block();
+        }
+
+        @Override
+        public void animateTick(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+            if (state.getValue(OPEN) || state.getValue(BLISTER) != 2 || random.nextInt(5) != 0) return;
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.jams.relicforge.client.archivist.inside.InsideVfx.cystSpore(level, pos, random));
         }
     }
 

@@ -1090,6 +1090,17 @@ public final class InsideVfx {
         ring(CYST_GOLD, r * 1.6f + 1, 14).setTransparencyData(fade(0.6f)).spawn(level, at.x, at.y + 0.05, at.z);
     }
 
+    /**
+     * A spore drifting off a cyst's edge blister (its block's animateTick, now and then, only blocks near the player
+     * tick): one small dull-gold wisp rising slowly, wandering, greening as it fades.
+     */
+    public static void cystSpore(Level level, net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource rand) {
+        if (n(1) <= 0) return;
+        mote(CYST_GOLD, CYST_GREEN, 0.1f + rand.nextFloat() * 0.06f, 70)
+                .setMotion((rand.nextDouble() - 0.5) * 0.012, 0.008 + rand.nextDouble() * 0.008, (rand.nextDouble() - 0.5) * 0.012)
+                .spawn(level, pos.getX() + 0.15 + rand.nextDouble() * 0.7, pos.getY() + 0.3, pos.getZ() + 0.15 + rand.nextDouble() * 0.7);
+    }
+
     /** A canal's current streaming past someone standing in it: the Blight's light (blue with the ring, violet against) running along the bed. */
     static void canalFlow(Level level, Vec3 at, int dir) {
         int hi = dir > 0 ? BLUE : BLIGHT, lo = dir > 0 ? SKY : BLIGHT_DEEP;

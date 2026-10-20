@@ -146,6 +146,22 @@ def main():
         print(p, im.size)
 
     kw = dict(scale=22, ambient=10, pitch=30.0, yaw=40.0)
+    want = set(sys.argv[2:]) or {'rings', 'cysts'}
+    # ---- ring one's cysts (option A, stepped blisters): district 3's 15th patch, whole and burst, cut away above ----
+    if 'cysts' in want:
+        cb = (1325, 1341, -11, 5, FLOOR, FLOOR + 4)
+        ck = dict(scale=30, ambient=8, pitch=34.0, yaw=35.0)
+        rows = [S.row([draw('held', cb, 'a patch whole: skin, stepped domes turned at random with a lit yolk eye, '
+                                       'low dark blisters at its edge', **ck),
+                       draw('burst', cb, 'burst: dark hollows ringed by torn membrane shards, a little yolk left', **ck)], 30)]
+        cb2 = (1622, 1653, -52, -28, FLOOR, FLOOR + 4)
+        rows.append(S.row([draw('held', cb2, 'a bigger field (district 4\'s 8th), whole', scale=16, ambient=8, pitch=34.0, yaw=35.0),
+                           draw('burst', cb2, 'burst', scale=16, ambient=8, pitch=34.0, yaw=35.0)], 30))
+        page('cysts-ingame.png', 'Ring one\'s cysts in game: option A, stepped blisters',
+             'the real plan (InsidePlan / FleshPlan) drawn with the real blockstates, models and textures in '
+             'src/main/resources; the yolk at the beat\'s swell', rows)
+    if 'rings' not in want:
+        return
     # ---- ring one: a district corner by its south wall (the wall at z -97 faces +z), district 0's third battery, the
     # well beside it and the veins and crust round them; cut away above 12 so the floor shows
     corner = (334, 360, -97, -56, FLOOR, FLOOR + 13)

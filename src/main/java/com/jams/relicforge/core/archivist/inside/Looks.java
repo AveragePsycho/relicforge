@@ -158,4 +158,24 @@ public final class Looks {
     public static int looseFacing(int tag) {
         return tag >> 3 & 3;
     }
+
+    // ---- CYST (ring one): bit 0 burst (its husk, as before); bit 1 the top of its patch's stack (a dome with a lit
+    // yolk eye), bit 2 on the patch's edge (a low dark blister instead) ----
+    public static final int CYST_TOP = 2, CYST_EDGE = 4;
+
+    /** A whole cyst's tag: the top of its stack or not, on its patch's edge or not. */
+    public static int cystTag(boolean top, boolean edge) {
+        return (top ? CYST_TOP : 0) | (top && edge ? CYST_EDGE : 0);
+    }
+
+    /** Whether a cyst's tag is its burst husk. */
+    public static boolean cystBurst(int tag) {
+        return (tag & 1) != 0;
+    }
+
+    /** Which blister a whole cyst's block shows: 0 plain skin under its patch's top, 1 a dome, 2 a low edge blister. */
+    public static int cystBlister(int tag) {
+        if (cystBurst(tag) || (tag & CYST_TOP) == 0) return 0;
+        return (tag & CYST_EDGE) != 0 ? 2 : 1;
+    }
 }

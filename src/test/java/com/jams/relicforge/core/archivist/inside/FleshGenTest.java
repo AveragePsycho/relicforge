@@ -116,6 +116,13 @@ class FleshGenTest {
                             case CYST -> {
                                 assertEquals(Fill.CYST, InsidePlan.at(x, F + 1, z, fresh), at + ": a whole cyst");
                                 assertEquals(0, tag(x, F, z, fresh));
+                                // the top of its stack wears a dome (or, on the patch's edge, a low blister); under it, skin
+                                int h = InsidePlan.at(x, F + 2, z, fresh) == Fill.CYST ? 2 : 1;
+                                int ci = m.cyst(l, z);
+                                boolean edge = m.cyst(l - 1, z) != ci || m.cyst(l + 1, z) != ci || m.cyst(l, z - 1) != ci || m.cyst(l, z + 1) != ci;
+                                assertEquals(edge ? 2 : 1, Looks.cystBlister(tag(x, F + h, z, fresh)), at + ": its top");
+                                if (h == 2) assertEquals(0, Looks.cystBlister(tag(x, F + 1, z, fresh)), at + ": skin under its top");
+                                assertNull(InsidePlan.at(x, F + h + 1, z, fresh), at + ": open over it");
                                 assertNull(InsidePlan.at(x, F + 1, z, CHANGED), at + ": burst");
                                 assertEquals(1, tag(x, F, z, CHANGED), at + ": its husk");
                             }
