@@ -285,6 +285,8 @@ public final class ReleaseService {
         a.extended = 0;
         modifiers(p, rite, stage);
         if (stage == ReleaseRules.UNION) standBeside(p, a, ticks);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/release");
+        if (stage == ReleaseRules.UNION) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/release_mythic");
 
         // The moment: the blade wakes in a column of its element, its name called across the screen.
         ServerLevel level = p.serverLevel();

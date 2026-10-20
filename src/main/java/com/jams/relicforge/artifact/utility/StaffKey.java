@@ -261,6 +261,7 @@ public final class StaffKey {
             track(there, made);
         }
         arrive(p, there, land.stand(), land.yaw());
+        if (p.level() == there) com.jams.relicforge.advancement.CodeAdvancements.award(p, "personnel/staff_slipstream");
     }
 
     /** Nowhere safe out there: the door leads back where you went in, as any exit would. */

@@ -81,6 +81,8 @@ public final class Sacrifice {
             }
         }
         RelicNbt.setProgress(target, genome.get(), plan.get().after());
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/sacrifice");
+        if (eaten.stream().anyMatch(g -> g.rarity() == com.jams.relicforge.core.relic.Rarity.MYTHIC)) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/no_refunds");
         // rf126: a Forge Heart keeps an entry of each relic it eats.
         if (com.jams.relicforge.core.rank.ForgeHeart.is(genome.get())) feast(player, target, genome.get(), eaten);
         // Feeding relics at the altar is assimilation too (depth pass, step 2).

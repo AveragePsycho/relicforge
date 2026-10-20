@@ -232,6 +232,8 @@ public final class ArrayRuntime {
             }
         }
         if (dosed) {
+            if (owner instanceof net.minecraft.server.level.ServerPlayer sp && !(owner instanceof net.minecraftforge.common.util.FakePlayer))
+                com.jams.relicforge.advancement.CodeAdvancements.award(sp, "workshop/dose");
             if (com.jams.relicforge.alchemy.Doses.spend(level, sense.pos, sense.face, ins)) InscriptionService.sync(level, sense.pos, sense.face);
             data.setDirty();
         }

@@ -192,8 +192,13 @@ public final class FormService {
         State s = ACTIVE.get(player.getUUID());
         if (s == null) return;
         DamageSource source = event.getSource();
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || s.form.hurtBy(elementOf(source))) return;
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (s.form.hurtBy(elementOf(source))) {
+            if (event.getAmount() > 0) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/bane");
+            return;
+        }
         event.setCanceled(true);
+        if (source.getEntity() instanceof LivingEntity hitter && hitter != player) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/parry");
         long now = player.level().getGameTime();
         Long last = LAST_MISS.get(player.getUUID());
         if (last != null && now - last < VeilForm.MISS_FX_GAP) return;

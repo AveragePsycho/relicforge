@@ -635,6 +635,8 @@ public final class CovenantService {
             return;
         }
         save(p, stack, next);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/covenant");
         Spirit joined = next.spirits().get(next.spirits().size() - 1);
         ServerLevel level = p.serverLevel();
         swirl(level, target.position(), target.getBbHeight(), false);
@@ -679,6 +681,7 @@ public final class CovenantService {
         long now = p.level().getGameTime();
         int ticks = CovenantSpec.MANTLE_SECONDS * 20;
         MANTLES.put(p.getUUID(), new Mantle(genome.seed(), s.id(), now + ticks));
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/covenant_mythic");
         MANTLE_READY.put(key(p, genome.seed()), now + ticks + CovenantSpec.MANTLE_REST * 20L);
         int amp = s.level() >= 5 ? 1 : 0;
         for (String trait : s.traits()) {

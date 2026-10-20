@@ -118,6 +118,15 @@ public final class BodyScales {
             if (Math.abs(now - 1) < 1e-4 && Math.abs(want - 1) > 0.05) {
                 e.level().playSound(null, e.getX(), e.getY(), e.getZ(), want > 1 ? SoundEvents.RAVAGER_STEP : SoundEvents.PUFFER_FISH_BLOW_OUT,
                         SoundSource.NEUTRAL, 0.8f, want > 1 ? 0.6f : 1.6f);
+                // Leaving normal size by your own toggled resize relic: Shrink or Grow yourself.
+                if (e instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> {
+                    for (int i = 0; i < SpatialCore.SEATS; i++) {
+                        RelicGenome g = core.genome(i);
+                        if (g == null || !core.isToggled(i) || !g.delivery().equals("resize")) continue;
+                        com.jams.relicforge.advancement.CodeAdvancements.award(p, BodyScale.grows(g.elements()) ? "relics/grow" : "relics/shrink");
+                        break;
+                    }
+                });
             }
         }
         if (next >= BodyScale.QUAKE_FROM) trample(e, next);

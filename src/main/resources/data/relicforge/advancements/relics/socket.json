@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:relic"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.socket.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.socket.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/relic",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

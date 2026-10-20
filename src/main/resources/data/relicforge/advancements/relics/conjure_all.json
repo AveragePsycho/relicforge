@@ -1,0 +1,124 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:conjured_greatsword"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.conjure_all.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.conjure_all.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/conjure_weapon",
+  "criteria": {
+    "blade": {
+      "trigger": "minecraft:impossible"
+    },
+    "greataxe": {
+      "trigger": "minecraft:impossible"
+    },
+    "hammer": {
+      "trigger": "minecraft:impossible"
+    },
+    "spear": {
+      "trigger": "minecraft:impossible"
+    },
+    "bow": {
+      "trigger": "minecraft:impossible"
+    },
+    "chakram": {
+      "trigger": "minecraft:impossible"
+    },
+    "shield": {
+      "trigger": "minecraft:impossible"
+    },
+    "gauntlet": {
+      "trigger": "minecraft:impossible"
+    },
+    "dagger": {
+      "trigger": "minecraft:impossible"
+    },
+    "greatsword": {
+      "trigger": "minecraft:impossible"
+    },
+    "katana": {
+      "trigger": "minecraft:impossible"
+    },
+    "rapier": {
+      "trigger": "minecraft:impossible"
+    },
+    "scythe": {
+      "trigger": "minecraft:impossible"
+    },
+    "mace": {
+      "trigger": "minecraft:impossible"
+    },
+    "halberd": {
+      "trigger": "minecraft:impossible"
+    },
+    "staff": {
+      "trigger": "minecraft:impossible"
+    },
+    "claws": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "blade"
+    ],
+    [
+      "greataxe"
+    ],
+    [
+      "hammer"
+    ],
+    [
+      "spear"
+    ],
+    [
+      "bow"
+    ],
+    [
+      "chakram"
+    ],
+    [
+      "shield"
+    ],
+    [
+      "gauntlet"
+    ],
+    [
+      "dagger"
+    ],
+    [
+      "greatsword"
+    ],
+    [
+      "katana"
+    ],
+    [
+      "rapier"
+    ],
+    [
+      "scythe"
+    ],
+    [
+      "mace"
+    ],
+    [
+      "halberd"
+    ],
+    [
+      "staff"
+    ],
+    [
+      "claws"
+    ]
+  ]
+}

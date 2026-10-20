@@ -378,6 +378,10 @@ public final class WorksRuntime {
             if (was == null || was.ok() != m.shape.ok() || was.size() != m.shape.size()) InscriptionService.sync(c.level, n.pos, n.dir);
             // rf401: forming one counts toward the Smith's Guide's Grand Works pages.
             if (m.shape.ok() && (was == null || !was.ok())) WorksBuilt.formed(c.level.getServer(), n.ins.owner, n.kind());
+            if (m.shape.ok() && (was == null || !was.ok()) && n.kind().grand()) {
+                net.minecraft.server.level.ServerPlayer sp = c.level.getServer().getPlayerList().getPlayer(n.ins.owner);
+                if (sp != null) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "workshop/grand_work_built");
+            }
         }
         if (!m.shape.ok()) {
             m.status = "works.relicforge.problem." + m.shape.problem();

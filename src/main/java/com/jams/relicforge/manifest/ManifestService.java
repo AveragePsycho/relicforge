@@ -259,6 +259,8 @@ public final class ManifestService {
         p.serverLevel().addFreshEntity(s);
         SPIRITS.put(p.getUUID(), s);
         RUNS.put(s.getUUID(), run);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/manifest");
         Visuals.send(p.serverLevel(), VfxPacket.Kind.DOPPELGANGER, genome, at, p.position(), s.getBbHeight(), 1);
         RelicSounds.play(p.level(), at.x, at.y, at.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7f, 1.6f);
         RelicSounds.play(p.level(), at.x, at.y, at.z, SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.PLAYERS, 0.8f, 1.2f);
@@ -593,6 +595,7 @@ public final class ManifestService {
     /** The deed is done: the spirit evolves (once, for good). */
     private static void evolve(ServerPlayer p, ManifestSpirit s, Run run) {
         s.setEvolved(true);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/manifest_mythic");
         String n = name(run.genome, run.state.evolve());
         s.setCustomName(Component.literal(n));
         if (s.level() instanceof ServerLevel level) {

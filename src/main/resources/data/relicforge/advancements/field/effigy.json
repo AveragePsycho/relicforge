@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:mutant_effigy"
+    },
+    "title": {
+      "translate": "advancements.relicforge.field.effigy.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.field.effigy.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/mutant",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

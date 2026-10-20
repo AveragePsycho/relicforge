@@ -52,6 +52,7 @@ public class MutantEffigyItem extends Item {
         if (player != null) m.setTarget(player);
         if (player == null || !player.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
         tell(player, "item.relicforge.mutant_effigy.used");
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/effigy");
         return InteractionResult.CONSUME;
     }
 

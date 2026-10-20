@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:original_ink"
+    },
+    "title": {
+      "translate": "advancements.relicforge.beyond.ink.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.beyond.ink.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:beyond/archivist",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

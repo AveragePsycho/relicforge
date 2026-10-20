@@ -275,6 +275,7 @@ public final class Kinesis {
             Visuals.kinesisThrow(ctx, ground(ctx, m.center), caster.getId(), m.volume, 2);
             return;
         }
+        if (!shape && caster instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "relics/kinesis");
         if (!shape) hurl(ctx, m, fill);
         else if (m.material.solid) wall(ctx, m, fill);
         else whip(ctx, m, fill);

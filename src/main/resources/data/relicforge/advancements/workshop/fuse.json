@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:relic_shard"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.fuse.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.fuse.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/shard",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

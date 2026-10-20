@@ -188,6 +188,9 @@ public final class ArtifactRules {
         MotifRule.Situation s = com.jams.relicforge.cast.RuleFacts.situation(player, 0, 0, 0,
                 target != null && target != player ? target : null, relic.seed());
         if (!r.passes(s)) return false;
+        // rf321: a Fixtures level's own perk going off (its rule key names the material; the 4/8 set bonuses don't count).
+        if (key.startsWith("set/fixtures") && com.jams.relicforge.core.artifact.DefaultArtifactPool.FIXTURES.stream().anyMatch(m -> key.contains("/" + m + "/")))
+            com.jams.relicforge.advancement.CodeAdvancements.award(player, "personnel/fixtures");
         double cd = defaultCooldown(r);
         if (cd > 0) ready.put(key, now + Math.round(cd * 20));
 

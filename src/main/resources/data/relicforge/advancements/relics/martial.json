@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:artifact_claws"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.martial.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.martial.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/cast",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

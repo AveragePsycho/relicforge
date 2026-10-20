@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:sigil_stone_blighted"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.blighted_sigil.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.blighted_sigil.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/sigil",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

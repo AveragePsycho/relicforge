@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:library_card"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.level_library.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.level_library.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "enter": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "relicforge:library"
+      }
+    }
+  }
+}

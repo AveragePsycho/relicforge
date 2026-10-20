@@ -130,6 +130,7 @@ public final class WritingService {
         if (claim != null) com.jams.relicforge.rank.SingularMythics.forged(player.server, claim); // a written Mythic claims its calamity, as a forged one does
         piece.getOrCreateTag().putBoolean(HAND, true);
         give(player, piece);
+        if (kind == WritingDraft.Kind.RELIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "beyond/ink");
         reseed(player, kind);
         player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.9f, 0.6f);
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 0.7f);

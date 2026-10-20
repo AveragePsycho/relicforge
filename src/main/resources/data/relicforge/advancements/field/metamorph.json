@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:facsimile_fang"
+    },
+    "title": {
+      "translate": "advancements.relicforge.field.metamorph.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.field.metamorph.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/facsimile",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

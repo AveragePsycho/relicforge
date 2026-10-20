@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:quench_trough"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.quench_perfect.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.quench_perfect.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/artifact",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

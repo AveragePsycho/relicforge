@@ -1,0 +1,134 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:wither_skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.all_heads.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.all_heads.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/department_head",
+  "criteria": {
+    "head_0": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:backrooms"
+          }
+        }
+      }
+    },
+    "head_1": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:boiler_rooms"
+          }
+        }
+      }
+    },
+    "head_2": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:parkade"
+          }
+        }
+      }
+    },
+    "head_3": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:pool_rooms"
+          }
+        }
+      }
+    },
+    "head_4": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:hotel"
+          }
+        }
+      }
+    },
+    "head_5": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:mall"
+          }
+        }
+      }
+    },
+    "head_6": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:library"
+          }
+        }
+      }
+    },
+    "head_7": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "relicforge:department_head",
+          "location": {
+            "dimension": "relicforge:school"
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "head_0"
+    ],
+    [
+      "head_1"
+    ],
+    [
+      "head_2"
+    ],
+    [
+      "head_3"
+    ],
+    [
+      "head_4"
+    ],
+    [
+      "head_5"
+    ],
+    [
+      "head_6"
+    ],
+    [
+      "head_7"
+    ]
+  ]
+}

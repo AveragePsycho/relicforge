@@ -487,6 +487,9 @@ public class RelicProjectile extends Projectile {
             AABB body = e.getBoundingBox().inflate(reach);
             Optional<Vec3> at = body.contains(from) ? Optional.of(from) : body.clip(from, to);
             at.ifPresent(v -> nearest.merge(living, v, (a, b) -> a.distanceToSqr(from) <= b.distanceToSqr(from) ? a : b));
+            if (at.isPresent() && e instanceof FacsimilePart part && (part.piece() == com.jams.relicforge.core.facsimile.HitParts.Piece.ARM
+                    || part.piece() == com.jams.relicforge.core.facsimile.HitParts.Piece.LEG) && ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp)
+                com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/limb");
         }
         nearest.forEach((e, v) -> out.add(new EntityHitResult(e, v)));
         out.sort(Comparator.comparingDouble(h -> h.getLocation().distanceToSqr(from)));

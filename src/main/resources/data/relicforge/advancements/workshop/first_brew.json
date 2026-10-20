@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:flask"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.first_brew.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.first_brew.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/athanor",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

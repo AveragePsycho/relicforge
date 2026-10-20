@@ -89,7 +89,7 @@ public final class Behemoth {
         int ticks = (c.integer("seconds", 25) * 20) + MutantFacsimile.MOUNT_RISE;
         MOUNTS.put(p.getUUID(), new Mount(ctx.withIntensity(1.0), p, beast, c.num("slam", 1.5), level.getGameTime() + ticks, body));
         // In its chest from the start (rf159): they rise out of the ground inside it, rather than climbing in at the top.
-        p.startRiding(beast, true);
+        if (p.startRiding(beast, true)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "field/behemoth");
         Visuals.send(level, VfxPacket.Kind.BEHEMOTH, ctx.genome(), p.position(), Vec3.ZERO, beast.getBbWidth(), 1);
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_EMERGE, SoundSource.PLAYERS, 2.0f, 0.7f);
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2f, 0.5f);

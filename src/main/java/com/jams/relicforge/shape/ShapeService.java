@@ -314,6 +314,7 @@ public final class ShapeService {
     /** Attributes for what's worn now. */
     private static void apply(ServerPlayer player, State s) {
         Shape arms = s.arms();
+        if (arms != null) com.jams.relicforge.advancement.CodeAdvancements.award(player, "field/metamorph");
         ShapeRules.Arms a = arms == null ? null : ShapeRules.arms(arms);
         set(player, ARMS_DAMAGE, a == null ? 0 : a.damage());
         set(player, ARMS_SPEED, a == null ? 0 : a.attackSpeed());

@@ -451,6 +451,8 @@ public final class Ledger extends SavedData {
             com.jams.relicforge.research.Research.titlesChanged(p); // more title slots
         }
         com.jams.relicforge.research.Milestones.contract(p, c, pay);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/contract");
+        if (c.modifiers().stream().anyMatch(m -> m.risk)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/risky_contract");
         if (c.offer().kind() == QuestKind.SURVEY) {
             surveyed.add((c.offer().type() == Board.TargetType.SPIRE ? "spire:" : "hold:") + c.offer().target());
             offersAt = Long.MIN_VALUE;

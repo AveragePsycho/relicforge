@@ -150,6 +150,12 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.lookingGlassFlip")
             .define("lookingGlassFlip", true);
 
+    public static final ForgeConfigSpec.BooleanValue ADVANCEMENT_BINDER = BUILDER
+            .comment("The advancements screen as a coffee-stained ring binder while one of Relic Forge's dividers is open, and its",
+                    "advancements' toasts as paper slips. Off: plain vanilla screen and toasts.")
+            .translation("relicforge.configgui.client.advancementBinder")
+            .define("advancementBinder", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean lookingGlassFlip() {

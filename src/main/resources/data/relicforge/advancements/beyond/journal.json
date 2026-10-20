@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:archivist_page"
+    },
+    "title": {
+      "translate": "advancements.relicforge.beyond.journal.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.beyond.journal.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/the_wall",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -109,6 +109,7 @@ public final class SignatureService {
             if (sig.trigger().equals("opening") && s.state.stacks() == 0) amount++;
             int before = s.state.gain(sig, amount, ctx.level().getGameTime());
             if (before < 0) return;
+            if (before < 5 && s.state.stacks() >= 5 && ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "relics/stack_5");
             if (sig.has("sting")) {
                 AfflictionService.damage(ctx, target, sig.value("sting", s.state.stacks()) * s.refDamage);
                 Visuals.burst(ctx, target.getBoundingBox().getCenter(), 6);
@@ -285,6 +286,7 @@ public final class SignatureService {
                 Afflictions.SignatureStacks s = blessing(bearer, a, g);
                 int before = s.state.gain(sig, sig.gainPerTrigger(), bearer.level().getGameTime());
                 if (before < 0) return;
+                if (before < 5 && s.state.stacks() >= 5 && bearer instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "relics/stack_5");
                 if (sig.twist().equals(SignatureParts.SPREAD)) spreadBlessing(bearer, g, sig.gainPerTrigger());
                 if (before < sig.maxStacks() && s.state.full(sig)) onFull(bearer, s);
             });

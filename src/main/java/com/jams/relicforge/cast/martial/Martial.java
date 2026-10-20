@@ -68,6 +68,7 @@ public final class Martial {
         // Only the crescent wave leaves the blade: an afterimage can't swing your weapon for you.
         if (ctx.fromAfar() && art != MartialArt.CRESCENT_WAVE) return Targeting.Hit.none();
         Swing s = new Swing(ctx, art);
+        if (ctx.caster() instanceof ServerPlayer sp) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "relics/martial");
         switch (art) {
             case SWEEPING_ARC -> Strikes.sweep(s);
             case HEAVY_BLOW -> Strikes.heavyBlow(s);

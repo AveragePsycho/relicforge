@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:blaze_rod"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.mythic.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.mythic.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/fabled",
+  "criteria": {
+    "rank": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:relic"
+            ],
+            "nbt": "{Relic:{Rarity:\"mythic\"}}"
+          }
+        ]
+      }
+    }
+  }
+}

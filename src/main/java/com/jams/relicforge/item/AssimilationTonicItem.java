@@ -61,6 +61,7 @@ public class AssimilationTonicItem extends Item {
                 player.sendSystemMessage(Component.translatable("message.relicforge.tonic", back).withStyle(ChatFormatting.LIGHT_PURPLE));
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.6f);
             });
+            com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/tonic");
         }
         if (entity instanceof Player p && p.getAbilities().instabuild) return stack;
         stack.shrink(1);

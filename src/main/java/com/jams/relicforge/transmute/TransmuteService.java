@@ -189,6 +189,7 @@ public final class TransmuteService {
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.PLAYERS, 0.5f, 0.5f);
                 player.hurt(player.damageSources().magic(), 1);
                 tolls(player);
+                com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/transmutation_mythic");
             }
         }
     };
@@ -314,6 +315,7 @@ public final class TransmuteService {
         }
         if (crawl > 0) Visuals.line(ctx, Vec3.atBottomCenterOf(feet).add(0, 0.1, 0), centre.add(0, 0.1, 0), 3);
         Visuals.send(level, VfxPacket.Kind.TRANSMUTE, ctx.genome(), centre, face, radius, guess(level, origin).ordinal());
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/transmutation");
         BlockPos o = origin;
         LivingEntity t = target;
         RelicScheduler.later(clap + crawl, () -> {

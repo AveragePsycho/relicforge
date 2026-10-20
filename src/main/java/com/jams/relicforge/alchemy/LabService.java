@@ -386,6 +386,9 @@ public final class LabService {
         ItemStack flasks = FlaskItem.of(brew, level.getGameTime());
         flasks.setCount(Math.min(flasks.getMaxStackSize(), Brewing.flasks(s)));
         player.setItemInHand(hand, flasks);
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/first_brew");
+        if (brew.form() == Form.SPLASH) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/splash_oil", "splash");
+        if (brew.form() == Form.OIL) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/splash_oil", "oil");
         if (!s.skipped) StatService.award(player, Math.max(1, Grading.xp(o.rarity(), o.quality()) / 2)); // rf396: skips pay no XP
         if (!s.skipped) AlchemyEvents.brewed(player);
         com.jams.relicforge.blight.LedgerErrands.brewed(player, brew); // rf234

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:blight_comb"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.hive_cleared.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.hive_cleared.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/hold",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

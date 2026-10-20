@@ -338,6 +338,7 @@ public final class DomeWall {
             inFront(level, player, radius);
             return;
         }
+        if (r >= radius + 2 && !inPillar) com.jams.relicforge.advancement.CodeAdvancements.award(player, "beyond/crack"); // walked into a split crack
         // over the top: turned back at the wall's line
         Entity mover = player.getRootVehicle();
         if (r >= radius - OVER_MARGIN && mover.getY() >= level.getMaxBuildHeight() - 1) turnBack(player, mover, r, radius);

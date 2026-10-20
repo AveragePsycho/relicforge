@@ -43,6 +43,7 @@ public final class FlightService {
         core.setClinging(false);
         core.setFlying(true);
         player.resetFallDistance();
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/flight");
         FlightPacket start = startPacket(player, core);
         if (start == null) return;
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), start);

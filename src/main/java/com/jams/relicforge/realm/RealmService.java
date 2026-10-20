@@ -635,6 +635,9 @@ public final class RealmService {
                 world.getGameTime(), slot);
         // No rune marks the threshold any more (rf142): the relic panel says where it is.
         data.add(realm);
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/root");
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/fold");
+        if (slot > 0) com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/fold_mythic"); // quilted onto an earlier room
         if (slot > 0 || data.inRoom(cell, slot + 1) != null) {
             openSeams(pocket, data.allInCell(cell));
             pocket.playSound(null, home, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);

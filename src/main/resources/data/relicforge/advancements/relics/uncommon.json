@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.uncommon.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.uncommon.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/relic",
+  "criteria": {
+    "rank": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:relic"
+            ],
+            "nbt": "{Relic:{Rarity:\"uncommon\"}}"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:forge_anvil"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.all_stations.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.all_stations.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "station_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:relic_forge"
+            ]
+          }
+        ]
+      }
+    },
+    "station_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:bellows_furnace"
+            ]
+          }
+        ]
+      }
+    },
+    "station_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:forge_anvil"
+            ]
+          }
+        ]
+      }
+    },
+    "station_3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:resonance_altar"
+            ]
+          }
+        ]
+      }
+    },
+    "station_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:inscription_table"
+            ]
+          }
+        ]
+      }
+    },
+    "station_5": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:quench_trough"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "station_0"
+    ],
+    [
+      "station_1"
+    ],
+    [
+      "station_2"
+    ],
+    [
+      "station_3"
+    ],
+    [
+      "station_4"
+    ],
+    [
+      "station_5"
+    ]
+  ]
+}

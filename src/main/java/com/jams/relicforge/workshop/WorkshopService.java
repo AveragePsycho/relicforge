@@ -194,6 +194,7 @@ public final class WorkshopService {
         }
         StationTier next = diamond ? StationTier.TEMPERED : StationTier.RESONANT;
         level.setBlock(pos, state.setValue(StationTier.PROPERTY, next), 3);
+        if (next == StationTier.RESONANT) resonated(player, state);
         Vec3 c = Vec3.atCenterOf(pos);
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
         level.playSound(null, pos, diamond ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1f, 1f);
@@ -201,6 +202,23 @@ public final class WorkshopService {
         tell(player, Component.translatable("message.relicforge.workshop.upgraded", Component.translatable("workshop.relicforge.tier." + next.tier.id())),
                 ChatFormatting.AQUA);
         return true;
+    }
+
+    /** Make Resonant (workshop/resonant_all): the forge stations this player has made Resonant, kept over death. */
+    private static void resonated(ServerPlayer player, BlockState state) {
+        net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (!key.getNamespace().equals(com.jams.relicforge.RelicForge.MODID)) return;
+        boolean forge = false;
+        for (Station s : Station.values()) forge |= s.id().equals(key.getPath());
+        if (!forge) return;
+        net.minecraft.nbt.CompoundTag root = player.getPersistentData();
+        if (!root.contains(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG)) root.put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, new net.minecraft.nbt.CompoundTag());
+        net.minecraft.nbt.CompoundTag kept = root.getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        net.minecraft.nbt.CompoundTag done = kept.getCompound("relicforge_resonant_stations");
+        done.putBoolean(key.getPath(), true);
+        kept.put("relicforge_resonant_stations", done);
+        for (Station s : Station.values()) if (!done.getBoolean(s.id())) return;
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/resonant_all");
     }
 
     // --- repairs ------------------------------------------------------------------------------
@@ -626,6 +644,7 @@ public final class WorkshopService {
                 w.brittleness = quench.brittleness();
                 // The client's score is taken up to what the accessibility widening (at most 2x) allows.
                 w.scores.put(Stage.QUENCH, Math.max(quench.score(window), Math.min(score, quench.score(window * 2))));
+                if (w.score(Stage.QUENCH) >= Grading.PERFECT) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/quench_perfect");
                 WorkpieceNbt.write(stack, w);
                 finish(player, hand, stack, w, msg.pos());
                 return;
@@ -751,6 +770,7 @@ public final class WorkshopService {
                 a = gen.forge(a, w.picks, w.strengths, w.weaves, w.overs, o.flaws());
                 result = ArtifactNbt.toStack(a);
                 name = result.getHoverName();
+                if (a.rarity() == Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/mythic_artifact");
             }
         }
         if (result.isEmpty()) {

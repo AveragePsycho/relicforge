@@ -140,6 +140,7 @@ public final class Shaper {
             return;
         }
         drop(level, player, drops);
+        if (raise) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/world_shaper");
         BlockPos at = BlockPos.containing(land[0], level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(land[0]), (int) Math.floor(land[1])), land[1]);
         level.playSound(null, at, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 1.4f, raise ? 0.55f : 0.45f);
         level.playSound(null, at, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 1.2f, 0.5f);

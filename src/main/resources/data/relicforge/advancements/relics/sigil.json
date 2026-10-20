@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:sigil_stone"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.sigil.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.sigil.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/relic",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

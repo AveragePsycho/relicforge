@@ -1,0 +1,247 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:facsimile_tooth"
+    },
+    "title": {
+      "translate": "advancements.relicforge.field.parts.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.field.parts.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/facsimile",
+  "criteria": {
+    "part_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_barbel"
+            ]
+          }
+        ]
+      }
+    },
+    "part_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_bile"
+            ]
+          }
+        ]
+      }
+    },
+    "part_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_cord"
+            ]
+          }
+        ]
+      }
+    },
+    "part_3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_eye"
+            ]
+          }
+        ]
+      }
+    },
+    "part_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_fang"
+            ]
+          }
+        ]
+      }
+    },
+    "part_5": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_fin"
+            ]
+          }
+        ]
+      }
+    },
+    "part_6": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_fluke"
+            ]
+          }
+        ]
+      }
+    },
+    "part_7": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_gill"
+            ]
+          }
+        ]
+      }
+    },
+    "part_8": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_lure"
+            ]
+          }
+        ]
+      }
+    },
+    "part_9": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_membrane"
+            ]
+          }
+        ]
+      }
+    },
+    "part_10": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_plate"
+            ]
+          }
+        ]
+      }
+    },
+    "part_11": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_rib"
+            ]
+          }
+        ]
+      }
+    },
+    "part_12": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_scale"
+            ]
+          }
+        ]
+      }
+    },
+    "part_13": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_sinew"
+            ]
+          }
+        ]
+      }
+    },
+    "part_14": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:facsimile_tooth"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "part_0"
+    ],
+    [
+      "part_1"
+    ],
+    [
+      "part_2"
+    ],
+    [
+      "part_3"
+    ],
+    [
+      "part_4"
+    ],
+    [
+      "part_5"
+    ],
+    [
+      "part_6"
+    ],
+    [
+      "part_7"
+    ],
+    [
+      "part_8"
+    ],
+    [
+      "part_9"
+    ],
+    [
+      "part_10"
+    ],
+    [
+      "part_11"
+    ],
+    [
+      "part_12"
+    ],
+    [
+      "part_13"
+    ],
+    [
+      "part_14"
+    ]
+  ]
+}

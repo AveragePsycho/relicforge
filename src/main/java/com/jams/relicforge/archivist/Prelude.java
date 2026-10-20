@@ -64,7 +64,10 @@ public final class Prelude {
         }
         // Only an entry on this reader's board, read in a book they opened.
         if (n < 1 || n > Journal.ENTRIES || !atBook(p) || !page(p).waiting().contains(n)) return;
-        ArchivistState.markRead(p.getServer(), p.getUUID(), n);
+        if (ArchivistState.markRead(p.getServer(), p.getUUID(), n)) {
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/journal");
+            if (ArchivistState.of(p.getServer()).readMask(p.getUUID()) == (1 << Journal.ENTRIES) - 1) com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/all_journal");
+        }
     }
 
     /** {@code p} sends a Hegemon Kernel upstairs from the board: the prelude begins. */
@@ -76,6 +79,7 @@ public final class Prelude {
         String who = p.getGameProfile().getName();
         if (!ArchivistState.sendKernel(server, who)) return;
         p.getInventory().getItem(slot).shrink(1);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/kernel_sent");
         p.sendSystemMessage(Component.translatable("archivist.relicforge.kernel.sent"));
         p.playNotifySound(SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6f, 0.5f);
         for (ServerPlayer o : server.getPlayerList().getPlayers())

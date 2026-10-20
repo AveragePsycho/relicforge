@@ -77,7 +77,10 @@ public class PocketMenu extends AbstractContainerMenu {
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
-        if (pocket != null && player instanceof ServerPlayer sp && pocket.takeDirty()) send(sp, pocket);
+        if (pocket != null && player instanceof ServerPlayer sp && pocket.takeDirty()) {
+            send(sp, pocket);
+            if (pocket.piles().total() >= 1000) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "workshop/pocket_full");
+        }
     }
 
     public static void send(ServerPlayer sp, Pocket pocket) {

@@ -193,6 +193,7 @@ public final class ArcanaService {
         Deck.Drawn d = deck.draw(rng(p, "draw"), handMax, jokers(p));
         if (d.card() == null) return; // a press that can't draw is refused before the cast ({@link #refusal})
         write(stack, d.deck());
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/arcana");
         synced(p);
         sound(p, d.reshuffled() ? SoundEvents.BOOK_PUT : SoundEvents.BOOK_PAGE_TURN, d.reshuffled() ? 0.9f : 1.2f);
         if (d.reshuffled()) p.displayClientMessage(Component.translatable("message.relicforge.arcana.reshuffled"), true);
@@ -219,6 +220,7 @@ public final class ArcanaService {
         for (ArcanaRules.Strike s : play.strikes()) fire(ctx, s, target, point, chain);
         Visuals.ring(ctx, point, play.combo().kind() == Combo.Kind.HIGH ? 1.5 : 3.0);
         announce(p, play, hand);
+        if (hand.stream().anyMatch(Card::isMajor)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/arcana_mythic");
     }
 
     /** The stacked deck's cut: the top card goes to the bottom (a dry pile is shuffled back first). */

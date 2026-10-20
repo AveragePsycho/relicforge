@@ -404,6 +404,9 @@ public final class Targeting {
             var at = e.getBoundingBox().inflate(0.3).clip(from, to);
             if (at.isEmpty()) continue;
             nearest.merge(living(e), at.get().distanceToSqr(from), Math::min);
+            if (e instanceof com.jams.relicforge.entity.FacsimilePart part && (part.piece() == com.jams.relicforge.core.facsimile.HitParts.Piece.ARM
+                    || part.piece() == com.jams.relicforge.core.facsimile.HitParts.Piece.LEG) && ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp)
+                com.jams.relicforge.advancement.CodeAdvancements.award(sp, "field/limb");
         }
         List<LivingEntity> hits = new ArrayList<>(nearest.keySet());
         hits.sort(Comparator.comparingDouble(nearest::get));

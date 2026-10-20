@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:facsimile_rib"
+    },
+    "title": {
+      "translate": "advancements.relicforge.field.nine_legs.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.field.nine_legs.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:field/all_kinds",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

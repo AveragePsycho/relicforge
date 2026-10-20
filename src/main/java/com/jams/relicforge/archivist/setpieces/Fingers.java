@@ -492,6 +492,7 @@ final class Fingers {
         double[] cut = FingerShape.spine(now, FingerShape.PROX);
         if (cutter != null) {
             SetPieces.tookPart(cutter);
+            com.jams.relicforge.advancement.CodeAdvancements.award(cutter, "beyond/finger");
             d.lookX = cutter.getX();
             d.lookY = cutter.getY();
             d.lookZ = cutter.getZ();

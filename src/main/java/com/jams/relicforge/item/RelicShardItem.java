@@ -197,6 +197,7 @@ public class RelicShardItem extends Item {
         server.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1f, 1.2f);
         player.displayClientMessage(Component.translatable("message.relicforge.shards_fused",
                 Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()))), true);
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/fuse");
     }
 
     /** Moves up to {@code max} shards of {@code rarity} out of {@code s}, each with its own seed. */

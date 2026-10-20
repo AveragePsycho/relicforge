@@ -705,6 +705,7 @@ public final class SwarmService {
             com.jams.relicforge.juice.Juice.refused(p, Component.translatable("message.relicforge.swarm.empty"));
             return;
         }
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/swarm");
         Aim aim = aim(p, s.spec.range());
         Squad next = null;
         for (Squad q : s.squads) {
@@ -777,6 +778,7 @@ public final class SwarmService {
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
             fx(level, s.genome, p.position().add(0, p.getBbHeight() / 2, 0), p.position(), p.getBbHeight(), SwarmLook.FX_SCATTER);
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/swarm_mythic");
         }
         level.playSound(null, p.blockPosition(), sound(s), SoundSource.PLAYERS, 1f, 0.9f);
         p.displayClientMessage(Component.translatable("message.relicforge.swarm.shape." + shape), true);

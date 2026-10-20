@@ -68,6 +68,7 @@ public class GodboxItem extends Item {
         stack.getOrCreateTag().remove(ASKED);
         stack.getOrCreateTag().putBoolean(USED, true);
         Rewinding.start(sp.getServer(), sp.getGameProfile().getName());
+        com.jams.relicforge.advancement.CodeAdvancements.award(sp, "beyond/godbox");
         return InteractionResultHolder.consume(stack);
     }
 

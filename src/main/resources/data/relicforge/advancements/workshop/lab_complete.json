@@ -1,0 +1,97 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:alembic"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.lab_complete.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.lab_complete.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/athanor",
+  "criteria": {
+    "lab_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:athanor"
+            ]
+          }
+        ]
+      }
+    },
+    "lab_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:mortar"
+            ]
+          }
+        ]
+      }
+    },
+    "lab_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:crucible"
+            ]
+          }
+        ]
+      }
+    },
+    "lab_3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:alembic"
+            ]
+          }
+        ]
+      }
+    },
+    "lab_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:sealing_bench"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "lab_0"
+    ],
+    [
+      "lab_1"
+    ],
+    [
+      "lab_2"
+    ],
+    [
+      "lab_3"
+    ],
+    [
+      "lab_4"
+    ]
+  ]
+}

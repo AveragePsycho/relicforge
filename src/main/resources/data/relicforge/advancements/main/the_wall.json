@@ -12,9 +12,9 @@
     "frame": "goal",
     "show_toast": true,
     "announce_to_chat": true,
-    "hidden": true
+    "hidden": true,
+    "background": "relicforge:textures/gui/binder/bg_beyond.png"
   },
-  "parent": "relicforge:main/root",
   "criteria": {
     "wall": {
       "trigger": "minecraft:impossible"

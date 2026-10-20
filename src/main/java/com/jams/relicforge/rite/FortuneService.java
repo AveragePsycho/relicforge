@@ -576,6 +576,7 @@ public final class FortuneService {
         Fortune f = h.fortune();
         Fortune next = f.gain(1.0 / h.spec().regenSeconds(), h.spec());
         if (!next.equals(f)) h.save(next);
+        if (next.luck() >= h.spec().maxLuck()) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/fortune");
         if (streaking(p) && p.level() instanceof ServerLevel level) {
             Vec3 c = p.position().add(0, p.getBbHeight() * 0.6, 0);
             Visuals.tinted(level, LUCK_RGB, PowerCue.BOON, c, c, 0.6f, 0);
@@ -676,6 +677,7 @@ public final class FortuneService {
         RelicGenome rerolled = g.withDormant(dormant);
         stack.getOrCreateTag().put(RelicNbt.ROOT, RelicNbt.write(rerolled));
         write(stack, f.withReroll());
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/fortune_mythic");
         refreshCore(player, g.seed());
         Vec3 c = player.getBoundingBox().getCenter();
         Visuals.tinted(player.serverLevel(), LUCK_RGB, PowerCue.CATACLYSM, c, c, 1.5f, 0);

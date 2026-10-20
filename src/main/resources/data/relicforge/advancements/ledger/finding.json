@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:research_slip"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.finding.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.finding.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/ledger",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

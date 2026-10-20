@@ -204,6 +204,7 @@ public final class Seals {
                 level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.1, 0.3, 0.02);
                 player.displayClientMessage(Component.translatable("message.relicforge.seal.pressed", flasks.getCount())
                         .withStyle(ChatFormatting.GOLD), true);
+                com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/sealed");
             }
             case SealPanel.BREAK -> {
                 flasks.removeTagKey(TAG);

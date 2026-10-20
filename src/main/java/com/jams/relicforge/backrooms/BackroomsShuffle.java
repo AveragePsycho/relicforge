@@ -490,6 +490,11 @@ public final class BackroomsShuffle {
         }
         // Wild rune traps on stone that moved go with it; the redrawn rooms get fresh ones (rf148).
         com.jams.relicforge.rune.RuneTraps.queue(level, chunk);
+        // Whoever is near enough to have loaded it (coming back to rooms that moved on while they were away).
+        for (ServerPlayer near : level.players()) {
+            double ex = near.getX() - (x0 + 8), ez = near.getZ() - (z0 + 8);
+            if (!near.isSpectator() && ex * ex + ez * ez <= 160 * 160) com.jams.relicforge.advancement.CodeAdvancements.award(near, "personnel/regrow");
+        }
         // Anything caught inside a new wall is set down somewhere open nearby; a player too (rf318: one who logged
         // in on ground that shuffled while they were away), or, with nowhere open near, somewhere new in the level.
         AABB box = new AABB(x0, 0, z0, x0 + 16, h, z0 + 16);

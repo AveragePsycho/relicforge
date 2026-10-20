@@ -216,6 +216,8 @@ public final class Exosuits {
         Suit s = new Suit(genome, rite, frame(stack));
         SUITS.put(p.getUUID(), s);
         applyAttributes(p, s);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/exosuit");
         ServerLevel level = p.serverLevel();
         Vec3 c = chest(p);
         Visuals.send(level, VfxPacket.Kind.CONJURE, genome, c, c, 1.2f, 1);
@@ -440,6 +442,7 @@ public final class Exosuits {
             if (ready && !s.planted) {
                 s.planted = true;
                 applyAttributes(p, s);
+                com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/exosuit_mythic");
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.8f, 0.5f);
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 1f, 0.5f);
             } else if (s.planted && (!p.isCrouching() || offline)) {
@@ -450,6 +453,7 @@ public final class Exosuits {
         } else if (ExoSpec.PHANTOM.equals(mode)) {
             if (ready && !s.cloaked) {
                 s.cloaked = true;
+                com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/exosuit_mythic");
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8f, 1.2f);
             } else if (s.cloaked && !p.isCrouching()) {
                 uncloak(p, s);

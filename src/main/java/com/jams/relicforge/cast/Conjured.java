@@ -86,6 +86,10 @@ public final class Conjured {
 
         Vec3 hand = Targeting.handPos(p);
         Visuals.conjure(ctx.level(), g, hand, p.getLookAngle());
+        if (spec.kind() == ConjuredSpec.Kind.WIELDED) {
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "relics/conjure_weapon");
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "relics/conjure_all", spec.form()); // a datapack form counts as the built-in one it's like
+        }
         com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.3f);
         com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.PLAYERS, 0.6f, 1.4f);
         String kind = spec.kind().name().toLowerCase(Locale.ROOT);
