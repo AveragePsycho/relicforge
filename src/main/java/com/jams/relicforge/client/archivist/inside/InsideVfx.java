@@ -107,6 +107,11 @@ public final class InsideVfx {
             case InsideCues.TENDRIL_TELL -> tendrilTell(level, a, x, y);
             case InsideCues.TENDRIL_SLAM -> tendrilSlam(level, a, state(c));
             case InsideCues.TENDRIL_DEATH -> tendrilDeath(level, a);
+            // ring one's obstacles (the flesh ring)
+            case InsideCues.GATE_BEAT -> gateBeat(level, a, x, c == 1);
+            case InsideCues.CRUST_BURN -> crustBurn(level, a, x, c == 1);
+            case InsideCues.CYST_BURST -> cystBurst(level, a, x);
+            case InsideCues.CANAL_FLOW -> canalFlow(level, a, c == 1 ? -1 : 1);
             default -> {}
         }
     }
@@ -763,6 +768,76 @@ public final class InsideVfx {
         for (int i = 0; i < n(3); i++) {
             Vec3 o = new Vec3(jitter(0.5), -1.2 - R.nextDouble() * 0.5, jitter(0.5));
             mote(FONT_GOLD, BLUE, 0.22f, 14).setMotion(o.scale(-1 / 14.0)).spawn(level, at.x + o.x, at.y + o.y, at.z + o.z);
+        }
+    }
+
+    // ---- ring one's obstacles (the flesh ring) ----------------------------------------------------------------------
+
+    static final int CYST_GOLD = 0xE8D07A, CYST_GREEN = 0x9FB84A, FLESH = 0xC0604A;
+
+    /** A sphincter gate on the beat: gaping open, a pulse of the Blight's light rolls off the leaf and its breath puffs out; clenching shut, a slap of flesh. */
+    static void gateBeat(Level level, Vec3 c, float width, boolean open) {
+        float h = 3.5f;
+        if (open) {
+            for (int i = 0; i < n(10); i++) {
+                Vec3 o = new Vec3(jitter(0.6), jitter(h), jitter(width * 0.5));
+                mote(BLUE, BLIGHT, 0.3f, 18).setMotion(R.nextBoolean() ? 0.06 : -0.06, 0.01, 0).spawn(level, c.x + o.x, c.y + o.y, c.z + o.z);
+            }
+            for (int i = 0; i < n(4); i++) smoke(FLESH, 0.9f, 0.35f, 26).setMotion(R.nextBoolean() ? 0.05 : -0.05, 0.01, jitter(0.02))
+                    .spawn(level, c.x, c.y + jitter(h * 0.8), c.z + jitter(width * 0.4));
+            ring(BLIGHT, width * 0.6f, 14).setTransparencyData(fade(0.45f)).spawn(level, c.x, c.y - h + 0.05, c.z);
+            return;
+        }
+        for (int i = 0; i < n(8); i++) {
+            Vec3 o = new Vec3(jitter(0.4), jitter(h), jitter(width * 0.5));
+            mote(BLOOD, BLIGHT_DEEP, 0.2f, 12).setGravityStrength(0.3f).setMotion(jitter(0.08), 0.03, jitter(0.04))
+                    .spawn(level, c.x + o.x, c.y + o.y, c.z + o.z);
+        }
+        flare(BLIGHT, BLIGHT_DEEP, 0.9f, 6).spawn(level, c.x, c.y, c.z);
+    }
+
+    /** Font into a crust wall: embers and smoke where it lands; burnt through, a sheet of fire along the wall and ash falling. */
+    static void crustBurn(Level level, Vec3 at, float width, boolean through) {
+        if (!through) {
+            for (int i = 0; i < n(3); i++) {
+                spark(FONT_GOLD, EMBER, 0.5f, 0.08f, 8).setMotion(randomDir().scale(0.15)).spawn(level, at.x, at.y, at.z);
+            }
+            smoke(INK, 0.6f, 0.5f, 20).setMotion(jitter(0.02), 0.05, jitter(0.02)).spawn(level, at.x + jitter(0.4), at.y + 0.3, at.z + jitter(0.4));
+            return;
+        }
+        int k = n(Math.min(60, 8 + (int) width));
+        for (int i = 0; i < k; i++) {
+            double z = at.z + (R.nextDouble() - 0.5) * width, y = at.y + R.nextDouble() * 5;
+            sprite(ModParticles.FLAME, EMBER, EMBER_DEEP, 0.5f + R.nextFloat() * 0.3f, 18).setMotion(jitter(0.02), 0.08 + R.nextDouble() * 0.06, jitter(0.02))
+                    .spawn(level, at.x + jitter(2), y, z);
+            if ((i & 1) == 0) smoke(INK, 1.4f, 0.55f, 40).setMotion(jitter(0.03), 0.06, jitter(0.03)).spawn(level, at.x + jitter(2), y + 1, z);
+            if ((i & 3) == 0) mote(ASH, INK, 0.14f, 50).setGravityStrength(0.1f).setMotion(jitter(0.02), 0.02, jitter(0.02)).spawn(level, at.x + jitter(2), y + 2, z);
+        }
+        flare(FONT, FONT_GOLD, 2.4f, 10).spawn(level, at.x, at.y + 2, at.z);
+    }
+
+    /** A cyst bursts: a gout of its yellow fluid thrown up and falling, a sickly cloud, the Blight's motes boiling out, a ring. */
+    static void cystBurst(Level level, Vec3 at, float r) {
+        for (int i = 0; i < n(16); i++) {
+            Vec3 v = upward(1.2).scale(0.25 + R.nextDouble() * 0.2);
+            mote(CYST_GOLD, CYST_GREEN, 0.28f, 22).setGravityStrength(0.6f).setMotion(v).spawn(level, at.x + jitter(r * 0.5), at.y + 0.4, at.z + jitter(r * 0.5));
+        }
+        for (int i = 0; i < n(8); i++) {
+            smoke(CYST_GREEN, 1.3f, 0.45f, 34).setMotion(jitter(0.04), 0.03, jitter(0.04)).spawn(level, at.x + jitter(r * 0.6), at.y + 0.6, at.z + jitter(r * 0.6));
+        }
+        for (int i = 0; i < n(8); i++) {
+            double ang = R.nextDouble() * Math.PI * 2;
+            mote(BLUE, BLIGHT, 0.22f, 20).setMotion(Math.cos(ang) * 0.08, 0.06, Math.sin(ang) * 0.08).spawn(level, at.x, at.y + 0.5, at.z);
+        }
+        ring(CYST_GOLD, r * 1.6f + 1, 14).setTransparencyData(fade(0.6f)).spawn(level, at.x, at.y + 0.05, at.z);
+    }
+
+    /** A canal's current streaming past someone standing in it: the Blight's light (blue with the ring, violet against) running along the bed. */
+    static void canalFlow(Level level, Vec3 at, int dir) {
+        int hi = dir > 0 ? BLUE : BLIGHT, lo = dir > 0 ? SKY : BLIGHT_DEEP;
+        for (int i = 0; i < n(6); i++) {
+            mote(hi, lo, 0.18f, 16).setMotion(dir * (0.25 + R.nextDouble() * 0.1), 0, 0)
+                    .spawn(level, at.x - dir * 2 + jitter(1.5), at.y + 0.1 + R.nextDouble() * 0.3, at.z + jitter(3.5));
         }
     }
 

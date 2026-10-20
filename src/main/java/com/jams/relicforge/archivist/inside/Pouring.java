@@ -76,6 +76,12 @@ public final class Pouring {
         } else {
             if (pos.getY() < RingPlan.FLOOR - 1 || pos.getY() > RingPlan.FLOOR + RingPlan.BULKHEAD) return;
             f = RingPlan.at(RingPlan.wrap(pos.getX()) + 0.5, pos.getZ() + 0.5, 1.0);
+            // ring one's crust walls take poured Font too (FleshPlan)
+            if (f == null && Flesh.pourCrust(p, pos)) {
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                return;
+            }
         }
         if (f == null || f.kind() == Kind.WELL || f.kind() == Kind.PAD) return;
         pour(p, f, pos, ring == 2 || ring == 3 ? ring : 1);

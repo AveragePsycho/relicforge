@@ -9,7 +9,7 @@ mkdir -p $O/ingame
 if [ -z "$NOCOMPILE" ]; then
   javac --release 17 -nowarn -proc:none -d $O/ingame src/main/java/com/jams/relicforge/client/archivist/{SkySink,SkyQuads,V,WitnessMesh,DomeTear}.java \
     src/main/java/com/jams/relicforge/client/archivist/inside/InsideView.java \
-    src/main/java/com/jams/relicforge/core/archivist/inside/{RingPlan,InsideClient,InsideRules,Bands,StacksPlan,InsidePlan}.java \
+    src/main/java/com/jams/relicforge/core/archivist/inside/*.java src/main/java/com/jams/relicforge/core/archivist/inside/layout/*.java \
     src/main/java/com/jams/relicforge/core/archivist/setpieces/FingerShape.java \
     tools/archivist_preview/ArchivistPreview.java tools/archivist_preview/Sketch.java tools/return_preview/ReturnPreview.java \
     tools/inside_preview/InsidePreview.java tools/inside_preview/CellSheet.java tools/inside_preview/CellRing2.java src/main/java/com/jams/relicforge/client/archivist/inside/cells/{CellMesh,CellModels,CellIK}.java tools/inside_preview/IngamePreview.java tools/inside_preview/OverworldPreview.java tools/inside_preview/RingTwoSky.java

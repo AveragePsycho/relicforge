@@ -1,5 +1,11 @@
 package com.jams.relicforge.core.archivist.inside;
 
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout;
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout.Spot;
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout.Thing;
+import com.jams.relicforge.core.archivist.inside.layout.RingLayouts;
+import com.jams.relicforge.core.archivist.inside.layout.RingOneLayout;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -10,10 +16,12 @@ import java.util.List;
  * blocks round, so x and x + LEN are the same place (the generator repeats, the server moves anyone who crosses the
  * seam). Across it runs z, from -{@link #HALF} to +{@link #HALF}, walled at both edges. Six districts round six great
  * eyes, each entered through a bulkhead's iris door, with batteries, spawners (marrow nodes), Font wells, grafted
- * ground and a put-back pad for the way home.
+ * ground and a put-back pad for the way home. Where each stands, and the obstacles between, are the district's seeded
+ * layout ({@link RingOneLayout}, rolled from the world's seed); {@link FleshPlan} reads the obstacles block by block.
  *
  * <p>Ring positions are {@code r} in 0..LEN; the sky's mesh measures the same ring as {@code f} 0..1 round
- * ({@code WitnessMesh}), {@link #meshF}. Pure and fixed, so the generator, the server and the tests all agree.
+ * ({@code WitnessMesh}), {@link #meshF}. Pure for a given world seed, so the generator, the server, the client and the
+ * tests all agree.
  */
 public final class RingPlan {
     private RingPlan() {}
@@ -31,10 +39,23 @@ public final class RingPlan {
         return Math.floorMod(OFFSET + (int) Math.floor(d * (double) LEN / DISTRICTS), LEN);
     }
 
-    /** Which district ring position {@code r} is in. */
+    /** Which district ring position {@code r} is in (the same edges as {@link #start}). */
     public static int district(double r) {
-        double u = Math.floorMod((long) Math.floor(r) - OFFSET, LEN);
-        return Math.min(DISTRICTS - 1, (int) Math.floor(u * DISTRICTS / LEN));
+        int u = Math.floorMod((int) Math.floor(r) - OFFSET, LEN);
+        int d = Math.min(DISTRICTS - 1, (int) ((long) u * DISTRICTS / LEN));
+        if (d < DISTRICTS - 1 && u >= edge(d + 1)) d++;
+        if (d > 0 && u < edge(d)) d--;
+        return d;
+    }
+
+    /** District d's first block, counted from {@link #OFFSET}. */
+    private static int edge(int d) {
+        return (int) Math.floor(d * (double) LEN / DISTRICTS);
+    }
+
+    /** District d's length along the ring. */
+    public static int len(int d) {
+        return Math.floorMod(start((d + 1) % DISTRICTS) - start(d), LEN);
     }
 
     /** How far into its district {@code r} is. */
@@ -42,9 +63,14 @@ public final class RingPlan {
         return Math.floorMod((int) Math.floor(r) - start(district(r)), LEN);
     }
 
-    /** The district's heart, where its great eye is. */
+    /** The district's heart, where its great eye is (its eye's chamber closes off the district, G2A). */
     public static int heart(int d) {
-        return wrap(start(d) + EYE_AT);
+        return wrap(start(d) + eyeAt(d));
+    }
+
+    /** How far along district d its great eye is. */
+    public static int eyeAt(int d) {
+        return len(d) - RingOneLayout.EYE_BACK;
     }
 
     /** {@code r} as the sky's mesh measures round the ring, 0..1, district d's great eye at (d + 0.5) / 6. */
@@ -67,42 +93,17 @@ public final class RingPlan {
 
     /** The bulkhead's thickness at the district's start, its iris door's radius (centred on z 0, its foot on the floor). */
     public static final int BULKHEAD_THICK = 3, DOOR_R = 6;
-    /** The great eye's socket: at this far along, z 0, this radius. */
-    public static final int EYE_AT = 170, SOCKET_R = 12;
+    /** The great eye's socket radius (it stands {@link #eyeAt} along, z 0). */
+    public static final int SOCKET_R = 12;
     /** A battery's footprint radius, a spawner's, a well's, a put-back pad's. */
     public static final int BATTERY_R = 2, SPAWNER_R = 3, WELL_R = 4, PAD_R = 5;
+    /** Each district's batteries, spawners (marrow nodes), Font wells and graft slots; where they stand is its layout's. */
+    public static final int BATTERY_COUNT = 3, SPAWNER_COUNT = 2, WELL_COUNT = 2, GRAFT_COUNT = 4;
 
-    /** Local positions {along, z} of each district's batteries, spawners, wells, graft slots and put-back pad. */
-    public static final int[][] BATTERIES = {{80, -50}, {205, 58}, {290, -38}};
-    public static final int[][] SPAWNERS = {{120, 48}, {262, 22}};
-    public static final int[][] WELLS = {{48, 34}, {200, -60}};
-    public static final int[][] GRAFTS = {{40, -62}, {130, -20}, {300, 58}, {222, -28}};
-    public static final int[] PAD = {22, 72};
-    /**
-     * Each district's rift (blight/archivist-inside-design.md I9A: light bridges over the rifts in the band): a gash
-     * right across the floor from {@code RIFT_AT} for {@code RIFT_LEN} along, open to the dark below. Its light bridge
-     * stands while the battery on either side of it is lit (batteries 0 and 1), {@code BRIDGE_HALF} either side of the
-     * middle.
-     */
-    public static final int RIFT_AT = 92, RIFT_LEN = 12, BRIDGE_HALF = 3;
-
-    /** Whether local position {@code l} along a district is in its rift. */
-    public static boolean inRift(int l) {
-        return l >= RIFT_AT && l < RIFT_AT + RIFT_LEN;
+    /** District d's seeded layout in this world (blight/archivist-inside-design.md G1A-G3A): where everything stands. */
+    public static DistrictLayout layout(int d) {
+        return RingLayouts.current(1, d);
     }
-
-    /** Whether {@code z} is on a rift's bridge. */
-    public static boolean onBridge(int z) {
-        return z >= -BRIDGE_HALF && z < BRIDGE_HALF;
-    }
-
-    /** Ring position of district d's rift's first block. */
-    public static int rift(int d) {
-        return wrap(start(d) + RIFT_AT);
-    }
-
-    /** The district's local band left clear for the seam (r = 0 falls inside district 5's). */
-    static final int SEAM_LO = 210, SEAM_HI = 270;
 
     /** INDEX: ring two's index stones (ring one has none). */
     public enum Kind { DOOR, SOCKET, BATTERY, SPAWNER, WELL, PAD, INDEX }
@@ -115,39 +116,70 @@ public final class RingPlan {
         }
     }
 
-    private static final List<Feature> FEATURES = build();
+    /** The features and graft slots of this world's layouts, rebuilt when the world's seed changes. */
+    private record Built(long seed, List<Feature> features, List<int[]> slots) {}
 
-    private static List<Feature> build() {
+    private static volatile Built built;
+
+    private static Built built() {
+        long seed = RingLayouts.seed();
+        Built b = built;
+        if (b == null || b.seed != seed) {
+            b = build(seed);
+            built = b;
+        }
+        return b;
+    }
+
+    /** Each district's organs from its layout's sockets, in the order they always came (so ids are kept). */
+    private static Built build(long seed) {
         List<Feature> out = new ArrayList<>();
+        DistrictLayout[] ls = new DistrictLayout[DISTRICTS];
         for (int d = 0; d < DISTRICTS; d++) {
+            DistrictLayout L = ls[d] = seed == RingLayouts.seed() ? RingLayouts.current(1, d) : RingLayouts.of(seed, 1, d);
             int s = start(d);
             out.add(new Feature(Kind.DOOR, d, 0, wrap(s + 1), 0, DOOR_R));
-            out.add(new Feature(Kind.SOCKET, d, 0, wrap(s + EYE_AT), 0, SOCKET_R));
-            for (int i = 0; i < BATTERIES.length; i++) out.add(new Feature(Kind.BATTERY, d, i, wrap(s + BATTERIES[i][0]), BATTERIES[i][1], BATTERY_R));
-            for (int i = 0; i < SPAWNERS.length; i++) out.add(new Feature(Kind.SPAWNER, d, i, wrap(s + SPAWNERS[i][0]), SPAWNERS[i][1], SPAWNER_R));
-            for (int i = 0; i < WELLS.length; i++) out.add(new Feature(Kind.WELL, d, i, wrap(s + WELLS[i][0]), WELLS[i][1], WELL_R));
-            out.add(new Feature(Kind.PAD, d, 0, wrap(s + PAD[0]), PAD[1], PAD_R));
+            Spot eye = L.spot(Thing.EYE, 0);
+            out.add(new Feature(Kind.SOCKET, d, 0, wrap(s + eye.l()), eye.z(), SOCKET_R));
+            add(out, L, Thing.BATTERY, BATTERY_COUNT, d, s);
+            add(out, L, Thing.SPAWNER, SPAWNER_COUNT, d, s);
+            add(out, L, Thing.WELL, WELL_COUNT, d, s);
+            add(out, L, Thing.PAD, 1, d, s);
         }
-        return Collections.unmodifiableList(out);
+        List<int[]> slots = new ArrayList<>();
+        for (int i = 0; i < GRAFT_COUNT; i++) {
+            for (int d = 0; d < DISTRICTS; d++) {
+                Spot g = ls[d].spot(Thing.GRAFT, i);
+                slots.add(new int[] {wrap(start(d) + g.l()), g.z()});
+            }
+        }
+        return new Built(seed, Collections.unmodifiableList(out), Collections.unmodifiableList(slots));
+    }
+
+    private static void add(List<Feature> out, DistrictLayout L, Thing t, int n, int d, int s) {
+        for (int i = 0; i < n; i++) {
+            Spot p = L.spot(t, i);
+            out.add(new Feature(t.kind, d, i, wrap(s + p.l()), p.z(), p.radius()));
+        }
     }
 
     public static List<Feature> features() {
-        return FEATURES;
+        return built().features;
     }
 
     public static List<Feature> features(Kind kind) {
         List<Feature> out = new ArrayList<>();
-        for (Feature f : FEATURES) if (f.kind == kind) out.add(f);
+        for (Feature f : features()) if (f.kind == kind) out.add(f);
         return out;
     }
 
     public static Feature feature(Kind kind, int district, int index) {
-        for (Feature f : FEATURES) if (f.kind == kind && f.district == district && f.index == index) return f;
+        for (Feature f : features()) if (f.kind == kind && f.district == district && f.index == index) return f;
         return null;
     }
 
     public static Feature byId(int id) {
-        for (Feature f : FEATURES) if (f.id() == id) return f;
+        for (Feature f : features()) if (f.id() == id) return f;
         return null;
     }
 
@@ -155,7 +187,7 @@ public final class RingPlan {
     public static Feature at(double r, double z, double slack) {
         Feature best = null;
         double bestD = Double.MAX_VALUE;
-        for (Feature f : FEATURES) {
+        for (Feature f : features()) {
             // from the feature's middle (a block's middle is at its index + 0.5)
             double dr = toward(f.r, (int) Math.floor(r)) + (r - Math.floor(r)), dz = z - f.z;
             double d;
@@ -173,17 +205,9 @@ public final class RingPlan {
         return best;
     }
 
-    /** Graft slots round the ring {r, z}, in the order taken ground fills them. */
+    /** Graft slots round the ring {r, z}, in the order taken ground fills them: every district's first, then its second... */
     public static List<int[]> graftSlots() {
-        return SLOTS;
-    }
-
-    private static final List<int[]> SLOTS = slots();
-
-    private static List<int[]> slots() {
-        List<int[]> out = new ArrayList<>();
-        for (int[] g : GRAFTS) for (int d = 0; d < DISTRICTS; d++) out.add(new int[] {wrap(start(d) + g[0]), g[1]});
-        return Collections.unmodifiableList(out);
+        return built().slots;
     }
 
     /** Clear of the seam: nothing that matters lies within the seam's band, so the world on both sides of it is the plan's alone. */

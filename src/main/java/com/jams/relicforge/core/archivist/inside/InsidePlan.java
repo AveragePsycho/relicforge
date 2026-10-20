@@ -2,9 +2,13 @@ package com.jams.relicforge.core.archivist.inside;
 
 import static com.jams.relicforge.core.archivist.inside.RingPlan.*;
 
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout.Spot;
+import com.jams.relicforge.core.archivist.inside.layout.Ground;
+
 /**
- * Ring one as blocks (blight/archivist-inside-design.md I2A/I9A): every block of the band drawn from {@link RingPlan}
- * and where the fight stands ({@link View}), so the chunk generator, the server putting a door or battery right after
+ * Ring one as blocks (blight/archivist-inside-design.md I2A/I9A, G1A-G3A): every block of the band drawn from its
+ * district's seeded layout ({@link RingPlan#layout}, its obstacles through {@link FleshPlan}) and where the fight stands
+ * ({@link View}), so the chunk generator, the server putting a door or battery right after
  * it changes, and the break protection all agree on what belongs where. Pure; a column at a time, any order, any
  * thread. The block each {@link Fill} is lives with the generator.
  *
@@ -53,7 +57,11 @@ public final class InsidePlan {
          *  seal once poured). */
         CHAIN, QUILL, WAX,
         /** Cleared on purpose (the open eye's window well): air over what the floor would have been. */
-        HOLLOW
+        HOLLOW,
+
+        // ---- ring one's obstacles (the flesh ring, seeded layout G3A; FleshPlan) ----
+        /** A cyst: tag 0 whole, 1 its husk once burst. A vein canal's bed: tag 0 its current runs along the ring, 1 against. */
+        CYST, CANAL
     }
 
     @FunctionalInterface
@@ -81,6 +89,23 @@ public final class InsidePlan {
 
         /** Whether district d's rift has its light bridge up. */
         default boolean bridge(int d) {
+            return false;
+        }
+
+        // ring one's obstacles (FleshPlan)
+
+        /** Whether ring one's sphincter gates stand open (they go by the Heart's beat). */
+        default boolean gatesOpen(int d) {
+            return false;
+        }
+
+        /** Whether crust wall {@code wall} of district d is burnt through. */
+        default boolean crustBurnt(int d, int wall) {
+            return false;
+        }
+
+        /** Whether cyst {@code i} of district d lies burst. */
+        default boolean cystBurst(int d, int i) {
             return false;
         }
 
@@ -133,9 +158,17 @@ public final class InsidePlan {
         return out[0];
     }
 
-    /** The floor's top block at (x, z) (folds stand one higher). */
+    /** The floor's top block at (x, z) on ring one (folds stand one higher; a scar pit's floor lies lower). */
     public static int top(int x, int z) {
-        return FLOOR + fold(wrap(x), z);
+        int r = wrap(x);
+        if (Math.abs(z + 0.5) < HALF) {
+            int d = district(r), l = local(r);
+            FleshPlan.District m = FleshPlan.of(d);
+            Ground g = m.ground(l, z);
+            if (g == Ground.PIT) return FLOOR - m.pitDepth(l, z);
+            if (g != Ground.FLOOR && l >= BULKHEAD_THICK) return FLOOR;
+        }
+        return FLOOR + fold(r, z);
     }
 
     /** How far across from the middle, counting cells (0 for the two middle rows). */
@@ -170,58 +203,192 @@ public final class InsidePlan {
             wall(x, z, r, u, lo, hi, clean, s);
             return;
         }
-        if (inRift(l)) {
-            rift(x, z, l, lo, hi, v.bridge(d), clean, s);
-            return;
-        }
-        int top = top(x, z);
-        for (int y = lo; y <= Math.min(hi, top - 1); y++) s.put(x, y, z, y >= FLOOR ? Fill.TISSUE : Fill.TISSUE_DEEP, 0);
-        double rc = l + 0.5, zc = z + 0.5;
-
         if (l < BULKHEAD_THICK) {
+            int top = FLOOR + fold(r, z);
+            for (int y = lo; y <= Math.min(hi, top - 1); y++) s.put(x, y, z, y >= FLOOR ? Fill.TISSUE : Fill.TISSUE_DEEP, 0);
             if (inY(top, lo, hi)) surface(x, z, r, top, clean, s);
             bulkhead(x, z, u, l, lo, hi, d, v, s);
             return;
         }
-        double eye = Math.hypot(rc - EYE_AT, zc);
-        if (eye < SOCKET_R + 1) {
-            socket(x, z, top, lo, hi, eye, zc, v.eyeOpen(d), r, clean, s);
+        FleshPlan.District m = FleshPlan.of(d);
+        Ground g = m.ground(l, z);
+        if (g == Ground.RIFT || g == Ground.BRIDGE) {
+            rift(x, z, m, l, lo, hi, v.bridge(d), clean, s);
             return;
         }
-        for (int i = 0; i < BATTERIES.length; i++) {
-            double q = Math.hypot(rc - BATTERIES[i][0], zc - BATTERIES[i][1]);
-            if (q < 2.6) {
-                if (inY(top, lo, hi)) surface(x, z, r, top, clean, s);
-                battery(x, z, top, lo, hi, q, v.battery(d, i), s);
+        int top = g == Ground.FLOOR ? FLOOR + fold(r, z) : g == Ground.PIT ? FLOOR - m.pitDepth(l, z) : FLOOR;
+        for (int y = lo; y <= Math.min(hi, top - 1); y++) s.put(x, y, z, y >= FLOOR ? Fill.TISSUE : Fill.TISSUE_DEEP, 0);
+        switch (g) {
+            case WALL -> {
+                int rim = m.gateRim(l, z);
+                mass(x, z, r, lo, hi, clean, rim >= 0 && m.leaf(rim, l) ? (v.gatesOpen(d) ? 2 : 1) : 0, s);
                 return;
             }
-        }
-        for (int i = 0; i < SPAWNERS.length; i++) {
-            double q = Math.hypot(rc - SPAWNERS[i][0], zc - SPAWNERS[i][1]);
-            if (q < SPAWNER_R + 0.4) {
-                if (inY(top, lo, hi)) surface(x, z, r, top, clean, s);
-                marrow(x, z, top, lo, hi, q, v.spawnerClean(d, i), s);
+            case GATE -> {
+                int gi = m.gate(l, z);
+                if (inY(FLOOR, lo, hi)) surface(x, z, r, FLOOR, clean, s);
+                if (gi >= 0) gate(x, z, r, lo, hi, m.gates.get(gi), m.leaf(gi, l), v.gatesOpen(d), clean, s);
                 return;
             }
-        }
-        for (int i = 0; i < WELLS.length; i++) {
-            double q = Math.hypot(rc - WELLS[i][0], zc - WELLS[i][1]);
-            if (q < WELL_R + 0.6) {
-                well(x, z, FLOOR, lo, hi, q, v.well(d, i), s);
+            case CRUST -> {
+                crustWall(x, z, r, lo, hi, v.crustBurnt(d, m.wall(l, z)), s);
                 return;
             }
-        }
-        double pad = Math.hypot(rc - PAD[0], zc - PAD[1]);
-        if (pad < PAD_R) {
-            if (inY(FLOOR, lo, hi)) {
-                boolean lit = v.padLit(d);
-                Fill f = pad > PAD_R - 1 ? Fill.PAD_RING : pad < 1.5 ? Fill.PAD_CORE : Fill.PAD;
-                s.put(x, FLOOR, z, f, lit ? 1 : 0);
+            case CANAL, CANAL_BACK -> {
+                if (inY(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.CANAL, g == Ground.CANAL ? 0 : 1);
+                return;
             }
-            if (top > FLOOR && inY(top, lo, hi)) s.put(x, top, z, Fill.TISSUE, 0);
-            return;
+            case CYST -> {
+                int ci = m.cyst(l, z);
+                cyst(x, z, l, lo, hi, ci < 0 ? null : m.cysts.get(ci), ci >= 0 && v.cystBurst(d, ci), s);
+                return;
+            }
+            case PIT -> {
+                if (inY(top, lo, hi)) {
+                    if (!clean && hash(r, z, 64) > 0.84) s.put(x, top, z, Fill.CRUST, 1);
+                    else s.put(x, top, z, Fill.TISSUE_DEEP, 0);
+                }
+                return;
+            }
+            default -> {}
+        }
+        double rc = l + 0.5, zc = z + 0.5;
+        for (Spot o : m.organs) {
+            double q = Math.hypot(rc - o.l(), zc - o.z());
+            switch (o.thing()) {
+                case EYE -> {
+                    if (q < SOCKET_R + 1) {
+                        socket(x, z, top, lo, hi, q, zc - o.z(), v.eyeOpen(d), r, clean, s);
+                        return;
+                    }
+                }
+                case BATTERY -> {
+                    if (q < 2.6) {
+                        if (inY(top, lo, hi)) surface(x, z, r, top, clean, s);
+                        battery(x, z, top, lo, hi, q, v.battery(d, o.index()), s);
+                        return;
+                    }
+                }
+                case SPAWNER -> {
+                    if (q < SPAWNER_R + 0.4) {
+                        if (inY(top, lo, hi)) surface(x, z, r, top, clean, s);
+                        marrow(x, z, top, lo, hi, q, v.spawnerClean(d, o.index()), s);
+                        return;
+                    }
+                }
+                case WELL -> {
+                    if (q < WELL_R + 0.6) {
+                        well(x, z, FLOOR, lo, hi, q, v.well(d, o.index()), s);
+                        return;
+                    }
+                }
+                case PAD -> {
+                    if (q < PAD_R) {
+                        pad(x, z, top, lo, hi, q, v.padLit(d), s);
+                        return;
+                    }
+                }
+                default -> {}
+            }
         }
         if (inY(top, lo, hi)) surface(x, z, r, top, clean, s);
+    }
+
+    /** A put-back pad set in the floor: its ring and its middle lit while it's the way home. */
+    static void pad(int x, int z, int top, int lo, int hi, double q, boolean lit, Sink s) {
+        if (inY(FLOOR, lo, hi)) {
+            Fill f = q > PAD_R - 1 ? Fill.PAD_RING : q < 1.5 ? Fill.PAD_CORE : Fill.PAD;
+            s.put(x, FLOOR, z, f, lit ? 1 : 0);
+        }
+        if (top > FLOOR && inY(top, lo, hi)) s.put(x, top, z, Fill.TISSUE, 0);
+    }
+
+    // ---- ring one's obstacles (FleshPlan) ---------------------------------------------------------------------------
+
+    /**
+     * A tissue mass {@link FleshPlan#MASS} high (a spine, a baffle, a canal's bank, the eye chamber's shoulders): deep
+     * tissue with a vein band, the Blight's crust streaking it where it holds, the floor's skin over its top and barriers
+     * above to the walls' height. {@code rim} 1 or 2: it frames a sphincter gate's leaf (2 while the gate stands open).
+     */
+    static void mass(int x, int z, int r, int lo, int hi, boolean clean, int rim, Sink s) {
+        int topY = FLOOR + FleshPlan.MASS;
+        for (int y = Math.max(lo, FLOOR); y <= Math.min(hi, FLOOR + WALL); y++) {
+            int h = y - FLOOR;
+            if (y > topY) {
+                s.put(x, y, z, Fill.BARRIER, 0);
+            } else if (rim > 0 && h >= 1 && h <= FleshPlan.GATE_H + 1) {
+                s.put(x, y, z, Fill.DOOR_RIM, rim == 2 ? 1 : 0);
+            } else if (y == topY) {
+                surface(x, z, r, y, clean, s);
+            } else if (h == FleshPlan.MASS - 3) {
+                s.put(x, y, z, Fill.VEIN, clean ? 1 : 0);
+            } else if (!clean && h > 0 && hash(r / 3, z / 3, 65) > 0.8 && h < 2 + hash(r / 3, z / 3, 66) * 7) {
+                s.put(x, y, z, Fill.CRUST, 1);
+            } else {
+                s.put(x, y, z, Fill.TISSUE_DEEP, 0);
+            }
+        }
+    }
+
+    /**
+     * A sphincter gate's way through its wall: open floor {@link FleshPlan#GATE_H} high under a lintel of the rim, its
+     * leaf (the wall's two middle layers) an iris of blades and the Blight's seam while shut, nothing while open; the
+     * mass goes on over it.
+     */
+    static void gate(int x, int z, int r, int lo, int hi, FleshPlan.Box box, boolean leaf, boolean open, boolean clean, Sink s) {
+        double midY = FLOOR + 1 + FleshPlan.GATE_H / 2.0, midZ = box.midZ();
+        for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + WALL); y++) {
+            int h = y - FLOOR;
+            if (h <= FleshPlan.GATE_H) {
+                if (!leaf || open) continue;
+                double dy = (y + 0.5 - midY) * 10.0 / FleshPlan.GATE_H, dz = z + 0.5 - midZ, rr = Math.hypot(dy, dz);
+                double ang = Math.atan2(dy, dz) + rr * 0.22;
+                double k = (ang / (Math.PI * 2) + 1) * 8, frac = k - Math.floor(k);
+                s.put(x, y, z, Fill.DOOR_LID, frac < 0.2 || rr < 0.9 ? 2 : ((int) Math.floor(k)) & 1);
+            } else if (h == FleshPlan.GATE_H + 1 && leaf) {
+                s.put(x, y, z, Fill.DOOR_RIM, open ? 1 : 0);
+            } else if (h < FleshPlan.MASS) {
+                boolean band = h == FleshPlan.MASS - 3;
+                s.put(x, y, z, band ? Fill.VEIN : Fill.TISSUE_DEEP, band && clean ? 1 : 0);
+            } else if (h == FleshPlan.MASS) {
+                surface(x, z, r, y, clean, s);
+            } else {
+                s.put(x, y, z, Fill.BARRIER, 0);
+            }
+        }
+    }
+
+    /**
+     * A crust wall: the Blight's chitin standing {@link FleshPlan#CRUST_LOW} to three more high, ragged, flecked with its
+     * lit veins, barriers over it to the walls' height; burnt through, a scorch of crust's edge on the floor.
+     */
+    static void crustWall(int x, int z, int r, int lo, int hi, boolean burnt, Sink s) {
+        if (burnt) {
+            if (inY(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.CRUST, 1);
+            return;
+        }
+        int h = crustHeight(r, z);
+        for (int y = Math.max(lo, FLOOR); y <= Math.min(hi, FLOOR + WALL); y++) {
+            int k = y - FLOOR;
+            if (k > h) s.put(x, y, z, Fill.BARRIER, 0);
+            else if (k > 0 && hash(r * 7 + k, z, 68) > 0.86) s.put(x, y, z, Fill.VEIN, 0);
+            else s.put(x, y, z, Fill.CRUST, k == h ? 1 : 0);
+        }
+    }
+
+    /** How high a crust wall stands at ring block (r, z). */
+    public static int crustHeight(int r, int z) {
+        return FleshPlan.CRUST_LOW + (int) (hash(wrap(r), z, 67) * 3.99f);
+    }
+
+    /** A cyst: a blocky blister on the floor, two high in its middle; burst, its husk flat in the floor. */
+    static void cyst(int x, int z, int l, int lo, int hi, FleshPlan.Box box, boolean burst, Sink s) {
+        if (inY(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.CYST, burst ? 1 : 0);
+        if (burst || box == null) return;
+        double q = Math.hypot(l + 0.5 - box.midL(), z + 0.5 - box.midZ());
+        double rad = Math.min(box.l1() - box.l0(), box.z1() - box.z0()) / 2.0;
+        int h = q < rad * 0.55 ? 2 : 1;
+        for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + h); y++) s.put(x, y, z, Fill.CYST, 0);
     }
 
     private static boolean inY(int y, int lo, int hi) {
@@ -294,22 +461,21 @@ public final class InsidePlan {
     }
 
     /**
-     * A rift: nothing under the floor here but the dark, a plate lip along both edges with the Blight's seam lit in it
-     * (gold once cleansed), and while a battery beside it is lit, a bridge of light across the middle.
+     * A rift (where the district rolled one): nothing under the floor here but the dark, a plate lip along both edges with
+     * the Blight's seam lit in it (gold once cleansed), and while a battery beside it is lit, a bridge of light across it
+     * where the layout set it.
      */
-    static void rift(int x, int z, int l, int lo, int hi, boolean bridge, boolean clean, Sink s) {
-        boolean lip = l == RIFT_AT || l == RIFT_AT + RIFT_LEN - 1;
-        if (lip) {
+    static void rift(int x, int z, FleshPlan.District m, int l, int lo, int hi, boolean bridge, boolean clean, Sink s) {
+        boolean deck = bridge && m.ground(l, z) == Ground.BRIDGE;
+        if (m.lip(l, z)) {
             // a lip hangs a little way down the gash's face, and the seam runs along its top
             for (int y = Math.max(lo, FLOOR - 3); y <= Math.min(hi, FLOOR); y++) {
-                s.put(x, y, z, Fill.RIFT_LIP, y == FLOOR && !(bridge && onBridge(z)) && Math.floorMod(z, 4) != 0 ? 1 : 0);
+                s.put(x, y, z, Fill.RIFT_LIP, y == FLOOR && !deck && Math.floorMod(z, 4) != 0 ? 1 : 0);
             }
             if (!clean && inY(FLOOR, lo, hi) && hash(wrap(x), z, 30) > 0.9) s.put(x, FLOOR, z, Fill.CRUST, 1);
             return;
         }
-        if (bridge && onBridge(z) && inY(FLOOR, lo, hi)) {
-            s.put(x, FLOOR, z, Fill.BRIDGE, z == -BRIDGE_HALF || z == BRIDGE_HALF - 1 ? 1 : 0);
-        }
+        if (deck && inY(FLOOR, lo, hi)) s.put(x, FLOOR, z, Fill.BRIDGE, m.rail(l, z) ? 1 : 0);
     }
 
     /** A district's great eye in the floor: sealed under a chitin lid, or open, a window onto an eye below. */

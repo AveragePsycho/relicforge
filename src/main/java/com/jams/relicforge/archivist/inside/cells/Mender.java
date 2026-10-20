@@ -146,7 +146,7 @@ public class Mender extends Cell {
         if (g.doorOpen[d] && !InsideRules.powered(g.battery(d, 0))) return 0;
         int best = -1;
         double most = 0.02;
-        for (int i = 0; i < RingPlan.BATTERIES.length; i++) {
+        for (int i = 0; i < RingPlan.BATTERY_COUNT; i++) {
             if (g.battery(d, i) > most) {
                 most = g.battery(d, i);
                 best = 1 + i;

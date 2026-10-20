@@ -254,7 +254,7 @@ public final class Inside {
     /** Blighted cells drink from well (d, i). */
     public static void drainWell(MinecraftServer server, int d, int i, double amount) {
         InsideState s = InsideState.of(server);
-        int k = d * RingPlan.WELLS.length + i;
+        int k = d * RingPlan.WELL_COUNT + i;
         s.progress.well[k] = Math.max(0, s.progress.well[k] - amount);
         s.setDirty();
     }
@@ -321,6 +321,7 @@ public final class Inside {
             Scriptorium.tick(server, level, s, inside);
             Chamber.tick(server, level, s, inside);
             Hazards.fever(level, s, inside);
+            Flesh.tick(level, s, inside);
             Hazards.swallow(level, inside);
             if (s.time % 20 == 0) s.setDirty();
         }
@@ -333,6 +334,7 @@ public final class Inside {
                 if (ringOf(p) != 1) continue;
                 wells(p, s);
                 pads(p, s);
+                Flesh.canalCue(level, p);
             }
             if (!inside.isEmpty()) padLights(level, s);
             Stacks.slow(level, s, inside);
@@ -559,6 +561,7 @@ public final class Inside {
         SHOWN.clear();
         shownClean = -1;
         Hazards.clear();
+        Flesh.clear();
         sentHash = Long.MIN_VALUE;
         leaveAt = -1;
         InsideWork.clear();

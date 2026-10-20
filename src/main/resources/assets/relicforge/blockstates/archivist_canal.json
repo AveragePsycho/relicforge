@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "back=false": {
+      "model": "relicforge:block/archivist_canal"
+    },
+    "back=true": {
+      "model": "relicforge:block/archivist_canal_back"
+    }
+  }
+}

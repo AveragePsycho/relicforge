@@ -33,9 +33,9 @@ public class IngamePreview {
         // the plan's local positions, as blocks round the floor point under you
         Blocks b = new Blocks(s - (int) camR);
         InsidePreview.Blocks g = InsidePreview.ringGround(-200, 220, true);
-        InsidePreview.socket(g, b.x(RingPlan.EYE_AT), 0, RingPlan.SOCKET_R, (eyes >> d & 1) != 0);
+        InsidePreview.socket(g, b.x(RingPlan.eyeAt(d)), 0, RingPlan.SOCKET_R, (eyes >> d & 1) != 0);
         InsidePreview.bulkhead(g, b.x(1), RingPlan.HALF, RingPlan.BULKHEAD, RingPlan.DOOR_R, 0.85f, true);
-        for (int[] w : RingPlan.WELLS) InsidePreview.well(g, b.x(w[0]), w[1], RingPlan.WELL_R, 0.8f);
+        for (RingPlan.Feature w : of(d, RingPlan.Kind.WELL)) InsidePreview.well(g, b.x(w.r() - s), w.z(), RingPlan.WELL_R, 0.8f);
         String[] names = won
                 ? new String[] {"in game, district 1 won back: its great eye open ahead, district 2 gold beyond, ring one arching up",
                         "looking up along the band: district 2 gold as ring one arches up ahead, rings two and three still the Blight's"}
@@ -51,16 +51,21 @@ public class IngamePreview {
             sky(l, f, eyeH, camZ, InsideView.FOG1);
             ReturnPreview.worldBegin();
             g.draw();
-            for (int[] w : RingPlan.WELLS) InsidePreview.wellLight(b.x(w[0]), w[1], RingPlan.WELL_R, 0.8f);
+            for (RingPlan.Feature w : of(d, RingPlan.Kind.WELL)) InsidePreview.wellLight(b.x(w.r() - s), w.z(), RingPlan.WELL_R, 0.8f);
             float[] charge = {1, 0, 0.6f};
-            for (int k = 0; k < RingPlan.BATTERIES.length; k++) InsidePreview.battery(b.x(RingPlan.BATTERIES[k][0]), RingPlan.BATTERIES[k][1], charge[k]);
-            for (int k = 0; k < RingPlan.SPAWNERS.length; k++) InsidePreview.spawner(b.x(RingPlan.SPAWNERS[k][0]), RingPlan.SPAWNERS[k][1], (clean >> d & 1) != 0, k + 1);
+            for (RingPlan.Feature k : of(d, RingPlan.Kind.BATTERY)) InsidePreview.battery(b.x(k.r() - s), k.z(), charge[k.index()]);
+            for (RingPlan.Feature k : of(d, RingPlan.Kind.SPAWNER)) InsidePreview.spawner(b.x(k.r() - s), k.z(), (clean >> d & 1) != 0, k.index() + 1);
             InsidePreview.person(6, 0, -4, 0x3A8F5A);
             gr.drawImage(ArchivistPreview.image(), 0, i * H, null);
             InsidePreview.label(gr, names[i], 0, i * H);
         }
         gr.dispose();
         ImageIO.write(sheet, "png", new File(args[1]));
+    }
+
+    /** District d's organs of one kind, from the seeded layout (as the generator places them). */
+    static java.util.List<RingPlan.Feature> of(int d, RingPlan.Kind kind) {
+        return RingPlan.features().stream().filter(f -> f.district() == d && f.kind() == kind).toList();
     }
 
     /** Local positions along the district to x round the floor point under you. */

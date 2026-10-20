@@ -9376,5 +9376,10 @@
   "entity.relicforge.archivist_heart_grab_seat": "The Heart's Grip",
   "message.relicforge.inside.heart_grabbed": "It has you! Sneak again and again to break free, or have a friend hit its eye.",
   "message.relicforge.inside.heart_mash": "Break free: sneak %s more times",
-  "message.relicforge.inside.heart_broke_free": "You tear free of its hand."
+  "message.relicforge.inside.heart_broke_free": "You tear free of its hand.",
+  "block.relicforge.archivist_cyst": "Cyst",
+  "block.relicforge.archivist_canal": "Vein Canal",
+  "message.relicforge.inside.gate_pinched": "The gate clenches shut on you!",
+  "message.relicforge.inside.poured_crust": "The crust chars: %s%%",
+  "message.relicforge.inside.crust_burnt": "A crust wall in district %s burns through."
 }

@@ -2,6 +2,7 @@ package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.core.archivist.inside.Bands;
+import com.jams.relicforge.core.archivist.inside.FleshPlan;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
@@ -257,14 +258,34 @@ public final class InsideCommands {
                 }))
                 .then(Commands.literal("bridge").then(Commands.argument("district", IntegerArgumentType.integer(1, RingPlan.DISTRICTS))
                         .executes(c -> {
-                            // its battery before the rift lit
+                            // its battery before the rift lit (after it, where there's none before; its door, where neither)
                             MinecraftServer server = c.getSource().getServer();
                             InsideState s = InsideState.of(server);
-                            s.progress.battery[(IntegerArgumentType.getInteger(c, "district") - 1) * RingPlan.BATTERIES.length] = 1;
+                            int d = IntegerArgumentType.getInteger(c, "district") - 1;
+                            int[] b = FleshPlan.bridgeBatteries(d);
+                            if (FleshPlan.of(d).rift == null) return fail(c, "District " + (d + 1) + " rolled no rift in this world");
+                            if (b[0] >= 0) s.progress.battery[d * RingPlan.BATTERY_COUNT + b[0]] = 1;
+                            else if (b[1] >= 0) s.progress.battery[d * RingPlan.BATTERY_COUNT + b[1]] = 1;
+                            else s.progress.open(d, s.time);
                             s.setDirty();
                             Inside.syncAll(server, true);
                             return describe(c);
                         })))
+                // ring one's obstacles (FleshPlan): crust walls burnt through in your district, every cyst grown back
+                .then(Commands.literal("crust").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    ServerLevel level = Inside.level(p.server);
+                    if (level == null) return fail(c, "The inside of the Archivist isn't loaded");
+                    Flesh.burnAll(level, InsideState.of(p.server), RingPlan.district(RingPlan.wrap((int) Math.floor(p.getX()))));
+                    return describe(c);
+                }))
+                .then(Commands.literal("cysts").executes(c -> {
+                    MinecraftServer server = c.getSource().getServer();
+                    ServerLevel level = Inside.level(server);
+                    if (level == null) return fail(c, "The inside of the Archivist isn't loaded");
+                    Flesh.regrowAll(level, InsideState.of(server));
+                    return describe(c);
+                }))
                 .then(Commands.literal("mark").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Inside.mark(p, InsideRules.MARK);
@@ -297,8 +318,8 @@ public final class InsideCommands {
         InsideState s = InsideState.of(server);
         RingProgress g = s.progress;
         g.open(d, s.time);
-        for (int i = 0; i < RingPlan.BATTERIES.length; i++) g.battery[d * RingPlan.BATTERIES.length + i] = 1;
-        for (int i = 0; i < RingPlan.SPAWNERS.length; i++) g.spawnerClean[d * RingPlan.SPAWNERS.length + i] = true;
+        for (int i = 0; i < RingPlan.BATTERY_COUNT; i++) g.battery[d * RingPlan.BATTERY_COUNT + i] = 1;
+        for (int i = 0; i < RingPlan.SPAWNER_COUNT; i++) g.spawnerClean[d * RingPlan.SPAWNER_COUNT + i] = true;
         if (eye) g.eyeOpen[d] = true;
         s.setDirty();
         ServerLevel level = Inside.level(server);
@@ -383,13 +404,19 @@ public final class InsideCommands {
         for (int d = 0; d < RingPlan.DISTRICTS; d++) {
             b.append("\n  district ").append(d + 1).append(": door ").append(g.doorOpen[d] ? "open" : Math.round(g.doorPoured[d] / InsideRules.DOOR * 100) + "%");
             b.append(", batteries");
-            for (int i = 0; i < RingPlan.BATTERIES.length; i++) b.append(' ').append(Math.round(g.battery(d, i) * 100)).append('%');
+            for (int i = 0; i < RingPlan.BATTERY_COUNT; i++) b.append(' ').append(Math.round(g.battery(d, i) * 100)).append('%');
             b.append(", spawners");
-            for (int i = 0; i < RingPlan.SPAWNERS.length; i++) b.append(g.spawnerClean(d, i) ? " gold" : " blighted");
+            for (int i = 0; i < RingPlan.SPAWNER_COUNT; i++) b.append(g.spawnerClean(d, i) ? " gold" : " blighted");
             b.append(", eye ").append(g.eyeOpen[d] ? "open" : g.eyeReady(d) ? "ready" : "sealed");
             b.append(", wells");
-            for (int i = 0; i < RingPlan.WELLS.length; i++) b.append(' ').append(Math.round(g.well(d, i) * 100)).append('%');
+            for (int i = 0; i < RingPlan.WELL_COUNT; i++) b.append(' ').append(Math.round(g.well(d, i) * 100)).append('%');
             b.append(s.padLit(d) ? ", pad lit" : "");
+            FleshPlan.District m = FleshPlan.of(d);
+            if (!m.walls.isEmpty()) {
+                b.append(", crust");
+                for (int w = 0; w < m.walls.size(); w++) b.append(' ').append(Math.round(s.flesh.burning(d, w) * 100)).append('%');
+            }
+            if (m.rift != null) b.append(", bridge ").append(g.bridge(d) ? "up" : "down");
         }
         b.append("\n  lit ").append(g.lit()).append('/').append(InsideRules.spokeNeeds(Inside.insideCount(server), g.battery.length))
                 .append(" for the spoke").append(g.spokeOpen ? " (open)" : "");
@@ -431,6 +458,7 @@ public final class InsideCommands {
                 Feature f = RingPlan.at(r + 0.5, p.getZ(), 6);
                 b.append(", district ").append(RingPlan.district(r) + 1).append(", ").append(RingPlan.local(r)).append(" in");
                 if (f != null) b.append(", near ").append(f.kind().name().toLowerCase(java.util.Locale.ROOT)).append(' ').append(f.index() + 1);
+                if (Bands.ring(p.getZ()) == 1) b.append("\n  here: ").append(Flesh.describe(p));
             }
         }
         c.getSource().sendSuccess(() -> Component.literal(b.toString()), false);

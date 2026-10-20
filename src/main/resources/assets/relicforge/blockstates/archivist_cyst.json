@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "relicforge:block/archivist_cyst"
+    },
+    "open=true": {
+      "model": "relicforge:block/archivist_cyst_open"
+    }
+  }
+}

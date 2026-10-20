@@ -111,6 +111,9 @@ public class InsideChunkGenerator extends ChunkGenerator {
             // a seal's wax: tag 1 poured, raised, its mark lit
             case WAX -> (tag == 1 ? InsideBlocks.WAX_LIT : InsideBlocks.WAX).get().defaultBlockState();
             case HOLLOW -> null;
+            // ring one's obstacles (FleshPlan)
+            case CYST -> InsideBlocks.CYST.get().defaultBlockState().setValue(InsideBlocks.OPEN, tag == 1);
+            case CANAL -> InsideBlocks.CANAL.get().defaultBlockState().setValue(InsideBlocks.BACK, tag == 1);
         };
     }
 

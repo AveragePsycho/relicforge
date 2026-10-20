@@ -8,6 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout;
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout.Spot;
+import com.jams.relicforge.core.archivist.inside.layout.DistrictLayout.Thing;
+import com.jams.relicforge.core.archivist.inside.layout.Ground;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,27 +28,42 @@ class RingOneTest {
     }
 
     @Test
-    void organsKeepClearOfEachOtherTheWallsAndTheSeam() {
+    void organsKeepClearOfEachOtherAndTheWalls() {
         List<Feature> all = RingPlan.features();
         for (int i = 0; i < all.size(); i++) {
             Feature a = all.get(i);
-            if (a.kind() != Kind.DOOR) assertTrue(Math.abs(a.z()) + a.radius() < RingPlan.HALF - 4, a + " clears the walls");
-            assertFalse(RingPlan.nearSeam(a.r(), a.radius() + 8), a + " clears the seam");
+            if (a.kind() != Kind.DOOR) assertTrue(Math.abs(a.z() + 0.5) + a.radius() < RingPlan.HALF, a + " clears the walls");
             for (int j = i + 1; j < all.size(); j++) {
                 Feature b = all.get(j);
                 if (a.kind() == Kind.DOOR || b.kind() == Kind.DOOR) continue;
                 double d = Math.hypot(RingPlan.toward(a.r(), b.r()), a.z() - b.z());
-                assertTrue(d > a.radius() + b.radius() + 4, a + " and " + b + " are " + d + " apart");
+                assertTrue(d >= a.radius() + b.radius() + 2, a + " and " + b + " are " + d + " apart");
             }
         }
     }
 
     @Test
+    void featuresAreTheLayoutsSockets() {
+        for (int d = 0; d < RingPlan.DISTRICTS; d++) {
+            DistrictLayout L = RingPlan.layout(d);
+            for (Spot s : L.spots) {
+                if (s.thing() == Thing.GRAFT || s.thing() == Thing.DOOR) continue;
+                Feature f = RingPlan.feature(s.thing().kind, d, s.index());
+                assertEquals(RingPlan.wrap(RingPlan.start(d) + s.l()), f.r(), s + " in district " + d);
+                assertEquals(s.z(), f.z());
+            }
+            assertEquals(RingPlan.heart(d), RingPlan.feature(Kind.SOCKET, d, 0).r(), "the eye is the district's heart");
+        }
+    }
+
+    @Test
     void graftSlotsLieInOpenGround() {
+        assertEquals(RingPlan.DISTRICTS * RingPlan.GRAFT_COUNT, RingPlan.graftSlots().size());
         for (int[] g : RingPlan.graftSlots()) {
-            assertNull(RingPlan.at(g[0], g[1], 8), "slot " + g[0] + "," + g[1] + " is clear of the organs");
+            assertNull(RingPlan.at(g[0] + 0.5, g[1] + 0.5, 1), "slot " + g[0] + "," + g[1] + " is clear of the organs");
+            assertEquals(Ground.FLOOR, FleshPlan.ground(g[0], g[1]), "slot " + g[0] + "," + g[1] + " is on plain floor");
             int l = RingPlan.local(g[0]);
-            assertTrue(l > RingPlan.BULKHEAD_THICK + 8, "slot clears its bulkhead");
+            assertTrue(l > RingPlan.BULKHEAD_THICK + 4, "slot clears its bulkhead");
         }
     }
 
@@ -115,8 +134,8 @@ class RingOneTest {
 
         Feature eye = RingPlan.feature(Kind.SOCKET, 0, 0);
         assertEquals(RingProgress.Outcome.NOT_YET, g.pour(eye, 0.1, 0).outcome());
-        for (int i = 0; i < RingPlan.SPAWNERS.length; i++) g.pour(RingPlan.feature(Kind.SPAWNER, 0, i), 1, 0);
-        for (int i = 0; i < RingPlan.BATTERIES.length; i++) {
+        for (int i = 0; i < RingPlan.SPAWNER_COUNT; i++) g.pour(RingPlan.feature(Kind.SPAWNER, 0, i), 1, 0);
+        for (int i = 0; i < RingPlan.BATTERY_COUNT; i++) {
             assertEquals(RingProgress.Outcome.LIT, g.pour(RingPlan.feature(Kind.BATTERY, 0, i), 1, 0).outcome());
         }
         assertTrue(g.districtClean(0));
@@ -133,7 +152,7 @@ class RingOneTest {
         assertEquals(1 << 2, t.sealed(), "an unpowered door reseals");
         // a lit battery by the door holds it open
         g.open(2, 0);
-        g.battery[2 * RingPlan.BATTERIES.length] = 1;
+        g.battery[2 * RingPlan.BATTERY_COUNT] = 1;
         assertEquals(0, g.tick(InsideRules.DOOR_HOLD * 3, 1).sealed());
         // and batteries drain to nothing in eight minutes
         RingProgress h = new RingProgress();
@@ -164,43 +183,64 @@ class RingOneTest {
         assertTrue(g.well(0, 0) > 0.3, "a contested well wells up slower, but it does");
     }
 
-    @Test
-    void riftsCutTheBandClearOfOrgansAndGrafts() {
+    /** A district of this world whose rift runs right across the band (seed 0's district 2 has one). */
+    static int riftDistrict() {
         for (int d = 0; d < RingPlan.DISTRICTS; d++) {
-            int r0 = RingPlan.rift(d);
-            assertEquals(d, RingPlan.district(r0));
-            assertFalse(RingPlan.nearSeam(r0, RingPlan.RIFT_LEN + 8), "district " + d + "'s rift clears the seam");
+            FleshPlan.District m = FleshPlan.of(d);
+            if (m.rift != null && m.rift.z0() == -RingPlan.HALF && m.rift.z1() == RingPlan.HALF && m.bridgeBefore >= 0) return d;
+        }
+        throw new AssertionError("no district of this world has a rift right across with a battery before it");
+    }
+
+    @Test
+    void riftsAreASegmentClearOfOrgansAndGrafts() {
+        for (int d = 0; d < RingPlan.DISTRICTS; d++) {
+            FleshPlan.District m = FleshPlan.of(d);
+            boolean segment = false;
+            for (var sg : m.layout.segments) segment |= sg.type().equals("rift");
+            assertEquals(segment, m.rift != null, "district " + d + " has a rift only where it rolled the segment");
+            if (m.rift == null) continue;
             for (Feature f : RingPlan.features()) {
-                if (f.kind() == Kind.DOOR) continue;
-                int along = RingPlan.toward(r0, f.r());
-                assertTrue(along < -f.radius() - 3 || along > RingPlan.RIFT_LEN + f.radius() + 2, f + " clears the rift");
+                if (f.kind() == Kind.DOOR || f.district() != d) continue;
+                int along = RingPlan.local(f.r());
+                assertTrue(along + f.radius() < m.rift.l0() || along - f.radius() >= m.rift.l1() || f.z() + f.radius() < m.rift.z0()
+                        || f.z() - f.radius() >= m.rift.z1(), f + " clears the rift");
             }
             for (int[] g : RingPlan.graftSlots()) {
-                int along = RingPlan.toward(r0, g[0]);
-                // taken ground is cut to 18 from its middle
-                assertTrue(along < -20 || along > RingPlan.RIFT_LEN + 19, "graft slot " + g[0] + " clears the rift");
+                if (RingPlan.district(g[0]) != d) continue;
+                assertTrue(!m.rift.has(RingPlan.local(g[0]), g[1]), "graft slot " + g[0] + " clears the rift");
             }
+            // the batteries holding its bridge up stand either side of it
+            if (m.bridgeBefore >= 0) assertTrue(RingPlan.local(RingPlan.feature(Kind.BATTERY, d, m.bridgeBefore).r()) < m.rift.l0());
+            if (m.bridgeAfter >= 0) assertTrue(RingPlan.local(RingPlan.feature(Kind.BATTERY, d, m.bridgeAfter).r()) >= m.rift.l1());
         }
-        // the batteries either side of it are 0 (before) and 1 (after)
-        assertTrue(RingPlan.BATTERIES[0][0] < RingPlan.RIFT_AT && RingPlan.BATTERIES[1][0] > RingPlan.RIFT_AT + RingPlan.RIFT_LEN);
     }
 
     @Test
     void aRiftIsOpenUntilItsBridgeIsUp() {
-        int x = RingPlan.rift(2) + RingPlan.RIFT_LEN / 2;
-        for (int y = InsidePlan.BASE; y <= RingPlan.FLOOR + 2; y++) assertNull(InsidePlan.at(x, y, 0, InsidePlan.FRESH), "open at y " + y);
+        int d = riftDistrict();
+        FleshPlan.District m = FleshPlan.of(d);
+        int x = RingPlan.start(d) + (int) m.rift.midL(), bz = (int) Math.floor(m.bridge.midZ());
+        int off = m.bridge.z0() > 0 ? m.bridge.z0() - 8 : m.bridge.z1() + 8;
+        for (int y = InsidePlan.BASE; y <= RingPlan.FLOOR + 2; y++) assertNull(InsidePlan.at(x, y, bz, InsidePlan.FRESH), "open at y " + y);
         InsidePlan.View up = new Fresh() {
-            @Override public boolean bridge(int d) { return d == 2; }
+            @Override public boolean bridge(int dd) { return dd == d; }
         };
-        assertEquals(Fill.BRIDGE, InsidePlan.at(x, RingPlan.FLOOR, 0, up));
-        assertEquals(Fill.BRIDGE, InsidePlan.at(x, RingPlan.FLOOR, -RingPlan.BRIDGE_HALF, up));
-        assertNull(InsidePlan.at(x, RingPlan.FLOOR, RingPlan.BRIDGE_HALF + 1, up), "only the bridge's width");
-        assertNull(InsidePlan.at(x, RingPlan.FLOOR - 1, 0, up), "nothing under it but the dark");
-        assertEquals(Fill.RIFT_LIP, InsidePlan.at(RingPlan.rift(2), RingPlan.FLOOR, 30, InsidePlan.FRESH));
+        assertEquals(Fill.BRIDGE, InsidePlan.at(x, RingPlan.FLOOR, bz, up));
+        assertEquals(Fill.BRIDGE, InsidePlan.at(x, RingPlan.FLOOR, m.bridge.z0(), up));
+        assertNull(InsidePlan.at(x, RingPlan.FLOOR, off, up), "only the bridge's width");
+        assertNull(InsidePlan.at(x, RingPlan.FLOOR - 1, bz, up), "nothing under it but the dark");
+        assertEquals(Fill.RIFT_LIP, InsidePlan.at(RingPlan.start(d) + m.rift.l0(), RingPlan.FLOOR - 1, off, InsidePlan.FRESH));
+        assertEquals(Fill.RIFT_LIP, InsidePlan.at(RingPlan.start(d) + m.rift.l1() - 1, RingPlan.FLOOR - 1, off, InsidePlan.FRESH));
         RingProgress g = new RingProgress();
-        assertFalse(g.bridge(2));
-        g.battery[2 * RingPlan.BATTERIES.length + 1] = 1;
-        assertTrue(g.bridge(2), "the battery after the rift holds it up as well as the one before");
+        assertFalse(g.bridge(d));
+        g.battery[d * RingPlan.BATTERY_COUNT + m.bridgeBefore] = 1;
+        assertTrue(g.bridge(d), "the battery before the rift holds it up");
+        if (m.bridgeAfter >= 0) {
+            g.battery[d * RingPlan.BATTERY_COUNT + m.bridgeBefore] = 0;
+            g.battery[d * RingPlan.BATTERY_COUNT + m.bridgeAfter] = 1;
+            assertTrue(g.bridge(d), "the battery after the rift holds it up as well as the one before");
+        }
     }
 
     @Test

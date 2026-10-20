@@ -37,7 +37,7 @@ public final class RingProgress {
 
     /** Ring one. */
     public RingProgress() {
-        this(RingPlan.BATTERIES.length, RingPlan.SPAWNERS.length, RingPlan.WELLS.length);
+        this(RingPlan.BATTERY_COUNT, RingPlan.SPAWNER_COUNT, RingPlan.WELL_COUNT);
     }
 
     public RingProgress(int batteries, int spawners, int wells) {
@@ -161,9 +161,16 @@ public final class RingProgress {
         return true;
     }
 
-    /** Whether district d's rift has its light bridge up (battery 0 before it or battery 1 after it lit). */
+    /**
+     * Whether ring one's district d has its rift's light bridge up: the battery before the rift or the one after it lit
+     * (with no battery before it, its open door holds the bridge up). False where the district rolled no rift.
+     */
     public boolean bridge(int d) {
-        return InsideRules.bridge(battery(d, 0), battery(d, 1));
+        FleshPlan.District m = FleshPlan.of(d);
+        if (m.rift == null) return false;
+        double before = m.bridgeBefore < 0 ? (doorOpen[d] ? 1 : 0) : battery(d, m.bridgeBefore);
+        double after = m.bridgeAfter < 0 ? 0 : battery(d, m.bridgeAfter);
+        return InsideRules.bridge(before, after);
     }
 
     public boolean districtClean(int d) {
