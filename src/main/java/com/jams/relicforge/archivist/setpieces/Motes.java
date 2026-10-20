@@ -7,7 +7,6 @@ import com.jams.relicforge.archivist.fight.FightBlocks;
 import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.setpieces.ReturnRules;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -52,7 +51,6 @@ public final class Motes {
         int now = carried(p) + n;
         p.getPersistentData().putInt(TAG, now);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.PLAYERS, 1f, 1.6f);
-        p.displayClientMessage(Component.translatable("archivist.relicforge.return.mote_carried", now), true);
     }
 
     @SubscribeEvent
@@ -78,15 +76,12 @@ public final class Motes {
         }
         if (giant == null || !Ascension.ascended(giant)) return;
         p.getPersistentData().remove(TAG);
-        float left = ArchivistState.addShare(p.server, giant.getUUID(), (float) (ReturnRules.MOTE * n));
+        ArchivistState.addShare(p.server, giant.getUUID(), (float) (ReturnRules.MOTE * n));
         Beyond.sync(giant);
         SetPieces.tookPart(p);
         ServerLevel level = p.serverLevel();
         level.playSound(null, giant.getX(), giant.getY() + ReturnRules.EYE, giant.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2f, 1.5f);
         level.sendParticles(ParticleTypes.END_ROD, giant.getX(), giant.getY() + ReturnRules.FIGURE * 0.5, giant.getZ(), 30 * n, 2, 8, 2, 0.1);
-        int pct = Math.round(left * 100);
-        p.displayClientMessage(Component.translatable("archivist.relicforge.return.mote_given", n, giant.getDisplayName()), true);
-        giant.displayClientMessage(Component.translatable("archivist.relicforge.return.mote_got", n, p.getDisplayName(), pct), true);
     }
 
     @SubscribeEvent

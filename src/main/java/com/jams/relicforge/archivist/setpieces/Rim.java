@@ -12,7 +12,6 @@ import com.jams.relicforge.dome.Dome;
 import com.jams.relicforge.dome.Pillar;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -44,8 +43,6 @@ final class Rim {
             d.pillarZ[i] = sites[i][1];
         }
         d.setDirty();
-        SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.rim_where",
-                d.pillarX[0], d.pillarZ[0], d.pillarX[1], d.pillarZ[1]), false);
     }
 
     /** The two holds: the stair Pillars nearest round the wall to where the sky was struck, or either side of the tear. */
@@ -137,7 +134,6 @@ final class Rim {
                 d.meter = Math.max(0, d.meter - ReturnRules.RIM_CLIMBER_TOP);
                 d.setDirty();
                 level.playSound(null, at, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8f, 0.4f);
-                SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.climber_top"), true);
                 continue;
             }
             BlockState s = level.getBlockState(at);

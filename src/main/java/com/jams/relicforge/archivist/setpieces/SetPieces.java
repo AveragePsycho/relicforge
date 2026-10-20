@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistStageEvent;
 import com.jams.relicforge.archivist.ArchivistState;
@@ -106,8 +108,6 @@ public final class SetPieces {
         d.piece = SetPiece.INSIDE;
         d.pieceAt = d.clock;
         d.setDirty();
-        say(level.getServer(), Component.translatable("archivist.relicforge.return.begins"), false);
-        say(level.getServer(), Component.translatable("archivist.relicforge.return.inside_hint"), false);
         start(level, d, SetPiece.INSIDE);
     }
 
@@ -116,8 +116,10 @@ public final class SetPieces {
         d.piece = piece;
         d.pieceAt = d.clock;
         d.setDirty();
-        say(level.getServer(), Component.translatable("archivist.relicforge.return.piece." + piece.id()), false);
+        // the Heart names its own forms as they come (HeartFight.banner)
+        Component name = piece == SetPiece.HEART ? null : Component.translatable("archivist.relicforge.return.name." + piece.id());
         for (ServerPlayer p : level.players()) {
+            if (name != null) Juice.banner(p, name, null, 0xFFE9A8, "banner");
             level.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.6f, 0.5f);
         }
         switch (piece) {
@@ -147,7 +149,6 @@ public final class SetPieces {
             }
             level.playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 0.7f);
         }
-        say(server, Component.translatable("archivist.relicforge.return.won." + was.id()), false);
         SetPiece next = was.next();
         if (next == null) finish(level, d);
         else start(level, d, next);
@@ -196,7 +197,9 @@ public final class SetPieces {
             level.playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.MASTER, 1f, 0.5f);
             level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_DEATH, SoundSource.HOSTILE, 0.4f, 0.6f);
         }
-        say(server, Component.translatable("archivist.relicforge.return.cured"), false);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            Juice.banner(p, Component.translatable("archivist.relicforge.return.banner_cured"), null, 0x8FD8FF, "banner");
+        }
         for (int a = 0; a < 4; a++) {
             if (!d.freed(a)) {
                 d.freedMask |= 1 << a;
@@ -239,7 +242,7 @@ public final class SetPieces {
             case ArchivistPart.SOCKET -> "socket";
             default -> "closed";
         };
-        p.displayClientMessage(Component.translatable("archivist.relicforge.return.closed." + why), true);
+        Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
     }
 
     /** A part was broken. */
@@ -302,10 +305,6 @@ public final class SetPieces {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive()) out.add(p);
         return out;
-    }
-
-    static void say(MinecraftServer server, Component c, boolean bar) {
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) p.displayClientMessage(c, bar);
     }
 
     // ---- the boss bar ---------------------------------------------------------------------------------------------

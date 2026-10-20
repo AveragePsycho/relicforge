@@ -1,8 +1,9 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.archivist.setpieces.ReturnRules;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -55,7 +56,7 @@ public final class Carry {
         event.setCancellationResult(InteractionResult.SUCCESS);
         List<ShoulderSeat> seats = seats(g);
         if (seats.size() >= ReturnRules.RIDERS) {
-            rider.displayClientMessage(Component.translatable("archivist.relicforge.return.shoulders_full"), true);
+            Juice.refused(rider, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         int side = seats.isEmpty() || seats.get(0).side == 1 ? 0 : 1;
@@ -65,8 +66,6 @@ public final class Carry {
         rider.startRiding(seat, true);
         SetPieces.tookPart(rider);
         level.playSound(null, g.getX(), g.getY() + ReturnRules.EYE, g.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5f, 1.2f);
-        rider.displayClientMessage(Component.translatable("archivist.relicforge.return.riding", g.getDisplayName()), true);
-        g.displayClientMessage(Component.translatable("archivist.relicforge.return.carrying", rider.getDisplayName()), true);
     }
 
     /** Giant {@code g} throws a rider along its look. False if it carries nobody. */
@@ -85,7 +84,6 @@ public final class Carry {
                 THROWN.put(rider.getUUID(), rider.server.getTickCount());
                 g.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
                 g.serverLevel().playSound(null, g.getX(), g.getY() + ReturnRules.EYE, g.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 3f, 0.5f);
-                rider.displayClientMessage(Component.translatable("archivist.relicforge.return.thrown"), true);
                 return true;
             }
         }

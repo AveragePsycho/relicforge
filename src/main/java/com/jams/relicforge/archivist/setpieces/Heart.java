@@ -8,7 +8,6 @@ import com.jams.relicforge.core.research.Dossier;
 import com.jams.relicforge.research.ResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -57,7 +56,7 @@ final class Heart {
             level.playSound(null, cx, y, cz, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 10f, 0.4f);
         }
         if (d.clock % 20 == 0 && heart.distanceToSqr(cx + 0.5, y + OVER, cz + 0.5) > 4) heart.teleportTo(cx + 0.5, y + OVER, cz + 0.5);
-        Wheels.column(level, d.clock, cx, y, cz, FLOOR_R - 1.5, Component.translatable("archivist.relicforge.return.heart_on"));
+        Wheels.column(level, d.clock, cx, y, cz, FLOOR_R - 1.5);
         if (d.clock % ReturnRules.BEAT == 0) level.playSound(null, heart.getX(), heart.getY(), heart.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 8f, 0.5f);
         if (d.clock % LASH_EVERY == 0) lash(level, heart);
         if (!d.recalled && heart.getHealth() <= heart.getMaxHealth() * ReturnRules.RECALL_AT) recall(level, d, heart);
@@ -117,14 +116,12 @@ final class Heart {
         level.sendParticles(ParticleTypes.END_ROD, heart.getX(), heart.getY() + 8, heart.getZ(), 400, 10, 10, 10, 0.4);
         level.sendParticles(ParticleTypes.FLASH, heart.getX(), heart.getY() + 8, heart.getZ(), 3, 2, 2, 2, 0);
         for (ServerPlayer p : level.players()) level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.MASTER, 1f, 0.5f);
-        SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.recall", found, strength), false);
         float left = heart.getMaxHealth() * ReturnRules.afterRecall(strength);
         if (left <= 0) {
             heart.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
             return;
         }
         heart.setHealth(Math.min(heart.getHealth(), left));
-        SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.last_stand"), false);
     }
 
     static void broken(ServerLevel level, ReturnData d, ArchivistPart heart) {

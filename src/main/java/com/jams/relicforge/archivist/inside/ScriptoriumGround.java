@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.inside.cells.Cell;
 import com.jams.relicforge.core.archivist.inside.Bands;
@@ -94,7 +96,6 @@ final class ScriptoriumGround {
         boolean rising = ScriptoriumPlan.inkRising(d, t);
         if (rising && ScriptoriumPlan.inkRising(d, t - 1) != rising) {
             for (ServerPlayer p : in(three, d)) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.ink_rising"), true);
                 level.playSound(null, p.blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.HOSTILE, 1.5f, 0.6f);
             }
         }
@@ -152,9 +153,6 @@ final class ScriptoriumGround {
         }
         FOLDS[d] = pose.ordinal();
         boolean stir = ScriptoriumPlan.foldStirring(d, t);
-        if (stir && !ScriptoriumPlan.foldStirring(d, t - 1)) {
-            for (ServerPlayer p : in(three, d)) p.displayClientMessage(Component.translatable("message.relicforge.inside.fold_stirring"), true);
-        }
         boolean moving = pose == Fold.RAMP;
         if ((stir || moving) && t % 4 == 0) {
             for (ServerPlayer p : near(three, d)) {
@@ -193,7 +191,6 @@ final class ScriptoriumGround {
         p.setDeltaMovement(-f.dir() * 0.5, 0.35, 0);
         p.hurtMarked = true;
         p.resetFallDistance();
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.fold_tipped"), true);
     }
 
     /** Nobody is left inside a block: whoever is, is lifted to the first room above them. */
@@ -223,15 +220,11 @@ final class ScriptoriumGround {
             if (t % 20 == 0) {
                 p.hurt(ModDamageTypes.source(level, ModDamageTypes.CORROSIVE, null), ScriptoriumPlan.INK_BITE);
                 InsideCues.inkSplash(level, p, 0.6);
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.ink_deep"), true);
             }
         } else if ((g == Ground.THICKET || g == Ground.STEM) && y < FLOOR + 2 && y > FLOOR + 0.5) {
             if (t % 10 == 0) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 15, 1, false, false, true));
         } else if (g == Ground.BLOT && t % 10 == 0 && y > FLOOR + 0.5 && y < FLOOR + 2) {
             int set = P.blotSet(at[1], at[2]);
-            if (set >= 0 && ScriptoriumPlan.blotFading(at[0], set, t)) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.blot_fading"), true);
-            }
         }
     }
 
@@ -264,12 +257,12 @@ final class ScriptoriumGround {
         InsideState s = InsideState.of(server);
         RingProgress g = s.three();
         if (g.gateOpen(d, gate.index())) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.full_gate"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         double have = Beyond.share(server, p.getUUID());
         if (have <= 1e-6) {
-            if (server.getTickCount() % 10 < 4) p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            if (server.getTickCount() % 10 < 4) Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         RingProgress.Poured out = g.pourGate(d, gate.index(), Math.min(have, InsideRules.POUR));
@@ -289,7 +282,6 @@ final class ScriptoriumGround {
             InsideCues.pourBurst(level, a.add(b).scale(0.5), InsideCues.SEAL, 3);
             level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 2f, 0.5f);
             level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 1.3f);
-            Pouring.tellAll(server, Component.translatable("message.relicforge.inside.gate_opened", d + 1));
             s.publish();
         } else {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.poured_gate",

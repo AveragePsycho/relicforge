@@ -110,40 +110,27 @@ public final class InsideHud {
         g.drawString(mc.font, eyes, x, y + 33, ForgeFrame.INK, true);
     }
 
-    /** Ring two's Page-turn: a count down as it nears, and a banner while it sweeps. */
+    /** Ring two's Page-turn: a pulsing line while it sweeps (no count down: its sound and look give it away first). */
     private static void page(GuiGraphics g, Minecraft mc, int width, int height) {
-        long t = (long) Math.floor(InsideClient.time());
-        long in = InsideRules.pageIn(t);
-        if (in > InsideRules.PAGE_WARN) return;
-        boolean now = in == 0;
-        Component line = now ? Component.translatable("hud.relicforge.inside.page_now")
-                : Component.translatable("hud.relicforge.inside.page_in", (int) Math.ceil(in / 20.0));
-        Component hint = Component.translatable("hud.relicforge.inside.page_hint");
-        float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / (now ? 140.0 : 300.0)));
+        if (InsideRules.pageIn((long) Math.floor(InsideClient.time())) != 0) return;
+        Component line = Component.translatable("hud.relicforge.inside.page_now");
+        float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 140.0));
         int a = (int) (pulse * 255) << 24;
         g.drawCenteredString(mc.font, line, width / 2, height - 84, a | 0xF4EEDC);
-        g.drawCenteredString(mc.font, hint, width / 2, height - 72, ForgeFrame.INK);
     }
 
-    /** Ring three's Gaze: a count down while the sun-eye's lid lifts, and a banner while it stares. */
+    /** Ring three's Gaze: a pulsing line while it sweeps (no count down: its sound and look give it away first). */
     private static void gaze(GuiGraphics g, Minecraft mc, int width, int height) {
-        long t = (long) Math.floor(InsideClient.time());
-        long in = InsideRules.gazeIn(t);
-        if (in > InsideRules.GAZE_WARN) return;
-        boolean now = in == 0;
-        Component line = now ? Component.translatable("hud.relicforge.inside.gaze_now")
-                : Component.translatable("hud.relicforge.inside.gaze_in", (int) Math.ceil(in / 20.0));
-        Component hint = Component.translatable("hud.relicforge.inside.gaze_hint");
-        float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / (now ? 140.0 : 300.0)));
+        if (InsideRules.gazeIn((long) Math.floor(InsideClient.time())) != 0) return;
+        Component line = Component.translatable("hud.relicforge.inside.gaze_now");
+        float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 140.0));
         int a = (int) (pulse * 255) << 24;
         g.drawCenteredString(mc.font, line, width / 2, height - 84, a | 0xFFE7A0);
-        g.drawCenteredString(mc.font, hint, width / 2, height - 72, ForgeFrame.INK);
     }
 
     /** "Marked": a pulsing banner across the top, under the boss bars. */
     private static void marked(GuiGraphics g, Minecraft mc, int width) {
         Component line = Component.translatable("hud.relicforge.inside.marked");
-        Component hint = Component.translatable("hud.relicforge.inside.marked_hint");
         float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 180.0));
         int a = (int) (pulse * 255) << 24;
         int y = 34;
@@ -154,7 +141,6 @@ public final class InsideHud {
         g.pose().scale(2, 2, 1);
         g.drawString(mc.font, line, -w / 2, 0, a | MARKED, true);
         g.pose().popPose();
-        g.drawCenteredString(mc.font, hint, width / 2, y + 22, ForgeFrame.INK);
     }
 
     /** Boarding and the way home: the whole view goes white, holds, and clears (shown everywhere, the HUD hidden or not). */

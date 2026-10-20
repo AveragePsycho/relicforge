@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.godbox;
 
+import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistStageEvent;
 import com.jams.relicforge.archivist.ArchivistState;
@@ -13,7 +14,6 @@ import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.fight.Rewind;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrays;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -83,7 +83,7 @@ public final class Rewinding {
             if (h != null) Hives.collapse(level, h, null);
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.sendSystemMessage(Component.translatable("archivist.relicforge.godbox_opened", by).withStyle(ChatFormatting.GOLD));
+            Juice.banner(p, Component.translatable("archivist.relicforge.godbox_banner"), Component.translatable("archivist.relicforge.godbox_banner_line", by), 0xFFC860, null);
             p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.MASTER, 1, 0.5f);
         }
     }
@@ -197,7 +197,7 @@ public final class Rewinding {
         }
         ArchivistState.stage(server, Stage.CURED);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.sendSystemMessage(Component.translatable("archivist.relicforge.godbox_done").withStyle(ChatFormatting.GOLD));
+            Juice.banner(p, Component.translatable("archivist.relicforge.godbox_banner_done"), null, 0xFFC860, null);
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1, 0.8f);
         }
     }
@@ -233,7 +233,6 @@ public final class Rewinding {
         give(to);
         gs.given = true;
         gs.setDirty();
-        for (ServerPlayer p : players) p.sendSystemMessage(Component.translatable("archivist.relicforge.godbox_given", to.getDisplayName()).withStyle(ChatFormatting.GOLD));
     }
 
     public static void give(ServerPlayer to) {

@@ -8,7 +8,6 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.works.Part;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -128,9 +127,6 @@ final class FieldStations {
         d.setDirty();
         level.playSound(null, post.pod, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 6, 0.3f);
         level.playSound(null, post.pod.below(Station.STAND), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 4, 0.5f);
-        for (ServerPlayer p : level.players()) {
-            if (p.blockPosition().closerThan(post.pod, 260)) p.displayClientMessage(Component.translatable("archivist.relicforge.station_lands"), true);
-        }
     }
 
     static BlockState state(int kind, int aspect, int salt) {
@@ -168,9 +164,6 @@ final class FieldStations {
             if (!any) {
                 FightBlocks.set(level, post.heart, heart.setValue(StationBlock.SEALED, false));
                 level.playSound(null, post.heart, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 4, 0.5f);
-                for (ServerPlayer p : level.players()) {
-                    if (p.blockPosition().closerThan(post.heart, 64)) p.displayClientMessage(Component.translatable("archivist.relicforge.station_open"), true);
-                }
             }
         }
         RandomSource rng = level.getRandom();
@@ -283,8 +276,5 @@ final class FieldStations {
         level.playSound(null, post.heart, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 6, 0.4f);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, post.heart.getX() + 0.5, post.heart.getY() + 0.5, post.heart.getZ() + 0.5, 2, 1, 1, 1, 0);
         ExperienceOrb.award(level, Vec3.atCenterOf(post.heart), 250);
-        for (ServerPlayer p : level.players()) {
-            if (p.blockPosition().closerThan(post.heart, 96)) p.displayClientMessage(Component.translatable("archivist.relicforge.station_dies"), true);
-        }
     }
 }

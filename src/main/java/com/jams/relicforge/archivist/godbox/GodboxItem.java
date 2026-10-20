@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.godbox;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.core.archivist.Stage;
 import net.minecraft.ChatFormatting;
@@ -47,21 +49,21 @@ public class GodboxItem extends Item {
         Stage stage = ArchivistState.of(sp.getServer()).stage();
         if (used(stack) || gs.used || stage == Stage.CURED) {
             stack.getOrCreateTag().putBoolean(USED, true);
-            sp.displayClientMessage(Component.translatable("item.relicforge.godbox.empty"), true);
+            Juice.refused(sp, -1, JuiceRules.Refusal.OTHER);
             return InteractionResultHolder.fail(stack);
         }
         if (level.dimension() != Level.OVERWORLD) {
-            sp.displayClientMessage(Component.translatable("item.relicforge.godbox.overworld"), true);
+            Juice.refused(sp, -1, JuiceRules.Refusal.OTHER);
             return InteractionResultHolder.fail(stack);
         }
         if (stage != Stage.AFTERMATH) {
-            sp.displayClientMessage(Component.translatable(stage.fighting() ? "item.relicforge.godbox.fighting" : "item.relicforge.godbox.shut"), true);
+            Juice.refused(sp, -1, JuiceRules.Refusal.OTHER);
             return InteractionResultHolder.fail(stack);
         }
         long now = level.getGameTime(), asked = stack.getOrCreateTag().getLong(ASKED);
         if (asked <= 0 || now - asked > CONFIRM) {
             stack.getOrCreateTag().putLong(ASKED, now);
-            sp.displayClientMessage(Component.translatable("item.relicforge.godbox.ask").withStyle(ChatFormatting.GOLD), false);
+            sp.displayClientMessage(Component.translatable("item.relicforge.godbox.ask").withStyle(ChatFormatting.GOLD), true);
             level.playSound(null, sp.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1, 0.5f);
             return InteractionResultHolder.consume(stack);
         }

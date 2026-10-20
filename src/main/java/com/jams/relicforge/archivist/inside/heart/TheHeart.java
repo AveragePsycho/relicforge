@@ -908,7 +908,6 @@ public class TheHeart extends Monster {
         mash = 0;
         setMove(HeartMoves.HOLD, HeartMoves.HOLD_T);
         level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 3f, 0.8f);
-        caught.displayClientMessage(Component.translatable("message.relicforge.inside.heart_grabbed"), true);
     }
 
     private void holding(ServerLevel level, int sh) {
@@ -939,7 +938,6 @@ public class TheHeart extends Monster {
         level().playSound(null, by.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 1f, 0.6f + 0.08f * mash);
         if (mash >= HeartMoves.MASH) {
             release(false);
-            by.displayClientMessage(Component.translatable("message.relicforge.inside.heart_broke_free"), true);
             setMove(HeartMoves.RECOVER, HeartMoves.RECOVER_T + 10);
         }
     }

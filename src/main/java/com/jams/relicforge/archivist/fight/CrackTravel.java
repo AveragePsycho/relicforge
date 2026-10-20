@@ -1,6 +1,7 @@
 package com.jams.relicforge.archivist.fight;
 
-import net.minecraft.network.chat.Component;
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,7 +24,7 @@ public final class CrackTravel {
             h.accept(player, angle);
             return;
         }
-        player.displayClientMessage(Component.translatable("archivist.relicforge.rift_closed"), true);
+        Juice.refused(player, -1, JuiceRules.Refusal.OTHER);
         Vec3 in = new Vec3(-Math.cos(angle), 0.3, -Math.sin(angle));
         player.setDeltaMovement(in.scale(0.8));
         player.hurtMarked = true;

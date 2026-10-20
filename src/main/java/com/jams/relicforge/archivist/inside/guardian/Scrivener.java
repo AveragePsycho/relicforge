@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside.guardian;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.inside.Inside;
@@ -55,7 +57,6 @@ import net.minecraftforge.fml.common.Mod;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -132,8 +133,6 @@ public class Scrivener extends Guardian {
     private boolean fresh = true;
     /** Its save had blocks to put back: they go back on its first tick. */
     private boolean restoreLoaded;
-    /** When each player was last told something (so messages don't spam). */
-    private final Map<UUID, Integer> told = new HashMap<>();
 
     // ---- the client's, for its pose ---------------------------------------------------------------------------------
     private int moveAt;
@@ -578,7 +577,6 @@ public class Scrivener extends Guardian {
         int len = windup(WIPE_UP_T, second);
         setMove(WIPE_UP, len);
         glideTo(new Vec3(a[0], STAND, a[1]), yaw, len);
-        for (ServerPlayer p : targets) tell(p, "message.relicforge.inside.scrivener_erasing", 0);
         level.playSound(null, t.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 2.5f, 0.4f);
         level.playSound(null, blockPosition(), SoundEvents.BRUSH_GENERIC, SoundSource.HOSTILE, 2f, 0.5f);
         return true;
@@ -619,7 +617,6 @@ public class Scrivener extends Guardian {
         setPoured(0);
         Vec3 a = deskAnchor();
         glideTo(a, deskYaw, GLIDE_T);
-        for (ServerPlayer p : targets) tell(p, "message.relicforge.inside.scrivener_dips", 0);
         level.playSound(null, desk != null ? desk : blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2f, 0.7f);
     }
 
@@ -646,7 +643,6 @@ public class Scrivener extends Guardian {
         level.playSound(null, BlockPos.containing(well), SoundEvents.PLAYER_HURT_DROWN, SoundSource.HOSTILE, 3f, 0.4f);
         level.playSound(null, BlockPos.containing(well), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.5f, 1.4f);
         level.playSound(null, BlockPos.containing(well), SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.HOSTILE, 2f, 0.5f);
-        for (ServerPlayer p : targets) tell(p, "message.relicforge.inside.scrivener_chokes", 0);
     }
 
     private void choke(ServerLevel level) {
@@ -671,12 +667,12 @@ public class Scrivener extends Guardian {
     void pour(ServerPlayer p, BlockPos pos) {
         if (!(level() instanceof ServerLevel level)) return;
         if (move != DIP || !pouring(moveAge)) {
-            tell(p, move == CHOKE ? "message.relicforge.inside.scrivener_choking" : "message.relicforge.inside.scrivener_dry", 30);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         double have = Beyond.share(level.getServer(), p.getUUID());
         if (have <= 1e-6) {
-            tell(p, "message.relicforge.inside.no_font", 10);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         double used = Beyond.spendShare(p, Math.min(have, InsideRules.POUR));
@@ -700,7 +696,6 @@ public class Scrivener extends Guardian {
     public boolean hurt(DamageSource src, float amount) {
         if (level().isClientSide || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(src, amount);
         boolean open = move == CHOKE;
-        if (!open && src.getEntity() instanceof ServerPlayer p) tell(p, "message.relicforge.inside.scrivener_turns", 120);
         return super.hurt(src, taken(amount, open));
     }
 
@@ -773,7 +768,6 @@ public class Scrivener extends Guardian {
             if (p.hurt(ModDamageTypes.source(level, ModDamageTypes.CORROSIVE, this), BURN)) {
                 p.addEffect(new MobEffectInstance(MobEffects.WITHER, BURN_WITHER, 0, false, true, true));
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, BURN_SLOW, 1, false, true, true));
-                tell(p, "message.relicforge.inside.scrivener_burns", 100);
                 level.playSound(null, p.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 0.8f, 1.6f);
             }
         }
@@ -806,7 +800,6 @@ public class Scrivener extends Guardian {
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true, true));
         ScrivenerCues.spat(level, new Vec3(at.getX() + 0.5, STAND, at.getZ() + 0.5));
         level.playSound(null, at, SoundEvents.SQUID_SQUIRT, SoundSource.HOSTILE, 1.5f, 0.6f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.scrivener_spat"), true);
     }
 
     /** The nearest standable page block to (x, z): solid page, room over it, not erased. */
@@ -1003,13 +996,6 @@ public class Scrivener extends Guardian {
     }
 
     // ---- telling, syncing, saving -----------------------------------------------------------------------------------
-
-    private void tell(ServerPlayer p, String key, int every) {
-        Integer last = told.get(p.getUUID());
-        if (every > 0 && last != null && tickCount - last < every) return;
-        told.put(p.getUUID(), tickCount);
-        p.displayClientMessage(Component.translatable(key), true);
-    }
 
     private void syncLines(long now) {
         ListTag l = new ListTag();

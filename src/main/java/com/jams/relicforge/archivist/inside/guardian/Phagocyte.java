@@ -489,7 +489,6 @@ public class Phagocyte extends Guardian {
         level.playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 3f, 0.4f);
         level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 2f, 0.5f);
         PhagocyteCues.swallow(level, p.position().add(0, 0.9, 0));
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.phagocyte_swallowed"), true);
     }
 
     private void holding(ServerLevel level) {
@@ -548,13 +547,11 @@ public class Phagocyte extends Guardian {
                 p.hurt(damageSources().mobAttack(this), SPIT_HIT);
                 p.push(f.x * 1.3, 0.6, f.z * 1.3);
                 level.playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 3f, 0.4f);
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.phagocyte_spat"), true);
             }
             case BURST -> {
                 p.push(f.x * 0.8, 0.45, f.z * 0.8);
                 level.playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 3f, 0.6f);
                 level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 3f, 0.6f);
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.phagocyte_burst"), true);
             }
             default -> p.push(f.x * 0.4, 0.3, f.z * 0.4);
         }
