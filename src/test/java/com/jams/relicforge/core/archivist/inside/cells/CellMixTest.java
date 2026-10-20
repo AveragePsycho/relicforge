@@ -71,4 +71,38 @@ class CellMixTest {
         int[] none = new int[Kind.values().length];
         assertNotEquals(Kind.CENSOR, CellMix.nextStacks(none, 0.1, 0), "not the first out");
     }
+
+    @Test
+    void ringThreeRacksPutOutQuillsMostAndRedactorsCapped() {
+        int quills = 0, redactors = 0, all = 0;
+        for (long seed = 0; seed < 50; seed++) {
+            Random r = new Random(seed);
+            int[] have = new int[Kind.values().length];
+            for (int i = 0; i < 10; i++) have[CellMix.nextScriptorium(have, r.nextDouble(), r.nextDouble()).ordinal()]++;
+            assertTrue(have[Kind.REDACTOR.ordinal()] <= CellMix.MAX_REDACTORS);
+            assertTrue(have[Kind.LANCER.ordinal()] <= CellMix.MAX_RACK_LANCERS);
+            assertEquals(0, have[Kind.SCRIBE.ordinal()] + have[Kind.MENDER.ordinal()] + have[Kind.MARKER.ordinal()] + have[Kind.ENGULFER.ordinal()]
+                    + have[Kind.ECHO.ordinal()] + have[Kind.CENSOR.ordinal()]);
+            quills += have[Kind.QUILL.ordinal()];
+            redactors += have[Kind.REDACTOR.ordinal()];
+            all += 10;
+        }
+        assertTrue(quills + redactors > all * 2 / 3, "Quills and Redactors are most");
+        assertTrue(redactors > 0, "Redactors come out");
+        int[] none = new int[Kind.values().length];
+        assertNotEquals(Kind.REDACTOR, CellMix.nextScriptorium(none, 0.1, 0), "not the first out");
+        assertEquals(Kind.QUILL, CellMix.nextScriptorium(none, 0.1, 0));
+    }
+
+    @Test
+    void ringOneAndTwoNeverPutOutRingThreesCells() {
+        for (long seed = 0; seed < 50; seed++) {
+            int[] have = fill(false, false, 10, seed);
+            assertEquals(0, have[Kind.REDACTOR.ordinal()] + have[Kind.QUILL.ordinal()]);
+            Random r = new Random(seed);
+            int[] desk = new int[Kind.values().length];
+            for (int i = 0; i < 10; i++) desk[CellMix.nextStacks(desk, r.nextDouble(), r.nextDouble()).ordinal()]++;
+            assertEquals(0, desk[Kind.REDACTOR.ordinal()] + desk[Kind.QUILL.ordinal()]);
+        }
+    }
 }

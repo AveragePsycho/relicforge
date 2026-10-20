@@ -33,8 +33,9 @@ import java.util.EnumSet;
  * under its blue lattice) unless its spawner was cleansed, when it's {@link #gold} and the Archivist's own again. A
  * blighted cell goes for players (the Marked first) and for gold cells; a gold cell ignores players and goes for the
  * blighted. Blighted cells crowd round the Font wells and drink from them (I8A). Each is tagged with the district and
- * spawner it came from ({@link CellSpawning}), or with ring two's desk ({@link StacksSpawning}); ring one's spawning
- * takes it away when nobody's near, on either ring.
+ * spawner it came from ({@link CellSpawning}), with ring two's desk ({@link StacksSpawning}), or with ring three's quill
+ * rack ({@link ScriptoriumSpawning}); ring one's spawning takes it away when nobody's near, on any ring. On ring three, a
+ * cell standing in a district whose seal is poured is {@link #weakened}: it takes more and deals less ({@link CellEvents}).
  */
 public abstract class Cell extends Monster {
     private static final EntityDataAccessor<Boolean> GOLD = SynchedEntityData.defineId(Cell.class, EntityDataSerializers.BOOLEAN);
@@ -46,6 +47,10 @@ public abstract class Cell extends Monster {
      * feature ids repeat between the rings, and ring one's code looks its spawner up in ring one's plan.
      */
     private int desk = -1;
+    /** Ring three's quill rack (its feature id in ScriptoriumPlan) it came from, -1 for none; kept apart as the desk is. */
+    private int rack = -1;
+    /** Server side: whether it stands in one of ring three's sealed districts (looked at again every second). */
+    private boolean weak;
 
     protected Cell(EntityType<? extends Cell> type, Level level) {
         super(type, level);
@@ -145,6 +150,23 @@ public abstract class Cell extends Monster {
         this.desk = desk;
     }
 
+    public int rack() {
+        return rack;
+    }
+
+    /** Tags it as one of ring three's, from quill rack {@code rack} of district {@code district}. */
+    void tagRack(int district, int rack) {
+        this.district = district;
+        this.spawner = -1;
+        this.desk = -1;
+        this.rack = rack;
+    }
+
+    /** Whether it stands in a district of ring three whose seal is poured: it takes more and deals less there. */
+    public boolean weakened() {
+        return weak && !gold();
+    }
+
     /** Its spawner, where it stands round the ring nearest this cell; null if it has none. */
     @Nullable
     protected Vec3 home() {
@@ -209,6 +231,11 @@ public abstract class Cell extends Monster {
         super.customServerAiStep();
         if (getTarget() != null && !foe(getTarget())) setTarget(null);
         if (!gold() && getTarget() == null && tickCount % 20 == 0 && level() instanceof ServerLevel level && Inside.in(level)) drink(level);
+        if (tickCount % 20 == 0 && level() instanceof ServerLevel level) weak = Inside.in(level) && ScriptoriumSpawning.sealedAt(level.getServer(), getX(), getZ());
+        // weakened, it sheds flakes of the seal's wax: a sign it's struck through
+        if (weakened() && tickCount % 8 == 0 && level() instanceof ServerLevel level)
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, getX(), getY() + getBbHeight() * 0.6, getZ(),
+                    4, getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.01);
     }
 
     /** Idle by a well: it drinks from it, a little, while a few others are at it too (I8A). */
@@ -289,6 +316,7 @@ public abstract class Cell extends Monster {
         t.putInt("District", district);
         t.putInt("Spawner", spawner);
         t.putInt("Desk", desk);
+        t.putInt("Rack", rack);
     }
 
     @Override
@@ -298,6 +326,7 @@ public abstract class Cell extends Monster {
         district = t.contains("District") ? t.getInt("District") : -1;
         spawner = t.contains("Spawner") ? t.getInt("Spawner") : -1;
         desk = t.contains("Desk") ? t.getInt("Desk") : -1;
+        rack = t.contains("Rack") ? t.getInt("Rack") : -1;
     }
 
     /** Picks its foe every half second by {@link #pickFoe}, and keeps it while it's a foe in reach. */

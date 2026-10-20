@@ -12,7 +12,8 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Ring one's white blood cells in the game's registers (blight/archivist-inside-design.md I4A): Engulfers, Swarmers,
- * Markers, Lancers, Menders and Scribes; and ring two's (R3A), Echoes and Censors. Registered into the shared registers when {@link #init} loads this class.
+ * Markers, Lancers, Menders and Scribes; ring two's (R3A), Echoes and Censors; and ring three's (T3A), Redactors and
+ * Quills, with the pools of ink Quills leave. Registered into the shared registers when {@link #init} loads this class.
  */
 public final class CellContent {
     private CellContent() {}
@@ -57,6 +58,21 @@ public final class CellContent {
                     .sized(1.9f, 2.2f).fireImmune().clientTrackingRange(10)
                     .build(RelicForge.id("censor").toString()));
 
+    public static final RegistryObject<EntityType<Redactor>> REDACTOR = ModEntities.ENTITIES.register("redactor",
+            () -> EntityType.Builder.<Redactor>of(Redactor::new, MobCategory.MONSTER)
+                    .sized(3.4f, 2.7f).fireImmune().clientTrackingRange(10)
+                    .build(RelicForge.id("redactor").toString()));
+
+    public static final RegistryObject<EntityType<Quill>> QUILL = ModEntities.ENTITIES.register("quill",
+            () -> EntityType.Builder.<Quill>of(Quill::new, MobCategory.MONSTER)
+                    .sized(1.2f, 0.8f).fireImmune().clientTrackingRange(10).updateInterval(2)
+                    .build(RelicForge.id("quill").toString()));
+
+    public static final RegistryObject<EntityType<InkPool>> INK_POOL = ModEntities.ENTITIES.register("ink_pool",
+            () -> EntityType.Builder.<InkPool>of(InkPool::new, MobCategory.MISC)
+                    .sized(3.2f, 0.1f).noSave().fireImmune().clientTrackingRange(8).updateInterval(20)
+                    .build(RelicForge.id("ink_pool").toString()));
+
     /** The type that makes a cell of {@code kind}. */
     public static EntityType<? extends Cell> type(CellMix.Kind kind) {
         return switch (kind) {
@@ -68,6 +84,8 @@ public final class CellContent {
             case SCRIBE -> SCRIBE.get();
             case ECHO -> ECHO.get();
             case CENSOR -> CENSOR.get();
+            case REDACTOR -> REDACTOR.get();
+            case QUILL -> QUILL.get();
         };
     }
 
@@ -88,6 +106,8 @@ public final class CellContent {
             event.put(SCRIBE.get(), Scribe.createAttributes().build());
             event.put(ECHO.get(), Echo.createAttributes().build());
             event.put(CENSOR.get(), Censor.createAttributes().build());
+            event.put(REDACTOR.get(), Redactor.createAttributes().build());
+            event.put(QUILL.get(), Quill.createAttributes().build());
         }
     }
 }

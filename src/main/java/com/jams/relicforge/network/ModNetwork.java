@@ -349,6 +349,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(com.jams.relicforge.glass.GlassPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(com.jams.relicforge.glass.GlassPacket::encode).decoder(com.jams.relicforge.glass.GlassPacket::decode)
                 .consumerMainThread(com.jams.relicforge.glass.GlassPacket::handle).add();
+        // Inside the Archivist, ring three: a Redactor's strike-out and a Quill's pin on one player.
+        CHANNEL.messageBuilder(com.jams.relicforge.archivist.inside.cells.InkPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(com.jams.relicforge.archivist.inside.cells.InkPacket::encode).decoder(com.jams.relicforge.archivist.inside.cells.InkPacket::decode)
+                .consumerMainThread(com.jams.relicforge.archivist.inside.cells.InkPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

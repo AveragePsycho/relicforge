@@ -15,7 +15,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.List;
 
 /**
- * The cells' part in the game's events: their adaptive immunity (I5A), and an Engulfer's grip.
+ * The cells' part in the game's events: their adaptive immunity (I5A), an Engulfer's grip, and ring three's sealed
+ * districts weakening the cells in them (T3A: they take {@link #WEAK_TAKEN} more and deal {@link #WEAK_DEALT} less).
  *
  * <p>Every blighted cell shrugs off the share of a damage type the ring has learned ({@link Inside#resist}); and while a
  * blighted Scribe lives within {@link #SCRIBE_REACH} of the cell, damage a player dealt is learned ({@link Inside#learn}).
@@ -27,6 +28,9 @@ public final class CellEvents {
 
     /** How far a Scribe hears its cells hurt. */
     public static final double SCRIBE_REACH = 48;
+
+    /** In a sealed district of ring three, how much more a cell takes, and how much less it deals. */
+    public static final float WEAK_TAKEN = 0.5f, WEAK_DEALT = 0.35f;
 
     /** What the ring learns a hit as. */
     public static String type(DamageSource source) {
@@ -51,6 +55,14 @@ public final class CellEvents {
         }
         double resist = Inside.resist(server, type);
         if (resist > 0) event.setAmount((float) (amount * (1 - resist)));
+    }
+
+    /** A cell weakened by its district's seal ({@link Cell#weakened}) takes more, and deals less. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onWeakened(LivingHurtEvent event) {
+        if (event.getEntity().level().isClientSide) return;
+        if (event.getEntity() instanceof Cell c && c.weakened()) event.setAmount(event.getAmount() * (1 + WEAK_TAKEN));
+        if (event.getSource().getEntity() instanceof Cell c && c.weakened()) event.setAmount(event.getAmount() * (1 - WEAK_DEALT));
     }
 
     /** Sneaking won't get you out of an Engulfer: hits will (its own, from outside, or yours from inside). */
