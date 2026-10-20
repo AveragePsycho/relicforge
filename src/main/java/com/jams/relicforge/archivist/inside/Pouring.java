@@ -11,7 +11,6 @@ import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -139,28 +138,32 @@ public final class Pouring {
             case OPENED -> {
                 level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 3f, 0.5f);
                 level.playSound(null, pos, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2f, 0.8f);
+                InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.DOOR, f.radius());
                 p.displayClientMessage(Component.translatable(key), true);
             }
             case CLEANSED -> {
                 level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 1.2f);
-                level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 60, 2, 2, 2, 0.1);
+                InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.SPAWNER, f.radius());
                 tellAll(server, Component.translatable(key, f.district() + 1));
                 if (g.districtClean(f.district())) tellAll(server, Component.translatable(ring == 3 ? "message.relicforge.inside.district_clean_three"
                         : ring == 2 ? "message.relicforge.inside.district_clean_two" : "message.relicforge.inside.district_clean", f.district() + 1));
             }
             case LIT -> {
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.0f);
+                InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.BATTERY, f.radius());
                 tellAll(server, Component.translatable(key, g.lit(), need));
             }
             case EYE_OPENED -> {
                 for (ServerPlayer o : server.getPlayerList().getPlayers()) {
                     o.serverLevel().playSound(null, o.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 0.7f, 0.5f);
                 }
+                InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.EYE, f.radius());
                 tellAll(server, Component.translatable(key, f.district() + 1, g.eyesOpen()));
             }
             case INDEX_LIT -> {
                 level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 2f, 0.6f);
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 1.4f);
+                InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), ring == 3 ? InsideCues.SEAL : InsideCues.INDEX, f.radius());
                 tellAll(server, Component.translatable(key, f.district() + 1));
             }
             default -> p.displayClientMessage(Component.translatable(key, pct, g.lit(), need), true);
@@ -191,13 +194,7 @@ public final class Pouring {
     static void beam(ServerLevel level, ServerPlayer p, BlockPos pos) {
         Vec3 from = p.getEyePosition().add(p.getLookAngle().scale(0.6)).add(0, -0.35, 0);
         Vec3 to = Vec3.atCenterOf(pos);
-        Vec3 d = to.subtract(from);
-        int n = Math.max(4, (int) (d.length() * 2));
-        for (int i = 0; i <= n; i++) {
-            Vec3 at = from.add(d.scale(i / (double) n));
-            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0);
-        }
-        level.sendParticles(ParticleTypes.GLOW, to.x, to.y, to.z, 4, 0.3, 0.3, 0.3, 0.02);
+        InsideCues.pourBeam(level, from, to);
         if (level.getGameTime() % 8 < 4) level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8f, 1.6f);
     }
 
@@ -213,7 +210,7 @@ public final class Pouring {
         }
         Inside.unmark(who);
         ServerLevel level = who.serverLevel();
-        level.sendParticles(ParticleTypes.END_ROD, who.getX(), who.getY() + 1, who.getZ(), 30, 0.4, 0.8, 0.4, 0.08);
+        InsideCues.splash(level, who);
         level.playSound(null, who.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1f, 1.4f);
         who.displayClientMessage(Component.translatable("message.relicforge.inside.washed"), true);
     }

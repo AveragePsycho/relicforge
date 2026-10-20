@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.archivist.setpieces.FontMote;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
@@ -236,8 +237,7 @@ public abstract class Cell extends Monster {
         if (tickCount % 20 == 0 && level() instanceof ServerLevel level) weak = Inside.in(level) && ScriptoriumSpawning.sealedAt(level.getServer(), getX(), getZ());
         // weakened, it sheds flakes of the seal's wax: a sign it's struck through
         if (weakened() && tickCount % 8 == 0 && level() instanceof ServerLevel level)
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, getX(), getY() + getBbHeight() * 0.6, getZ(),
-                    4, getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.01);
+            InsideCues.cellWeak(level, this);
     }
 
     /** Idle by a well: it drinks from it, a little, while a few others are at it too (I8A). */
@@ -245,8 +245,7 @@ public abstract class Cell extends Monster {
         Feature w = nearWell(RingPlan.WELL_R + 4);
         if (w != null && CellSpawning.mayDrink(w)) {
             Inside.drainWell(level.getServer(), w.district(), w.index(), InsideRules.DRINK / 4);
-            if (random.nextInt(4) == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
-                    getX(), getY() + getBbHeight() * 0.5, getZ(), 2, 0.3, 0.3, 0.3, 0.01);
+            if (random.nextInt(4) == 0) InsideCues.cellDrink(level, this);
         }
     }
 

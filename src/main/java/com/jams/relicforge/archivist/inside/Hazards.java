@@ -10,7 +10,6 @@ import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -102,7 +101,7 @@ final class Hazards {
         p.hurt(ModDamageTypes.source(level, ModDamageTypes.DIGESTED, null), InsideRules.SWALLOWED);
         Beyond.spendShare(p, InsideRules.SWALLOW_SHARE);
         Beyond.sync(p);
-        level.sendParticles(ParticleTypes.SOUL, x, y + 0.5, z, 20, 0.6, 0.6, 0.6, 0.05);
+        InsideCues.swallowed(level, x, y, z);
         level.playSound(null, p.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1f, 0.5f);
         p.displayClientMessage(Component.translatable("message.relicforge.inside.swallowed"), true);
     }
@@ -153,13 +152,10 @@ final class Hazards {
             }
             if (f == Fever.RISING) {
                 if (t % 20 == 0) level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.4f, 0.7f);
-                if (t % 5 == 0) level.sendParticles(ParticleTypes.WHITE_ASH, p.getX(), p.getY() + 1, p.getZ(), 6, 3, 1.5, 3, 0.01);
+                if (t % 5 == 0) InsideCues.feverRising(level, p);
                 continue;
             }
-            if (t % 4 == 0) {
-                level.sendParticles(safe ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.SMALL_FLAME, p.getX(), p.getY() + 0.4, p.getZ(),
-                        safe ? 2 : 5, 2, 0.4, 2, 0.01);
-            }
+            if (t % 4 == 0) InsideCues.feverSurge(level, p, safe);
             if (t % 20 != 0) continue;
             if (safe) {
                 p.displayClientMessage(Component.translatable("message.relicforge.inside.fever_shielded"), true);
@@ -176,11 +172,8 @@ final class Hazards {
                 if (s.progress.battery(d, i) < InsideRules.LIT) continue;
                 Feature f = RingPlan.feature(Kind.BATTERY, d, i);
                 BlockPos c = Inside.at(f);
-                for (int k = 0; k < 32; k++) {
-                    double a = Math.PI * 2 * (k + (t / 10 % 2) * 0.5) / 32;
-                    double x = c.getX() + 0.5 + Math.cos(a) * InsideRules.FEVER_SHIELD, z = c.getZ() + 0.5 + Math.sin(a) * InsideRules.FEVER_SHIELD;
-                    level.sendParticles(ParticleTypes.END_ROD, x, InsidePlan.top((int) Math.floor(x), (int) Math.floor(z)) + 1.2, z, 1, 0, 0.1, 0, 0);
-                }
+                InsideCues.feverShield(level, c.getX() + 0.5, InsidePlan.top(c.getX(), c.getZ()), c.getZ() + 0.5, InsideRules.FEVER_SHIELD,
+                        (int) (t / 10 % 2));
             }
         }
     }

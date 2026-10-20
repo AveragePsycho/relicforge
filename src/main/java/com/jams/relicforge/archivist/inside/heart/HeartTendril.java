@@ -1,12 +1,10 @@
 package com.jams.relicforge.archivist.inside.heart;
 
 import com.jams.relicforge.archivist.inside.HeartFight;
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.HeartPlan;
 import com.jams.relicforge.core.archivist.inside.heart.HeartMoves;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -30,6 +28,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -181,7 +181,8 @@ public class HeartTendril extends Monster {
             tipO = tipNow == null ? now : tipNow;
             tipNow = now;
             if (bloomOpen() && tickCount % 3 == 0) {
-                level().addParticle(ParticleTypes.SCULK_SOUL, getX(), getY() + 1, getZ(), 0, 0.04, 0);
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.archivist.inside.InsideVfx.tendrilBloom(level(),
+                        getX(), getY() + 1, getZ()));
             }
             return;
         }
@@ -228,10 +229,12 @@ public class HeartTendril extends Monster {
                 double[] s = HeartMoves.sweep(rib, sweepR, sweepDir, 0);
                 tip = from.lerp(new Vec3(s[0], s[1], s[2]), HeartMoves.ease(k));
                 if (age % 4 == 0) {
-                    for (double q = 0; q <= 1.001; q += 0.125) {
-                        double[] m = HeartMoves.sweep(rib, sweepR, sweepDir, q);
-                        level.sendParticles(new DustParticleOptions(new Vector3f(0.35f, 0.6f, 1f), 1.6f), m[0], m[1] + 0.2, m[2], 2, 0.3, 0.05, 0.3, 0);
+                    Vec3[] path = new Vec3[9];
+                    for (int q = 0; q < path.length; q++) {
+                        double[] m = HeartMoves.sweep(rib, sweepR, sweepDir, q * 0.125);
+                        path[q] = new Vec3(m[0], m[1], m[2]);
                     }
+                    InsideCues.tendrilSweepTell(level, path);
                 }
                 if (age >= len) {
                     struck.clear();
@@ -318,11 +321,7 @@ public class HeartTendril extends Monster {
 
     /** The spot it's about to slam, ringed on the ground. */
     private void telegraph(ServerLevel level, Vec3 at, double r) {
-        for (int i = 0; i < 14; i++) {
-            double a = i * Math.PI * 2 / 14 + age * 0.05;
-            level.sendParticles(new DustParticleOptions(new Vector3f(0.35f, 0.6f, 1f), 1.8f), at.x + Math.cos(a) * r, at.y + 0.15, at.z + Math.sin(a) * r,
-                    1, 0, 0, 0, 0);
-        }
+        InsideCues.tendrilTell(level, at, r, age);
     }
 
     /** The slam lands: everyone round it hurt and thrown; on its ledge, the battery spills. */
@@ -330,9 +329,7 @@ public class HeartTendril extends Monster {
         Vec3 at = aim;
         level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.5f, 0.6f);
         level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.5f);
-        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.3, at.z, 2, 0.8, 0.1, 0.8, 0);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at).below())), at.x, at.y + 0.2, at.z,
-                40, 1.5, 0.1, 1.5, 0.15);
+        InsideCues.tendrilSlam(level, at, level.getBlockState(BlockPos.containing(at).below()));
         double r = HeartMoves.T_SLAM_R;
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(at, at).inflate(r, 3, r), this::valid)) {
             Vec3 d = p.position().subtract(at).multiply(1, 0, 1);
@@ -394,7 +391,7 @@ public class HeartTendril extends Monster {
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 1, getZ(), 30, 1, 1, 1, 0.08);
+            InsideCues.tendrilDeath(level, position());
             HeartFight.tendrilCut(this);
         }
     }

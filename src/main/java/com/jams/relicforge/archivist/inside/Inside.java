@@ -16,7 +16,6 @@ import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.network.ModNetwork;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -422,7 +421,7 @@ public final class Inside {
         s.setDirty();
         ArchivistState.addShare(server, p.getUUID(), (float) got);
         Beyond.sync(p);
-        level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.5, p.getZ(), 4, 0.5, 0.4, 0.5, 0.02);
+        InsideCues.well(level, p);
         if (server.getTickCount() % 40 == 0) {
             level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 0.6f + (float) have);
             p.displayClientMessage(Component.translatable("message.relicforge.inside.drinking", (int) Math.round((have + got) * 100),
@@ -440,7 +439,7 @@ public final class Inside {
         }
         int stood = ON_PAD.merge(p.getUUID(), 10, Integer::sum);
         ServerLevel level = p.serverLevel();
-        level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.2, p.getZ(), 10, 0.6, 1.2, 0.6, 0.05);
+        InsideCues.padStand(level, p);
         if (stood == 10) {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.pad_rising"), true);
             sync(p, PAD_STAND + 20);
@@ -456,7 +455,7 @@ public final class Inside {
             for (ServerPlayer p : level.players()) {
                 double x = nearestCopy(f.r() + 0.5, p.getX());
                 if (Math.abs(x - p.getX()) > 160) continue;
-                level.sendParticles(p, ParticleTypes.END_ROD, true, x, RingPlan.FLOOR + 2, f.z() + 0.5, 12, 0.8, 6, 0.8, 0.01);
+                InsideCues.padLight(p, x, RingPlan.FLOOR + 2, f.z() + 0.5);
             }
         }
     }

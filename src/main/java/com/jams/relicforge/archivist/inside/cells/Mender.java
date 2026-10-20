@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
@@ -8,7 +9,6 @@ import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -33,7 +33,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
@@ -46,7 +45,6 @@ import java.util.EnumSet;
  */
 public class Mender extends Cell {
     private static final EntityDataAccessor<Boolean> SITTING = SynchedEntityData.defineId(Mender.class, EntityDataSerializers.BOOLEAN);
-    private static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.18f, 0.61f, 1f), 1.2f);
 
     /** What it's at: -1 nothing, 0 its district's door, 1 + i battery i. And how long it's sat at the door. */
     private int job = -1, sat;
@@ -222,7 +220,7 @@ public class Mender extends Cell {
                 m.sat++;
                 if (m.sat % 20 == 0) {
                     level.playSound(null, m.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.HOSTILE, 1.0f, 0.5f + m.sat / (float) InsideRules.MENDER_SEAL);
-                    level.sendParticles(BLUE, m.getX(), m.getY(), m.getZ(), 8, 1.2, 0.8, 1.2, 0);
+                    InsideCues.mender(level, m, true);
                 }
                 if (m.sat >= InsideRules.MENDER_SEAL) {
                     Inside.sealDoor(server, d);
@@ -231,7 +229,7 @@ public class Mender extends Cell {
                 }
             } else {
                 Inside.drainBattery(server, d, m.job - 1, InsideRules.MENDER_DRAIN);
-                if (m.tickCount % 10 == 0) level.sendParticles(BLUE, m.getX(), m.getY() - 0.4, m.getZ(), 3, 0.5, 0.3, 0.5, 0);
+                if (m.tickCount % 10 == 0) InsideCues.mender(level, m, false);
             }
         }
     }

@@ -1,11 +1,11 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.archivist.inside.Placed;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -186,7 +186,7 @@ public class Redactor extends Cell {
                 p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0, false, false, true), this);
                 InkPacket.send(p, ticks, 0);
             }
-            level.sendParticles(ParticleTypes.SQUID_INK, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 20, 0.3, 0.4, 0.3, 0.05);
+            InsideCues.inkSplash(level, e, 0.8);
             level.playSound(null, e.blockPosition(), SoundEvents.SQUID_SQUIRT, SoundSource.HOSTILE, 1.0f, 0.6f);
         }
     }
@@ -201,8 +201,7 @@ public class Redactor extends Cell {
                     p.set(x, y, z);
                     if (!level.isLoaded(p) || level.getBlockState(p).isAir() || !Placed.placed(level, p)) continue;
                     level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
-                    level.sendParticles(ParticleTypes.SQUID_INK, x + 0.5, y + 0.5, z + 0.5, 8, 0.3, 0.3, 0.3, 0.02);
-                    level.sendParticles(ParticleTypes.POOF, x + 0.5, y + 0.5, z + 0.5, 3, 0.2, 0.2, 0.2, 0.01);
+                    InsideCues.inkErase(level, new Vec3(x + 0.5, y + 0.5, z + 0.5));
                     level.playSound(null, p, SoundEvents.INK_SAC_USE, SoundSource.HOSTILE, 1.0f, 0.7f);
                     strike();
                 }
@@ -223,7 +222,7 @@ public class Redactor extends Cell {
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 1.2, getZ(), 50, 0.3, 0.6, HALF * 0.6, 0.05);
+            InsideCues.inkDeath(level, position().add(0, 1.2, 0), HALF * 0.6, false);
             level.playSound(null, blockPosition(), SoundEvents.SQUID_DEATH, SoundSource.HOSTILE, 1.4f, 0.5f);
         }
     }

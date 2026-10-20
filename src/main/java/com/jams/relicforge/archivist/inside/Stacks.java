@@ -12,7 +12,6 @@ import com.jams.relicforge.core.archivist.inside.RingProgress;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import com.jams.relicforge.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -156,7 +156,7 @@ final class Stacks {
         s.setDirty();
         ArchivistState.addShare(server, p.getUUID(), (float) got);
         Beyond.sync(p);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.5, p.getZ(), 4, 0.5, 0.4, 0.5, 0.02);
+        InsideCues.well(p.serverLevel(), p);
         if (server.getTickCount() % 40 == 0) {
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 0.6f + (float) have);
             p.displayClientMessage(Component.translatable("message.relicforge.inside.drinking", (int) Math.round((have + got) * 100),
@@ -177,7 +177,7 @@ final class Stacks {
             return;
         }
         int stood = ON_PAD.merge(p.getUUID(), 10, Integer::sum);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.2, p.getZ(), 10, 0.6, 1.2, 0.6, 0.05);
+        InsideCues.padStand(p.serverLevel(), p);
         if (stood == 10) {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.pad_rising"), true);
             Inside.sync(p, Inside.PAD_STAND + 20);
@@ -195,7 +195,7 @@ final class Stacks {
             for (ServerPlayer p : two) {
                 double x = nearestCopy(f.r() + 0.5, p.getX());
                 if (Math.abs(x - p.getX()) > SEE) continue;
-                level.sendParticles(p, ParticleTypes.END_ROD, true, x, StacksPlan.standY(f) + 1, Bands.TWO_Z + f.z() + 0.5, 12, 0.8, 6, 0.8, 0.01);
+                InsideCues.padLight(p, x, StacksPlan.standY(f) + 1, Bands.TWO_Z + f.z() + 0.5);
             }
         }
     }
@@ -213,11 +213,10 @@ final class Stacks {
             for (ServerPlayer p : two) {
                 double x0 = nearestCopy(from.r() + 0.5, p.getX());
                 if (Math.abs(x0 - p.getX()) > SEE) continue;
-                for (int k = 0; k * 2 <= run; k++) {
-                    if ((k + t) % 5 != 0) continue;
-                    double f = k * 2 / len;
-                    level.sendParticles(p, ParticleTypes.END_ROD, true, x0 + dr * f, RingPlan.FLOOR + 1.3, Bands.TWO_Z + from.z() + 0.5 + dz * f, 1, 0.1, 0.05, 0.1, 0);
-                }
+                if (len < 1e-6) continue;
+                double z0 = Bands.TWO_Z + from.z() + 0.5;
+                InsideCues.indexTrail(p, new Vec3(x0, RingPlan.FLOOR + 1.3, z0),
+                        new Vec3(x0 + dr * run / len, RingPlan.FLOOR + 1.3, z0 + dz * run / len), (int) (t % 5));
             }
         }
     }
@@ -254,7 +253,7 @@ final class Stacks {
                 level.playSound(null, BlockPos.containing(x, p.getY() + 4, p.getZ()), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 3f, 0.4f);
             }
             if (gap < 96 && t % 2 == 0) {
-                level.sendParticles(p, ParticleTypes.END_ROD, true, x, RingPlan.FLOOR + 16, Bands.TWO_Z + 0.5, 40, 0.3, 14, Bands.TWO_HALF * 0.5, 0.01);
+                InsideCues.pageWall(p, x, RingPlan.FLOOR + 16, Bands.TWO_Z + 0.5, 14, Bands.TWO_HALF * 0.5);
             }
             if (InsideRules.pagePassed(t, ringX(p.getX()))) wiped(level, s, p);
         }
@@ -321,13 +320,7 @@ final class Stacks {
                 for (ServerPlayer p : one) {
                     double x = Inside.nearestCopy(f.r() + 0.5, p.getX());
                     if (Math.abs(x - p.getX()) > SEE) continue;
-                    double a0 = (t / 4 % 16) * Math.PI / 8;
-                    for (int k = 0; k < 8; k++) {
-                        double a = a0 + k * Math.PI / 4;
-                        level.sendParticles(p, ParticleTypes.END_ROD, true, x + Math.cos(a) * InsideRules.SPOKE_R, RingPlan.FLOOR + 1.3,
-                                f.z() + 0.5 + Math.sin(a) * InsideRules.SPOKE_R, 1, 0, 0.05, 0, 0);
-                    }
-                    level.sendParticles(p, ParticleTypes.END_ROD, true, x, RingPlan.FLOOR + 12, f.z() + 0.5, 8, 1, 10, 1, 0.01);
+                    InsideCues.liftGather(p, x, RingPlan.FLOOR + 1.3, f.z() + 0.5, InsideRules.SPOKE_R, (t / 4 % 16) * Math.PI / 8);
                 }
             }
         }
@@ -370,7 +363,7 @@ final class Stacks {
                 it.remove();
                 continue;
             }
-            p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() - 0.5, p.getZ(), 3, 0.4, 0.2, 0.4, 0.02);
+            InsideCues.liftRider(p.serverLevel(), p);
             if (server.getTickCount() < e.getValue()[0]) continue;
             it.remove();
             arrive(p, e.getValue()[1]);

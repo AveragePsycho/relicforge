@@ -5,7 +5,6 @@ import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -78,13 +77,8 @@ final class Chamber {
                 for (ServerPlayer p : three) {
                     double x = Scriptorium.nearestCopy(f.r() + 0.5, p.getX());
                     if (Math.abs(x - p.getX()) > Scriptorium.SEE) continue;
-                    double a0 = (t / 4 % 16) * Math.PI / 8;
-                    for (int k = 0; k < 8; k++) {
-                        double a = a0 + k * Math.PI / 4;
-                        level.sendParticles(p, ParticleTypes.END_ROD, true, x + Math.cos(a) * InsideRules.SPOKE_R, ScriptoriumPlan.STAND + 0.3,
-                                Bands.THREE_Z + f.z() + 0.5 + Math.sin(a) * InsideRules.SPOKE_R, 1, 0, 0.05, 0, 0);
-                    }
-                    level.sendParticles(p, ParticleTypes.END_ROD, true, x, ScriptoriumPlan.STAND + 11, Bands.THREE_Z + f.z() + 0.5, 8, 1, 10, 1, 0.01);
+                    InsideCues.liftGather(p, x, ScriptoriumPlan.STAND + 0.3, Bands.THREE_Z + f.z() + 0.5, InsideRules.SPOKE_R,
+                            (t / 4 % 16) * Math.PI / 8);
                 }
             }
         }
@@ -126,7 +120,7 @@ final class Chamber {
                 it.remove();
                 continue;
             }
-            p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() - 0.5, p.getZ(), 3, 0.4, 0.2, 0.4, 0.02);
+            InsideCues.liftRider(p.serverLevel(), p);
             if (server.getTickCount() < e.getValue()) continue;
             it.remove();
             arrive(p);
