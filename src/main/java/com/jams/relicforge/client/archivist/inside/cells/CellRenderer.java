@@ -9,6 +9,8 @@ import com.jams.relicforge.archivist.inside.cells.Engulfer;
 import com.jams.relicforge.archivist.inside.cells.Lancer;
 import com.jams.relicforge.archivist.inside.cells.Marker;
 import com.jams.relicforge.archivist.inside.cells.Mender;
+import com.jams.relicforge.archivist.inside.cells.Quill;
+import com.jams.relicforge.archivist.inside.cells.Redactor;
 import com.jams.relicforge.archivist.inside.cells.Scribe;
 import com.jams.relicforge.archivist.inside.cells.Swarmer;
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
@@ -30,7 +32,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Draws ring one's cells (and ring two's Echoes and Censors) from their meshes ({@link CellModels} into a {@link CellMesh}, the same code the offline roster
+ * Draws ring one's cells (and ring two's Echoes and Censors, ring three's Redactors and Quills) from their meshes ({@link CellModels} into a {@link CellMesh}, the same code the offline roster
  * draws with): untextured boxes, the tissue lit by the world, see-through shells sorted with the world's translucent,
  * the inlaid lattice (the Blight's blue, or gold once cleansed) at full brightness. Walkers' feet step by the distance
  * the cell has walked ({@code Cell#strode}), so they stay planted. Hurt, they flash red like any creature;
@@ -50,6 +52,8 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
     private final Shape<T> shape;
     /** Whether it topples dying (an Echo's model fades itself out instead). */
     private final boolean topples;
+    /** How far its model is drawn below its feet (a Quill's flies at y 1.5 in its own frame, over a small box). */
+    private float lift;
 
     CellRenderer(EntityRendererProvider.Context ctx, Shape<T> shape, float shadow) {
         this(ctx, shape, shadow, true);
@@ -60,6 +64,12 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
         this.shape = shape;
         this.topples = topples;
         shadowRadius = shadow;
+    }
+
+    /** Draws its model {@code y} lower than it's built. */
+    CellRenderer<T> lifted(float y) {
+        lift = y;
+        return this;
     }
 
     @Override
@@ -73,6 +83,7 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
         m.clear();
         shape.build(m, e, e.tickCount + partial, partial);
         pose.pushPose();
+        if (lift != 0) pose.translate(0, -lift, 0);
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)));
         if (e.deathTime > 0 && topples) {
             float f = Mth.sqrt(Math.min(1f, (e.deathTime + partial - 1f) / 20f * 1.6f));
@@ -95,7 +106,7 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
      * One layer's vertices. The lattice faces straight up for the shader: the entity shader shades by normal even at full
      * light, and both of its lights reach an upward face fully, so the glow stays unshaded (as the roster draws it).
      */
-    private static void emit(VertexConsumer vc, CellMesh m, int layer, Matrix4f mat, Matrix3f nm, int light, int overlay) {
+    static void emit(VertexConsumer vc, CellMesh m, int layer, Matrix4f mat, Matrix3f nm, int light, int overlay) {
         float[] d = m.data(layer);
         int n = m.vertices(layer) * CellMesh.STRIDE;
         boolean glow = layer == CellMesh.GLOW;
@@ -130,6 +141,11 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
                             e.blade(), e.deathTime > 0 ? Math.max(0f, 1f - (e.deathTime + p) / 20f) : 1f, e.getId()), 0.4f, false));
             event.registerEntityRenderer(CellContent.CENSOR.get(), c -> new CellRenderer<Censor>(c,
                     (m, e, t, p) -> CellModels.censor(m, e.gold(), t, e.isAlive() ? (float) Censor.RADIUS : 0f, e.getId()), 0f));
+            event.registerEntityRenderer(CellContent.REDACTOR.get(), c -> new CellRenderer<Redactor>(c,
+                    (m, e, t, p) -> CellModels.redactor(m, e.gold(), t, e.glide(p), e.pose(p), e.getId()), 1.2f));
+            event.registerEntityRenderer(CellContent.QUILL.get(), c -> new CellRenderer<Quill>(c,
+                    (m, e, t, p) -> CellModels.quill(m, e.gold(), t, e.pose(p), e.getId()), 0.4f).lifted(1.1f));
+            event.registerEntityRenderer(CellContent.INK_POOL.get(), InkPoolRenderer::new);
         }
     }
 }
