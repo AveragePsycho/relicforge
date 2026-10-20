@@ -9,6 +9,10 @@ import json
 import math
 import os
 import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from gen_backrooms import fit_uvs  # noqa: E402  (keeps uvs on their texture)
 
 from PIL import Image
 
@@ -733,6 +737,8 @@ def cocoon_model():
 
 
 def save(path, data):
+    if isinstance(data, dict):
+        fit_uvs(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump(data, f, indent=2)

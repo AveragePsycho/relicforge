@@ -455,7 +455,44 @@ def monitor_front(on):
     return fn
 
 
+def default_uv(face, f, t):
+    """Minecraft's own uv for a face of an element with none given (pixels)."""
+    return {"north": [16 - t[0], 16 - t[1], 16 - f[0], 16 - f[1]], "south": [f[0], 16 - t[1], t[0], 16 - f[1]],
+            "west": [f[2], 16 - t[1], t[2], 16 - f[1]], "east": [16 - t[2], 16 - t[1], 16 - f[2], 16 - f[1]],
+            "up": [f[0], f[2], t[0], t[2]], "down": [f[0], 16 - t[2], t[0], 16 - f[2]]}[face]
+
+
+def fit(a, b):
+    """One axis of a uv pulled back onto the texture: an element poking out of its block (a rail post 23 px tall, a
+    lamp hung below its block) otherwise gets a uv off the texture's edge and draws a neighbour's pixels."""
+    lo, hi = min(a, b), max(a, b)
+    if lo >= 0 and hi <= 16:
+        return a, b
+    if hi - lo > 16:
+        return (0, 16) if a <= b else (16, 0)
+    shift = -16 * (lo // 16)
+    if hi + shift > 16:
+        shift = 16 - hi
+    return a + shift, b + shift
+
+
+def fit_uvs(data):
+    """Gives every face of a model that would fall off its texture a uv that stays on it (rf161; shared since rf464,
+    when troffer frames and door casings standing proud of the wall drew a neighbour's green and red)."""
+    for e in data.get("elements", []):
+        for face, d in e["faces"].items():
+            if "uv" in d:
+                continue
+            uv = default_uv(face, e["from"], e["to"])
+            u0, u1 = fit(uv[0], uv[2])
+            v0, v1 = fit(uv[1], uv[3])
+            if [u0, v0, u1, v1] != uv:
+                d["uv"] = [round(u0, 3), round(v0, 3), round(u1, 3), round(v1, 3)]
+    return data
+
+
 def model(name, data):
+    fit_uvs(data)
     with open(os.path.join(MODELS, name + ".json"), "w") as f:
         json.dump(data, f, indent=2)
         f.write("\n")

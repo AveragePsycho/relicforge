@@ -179,16 +179,40 @@
       ],
       "faces": {
         "north": {
-          "texture": "#seat"
+          "texture": "#seat",
+          "uv": [
+            3,
+            9,
+            13,
+            16
+          ]
         },
         "south": {
-          "texture": "#seat"
+          "texture": "#seat",
+          "uv": [
+            3,
+            9,
+            13,
+            16
+          ]
         },
         "east": {
-          "texture": "#seat"
+          "texture": "#seat",
+          "uv": [
+            2,
+            9,
+            4,
+            16
+          ]
         },
         "west": {
-          "texture": "#seat"
+          "texture": "#seat",
+          "uv": [
+            12,
+            9,
+            14,
+            16
+          ]
         },
         "up": {
           "texture": "#seat"

@@ -18,42 +18,7 @@ import os, sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from gen_backrooms import png, h, shade, mix, tex, state, el, TEX, MODELS, STATES  # noqa: E402
-from gen_backrooms import model as _model  # noqa: E402
-
-
-def default_uv(face, f, t):
-    """Minecraft's own uv for a face of an element with none given (pixels)."""
-    return {"north": [16 - t[0], 16 - t[1], 16 - f[0], 16 - f[1]], "south": [f[0], 16 - t[1], t[0], 16 - f[1]],
-            "west": [f[2], 16 - t[1], t[2], 16 - f[1]], "east": [16 - t[2], 16 - t[1], 16 - f[2], 16 - f[1]],
-            "up": [f[0], f[2], t[0], t[2]], "down": [f[0], 16 - t[2], t[0], 16 - f[2]]}[face]
-
-
-def fit(a, b):
-    """One axis of a uv pulled back onto the texture: an element poking out of its block (a rail post 23 px tall, a
-    lamp hung below its block) otherwise gets a uv off the texture's edge and draws a neighbour's pixels."""
-    lo, hi = min(a, b), max(a, b)
-    if lo >= 0 and hi <= 16:
-        return a, b
-    if hi - lo > 16:
-        return (0, 16) if a <= b else (16, 0)
-    shift = -16 * (lo // 16)
-    if hi + shift > 16:
-        shift = 16 - hi
-    return a + shift, b + shift
-
-
-def model(name, data):
-    """Writes a model, giving every face that would fall off its texture a uv that stays on it (rf161)."""
-    for e in data.get("elements", []):
-        for face, d in e["faces"].items():
-            if "uv" in d:
-                continue
-            uv = default_uv(face, e["from"], e["to"])
-            u0, u1 = fit(uv[0], uv[2])
-            v0, v1 = fit(uv[1], uv[3])
-            if [u0, v0, u1, v1] != uv:
-                d["uv"] = [round(u0, 3), round(v0, 3), round(u1, 3), round(v1, 3)]
-    _model(name, data)
+from gen_backrooms import model  # noqa: E402
 
 rf = "relicforge:block/"
 TURN = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}}
@@ -3324,15 +3289,20 @@ def extinguisher(x, y):
 
 
 def exit_sign(x, y):
-    """EXIT, white on green, lit from inside."""
+    """EXIT, white on green, lit from inside: a 16 x 9 panel on rows 3..11 (the sign's faces), a pale rim top and
+    bottom. The I is one stroke so all four letters fit with a pixel of green each side (rf464: the T used to run
+    into the rim and the face's crop cut its right arm off)."""
     letters = {"E": ["111", "100", "110", "100", "111"], "X": ["101", "101", "010", "101", "101"],
-               "I": ["111", "010", "010", "010", "111"], "T": ["111", "010", "010", "010", "010"]}
+               "I": ["1", "1", "1", "1", "1"], "T": ["111", "010", "010", "010", "010"]}
     if 5 <= y <= 9:
-        for i, ch in enumerate("EXIT"):
-            gx = x - (1 + 4 * i)
-            if 0 <= gx < 3 and letters[ch][y - 5][gx] == "1":
-                return (240, 255, 244, 255)
-    if y in (0, 15) or x in (0, 15):
+        gx = x - 1
+        for ch in "EXIT":
+            if 0 <= gx < len(letters[ch][0]):
+                if letters[ch][y - 5][gx] == "1":
+                    return (240, 255, 244, 255)
+                break
+            gx -= len(letters[ch][0]) + 1
+    if y in (3, 11):
         return (180, 190, 186, 255)
     return shade((40, 170, 90), 0.95 + 0.05 * h(x, y, 1636))
 
@@ -3547,7 +3517,7 @@ def polish16_assets():
     km("parkade_pay", [box((2, 0, 5), (14, 16, 16), G, north="pay"), box((1.5, 15, 4.5), (14.5, 16, 16), "dark"),
                        box((3, 0, 4.5), (13, 1, 5), "dark")])
     km("parkade_extinguisher", [box((4, 2, 12.5), (12, 14, 16), "red", north="ext", skip=("south",))])
-    km("parkade_exit", [box((7.5, 12, 7.5), (8.5, 16, 8.5), "dark"), box((1, 5, 7), (15, 12, 9), G, north="exit", south="exit")])
+    km("parkade_exit", [box((7.5, 13, 7.5), (8.5, 16, 8.5), "dark"), box((0, 4, 7), (16, 13, 9), G, north="exit", south="exit")])
     km("parkade_trolley", [box((2, 4, 1), (14, 13, 15), "mesh", up="mesh", down="mesh"), box((1.5, 12.5, 14.5), (14.5, 14, 15.5), "red"),
                            box((2, 2, 2), (14, 3, 14), "chrome"), box((2.5, 0, 2), (3.5, 2, 3), "dark"), box((12.5, 0, 2), (13.5, 2, 3), "dark"),
                            box((2.5, 0, 13), (3.5, 2, 14), "dark"), box((12.5, 0, 13), (13.5, 2, 14), "dark")], render="cutout")
