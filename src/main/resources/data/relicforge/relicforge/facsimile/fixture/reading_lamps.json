@@ -79,14 +79,14 @@
     },
     {
      "from": [
-      -0.4,
+      -0.5,
       8.6,
       -2.2
      ],
      "to": [
-      0.4,
+      0.5,
       9.2,
-      0.4
+      0.5
      ],
      "mat": "dark",
      "tex": "relicforge:block/hotel_brass"
@@ -154,14 +154,14 @@
     },
     {
      "from": [
-      -0.4,
+      -0.5,
       8.6,
       -2.2
      ],
      "to": [
-      0.4,
+      0.5,
       9.2,
-      0.4
+      0.5
      ],
      "mat": "dark",
      "tex": "relicforge:block/hotel_brass"

@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from gen_backrooms import fit_uvs  # noqa: E402  (keeps uvs on their texture)
 
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "relicforge")
 TEX = os.path.join(ROOT, "textures", "block")
@@ -739,6 +740,7 @@ def cocoon_model():
 def save(path, data):
     if isinstance(data, dict):
         fit_uvs(data)
+        tidy(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump(data, f, indent=2)

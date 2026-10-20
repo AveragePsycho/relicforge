@@ -22,7 +22,7 @@
     {
       "from": [
         3,
-        0,
+        -0.1,
         6
       ],
       "to": [
@@ -32,22 +32,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#kiosk"
+          "texture": "#kiosk",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
         },
         "south": {
-          "texture": "#kiosk"
+          "texture": "#kiosk",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
         },
         "east": {
-          "texture": "#kiosk"
+          "texture": "#kiosk",
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ]
         },
         "west": {
-          "texture": "#kiosk"
+          "texture": "#kiosk",
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ]
         },
         "up": {
-          "texture": "#kiosk"
+          "texture": "#kiosk",
+          "uv": [
+            3,
+            6,
+            13,
+            10
+          ]
         },
         "down": {
-          "texture": "#kiosk"
+          "texture": "#kiosk",
+          "uv": [
+            3,
+            6,
+            13,
+            10
+          ]
         }
       }
     },

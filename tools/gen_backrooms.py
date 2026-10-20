@@ -4,6 +4,7 @@ ceiling tiles, stained, missing and vents; three wallpapers with baseboard and c
 cubicle farm: partitions, desks, chairs, monitors).
 Pure Python, no PIL, deterministic: python3 tools/gen_backrooms.py"""
 import json, os, struct, zlib
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/relicforge")
 TEX = os.path.join(ROOT, "textures/block")
@@ -493,6 +494,7 @@ def fit_uvs(data):
 
 def model(name, data):
     fit_uvs(data)
+    tidy(data)
     with open(os.path.join(MODELS, name + ".json"), "w") as f:
         json.dump(data, f, indent=2)
         f.write("\n")

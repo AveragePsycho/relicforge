@@ -106,96 +106,204 @@
     {
       "from": [
         14,
-        6,
+        5.9,
         0.5
       ],
       "to": [
         15,
-        7,
+        7.1,
         16
       ],
       "faces": {
         "north": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1,
+            9,
+            2,
+            10
+          ]
         },
         "south": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            14,
+            9,
+            15,
+            10
+          ]
         },
         "east": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            0,
+            9,
+            15.5,
+            10
+          ]
         },
         "west": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            0.5,
+            9,
+            16,
+            10
+          ]
         },
         "up": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            14,
+            0.5,
+            15,
+            16
+          ]
         },
         "down": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            14,
+            0,
+            15,
+            15.5
+          ]
         }
       }
     },
     {
       "from": [
-        1,
-        6,
+        0.9,
+        5.8,
         0
       ],
       "to": [
-        15,
-        7,
+        15.1,
+        7.2,
         1
       ],
       "faces": {
         "north": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1,
+            9,
+            15,
+            10
+          ]
         },
         "south": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1,
+            9,
+            15,
+            10
+          ]
         },
         "east": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            15,
+            9,
+            16,
+            10
+          ]
         },
         "west": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            0,
+            9,
+            1,
+            10
+          ]
         },
         "up": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1,
+            0,
+            15,
+            1
+          ]
         },
         "down": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1,
+            15,
+            15,
+            16
+          ]
         }
       }
     },
     {
       "from": [
-        1.5,
+        1.4,
         1.5,
         1.25
       ],
       "to": [
-        14.5,
+        14.6,
         2.25,
         1.75
       ],
       "faces": {
         "north": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1.5,
+            13.75,
+            14.5,
+            14.5
+          ]
         },
         "south": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1.5,
+            13.75,
+            14.5,
+            14.5
+          ]
         },
         "east": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            14.25,
+            13.75,
+            14.75,
+            14.5
+          ]
         },
         "west": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1.25,
+            13.75,
+            1.75,
+            14.5
+          ]
         },
         "up": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1.5,
+            1.25,
+            14.5,
+            1.75
+          ]
         },
         "down": {
-          "texture": "#frame"
+          "texture": "#frame",
+          "uv": [
+            1.5,
+            14.25,
+            14.5,
+            14.75
+          ]
         }
       }
     },

@@ -15,6 +15,7 @@ so long walls don't repeat. Deterministic: rerunning writes identical files.
 import json, math, os, random
 import numpy as np
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = 'src/main/resources/assets/relicforge'
 TEXDIR = f'{ROOT}/textures/block/conjured'
@@ -479,7 +480,7 @@ def main():
             out[(kind, el)] = (img, glow)
             mname = f'{block}_{name(el)}'
             with open(f'{ROOT}/models/block/{mname}.json', 'w') as f:
-                json.dump(model(kind, el, glow is not None), f, indent=2)
+                json.dump(tidy(model(kind, el, glow is not None)), f, indent=2)
             variants[f'element={i}'] = [{'model': f'relicforge:block/{mname}', 'y': y} if y else
                                         {'model': f'relicforge:block/{mname}'} for y in (0, 90, 180, 270)]
         with open(f'{ROOT}/blockstates/{block}.json', 'w') as f:

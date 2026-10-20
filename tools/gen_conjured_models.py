@@ -1146,9 +1146,15 @@ def meat_hook():
 def saw_blade():
     """Boiler Rooms: a band-saw disc, teeth all round, a glowing arbor hole."""
     m = Model()
-    for rot in (None, ('z', 22.5, [8, 8, 8]), ('z', 45, [8, 8, 8]), ('z', 67.5, [8, 8, 8])):
-        m.box([2.5, 5, 7.5], [13.5, 11, 8.5], 'iron', rot)
-        m.box([1.5, 7.3, 7.6], [14.5, 8.7, 8.4], 'glow', rot)  # the teeth, set round the rim
+    # Minecraft only takes -45..45 in 22.5 steps, so the last spoke is the first turned upright and back 22.5
+    for rot, upright in ((None, False), (('z', 22.5, [8, 8, 8]), False), (('z', 45, [8, 8, 8]), False),
+                         (('z', -22.5, [8, 8, 8]), True)):
+        if upright:
+            m.box([5, 2.5, 7.5], [11, 13.5, 8.5], 'iron', rot)
+            m.box([7.3, 1.5, 7.6], [8.7, 14.5, 8.4], 'glow', rot)
+        else:
+            m.box([2.5, 5, 7.5], [13.5, 11, 8.5], 'iron', rot)
+            m.box([1.5, 7.3, 7.6], [14.5, 8.7, 8.4], 'glow', rot)  # the teeth, set round the rim
     m.box([5.5, 5.5, 7.4], [10.5, 10.5, 8.6], 'iron')
     m.box([6.75, 6.75, 7.2], [9.25, 9.25, 8.8], 'dark')
     m.box([7.25, 7.25, 7.0], [8.75, 8.75, 9.0], 'core')

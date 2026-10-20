@@ -10,6 +10,7 @@ rotated about the joint, so a bend stays attached whichever way the game turns i
 """
 import json, os, random
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = 'src/main/resources/assets/relicforge'
 TEX = 'relicforge:block/relic_rebar'
@@ -92,7 +93,7 @@ def tip_model():
 
 def write(name, model):
     with open(f'{ROOT}/models/block/{name}.json', 'w') as f:
-        json.dump(model, f, indent=2)
+        json.dump(tidy(model), f, indent=2)
         f.write('\n')
 
 def preview():

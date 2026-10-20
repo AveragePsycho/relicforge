@@ -15,6 +15,7 @@ import os
 import random
 
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/relicforge')
@@ -119,6 +120,6 @@ def model(resonant):
 
 for name, res in (('pocket_seam', False), ('resonant_pocket_seam', True)):
     with open(os.path.join(ITEMS, name + '.json'), 'w') as fh:
-        json.dump(model(res), fh, indent=1)
+        json.dump(tidy(model(res)), fh, indent=1)
         fh.write('\n')
 print('wrote pocket seam textures and models')

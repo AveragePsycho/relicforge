@@ -7,6 +7,7 @@ Glow layers are drawn full-bright (forge_data) and animate on the Blight's beat:
 """
 import json, math, os, random
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'relicforge')
 TEX = os.path.join(ROOT, 'textures', 'block')
@@ -124,7 +125,7 @@ def cube(base, glow=None, render='cutout', glow_tint=False):
 
 def write(path, obj):
     with open(path, 'w') as f:
-        json.dump(obj, f, indent=2)
+        json.dump(tidy(obj), f, indent=2)
         f.write('\n')
 
 

@@ -45,6 +45,7 @@ import os, sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 from armor_kit import (Cube, sym, Painter, rects, shell_rects, pack, check_uv, check_attach, check_zfight,
                        java, render, IDLE, WALK, HERE, ARMOR, SIDES, FACES, STRAP, BRASS, STEEL, shade, RARITIES, MOD,
                        item_model)  # noqa: E402
@@ -747,7 +748,7 @@ def items(built):
                 if k: sprites.append(f'{stem}_lit_{rank}')
                 model = item_model(slot, slots[slot], tw, th, base, over[rank], lit.get(rank), names, DISPLAY, k)
                 name = f'artifact_{item}_{style}_{rank}'
-                with open(f'{ITEMS}/{name}.json', 'w') as f: f.write(json.dumps(model, indent=1) + '\n')
+                with open(f'{ITEMS}/{name}.json', 'w') as f: f.write(json.dumps(tidy(model), indent=1) + '\n')
                 overrides.append({'predicate': {'relicforge:armor_class': ci + 1, 'relicforge:rank': k},
                                   'model': f'relicforge:item/{name}'})
         top = {'parent': f'relicforge:item/artifact_{item}_plate_common', 'overrides': overrides}

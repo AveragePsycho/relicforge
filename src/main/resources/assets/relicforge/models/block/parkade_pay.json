@@ -29,27 +29,63 @@
       ],
       "to": [
         14,
-        16,
+        16.1,
         16
       ],
       "faces": {
         "north": {
-          "texture": "#pay"
+          "texture": "#pay",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
         },
         "south": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
         },
         "east": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            0,
+            0,
+            11,
+            16
+          ]
         },
         "west": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            5,
+            0,
+            16,
+            16
+          ]
         },
         "up": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            2,
+            5,
+            14,
+            16
+          ]
         },
         "down": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            2,
+            0,
+            14,
+            11
+          ]
         }
       }
     },
@@ -62,26 +98,62 @@
       "to": [
         14.5,
         16,
-        16
+        16.1
       ],
       "faces": {
         "north": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            1
+          ]
         },
         "south": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            1
+          ]
         },
         "east": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            11.5,
+            1
+          ]
         },
         "west": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            4.5,
+            0,
+            16,
+            1
+          ]
         },
         "up": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            1.5,
+            4.5,
+            14.5,
+            16
+          ]
         },
         "down": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            11.5
+          ]
         }
       }
     },

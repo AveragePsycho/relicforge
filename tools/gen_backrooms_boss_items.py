@@ -21,6 +21,7 @@ import os
 import random
 
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'relicforge')
 ITEMS = os.path.join(ASSETS, 'models', 'item')
@@ -129,7 +130,7 @@ def write(name, textures, elements, gui=None, credit=CREDIT):
     if gui:
         d['display']['gui']['rotation'] = gui
     with open(os.path.join(ITEMS, name + '.json'), 'w', newline='\n') as f:
-        f.write(json.dumps(d, indent=1) + '\n')
+        f.write(json.dumps(tidy(d), indent=1) + '\n')
 
 
 def clipboard(extra_textures, extras, board='board', clip='steel', short_third_line=True, credit=CREDIT):
