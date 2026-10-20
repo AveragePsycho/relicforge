@@ -5,6 +5,7 @@ import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.RingProgress;
+import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -30,8 +31,12 @@ public final class InsideState extends SavedData {
     final RingProgress progress = new RingProgress();
     /** Ring two's (the Stacks): its own doors, batteries, copying desks, wells and index stones. */
     final RingProgress stacks = RingProgress.stacks();
+    /** Ring three's (the Scriptorium): folio doors, inkwells, quill racks, wells, and its seals (as index stones). */
+    final RingProgress three = RingProgress.scriptorium();
     /** When ring one's spoke opened (its lift runs from then on), or -1 while shut. */
     long spokeAt = -1;
+    /** When ring two's spoke opened (its lift up to ring three runs from then on), or -1 while shut. */
+    long twoSpokeAt = -1;
     /** Ring one's own clock: ticks anyone has been inside. Doors, batteries and wells go by it. */
     long time;
     /** Taken ground grafted on, in slot order. */
@@ -52,7 +57,7 @@ public final class InsideState extends SavedData {
     }
 
     /** The view as the generator draws it, off the server thread. */
-    private static volatile Snapshot shown = new Snapshot(new RingProgress(), RingProgress.stacks(), 0);
+    private static volatile Snapshot shown = new Snapshot(new RingProgress(), RingProgress.stacks(), RingProgress.scriptorium(), 0);
 
     public static InsideState of(MinecraftServer server) {
         InsideState s = server.overworld().getDataStorage().computeIfAbsent(InsideState::load, InsideState::new, NAME);
@@ -68,9 +73,14 @@ public final class InsideState extends SavedData {
         return stacks;
     }
 
-    /** A ring's progress (1 ring one, 2 ring two). */
+    /** Ring three's progress. */
+    public RingProgress three() {
+        return three;
+    }
+
+    /** A ring's progress (1 ring one, 2 ring two, 3 ring three). */
     public RingProgress ring(int ring) {
-        return ring == 2 ? stacks : progress;
+        return ring == 3 ? three : ring == 2 ? stacks : progress;
     }
 
     public long time() {
@@ -97,12 +107,12 @@ public final class InsideState extends SavedData {
 
     /** The view the blocks should show now. */
     public InsidePlan.View view() {
-        return new Snapshot(progress, stacks, time);
+        return new Snapshot(progress, stacks, three, time);
     }
 
     /** Publishes the view for the generator. */
     void publish() {
-        shown = new Snapshot(progress.copy(), stacks.copy(), time);
+        shown = new Snapshot(progress.copy(), stacks.copy(), three.copy(), time);
     }
 
     /** Off the server thread: the view as last published. */
@@ -116,13 +126,16 @@ public final class InsideState extends SavedData {
         progress.learned.clear();
         RingProgress.copyInto(stacks.fresh(), stacks);
         stacks.learned.clear();
+        RingProgress.copyInto(three.fresh(), three);
+        three.learned.clear();
         spokeAt = -1;
+        twoSpokeAt = -1;
         time = 0;
         setDirty();
     }
 
     /** The fight's state as blocks show it (pure; the progress is a copy when published). */
-    record Snapshot(RingProgress p, RingProgress two, long time) implements InsidePlan.View {
+    record Snapshot(RingProgress p, RingProgress two, RingProgress tri, long time) implements InsidePlan.View {
         public boolean clean(int d) { return p.districtClean(d); }
         public boolean doorOpen(int d) { return p.doorOpen[d]; }
         public int battery(int d, int i) { return InsidePlan.batteryLevel(p.battery(d, i)); }
@@ -132,6 +145,7 @@ public final class InsideState extends SavedData {
         public boolean padLit(int d) { return InsideState.padLit(time, d); }
         public boolean bridge(int d) { return p.bridge(d); }
         public StacksPlan.View stacks() { return new Stacks(two, time); }
+        public ScriptoriumPlan.View three() { return new Scriptorium(tri, time); }
     }
 
     /** Ring two as blocks show it. */
@@ -146,6 +160,18 @@ public final class InsideState extends SavedData {
         public boolean padLit(int d) { return InsideState.padLit(time, d + 3); }
     }
 
+    /** Ring three as blocks show it (its pads lit on their own stagger; a seal is its index stone lit). */
+    record Scriptorium(RingProgress p, long time) implements ScriptoriumPlan.View {
+        public boolean clean(int d) { return p.districtClean(d); }
+        public boolean doorOpen(int d) { return p.doorOpen[d]; }
+        public int inkwell(int d, int i) { return InsidePlan.batteryLevel(p.battery(d, i)); }
+        public boolean rackClean(int d, int i) { return p.spawnerClean(d, i); }
+        public boolean eyeOpen(int d) { return p.eyeOpen[d]; }
+        public int well(int d, int i) { return InsidePlan.wellLevel(p.well(d, i)); }
+        public boolean sealed(int d) { return p.indexLit[d]; }
+        public boolean padLit(int d) { return InsideState.padLit(time, d + 1); }
+    }
+
     // ---- saving -----------------------------------------------------------------------------------------------------
 
     @Override
@@ -153,7 +179,9 @@ public final class InsideState extends SavedData {
         t.putLong("Time", time);
         putRing(t, "", progress);
         putRing(t, "Two", stacks);
+        putRing(t, "Three", three);
         t.putLong("SpokeAt", spokeAt);
+        t.putLong("TwoSpokeAt", twoSpokeAt);
         ListTag g = new ListTag();
         for (Graft x : grafts) g.add(new net.minecraft.nbt.IntArrayTag(new int[] {x.slot, x.core, x.radius, x.depth}));
         t.put("Grafts", g);
@@ -168,7 +196,9 @@ public final class InsideState extends SavedData {
         s.time = t.getLong("Time");
         getRing(t, "", s.progress);
         getRing(t, "Two", s.stacks);
+        getRing(t, "Three", s.three);
         s.spokeAt = t.contains("SpokeAt") ? t.getLong("SpokeAt") : -1;
+        s.twoSpokeAt = t.contains("TwoSpokeAt") ? t.getLong("TwoSpokeAt") : -1;
         for (Tag x : t.getList("Grafts", Tag.TAG_INT_ARRAY)) {
             int[] v = ((net.minecraft.nbt.IntArrayTag) x).getAsIntArray();
             if (v.length >= 4) s.grafts.add(new Graft(v[0], v[1], v[2], v[3]));

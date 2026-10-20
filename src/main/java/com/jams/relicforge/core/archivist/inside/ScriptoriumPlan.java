@@ -2,6 +2,12 @@ package com.jams.relicforge.core.archivist.inside;
 
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Sink;
+import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
+import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import static com.jams.relicforge.core.archivist.inside.Bands.THREE_HALF;
 import static com.jams.relicforge.core.archivist.inside.Bands.THREE_LEN;
@@ -72,6 +78,81 @@ public final class ScriptoriumPlan {
 
     public static int start(int d) {
         return Math.floorMod(THREE_OFFSET + d * DLEN, THREE_LEN);
+    }
+
+    public static int wrap(int r) {
+        return Math.floorMod(r, THREE_LEN);
+    }
+
+    /** The shortest way from a to b round ring three, signed. */
+    public static int toward(int a, int b) {
+        int d = Math.floorMod(b - a, THREE_LEN);
+        return d > THREE_LEN / 2 ? d - THREE_LEN : d;
+    }
+
+    // ---- what's in it, as features (ring one's kinds: inkwells are BATTERY, quill racks SPAWNER, the seal INDEX) -----
+
+    private static final List<Feature> FEATURES = build();
+
+    private static List<Feature> build() {
+        List<Feature> out = new ArrayList<>();
+        for (int d = 0; d < DISTRICTS; d++) {
+            int s = start(d);
+            out.add(new Feature(Kind.DOOR, d, 0, wrap(s + 1), 0, RingPlan.DOOR_R));
+            out.add(new Feature(Kind.SOCKET, d, 0, wrap(s + EYE_AT), 0, SOCKET_R));
+            for (int i = 0; i < INKWELLS.length; i++) out.add(new Feature(Kind.BATTERY, d, i, wrap(s + INKWELLS[i][0]), INKWELLS[i][1], INKWELL_R));
+            for (int i = 0; i < RACKS.length; i++) out.add(new Feature(Kind.SPAWNER, d, i, wrap(s + RACKS[i][0]), RACKS[i][1], RACK_R));
+            for (int i = 0; i < WELLS.length; i++) out.add(new Feature(Kind.WELL, d, i, wrap(s + WELLS[i][0]), WELLS[i][1], WELL_R));
+            out.add(new Feature(Kind.PAD, d, 0, wrap(s + PAD[0]), PAD[1], PAD_R));
+            out.add(new Feature(Kind.INDEX, d, 0, wrap(s + SEAL[0]), SEAL[1], 2));
+        }
+        return Collections.unmodifiableList(out);
+    }
+
+    public static List<Feature> features() {
+        return FEATURES;
+    }
+
+    public static Feature feature(Kind kind, int district, int index) {
+        for (Feature f : FEATURES) if (f.kind() == kind && f.district() == district && f.index() == index) return f;
+        return null;
+    }
+
+    /** The y someone stands at on a page (one over it). */
+    public static final int STAND = FLOOR + 1;
+
+    /**
+     * The feature at ring three's (x, y, z) (world z), within {@code slack} of its footprint and from the page to
+     * {@code reach} over it; null if none.
+     */
+    public static Feature at(double x, double y, double z, double slack, double reach) {
+        if (y < FLOOR - 1 || y > FLOOR + reach) return null;
+        double zl = z - THREE_Z;
+        Feature best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Feature f : FEATURES) {
+            double dr = toward(f.r(), (int) Math.floor(x)) + (x - Math.floor(x)), dz = zl - f.z();
+            double d;
+            if (f.kind() == Kind.DOOR) {
+                d = Math.abs(dr) <= RingPlan.BULKHEAD_THICK + slack ? Math.max(0, Math.abs(dz) - f.radius()) : Double.MAX_VALUE;
+            } else {
+                d = Math.max(0, Math.hypot(dr, dz) - f.radius());
+            }
+            if (d <= slack && d < bestD) {
+                bestD = d;
+                best = f;
+            }
+        }
+        return best;
+    }
+
+    /** Whether (x, y, z) (world z) is under cover from the Gaze: beneath a lectern's canopy, or in a bulkhead's doorway. */
+    public static boolean underCover(double x, double y, double z) {
+        int r = wrap((int) Math.floor(x)), l = local(r), zl = (int) Math.floor(z) - THREE_Z;
+        if (y < FLOOR || y > FLOOR + CANOPY_H) return false;
+        if (l < 3 && Math.abs(zl + 0.5) < RingPlan.DOOR_R) return true;
+        for (int[] c : CANOPIES) if (Math.abs(l - c[0]) <= CANOPY && Math.abs(zl - c[1]) <= CANOPY) return true;
+        return false;
     }
 
     /** Which page {@code l} is on (0..4), or -1 between pages (on the landing: -2). */

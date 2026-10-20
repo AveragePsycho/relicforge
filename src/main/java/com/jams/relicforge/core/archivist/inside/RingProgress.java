@@ -30,6 +30,8 @@ public final class RingProgress {
     public final double[] indexPoured = new double[D];
     public final boolean[] indexLit = new boolean[D];
     public boolean spokeOpen;
+    /** Whether the spoke also wants every great eye open (ring three's, T7A), not only its batteries lit at once. */
+    public boolean eyesToo;
     /** Damage the cells have taken by type, decaying: what they've learned to shrug off. */
     public final Map<String, Double> learned = new HashMap<>();
 
@@ -54,9 +56,23 @@ public final class RingProgress {
         return new RingProgress(StacksPlan.BATTERIES.length, StacksPlan.DESKS.length, StacksPlan.WELLS.length);
     }
 
+    /** Ring three's (the Scriptorium): inkwells, quill racks, wells; its seals kept as index stones; its spoke wants the eyes too. */
+    public static RingProgress scriptorium() {
+        RingProgress p = new RingProgress(ScriptoriumPlan.INKWELLS.length, ScriptoriumPlan.RACKS.length, ScriptoriumPlan.WELLS.length);
+        p.eyesToo = true;
+        return p;
+    }
+
     /** An empty copy with the same counts. */
     public RingProgress fresh() {
-        return new RingProgress(BATTERIES, SPAWNERS, WELLS);
+        RingProgress p = new RingProgress(BATTERIES, SPAWNERS, WELLS);
+        p.eyesToo = eyesToo;
+        return p;
+    }
+
+    /** Whether the spoke opens now: enough batteries lit at once for {@code inside} people (and every eye, where it wants them). */
+    public boolean spokeReady(int inside) {
+        return lit() >= InsideRules.spokeNeeds(inside, battery.length) && (!eyesToo || eyesOpen() == D);
     }
 
     /** What a pour did. */
@@ -213,7 +229,7 @@ public final class RingProgress {
         for (Map.Entry<String, Double> e : learned.entrySet()) e.setValue(Math.max(0, e.getValue() - InsideRules.LEARN_BY * InsideRules.FORGET));
         learned.values().removeIf(v -> v <= 0);
         boolean opened = false;
-        if (!spokeOpen && lit() >= InsideRules.spokeNeeds(inside, battery.length)) {
+        if (!spokeOpen && spokeReady(inside)) {
             spokeOpen = true;
             opened = true;
         }
