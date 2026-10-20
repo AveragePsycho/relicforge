@@ -11,7 +11,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * The Heart's fight inside the sun-eye in the game's registers (blight/archivist-inside-design.md H4 again, three
- * forms): the Heart itself (caged, then fallen, then its last stand) and its six tendrils. Registered into the shared
+ * forms): the Heart itself (caged, then fallen, then its last stand), its six tendrils, and the seat in its hand. Registered into the shared
  * registers when {@link #init} loads this class.
  */
 public final class HeartContent {
@@ -26,6 +26,12 @@ public final class HeartContent {
             () -> EntityType.Builder.<HeartTendril>of(HeartTendril::new, MobCategory.MONSTER)
                     .sized(1.4f, 1.4f).fireImmune().clientTrackingRange(16).updateInterval(1)
                     .build(RelicForge.id("archivist_heart_tendril").toString()));
+
+    /** The unseen seat in the Fallen's hand that whoever it grabs rides. */
+    public static final RegistryObject<EntityType<GrabSeat>> GRAB_SEAT = ModEntities.ENTITIES.register("archivist_heart_grab_seat",
+            () -> EntityType.Builder.<GrabSeat>of(GrabSeat::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).noSummon().fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .build(RelicForge.id("archivist_heart_grab_seat").toString()));
 
     /** Loads this class, so the registers hear of everything above. */
     public static void init() {}
