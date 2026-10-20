@@ -9745,5 +9745,14 @@
   "message.relicforge.inside.guardian_eyes_first": "Something waits behind this inkwell. Open every great eye first.",
   "message.relicforge.inside.guardian_fell_1": "The Phagocyte bursts. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
   "message.relicforge.inside.guardian_fell_2": "The Curator falls apart. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
-  "message.relicforge.inside.guardian_fell_3": "The Scrivener's quill snaps. Its inkwell lights and the cells hold back: %s of %s lit for the spoke."
+  "message.relicforge.inside.guardian_fell_3": "The Scrivener's quill snaps. Its inkwell lights and the cells hold back: %s of %s lit for the spoke.",
+  "message.relicforge.inside.scrivener_dips": "The Scrivener dips its quill. Pour Font into its inkwell now!",
+  "message.relicforge.inside.scrivener_chokes": "The Scrivener chokes on the Font! Its seal is open: strike it.",
+  "message.relicforge.inside.scrivener_choking": "Its well is already boiling over. Strike the seal on its palm!",
+  "message.relicforge.inside.scrivener_turns": "Its vellum turns the blow. Pour Font into its inkwell while it dips.",
+  "message.relicforge.inside.scrivener_poured": "Font in the Scrivener's inkwell: %s%%",
+  "message.relicforge.inside.scrivener_erasing": "The Scrivener lays its hand flat over the page: get off it!",
+  "message.relicforge.inside.scrivener_spat": "The erased page spits you back up.",
+  "message.relicforge.inside.scrivener_dry": "The well won't take Font now. Wait for the Scrivener to dip its quill.",
+  "message.relicforge.inside.scrivener_burns": "The ink line burns. Step off it!"
 }

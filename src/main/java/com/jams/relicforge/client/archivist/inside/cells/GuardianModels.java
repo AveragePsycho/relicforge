@@ -769,9 +769,11 @@ public final class GuardianModels {
      * to the inkwell and down into it (deepest from 0.45 to 0.75) and out again wet. {@code erase} (0..1): it lays its
      * hand flat, the quill tucked up, and wipes its palm across the floor (platforms erased). {@code choke} (0..1): Font
      * in its well: it recoils, drops the quill, and slumps palm up by the well, fingers twitching, its seal open.
+     * {@code write}, {@code dip} and {@code erase} run on past 1 to 2 to ease the hand back to its poise after the move
+     * (the game's renderer does; at 2 the pose is the rest pose again).
      */
     public static void scrivener(CellMesh m, float t, float write, float dip, float erase, float choke, int seed) {
-        float wr = write, dp = dip, er = ease(span(erase, 0, 0.25f)), ck = ease(span(choke, 0, 0.5f));
+        float wr = write, dp = dip, er = ease(span(erase, 0, 0.25f)) * (1 - ease(span(erase, 1, 2))), ck = ease(span(choke, 0, 0.5f));
         // ---- the nib's target and the hand's turn, pose by pose
         float drift = 0.12f * sin(t * 0.04f + seed);
         float nx = 0.8f + 0.3f * sin(t * 0.017f + seed), ny = 2.7f + drift, nz = 2.2f;
@@ -783,7 +785,7 @@ public final class GuardianModels {
             float wx = lerp(STROKE_X0, STROKE_X1, u) + 0.35f * sin(u * TAU * 5);
             float wz = STROKE_Z + 0.45f * cos(u * TAU * 5) * 0.6f;
             float wy = 0.14f + 0.18f * Math.max(0, sin(u * TAU * 5 + 1));
-            float k = ease(span(wr, 0, 0.1f));
+            float k = ease(span(wr, 0, 0.1f)) * (1 - ease(span(wr, 1, 2)));
             nx = lerp(nx, wx, k);
             nz = lerp(nz, wz, k);
             ny = lerp(ny, wy, down);
@@ -791,7 +793,7 @@ public final class GuardianModels {
             pitch = lerp(pitch, 0.65f, down);
         }
         if (dp > 0) {
-            float go = ease(span(dp, 0, 0.35f)) * (1 - ease(span(dp, 0.9f, 1)) * 0.6f);
+            float go = ease(span(dp, 0, 0.35f)) * (1 - ease(span(dp, 0.9f, 1)) * 0.6f) * (1 - ease(span(dp, 1, 2)));
             float deep = ease(span(dp, 0.3f, 0.45f)) * (1 - ease(span(dp, 0.75f, 0.9f)));
             nx = lerp(nx, INKWELL_X, go);
             nz = lerp(nz, INKWELL_Z, go);
@@ -844,7 +846,7 @@ public final class GuardianModels {
         m.frame(wx, wy, wz, yaw, pitch, roll);
         int[] mark = MARK;
         for (int l = 0; l < CellMesh.LAYERS; l++) mark[l] = m.vertices(l);
-        int lattice = mix(BLUE, BLUE_TIP, clamp01(0.3f + 0.4f * ck + 0.2f * (wr > 0 ? 1 : 0)));
+        int lattice = mix(BLUE, BLUE_TIP, clamp01(0.3f + 0.4f * ck + 0.2f * (wr > 0 && wr <= 1 ? 1 : 0)));
 
         // ---- the palm and back of the hand
         m.paint(HAND).box(TISSUE, 0, 0, 1.05f, 1.12f, 0.42f, 1.05f);
@@ -998,7 +1000,7 @@ public final class GuardianModels {
         // a quill turned over as the hand flips (or let fall) lies on the floor, not through it
         qn[1] = Math.max(qn[1], 0.25f);
         qt[1] = Math.max(qt[1], 0.3f);
-        float wet = dp > 0.45f ? 1 - span(dp, 0.95f, 1) : wr > 0 ? 0.6f : 0.25f;
+        float wet = dp > 0.45f && dp <= 1 ? 1 - span(dp, 0.95f, 1) : wr > 0 && wr <= 1 ? 0.6f : 0.25f;
         quill(m, t, qn[0], qn[1], qn[2], qt[0], qt[1], qt[2], HAND_SCALE, wet, ck, lattice, seed);
         // drips under the cuff, swinging with lag
         for (int k = 0; k < 3; k++) {
