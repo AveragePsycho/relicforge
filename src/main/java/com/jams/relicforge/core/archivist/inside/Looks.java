@@ -23,6 +23,53 @@ public final class Looks {
         return t;
     }
 
+    // ---- a floor vein's links where the floor steps (as redstone dust goes up and down blocks): bits 6..9 per side
+    // (north, east, south, west) the vein beside it lies higher and this one climbs that block's side face to meet it
+    // (UP); bits 10..13 it lies lower and this one's tube wraps over its edge to meet the climb coming up (DOWN) ----
+    public static final int VEIN_UP_N = 64, VEIN_DOWN_N = 1024;
+    /** The side bits in order north, east, south, west; their UP and DOWN bits are these shifted 4 and 8 more. */
+    public static final int[] VEIN_SIDES = {VEIN_N, VEIN_E, VEIN_S, VEIN_W};
+    /** Each side's step along x and z (north is -z). */
+    public static final int[] SIDE_DX = {0, 1, 0, -1}, SIDE_DZ = {-1, 0, 1, 0};
+    /** No floor vein in a column ({@link InsidePlan#veinTop}). */
+    public static final int NO_VEIN = Integer.MIN_VALUE;
+
+    public static int veinUp(int side) {
+        return VEIN_UP_N << side;
+    }
+
+    public static int veinDown(int side) {
+        return VEIN_DOWN_N << side;
+    }
+
+    /** How a floor vein's tube meets its neighbour on {@code side}: 0 not at all, 1 flat, 2 climbing up to it, 3 over its edge down to it. */
+    public static int veinLink(int tag, int side) {
+        if ((tag & VEIN_SIDES[side]) == 0) return 0;
+        return (tag & veinUp(side)) != 0 ? 2 : (tag & veinDown(side)) != 0 ? 3 : 1;
+    }
+
+    /**
+     * A floor vein's tag joined to the floor veins really beside it (blight/archivist-inside-design.md, Jams' "like
+     * redstone"): {@code top} its own top block, {@code tops} its neighbours' (north, east, south, west, {@link #NO_VEIN}
+     * where none), {@code climb} per side whether a tube runs up the step between them (the lower one's climb, or for a
+     * neighbour lower than this, its climb up to this one), so a vein crossing a ledge goes up its face unbroken.
+     */
+    public static int veinLinks(int tag, int top, int[] tops, boolean[] climb) {
+        int t = tag & 1;
+        for (int i = 0; i < 4; i++) {
+            if (tops[i] == NO_VEIN) continue;
+            t |= VEIN_SIDES[i];
+            if (climb[i] && tops[i] > top) t |= veinUp(i);
+            else if (climb[i] && tops[i] < top) t |= veinDown(i);
+        }
+        return t;
+    }
+
+    /** A vein running up a step's face in the air over a lower floor vein: cleansed, and the faces it lies on (north, east, south, west bits). */
+    public static int wallVeinTag(boolean clean, int sides) {
+        return (clean ? 1 : 0) | (sides & (VEIN_N | VEIN_E | VEIN_S | VEIN_W));
+    }
+
     /** A wall band's vein (the tendon between the armour panels' courses). */
     public static int bandTag(boolean clean) {
         return (clean ? 1 : 0) | VEIN_BAND;
@@ -44,7 +91,8 @@ public final class Looks {
     }
 
     private static boolean open(InsidePlan.Fill f) {
-        return f == null || f == InsidePlan.Fill.BARRIER;
+        // a floor vein climbing a step's face is a thin tube in the air: the band's cord still shows behind it
+        return f == null || f == InsidePlan.Fill.BARRIER || f == InsidePlan.Fill.VEIN_WALL;
     }
 
     /** A band turning an outside corner (two neighbouring sides open). */

@@ -32,6 +32,9 @@ public final class InsidePlan {
         CRUST,
         /** A vein in the floor or a wall's band: tag 1 once cleansed (gold), else the Blight's lit blue. */
         VEIN,
+        /** A floor vein running up a step's face, in the air over the lower vein (Looks.wallVeinTag: cleansed, and the
+         *  faces it lies on), so a vein crossing a ledge two or more high goes up its whole side unbroken. */
+        VEIN_WALL,
         /** Gold plate: walls and bulkheads, their ribs, and the dark caps and plinths. A lamp set in the wall. */
         PLATE, PLATE_RIB, PLATE_DARK, LAMP,
         /** Past the walls and over walls and bulkheads, so nobody climbs out. */
@@ -158,14 +161,96 @@ public final class InsidePlan {
     public static void fill(int x0, int z0, int w, int d, int minY, int maxY, View v, Sink sink) {
         // a wall band's tendon learns which of its sides face the room, so it turns corners cleanly (Looks.bandSides)
         Sink out = (x, y, z, f, t) -> sink.put(x, y, z, f, f == Fill.VEIN && (t & Looks.VEIN_BAND) != 0 ? Looks.bandSides(t, x, y, z, v) : t);
-        for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) column(x, z, minY, maxY, v, out);
+        for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) {
+            Steps st = steps(x, z, v);
+            if (st == null) {
+                column(x, z, minY, maxY, v, out);
+                continue;
+            }
+            // a floor vein joins the floor veins really beside it, climbing where the floor steps (Looks.veinLinks)
+            int links = Looks.veinLinks(0, st.top, st.tops, st.climb);
+            column(x, z, minY, maxY, v, (bx, by, bz, f, t) ->
+                    out.put(bx, by, bz, f, f == Fill.VEIN && by == st.top && (t & Looks.VEIN_BAND) == 0 ? (t & 1) | links : t));
+            // and up a step two or more high, the rest of its face over this one (cells the column leaves empty: steps)
+            boolean clean = v.clean(district(wrap(x)));
+            for (int y = Math.max(minY, st.top + 2); y <= Math.min(maxY - 1, st.top + FleshPlan.MASS); y++) {
+                int sides = st.wall(y);
+                if (sides != 0) sink.put(x, y, z, Fill.VEIN_WALL, Looks.wallVeinTag(clean, sides));
+            }
+        }
     }
 
     /** What belongs at (x, y, z): null for nothing (air). */
     public static Fill at(int x, int y, int z, View v) {
+        Fill f = raw(x, y, z, v);
+        if (f != null || y < FLOOR + 2) return f;
+        Steps st = steps(x, z, v);
+        return st != null && st.wall(y) != 0 ? Fill.VEIN_WALL : null;
+    }
+
+    /** What the column itself puts at (x, y, z), without the veins climbing steps over it. */
+    private static Fill raw(int x, int y, int z, View v) {
         Fill[] out = new Fill[1];
         column(x, z, y, y + 1, v, (bx, by, bz, f, t) -> out[0] = f);
         return out[0];
+    }
+
+    // ---- floor veins over steps (Jams: "like redstone") --------------------------------------------------------------
+
+    /**
+     * The floor vein's top block at (x, z), as the plan draws it: {@link Looks#NO_VEIN} where the floor shows none (no
+     * vein line there, or a pit, a cyst, a canal, a crust wall, a rift, a wall over it). Folds stand it one higher, a
+     * tissue mass or a gate's lintel {@link FleshPlan#MASS} higher.
+     */
+    public static int veinTop(int x, int z, View v) {
+        int band = Bands.ring(z);
+        if (band == 2 || band == 3 || band == 4 || !vein(wrap(x), z)) return Looks.NO_VEIN;
+        int[] top = {Looks.NO_VEIN};
+        column(x, z, FLOOR, FLOOR + FleshPlan.MASS + 1, v, (bx, by, bz, f, t) -> {
+            if (f == Fill.VEIN && (t & Looks.VEIN_BAND) == 0) top[0] = Math.max(top[0], by);
+            else if (by == top[0]) top[0] = Looks.NO_VEIN; // drawn over
+        });
+        return top[0];
+    }
+
+    /** Whether the column (x, z) leaves every cell from {@code y0} to {@code y1} empty. */
+    private static boolean clear(int x, int z, int y0, int y1, View v) {
+        if (y1 < y0) return true;
+        boolean[] any = {false};
+        column(x, z, y0, y1 + 1, v, (bx, by, bz, f, t) -> any[0] = true);
+        return !any[0];
+    }
+
+    /**
+     * A floor vein and its neighbours' heights: {@code tops} north, east, south, west ({@link Looks#NO_VEIN} where none);
+     * {@code climb} per side whether a tube runs up the step between them: from the lower vein, up the higher one's face
+     * in the empty cells over the lower one (one high: the lower tube's own climbing piece; more: {@link Fill#VEIN_WALL}
+     * in the cells above that), only where every cell of the way is empty, so a climb never stops halfway.
+     */
+    record Steps(int top, int[] tops, boolean[] climb) {
+        /** The faces a vein runs up in the cell {@code y} over this one (bits as Looks' sides). */
+        int wall(int y) {
+            if (y < top + 2) return 0;
+            int sides = 0;
+            for (int i = 0; i < 4; i++) if (climb[i] && tops[i] >= y) sides |= Looks.VEIN_SIDES[i];
+            return sides;
+        }
+    }
+
+    /** The floor vein at (x, z) and its steps, or null where there's none. */
+    static Steps steps(int x, int z, View v) {
+        int top = veinTop(x, z, v);
+        if (top == Looks.NO_VEIN) return null;
+        int[] tops = new int[4];
+        boolean[] climb = new boolean[4];
+        for (int i = 0; i < 4; i++) {
+            int nx = x + Looks.SIDE_DX[i], nz = z + Looks.SIDE_DZ[i];
+            int n = tops[i] = veinTop(nx, nz, v);
+            if (n == Looks.NO_VEIN || n == top) continue;
+            // the lower one climbs, in the cells over its own column
+            climb[i] = n > top ? clear(x, z, top + 1, n, v) : clear(nx, nz, n + 1, top, v);
+        }
+        return new Steps(top, tops, climb);
     }
 
     /** The floor's top block at (x, z) on ring one (folds stand one higher; a scar pit's floor lies lower). */

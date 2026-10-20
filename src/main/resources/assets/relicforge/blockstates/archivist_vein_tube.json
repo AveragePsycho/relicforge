@@ -11,7 +11,7 @@
     {
       "when": {
         "stage": "0",
-        "north": "true"
+        "north": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_0"
@@ -20,7 +20,25 @@
     {
       "when": {
         "stage": "0",
-        "east": "true"
+        "north": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_0"
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "north": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_0"
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "east": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_0",
@@ -30,7 +48,27 @@
     {
       "when": {
         "stage": "0",
-        "south": "true"
+        "east": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "east": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "south": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_0",
@@ -40,10 +78,50 @@
     {
       "when": {
         "stage": "0",
-        "west": "true"
+        "south": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "south": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "west": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "west": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "west": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_0",
         "y": 270
       }
     },
@@ -58,7 +136,7 @@
     {
       "when": {
         "stage": "1",
-        "north": "true"
+        "north": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_1"
@@ -67,7 +145,25 @@
     {
       "when": {
         "stage": "1",
-        "east": "true"
+        "north": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "north": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "east": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_1",
@@ -77,7 +173,27 @@
     {
       "when": {
         "stage": "1",
-        "south": "true"
+        "east": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "east": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "south": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_1",
@@ -87,10 +203,50 @@
     {
       "when": {
         "stage": "1",
-        "west": "true"
+        "south": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "south": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "west": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "west": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "west": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_1",
         "y": 270
       }
     },
@@ -105,7 +261,7 @@
     {
       "when": {
         "stage": "2",
-        "north": "true"
+        "north": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_2"
@@ -114,7 +270,25 @@
     {
       "when": {
         "stage": "2",
-        "east": "true"
+        "north": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_2"
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "north": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_2"
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "east": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_2",
@@ -124,7 +298,27 @@
     {
       "when": {
         "stage": "2",
-        "south": "true"
+        "east": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "east": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "south": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_2",
@@ -134,10 +328,50 @@
     {
       "when": {
         "stage": "2",
-        "west": "true"
+        "south": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "south": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "west": "side|up"
       },
       "apply": {
         "model": "relicforge:block/archivist_vein_arm_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "west": "up"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_climb_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "west": "down"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_lip_2",
         "y": 270
       }
     }
