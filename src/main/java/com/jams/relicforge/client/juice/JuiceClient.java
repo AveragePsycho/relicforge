@@ -94,8 +94,8 @@ public final class JuiceClient {
         long gap = now - lastTick;
         if (gap >= 70 || kill || crit) {
             float soften = gap < 160 ? 0.5f : 1f;
-            play("hit", JuiceRules.hitPitch(w) * (0.96f + 0.08f * (float) Math.random()), 0.55f * soften);
-            if (JuiceRules.heavy(w)) play("hit_heavy", 1.1f - 0.3f * w, 0.55f * soften);
+            play("hit", JuiceRules.hitPitch(w) * (0.97f + 0.06f * (float) Math.random()), 0.6f * soften);
+            if (JuiceRules.heavy(w)) play("hit_heavy", 1f - 0.2f * w, 0.6f * soften);
             if (crit) play("crit", 1f, 0.6f);
             if (kill) play("kill", 1f, 0.75f);
             lastTick = now;

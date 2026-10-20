@@ -55,7 +55,7 @@ class JuiceRulesTest {
             double w = JuiceRules.weight(Blow.MELEE, 1000, 1, k, 1, true, 3);
             assertTrue(w >= 0 && w <= 1, k + " " + w);
             float p = JuiceRules.hitPitch(w);
-            assertTrue(p >= 0.7f && p <= 1.35f);
+            assertTrue(p >= 0.75f && p <= 1.1f, "a thwack, never a tink");
         }
     }
 
