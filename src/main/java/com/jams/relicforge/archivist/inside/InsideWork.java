@@ -141,6 +141,12 @@ final class InsideWork {
         restamp(level, Bands.THREE_LEN, s, Bands.THREE_Z - half, s + ScriptoriumPlan.DLEN - 1, Bands.THREE_Z + half - 1, RingPlan.FLOOR, RingPlan.FLOOR + 1);
     }
 
+    /** Redraws a box of ring three's district d: along l0..l1, across zl0..zl1 (half open, layout coordinates), heights y0..y1. */
+    static void restampThreeBox(ServerLevel level, int d, int l0, int zl0, int l1, int zl1, int y0, int y1) {
+        int s = ScriptoriumPlan.start(d);
+        restamp(level, Bands.THREE_LEN, s + l0, Bands.THREE_Z + zl0, s + l1 - 1, Bands.THREE_Z + zl1 - 1, y0, y1);
+    }
+
     /** Redraws a box of the Heart's chamber (it isn't a loop: no copies either side). */
     static void restampHeart(ServerLevel level, int x0, int z0, int x1, int z1, int y0, int y1) {
         InsideState s = InsideState.of(level.getServer());

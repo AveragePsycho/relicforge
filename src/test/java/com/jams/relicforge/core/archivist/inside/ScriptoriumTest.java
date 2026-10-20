@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ScriptoriumTest {
     @Test
     void everyFeatureIsFoundWhereItStands() {
-        assertEquals(ScriptoriumPlan.DISTRICTS * (2 + ScriptoriumPlan.INKWELLS.length + ScriptoriumPlan.RACKS.length + ScriptoriumPlan.WELLS.length + 2),
+        assertEquals(ScriptoriumPlan.DISTRICTS * (2 + ScriptoriumPlan.INKWELLS + ScriptoriumPlan.RACKS + ScriptoriumPlan.WELLS + 2),
                 ScriptoriumPlan.features().size());
         for (Feature f : ScriptoriumPlan.features()) {
             double x = f.r() + 0.5, z = Bands.THREE_Z + f.z() + 0.5;
@@ -37,7 +37,7 @@ class ScriptoriumTest {
         RingProgress g = RingProgress.scriptorium();
         assertTrue(g.eyesToo);
         assertTrue(g.fresh().eyesToo);
-        assertEquals(ScriptoriumPlan.INKWELLS.length, g.BATTERIES);
+        assertEquals(ScriptoriumPlan.INKWELLS, g.BATTERIES);
         java.util.Arrays.fill(g.battery, 1);
         assertFalse(g.spokeReady(1), "inkwells alone don't open it");
         assertFalse(g.tick(1, 1).spokeOpened());
@@ -88,10 +88,11 @@ class ScriptoriumTest {
 
     @Test
     void canopiesAndDoorwaysAreCover() {
-        int[] c = ScriptoriumPlan.CANOPIES[0];
+        assertFalse(ScriptoriumPlan.pages(2).canopies.isEmpty(), "lecterns on the pages");
+        int[] c = ScriptoriumPlan.pages(2).canopies.get(0);
         int x = ScriptoriumPlan.start(2) + c[0];
         assertTrue(ScriptoriumPlan.underCover(x + 0.5, ScriptoriumPlan.STAND, Bands.THREE_Z + c[1] + 0.5));
-        assertFalse(ScriptoriumPlan.underCover(x + 0.5, ScriptoriumPlan.STAND, Bands.THREE_Z - c[1] + 0.5), "the open page");
+        assertFalse(ScriptoriumPlan.underCover(x + ScriptoriumPlan.CANOPY + 1.5, ScriptoriumPlan.STAND, Bands.THREE_Z + c[1] + 0.5), "the open page");
         assertTrue(ScriptoriumPlan.underCover(ScriptoriumPlan.start(2) + 1.5, ScriptoriumPlan.STAND, Bands.THREE_Z + 0.5));
     }
 }

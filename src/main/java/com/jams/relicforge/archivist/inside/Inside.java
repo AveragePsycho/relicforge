@@ -216,7 +216,7 @@ public final class Inside {
         if (player.level() == level && Bands.ring(z) == 3 && !Scriptorium.footing(x, z)) {
             // over a gap between ring three's pages: back onto its district's landing
             int r = com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.wrap((int) Math.floor(x));
-            x += com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.LANDING / 2.0 - com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.local(r);
+            x += 4.5 - com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.local(r) - (x - Math.floor(x));
         }
         if (player.level() != level) {
             int[] at = RingPlan.graftSlots().get(0);

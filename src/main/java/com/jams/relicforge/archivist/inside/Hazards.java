@@ -73,8 +73,9 @@ final class Hazards {
     static void spitOut(ServerLevel level, ServerPlayer p) {
         if (Bands.ring(p.getZ()) == 3) {
             // off ring three's edge: down to ring two below it, by the same district (T6A)
-            int d = Math.floorMod((int) Math.floor(p.getX()) - Bands.THREE_OFFSET, Bands.THREE_LEN) * 6 / Bands.THREE_LEN;
-            Stacks.arrive(p, Math.min(5, d));
+            int d = com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.district(
+                    com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.wrap((int) Math.floor(p.getX())));
+            Stacks.arrive(p, d);
             return;
         }
         if (Bands.ring(p.getZ()) != 1) {

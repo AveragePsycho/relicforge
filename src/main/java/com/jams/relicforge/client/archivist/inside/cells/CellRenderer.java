@@ -79,6 +79,8 @@ public class CellRenderer<T extends Cell> extends EntityRenderer<T> {
 
     @Override
     public void render(T e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        // hidden (ring three's quill thicket): not drawn at all
+        if (e.isInvisible()) return;
         CellMesh m = MESH;
         m.clear();
         shape.build(m, e, e.tickCount + partial, partial);

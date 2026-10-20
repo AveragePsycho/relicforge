@@ -163,6 +163,11 @@ public final class InsideBlocks {
     public static final RegistryObject<Block> WAX = plain("archivist_wax", body(MapColor.COLOR_RED, SoundType.CANDLE));
     public static final RegistryObject<Block> WAX_LIT = plain("archivist_wax_lit", body(MapColor.COLOR_RED, SoundType.CANDLE, s -> 11));
 
+    // ---- ring three's seeded ground (G3A) -----------------------------------------------------------------------------
+    /** Ink risen deep in a page's gutter on its tide: nothing to stand on; the server slows and bites whoever wades in. */
+    public static final RegistryObject<Block> INK_FLOOD = reg("archivist_ink_flood",
+            () -> new InkFlood(clear(body(MapColor.COLOR_BLACK, SoundType.HONEY_BLOCK)).noCollission()));
+
     /** Loads this class so the shared block register hears of everything above. */
     static void init() {}
 
@@ -243,6 +248,21 @@ public final class InsideBlocks {
         @Override
         public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
             return true;
+        }
+    }
+
+    /**
+     * Deep ink: no collision, you wade down into it (the server slows and bites whoever stands in it; it never holds
+     * you as a web does, so you can always jump back out of the gutter).
+     */
+    public static class InkFlood extends Clear {
+        public InkFlood(BlockBehaviour.Properties p) {
+            super(p);
+        }
+
+        @Override
+        public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return net.minecraft.world.phys.shapes.Shapes.empty();
         }
     }
 

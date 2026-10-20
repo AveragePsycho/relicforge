@@ -68,6 +68,12 @@ public final class Pouring {
             }
             return;
         }
+        // ring three's seal gates (G3A): poured open for good
+        if (ring == 3 && ScriptoriumGround.pour(p, pos)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         Feature f;
         if (ring == 2) {
             f = StacksPlan.at(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0, REACH_TWO);

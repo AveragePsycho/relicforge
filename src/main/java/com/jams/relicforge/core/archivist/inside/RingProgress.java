@@ -29,6 +29,9 @@ public final class RingProgress {
     /** Ring two's index stones: Font poured, and lit (it shows the way to its district's great eye). */
     public final double[] indexPoured = new double[D];
     public final boolean[] indexLit = new boolean[D];
+    /** Ring three's seal gates (G3A): Font poured into each, and opened (they stay open), {@link ScriptoriumPlan#GATES} a district. */
+    public final double[] gatePoured = new double[D * ScriptoriumPlan.GATES];
+    public final boolean[] gateOpen = new boolean[D * ScriptoriumPlan.GATES];
     public boolean spokeOpen;
     /** Whether the spoke also wants every great eye open (ring three's, T7A), not only its batteries lit at once. */
     public boolean eyesToo;
@@ -58,7 +61,7 @@ public final class RingProgress {
 
     /** Ring three's (the Scriptorium): inkwells, quill racks, wells; its seals kept as index stones; its spoke wants the eyes too. */
     public static RingProgress scriptorium() {
-        RingProgress p = new RingProgress(ScriptoriumPlan.INKWELLS.length, ScriptoriumPlan.RACKS.length, ScriptoriumPlan.WELLS.length);
+        RingProgress p = new RingProgress(ScriptoriumPlan.INKWELLS, ScriptoriumPlan.RACKS, ScriptoriumPlan.WELLS);
         p.eyesToo = true;
         return p;
     }
@@ -141,6 +144,24 @@ public final class RingProgress {
                 return new Poured(0, Outcome.NOTHING);
             }
         }
+    }
+
+    /** Pours up to {@code amount} into ring three's seal gate (d, i): OPENED once it has taken {@link ScriptoriumPlan#GATE}. */
+    public Poured pourGate(int d, int i, double amount) {
+        int k = d * ScriptoriumPlan.GATES + i;
+        if (amount <= 0) return new Poured(0, Outcome.NOTHING);
+        if (gateOpen[k]) return new Poured(0, Outcome.FULL);
+        double used = Math.min(amount, ScriptoriumPlan.GATE - gatePoured[k]);
+        gatePoured[k] += used;
+        if (gatePoured[k] >= ScriptoriumPlan.GATE - 1e-9) {
+            gateOpen[k] = true;
+            return new Poured(used, Outcome.OPENED);
+        }
+        return new Poured(used, Outcome.POURED);
+    }
+
+    public boolean gateOpen(int d, int i) {
+        return gateOpen[d * ScriptoriumPlan.GATES + i];
     }
 
     public void open(int d, long now) {
@@ -288,6 +309,8 @@ public final class RingProgress {
         System.arraycopy(from.well, 0, to.well, 0, from.well.length);
         System.arraycopy(from.indexPoured, 0, to.indexPoured, 0, from.indexPoured.length);
         System.arraycopy(from.indexLit, 0, to.indexLit, 0, from.indexLit.length);
+        System.arraycopy(from.gatePoured, 0, to.gatePoured, 0, from.gatePoured.length);
+        System.arraycopy(from.gateOpen, 0, to.gateOpen, 0, from.gateOpen.length);
         to.spokeOpen = from.spokeOpen;
     }
 

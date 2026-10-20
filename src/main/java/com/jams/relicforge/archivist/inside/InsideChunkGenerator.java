@@ -111,6 +111,10 @@ public class InsideChunkGenerator extends ChunkGenerator {
             // a seal's wax: tag 1 poured, raised, its mark lit
             case WAX -> (tag == 1 ? InsideBlocks.WAX_LIT : InsideBlocks.WAX).get().defaultBlockState();
             case HOLLOW -> null;
+            // ---- ring three's seeded ground (G3A): deep ink on its tide, a folding leaf's ramp (vanilla stairs) ----
+            case INK_FLOOD -> InsideBlocks.INK_FLOOD.get().defaultBlockState();
+            case FOLD_STAIR -> Blocks.SMOOTH_SANDSTONE_STAIRS.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.StairBlock.FACING, tag == 1 ? Direction.WEST : Direction.EAST);
         };
     }
 
