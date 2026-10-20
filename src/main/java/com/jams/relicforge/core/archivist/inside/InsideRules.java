@@ -111,6 +111,36 @@ public final class InsideRules {
         return at >= a && at < b || (b >= Bands.TWO_LEN && at < 1e-9);
     }
 
+    // ---- ring three: the Gaze (T4A) -------------------------------------------------------------------------------------
+
+    /**
+     * The Gaze: every {@link #GAZE_EVERY} ticks of the rings' clock the sun-eye over ring three opens ({@link #GAZE_WARN}
+     * ticks of its lid lifting first) and its stare sweeps each district for {@link #GAZE_RUN} ticks as a column of white
+     * fire {@link #GAZE_R} blocks round. Caught in it in the open, you burn {@link #GAZE_BURN} a second and are Marked;
+     * under a canopy, in a doorway, or within {@link #FEVER_SHIELD} of a lit inkwell, you're spared.
+     */
+    public static final int GAZE_EVERY = 20 * 60 * 3, GAZE_WARN = 20 * 10, GAZE_RUN = 20 * 24, GAZE_OFFSET = 20 * 40;
+    public static final double GAZE_R = 9;
+    public static final float GAZE_BURN = 4;
+
+    static long gazePhase(long t) {
+        return Math.floorMod(t - GAZE_OFFSET, (long) GAZE_EVERY);
+    }
+
+    /** How far through its sweep the stare is at {@code t} (0..1), or NaN while the eye is shut. */
+    public static double gazeAt(double t) {
+        long ph = gazePhase((long) Math.floor(t));
+        if (t < GAZE_OFFSET || ph >= GAZE_RUN) return Double.NaN;
+        return (ph + (t - Math.floor(t))) / GAZE_RUN;
+    }
+
+    /** Ticks until the eye next opens (0 while it stares). */
+    public static long gazeIn(long t) {
+        if (t < GAZE_OFFSET) return GAZE_OFFSET - t;
+        long ph = gazePhase(t);
+        return ph < GAZE_RUN ? 0 : GAZE_EVERY - ph;
+    }
+
     // ---- rifts and the fever (I4A, I9A: light bridges over the rifts; a heat surge a charged battery holds off) ----
 
     /** Whether a rift's light bridge stands: the battery on either side of it is lit. */

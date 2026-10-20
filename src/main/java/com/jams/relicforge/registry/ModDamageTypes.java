@@ -52,6 +52,7 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> DIGESTED = key("digested");
     /** Ring two's Page-turn wiping whoever it passes over. */
     public static final ResourceKey<DamageType> PAGE_TURN = key("page_turn");
+    public static final ResourceKey<DamageType> GAZE = key("gaze");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,

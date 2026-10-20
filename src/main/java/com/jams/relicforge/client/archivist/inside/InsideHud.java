@@ -20,9 +20,9 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The HUD inside the Archivist (blight/archivist-inside-design.md I7A, I9A): a plaque at the top left with the Font you
  * carry (a white bar to your cap), the ring you're on and its batteries lit against how many its spoke inward needs at once
- * (or, once ring one's is open, when its lift next rises), and its great eyes open; ring two's Page-turn coming; a
- * warning across the top while you are Marked; and, in any dimension, the white the view fades to as you board and as
- * you are put back ({@link InsideClient#white}).
+ * (or, once a ring's spoke is open, when its lift next rises), and its great eyes open; ring two's Page-turn and ring
+ * three's Gaze coming; a warning across the top while you are Marked; and, in any dimension, the white the view fades to
+ * as you board and as you are put back ({@link InsideClient#white}).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class InsideHud {
@@ -45,6 +45,7 @@ public final class InsideHud {
         if (mc.screen == null) plaque(g, mc, width, height);
         if (InsideClient.marked()) marked(g, mc, width);
         if (InsideClient.ring() == 2) page(g, mc, width, height);
+        if (InsideClient.ring() == 3) gaze(g, mc, width, height);
         int fever = InsideClient.fever();
         if (fever > 0) fever(g, mc, width, height, fever);
     }
@@ -69,13 +70,14 @@ public final class InsideHud {
     }
 
     private static void plaque(GuiGraphics g, Minecraft mc, int width, int height) {
-        boolean two = InsideClient.ring() == 2;
+        int on = InsideClient.ring();
         double share = BeyondClient.share(), cap = Math.max(1e-6, BeyondClient.cap());
-        Component ring = Component.translatable(two ? "hud.relicforge.inside.ring_two" : "hud.relicforge.inside.ring_one");
+        Component ring = Component.translatable(on == 3 ? "hud.relicforge.inside.ring_three" : on == 2 ? "hud.relicforge.inside.ring_two" : "hud.relicforge.inside.ring_one");
         Component font = Component.translatable("hud.relicforge.inside.font", Math.round(share * 100), Math.round(cap * 100));
         int lift = InsideClient.liftSeconds();
-        Component spoke = !InsideClient.spokeOpen() ? Component.translatable("hud.relicforge.inside.batteries", InsideClient.lit(), InsideClient.needs())
-                : !two && lift >= 0 ? (lift <= InsideRules.SPOKE_GATHER / 20 ? Component.translatable("hud.relicforge.inside.lift_now")
+        Component spoke = !InsideClient.spokeOpen() ? Component.translatable(on == 3 ? "hud.relicforge.inside.inkwells" : "hud.relicforge.inside.batteries",
+                InsideClient.lit(), InsideClient.needs())
+                : lift >= 0 ? (lift <= InsideRules.SPOKE_GATHER / 20 ? Component.translatable("hud.relicforge.inside.lift_now")
                         : Component.translatable("hud.relicforge.inside.lift_in", lift))
                 : Component.translatable("hud.relicforge.inside.spoke_open");
         Component eyes = Component.translatable("hud.relicforge.inside.eyes", InsideClient.eyesOpen());
@@ -120,6 +122,21 @@ public final class InsideHud {
         float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / (now ? 140.0 : 300.0)));
         int a = (int) (pulse * 255) << 24;
         g.drawCenteredString(mc.font, line, width / 2, height - 84, a | 0xF4EEDC);
+        g.drawCenteredString(mc.font, hint, width / 2, height - 72, ForgeFrame.INK);
+    }
+
+    /** Ring three's Gaze: a count down while the sun-eye's lid lifts, and a banner while it stares. */
+    private static void gaze(GuiGraphics g, Minecraft mc, int width, int height) {
+        long t = (long) Math.floor(InsideClient.time());
+        long in = InsideRules.gazeIn(t);
+        if (in > InsideRules.GAZE_WARN) return;
+        boolean now = in == 0;
+        Component line = now ? Component.translatable("hud.relicforge.inside.gaze_now")
+                : Component.translatable("hud.relicforge.inside.gaze_in", (int) Math.ceil(in / 20.0));
+        Component hint = Component.translatable("hud.relicforge.inside.gaze_hint");
+        float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / (now ? 140.0 : 300.0)));
+        int a = (int) (pulse * 255) << 24;
+        g.drawCenteredString(mc.font, line, width / 2, height - 84, a | 0xFFE7A0);
         g.drawCenteredString(mc.font, hint, width / 2, height - 72, ForgeFrame.INK);
     }
 

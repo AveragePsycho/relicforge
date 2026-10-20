@@ -8,6 +8,7 @@ import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.core.archivist.inside.RingProgress;
+import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -63,12 +64,14 @@ public final class Pouring {
         Feature f;
         if (ring == 2) {
             f = StacksPlan.at(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0, REACH_TWO);
+        } else if (ring == 3) {
+            f = ScriptoriumPlan.at(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0, REACH_THREE);
         } else {
             if (pos.getY() < RingPlan.FLOOR - 1 || pos.getY() > RingPlan.FLOOR + RingPlan.BULKHEAD) return;
             f = RingPlan.at(RingPlan.wrap(pos.getX()) + 0.5, pos.getZ() + 0.5, 1.0);
         }
         if (f == null || f.kind() == Kind.WELL || f.kind() == Kind.PAD) return;
-        pour(p, f, pos, ring == 2 ? 2 : 1);
+        pour(p, f, pos, ring == 2 || ring == 3 ? ring : 1);
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
     }
@@ -84,6 +87,8 @@ public final class Pouring {
 
     /** How far over a ring two feature's deck its blocks reach (a lamp stands tall; a door's arch taller). */
     static final double REACH_TWO = 12;
+    /** How far over ring three's pages its organs reach (a quill rack's tallest quill; a folio door). */
+    static final double REACH_THREE = 13;
 
     /** {@code p} pours into feature {@code f} on ring {@code ring} (the block they're pouring at is {@code pos}). */
     static void pour(ServerPlayer p, Feature f, BlockPos pos, int ring) {
@@ -102,17 +107,23 @@ public final class Pouring {
             s.setDirty();
             beam(level, p, pos);
         }
-        String name = ring == 2 && f.kind() == Kind.SPAWNER ? "desk" : f.kind().name().toLowerCase(java.util.Locale.ROOT);
+        String name = ring == 3 ? switch (f.kind()) {
+            case DOOR -> "folio";
+            case BATTERY -> "inkwell";
+            case SPAWNER -> "rack";
+            case INDEX -> "seal";
+            default -> f.kind().name().toLowerCase(java.util.Locale.ROOT);
+        } : ring == 2 && f.kind() == Kind.SPAWNER ? "desk" : f.kind().name().toLowerCase(java.util.Locale.ROOT);
         String key = "message.relicforge.inside." + switch (r.outcome()) {
             case POURED -> "poured_" + name;
-            case OPENED -> "door_opened";
-            case CLEANSED -> ring == 2 ? "desk_cleansed" : "spawner_cleansed";
-            case LIT -> "battery_lit";
-            case EYE_OPENED -> "eye_opened";
-            case NOT_YET -> ring == 2 ? "eye_not_yet_two" : "eye_not_yet";
+            case OPENED -> ring == 3 ? "folio_opened" : "door_opened";
+            case CLEANSED -> ring == 3 ? "rack_cleansed" : ring == 2 ? "desk_cleansed" : "spawner_cleansed";
+            case LIT -> ring == 3 ? "inkwell_lit" : "battery_lit";
+            case EYE_OPENED -> ring == 3 ? "eye_opened_three" : "eye_opened";
+            case NOT_YET -> ring == 3 ? "eye_not_yet_three" : ring == 2 ? "eye_not_yet_two" : "eye_not_yet";
             case FULL -> "full_" + name;
             case NOTHING -> "no_font";
-            case INDEX_LIT -> "index_lit";
+            case INDEX_LIT -> ring == 3 ? "seal_poured" : "index_lit";
         };
         int pct = (int) Math.round(100 * progressOf(g, f));
         int need = InsideRules.spokeNeeds(Inside.onRing(server, ring).size(), g.battery.length);
@@ -126,8 +137,8 @@ public final class Pouring {
                 level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 1.2f);
                 level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 60, 2, 2, 2, 0.1);
                 tellAll(server, Component.translatable(key, f.district() + 1));
-                if (g.districtClean(f.district())) tellAll(server, Component.translatable(ring == 2 ? "message.relicforge.inside.district_clean_two"
-                        : "message.relicforge.inside.district_clean", f.district() + 1));
+                if (g.districtClean(f.district())) tellAll(server, Component.translatable(ring == 3 ? "message.relicforge.inside.district_clean_three"
+                        : ring == 2 ? "message.relicforge.inside.district_clean_two" : "message.relicforge.inside.district_clean", f.district() + 1));
             }
             case LIT -> {
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.0f);
@@ -150,6 +161,7 @@ public final class Pouring {
                 && r.outcome() != RingProgress.Outcome.FULL && r.outcome() != RingProgress.Outcome.NOTHING) {
             Inside.refresh(level, s);
             Stacks.refresh(level, s);
+            Scriptorium.refresh(level, s);
             Inside.syncAll(server, true);
         }
     }

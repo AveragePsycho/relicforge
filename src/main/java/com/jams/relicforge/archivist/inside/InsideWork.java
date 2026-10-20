@@ -5,6 +5,7 @@ import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.Bands;
+import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -120,6 +121,24 @@ final class InsideWork {
     static void restampDistrictTwo(ServerLevel level, int d) {
         int s = StacksPlan.start(d), half = Bands.TWO_HALF + RingPlan.WALL_THICK;
         restamp(level, Bands.TWO_LEN, s, Bands.TWO_Z - half, s + StacksPlan.DLEN - 1, Bands.TWO_Z + half - 1, LO, HI);
+    }
+
+    /** Redraws a ring three feature's footprint (its z is across from the band's middle). */
+    static void restampThree(ServerLevel level, RingPlan.Feature f) {
+        int z = Bands.THREE_Z + f.z();
+        if (f.kind() == RingPlan.Kind.DOOR) {
+            int half = Bands.THREE_HALF + RingPlan.WALL_THICK;
+            restamp(level, Bands.THREE_LEN, f.r() - 2, Bands.THREE_Z - half, f.r() + 2, Bands.THREE_Z + half, RingPlan.FLOOR, RingPlan.FLOOR + RingPlan.WALL);
+            return;
+        }
+        int pad = f.radius() + 2;
+        restamp(level, Bands.THREE_LEN, f.r() - pad, z - pad, f.r() + pad, z + pad, RingPlan.FLOOR - 1, RingPlan.FLOOR + 10);
+    }
+
+    /** Redraws a whole ring three district's pages (their ink stills once it's sealed or its racks are cleansed). */
+    static void restampDistrictThree(ServerLevel level, int d) {
+        int s = ScriptoriumPlan.start(d), half = Bands.THREE_HALF;
+        restamp(level, Bands.THREE_LEN, s, Bands.THREE_Z - half, s + ScriptoriumPlan.DLEN - 1, Bands.THREE_Z + half - 1, RingPlan.FLOOR, RingPlan.FLOOR + 1);
     }
 
     /** Ring two's bulkhead layout; 1 closed the gallery arches round its doors (Jams playtest 2026-10-19). */

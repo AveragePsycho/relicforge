@@ -95,7 +95,7 @@ final class Stacks {
                 if ((t.sealed() >> d & 1) != 0) level.playSound(null, at(StacksPlan.feature(Kind.DOOR, d, 0)), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 3f, 0.4f);
             }
         }
-        if (t.spokeOpened()) Inside.ringTwoWon(server);
+        if (t.spokeOpened()) Inside.ringTwoSpoke(server);
         pageTurn(level, s, two);
         lift(level, s, inside);
         riders(server);

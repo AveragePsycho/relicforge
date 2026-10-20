@@ -155,6 +155,17 @@ public final class ScriptoriumPlan {
         return false;
     }
 
+    /**
+     * Where the Gaze's stare stands in district d, {@code f} (0..1) through its sweep: {ring x, zl}. It runs the
+     * district from its landing to its far end, swinging from wall to wall as it goes, so the open pages can't be outrun
+     * along the middle.
+     */
+    public static double[] gaze(int d, double f) {
+        double l = LANDING + f * (DLEN - LANDING);
+        double zl = Math.sin(f * Math.PI * 5 + d * 1.3) * (PAGE_HALF - 8);
+        return new double[] {start(d) + l, zl};
+    }
+
     /** Which page {@code l} is on (0..4), or -1 between pages (on the landing: -2). */
     public static int page(int l) {
         if (l < LANDING) return -2;

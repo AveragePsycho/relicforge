@@ -108,7 +108,7 @@ public final class Inside {
         return players(server).size();
     }
 
-    /** Players inside on ring {@code ring} (2 ring two; anything else ring one). */
+    /** Players inside on ring {@code ring} (2 ring two, 3 ring three; anything else ring one). */
     public static List<ServerPlayer> onRing(MinecraftServer server, int ring) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : players(server)) if (ringOf(p) == Math.max(1, ring)) out.add(p);
@@ -208,6 +208,11 @@ public final class Inside {
             if (player.level() == level && Math.abs(player.getZ() - m) < 200) z = Math.max(m - h + 2, Math.min(m + h - 3, player.getZ()));
         }
         double x = player.getX();
+        if (player.level() == level && Bands.ring(z) == 3 && !Scriptorium.footing(x, z)) {
+            // over a gap between ring three's pages: back onto its district's landing
+            int r = com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.wrap((int) Math.floor(x));
+            x += com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.LANDING / 2.0 - com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.local(r);
+        }
         if (player.level() != level) {
             int[] at = RingPlan.graftSlots().get(0);
             x = at[0];
@@ -308,6 +313,7 @@ public final class Inside {
             }
             if (t.spokeOpened()) spokeOpened(server);
             Stacks.tick(server, level, s, inside);
+            Scriptorium.tick(server, level, s, inside);
             Hazards.fever(level, s, inside);
             Hazards.swallow(level, inside);
             if (s.time % 20 == 0) s.setDirty();
@@ -317,12 +323,13 @@ public final class Inside {
             refresh(level, s);
             Hazards.bridges(level, s);
             for (ServerPlayer p : inside) {
-                if (Stacks.on(p)) continue;
+                if (ringOf(p) != 1) continue;
                 wells(p, s);
                 pads(p, s);
             }
             if (!inside.isEmpty()) padLights(level, s);
             Stacks.slow(level, s, inside);
+            Scriptorium.slow(level, s, inside);
         }
         if (server.getTickCount() % 20 == 0) syncAll(server, false);
         if (leaveAt >= 0 && server.getTickCount() >= leaveAt) {
@@ -458,19 +465,28 @@ public final class Inside {
         }
     }
 
-    /** Ring two's batteries lit at once: its spoke opens, and the piece is won (R7A). */
-    static void ringTwoWon(MinecraftServer server) {
-        InsideState.of(server).setDirty();
+    /** Ring two's batteries lit at once: its spoke opens, and its lift up to ring three runs from now on (T2A, T7A). */
+    static void ringTwoSpoke(MinecraftServer server) {
+        InsideState s = InsideState.of(server);
+        s.twoSpokeAt = s.time;
+        s.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.two_spoke_open"), false);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
-        com.jams.relicforge.archivist.setpieces.SetPieces.insideWon(server);
-        // ring three comes next build: until then the Heart is fought outside, so everyone is set back down
-        if (ArchivistState.of(server).stage() == Stage.RETURN) leaveAt = server.getTickCount() + LEAVE_AFTER;
     }
 
-    private static final RingProgress THREE_EMPTY = new RingProgress();
+    /** Ring three's inkwells lit at once and all six great eyes open: its spoke opens, and the piece is won (T7A). */
+    static void ringThreeWon(MinecraftServer server) {
+        InsideState.of(server).setDirty();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.displayClientMessage(Component.translatable("message.relicforge.inside.three_spoke_open"), false);
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
+        }
+        com.jams.relicforge.archivist.setpieces.SetPieces.insideWon(server);
+        // the Heart isn't built inside yet: until it is, the Heart is fought outside, so everyone is set back down
+        if (ArchivistState.of(server).stage() == Stage.RETURN) leaveAt = server.getTickCount() + LEAVE_AFTER;
+    }
 
     /** Ticks after the spoke opens that everyone inside is set back down for the Heart; and when (server ticks, or -1). */
     static final int LEAVE_AFTER = 200;
@@ -482,8 +498,7 @@ public final class Inside {
     public static void sync(ServerPlayer p, int fade) {
         InsideState s = InsideState.of(p.server);
         int ring = in(p.level()) ? ringOf(p) : 1;
-        // ring three keeps no progress yet (its layout waits on T1-T8): an empty one
-        RingProgress g = ring == 3 ? THREE_EMPTY : s.ring(ring);
+        RingProgress g = s.ring(ring);
         RingProgress one = s.progress;
         float[] charge = new float[g.battery.length];
         for (int i = 0; i < charge.length; i++) charge[i] = (float) g.battery[i];
@@ -491,7 +506,7 @@ public final class Inside {
         int marked = until == null ? 0 : (int) Math.max(0, Math.min(Integer.MAX_VALUE, until - s.time));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(one.cleanMask(), one.eyeMask(), g.lit(),
                 InsideRules.spokeNeeds(onRing(p.server, ring).size(), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s),
-                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p), ring, ring == 1 ? Stacks.liftIn(s) : -1,
+                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p), ring, ring == 1 ? Stacks.liftIn(s) : ring == 2 ? Scriptorium.liftIn(s) : -1,
                 s.time, g.eyesOpen()));
     }
 
@@ -511,8 +526,9 @@ public final class Inside {
     /** Everyone's copy, when it changed (or {@code force}). */
     public static void syncAll(MinecraftServer server, boolean force) {
         InsideState s = InsideState.of(server);
-        long h = s.grafts.size() * 1299709L + onRing(server, 2).size() * 15485863L + (s.spokeAt >= 0 ? 7 : 0);
-        for (RingProgress g : new RingProgress[] {s.progress, s.stacks}) {
+        long h = s.grafts.size() * 1299709L + onRing(server, 2).size() * 15485863L + onRing(server, 3).size() * 32452843L
+                + (s.spokeAt >= 0 ? 7 : 0) + (s.twoSpokeAt >= 0 ? 11 : 0);
+        for (RingProgress g : new RingProgress[] {s.progress, s.stacks, s.three}) {
             h = h * 31 + g.cleanMask() * 31L + g.eyeMask() * 997L + g.lit() * 7919L + (g.spokeOpen ? 1 : 0) + insideCount(server) * 104729L;
             for (double b : g.battery) h = h * 13 + (long) (b * 20);
         }
@@ -534,6 +550,7 @@ public final class Inside {
         leaveAt = -1;
         InsideWork.clear();
         Stacks.clear();
+        Scriptorium.clear();
         InsideState.of(event.getServer()).publish();
     }
 
@@ -592,6 +609,8 @@ public final class Inside {
             if (level != null) {
                 for (int d = 0; d < RingPlan.DISTRICTS; d++) InsideWork.restampDistrict(level, d);
                 for (int d = 0; d < com.jams.relicforge.core.archivist.inside.StacksPlan.DISTRICTS; d++) InsideWork.restampDistrictTwo(level, d);
+                for (int d = 0; d < com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.DISTRICTS; d++) InsideWork.restampDistrictThree(level, d);
+                for (Feature f : com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.features()) InsideWork.restampThree(level, f);
             }
             syncAll(server, true);
         }
