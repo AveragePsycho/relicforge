@@ -9,6 +9,7 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_backrooms_boss_items import PALETTE as P, REQUISITION_GUI  # noqa: E402  (polish package 17: the loot palette)
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ASSETS = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'relicforge')
 ITEMS = os.path.join(ASSETS, 'models', 'item')
@@ -35,7 +36,7 @@ def write(name, textures, elements, gui=None):
     d = {'credit': CREDIT, 'textures': textures, 'display': json.loads(json.dumps(display)), 'elements': elements}
     if gui:
         d['display']['gui']['rotation'] = gui
-    open(os.path.join(ITEMS, name + '.json'), 'w').write(json.dumps(d, indent=1) + '\n')
+    open(os.path.join(ITEMS, name + '.json'), 'w').write(json.dumps(tidy(d), indent=1) + '\n')
 
 
 def items():

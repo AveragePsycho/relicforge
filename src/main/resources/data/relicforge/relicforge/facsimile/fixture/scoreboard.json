@@ -108,12 +108,12 @@
      "from": [
       -4.4,
       11.7,
-      -1.35
+      -1.45
      ],
      "to": [
       -4.0,
       13.3,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -123,12 +123,12 @@
      "from": [
       -6.1,
       9.6,
-      -1.35
+      -1.45
      ],
      "to": [
       -4.3,
       10.0,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -138,12 +138,12 @@
      "from": [
       -6.4,
       9.9,
-      -1.35
+      -1.55
      ],
      "to": [
       -6.0,
       11.5,
-      -1.05
+      -0.85
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -213,12 +213,12 @@
      "from": [
       3.2,
       11.7,
-      -1.35
+      -1.45
      ],
      "to": [
       3.6,
       13.3,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -228,12 +228,12 @@
      "from": [
       3.2,
       9.9,
-      -1.35
+      -1.45
      ],
      "to": [
       3.6,
       11.5,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -258,12 +258,12 @@
      "from": [
       1.2,
       9.9,
-      -1.35
+      -1.45
      ],
      "to": [
       1.6,
       11.5,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -273,12 +273,12 @@
      "from": [
       1.2,
       11.7,
-      -1.35
+      -1.45
      ],
      "to": [
       1.6,
       13.3,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -303,12 +303,12 @@
      "from": [
       6.0,
       11.7,
-      -1.35
+      -1.45
      ],
      "to": [
       6.4,
       13.3,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -318,12 +318,12 @@
      "from": [
       6.0,
       9.9,
-      -1.35
+      -1.45
      ],
      "to": [
       6.4,
       11.5,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -348,12 +348,12 @@
      "from": [
       4.0,
       9.9,
-      -1.35
+      -1.45
      ],
      "to": [
       4.4,
       11.5,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",
@@ -363,12 +363,12 @@
      "from": [
       4.0,
       11.7,
-      -1.35
+      -1.45
      ],
      "to": [
       4.4,
       13.3,
-      -1.05
+      -0.95
      ],
      "mat": "dark",
      "tex": "relicforge:block/railing_yellow",

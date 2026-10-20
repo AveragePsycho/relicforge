@@ -57,9 +57,9 @@ public final class JuiceRules {
         return (int) Math.round(Math.min(110, 35 + 90 * (weight - STOP_FROM) / (1 - STOP_FROM)));
     }
 
-    /** The hit tick's pitch: light blows tick high, heavy ones drop low. */
+    /** The hit's pitch: a light blow a touch higher, a heavy one lower; kept low so it thwacks rather than ticks. */
     public static float hitPitch(double weight) {
-        return (float) clamp(1.35 - 0.6 * weight, 0.7, 1.35);
+        return (float) clamp(1.08 - 0.3 * weight, 0.78, 1.08);
     }
 
     /** Whether a blow is heavy enough for the crunch under the tick. */

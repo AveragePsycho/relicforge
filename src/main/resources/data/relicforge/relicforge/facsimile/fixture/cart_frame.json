@@ -35,7 +35,7 @@
      "to": [
       -5.6,
       3.4,
-      6
+      6.1
      ],
      "mat": "dark",
      "tex": "relicforge:block/hotel_brass"
@@ -48,8 +48,8 @@
      ],
      "to": [
       6.6,
-      3.4,
-      6
+      3.5,
+      6.2
      ],
      "mat": "dark",
      "tex": "relicforge:block/hotel_brass"
@@ -70,13 +70,13 @@
     },
     {
      "from": [
-      -6.6,
+      -6.7,
       0,
       5
      ],
      "to": [
-      6.6,
-      3.4,
+      6.7,
+      3.6,
       6
      ],
      "mat": "dark",

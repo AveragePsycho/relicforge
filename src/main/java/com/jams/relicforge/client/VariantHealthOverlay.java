@@ -32,10 +32,17 @@ public final class VariantHealthOverlay {
         String text = text(player);
         Font font = gui.getFont();
         int x = width / 2 - 91 - font.width(text) - 6; // just left of the heart row
-        int y = height - 39;
+        int y = top(height) + 3;
         // On a small walnut plaque with a red line along its top, like the other HUD labels.
-        ForgeFrame.plaque(graphics::fill, x - 3, y - 3, font.width(text) + 5, 12, 0xC03030);
+        ForgeFrame.plaque(graphics::fill, x - 3, top(height), font.width(text) + 5, PLAQUE_H, 0xC03030);
         graphics.drawString(font, text, x, y - 1, 0xFF8A8A, true);
+    }
+
+    static final int PLAQUE_H = 12;
+
+    /** The top of the number's plaque; it runs {@link #PLAQUE_H} down from there. */
+    static int top(int height) {
+        return height - 42;
     }
 
     private static String text(Player player) {

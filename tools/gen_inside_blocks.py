@@ -19,6 +19,7 @@ import os
 import random
 
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'relicforge')
 TEX = os.path.join(ROOT, 'textures', 'block')
@@ -1275,7 +1276,7 @@ def save_png(im, name, animated):
 
 def write(path, obj):
     with open(path, 'w') as f:
-        json.dump(obj, f, indent=2)
+        json.dump(tidy(obj), f, indent=2)
         f.write('\n')
 
 

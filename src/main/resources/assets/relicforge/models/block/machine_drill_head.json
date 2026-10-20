@@ -146,28 +146,64 @@
         7.5
       ],
       "to": [
-        16,
+        16.1,
         7.5,
         8
       ],
       "faces": {
         "north": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            0,
+            8.5,
+            4,
+            9
+          ]
         },
         "south": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            12,
+            8.5,
+            16,
+            9
+          ]
         },
         "east": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            8,
+            8.5,
+            8.5,
+            9
+          ]
         },
         "west": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            7.5,
+            8.5,
+            8,
+            9
+          ]
         },
         "up": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            12,
+            7.5,
+            16,
+            8
+          ]
         },
         "down": {
-          "texture": "#steel"
+          "texture": "#steel",
+          "uv": [
+            12,
+            8,
+            16,
+            8.5
+          ]
         }
       }
     },

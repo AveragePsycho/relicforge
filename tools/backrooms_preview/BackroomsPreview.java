@@ -47,6 +47,7 @@ public class BackroomsPreview {
     static final Path ASSETS = Path.of("src/main/resources/assets/relicforge");
     /** Stand-ins for the vanilla blocks a level uses (Abyss step 4: bone, mud), drawn by tools/backrooms_preview/stand_ins.py. */
     static final Path STAND_INS = Path.of("tools/backrooms_preview/stand_ins");
+    static final boolean BLEED = Boolean.getBoolean("bleed");
     static final int R = 64; // blocks drawn round the camera each way
     static final String LEVEL = System.getProperty("level", "lobby");
     static final double FOG_NEAR = 2;
@@ -686,6 +687,8 @@ public class BackroomsPreview {
                 int tw = f.tex.getWidth();
                 int px = Math.min(tw - 1, Math.max(0, (int) Math.floor(u / 16 * tw))), py = Math.min(tw - 1, Math.max(0, (int) Math.floor(v / 16 * tw)));
                 int argb = f.tex.getRGB(px, py);
+                // -Dbleed=true: where the game would read past the texture's edge into its atlas neighbours (rf464).
+                if (BLEED && (u < -0.05 || u > 16.05 || v < -0.05 || v > 16.05)) argb = 0xFFFF00FF;
                 boolean glass = GLASS.contains(f.tex);
                 if ((argb >>> 24) < (glass ? 8 : 128)) continue;
                 double[] nm = new double[3];

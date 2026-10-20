@@ -61,37 +61,41 @@ def sweep(t, f0, f1, decay, start=0.0):
 
 # --- combat ---------------------------------------------------------------------------------------------------------
 
+def thwack(t, rng, body_hz, slap_lo, slap_hi, body_decay, slap_decay, start=0.0):
+    """A blow into something soft and heavy: a falling low body under a short slap of mid-band noise, nothing bright."""
+    tt, on = at(t, start)
+    body = sweep(t, body_hz * 1.6, body_hz, body_decay, start=start) * 1.5
+    slap = band(rng.standard_normal(len(t)), slap_lo, slap_hi) * env(tt, 0.0015, slap_decay) * on * 1.3
+    return body + slap
+
+
 def hit(rng):
-    """The caster's hit tick: a dry click on a small thump. Pitched by the client with the blow."""
-    t = t_of(0.16)
-    click = noise(t, rng, 2500, 7000, 0.0004, 0.008) * 1.4
-    thump = tone(t, 180, 0.03) * 0.9
-    ping = tone(t, 1900, 0.025, harmonics=(1, 0.3)) * 0.25
-    return click + thump + ping
+    """The caster's hit: a dull thwack. Pitched a little by the client with the blow, never up into a tick."""
+    t = t_of(0.22)
+    return band(thwack(t, rng, 95, 250, 1600, 0.05, 0.022), 40, 2500)
 
 
 def hit_heavy(rng):
-    """A heavy blow landing: crunch and a deep body."""
-    t = t_of(0.4)
-    crunch = noise(t, rng, 600, 5000, 0.001, 0.035) * 1.6
-    body = sweep(t, 140, 55, 0.12) * 1.4
-    grit = noise(t, rng, 2000, 9000, 0.0005, 0.012) * 0.8
-    return crunch + body + grit
+    """A heavy blow landing: a deeper thwack with a crunch of grit in it."""
+    t = t_of(0.45)
+    crunch = noise(t, rng, 400, 2200, 0.001, 0.04) * 1.1
+    return band(thwack(t, rng, 62, 180, 1200, 0.11, 0.035) + crunch, 30, 2600)
 
 
 def crit(rng):
-    """A critical: a bright metallic ting over the tick."""
-    t = t_of(0.45)
-    return bell(t, 2350, 0.18) * 0.8 + noise(t, rng, 3000, 9000, 0.0005, 0.01) * 0.9 + tone(t, 220, 0.04) * 0.6
+    """A critical: a harder, cracking thwack, a second slap just behind the first."""
+    t = t_of(0.4)
+    crack = noise(t, rng, 700, 2800, 0.0008, 0.015) * 1.4
+    return band(thwack(t, rng, 80, 300, 2000, 0.07, 0.025) + crack + thwack(t, rng, 70, 250, 1400, 0.06, 0.02, start=0.035) * 0.7,
+                35, 3000)
 
 
 def kill(rng):
-    """Kill confirm: a low thud, then two quick rising notes."""
+    """Kill confirm: a heavy thud and a low, short knell under it."""
     t = t_of(0.6)
-    thud = sweep(t, 120, 45, 0.09) * 1.2 + noise(t, rng, 300, 2500, 0.001, 0.03) * 0.8
-    a = bell(t, 880, 0.18, start=0.035) * 0.55
-    b = bell(t, 1320, 0.28, start=0.11) * 0.6
-    return thud + a + b
+    thud = thwack(t, rng, 55, 150, 1000, 0.14, 0.05)
+    knell = tone(t, 196, 0.22, start=0.04, harmonics=(1, 0.35, 0.15)) * 0.45 + tone(t, 147, 0.3, start=0.04) * 0.35
+    return band(thud + knell, 30, 2400)
 
 
 # --- the core HUD ---------------------------------------------------------------------------------------------------

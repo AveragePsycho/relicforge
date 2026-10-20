@@ -12,6 +12,7 @@ import os
 import random
 
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ROOT = 'src/main/resources/assets/relicforge'
 BLOCK = os.path.join(ROOT, 'textures/block')
@@ -26,7 +27,7 @@ def save(img, path):
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
-        json.dump(obj, f, indent=2)
+        json.dump(tidy(obj), f, indent=2)
         f.write('\n')
 
 

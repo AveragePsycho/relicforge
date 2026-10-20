@@ -105,13 +105,13 @@
     {
       "from": [
         10,
-        -1,
+        -1.1,
         9
       ],
       "to": [
         14,
         3,
-        13
+        13.1
       ],
       "faces": {
         "north": {
@@ -151,10 +151,22 @@
           ]
         },
         "up": {
-          "texture": "#flesh"
+          "texture": "#flesh",
+          "uv": [
+            10,
+            9,
+            14,
+            13
+          ]
         },
         "down": {
-          "texture": "#flesh"
+          "texture": "#flesh",
+          "uv": [
+            10,
+            3,
+            14,
+            7
+          ]
         }
       }
     }

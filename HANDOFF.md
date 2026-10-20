@@ -8865,3 +8865,25 @@ necromancy/fold pattern: a collection shaped over time, a panel page, supporting
   Away time is saved in `GroveSavedData` ("Away"). Offline time doesn't count.
 - Arcana: the panel's "Shuffle everything" is gone (no free redraw); the deck reshuffles only when the pile runs dry.
 - Verified: compile ok, 1578/1579 core tests (VersionFeatureTest needs a Maven jar the sandbox lacks). Not playtested.
+
+## rf468: no more texture flicker (z-fighting) on block, item and Facsimile models
+Jams saw textures flicker through each other on many blocks, items and mobs (a line vat's contents under its rim). Cause:
+two faces in one plane, facing the same way and overlapping, so the depth buffer can't pick one. rf40's checker only
+compared elements with the identical rotation and was called by a handful of generators, so 220 models (1540 face
+pairs) and Facsimile parts (372 pairs) still fought (49 Facsimile parts).
+- `tools/zfight.py` rewritten: faces are compared in block space (element rotation about any origin, rescale,
+  blockstate x/y turns), so a tilted spoke flush with an upright one is caught; multipart blockstates are checked part
+  against part where their `when`s can hold together; Facsimile parts are checked cube against cube on each bone (they
+  draw all six faces). A fighting cluster is fixed in one pass: the biggest face (the body) stays and the rest stack
+  out 0.1 px each, smallest on top. Before an element grows its default uvs are written out (fitted onto the texture,
+  like rf464's `fit_uvs`), so nothing shifts or bleeds.
+- Every generator that writes models runs it on the way out: `zfight.tidy(model)` (gen_backrooms.model and
+  gen_blight_blocks.save, so everything built on them, plus the item/boss/archivist/beyond/inside/conjured/armour
+  generators) and `zfight.tidy_part(part)` in gen_facsimile. Checked by regenerating every generator in a scratch copy:
+  0 fights.
+- Test `ModelZFightTest` (models, multipart blockstates, Facsimile bones) fails the build with the list and the fix
+  command: `python3 tools/zfight.py` (or `--check` to only report).
+- Side fix: the Boiler Rooms saw blade's fourth spoke was turned 67.5 degrees, which Minecraft refuses (only -45..45 in
+  22.5 steps), so the model never loaded; it is now the first spoke stood upright and turned back 22.5.
+- Not covered: shapes drawn box by box in Java renderers (Exo, Giant figure, VFX helpers) have no data to check.
+- Renders: /mnt/project-files/models/zfight/ (magenta = faces that fought). Not playtested.

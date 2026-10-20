@@ -106,6 +106,18 @@ public final class BoilerRoom implements RoomMoves {
         };
     }
 
+    /**
+     * rf466 (Jams): the hall's work stations never hurt the Foreman, it runs them. The saws, belt blades and presses
+     * ({@code MACHINERY} with nobody behind it) and the scald vats and steam vents (hot floor) pass it by; its own
+     * moves and anyone's blows still land as before.
+     */
+    @Override
+    public boolean immuneTo(DepartmentHead h, net.minecraft.world.damagesource.DamageSource source) {
+        if (source.getEntity() != null) return false;
+        return source.is(ModDamageTypes.MACHINERY) || source.is(ModDamageTypes.STEAM)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR);
+    }
+
     // --- the tells --------------------------------------------------------------------------------
 
     @Override

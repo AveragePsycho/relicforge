@@ -23,6 +23,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_backrooms_boss_items as boss  # noqa: E402
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 ASSETS = boss.ASSETS
 DATA = os.path.join(ASSETS, '..', '..', 'data', 'relicforge')
@@ -269,7 +270,7 @@ def block_model(name, textures_, elements, parent='block/block'):
     d = {'credit': CREDIT, 'parent': parent, 'textures': textures_, 'elements': elements}
     path = os.path.join(ASSETS, 'models', 'block', name + '.json')
     with open(path, 'w', newline='\n') as f:
-        f.write(json.dumps(d, indent=1) + '\n')
+        f.write(json.dumps(tidy(d), indent=1) + '\n')
 
 
 def item_from_block(name, gui=None):

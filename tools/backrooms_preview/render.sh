@@ -14,4 +14,4 @@ if [ -z "$NOCOMPILE" ]; then
   find src/main/java/com/jams/relicforge/core -name '*.java' > $O/srcs.txt
   javac -nowarn -proc:none -d $O/classes -cp "$(ls $J/jars/*.jar | tr '\n' ':')" @$O/srcs.txt tools/backrooms_preview/BackroomsPreview.java
 fi
-java -Djava.awt.headless=true -Dlevel=${LEVEL:-lobby} -cp "$O/classes:$(ls $J/jars/*.jar | tr '\n' ':')" BackroomsPreview "$@"
+java -Djava.awt.headless=true -Dlevel=${LEVEL:-lobby} -Dbleed=${BLEED:-false} -cp "$O/classes:$(ls $J/jars/*.jar | tr '\n' ':')" BackroomsPreview "$@"

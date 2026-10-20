@@ -19,6 +19,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_blight_blocks import CLEAR, ITEMS, MODELS, ROOT, STATES, TEX, cells, lit, save, save_animated, swell, tone  # noqa: E402
 from gen_blight_works_blocks import NACRE, NACRE_M, SIDES, canvas, jit, plate, rivet, tex  # noqa: E402
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 FRAMES = 20
 
@@ -244,7 +245,7 @@ def glow_of(el, t):
 def model(textures, elements, render="minecraft:cutout", **kw):
     m = {"parent": "block/block", "render_type": render, "textures": textures, "elements": elements}
     m.update(kw)
-    return m
+    return tidy(m)
 
 
 def ward_model():

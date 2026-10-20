@@ -19,6 +19,7 @@ import random
 import shutil
 
 from PIL import Image, ImageDraw
+from zfight import tidy_part  # noqa: E402  (no two cubes on a bone share a face plane: no flicker)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "src/main/resources/data/relicforge/relicforge/facsimile")
@@ -3281,6 +3282,7 @@ def main():
         d = os.path.join(DATA, slot)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, pid + ".json"), "w", newline="\n") as f:
+            tidy_part(p)
             json.dump(p, f, indent=1)
             f.write("\n")
     os.makedirs(os.path.dirname(TEXTURE), exist_ok=True)

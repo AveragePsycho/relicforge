@@ -24,7 +24,7 @@
     {
       "from": [
         3,
-        -2,
+        -2.1,
         3
       ],
       "to": [
@@ -70,10 +70,22 @@
           ]
         },
         "up": {
-          "texture": "#chute"
+          "texture": "#chute",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
         },
         "down": {
-          "texture": "#chute_mouth"
+          "texture": "#chute_mouth",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
         }
       }
     },

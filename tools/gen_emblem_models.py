@@ -3,6 +3,7 @@
 Tint 0 is the metal it was cast from, 1 the purpose (the boss), 2-7 the six member sockets (their rank colours),
 8 the resonance ring (step 5): twelve studs round the rim that glow brighter the fuller the emblem, lit at six."""
 import json, math, os
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 T = "relicforge:item/artifact/model/"
 OUT = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/relicforge/models/item")
@@ -37,5 +38,5 @@ def medallion(sockets, boss_tint):
 
 for name, model in (("emblem", medallion(6, 1)), ("emblem_blank", medallion(0, 0))):
     with open(os.path.join(OUT, name + ".json"), "w") as f:
-        f.write(json.dumps(model, indent=1) + "\n")
+        f.write(json.dumps(tidy(model), indent=1) + "\n")
 print("emblem models written")

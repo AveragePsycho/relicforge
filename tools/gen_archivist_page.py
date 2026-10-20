@@ -2,6 +2,7 @@
 """rf418: the torn journal page's texture and 3D model (a thin vellum sheet). Run from the repo root."""
 import json
 from PIL import Image
+from zfight import tidy  # noqa: E402  (no two faces share a plane: no flicker)
 
 W = 16
 img = Image.new('RGBA', (W, W), (0, 0, 0, 0))
@@ -37,5 +38,5 @@ model = {
         "north": face(3, 1, 13, 15), "south": face(13, 1, 3, 15),
         "east": face(12, 1, 13, 15), "west": face(3, 1, 4, 15), "up": face(3, 1, 13, 2), "down": face(3, 14, 13, 15)}}],
 }
-json.dump(model, open('src/main/resources/assets/relicforge/models/item/archivist_page.json', 'w'), indent=1)
+json.dump(tidy(model), open('src/main/resources/assets/relicforge/models/item/archivist_page.json', 'w'), indent=1)
 print('ok')

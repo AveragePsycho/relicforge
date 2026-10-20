@@ -14,7 +14,7 @@
       "from": [
         0,
         0,
-        0
+        -0.1
       ],
       "to": [
         16,
@@ -23,22 +23,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
         },
         "south": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
         },
         "east": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
         },
         "west": {
-          "texture": "#riser"
+          "texture": "#riser",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
         },
         "up": {
-          "texture": "#tread"
+          "texture": "#tread",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "down": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         }
       }
     },
@@ -46,63 +82,135 @@
       "from": [
         8,
         8,
-        0
+        -0.2
       ],
       "to": [
-        16,
+        16.1,
         16,
         16
       ],
       "faces": {
         "north": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
         },
         "south": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
         },
         "east": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
         },
         "west": {
-          "texture": "#riser"
+          "texture": "#riser",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
         },
         "up": {
-          "texture": "#tread"
+          "texture": "#tread",
+          "uv": [
+            8,
+            0,
+            16,
+            16
+          ]
         },
         "down": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            8,
+            0,
+            16,
+            16
+          ]
         }
       }
     },
     {
       "from": [
-        0,
-        0,
+        -0.1,
+        -0.1,
         0
       ],
       "to": [
-        16,
+        16.2,
         10,
         1.5
       ],
       "faces": {
         "north": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            6,
+            16,
+            16
+          ]
         },
         "south": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            6,
+            16,
+            16
+          ]
         },
         "east": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            14.5,
+            6,
+            16,
+            16
+          ]
         },
         "west": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            6,
+            1.5,
+            16
+          ]
         },
         "up": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            0,
+            16,
+            1.5
+          ]
         },
         "down": {
-          "texture": "#clad"
+          "texture": "#clad",
+          "uv": [
+            0,
+            14.5,
+            16,
+            16
+          ]
         }
       }
     },
@@ -113,7 +221,7 @@
         0.5
       ],
       "to": [
-        16,
+        16.3,
         26,
         1
       ],
