@@ -1,30 +1,150 @@
 {
   "variants": {
-    "facing=south,loose=false": {
+    "facing=south,loose=false,torn=0": {
       "model": "relicforge:block/archivist_shelf"
     },
-    "facing=south,loose=true": {
+    "facing=south,loose=false,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone"
+    },
+    "facing=south,loose=false,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left"
+    },
+    "facing=south,loose=false,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right"
+    },
+    "facing=south,loose=false,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub"
+    },
+    "facing=south,loose=true,torn=0": {
       "model": "relicforge:block/archivist_shelf_cracked"
     },
-    "facing=west,loose=false": {
+    "facing=south,loose=true,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone"
+    },
+    "facing=south,loose=true,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left"
+    },
+    "facing=south,loose=true,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right"
+    },
+    "facing=south,loose=true,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub"
+    },
+    "facing=west,loose=false,torn=0": {
       "model": "relicforge:block/archivist_shelf"
     },
-    "facing=west,loose=true": {
+    "facing=west,loose=false,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone",
+      "y": 90
+    },
+    "facing=west,loose=false,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left",
+      "y": 90
+    },
+    "facing=west,loose=false,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right",
+      "y": 90
+    },
+    "facing=west,loose=false,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub",
+      "y": 90
+    },
+    "facing=west,loose=true,torn=0": {
       "model": "relicforge:block/archivist_shelf_cracked",
       "y": 90
     },
-    "facing=north,loose=false": {
+    "facing=west,loose=true,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone",
+      "y": 90
+    },
+    "facing=west,loose=true,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left",
+      "y": 90
+    },
+    "facing=west,loose=true,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right",
+      "y": 90
+    },
+    "facing=west,loose=true,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub",
+      "y": 90
+    },
+    "facing=north,loose=false,torn=0": {
       "model": "relicforge:block/archivist_shelf"
     },
-    "facing=north,loose=true": {
+    "facing=north,loose=false,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone",
+      "y": 180
+    },
+    "facing=north,loose=false,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left",
+      "y": 180
+    },
+    "facing=north,loose=false,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right",
+      "y": 180
+    },
+    "facing=north,loose=false,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub",
+      "y": 180
+    },
+    "facing=north,loose=true,torn=0": {
       "model": "relicforge:block/archivist_shelf_cracked",
       "y": 180
     },
-    "facing=east,loose=false": {
+    "facing=north,loose=true,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone",
+      "y": 180
+    },
+    "facing=north,loose=true,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left",
+      "y": 180
+    },
+    "facing=north,loose=true,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right",
+      "y": 180
+    },
+    "facing=north,loose=true,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub",
+      "y": 180
+    },
+    "facing=east,loose=false,torn=0": {
       "model": "relicforge:block/archivist_shelf"
     },
-    "facing=east,loose=true": {
+    "facing=east,loose=false,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone",
+      "y": 270
+    },
+    "facing=east,loose=false,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left",
+      "y": 270
+    },
+    "facing=east,loose=false,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right",
+      "y": 270
+    },
+    "facing=east,loose=false,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub",
+      "y": 270
+    },
+    "facing=east,loose=true,torn=0": {
       "model": "relicforge:block/archivist_shelf_cracked",
+      "y": 270
+    },
+    "facing=east,loose=true,torn=1": {
+      "model": "relicforge:block/archivist_shelf_torn_gone",
+      "y": 270
+    },
+    "facing=east,loose=true,torn=2": {
+      "model": "relicforge:block/archivist_shelf_torn_left",
+      "y": 270
+    },
+    "facing=east,loose=true,torn=3": {
+      "model": "relicforge:block/archivist_shelf_torn_right",
+      "y": 270
+    },
+    "facing=east,loose=true,torn=4": {
+      "model": "relicforge:block/archivist_shelf_torn_stub",
       "y": 270
     }
   }

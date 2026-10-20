@@ -87,8 +87,9 @@ public class BlocksV2Dump {
     }
 
     /** A falling stack's board or books: "loose=..,facing=.." as InsideChunkGenerator.loose sets them. */
-    static String loose(int tag) {
-        return "facing=" + (Looks.loose(tag) ? DIRS[Looks.looseFacing(tag)] : "north") + ",loose=" + b(Looks.loose(tag));
+    static String loose(int tag, boolean shelf) {
+        boolean turned = Looks.loose(tag) || Looks.torn(tag, shelf) != 0;
+        return "facing=" + (turned ? DIRS[Looks.looseFacing(tag)] : "north") + ",loose=" + b(Looks.loose(tag)) + ",torn=" + Looks.torn(tag, shelf);
     }
 
     static String b(boolean v) {
@@ -138,8 +139,8 @@ public class BlocksV2Dump {
             case BRIDGE -> "archivist_light_bridge rail=" + b(tag == 1) + " 13";
             case VELLUM -> "archivist_vellum page=" + b(ring == 3) + " 0";
             case INK -> "archivist_ink look=" + Looks.ink(ring, y) + " 0";
-            case SHELF -> "archivist_shelf " + loose(tag) + " 0";
-            case BOOKS -> "archivist_books variant=" + Math.floorMod(tag, 4) + "," + loose(tag) + " 0";
+            case SHELF -> "archivist_shelf " + loose(tag, true) + " 0";
+            case BOOKS -> "archivist_books variant=" + Math.floorMod(tag, 4) + "," + loose(tag, false) + " 0";
             case SPECIMEN -> "archivist_specimen variant=" + Math.floorMod(tag, 4) + " 3";
             case RAIL -> "archivist_rail cleansed=" + b(tag == 1) + " " + (tag == 1 ? 4 : 0);
             case INDEX -> "archivist_index lit=" + b(clean) + ",part=" + ((tag & Looks.LECTERN_HEAD) != 0 ? 2 : (tag & Looks.LECTERN_BASE) != 0 ? 1 : 0) + " " + (clean ? 10 : 0);

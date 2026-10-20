@@ -1,0 +1,166 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:solid",
+  "textures": {
+    "b": "relicforge:block/archivist_shelf_back",
+    "r": "relicforge:block/archivist_splinter",
+    "w": "relicforge:block/archivist_shelf",
+    "e": "relicforge:block/archivist_shelf_top",
+    "br": "relicforge:block/archivist_brass",
+    "p": "relicforge:block/archivist_book_edge",
+    "s": "relicforge:block/archivist_books_0",
+    "particle": "relicforge:block/archivist_shelf_back"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#e",
+          "cullface": "down",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#e",
+          "cullface": "up",
+          "uv": [
+            0,
+            0,
+            16,
+            5
+          ]
+        },
+        "north": {
+          "texture": "#w",
+          "cullface": "north",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#b",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#w",
+          "cullface": "west",
+          "uv": [
+            0,
+            0,
+            5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#w",
+          "cullface": "east",
+          "uv": [
+            11,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        3,
+        5
+      ],
+      "to": [
+        10,
+        13,
+        5.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#p",
+          "uv": [
+            5,
+            10.5,
+            10,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#p",
+          "uv": [
+            5,
+            5,
+            10,
+            5.5
+          ]
+        },
+        "north": {
+          "texture": "#p",
+          "uv": [
+            6,
+            3,
+            11,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#p",
+          "uv": [
+            5,
+            3,
+            10,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#p",
+          "uv": [
+            5,
+            3,
+            5.5,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#p",
+          "uv": [
+            10.5,
+            3,
+            11,
+            13
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "x",
+        "angle": -22.5,
+        "origin": [
+          7.5,
+          13,
+          5
+        ]
+      }
+    }
+  ]
+}

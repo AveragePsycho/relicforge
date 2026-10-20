@@ -53,8 +53,8 @@ final class StacksGround {
 
     /** Ticks stood on the lift before it moves; ticks it takes between the nave and the upper stacks. */
     static final int LIFT_STAND = 20, LIFT_RIDE = 70;
-    /** Falling stacks: how often each falls with someone near (staggered), the creak before, how long they lie, the rest after. */
-    static final int FALL_EVERY = 20 * 45, FALL_WARN = 24, FALL_LIE = 20 * 20, FALL_REST = 20 * 8;
+    /** Falling stacks: the creak before they fall (someone come up to them, StacksPlan.fallSetOff), how long they lie, the rest after. */
+    static final int FALL_WARN = 24, FALL_LIE = 20 * 20, FALL_REST = 20 * 8;
     static final float FALL_HIT = 6;
     /** A pulled shelf: how long it bridges the gap, and the warning before it slides back. */
     static final int PULL_FOR = 20 * 30, PULL_WARN = 20 * 5;
@@ -63,7 +63,7 @@ final class StacksGround {
     /** Font a margin note takes; ticks between pours into notes. */
     static final double MARK_COST = InsideRules.POUR;
     static final int MARK_COOL = 10;
-    /** How near (blocks) a player must be for the stacks to fall by the clock, or to see a margin note's flash. */
+    /** How near (blocks) a player must be to see a margin note's flash, or to hear and see a stack creak. */
     static final double NEAR = 48;
 
     private record Ride(long start, double x, double z, double y0, double y1) {}
@@ -269,16 +269,14 @@ final class StacksGround {
                     continue;
                 }
                 if (g.fallen(d, i, t) || t < g.fallenUntil(d, i) + FALL_REST) continue;
-                boolean near = false, under = false;
+                // only someone come up to it on its own floor sets it off: in its fall zone or a few blocks short of it
+                boolean close = false;
                 for (ServerPlayer p : two) {
                     if (p.isSpectator()) continue;
-                    double gx = x(d, (G[0] + G[1]) * 0.5 + 0.5, p.getX());
-                    if (Math.abs(gx - p.getX()) < NEAR && p.getY() < StacksPlan.G1) near = true;
                     Pos q = Pos.of(p.getX(), p.getY(), p.getZ());
-                    if (q.d == d && q.floor == 0 && q.l >= G[0] - 1 && q.l <= G[1] + 1 && q.zl >= G[2] - 1 && q.zl <= G[3] + 1) under = true;
+                    if (q.d == d && StacksPlan.fallSetOff(G, q.floor, q.l, q.zl)) close = true;
                 }
-                boolean clock = near && Math.floorMod(t + (long) (d * 131 + i * 977), (long) FALL_EVERY) == 0;
-                if (!under && !clock) continue;
+                if (!close) continue;
                 CREAKING.put(key, t + FALL_WARN);
                 // the creak comes off the shelf's face where the stack stands flush (a gap's lintel over its middle)
                 double gx = StacksPlan.start(d) + (G[0] + G[1]) * 0.5 + 0.5, gz = Bands.TWO_Z + (G[4] == 1 ? 0 : G[6] == 0 ? -StacksPlan.NAVE + 0.15 : StacksPlan.NAVE - 0.15);

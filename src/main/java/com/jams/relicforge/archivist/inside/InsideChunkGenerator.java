@@ -104,8 +104,8 @@ public class InsideChunkGenerator extends ChunkGenerator {
             // ring two, the Stacks (ring three's pages are vellum too, in their own dress)
             case VELLUM -> InsideBlocks.VELLUM.get().defaultBlockState().setValue(InsideBlocks.PAGE, Looks.ring(z) == 3);
             case INK -> InsideBlocks.INK.get().defaultBlockState().setValue(InsideBlocks.LOOK, Looks.ink(Looks.ring(z), y));
-            case SHELF -> loose(InsideBlocks.SHELF.get().defaultBlockState(), tag);
-            case BOOKS -> loose(shuffle(InsideBlocks.BOOKS, tag), tag);
+            case SHELF -> loose(InsideBlocks.SHELF.get().defaultBlockState(), tag).setValue(InsideBlocks.TORN, Looks.torn(tag, true));
+            case BOOKS -> loose(shuffle(InsideBlocks.BOOKS, tag), tag).setValue(InsideBlocks.TORN, Looks.torn(tag, false));
             case SPECIMEN -> shuffle(InsideBlocks.SPECIMEN, tag);
             case RAIL -> cleansed(InsideBlocks.RAIL_BLOCK, tag == 1);
             case INDEX -> InsideBlocks.INDEX.get().defaultBlockState().setValue(InsideBlocks.LIT, (tag & 1) == 1)
@@ -197,6 +197,8 @@ public class InsideChunkGenerator extends ChunkGenerator {
 
     // ---- ring two's falling stacks: a board or books gone loose toward the way (Looks.looseTag) ----
     private static BlockState loose(BlockState s, int tag) {
+        // torn out (a fallen stack's shelf, Looks.tornTag): turned toward the way as a loose one is
+        if ((tag & Looks.TORN) != 0) return s.setValue(InsideBlocks.FACING, facing(Looks.looseFacing(tag)));
         return Looks.loose(tag) ? s.setValue(InsideBlocks.LOOSE, true).setValue(InsideBlocks.FACING, facing(Looks.looseFacing(tag))) : s;
     }
 

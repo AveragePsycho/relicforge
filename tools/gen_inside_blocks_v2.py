@@ -1608,6 +1608,159 @@ def cyst_states():
 
 
 # =================================================================================================================
+# ring two's falling stacks, torn out (Jams: "they don't leave anything on the wall they fell from, making them feel
+# cheap"): while a nave stack lies fallen the shelf it fell out of shows its bare walnut back panel, a dark hollow. Its
+# boards are gone to a splintered lip along the back with a bent bracket (archivist_shelf torn=1), their broken ends
+# sticking out of the shelf either side of the run (torn=2 on the model's left, 3 on its right); a few books are left
+# leaning on a lip (archivist_books torn=1, variant 0 / 1), higher up the hollow is bare (variant 3) but now and then
+# a hanging torn page (variant 2); a screen gap's lintel leaves a broken stub of its top board on each side (shelf torn=4). All
+# modelled facing south (the way) and turned by FACING. The blocks hide nothing round them while torn (InsideBlocks.
+# Shelved), so the hollow opens onto the shelf beside it. Self-contained, as the cysts: build() adds these textures,
+# models and the two blocks' blockstates (over falling_states').
+# =================================================================================================================
+
+BACK_D = 5                         # the back panel's depth: the hollow is the 11 px in front of it
+
+
+def shelf_back():
+    """The bare back panel: dark walnut planks running up, their seams darker, nail heads, the wood a shade paler in a
+    band along the top where the books never covered it."""
+    im = img()
+    n = noise(733)
+    base = shade(WALNUT, 0.62)
+    for y in range(16):
+        for x in range(16):
+            k = 1.0 + 0.06 * n[y][x] + 0.04 * math.sin(y * 0.9 + x * 2.1)
+            if x % 4 == 3:
+                k = 0.62                      # the seam between planks
+            if y <= 1:
+                k *= 1.18                     # the strip the books never covered
+            im.putpixel((x, y), px(shade(base, k)))
+    for x, y in ((1, 3), (9, 3), (5, 12), (13, 12)):
+        im.putpixel((x, y), px(shade(BRASS, 0.7)))
+    return im
+
+
+def splinter():
+    """Raw split wood: pale fibres running along the grain, dark splits between them."""
+    im = img()
+    n = noise(741)
+    rng = random.Random(742)
+    splits = {rng.randrange(16) for _ in range(4)}
+    for y in range(16):
+        for x in range(16):
+            k = 0.92 + 0.08 * n[y][x] + 0.06 * math.sin(x * 1.7)
+            c = shade(RAW, k)
+            if x in splits and (y + x) % 5 != 0:
+                c = shade(SPLIT, 2.0)
+            im.putpixel((x, y), px(c))
+    return im
+
+
+def torn_textures():
+    return {P + 'shelf_back': (shelf_back(), None, None, False), P + 'splinter': (splinter(), None, None, False)}
+
+
+def torn_back():
+    return box((0, 0, 0), (16, 16, BACK_D), {'south': 'b', 'north': 'w', 'east': 'w', 'west': 'w', 'up': 'e', 'down': 'e'})
+
+
+def book(frm, to, run, rot=None):
+    """A book left behind: its spine (a slice of the shelf's books texture) toward the way and on its sides, its top and
+    foot the pages' cream edge."""
+    e0, e1, gap = run
+    return box(frm, to, {'south': 's', 'north': 's', 'east': 's', 'west': 's', 'up': 'p', 'down': 'p'}, rot=rot, cull=False,
+               uv={'south': [e0, gap, e1, 16], 'north': [e0, gap, e1, 16], 'east': [e0, gap, e0 + 1, 16],
+                   'west': [e1 - 1, gap, e1, 16], 'up': [0, 0, 2, 4], 'down': [0, 0, 2, 4]})
+
+
+def lip(x0, x1):
+    """A board's splintered lip along the back panel, from x0 to x1, its front edge raw and toothed."""
+    els = [box((x0, 12, BACK_D), (x1, 16, BACK_D + 3), {'south': 'r', 'up': 'e', 'down': 'w', 'east': 'r', 'west': 'r'}, cull=False)]
+    for a, b, lo, d in ((2, 4, 13, 1), (7, 8, 14, 2), (11, 14, 12, 1)):
+        if a >= x0 and b <= x1:
+            els.append(box((a, lo, BACK_D + 3), (b, 16, BACK_D + 3 + d), 'r', cull=False))
+    return els
+
+
+def board_end(left):
+    """A board's broken end sticking out of the shelf beside the run: the board's own face to the block's edge, then
+    split and toothed raw wood; the rest of the board gone to its lip."""
+    def mx(a, b):
+        return (a, b) if left else (16 - b, 16 - a)
+    els = []
+    a, b = mx(0, 4)
+    side = {'south': 'w', 'up': 'e', 'down': 'e', 'east': 'r' if left else 'w', 'west': 'w' if left else 'r'}
+    els.append(box((a, 0, BACK_D), (b, 16, 16), side))
+    for (p, q), y0, y1, z1 in ((mx(4, 6), 9, 16, 16), (mx(6, 7), 12, 16, 15), (mx(4, 5), 0, 5, 14), (mx(6, 8), 2, 4, 12)):
+        els.append(box((p, y0, BACK_D), (q, y1, z1), 'r', cull=False))
+    a, b = mx(8, 16)
+    els += lip(a, b)
+    return els
+
+
+def bracket():
+    """A bent brass bracket: its strap on the panel, its arm wrenched down."""
+    return [box((12, 6, BACK_D), (13, 12, BACK_D + 1), 'br', cull=False),
+            box((12, 6, BACK_D), (13, 7, BACK_D + 5), 'br', rot=('x', 22.5, (12.5, 7, BACK_D)), cull=False)]
+
+
+def torn_models():
+    tex = {'b': 'shelf_back', 'r': 'splinter', 'w': V1('shelf'), 'e': V1('shelf_top'), 'br': V1('brass'), 'p': 'book_edge'}
+    # the books' hollow: books left leaning on a lip (0, 1), a hanging torn page (2), bare (3)
+    runs = book_runs(0)
+    r = lambda q: runs[q % len(runs)]
+    z0, z1 = BACK_D + 1, BACK_D + 5
+    variants = {
+        0: [book((1, 0, z0), (3, 10, z1), r(1)), book((3, 0, z0), (5, 9, z1), r(2)),
+            book((7, 0, z0), (9, 12, z1), r(4), rot=('z', 22.5, (9, 0, z0 + 2))),
+            book((10, 0, z0), (15, 2, z0 + 6), r(5))],
+        1: [book((1, 0, z0), (8, 2, z0 + 6), r(3)), book((2, 2, z0 + 1), (7, 3, z0 + 5), r(6)),
+            book((11, 0, BACK_D + 4), (14, 12, BACK_D + 7), r(0), rot=('x', -22.5, (12.5, 0, BACK_D + 4)))],
+        2: [box((5, 3, BACK_D), (10, 13, BACK_D + 0.5), 'p', rot=('x', -22.5, (7.5, 13, BACK_D)), cull=False)],
+        3: [],
+    }
+    for v, els in variants.items():
+        model('books_torn_%d' % v, [torn_back()] + els, dict(tex, s=V1('books_0'), particle=T('shelf_back')), render='solid')
+    # a board: gone to its lip with a bent bracket; its broken end on the left or right
+    model('shelf_torn_gone', [torn_back()] + lip(0, 16) + bracket(), dict(tex, particle=T('shelf_back')), render='solid')
+    model('shelf_torn_left', [torn_back()] + board_end(True), dict(tex, particle=T('splinter')), render='solid')
+    model('shelf_torn_right', [torn_back()] + board_end(False), dict(tex, particle=T('splinter')), render='solid')
+    # a gap's lintel stub: its top board broken off a few px from the shelf it hung from (behind, z 0), a splintered
+    # plank still hanging off it
+    stub = [box((0, 4, 0), (16, 16, 6), {'south': 'r', 'north': 'w', 'east': 'w', 'west': 'w', 'up': 'e', 'down': 'e'}),
+            box((1, 8, 6), (4, 16, 10), 'r', cull=False), box((6, 11, 6), (8, 16, 12), 'r', cull=False),
+            box((11, 6, 6), (15, 16, 8), 'r', cull=False), box((4, 13, 6), (6, 16, 8), 'r', cull=False),
+            box((6, -5, 2), (10, 4, 4), {'south': 'w', 'north': 'w', 'east': 'r', 'west': 'r', 'down': 'r', 'up': 'r'},
+                rot=('x', -22.5, (8, 4, 3)), cull=False)]
+    model('shelf_torn_stub', stub, dict(tex, particle=T('splinter')), render='solid')
+
+
+def torn_states():
+    """archivist_books (variant, loose, torn, facing) and archivist_shelf (loose, torn, facing): falling_states' looks
+    while not torn, the torn models turned toward the way while torn."""
+    def turned(name, d):
+        v = {'model': ref(name)}
+        if STEP_Y[d]:
+            v['y'] = STEP_Y[d]
+        return v
+    old = falling_states()
+    books, shelf = {}, {}
+    for key, v in old['archivist_books']['variants'].items():
+        p = dict(kv.split('=') for kv in key.split(','))
+        books['facing=%s,loose=%s,torn=0,variant=%s' % (p['facing'], p['loose'], p['variant'])] = v
+        for t in range(1, 5):
+            books['facing=%s,loose=%s,torn=%d,variant=%s' % (p['facing'], p['loose'], t, p['variant'])] = \
+                turned('books_torn_%s' % p['variant'], p['facing'])
+    for key, v in old['archivist_shelf']['variants'].items():
+        p = dict(kv.split('=') for kv in key.split(','))
+        shelf['facing=%s,loose=%s,torn=0' % (p['facing'], p['loose'])] = v
+        for t, name in enumerate(('gone', 'left', 'right', 'stub'), 1):
+            shelf['facing=%s,loose=%s,torn=%d' % (p['facing'], p['loose'], t)] = turned('shelf_torn_' + name, p['facing'])
+    return {'archivist_books': {'variants': books}, 'archivist_shelf': {'variants': shelf}}
+
+
+# =================================================================================================================
 
 ANGLES = {-45, -22.5, 0, 22.5, 45}
 
@@ -1637,6 +1790,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
     tex_dir, model_dir, state_dir = tex_dir or G.TEX, model_dir or G.MODELS, state_dir or G.STATES
     tex = textures()
     tex.update(falling_textures())      # ring two's falling stacks
+    tex.update(torn_textures())         # ... torn out once fallen
     cyst_textures(tex_dir)              # ring one's cysts (their own pulsing yolk glow)
     for name, (base, mask, colour, animated) in tex.items():
         base.save(os.path.join(tex_dir, name + '.png'))
@@ -1655,6 +1809,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
                 os.remove(gmeta)
     models = build_models()
     falling_models()                    # ring two's falling stacks (into MODELS)
+    torn_models()                       # ... torn out once fallen (into MODELS)
     cyst_models()                       # ring one's cysts (into MODELS)
     bad = check(models)
     if bad:
@@ -1665,6 +1820,7 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
             f.write('\n')
     states = blockstates()
     states.update(falling_states())     # ring two's falling stacks
+    states.update(torn_states())        # ... torn out once fallen (over falling_states')
     states.update(cyst_states())        # ring one's cysts
     for block, st in states.items():
         with open(os.path.join(state_dir, block + '.json'), 'w') as f:

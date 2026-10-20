@@ -593,6 +593,21 @@ public final class StacksPlan {
     }
 
     /**
+     * How close a player must come to set a falling stack off: within {@link #FALL_REACH} blocks along the hall of its
+     * footprint (all it covers, {@code g}'s l0..l1, z0..z1) and {@link #FALL_ACROSS} across, on the nave floor (floor 0)
+     * of its own district. Walking toward it down the way (or through a gap) sets it creaking; passing a few blocks off
+     * its line, or on a gallery over it, does not.
+     */
+    public static final int FALL_REACH = 4, FALL_ACROSS = 2;
+
+    /** Whether someone at (l, zl) on floor {@code floor} of a stack's own district sets falling stack {@code g} off. */
+    public static boolean fallSetOff(int[] g, int floor, int l, int zl) {
+        if (floor != 0) return false;
+        int dl = Math.max(0, Math.max(g[0] - l, l - g[1])), dz = Math.max(0, Math.max(g[2] - zl, zl - g[3]));
+        return dl <= FALL_REACH && dz <= FALL_ACROSS;
+    }
+
+    /**
      * Which arrangement district d's reshelving section stands in at time {@code t} (before any nudge): it moves on one
      * each time the Page-turn's front passes the section's far end (R4A, G4A), so the shelves slide behind the page.
      */
@@ -680,6 +695,7 @@ public final class StacksPlan {
                 deck(x, z, r, l, zl, u, f, false, lo, hi, s);
                 int lean = f == 0 ? P.leanAt(l, zl) : -1;
                 if (lean >= 0 && !v.fallen(d, lean)) leaning(x, z, r, l, zl, y + 1, top, P.groups.get(lean), lo, hi, s);
+                else if (lean >= 0) emptied(x, z, r, l, zl, y + 1, top, P.groups.get(lean), lo, hi, s);
                 else shelf(x, z, r, zl, y + 1, top, false, lo, hi, s);
             }
             case RAIL -> {
@@ -823,6 +839,9 @@ public final class StacksPlan {
             case 3 -> {
                 if (down) {
                     for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + 2); y++) s.put(x, y, z, Fill.BOOKS, (int) (hash(r, zl * 3 + y, 52) * 4));
+                    // where the lintel hung: a broken stub of its top board off each side of the gap, facing in
+                    if (l == g[5] && (zl == g[2] || zl == g[3]) && in(FLOOR + SHELF_H, lo, hi))
+                        s.put(x, FLOOR + SHELF_H, z, Fill.SHELF, Looks.tornTag(Looks.TORN_STUB, zl == g[2] ? 2 : 0));
                 } else if (l == g[5]) {
                     // the lintel faces along the hall, east or west, as the hash has it
                     int face = hash(r, zl, 54) < 0.5f ? 1 : 3;
@@ -857,6 +876,33 @@ public final class StacksPlan {
                 float loose = course == 1 ? 0.4f : course == 0 ? 0.15f : 0f;
                 boolean out = (middle && course == 1 && k == 1) || hash(r, zl * 7 + y, 56) < loose;
                 s.put(x, y, z, Fill.BOOKS, out ? Looks.looseTag(shuffle, face) : shuffle);
+            }
+        }
+    }
+
+    /**
+     * The shelf a nave stack fell out of, while it lies fallen: torn out to its bare back panel. The boards across the
+     * run are gone but for a splintered lip along the back and a bent bracket, their broken ends sticking out of the
+     * shelf either side; the books are gone but for a few left leaning on a lip (now and then a torn page hanging); the
+     * top board stays, cracked and sagging over the hollow. When the stack stands back up the shelf refills ({@link #leaning}).
+     */
+    static void emptied(int x, int z, int r, int l, int zl, int y0, int y1, int[] g, int lo, int hi, Sink s) {
+        int face = g[6] == 0 ? 2 : 0;
+        // a board's broken end shows on the model's left (west when it faces south; the model turns with its facing)
+        boolean south = face == 2;
+        int end = l == g[0] ? (south ? Looks.TORN_LEFT : Looks.TORN_RIGHT)
+                : l == g[1] ? (south ? Looks.TORN_RIGHT : Looks.TORN_LEFT) : Looks.TORN_GONE;
+        for (int y = Math.max(lo, y0); y <= Math.min(hi, y1); y++) {
+            int k = Math.floorMod(y - y0, 4);
+            if (y == y1) {
+                s.put(x, y, z, Fill.SHELF, Looks.looseTag(0, face));
+            } else if (k == 3) {
+                s.put(x, y, z, Fill.SHELF, Looks.tornTag(end, face));
+            } else {
+                // just over a board's lip a few books are left leaning (0, 1); higher the hollow is bare (3), now and then
+                // a torn page hanging in it (2)
+                int left = k == 0 ? (int) (hash(r, zl * 7 + y, 58) * 2) : hash(r, zl * 7 + y, 59) < 0.2f ? 2 : 3;
+                s.put(x, y, z, Fill.BOOKS, Looks.tornTag(left, face));
             }
         }
     }

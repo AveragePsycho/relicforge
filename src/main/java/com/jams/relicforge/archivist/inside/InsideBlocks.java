@@ -39,6 +39,9 @@ public final class InsideBlocks {
     public static final IntegerProperty SHUFFLE = IntegerProperty.create("variant", 0, 3);
     /** Ring two's books and boards on a falling stack: books working loose, a board cracked and sagging (toward FACING). */
     public static final BooleanProperty LOOSE = BooleanProperty.create("loose");
+    /** ... and torn out once it has fallen (Looks.torn): 0 not; books 1 a bare hollow; a board 1 gone to a lip, 2 / 3 its
+     *  broken end on the left / right, 4 a gap's lintel stub. */
+    public static final IntegerProperty TORN = IntegerProperty.create("torn", 0, 4);
     /** Gold-lit (the body's) rather than the Blight's blue. */
     public static final BooleanProperty CLEANSED = BooleanProperty.create("cleansed");
     public static final IntegerProperty BLADE = IntegerProperty.create("blade", 0, 1);
@@ -175,9 +178,9 @@ public final class InsideBlocks {
     /** Walnut shelf boards; the books on them (four shuffles of spines) and specimens in their jars (four kinds). A falling
      *  stack's boards and books can be LOOSE (cracked and sagging, working loose toward FACING, the way). */
     public static final RegistryObject<Block> SHELF = reg("archivist_shelf",
-            () -> new Stated(body(MapColor.COLOR_BROWN, SoundType.WOOD), LOOSE, FACING));
+            () -> new Shelved(body(MapColor.COLOR_BROWN, SoundType.WOOD), LOOSE, FACING, TORN));
     public static final RegistryObject<Block> BOOKS = reg("archivist_books",
-            () -> new Stated(body(MapColor.COLOR_RED, SoundType.CHISELED_BOOKSHELF), SHUFFLE, LOOSE, FACING));
+            () -> new Shelved(body(MapColor.COLOR_RED, SoundType.CHISELED_BOOKSHELF), SHUFFLE, LOOSE, FACING, TORN));
     public static final RegistryObject<Block> SPECIMEN = reg("archivist_specimen",
             () -> new Stated(body(MapColor.COLOR_CYAN, SoundType.GLASS, s -> 3), SHUFFLE));
     /** A gallery rail along the hall: gilt-capped walnut, its gilt bright once cleansed; nobody steps or jumps over it. */
@@ -296,6 +299,22 @@ public final class InsideBlocks {
             if (state.getValue(OPEN) || state.getValue(BLISTER) != 2 || random.nextInt(5) != 0) return;
             net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                     () -> () -> com.jams.relicforge.client.archivist.inside.InsideVfx.cystSpore(level, pos, random));
+        }
+    }
+
+    /**
+     * Ring two's boards and books: a full block always (to stand against and to break), but torn out (TORN, a fallen
+     * stack's shelf) it hides nothing of the blocks round it, so its hollow opens onto the shelf either side, the floor
+     * under it and the boards over it.
+     */
+    public static class Shelved extends Stated {
+        public Shelved(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>... props) {
+            super(p, props);
+        }
+
+        @Override
+        public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+            return state.getValue(TORN) != 0 ? net.minecraft.world.phys.shapes.Shapes.empty() : super.getOcclusionShape(state, level, pos);
         }
     }
 

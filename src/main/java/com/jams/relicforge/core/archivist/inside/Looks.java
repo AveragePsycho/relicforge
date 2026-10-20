@@ -151,6 +151,21 @@ public final class Looks {
         return (shuffle & 3) | LOOSE | (facing & 3) << 3;
     }
 
+    // ---- ... and torn out once the stack has fallen: bit 5 torn, bits 3..4 the face toward the way (as loose's);
+    // BOOKS' bits 0..1 which remains are left (0, 1 books leaning on a lip; 2 a torn page hanging; 3 bare), SHELF's what is left
+    // of its board (gone to a lip, its broken end on the left or the right, a gap's lintel stub) ----
+    public static final int TORN = 32, TORN_GONE = 0, TORN_LEFT = 1, TORN_RIGHT = 2, TORN_STUB = 3;
+
+    public static int tornTag(int kind, int facing) {
+        return (kind & 3) | TORN | (facing & 3) << 3;
+    }
+
+    /** The torn look a SHELF (1 + its kind) or BOOKS (1) block takes, 0 for none. */
+    public static int torn(int tag, boolean shelf) {
+        if ((tag & TORN) == 0) return 0;
+        return shelf ? 1 + (tag & 3) : 1;
+    }
+
     public static boolean loose(int tag) {
         return (tag & LOOSE) != 0;
     }
