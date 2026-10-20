@@ -45,7 +45,7 @@ public class WorkshopStationBlock extends HorizontalDirectionalBlock implements 
         return station;
     }
 
-    /** Only there so an upgraded station's hovering gems get drawn (StationBlockEntity). */
+    /** Holds nothing; kept so stations already placed in worlds load cleanly (StationBlockEntity). */
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new StationBlockEntity(pos, state);

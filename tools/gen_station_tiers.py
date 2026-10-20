@@ -14,8 +14,7 @@ in small accents and in more equipment, not in solid neon.
     amethyst crystals growing at the corners: the glow grows with the tier, as the armour's does.
   - Equipment: each tier adds kit to the station (tongs, buckets, books, candles, flasks, racks);
     Resonant keeps everything Tempered added and brings more.
-The Hearth and the Resonance Altar also get a floating diamond / netherite ingot, drawn by
-client/workshop/StationGemRenderer, not a model.
+The Hearth and the Resonance Altar show their tier through the model alone (no floating item since rf470).
 It owns textures/block/workshop/{trim,anvil,anvil_face,strap,inlay,plaque,chip}_<tier>.png and the
 prop materials {pages,book_red,book_blue,book_green,sack,candle,flame,cork}.png.
 Deterministic: rerunning rewrites the same files.
@@ -444,7 +443,7 @@ def kit_sealing_bench(tier, more):
 
 KITS = {name: globals()[f'kit_{name}'] for name in STATIONS}
 
-# The Hearth and the Altar get a floating diamond / netherite ingot (StationGemRenderer); the others
+# The Hearth and the Altar show the tier through their kit alone; the others
 # wear the tier's emblem, engraved on a metal plaque: (x0, y0, x1, y1, z) of the plaque's front.
 EMBLEMS = {
     'bellows_furnace': (4.5, 10.75, 8.5, 14.25, 5.1),     # on the chimney

@@ -8887,3 +8887,11 @@ pairs) and Facsimile parts (372 pairs) still fought (49 Facsimile parts).
   22.5 steps), so the model never loaded; it is now the first spoke stood upright and turned back 22.5.
 - Not covered: shapes drawn box by box in Java renderers (Exo, Giant figure, VFX helpers) have no data to check.
 - Renders: /mnt/project-files/models/zfight/ (magenta = faces that fought). Not playtested.
+
+## rf470: no floating item over upgraded stations
+
+- Jams: the upgraded station's model already shows the tier, so the diamond / netherite ingot that hovered over a
+  Tempered or Resonant Hearth and Resonance Altar is gone. `client/workshop/StationGemRenderer` and its two renderer
+  registrations are deleted, along with the one-block-tall render boxes on `RelicForgeBlockEntity` and
+  `StationBlockEntity`. The `workshop_station` block entity type stays registered (it now draws nothing) so stations
+  in existing worlds load without missing-type warnings. Not playtested.
