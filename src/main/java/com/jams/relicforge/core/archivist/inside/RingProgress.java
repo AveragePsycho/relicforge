@@ -56,7 +56,7 @@ public final class RingProgress {
 
     /** Ring two's. */
     public static RingProgress stacks() {
-        return new RingProgress(StacksPlan.BATTERIES.length, StacksPlan.DESKS.length, StacksPlan.WELLS.length);
+        return new RingProgress(StacksPlan.BATTERY_COUNT, StacksPlan.DESK_COUNT, StacksPlan.WELL_COUNT);
     }
 
     /** Ring three's (the Scriptorium): inkwells, quill racks, wells; its seals kept as index stones; its spoke wants the eyes too. */

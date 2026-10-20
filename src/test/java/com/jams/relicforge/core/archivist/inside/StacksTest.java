@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class StacksTest {
     @Test
     void everyFeatureIsFoundWhereItStands() {
-        assertEquals(StacksPlan.DISTRICTS * (2 + StacksPlan.BATTERIES.length + StacksPlan.DESKS.length + StacksPlan.WELLS.length + 2),
+        assertEquals(StacksPlan.DISTRICTS * (2 + StacksPlan.BATTERY_COUNT + StacksPlan.DESK_COUNT + StacksPlan.WELL_COUNT + 2),
                 StacksPlan.features().size());
         for (Feature f : StacksPlan.features()) {
             double x = f.r() + 0.5, z = Bands.TWO_Z + f.z() + 0.5;
@@ -24,9 +24,13 @@ class StacksTest {
             // and round the seam
             assertEquals(f, StacksPlan.at(x + Bands.TWO_LEN, StacksPlan.standY(f), z, 0.5, 2));
         }
-        // a gallery feature isn't reached from the floor under it
-        Feature high = StacksPlan.feature(Kind.WELL, 0, 0);
-        assertEquals(2, StacksPlan.level(high));
+        // a gallery feature isn't reached from the floor under it (the batteries stand on three floors, so one is up)
+        Feature high = null;
+        for (int i = 0; i < StacksPlan.BATTERY_COUNT; i++) {
+            Feature b = StacksPlan.feature(Kind.BATTERY, 0, i);
+            if (StacksPlan.level(b) > 0) high = b;
+        }
+        assertNotNull(high);
         assertTrue(StacksPlan.at(high.r() + 0.5, RingPlan.FLOOR + 1, Bands.TWO_Z + high.z() + 0.5, 0, 2) != high);
     }
 
@@ -45,13 +49,17 @@ class StacksTest {
         int x = StacksPlan.start(1) + StacksPlan.MARGIN_AT + 1, z = Bands.TWO_Z + Bands.TWO_HALF + 1;
         assertTrue(StacksPlan.inMargin(x + 0.5, RingPlan.FLOOR + 1, z + 0.5));
         assertFalse(StacksPlan.inMargin(x + 0.5, RingPlan.FLOOR + 1, Bands.TWO_Z + 0.5), "the nave is no margin");
+        // a margin at every floor, up to the upper stacks
+        for (int f = 1; f < StacksPlan.FLOORS; f++) assertTrue(StacksPlan.inMargin(x + 0.5, StacksPlan.levelY(f) + 1, z + 0.5), "floor " + f);
+        // and the alcove is open in the blocks, its back lit
+        for (int f = 0; f < StacksPlan.FLOORS; f++) assertNull(InsidePlan.at(x, StacksPlan.levelY(f) + 1, z, InsidePlan.FRESH), "floor " + f);
     }
 
     @Test
     void indexStoneLightsAndSaysSo() {
         RingProgress g = RingProgress.stacks();
-        assertEquals(StacksPlan.BATTERIES.length, g.BATTERIES);
-        assertEquals(StacksPlan.DISTRICTS * StacksPlan.BATTERIES.length, g.battery.length);
+        assertEquals(StacksPlan.BATTERY_COUNT, g.BATTERIES);
+        assertEquals(StacksPlan.DISTRICTS * StacksPlan.BATTERY_COUNT, g.battery.length);
         Feature index = StacksPlan.feature(Kind.INDEX, 2, 0);
         RingProgress.Poured p = g.pour(index, InsideRules.INDEX / 2, 0);
         assertEquals(RingProgress.Outcome.POURED, p.outcome());

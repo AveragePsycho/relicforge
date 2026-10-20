@@ -165,6 +165,34 @@ public final class StacksSpawning {
         return c;
     }
 
+    /**
+     * A Censor woken by noise in one of district d's reading rooms (G3A), hanging at about (x, y, z). It's tagged to the
+     * district's first uncleansed desk, so it crumbles when that desk is cleansed; a district with every desk cleansed
+     * stays quiet (null).
+     */
+    @Nullable
+    public static Cell wakeCensor(ServerLevel level, int d, double x, double y, double z) {
+        RingProgress g = InsideState.of(level.getServer()).stacks();
+        Feature desk = null;
+        for (int i = 0; i < g.SPAWNERS && desk == null; i++) if (!g.spawnerClean(d, i)) desk = StacksPlan.feature(Kind.SPAWNER, d, i);
+        if (desk == null) return null;
+        Cell c = CellContent.type(CellMix.Kind.CENSOR).create(level);
+        if (c == null) return null;
+        BlockPos at = null;
+        for (int dy = 0; dy <= 3 && at == null; dy++) at = air(level, x, (int) Math.floor(y) - dy, z, c);
+        if (at == null) {
+            c.discard();
+            return null;
+        }
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360f, 0);
+        c.tagDesk(d, desk.id());
+        if (c instanceof Censor censor) censor.post(new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5));
+        c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.MOB_SUMMONED, null, null);
+        if (!level.addFreshEntity(c)) return null;
+        InsideCues.cellSpawn(level, c, InsideCues.BLIGHT);
+        return c;
+    }
+
     /** Somewhere on the floor of the desk's level at (x, z), from {@code stand} up a little, with room for {@code c}. */
     @Nullable
     private static BlockPos floor(ServerLevel level, double x, int stand, double z, Cell c) {

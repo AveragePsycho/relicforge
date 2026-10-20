@@ -57,6 +57,7 @@ final class Stacks {
         shownClean = -1;
         ON_PAD.clear();
         RIDING.clear();
+        StacksGround.clear();
     }
 
     static boolean on(Entity e) {
@@ -99,6 +100,7 @@ final class Stacks {
         pageTurn(level, s, two);
         lift(level, s, inside);
         riders(server);
+        StacksGround.tick(level, s, two);
     }
 
     /** Every ten ticks: blocks, wells, pads, lights. */
@@ -113,6 +115,7 @@ final class Stacks {
             padLights(level, s, two);
             indexTrails(level, s, two);
         }
+        StacksGround.slow(level, s, two);
     }
 
     /** Redraws whatever on ring two changed how it shows. */
@@ -200,23 +203,32 @@ final class Stacks {
         }
     }
 
-    /** A lit index stone shows the way to its district's great eye: a run of light along the floor, moving toward it. */
+    /**
+     * A lit index stone shows the way to its district's great eye: a run of light along the floors, turn by turn through
+     * the maze (and up and down its stairs), moving toward the eye.
+     */
     static void indexTrails(ServerLevel level, InsideState s, List<ServerPlayer> two) {
         long t = s.time / 10;
         for (int d = 0; d < StacksPlan.DISTRICTS; d++) {
             if (!s.stacks.indexLit[d] || s.stacks.eyeOpen[d]) continue;
-            Feature from = StacksPlan.feature(Kind.INDEX, d, 0), to = StacksPlan.feature(Kind.SOCKET, d, 0);
-            double dr = StacksPlan.toward(from.r(), to.r()), dz = to.z() - from.z();
-            double len = Math.hypot(dr, dz);
-            // stop at the eye's rim
-            double run = Math.max(0, len - to.radius() - 1);
+            List<int[]> trail = StacksPlan.parts(d).trail();
+            if (trail.size() < 2) continue;
+            int start = StacksPlan.start(d);
             for (ServerPlayer p : two) {
-                double x0 = nearestCopy(from.r() + 0.5, p.getX());
-                if (Math.abs(x0 - p.getX()) > SEE) continue;
-                if (len < 1e-6) continue;
-                double z0 = Bands.TWO_Z + from.z() + 0.5;
-                InsideCues.indexTrail(p, new Vec3(x0, RingPlan.FLOOR + 1.3, z0),
-                        new Vec3(x0 + dr * run / len, RingPlan.FLOOR + 1.3, z0 + dz * run / len), (int) (t % 5));
+                double base = nearestCopy(start, p.getX());
+                boolean near = false;
+                Vec3[] pts = new Vec3[trail.size()];
+                for (int i = 0; i < pts.length; i++) {
+                    int[] q = trail.get(i);
+                    pts[i] = new Vec3(base + q[1] + 0.5, StacksPlan.levelY(q[0]) + 1.3, Bands.TWO_Z + q[2] + 0.5);
+                    if (Math.abs(pts[i].x - p.getX()) < SEE) near = true;
+                }
+                if (!near) continue;
+                // in runs of the packet's points, each run starting where the last ended
+                int step = InsideFxPacket.MAX_POINTS;
+                for (int i = 0; i < pts.length - 1; i += step) {
+                    InsideCues.indexPath(p, java.util.Arrays.copyOfRange(pts, i, Math.min(pts.length, i + step + 1)), (int) (t % 5));
+                }
             }
         }
     }
@@ -253,7 +265,7 @@ final class Stacks {
                 level.playSound(null, BlockPos.containing(x, p.getY() + 4, p.getZ()), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 3f, 0.4f);
             }
             if (gap < 96 && t % 2 == 0) {
-                InsideCues.pageWall(p, x, RingPlan.FLOOR + 16, Bands.TWO_Z + 0.5, 14, Bands.TWO_HALF * 0.5);
+                InsideCues.pageWall(p, x, RingPlan.FLOOR + RingPlan.WALL / 2.0, Bands.TWO_Z + 0.5, RingPlan.WALL / 2.0, Bands.TWO_HALF * 0.5);
             }
             if (InsideRules.pagePassed(t, ringX(p.getX()))) wiped(level, s, p);
         }
@@ -375,7 +387,11 @@ final class Stacks {
         Feature f = StacksPlan.feature(Kind.PAD, d, 0);
         p.removeEffect(MobEffects.LEVITATION);
         p.resetFallDistance();
-        boolean ok = Inside.send(p, f.r() + StacksPlan.PAD_R + 4.5, Bands.TWO_Z + f.z() + 0.5, -90f);
+        // beside the pad across the nave, where nothing of the floors above hangs over
+        com.jams.relicforge.core.archivist.inside.layout.DistrictLayout L = StacksPlan.layout(d);
+        int l = StacksPlan.local(f.r()), z = f.z() + (f.z() >= 0 ? -StacksPlan.PAD_R - 2 : StacksPlan.PAD_R + 2);
+        for (int k = 0; k < 8 && L.ground(3, l, z) != com.jams.relicforge.core.archivist.inside.layout.Ground.VOID; k++) l += 4;
+        boolean ok = Inside.send(p, StacksPlan.start(d) + l + 0.5, Bands.TWO_Z + z + 0.5, -90f);
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
             p.displayClientMessage(Component.translatable("message.relicforge.inside.arrived_two"), false);

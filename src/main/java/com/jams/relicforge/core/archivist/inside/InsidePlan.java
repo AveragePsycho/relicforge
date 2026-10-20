@@ -58,7 +58,11 @@ public final class InsidePlan {
         /** Ink risen deep in a page's gutter on its tide: you wade through it, slowed and bitten. */
         INK_FLOOD,
         /** A folding leaf half up as a ramp: a stair climbing away from its crease (tag 0 up toward +x, 1 toward -x). */
-        FOLD_STAIR
+        FOLD_STAIR,
+        // ---- ring two, the Stacks (its seeded four-floor library, G4A) ----
+        /** A step of a spiral stair (tag the way up it faces: 0 north, 1 east, 2 south, 3 west), and a rolling ladder on a
+         *  shelf (tag the way it faces, away from the shelf). */
+        STAIR, LADDER
     }
 
     @FunctionalInterface

@@ -112,6 +112,15 @@ public final class InsideVfx {
             case InsideCues.THREE_BLOT -> threeBlot(level, a, b, c == 1);
             case InsideCues.THREE_FOLD -> threeFold(level, a, b, c);
             case InsideCues.THREE_GATE -> threeGate(level, a, b);
+            // ring two, the Stacks' ground
+            case InsideCues.BOOK_LIFT -> bookLift(level, a, x, y, c == 1);
+            case InsideCues.STACK_CREAK -> stackCreak(level, a, x);
+            case InsideCues.STACK_FALL -> stackFall(level, a, b);
+            case InsideCues.RESHELVE -> reshelve(level, a, b);
+            case InsideCues.READING_WAKE -> readingWake(level, a, x);
+            case InsideCues.MARK_HINT -> markHint(level, a, c, x > 0.5f);
+            case InsideCues.SHELF_PULL -> shelfPull(level, a, b);
+            case InsideCues.INDEX_PATH -> indexPath(level, a, p, c);
             default -> {}
         }
     }
@@ -852,6 +861,119 @@ public final class InsideVfx {
         Vec3 top = new Vec3((a.x + b.x) / 2, b.y + 0.5, (a.z + b.z) / 2);
         flare(WAX, FONT_GOLD, 1.4f, 10).spawn(level, top.x, top.y, top.z);
         for (int i = 0; i < n(8); i++) spark(FONT_GOLD, WAX, 0.6f, 0.08f, 10).setMotion(randomDir().scale(0.2)).spawn(level, top.x, top.y, top.z);
+    }
+
+    // ---- ring two, the Stacks' ground --------------------------------------------------------------------------------
+
+    /** A book lift: a ring of Font closing in on its platform as the stander waits, a column of light up (or down) the shaft. */
+    static void bookLift(Level level, Vec3 at, float height, float progress, boolean up) {
+        float r = 1.6f * (1 - Math.min(1, progress) * 0.6f);
+        for (int k = 0; k < 8; k++) {
+            if (ClientConfig.particles(1, R) == 0) continue;
+            double ang = progress * 6 + k * Math.PI / 4;
+            mote(FONT, FONT_GOLD, 0.26f, 12).setMotion(0, 0.02, 0).spawn(level, at.x + Math.cos(ang) * r, at.y, at.z + Math.sin(ang) * r);
+        }
+        ring(FONT_GOLD, 1.8f, 10).setTransparencyData(fade(0.4f)).spawn(level, at.x, at.y, at.z);
+        if (height <= 0) {
+            for (int i = 0; i < n(10); i++) glint(FONT, FONT_GOLD, 0.2f, 14).setMotion(jitter(0.08), 0.06, jitter(0.08)).spawn(level, at.x + jitter(1), at.y + 0.2, at.z + jitter(1));
+            return;
+        }
+        double dir = up ? 1 : -1;
+        for (int i = 0; i < n(8); i++) {
+            double h = R.nextDouble() * height;
+            mote(FONT, SKY, 0.3f, 18).setMotion(0, 0.25 * dir, 0).spawn(level, at.x + jitter(0.9), up ? at.y + h : at.y + 0.2 + R.nextDouble() * 3, at.z + jitter(0.9));
+        }
+        for (int i = 0; i < n(3); i++) {
+            double h = R.nextDouble() * height;
+            spark(FONT, FONT_GOLD, 1.4f, 0.08f, 10).setMotion(0, 0.9 * dir, 0).spawn(level, at.x + jitter(1), up ? at.y + h : at.y + 1 + R.nextDouble() * 3, at.z + jitter(1));
+        }
+    }
+
+    /** Falling stacks about to come down: dust and loose pages shaken off the leaning top, sifting down. */
+    static void stackCreak(Level level, Vec3 at, float halfLen) {
+        for (int i = 0; i < n(10); i++) {
+            smoke(ASH, 0.5f + R.nextFloat() * 0.4f, 0.45f, 22).setMotion(jitter(0.02), -0.05, jitter(0.02))
+                    .spawn(level, at.x + jitter(halfLen), at.y + jitter(1), at.z + jitter(0.8));
+        }
+        for (int i = 0; i < n(4); i++) {
+            glyph(PAGE, ASH, 0.25f, 26).setMotion(jitter(0.04), -0.08, jitter(0.04)).spawn(level, at.x + jitter(halfLen), at.y, at.z + jitter(0.8));
+        }
+    }
+
+    /** Falling stacks down: a burst of dust over where they fell, books' chips flying, pages fluttering out. */
+    static void stackFall(Level level, Vec3 a, Vec3 b) {
+        BlockState books = Blocks.BOOKSHELF.defaultBlockState();
+        double w = Math.max(1, b.x - a.x), d = Math.max(1, b.z - a.z);
+        int many = (int) Math.min(40, w * d / 2);
+        for (int i = 0; i < n(many); i++) {
+            double x = a.x + R.nextDouble() * w, z = a.z + R.nextDouble() * d;
+            smoke(ASH, 1.2f + R.nextFloat(), 0.55f, 34).setMotion(jitter(0.06), 0.04 + R.nextDouble() * 0.04, jitter(0.06)).spawn(level, x, a.y + R.nextDouble(), z);
+        }
+        for (int i = 0; i < n(many / 2 + 4); i++) {
+            double x = a.x + R.nextDouble() * w, z = a.z + R.nextDouble() * d;
+            terrain(books, 0.18f + R.nextFloat() * 0.1f, 24 + R.nextInt(10)).setMotion(jitter(0.2), 0.25 + R.nextDouble() * 0.2, jitter(0.2)).spawn(level, x, a.y + 0.5, z);
+        }
+        for (int i = 0; i < n(8); i++) {
+            glyph(PAGE, ASH, 0.35f, 40).setMotion(jitter(0.1), 0.12 + R.nextDouble() * 0.1, jitter(0.1)).spawn(level, a.x + R.nextDouble() * w, a.y + 1, a.z + R.nextDouble() * d);
+        }
+    }
+
+    /** A reshelving section sliding: dust along its shelves' feet and tops, a few letters lifting off. */
+    static void reshelve(Level level, Vec3 a, Vec3 b) {
+        double w = Math.max(1, b.x - a.x), d = Math.max(1, b.z - a.z);
+        for (int i = 0; i < n(30); i++) {
+            double x = a.x + R.nextDouble() * w, z = a.z + R.nextDouble() * d;
+            smoke(ASH, 0.8f + R.nextFloat() * 0.6f, 0.4f, 28).setMotion(jitter(0.03), 0.02, jitter(0.03)).spawn(level, x, R.nextBoolean() ? a.y + 0.2 : b.y, z);
+        }
+        for (int i = 0; i < n(8); i++) {
+            glyph(PAGE, FONT_DEEP, 0.3f, 24).setMotion(0, 0.06, 0).spawn(level, a.x + R.nextDouble() * w, b.y + 0.5, a.z + R.nextDouble() * d);
+        }
+    }
+
+    /** A reading room woken: the Archivist's script rushing out in a dark ring, ink motes gathering overhead. */
+    static void readingWake(Level level, Vec3 at, float r) {
+        for (int k = 0; k < 18; k++) {
+            if (ClientConfig.particles(1, R) == 0) continue;
+            double ang = k * Math.PI * 2 / 18;
+            glyph(INK, BLIGHT_DEEP, 0.4f, 20).setMotion(Math.cos(ang) * 0.25, 0.02, Math.sin(ang) * 0.25).spawn(level, at.x, at.y, at.z);
+        }
+        ring(BLIGHT, r, 14).setTransparencyData(fade(0.6f)).spawn(level, at.x, at.y - 0.9, at.z);
+        for (int i = 0; i < n(10); i++) smoke(INK, 0.7f, 0.5f, 24).setMotion(0, 0.05, 0).spawn(level, at.x + jitter(r * 0.5), at.y + 2 + R.nextDouble() * 2, at.z + jitter(r * 0.5));
+    }
+
+    /** A margin note flashing its place in the order: as many rings rising off it as its place, gold once lit. */
+    static void markHint(Level level, Vec3 at, int pulses, boolean lit) {
+        int hi = lit ? FONT_GOLD : FONT, lo = lit ? FONT_DEEP : STEEL;
+        for (int k = 0; k < Math.max(1, pulses); k++) {
+            ring(hi, 0.9f, 10 + k * 6).setTransparencyData(fade(0.7f)).spawn(level, at.x, at.y + 0.6 + k * 0.45, at.z);
+        }
+        flare(hi, lo, 0.6f, 10).spawn(level, at.x, at.y + 0.2, at.z);
+        for (int i = 0; i < n(3 * Math.max(1, pulses)); i++) glint(hi, lo, 0.18f, 14).setMotion(0, 0.05, 0).spawn(level, at.x + jitter(0.5), at.y + jitter(0.6), at.z + jitter(0.5));
+    }
+
+    /** A shelf pulled out across its gap: glints running along it, dust off its end. */
+    static void shelfPull(Level level, Vec3 a, Vec3 b) {
+        Vec3 d = b.subtract(a);
+        for (int i = 0; i < n(16); i++) {
+            Vec3 at = a.add(d.scale(R.nextDouble()));
+            glint(FONT, FONT_GOLD, 0.2f, 14).setMotion(d.normalize().scale(0.1)).spawn(level, at.x + jitter(1.4), at.y, at.z);
+        }
+        for (int i = 0; i < n(8); i++) smoke(ASH, 0.6f, 0.4f, 20).setMotion(0, -0.04, 0).spawn(level, a.x + jitter(1.5), a.y - 0.6, a.z + d.z * R.nextDouble());
+    }
+
+    /** A lit index stone's way through the maze: its trail drawn turn by turn along the floors. */
+    static void indexPath(Level level, Vec3 a, float[] pts, int phase) {
+        Vec3 from = a;
+        for (int i = 0; i + 2 < pts.length; i += 3) {
+            Vec3 to = a.add(pts[i], pts[i + 1], pts[i + 2]);
+            if (Math.abs(to.y - from.y) > 2) {
+                // a way between floors: a column of motes
+                for (int k = 0; k < n(3); k++) mote(FONT, STEEL, 0.25f, 16).setMotion(0, (to.y - from.y) * 0.01, 0).spawn(level, from.x + jitter(0.5), Math.min(from.y, to.y) + R.nextDouble() * Math.abs(to.y - from.y), from.z + jitter(0.5));
+            } else {
+                indexTrail(level, from, to, phase);
+            }
+            from = to;
+        }
     }
 
     // ---- builders ---------------------------------------------------------------------------------------------------

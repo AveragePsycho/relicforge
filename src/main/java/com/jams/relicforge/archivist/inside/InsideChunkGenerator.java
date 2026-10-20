@@ -115,6 +115,19 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case INK_FLOOD -> InsideBlocks.INK_FLOOD.get().defaultBlockState();
             case FOLD_STAIR -> Blocks.SMOOTH_SANDSTONE_STAIRS.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.StairBlock.FACING, tag == 1 ? Direction.WEST : Direction.EAST);
+            // ring two, the Stacks: its stairs and rolling ladders, plain dark oak and ladder
+            case STAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, facing(tag));
+            case LADDER -> Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, facing(tag));
+        };
+    }
+
+    /** Ring two's stair or ladder facing: tag 0 north, 1 east, 2 south, 3 west. */
+    private static Direction facing(int tag) {
+        return switch (Math.floorMod(tag, 4)) {
+            case 1 -> Direction.EAST;
+            case 2 -> Direction.SOUTH;
+            case 3 -> Direction.WEST;
+            default -> Direction.NORTH;
         };
     }
 
