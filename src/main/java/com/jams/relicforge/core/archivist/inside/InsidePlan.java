@@ -89,6 +89,11 @@ public final class InsidePlan {
             return StacksPlan.FRESH;
         }
 
+        /** The Heart's chamber as it stands. */
+        default HeartPlan.View heart() {
+            return HeartPlan.FRESH;
+        }
+
         /** Ring three (the Scriptorium) as it stands. */
         default ScriptoriumPlan.View three() {
             return ScriptoriumPlan.FRESH;
@@ -149,7 +154,7 @@ public final class InsidePlan {
             return;
         }
         if (band == 4) {
-            HeartPlan.column(x, z, minY, maxY, s);
+            HeartPlan.column(x, z, minY, maxY, v.heart(), s);
             return;
         }
         int r = wrap(x), u = across(z);
