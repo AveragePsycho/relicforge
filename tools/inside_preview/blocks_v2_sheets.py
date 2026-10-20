@@ -326,7 +326,8 @@ def stair_gallery(new, w=10, d=8, G=5):
             for y in range(1, G):
                 sc[(x, y, z)] = v1('books_%d' % int(h(x, y, z) * 4)) if z == 2 else v1('shelf')
             sc[(x, G, z)] = v1('shelf')
-        sc[(x, G + 1, 2)] = v1('rail')
+        if x > 1:  # the rail opens where the stair comes up onto the gallery
+            sc[(x, G + 1, 2)] = v1('rail')
         for y in range(G + 1, G + 5):
             sc[(x, y, 0)] = v1('books_%d' % int(h(x, y, 9) * 4))
     # spiral round (1, 4): eight cells, rising one a step
@@ -336,7 +337,7 @@ def stair_gallery(new, w=10, d=8, G=5):
         nx, nz = ring[k + 1] if k + 1 < len(ring) else (x, z - 1)
         dx, dz = nx - x, nz - z
         if new:
-            ry = {(0, -1): 0, (1, 0): 90, (0, 1): 180, (-1, 0): 270}[(dx, dz)]
+            ry = {(0, -1): 180, (1, 0): 270, (0, 1): 0, (-1, 0): 90}[(dx, dz)]  # the tall half toward the next step
             sc[(x, y, z)] = v2('stair_step', ry=ry)
         else:
             ry = {(1, 0): 0, (0, 1): 90, (-1, 0): 180, (0, -1): 270}[(dx, dz)]

@@ -962,7 +962,7 @@ def build_models():
               'page_0', 'page_1', 'page_2', 'page_blot', 'page_glyph'):
         cube(n, n)
     wt = {'w': 'walnut', 'x': 'walnut_across', 'b': 'brass', 't': 'walnut_tread'}
-    # a step climbing toward north (-z): low tread at the front (south), high tread at the back
+    # a step climbing toward south (+z) as modelled: low tread at the north, high tread at the south (vanilla stairs facing south)
     model('stair_step', [box((0, 0, 0), (16, 7, 16), 'x'), box((0, 7, 8), (16, 14.5, 16), 'x'),
                          box((0, 7, 0), (16, 8.5, 8), {f: 't' if f == 'up' else 'w' for f in FACES}),
                          box((0, 14.5, 8), (16, 16, 16), {f: 't' if f == 'up' else 'w' for f in FACES}),
