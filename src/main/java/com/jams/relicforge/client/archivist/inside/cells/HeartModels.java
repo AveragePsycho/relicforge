@@ -309,11 +309,15 @@ public final class HeartModels {
                 cz = -cz;
             }
             float mx = (ax + ex) / 2, my = (ay + ey) / 2, mz = (az + ez) / 2;
-            // the knuckle of root at its joint, square to the segment, then its plate
-            m.paint(ROOT_DEEP).box(TISSUE, ax, ay, az, cx, cy, cz, ux, uy, uz, dx, dy, dz, w * 0.82f, w * 0.7f, w * 0.82f);
+            // the root's sinew, joint to joint and on past each so the chain never parts where it bends; its knuckle at
+            // the joint, square to the segment; then its plate, overlapping the next one's like scales
+            m.paint(ROOT_DEEP).box(TISSUE, mx, my, mz, cx, cy, cz, ux, uy, uz, dx, dy, dz, w * (i % 2 == 0 ? 0.62f : 0.58f), w * (i % 2 == 0 ? 0.55f : 0.51f), dl * 0.5f + w * 0.7f);
+            m.box(TISSUE, ax, ay, az, cx, cy, cz, ux, uy, uz, dx, dy, dz, w * 0.86f, w * 0.72f, w * 0.86f);
             boolean blight = hash(i, seed) < 0.4f;
             m.paint(blight ? BLIGHT_PLATE : i % 2 == 0 ? PLATE_TARNISH : PLATE);
-            m.box(TISSUE, mx, my, mz, cx, cy, cz, ux, uy, uz, dx, dy, dz, w, w * 0.78f, dl * 0.44f);
+            // neighbours a shade apart in girth, so where they overlap in a straight run no two faces share a plane
+            float pw = i % 2 == 0 ? w : w * 0.95f;
+            m.box(TISSUE, mx, my, mz, cx, cy, cz, ux, uy, uz, dx, dy, dz, pw, pw * 0.78f, dl * 0.5f + w * 0.12f);
             m.paint(blight ? CHITIN : PLATE_EDGE);
             m.face(TISSUE, 2, -1, 0.82f, 1, 1, 0.006f);
             if (blight || i % 3 == 0) {

@@ -58,6 +58,7 @@ public class HeartView {
         String out = a[0], mode = a.length > 1 ? a[1] : "heart";
         if (mode.equals("fallen")) fallen(out + "/heart-fallen.png");
         else if (mode.equals("room")) room(out + "/heart-room.png");
+        else if (mode.equals("below")) below(out + "/heart-below.png", a.length > 2 ? Float.parseFloat(a[2]) : 300);
         else if (mode.equals("debug")) debug(out + "/heart-debug.png", a.length > 2 ? a[2] : "grab");
         else {
             // a third argument renders just that one (chamber, ledge or root)
@@ -620,6 +621,35 @@ public class HeartView {
     }
 
     // ---- the room at work (Region 7, P1A P2A) ---------------------------------------------------------------------
+
+    /** Under the caged Heart looking straight up, as a player sees the Root's six tendrils reaching out to the walls (where they start in game). */
+    static void below(String out, float t) throws Exception {
+        java.util.Arrays.fill(plates, 0);
+        java.util.Arrays.fill(rams, 0);
+        pupil = 0;
+        load(new int[] {3, 1, 0, 2, 0, 3}, true);
+        clear();
+        sceneLights(CX, F + HeartPlan.HANG, CZ, 18);
+        double[] tr = {52, 40, 30, 55, 46, 24}, ty = {STAND, STAND + 2, F + 14, STAND, STAND + 6, F + 18};
+        float[][] st = {{1, 0}, {0, 0}, {0, 0}, {0.7f, 0}, {0, 0}, {0, 0}};
+        for (int i = 0; i < 6; i++) {
+            double a = Math.toDegrees(HeartPlan.ribAngle(i)) + 14;
+            double[] q = polar(tr[i], a);
+            double ra = HeartPlan.ribAngle(i);
+            float[] base = {(float) (Math.cos(ra) * HeartPlan.CAGE_R), HeartPlan.CAGE_LO, (float) (Math.sin(ra) * HeartPlan.CAGE_R)};
+            float[] tip = {(float) (q[0] - CX), (float) (ty[i] - F), (float) (q[1] - CZ)};
+            HeartModels.tendril(begin(), t + i * 23, base, tip, st[i][0], st[i][1], 11 + i * 7);
+            add(CX, F, CZ, 0);
+        }
+        caged(t, 0.6f, 215);
+        float[] cam = lookAt(CX + 6, STAND + 1.6, CZ + 9, CX, F + HeartPlan.HANG, CZ, 100);
+        BufferedImage img = render(cam, 1280, 720);
+        Graphics2D g = img.createGraphics();
+        label(g, "under the caged Heart, looking up: its six tendrils from the cage's foot out to the hall", 1280);
+        g.dispose();
+        javax.imageio.ImageIO.write(img, "png", new java.io.File(out));
+        System.out.println(out);
+    }
 
     static void room(String out) throws Exception {
         int W = 1280;
