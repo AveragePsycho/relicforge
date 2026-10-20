@@ -208,6 +208,12 @@ public final class Inside {
             if (player.level() == level && Math.abs(player.getZ() - m) < 200) z = Math.max(m - h + 2, Math.min(m + h - 3, player.getZ()));
         }
         double x = player.getX();
+        if (player.level() == level && Bands.ring(player.getZ()) == 4) {
+            // in the Heart's chamber: where they were, pulled in from the wall
+            double r = com.jams.relicforge.core.archivist.inside.HeartPlan.reach(player.getX(), player.getZ()), k = Math.min(1, (Bands.HEART_R - 4) / Math.max(1, r));
+            x = Bands.HEART_X + 0.5 + (player.getX() - Bands.HEART_X - 0.5) * k;
+            z = Bands.HEART_Z + 0.5 + (player.getZ() - Bands.HEART_Z - 0.5) * k;
+        }
         if (player.level() == level && Bands.ring(z) == 3 && !Scriptorium.footing(x, z)) {
             // over a gap between ring three's pages: back onto its district's landing
             int r = com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.wrap((int) Math.floor(x));
@@ -314,6 +320,7 @@ public final class Inside {
             if (t.spokeOpened()) spokeOpened(server);
             Stacks.tick(server, level, s, inside);
             Scriptorium.tick(server, level, s, inside);
+            Chamber.tick(server, level, s, inside);
             Hazards.fever(level, s, inside);
             Hazards.swallow(level, inside);
             if (s.time % 20 == 0) s.setDirty();
@@ -506,7 +513,7 @@ public final class Inside {
         int marked = until == null ? 0 : (int) Math.max(0, Math.min(Integer.MAX_VALUE, until - s.time));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(one.cleanMask(), one.eyeMask(), g.lit(),
                 InsideRules.spokeNeeds(onRing(p.server, ring).size(), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s),
-                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p), ring, ring == 1 ? Stacks.liftIn(s) : ring == 2 ? Scriptorium.liftIn(s) : -1,
+                Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p), ring, ring == 1 ? Stacks.liftIn(s) : ring == 2 ? Scriptorium.liftIn(s) : ring == 3 ? Chamber.liftIn(s) : -1,
                 s.time, g.eyesOpen()));
     }
 
@@ -551,6 +558,7 @@ public final class Inside {
         InsideWork.clear();
         Stacks.clear();
         Scriptorium.clear();
+        Chamber.clear();
         InsideState.of(event.getServer()).publish();
     }
 

@@ -16,11 +16,15 @@ public final class Bands {
     /** Ring three's middle across, its length round, from its middle to a wall's inner face, and where its district 0 begins. */
     public static final int THREE_Z = 2048, THREE_LEN = 980, THREE_HALF = 32, THREE_OFFSET = 40;
 
-    /** Which ring the column at {@code z} belongs to: 1, 2, 3, or 0 for none. */
+    /** The Heart's chamber (I12A): its middle, its radius and its height over the floor; one hall, not a loop. */
+    public static final int HEART_X = 1024, HEART_Z = 3072, HEART_R = 120, HEART_HIGH = 160;
+
+    /** Which ring the column at {@code z} belongs to: 1, 2, 3, 4 for the Heart's chamber, or 0 for none. */
     public static int ring(double z) {
         if (Math.abs(z + 0.5) <= RingPlan.HALF + RingPlan.WALL_THICK + 1) return 1;
         if (Math.abs(z - TWO_Z + 0.5) <= TWO_HALF + RingPlan.WALL_THICK + 1) return 2;
         if (Math.abs(z - THREE_Z + 0.5) <= THREE_HALF + RingPlan.WALL_THICK + 1) return 3;
+        if (Math.abs(z - HEART_Z - 0.5) <= HEART_R + 3) return 4;
         return 0;
     }
 
@@ -31,12 +35,12 @@ public final class Bands {
 
     /** A ring's middle across. */
     public static int middle(int ring) {
-        return ring == 3 ? THREE_Z : ring == 2 ? TWO_Z : 0;
+        return ring == 4 ? HEART_Z : ring == 3 ? THREE_Z : ring == 2 ? TWO_Z : 0;
     }
 
     /** From a ring's middle to a wall's inner face. */
     public static int half(int ring) {
-        return ring == 3 ? THREE_HALF : ring == 2 ? TWO_HALF : RingPlan.HALF;
+        return ring == 4 ? HEART_R : ring == 3 ? THREE_HALF : ring == 2 ? TWO_HALF : RingPlan.HALF;
     }
 
     /** Where a ring's district 0 begins. */

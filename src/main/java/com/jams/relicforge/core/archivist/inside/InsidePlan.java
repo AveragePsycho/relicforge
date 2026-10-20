@@ -148,6 +148,10 @@ public final class InsidePlan {
             ScriptoriumPlan.column(x, z, minY, maxY, v.three(), s);
             return;
         }
+        if (band == 4) {
+            HeartPlan.column(x, z, minY, maxY, s);
+            return;
+        }
         int r = wrap(x), u = across(z);
         int lo = Math.max(minY, BASE), hi = maxY - 1;
         if (u > HALF + WALL_THICK) return;

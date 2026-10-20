@@ -37,6 +37,8 @@ public final class InsideState extends SavedData {
     long spokeAt = -1;
     /** When ring two's spoke opened (its lift up to ring three runs from then on), or -1 while shut. */
     long twoSpokeAt = -1;
+    /** When ring three's lift into the Heart's chamber started running, or -1. */
+    long threeSpokeAt = -1;
     /** Ring one's own clock: ticks anyone has been inside. Doors, batteries and wells go by it. */
     long time;
     /** Taken ground grafted on, in slot order. */
@@ -130,6 +132,7 @@ public final class InsideState extends SavedData {
         three.learned.clear();
         spokeAt = -1;
         twoSpokeAt = -1;
+        threeSpokeAt = -1;
         time = 0;
         setDirty();
     }
@@ -182,6 +185,7 @@ public final class InsideState extends SavedData {
         putRing(t, "Three", three);
         t.putLong("SpokeAt", spokeAt);
         t.putLong("TwoSpokeAt", twoSpokeAt);
+        t.putLong("ThreeSpokeAt", threeSpokeAt);
         ListTag g = new ListTag();
         for (Graft x : grafts) g.add(new net.minecraft.nbt.IntArrayTag(new int[] {x.slot, x.core, x.radius, x.depth}));
         t.put("Grafts", g);
@@ -199,6 +203,7 @@ public final class InsideState extends SavedData {
         getRing(t, "Three", s.three);
         s.spokeAt = t.contains("SpokeAt") ? t.getLong("SpokeAt") : -1;
         s.twoSpokeAt = t.contains("TwoSpokeAt") ? t.getLong("TwoSpokeAt") : -1;
+        s.threeSpokeAt = t.contains("ThreeSpokeAt") ? t.getLong("ThreeSpokeAt") : -1;
         for (Tag x : t.getList("Grafts", Tag.TAG_INT_ARRAY)) {
             int[] v = ((net.minecraft.nbt.IntArrayTag) x).getAsIntArray();
             if (v.length >= 4) s.grafts.add(new Graft(v[0], v[1], v[2], v[3]));

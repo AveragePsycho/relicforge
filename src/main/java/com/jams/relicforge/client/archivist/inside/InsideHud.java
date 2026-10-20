@@ -72,7 +72,7 @@ public final class InsideHud {
     private static void plaque(GuiGraphics g, Minecraft mc, int width, int height) {
         int on = InsideClient.ring();
         double share = BeyondClient.share(), cap = Math.max(1e-6, BeyondClient.cap());
-        Component ring = Component.translatable(on == 3 ? "hud.relicforge.inside.ring_three" : on == 2 ? "hud.relicforge.inside.ring_two" : "hud.relicforge.inside.ring_one");
+        Component ring = Component.translatable(on == 4 ? "hud.relicforge.inside.heart" : on == 3 ? "hud.relicforge.inside.ring_three" : on == 2 ? "hud.relicforge.inside.ring_two" : "hud.relicforge.inside.ring_one");
         Component font = Component.translatable("hud.relicforge.inside.font", Math.round(share * 100), Math.round(cap * 100));
         int lift = InsideClient.liftSeconds();
         Component spoke = !InsideClient.spokeOpen() ? Component.translatable(on == 3 ? "hud.relicforge.inside.inkwells" : "hud.relicforge.inside.batteries",

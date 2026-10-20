@@ -48,6 +48,11 @@ public final class InsideCommands {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             return Inside.send(p, Bands.TWO_OFFSET + 30.5, Bands.TWO_Z + 0.5, -90f) ? 1 : fail(c, "The inside of the Archivist isn't loaded");
                         }))
+                        .then(Commands.literal("heart").executes(c -> {
+                            // the Heart's chamber (a plain hall until H1-H8 are answered), near its wall
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            return Inside.send(p, Bands.HEART_X + 0.5, Bands.HEART_Z + Bands.HEART_R - 19.5, 180f) ? 1 : fail(c, "The inside of the Archivist isn't loaded");
+                        }))
                         .then(Commands.literal("three").executes(c -> {
                             // ring three, the Scriptorium, on its first district's first page
                             ServerPlayer p = c.getSource().getPlayerOrException();
@@ -136,6 +141,18 @@ public final class InsideCommands {
                         .then(Commands.literal("spoke").executes(c -> {
                             openSpoke(c.getSource().getServer(), 2);
                             return describe(c);
+                        })))
+                .then(Commands.literal("heart")
+                        .then(Commands.literal("go").executes(c -> Chamber.arrive(c.getSource().getPlayerOrException()) ? 1
+                                : fail(c, "The inside of the Archivist isn't loaded")))
+                        .then(Commands.literal("lift").executes(c -> {
+                            // ring three's lift into the chamber, on trial, about to rise (the piece isn't won)
+                            InsideState s = InsideState.of(c.getSource().getServer());
+                            Chamber.trial = true;
+                            s.threeSpokeAt = s.time - InsideRules.SPOKE_EVERY + 100;
+                            s.setDirty();
+                            Inside.syncAll(c.getSource().getServer(), true);
+                            return 1;
                         })))
                 .then(Commands.literal("three")
                         .executes(InsideCommands::describe)
