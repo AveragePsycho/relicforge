@@ -230,7 +230,9 @@ public final class ModBlocks {
             () -> new net.minecraft.world.level.block.StairBlock(() -> BACKROOMS_LEDGE.get().defaultBlockState(),
                     backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> FLUORESCENT_PANEL = BLOCKS.register("fluorescent_panel",
-            () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.SNOW, SoundType.GLASS)));
+            // rf469: not solid, so light reaches into it; the recessed lens and the frame's inner walls are lit by it instead of
+            // by an opaque block's zero (a dead panel showed pitch black with bright slivers at its corners).
+            () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.SNOW, SoundType.GLASS).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> OFFICE_DOOR = BLOCKS.register("office_door",
             () -> new com.jams.relicforge.backrooms.OfficeDoorBlock(backrooms(MapColor.WOOD, SoundType.WOOD)));
     /** rf136: the cubicle farm's partitions and the furniture left on it (and in the flooded room). */
