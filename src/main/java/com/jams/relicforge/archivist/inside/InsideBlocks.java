@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.MapColor;
@@ -46,6 +47,29 @@ public final class InsideBlocks {
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
+    // ---- the blocks redo (Region 6, B2-B7): see core.archivist.inside.Looks for how the generator picks these ----
+    /** A plate's place in its 3x3 armour panel (row * 3 + column), picked from where it stands. */
+    public static final IntegerProperty PANEL = IntegerProperty.create("panel", 0, 8);
+    /** The Blight's hold on a vein or the crust: 0 held, 1 sinking, 2 won back. */
+    public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 2);
+    /** A rib: 0 a plain fluted column, 1 a pilaster's shaft standing proud toward {@link #FACING}, 2 its capital, 3 its
+     *  plinth; the index stone: 0 a plain block, 1 the lectern's pedestal, 2 its head. */
+    public static final IntegerProperty PART = IntegerProperty.create("part", 0, 3);
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** A tendon band's clamp at a panel seam. */
+    public static final BooleanProperty CLAMP = BooleanProperty.create("clamp");
+    /** A battery crystal's (or an inkwell's) top layer. */
+    public static final BooleanProperty TIP = BooleanProperty.create("tip");
+    /** Which ring's dress a shared feature wears: 1 the body's, 2 the Stacks', 3 the Scriptorium's. */
+    public static final IntegerProperty RING = IntegerProperty.create("ring", 1, 3);
+    /** Vellum as ring three's page (rather than ring two's ruled vellum). */
+    public static final BooleanProperty PAGE = BooleanProperty.create("page");
+    /** Ink as writing (0), a faded margin rule on vellum (1) or on a page (2), or a gutter's stitched seam (3). */
+    public static final IntegerProperty LOOK = IntegerProperty.create("look", 0, 3);
+    /** A wax seal's piece round its middle, 1..9; 0 plain wax. */
+    public static final IntegerProperty PIECE = IntegerProperty.create("piece", 0, 9);
+    public static final BooleanProperty NORTH = BlockStateProperties.NORTH, EAST = BlockStateProperties.EAST,
+            SOUTH = BlockStateProperties.SOUTH, WEST = BlockStateProperties.WEST;
 
     private static BlockBehaviour.Properties body(MapColor colour, SoundType sound, ToIntFunction<BlockState> light) {
         return BlockBehaviour.Properties.of().mapColor(colour).strength(-1f, 3_600_000f).sound(sound).lightLevel(light)
@@ -75,13 +99,21 @@ public final class InsideBlocks {
             () -> new Stated(body(MapColor.SAND, SoundType.MUD), VARIANT));
     public static final RegistryObject<Block> TISSUE_DEEP = plain("archivist_tissue_deep", body(MapColor.DIRT, SoundType.PACKED_MUD));
     /** Tissue the Blight's crust is creeping over (the crust's edge). */
-    public static final RegistryObject<Block> CRUST_EDGE = plain("archivist_crust_edge", body(MapColor.COLOR_BLACK, SoundType.MUD, s -> 3));
+    public static final RegistryObject<Block> CRUST_EDGE = reg("archivist_crust_edge",
+            () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.MUD, s -> s.getValue(STAGE) == 2 ? 0 : 3), STAGE));
+    /** The Blight's crust on what it holds: chitin plates with lit cracks; cracking open, then gone to a scar once won. */
+    public static final RegistryObject<Block> CRUST = reg("archivist_crust",
+            () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.BASALT, s -> new int[] {3, 4, 0}[s.getValue(STAGE)]), STAGE));
+    /** A band in a wall: the tendon between the armour panels' courses, the Blight's threads lit in it (gold once won). */
     public static final RegistryObject<Block> VEIN = reg("archivist_vein",
-            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(CLEANSED) ? 12 : 9), CLEANSED));
+            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(CLEANSED) ? 5 : 4), CLEANSED, CLAMP));
+    /** A vein on the floor: a raised tube joined to the veins beside it, sinking flush and gold once won back. */
+    public static final RegistryObject<Block> VEIN_TUBE = reg("archivist_vein_tube",
+            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(STAGE) == 2 ? 5 : 4), STAGE, NORTH, EAST, SOUTH, WEST));
 
     // ---- plate -------------------------------------------------------------------------------------------------------
-    public static final RegistryObject<Block> PLATE = plain("archivist_plate", body(MapColor.GOLD, SoundType.METAL));
-    public static final RegistryObject<Block> PLATE_RIB = plain("archivist_plate_rib", body(MapColor.GOLD, SoundType.METAL));
+    public static final RegistryObject<Block> PLATE = reg("archivist_plate", () -> new Stated(body(MapColor.GOLD, SoundType.METAL), PANEL));
+    public static final RegistryObject<Block> PLATE_RIB = reg("archivist_plate_rib", () -> new Stated(body(MapColor.GOLD, SoundType.METAL), FACING, PART));
     public static final RegistryObject<Block> PLATE_CAP = plain("archivist_plate_cap", body(MapColor.COLOR_BROWN, SoundType.METAL));
     public static final RegistryObject<Block> LAMP = plain("archivist_lamp", body(MapColor.GOLD, SoundType.FROGLIGHT, s -> 15));
 
@@ -106,15 +138,15 @@ public final class InsideBlocks {
 
     // ---- batteries ---------------------------------------------------------------------------------------------------
     public static final RegistryObject<Block> BATTERY_SHELL = reg("archivist_battery_shell",
-            () -> new ClearStated(clear(body(MapColor.COLOR_YELLOW, SoundType.AMETHYST, s -> new int[] {0, 3, 7, 13}[s.getValue(CHARGE)])), CHARGE));
+            () -> new ClearStated(clear(body(MapColor.COLOR_YELLOW, SoundType.AMETHYST, s -> new int[] {0, 3, 7, 13}[s.getValue(CHARGE)])), CHARGE, RING, TIP));
     public static final RegistryObject<Block> BATTERY_CORE = reg("archivist_battery_core",
             () -> new Stated(body(MapColor.COLOR_YELLOW, SoundType.AMETHYST, s -> new int[] {0, 6, 11, 15}[s.getValue(CHARGE)]), CHARGE));
 
     // ---- spawners (marrow) -------------------------------------------------------------------------------------------
     public static final RegistryObject<Block> MARROW = reg("archivist_marrow",
-            () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.SCULK, s -> 6), CLEANSED));
+            () -> new Stated(clear(body(MapColor.COLOR_BLACK, SoundType.BONE_BLOCK, s -> 6)), CLEANSED, RING));
     public static final RegistryObject<Block> MARROW_CORE = reg("archivist_marrow_core",
-            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.SCULK_CATALYST, s -> 13), CLEANSED));
+            () -> new Stated(clear(body(MapColor.COLOR_LIGHT_BLUE, SoundType.SCULK_CATALYST, s -> 13)), CLEANSED, RING));
 
     // ---- Font wells, put-back pads -----------------------------------------------------------------------------------
     public static final RegistryObject<Block> WELL_RIM = plain("archivist_well_rim", body(MapColor.QUARTZ, SoundType.BONE_BLOCK));
@@ -136,8 +168,8 @@ public final class InsideBlocks {
 
     // ---- ring two, the Stacks ----------------------------------------------------------------------------------------
     /** The floor's ruled vellum, and the ink of its writing. */
-    public static final RegistryObject<Block> VELLUM = plain("archivist_vellum", body(MapColor.SAND, SoundType.WOOL));
-    public static final RegistryObject<Block> INK = plain("archivist_ink", body(MapColor.COLOR_BLACK, SoundType.WOOL));
+    public static final RegistryObject<Block> VELLUM = reg("archivist_vellum", () -> new Stated(body(MapColor.SAND, SoundType.WOOL), PAGE));
+    public static final RegistryObject<Block> INK = reg("archivist_ink", () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.WOOL), LOOK));
     /** Walnut shelf boards; the books on them (four shuffles of spines) and specimens in their jars (four kinds). */
     public static final RegistryObject<Block> SHELF = plain("archivist_shelf", body(MapColor.COLOR_BROWN, SoundType.WOOD));
     public static final RegistryObject<Block> BOOKS = reg("archivist_books",
@@ -149,7 +181,7 @@ public final class InsideBlocks {
             () -> new Rail(clear(body(MapColor.COLOR_BROWN, SoundType.WOOD, s -> s.getValue(CLEANSED) ? 4 : 0)), CLEANSED));
     /** The index stone hidden in an aisle: its glyph lit magenta once found. */
     public static final RegistryObject<Block> INDEX = reg("archivist_index",
-            () -> new Stated(body(MapColor.QUARTZ, SoundType.STONE, s -> s.getValue(LIT) ? 10 : 0), LIT));
+            () -> new Stated(body(MapColor.QUARTZ, SoundType.STONE, s -> s.getValue(LIT) ? 10 : 0), LIT, PART));
     /** A copying desk's top: a sheet of vellum on walnut, written on. */
     public static final RegistryObject<Block> DESK = plain("archivist_desk", body(MapColor.COLOR_BROWN, SoundType.WOOD));
 
@@ -160,8 +192,14 @@ public final class InsideBlocks {
     /** A quill's steel nib on its inkwell, its slit lit with the Font it writes. */
     public static final RegistryObject<Block> NIB = plain("archivist_nib", body(MapColor.COLOR_GRAY, SoundType.METAL, s -> 6));
     /** Red sealing wax pressed with the Archivist's mark; poured, the seal stands raised and its mark lights gold. */
-    public static final RegistryObject<Block> WAX = plain("archivist_wax", body(MapColor.COLOR_RED, SoundType.CANDLE));
-    public static final RegistryObject<Block> WAX_LIT = plain("archivist_wax_lit", body(MapColor.COLOR_RED, SoundType.CANDLE, s -> 11));
+    public static final RegistryObject<Block> WAX = reg("archivist_wax", () -> new Stated(body(MapColor.COLOR_RED, SoundType.CANDLE), PIECE));
+    public static final RegistryObject<Block> WAX_LIT = reg("archivist_wax_lit", () -> new Stated(body(MapColor.COLOR_RED, SoundType.CANDLE, s -> 11), PIECE));
+    /** The pages' hanging chain: quill shafts in brass ferrules, thread loops between. */
+    public static final RegistryObject<Block> PAGE_CHAIN = reg("archivist_page_chain",
+            () -> new Thin(clear(body(MapColor.SAND, SoundType.CHAIN)), Block.box(6.5, 0, 6.5, 9.5, 16, 9.5)));
+    /** A folding leaf half up as a ramp: a page laid at 45 degrees with a folded edge, walked like stairs. */
+    public static final RegistryObject<Block> LEAF_RAMP = reg("archivist_leaf_ramp",
+            () -> new Step(() -> VELLUM.get().defaultBlockState(), clear(body(MapColor.SAND, SoundType.WOOL))));
 
     // ---- ring three's seeded ground (G3A) -----------------------------------------------------------------------------
     /** Ink risen deep in a page's gutter on its tide: nothing to stand on; the server slows and bites whoever wades in. */
@@ -176,6 +214,14 @@ public final class InsideBlocks {
     /** A vein canal's bed, the Blight's light streaming along it the way its current runs (blue with the ring, violet against). */
     public static final RegistryObject<Block> CANAL = reg("archivist_canal",
             () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> 8), BACK));
+
+    // ---- ring two's ways between floors (they replace dark oak stairs and plain ladders) ------------------------------
+    /** A walnut step of a spiral stair, brass-nosed and open-risered, walked as a stair (the tall half toward FACING). */
+    public static final RegistryObject<Block> SPIRAL_STEP = reg("archivist_spiral_step",
+            () -> new Step(() -> SHELF.get().defaultBlockState(), clear(body(MapColor.COLOR_BROWN, SoundType.WOOD))));
+    /** A brass rolling ladder with walnut rungs on a shelf's face: climbed as a ladder. */
+    public static final RegistryObject<Block> ROLLING_LADDER = reg("archivist_rolling_ladder",
+            () -> new RollingLadder(clear(body(MapColor.GOLD, SoundType.LADDER))));
 
     /** Loads this class so the shared block register hears of everything above. */
     static void init() {}
@@ -294,6 +340,64 @@ public final class InsideBlocks {
         @Override
         public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
             return 1f;
+        }
+    }
+
+    /**
+     * A step (a spiral stair's, a folding leaf's ramp): collides and is walked as a vanilla stair facing {@code FACING}
+     * (the tall half toward it), but keeps the straight shape the generator gave it, never turning to an inner or outer
+     * corner against the steps round it.
+     */
+    public static class Step extends net.minecraft.world.level.block.StairBlock {
+        public Step(Supplier<BlockState> base, BlockBehaviour.Properties p) {
+            super(base, p);
+        }
+
+        @Override
+        public BlockState updateShape(BlockState state, Direction dir, BlockState next, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos nextPos) {
+            return state;
+        }
+    }
+
+    /** A ladder that's always climbable and never falls off what it leans on. */
+    public static class RollingLadder extends net.minecraft.world.level.block.LadderBlock {
+        public RollingLadder(BlockBehaviour.Properties p) {
+            super(p);
+        }
+
+        @Override
+        public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+            return true;
+        }
+
+        @Override
+        public BlockState updateShape(BlockState state, Direction dir, BlockState next, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos nextPos) {
+            return state;
+        }
+
+        @Override
+        public boolean isLadder(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.LivingEntity entity) {
+            return true;
+        }
+    }
+
+    /** A thin see-through block (the page chain): its own small outline and collision. */
+    public static class Thin extends Block {
+        private final VoxelShape shape;
+
+        public Thin(BlockBehaviour.Properties p, VoxelShape shape) {
+            super(p);
+            this.shape = shape;
+        }
+
+        @Override
+        public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return shape;
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+            return true;
         }
     }
 }

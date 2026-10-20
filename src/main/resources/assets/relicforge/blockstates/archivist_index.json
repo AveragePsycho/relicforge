@@ -1,9 +1,27 @@
 {
   "variants": {
-    "lit=false": {
+    "lit=false,part=0": {
       "model": "relicforge:block/archivist_index"
     },
-    "lit=true": {
+    "lit=false,part=1": {
+      "model": "relicforge:block/archivist_lectern_base"
+    },
+    "lit=false,part=2": {
+      "model": "relicforge:block/archivist_lectern_head_0"
+    },
+    "lit=false,part=3": {
+      "model": "relicforge:block/archivist_index"
+    },
+    "lit=true,part=0": {
+      "model": "relicforge:block/archivist_index_lit"
+    },
+    "lit=true,part=1": {
+      "model": "relicforge:block/archivist_lectern_base"
+    },
+    "lit=true,part=2": {
+      "model": "relicforge:block/archivist_lectern_head_1"
+    },
+    "lit=true,part=3": {
       "model": "relicforge:block/archivist_index_lit"
     }
   }

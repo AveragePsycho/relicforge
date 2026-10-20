@@ -198,7 +198,7 @@ final class InsideWork {
     }
 
     /** Which layout the rings' blocks were laid with (0 the fixed plans; the seeded layouts, G1A-G4A, raise it). Bump to redraw every band. */
-    static final int SEEDED_LAYOUT = 1;
+    static final int SEEDED_LAYOUT = 2;
 
     /**
      * Every band redrawn once in a world laid out before {@link #SEEDED_LAYOUT}: loaded chunks now, the rest marked to be
@@ -214,6 +214,9 @@ final class InsideWork {
         restamp(level, Bands.TWO_LEN, 0, Bands.TWO_Z - half, Bands.TWO_LEN - 1, Bands.TWO_Z + half - 1, LO, HI);
         half = Bands.THREE_HALF + RingPlan.WALL_THICK;
         restamp(level, Bands.THREE_LEN, 0, Bands.THREE_Z - half, Bands.THREE_LEN - 1, Bands.THREE_Z + half - 1, LO, HI);
+        // the Heart's chamber too (its plates and crust wear the blocks redo's looks)
+        int hr = Bands.HEART_R + 4;
+        restamp(level, Bands.HEART_X - hr, Bands.HEART_Z - hr, Bands.HEART_X + hr, Bands.HEART_Z + hr, LO, RingPlan.FLOOR + Bands.HEART_HIGH);
     }
 
     /** Redraws a whole district (its crust washing off once its spawners are cleansed). */
@@ -263,7 +266,7 @@ final class InsideWork {
                     });
                     for (int i = 0; i < fills.length; i++) {
                         p.set(x, b.y0 + i, z);
-                        BlockState want = fills[i] == null ? null : InsideChunkGenerator.state(fills[i], tags[i]);
+                        BlockState want = fills[i] == null ? null : InsideChunkGenerator.state(fills[i], tags[i], x, b.y0 + i, z);
                         BlockState have = level.getBlockState(p);
                         if (want == null) {
                             // only what the plan put there is cleared, never what someone built

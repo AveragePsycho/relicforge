@@ -1,7 +1,31 @@
 {
   "variants": {
-    "": {
-      "model": "relicforge:block/archivist_plate"
+    "panel=0": {
+      "model": "relicforge:block/archivist_plate_panel_0"
+    },
+    "panel=1": {
+      "model": "relicforge:block/archivist_plate_panel_1"
+    },
+    "panel=2": {
+      "model": "relicforge:block/archivist_plate_panel_2"
+    },
+    "panel=3": {
+      "model": "relicforge:block/archivist_plate_panel_3"
+    },
+    "panel=4": {
+      "model": "relicforge:block/archivist_plate_panel_4"
+    },
+    "panel=5": {
+      "model": "relicforge:block/archivist_plate_panel_5"
+    },
+    "panel=6": {
+      "model": "relicforge:block/archivist_plate_panel_6"
+    },
+    "panel=7": {
+      "model": "relicforge:block/archivist_plate_panel_7"
+    },
+    "panel=8": {
+      "model": "relicforge:block/archivist_plate_panel_8"
     }
   }
 }

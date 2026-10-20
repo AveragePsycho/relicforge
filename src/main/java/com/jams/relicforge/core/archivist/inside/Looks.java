@@ -1,0 +1,114 @@
+package com.jams.relicforge.core.archivist.inside;
+
+/**
+ * How a fill's tag and its place pick the look of its block (blight/archivist-inside-design.md Region 6, B2-B7): the
+ * extra bits the plans set in a tag beside its meaning (a vein's connections, a battery's tip, a rib's facing), and the
+ * cheap per-position picks the generator makes (a plate's place in its 3x3 armour panel). Pure, so the plans, the chunk
+ * generator and the previews agree; nothing here moves anything a player stands on or fights over.
+ */
+public final class Looks {
+    private Looks() {}
+
+    // ---- VEIN: bit 0 cleansed (as before); bit 1 a band in a wall (a tendon), else a vein on the floor with its
+    // connections to the floor veins beside it in bits 2..5 (north, east, south, west) ----
+    public static final int VEIN_BAND = 2, VEIN_N = 4, VEIN_E = 8, VEIN_S = 16, VEIN_W = 32;
+
+    /** A floor vein's tag: cleansed, and which of its four neighbours along the ring (r) and across (z) are veins too. */
+    public static int veinTag(boolean clean, int r, int z) {
+        int t = clean ? 1 : 0;
+        if (RingPlan.vein(r, z - 1)) t |= VEIN_N;
+        if (RingPlan.vein(RingPlan.wrap(r + 1), z)) t |= VEIN_E;
+        if (RingPlan.vein(r, z + 1)) t |= VEIN_S;
+        if (RingPlan.vein(RingPlan.wrap(r - 1), z)) t |= VEIN_W;
+        return t;
+    }
+
+    /** A wall band's vein (the tendon between the armour panels' courses). */
+    public static int bandTag(boolean clean) {
+        return (clean ? 1 : 0) | VEIN_BAND;
+    }
+
+    /** The three-step stage the Blight's hold shows: 0 held, 1 sinking (unused until the server has a moment for it), 2 won. */
+    public static int stage(boolean clean) {
+        return clean ? 2 : 0;
+    }
+
+    // ---- TISSUE: tag 3 is tissue the crust once covered, won back (a scar with a few chitin flakes) ----
+    public static final int TISSUE_SCAR = 3;
+
+    // ---- BATTERY_SHELL / BATTERY_CORE: bits 0..1 the charge; bit 2 the crystal's (or an inkwell's) top layer ----
+    public static final int TIP = 4;
+
+    public static int charge(int tag) {
+        return tag & 3;
+    }
+
+    // ---- PLATE: tag 0 picks its column in the 3x3 panel from where it is; 1..3 is column 0..2, set by a wall that
+    // knows where its ribs fall ----
+
+    /**
+     * A plate's place in its 3x3 armour panel, 0..8 (row * 3 + column, row 0 the top): the column from the tag (a
+     * wall between ribs) or from x + z (so a wall along x and a bulkhead along z both run across their panels), the
+     * row from the height over the floor (each course three high from the floor up).
+     */
+    public static int panel(int tag, int x, int y, int z) {
+        int col = tag >= 1 && tag <= 3 ? tag - 1 : Math.floorMod(x + z, 3);
+        int row = 2 - Math.floorMod(y - RingPlan.FLOOR - 1, 3);
+        return row * 3 + col;
+    }
+
+    /** A wall plate's tag for its place between ribs {@code every} apart (the rib at 0). */
+    public static int plateTag(int along, int every) {
+        int k = Math.floorMod(along, every);
+        return k == 0 ? 0 : 1 + (k - 1) % 3;
+    }
+
+    // ---- PLATE_RIB: tag 0 a plain fluted rib; else (part | facing << 2): part 1 the pilaster's shaft, 2 its capital,
+    // 3 its plinth, standing proud toward facing (0 north, 1 east, 2 south, 3 west) ----
+    public static final int RIB_SHAFT = 1, RIB_CAP = 2, RIB_BASE = 3;
+
+    public static int ribTag(int part, int facing) {
+        return part | (facing & 3) << 2;
+    }
+
+    public static int ribPart(int tag) {
+        return tag & 3;
+    }
+
+    public static int ribFacing(int tag) {
+        return tag >> 2 & 3;
+    }
+
+    /** The way a wall on side {@code z} of a band faces into it: north (0) for the high side, south (2) for the low. */
+    public static int wallFacing(int zAcross) {
+        return zAcross >= 0 ? 0 : 2;
+    }
+
+    // ---- INDEX: bit 0 lit; bit 1 the lectern's pedestal, bit 2 its head (the index stone itself, ring two) ----
+    public static final int LECTERN_BASE = 2, LECTERN_HEAD = 4;
+
+    // ---- WAX: bit 0 poured (lit); bits 2..5 a seal's piece + 1 (0 plain wax): (dl + 1) * 3 + (dz + 1) round its middle ----
+    public static int sealTag(boolean lit, int dl, int dz) {
+        return (lit ? 1 : 0) | (1 + (dl + 1) * 3 + (dz + 1)) << 2;
+    }
+
+    /** A wax tag's seal piece, 0 for plain wax, else 1..9. */
+    public static int sealPiece(int tag) {
+        int p = tag >> 2 & 15;
+        return p <= 9 ? p : 0;
+    }
+
+    // ---- INK: which look the ink takes, from the ring and the height ----
+    /** 0 written (walls, a lectern's book), 1 a faded margin rule on vellum, 2 one on a page, 3 a gutter's stitched seam. */
+    public static int ink(int ring, int y) {
+        if (ring == 2) return 1;
+        if (ring == 3) return y == RingPlan.FLOOR ? 2 : y == RingPlan.FLOOR - 1 ? 3 : 0;
+        return 0;
+    }
+
+    /** The ring a block's look follows (the Heart's chamber dresses as ring one). */
+    public static int ring(int z) {
+        int r = Bands.ring(z);
+        return r == 2 || r == 3 ? r : 1;
+    }
+}

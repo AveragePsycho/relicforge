@@ -1,0 +1,92 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "skin": "relicforge:block/archivist_tube_skin_1",
+    "top": "relicforge:block/archivist_tube_top_1",
+    "g": "relicforge:block/archivist_tube_top_1_glow",
+    "floor": "relicforge:block/archivist_tissue_0",
+    "particle": "relicforge:block/archivist_tube_skin_1"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        16,
+        0
+      ],
+      "to": [
+        10,
+        18,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "uv": [
+            6,
+            0,
+            10,
+            5
+          ]
+        },
+        "north": {
+          "texture": "#skin",
+          "cullface": "north",
+          "uv": [
+            6,
+            0,
+            10,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#skin",
+          "uv": [
+            0,
+            0,
+            5,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#skin",
+          "uv": [
+            11,
+            0,
+            16,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.98,
+        15.98,
+        -0.02
+      ],
+      "to": [
+        10.02,
+        18.02,
+        5.02
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "faces": {
+        "up": {
+          "texture": "#g",
+          "uv": [
+            6,
+            0,
+            10,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}

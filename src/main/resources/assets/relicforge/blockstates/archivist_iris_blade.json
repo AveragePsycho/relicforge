@@ -1,10 +1,10 @@
 {
   "variants": {
     "blade=0": {
-      "model": "relicforge:block/archivist_iris_blade_0"
+      "model": "relicforge:block/archivist_blade_flush"
     },
     "blade=1": {
-      "model": "relicforge:block/archivist_iris_blade_1"
+      "model": "relicforge:block/archivist_blade_proud"
     }
   }
 }

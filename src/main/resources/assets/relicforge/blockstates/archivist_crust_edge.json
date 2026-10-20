@@ -1,7 +1,55 @@
 {
   "variants": {
-    "": {
-      "model": "relicforge:block/archivist_crust_edge"
-    }
+    "stage=0": [
+      {
+        "model": "relicforge:block/archivist_crust_edge_0"
+      },
+      {
+        "model": "relicforge:block/archivist_crust_edge_0",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_crust_edge_0",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_crust_edge_0",
+        "y": 270
+      }
+    ],
+    "stage=1": [
+      {
+        "model": "relicforge:block/archivist_crust_edge_1"
+      },
+      {
+        "model": "relicforge:block/archivist_crust_edge_1",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_crust_edge_1",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_crust_edge_1",
+        "y": 270
+      }
+    ],
+    "stage=2": [
+      {
+        "model": "relicforge:block/archivist_tissue_0"
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "y": 270
+      }
+    ]
   }
 }

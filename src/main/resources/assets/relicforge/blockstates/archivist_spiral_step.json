@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "relicforge:block/archivist_stair_step"
+    },
+    "facing=west": {
+      "model": "relicforge:block/archivist_stair_step",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "relicforge:block/archivist_stair_step",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "relicforge:block/archivist_stair_step",
+      "y": 270
+    }
+  }
+}

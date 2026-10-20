@@ -1,0 +1,250 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "g": "relicforge:block/archivist_glass_0",
+    "gg": "relicforge:block/archivist_glass_0_glow",
+    "b": "relicforge:block/archivist_brass",
+    "particle": "relicforge:block/archivist_glass_0"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#g",
+          "cullface": "down",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#g",
+          "cullface": "up",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#g",
+          "cullface": "north",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#g",
+          "cullface": "south",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#g",
+          "cullface": "west",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#g",
+          "cullface": "east",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        10,
+        16
+      ],
+      "to": [
+        16,
+        12.5,
+        16.6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#b",
+          "uv": [
+            0,
+            0,
+            16,
+            0.6
+          ]
+        },
+        "up": {
+          "texture": "#b",
+          "uv": [
+            0,
+            15.4,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#b",
+          "uv": [
+            0,
+            3.5,
+            16,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -0.6000000000000014,
+        10,
+        0
+      ],
+      "to": [
+        0,
+        12.5,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#b",
+          "uv": [
+            0,
+            0,
+            0.6,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#b",
+          "uv": [
+            0,
+            0,
+            0.6,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#b",
+          "uv": [
+            0,
+            3.5,
+            16,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        10,
+        -0.6000000000000014
+      ],
+      "to": [
+        16,
+        12.5,
+        0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#b",
+          "uv": [
+            0,
+            15.4,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#b",
+          "uv": [
+            0,
+            0,
+            16,
+            0.6
+          ]
+        },
+        "north": {
+          "texture": "#b",
+          "uv": [
+            0,
+            3.5,
+            16,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        16,
+        10,
+        0
+      ],
+      "to": [
+        16.6,
+        12.5,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#b",
+          "uv": [
+            15.4,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#b",
+          "uv": [
+            15.4,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#b",
+          "uv": [
+            0,
+            3.5,
+            16,
+            6
+          ]
+        }
+      }
+    }
+  ]
+}

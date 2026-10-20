@@ -1425,6 +1425,10 @@ def main():
     states('archivist_wax_lit', {'': {'model': mdl('archivist_wax_lit')}})
     states('archivist_ink_flood', {'': {'model': mdl('archivist_ink_flood')}})
 
+    # the blocks redo (Region 6): the shaped blocks, over the v1 blockstates of the blocks they dress
+    import gen_inside_blocks_v2
+    gen_inside_blocks_v2.build()
+
 
 def column_model(name, end, side, tex):
     """A cube with its own top and bottom (end) and sides; the sides' glow layer, if they have one, over them."""

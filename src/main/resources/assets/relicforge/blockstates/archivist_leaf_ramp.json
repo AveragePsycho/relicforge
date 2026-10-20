@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "relicforge:block/archivist_leaf_ramp"
+    },
+    "facing=south": {
+      "model": "relicforge:block/archivist_leaf_ramp",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "relicforge:block/archivist_leaf_ramp",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "relicforge:block/archivist_leaf_ramp",
+      "y": 270
+    }
+  }
+}

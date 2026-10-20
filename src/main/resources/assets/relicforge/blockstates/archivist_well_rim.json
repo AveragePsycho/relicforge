@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "relicforge:block/archivist_well_rim"
+      "model": "relicforge:block/archivist_well_rim_stone"
     }
   }
 }

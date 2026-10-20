@@ -733,7 +733,9 @@ public final class ScriptoriumPlan {
             }
             boolean lamp = y == FLOOR + 6 && Math.floorMod(l, 15) == 7;
             boolean script = y >= FLOOR + 20 && y <= FLOOR + 22 && hash(x, y, 64) > 0.45;
-            s.put(x, y, z, lamp ? Fill.LAMP : script ? Fill.INK : Math.floorMod(l, 15) == 0 ? Fill.PLATE_RIB : Fill.PLATE, 0);
+            boolean rib = Math.floorMod(l, 15) == 0;
+            int ribTag = y <= FLOOR ? 0 : Looks.ribTag(y == FLOOR + 1 ? Looks.RIB_BASE : y == topY - 1 ? Looks.RIB_CAP : Looks.RIB_SHAFT, Looks.wallFacing(z - THREE_Z));
+            s.put(x, y, z, lamp ? Fill.LAMP : script ? Fill.INK : rib ? Fill.PLATE_RIB : Fill.PLATE, !lamp && !script && rib ? ribTag : 0);
         }
     }
 
@@ -752,7 +754,7 @@ public final class ScriptoriumPlan {
                     if (q >= 1.6) {
                         for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + 2); y++) s.put(x, y, z, Fill.PLATE_DARK, 0);
                     } else {
-                        for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + 4); y++) s.put(x, y, z, q < 0.8 ? Fill.BATTERY_CORE : Fill.BATTERY_SHELL, level);
+                        for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + 4); y++) s.put(x, y, z, q < 0.8 ? Fill.BATTERY_CORE : Fill.BATTERY_SHELL, level | (y == FLOOR + 4 ? Looks.TIP : 0));
                         if (q < 0.8 && in(FLOOR + 5, lo, hi)) s.put(x, FLOOR + 5, z, Fill.QUILL, 1);
                     }
                     return true;
@@ -780,7 +782,7 @@ public final class ScriptoriumPlan {
                 case INDEX -> {
                     // the district's seal: a disc of wax pressed into the page, raised once poured
                     if (q >= 1.6) continue;
-                    if (in(FLOOR + 1, lo, hi)) s.put(x, FLOOR + 1, z, Fill.WAX, v.sealed(d) ? 1 : 0);
+                    if (in(FLOOR + 1, lo, hi)) s.put(x, FLOOR + 1, z, Fill.WAX, Looks.sealTag(v.sealed(d), dl, dz));
                     return true;
                 }
                 case PAD -> {

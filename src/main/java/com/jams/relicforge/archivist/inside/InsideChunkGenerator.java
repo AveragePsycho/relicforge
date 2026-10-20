@@ -1,8 +1,10 @@
 package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.archivist.beyond.BeyondContent;
+import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
+import com.jams.relicforge.core.archivist.inside.Looks;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.registry.ModBlocks;
 import com.mojang.serialization.Codec;
@@ -18,6 +20,8 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -55,18 +59,21 @@ public class InsideChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * The block a fill is: the Archivist's own ({@link InsideBlocks}, the sky's mesh colours), the Blight's chitin for
-     * the heart of its crust, the Font, and a barrier. Null is air. The same (fill, tag) always gives the same state, so
-     * a restamp only touches what changed.
+     * The block a fill is: the Archivist's own ({@link InsideBlocks}, the sky's mesh colours), the Font, and a barrier.
+     * Null is air. The same (fill, tag, place) always gives the same state, so a restamp only touches what changed. The
+     * place only picks looks ({@link Looks}: a plate's place in its armour panel, which ring's dress a feature wears, a
+     * tendon's clamps), each a cheap sum or modulus.
      */
-    public static BlockState state(Fill fill, int tag) {
+    public static BlockState state(Fill fill, int tag, int x, int y, int z) {
         return switch (fill) {
-            case TISSUE -> InsideBlocks.TISSUE.get().defaultBlockState().setValue(InsideBlocks.VARIANT, Math.min(2, Math.max(0, tag)));
+            case TISSUE -> tag == Looks.TISSUE_SCAR ? stage(InsideBlocks.CRUST, 2)
+                    : InsideBlocks.TISSUE.get().defaultBlockState().setValue(InsideBlocks.VARIANT, Math.min(2, Math.max(0, tag)));
             case TISSUE_DEEP -> InsideBlocks.TISSUE_DEEP.get().defaultBlockState();
-            case CRUST -> tag == 1 ? InsideBlocks.CRUST_EDGE.get().defaultBlockState() : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
-            case VEIN -> cleansed(InsideBlocks.VEIN, tag == 1);
-            case PLATE -> InsideBlocks.PLATE.get().defaultBlockState();
-            case PLATE_RIB -> InsideBlocks.PLATE_RIB.get().defaultBlockState();
+            // the Blight's crust: its own chitin plates (tag 0), or its edge creeping over the tissue (tag 1)
+            case CRUST -> stage(tag == 1 ? InsideBlocks.CRUST_EDGE : InsideBlocks.CRUST, 0);
+            case VEIN -> vein(tag, x, z);
+            case PLATE -> InsideBlocks.PLATE.get().defaultBlockState().setValue(InsideBlocks.PANEL, Looks.panel(tag, x, y, z));
+            case PLATE_RIB -> rib(tag);
             case PLATE_DARK -> InsideBlocks.PLATE_CAP.get().defaultBlockState();
             case LAMP -> InsideBlocks.LAMP.get().defaultBlockState();
             case BARRIER -> Blocks.BARRIER.defaultBlockState();
@@ -81,10 +88,11 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case LENS_RIM -> InsideBlocks.LENS_RIM.get().defaultBlockState();
             case PUPIL -> InsideBlocks.EYE_PUPIL.get().defaultBlockState();
             case IRIS -> InsideBlocks.EYE_IRIS.get().defaultBlockState().setValue(InsideBlocks.GLINT, tag == 1);
-            case BATTERY_SHELL -> charge(InsideBlocks.BATTERY_SHELL, tag);
+            case BATTERY_SHELL -> charge(InsideBlocks.BATTERY_SHELL, tag).setValue(InsideBlocks.RING, Looks.ring(z))
+                    .setValue(InsideBlocks.TIP, (tag & Looks.TIP) != 0);
             case BATTERY_CORE -> charge(InsideBlocks.BATTERY_CORE, tag);
-            case MARROW -> cleansed(InsideBlocks.MARROW, tag == 1);
-            case MARROW_CORE -> cleansed(InsideBlocks.MARROW_CORE, tag == 1);
+            case MARROW -> cleansed(InsideBlocks.MARROW, tag == 1).setValue(InsideBlocks.RING, Looks.ring(z));
+            case MARROW_CORE -> cleansed(InsideBlocks.MARROW_CORE, tag == 1).setValue(InsideBlocks.RING, Looks.ring(z));
             case WELL_RIM -> InsideBlocks.WELL_RIM.get().defaultBlockState();
             case WELL_BED -> InsideBlocks.WELL_BED.get().defaultBlockState();
             case FONT -> BeyondContent.FONT.get().defaultBlockState();
@@ -93,35 +101,63 @@ public class InsideChunkGenerator extends ChunkGenerator {
             case PAD_CORE -> InsideBlocks.PAD_CORE.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
             case RIFT_LIP -> riftLip(tag);
             case BRIDGE -> bridge(tag);
-            // ring two, the Stacks
-            case VELLUM -> InsideBlocks.VELLUM.get().defaultBlockState();
-            case INK -> InsideBlocks.INK.get().defaultBlockState();
+            // ring two, the Stacks (ring three's pages are vellum too, in their own dress)
+            case VELLUM -> InsideBlocks.VELLUM.get().defaultBlockState().setValue(InsideBlocks.PAGE, Looks.ring(z) == 3);
+            case INK -> InsideBlocks.INK.get().defaultBlockState().setValue(InsideBlocks.LOOK, Looks.ink(Looks.ring(z), y));
             case SHELF -> InsideBlocks.SHELF.get().defaultBlockState();
             case BOOKS -> shuffle(InsideBlocks.BOOKS, tag);
             case SPECIMEN -> shuffle(InsideBlocks.SPECIMEN, tag);
             case RAIL -> cleansed(InsideBlocks.RAIL_BLOCK, tag == 1);
-            case INDEX -> InsideBlocks.INDEX.get().defaultBlockState().setValue(InsideBlocks.LIT, tag == 1);
+            case INDEX -> InsideBlocks.INDEX.get().defaultBlockState().setValue(InsideBlocks.LIT, (tag & 1) == 1)
+                    .setValue(InsideBlocks.PART, (tag & Looks.LECTERN_HEAD) != 0 ? 2 : (tag & Looks.LECTERN_BASE) != 0 ? 1 : 0);
             case DESK -> InsideBlocks.DESK.get().defaultBlockState();
-            // ring three, the Scriptorium (its pages hang on plain chain)
-            case CHAIN -> Blocks.CHAIN.defaultBlockState();
+            // ring three, the Scriptorium: its pages hang on chains of quill shafts
+            case CHAIN -> InsideBlocks.PAGE_CHAIN.get().defaultBlockState();
             // a quill: tag 1 its steel nib; else its shaft, standing (0), or laid along x (2) or z (3)
             case QUILL -> tag == 1 ? InsideBlocks.NIB.get().defaultBlockState()
                     : InsideBlocks.QUILL.get().defaultBlockState().setValue(InsideBlocks.AXIS,
                     tag == 2 ? Direction.Axis.X : tag == 3 ? Direction.Axis.Z : Direction.Axis.Y);
-            // a seal's wax: tag 1 poured, raised, its mark lit
-            case WAX -> (tag == 1 ? InsideBlocks.WAX_LIT : InsideBlocks.WAX).get().defaultBlockState();
+            // a seal's wax: bit 0 poured, raised, its mark lit; a seal's pieces round its middle (Looks.sealTag)
+            case WAX -> ((tag & 1) == 1 ? InsideBlocks.WAX_LIT : InsideBlocks.WAX).get().defaultBlockState()
+                    .setValue(InsideBlocks.PIECE, Looks.sealPiece(tag));
             case HOLLOW -> null;
-            // ---- ring three's seeded ground (G3A): deep ink on its tide, a folding leaf's ramp (vanilla stairs) ----
+            // ---- ring three's seeded ground (G3A): deep ink on its tide, a folding leaf's ramp ----
             case INK_FLOOD -> InsideBlocks.INK_FLOOD.get().defaultBlockState();
-            case FOLD_STAIR -> Blocks.SMOOTH_SANDSTONE_STAIRS.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.StairBlock.FACING, tag == 1 ? Direction.WEST : Direction.EAST);
-            // ring two, the Stacks: its stairs and rolling ladders, plain dark oak and ladder
-            case STAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, facing(tag));
-            case LADDER -> Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, facing(tag));
+            case FOLD_STAIR -> InsideBlocks.LEAF_RAMP.get().defaultBlockState()
+                    .setValue(StairBlock.FACING, tag == 1 ? Direction.WEST : Direction.EAST);
+            // ring two, the Stacks: its spiral stairs' walnut steps (the tall half toward the next step up) and brass ladders
+            case STAIR -> InsideBlocks.SPIRAL_STEP.get().defaultBlockState().setValue(StairBlock.FACING, facing(tag));
+            case LADDER -> InsideBlocks.ROLLING_LADDER.get().defaultBlockState().setValue(LadderBlock.FACING, facing(tag));
             // ring one's obstacles (FleshPlan)
             case CYST -> InsideBlocks.CYST.get().defaultBlockState().setValue(InsideBlocks.OPEN, tag == 1);
             case CANAL -> InsideBlocks.CANAL.get().defaultBlockState().setValue(InsideBlocks.BACK, tag == 1);
         };
+    }
+
+    /** {@link #state(Fill, int, int, int, int)} at no place in particular (a plate's panel and a feature's dress as ring one's). */
+    public static BlockState state(Fill fill, int tag) {
+        return state(fill, tag, 0, RingPlan.FLOOR, 0);
+    }
+
+    /** A vein: a band in a wall (the tendon, clamped every third block), or a raised tube on the floor joined to its neighbours. */
+    private static BlockState vein(int tag, int x, int z) {
+        boolean clean = (tag & 1) == 1;
+        if ((tag & Looks.VEIN_BAND) != 0) {
+            return cleansed(InsideBlocks.VEIN, clean).setValue(InsideBlocks.CLAMP, Math.floorMod(x + z, 3) == 0);
+        }
+        return InsideBlocks.VEIN_TUBE.get().defaultBlockState().setValue(InsideBlocks.STAGE, Looks.stage(clean))
+                .setValue(InsideBlocks.NORTH, (tag & Looks.VEIN_N) != 0).setValue(InsideBlocks.EAST, (tag & Looks.VEIN_E) != 0)
+                .setValue(InsideBlocks.SOUTH, (tag & Looks.VEIN_S) != 0).setValue(InsideBlocks.WEST, (tag & Looks.VEIN_W) != 0);
+    }
+
+    /** A rib: plain, or a pilaster's shaft, capital or plinth standing proud toward the room. */
+    private static BlockState rib(int tag) {
+        return InsideBlocks.PLATE_RIB.get().defaultBlockState().setValue(InsideBlocks.PART, Looks.ribPart(tag))
+                .setValue(InsideBlocks.FACING, facing(Looks.ribFacing(tag)));
+    }
+
+    private static BlockState stage(RegistryObject<Block> block, int stage) {
+        return block.get().defaultBlockState().setValue(InsideBlocks.STAGE, stage);
     }
 
     /** Ring two's stair or ladder facing: tag 0 north, 1 east, 2 south, 3 west. */
@@ -157,7 +193,7 @@ public class InsideChunkGenerator extends ChunkGenerator {
     }
 
     private static BlockState charge(RegistryObject<Block> block, int tag) {
-        return block.get().defaultBlockState().setValue(InsideBlocks.CHARGE, Math.min(3, Math.max(0, tag)));
+        return block.get().defaultBlockState().setValue(InsideBlocks.CHARGE, Looks.charge(tag));
     }
 
     private static Set<Block> palette;
@@ -166,10 +202,18 @@ public class InsideChunkGenerator extends ChunkGenerator {
     static Set<Block> palette() {
         if (palette == null) {
             Set<Block> out = new HashSet<>();
-            for (Fill f : Fill.values()) for (int t = 0; t <= 3; t++) {
-                BlockState s = state(f, t);
+            // every tag a plan sets, in every ring's dress
+            int[] zs = {0, Bands.TWO_Z, Bands.THREE_Z, Bands.HEART_Z};
+            for (Fill f : Fill.values()) for (int t = 0; t < 64; t++) for (int z : zs) for (int y = RingPlan.FLOOR - 1; y <= RingPlan.FLOOR + 1; y++) {
+                BlockState s = state(f, t, 0, y, z);
                 if (s != null) out.add(s.getBlock());
             }
+            // what the plan drew before the blocks redo, so a redraw clears it where nothing stands now
+            out.add(ModBlocks.BLIGHT_CHITIN.get());
+            out.add(Blocks.CHAIN);
+            out.add(Blocks.DARK_OAK_STAIRS);
+            out.add(Blocks.LADDER);
+            out.add(Blocks.SMOOTH_SANDSTONE_STAIRS);
             out.add(riftLip(0).getBlock());
             out.add(bridge(0).getBlock());
             palette = out;
@@ -185,7 +229,7 @@ public class InsideChunkGenerator extends ChunkGenerator {
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         int min = chunk.getMinBuildHeight(), max = chunk.getMaxBuildHeight();
         InsidePlan.fill(cp.getMinBlockX(), cp.getMinBlockZ(), 16, 16, min, max, InsideState.shown(), (x, y, z, fill, tag) -> {
-            BlockState s = state(fill, tag);
+            BlockState s = state(fill, tag, x, y, z);
             if (s == null) s = Blocks.AIR.defaultBlockState();
             LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
             int lx = x & 15, ly = y & 15, lz = z & 15;
@@ -204,7 +248,7 @@ public class InsideChunkGenerator extends ChunkGenerator {
         java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
         int min = height.getMinBuildHeight();
         InsidePlan.fill(x, z, 1, 1, min, height.getMaxBuildHeight(), InsideState.shown(), (bx, by, bz, fill, tag) -> {
-            BlockState s = state(fill, tag);
+            BlockState s = state(fill, tag, bx, by, bz);
             states[by - min] = s == null ? Blocks.AIR.defaultBlockState() : s;
         });
         return states;

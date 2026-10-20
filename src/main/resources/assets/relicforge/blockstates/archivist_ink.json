@@ -1,7 +1,28 @@
 {
   "variants": {
-    "": {
+    "look=0": {
       "model": "relicforge:block/archivist_ink"
+    },
+    "look=1": [
+      {
+        "model": "relicforge:block/archivist_vellum_margin"
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_margin",
+        "y": 180
+      }
+    ],
+    "look=2": [
+      {
+        "model": "relicforge:block/archivist_page_margin"
+      },
+      {
+        "model": "relicforge:block/archivist_page_margin",
+        "y": 180
+      }
+    ],
+    "look=3": {
+      "model": "relicforge:block/archivist_gutter"
     }
   }
 }

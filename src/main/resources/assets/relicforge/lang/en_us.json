@@ -9762,5 +9762,11 @@
   "message.relicforge.inside.scrivener_erasing": "The Scrivener lays its hand flat over the page: get off it!",
   "message.relicforge.inside.scrivener_spat": "The erased page spits you back up.",
   "message.relicforge.inside.scrivener_dry": "The well won't take Font now. Wait for the Scrivener to dip its quill.",
-  "message.relicforge.inside.scrivener_burns": "The ink line burns. Step off it!"
+  "message.relicforge.inside.scrivener_burns": "The ink line burns. Step off it!",
+  "block.relicforge.archivist_crust": "Archivist Crust",
+  "block.relicforge.archivist_vein_tube": "Archivist Vein Tube",
+  "block.relicforge.archivist_spiral_step": "Walnut Spiral Step",
+  "block.relicforge.archivist_rolling_ladder": "Brass Rolling Ladder",
+  "block.relicforge.archivist_leaf_ramp": "Vellum Leaf Ramp",
+  "block.relicforge.archivist_page_chain": "Quill Page Chain"
 }

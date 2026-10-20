@@ -1,0 +1,174 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "skin": "relicforge:block/archivist_tube_skin_2",
+    "top": "relicforge:block/archivist_tube_top_2",
+    "g": "relicforge:block/archivist_tube_top_2_glow",
+    "floor": "relicforge:block/archivist_tissue_0",
+    "particle": "relicforge:block/archivist_tube_skin_2"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#floor",
+          "cullface": "down",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#floor",
+          "cullface": "up",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#floor",
+          "cullface": "north",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#floor",
+          "cullface": "south",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#floor",
+          "cullface": "west",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#floor",
+          "cullface": "east",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        16,
+        6.5
+      ],
+      "to": [
+        9.5,
+        16.8,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "north": {
+          "texture": "#skin",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            0.8
+          ]
+        },
+        "south": {
+          "texture": "#skin",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            0.8
+          ]
+        },
+        "west": {
+          "texture": "#skin",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            0.8
+          ]
+        },
+        "east": {
+          "texture": "#skin",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.48,
+        15.98,
+        6.48
+      ],
+      "to": [
+        9.52,
+        16.82,
+        9.52
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "faces": {
+        "up": {
+          "texture": "#g",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        }
+      }
+    }
+  ]
+}

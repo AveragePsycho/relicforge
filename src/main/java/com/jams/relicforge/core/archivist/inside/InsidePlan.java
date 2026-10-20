@@ -329,7 +329,7 @@ public final class InsidePlan {
             } else if (y == topY) {
                 surface(x, z, r, y, clean, s);
             } else if (h == FleshPlan.MASS - 3) {
-                s.put(x, y, z, Fill.VEIN, clean ? 1 : 0);
+                s.put(x, y, z, Fill.VEIN, Looks.bandTag(clean));
             } else if (!clean && h > 0 && hash(r / 3, z / 3, 65) > 0.8 && h < 2 + hash(r / 3, z / 3, 66) * 7) {
                 s.put(x, y, z, Fill.CRUST, 1);
             } else {
@@ -357,7 +357,7 @@ public final class InsidePlan {
                 s.put(x, y, z, Fill.DOOR_RIM, open ? 1 : 0);
             } else if (h < FleshPlan.MASS) {
                 boolean band = h == FleshPlan.MASS - 3;
-                s.put(x, y, z, band ? Fill.VEIN : Fill.TISSUE_DEEP, band && clean ? 1 : 0);
+                s.put(x, y, z, band ? Fill.VEIN : Fill.TISSUE_DEEP, band ? Looks.bandTag(clean) : 0);
             } else if (h == FleshPlan.MASS) {
                 surface(x, z, r, y, clean, s);
             } else {
@@ -379,7 +379,7 @@ public final class InsidePlan {
         for (int y = Math.max(lo, FLOOR); y <= Math.min(hi, FLOOR + WALL); y++) {
             int k = y - FLOOR;
             if (k > h) s.put(x, y, z, Fill.BARRIER, 0);
-            else if (k > 0 && hash(r * 7 + k, z, 68) > 0.86) s.put(x, y, z, Fill.VEIN, 0);
+            else if (k > 0 && hash(r * 7 + k, z, 68) > 0.86) s.put(x, y, z, Fill.VEIN, Looks.bandTag(false));
             else s.put(x, y, z, Fill.CRUST, k == h ? 1 : 0);
         }
     }
@@ -406,12 +406,14 @@ public final class InsidePlan {
     /** The floor's top block: veins, the Blight's crust on what it holds, tissue between. */
     static void surface(int x, int z, int r, int y, boolean clean, Sink s) {
         if (vein(r, z)) {
-            s.put(x, y, z, Fill.VEIN, clean ? 1 : 0);
+            s.put(x, y, z, Fill.VEIN, Looks.veinTag(clean, r, z));
             return;
         }
         double sw = swirl(r, z);
-        if (!clean && crust(r, z)) {
-            s.put(x, y, z, Fill.CRUST, sw < 0.62 ? 1 : 0);
+        if (crust(r, z)) {
+            // held, the Blight's crust (its core, or its edge creeping over the tissue); won back, the scar it left
+            if (clean) s.put(x, y, z, Fill.TISSUE, Looks.TISSUE_SCAR);
+            else s.put(x, y, z, Fill.CRUST, sw < 0.62 ? 1 : 0);
             return;
         }
         int variant = sw > 0.36 ? 1 : sw < -0.4 ? 2 : 0;
@@ -434,7 +436,13 @@ public final class InsidePlan {
             else if (r % 16 == 0) f = Fill.PLATE_RIB;
             else if (!clean && hash(r / 3, 0, 27) > 0.82 && h < 8 + hash(r / 3, 1, 28) * 30) f = Fill.CRUST;
             else f = Fill.PLATE;
-            s.put(x, y, z, f, f == Fill.VEIN && clean ? 1 : 0);
+            int tag = switch (f) {
+                case VEIN -> Looks.bandTag(clean);
+                case PLATE -> Looks.plateTag(r, 16);
+                case PLATE_RIB -> Looks.ribTag(h == 1 ? Looks.RIB_BASE : h == WALL - 1 ? Looks.RIB_CAP : Looks.RIB_SHAFT, Looks.wallFacing(z));
+                default -> 0;
+            };
+            s.put(x, y, z, f, tag);
         }
     }
 
@@ -461,7 +469,7 @@ public final class InsidePlan {
             } else if (y == topY) {
                 s.put(x, y, z, Fill.PLATE_DARK, 0);
             } else if (y - FLOOR == BULKHEAD - 4) {
-                s.put(x, y, z, Fill.VEIN, v.clean(d) ? 1 : 0);
+                s.put(x, y, z, Fill.VEIN, Looks.bandTag(v.clean(d)));
             } else {
                 s.put(x, y, z, u % 12 == 0 ? Fill.PLATE_RIB : Fill.PLATE, 0);
             }
@@ -521,7 +529,7 @@ public final class InsidePlan {
     static void battery(int x, int z, int top, int lo, int hi, double q, int level, Sink s) {
         if (inY(top + 1, lo, hi)) s.put(x, top + 1, z, Fill.PLATE_DARK, 0);
         if (q >= 1.6) return;
-        for (int y = Math.max(lo, top + 2); y <= Math.min(hi, top + 7); y++) s.put(x, y, z, q < 0.8 ? Fill.BATTERY_CORE : Fill.BATTERY_SHELL, level);
+        for (int y = Math.max(lo, top + 2); y <= Math.min(hi, top + 7); y++) s.put(x, y, z, q < 0.8 ? Fill.BATTERY_CORE : Fill.BATTERY_SHELL, level | (y == top + 7 ? Looks.TIP : 0));
         if (q < 0.8 && inY(top + 8, lo, hi)) s.put(x, top + 8, z, Fill.PLATE_DARK, 0);
     }
 

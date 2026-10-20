@@ -1,0 +1,145 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "stage": "0"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_node_0"
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_0"
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "1"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_node_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "2"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_node_2"
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_2"
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_arm_2",
+        "y": 270
+      }
+    }
+  ]
+}

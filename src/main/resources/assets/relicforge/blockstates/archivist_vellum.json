@@ -1,7 +1,89 @@
 {
   "variants": {
-    "": {
-      "model": "relicforge:block/archivist_vellum"
-    }
+    "page=false": [
+      {
+        "model": "relicforge:block/archivist_vellum_0",
+        "weight": 40
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_0",
+        "weight": 40,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_1",
+        "weight": 30
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_1",
+        "weight": 30,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_2",
+        "weight": 24
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_2",
+        "weight": 24,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_glyph",
+        "weight": 3
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_glyph",
+        "weight": 3,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_blot",
+        "weight": 2
+      },
+      {
+        "model": "relicforge:block/archivist_vellum_blot",
+        "weight": 2,
+        "y": 180
+      }
+    ],
+    "page=true": [
+      {
+        "model": "relicforge:block/archivist_page_0",
+        "weight": 46
+      },
+      {
+        "model": "relicforge:block/archivist_page_0",
+        "weight": 46,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_page_1",
+        "weight": 46
+      },
+      {
+        "model": "relicforge:block/archivist_page_1",
+        "weight": 46,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_page_glyph",
+        "weight": 4
+      },
+      {
+        "model": "relicforge:block/archivist_page_glyph",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_page_blot",
+        "weight": 3
+      },
+      {
+        "model": "relicforge:block/archivist_page_blot",
+        "weight": 3,
+        "y": 180
+      }
+    ]
   }
 }

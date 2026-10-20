@@ -1,7 +1,40 @@
 {
   "variants": {
-    "": {
+    "piece=0": {
       "model": "relicforge:block/archivist_wax"
+    },
+    "piece=1": {
+      "model": "relicforge:block/archivist_seal_corner_0"
+    },
+    "piece=2": {
+      "model": "relicforge:block/archivist_seal_edge_0",
+      "y": 270
+    },
+    "piece=3": {
+      "model": "relicforge:block/archivist_seal_corner_0",
+      "y": 270
+    },
+    "piece=4": {
+      "model": "relicforge:block/archivist_seal_edge_0"
+    },
+    "piece=5": {
+      "model": "relicforge:block/archivist_seal_middle_0"
+    },
+    "piece=6": {
+      "model": "relicforge:block/archivist_seal_edge_0",
+      "y": 180
+    },
+    "piece=7": {
+      "model": "relicforge:block/archivist_seal_corner_0",
+      "y": 90
+    },
+    "piece=8": {
+      "model": "relicforge:block/archivist_seal_edge_0",
+      "y": 90
+    },
+    "piece=9": {
+      "model": "relicforge:block/archivist_seal_corner_0",
+      "y": 180
     }
   }
 }

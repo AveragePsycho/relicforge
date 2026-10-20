@@ -1,10 +1,22 @@
 {
   "variants": {
-    "cleansed=false": {
-      "model": "relicforge:block/archivist_marrow_core"
+    "cleansed=false,ring=1": {
+      "model": "relicforge:block/archivist_cage_core_0"
     },
-    "cleansed=true": {
-      "model": "relicforge:block/archivist_marrow_core_cleansed"
+    "cleansed=false,ring=2": {
+      "model": "relicforge:block/archivist_cage_core_0"
+    },
+    "cleansed=false,ring=3": {
+      "model": "relicforge:block/archivist_cage_core_0"
+    },
+    "cleansed=true,ring=1": {
+      "model": "relicforge:block/archivist_cage_core_1"
+    },
+    "cleansed=true,ring=2": {
+      "model": "relicforge:block/archivist_cage_core_1"
+    },
+    "cleansed=true,ring=3": {
+      "model": "relicforge:block/archivist_cage_core_1"
     }
   }
 }

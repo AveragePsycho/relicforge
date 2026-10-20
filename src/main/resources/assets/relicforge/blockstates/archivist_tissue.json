@@ -1,13 +1,276 @@
 {
   "variants": {
-    "variant=0": {
-      "model": "relicforge:block/archivist_tissue_0"
-    },
-    "variant=1": {
-      "model": "relicforge:block/archivist_tissue_1"
-    },
-    "variant=2": {
-      "model": "relicforge:block/archivist_tissue_2"
-    }
+    "variant=0": [
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 30
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 30,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 30,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 30,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 22
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 22,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 22,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 22,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 18
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 18,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 18,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 18,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 8
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 8,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 8,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 8,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 6
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 6,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 6,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 6,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 4
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 4,
+        "y": 270
+      }
+    ],
+    "variant=1": [
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 40
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 40,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 40,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_4",
+        "weight": 40,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 20
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 20,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 20,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_1",
+        "weight": 20,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10,
+        "y": 270
+      }
+    ],
+    "variant=2": [
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 40
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 40,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 40,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_3",
+        "weight": 40,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 25
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 25,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 25,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_2",
+        "weight": 25,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_0",
+        "weight": 20,
+        "y": 270
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10,
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10,
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/archivist_tissue_5",
+        "weight": 10,
+        "y": 270
+      }
+    ]
   }
 }

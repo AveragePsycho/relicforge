@@ -1,10 +1,16 @@
 {
   "variants": {
-    "cleansed=false": {
-      "model": "relicforge:block/archivist_vein"
+    "cleansed=false,clamp=false": {
+      "model": "relicforge:block/archivist_tendon"
     },
-    "cleansed=true": {
-      "model": "relicforge:block/archivist_vein_cleansed"
+    "cleansed=false,clamp=true": {
+      "model": "relicforge:block/archivist_tendon_clamp"
+    },
+    "cleansed=true,clamp=false": {
+      "model": "relicforge:block/archivist_tendon_won"
+    },
+    "cleansed=true,clamp=true": {
+      "model": "relicforge:block/archivist_tendon_clamp_won"
     }
   }
 }

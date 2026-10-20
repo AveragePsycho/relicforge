@@ -1,10 +1,10 @@
 {
   "variants": {
     "open=false": {
-      "model": "relicforge:block/archivist_iris_rim"
+      "model": "relicforge:block/archivist_iris_ring_0"
     },
     "open=true": {
-      "model": "relicforge:block/archivist_iris_rim_open"
+      "model": "relicforge:block/archivist_iris_ring_1"
     }
   }
 }

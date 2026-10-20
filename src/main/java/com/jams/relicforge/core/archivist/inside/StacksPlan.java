@@ -898,7 +898,7 @@ public final class StacksPlan {
                 if (in(base + 1, lo, hi)) s.put(x, base + 1, z, Fill.PLATE_DARK, 0);
                 if (q < 1.6) {
                     int level = v.battery(d, o.index());
-                    for (int y = Math.max(lo, base + 2); y <= Math.min(hi, base + 6); y++) s.put(x, y, z, q < 0.8 ? Fill.BATTERY_CORE : Fill.BATTERY_SHELL, level);
+                    for (int y = Math.max(lo, base + 2); y <= Math.min(hi, base + 6); y++) s.put(x, y, z, q < 0.8 ? Fill.BATTERY_CORE : Fill.BATTERY_SHELL, level | (y == base + 6 ? Looks.TIP : 0));
                     if (q < 0.8 && in(base + 7, lo, hi)) s.put(x, base + 7, z, Fill.PLATE_DARK, 0);
                 }
             }
@@ -918,7 +918,10 @@ public final class StacksPlan {
                 }
             }
             case INDEX -> {
-                for (int y = Math.max(lo, base + 1); y <= Math.min(hi, base + 2); y++) s.put(x, y, z, Fill.INDEX, v.indexLit(d) ? 1 : 0);
+                // a carved lectern: its pedestal, and its head with the glyph on its slanted face
+                for (int y = Math.max(lo, base + 1); y <= Math.min(hi, base + 2); y++) {
+                    s.put(x, y, z, Fill.INDEX, (v.indexLit(d) ? 1 : 0) | (y == base + 1 ? Looks.LECTERN_BASE : Looks.LECTERN_HEAD));
+                }
             }
             default -> { }
         }

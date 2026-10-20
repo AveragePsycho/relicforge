@@ -1,7 +1,61 @@
 {
   "variants": {
-    "": {
-      "model": "relicforge:block/archivist_plate_rib"
+    "facing=south,part=0": {
+      "model": "relicforge:block/archivist_rib_plain"
+    },
+    "facing=south,part=1": {
+      "model": "relicforge:block/archivist_pilaster"
+    },
+    "facing=south,part=2": {
+      "model": "relicforge:block/archivist_pilaster_cap"
+    },
+    "facing=south,part=3": {
+      "model": "relicforge:block/archivist_pilaster_base"
+    },
+    "facing=west,part=0": {
+      "model": "relicforge:block/archivist_rib_plain"
+    },
+    "facing=west,part=1": {
+      "model": "relicforge:block/archivist_pilaster",
+      "y": 90
+    },
+    "facing=west,part=2": {
+      "model": "relicforge:block/archivist_pilaster_cap",
+      "y": 90
+    },
+    "facing=west,part=3": {
+      "model": "relicforge:block/archivist_pilaster_base",
+      "y": 90
+    },
+    "facing=north,part=0": {
+      "model": "relicforge:block/archivist_rib_plain"
+    },
+    "facing=north,part=1": {
+      "model": "relicforge:block/archivist_pilaster",
+      "y": 180
+    },
+    "facing=north,part=2": {
+      "model": "relicforge:block/archivist_pilaster_cap",
+      "y": 180
+    },
+    "facing=north,part=3": {
+      "model": "relicforge:block/archivist_pilaster_base",
+      "y": 180
+    },
+    "facing=east,part=0": {
+      "model": "relicforge:block/archivist_rib_plain"
+    },
+    "facing=east,part=1": {
+      "model": "relicforge:block/archivist_pilaster",
+      "y": 270
+    },
+    "facing=east,part=2": {
+      "model": "relicforge:block/archivist_pilaster_cap",
+      "y": 270
+    },
+    "facing=east,part=3": {
+      "model": "relicforge:block/archivist_pilaster_base",
+      "y": 270
     }
   }
 }

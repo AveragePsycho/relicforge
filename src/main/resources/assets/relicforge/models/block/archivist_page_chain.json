@@ -1,0 +1,295 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "q": "relicforge:block/archivist_quill",
+    "b": "relicforge:block/archivist_brass",
+    "t": "relicforge:block/archivist_thread",
+    "particle": "relicforge:block/archivist_quill"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        1.5,
+        7
+      ],
+      "to": [
+        9,
+        14.5,
+        9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#q",
+          "uv": [
+            7,
+            7,
+            9,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#q",
+          "uv": [
+            7,
+            7,
+            9,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#q",
+          "uv": [
+            7,
+            1.5,
+            9,
+            14.5
+          ]
+        },
+        "south": {
+          "texture": "#q",
+          "uv": [
+            7,
+            1.5,
+            9,
+            14.5
+          ]
+        },
+        "west": {
+          "texture": "#q",
+          "uv": [
+            7,
+            1.5,
+            9,
+            14.5
+          ]
+        },
+        "east": {
+          "texture": "#q",
+          "uv": [
+            7,
+            1.5,
+            9,
+            14.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        0,
+        6.5
+      ],
+      "to": [
+        9.5,
+        1.5,
+        9.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#b",
+          "cullface": "down",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "up": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "north": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        14.5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        16,
+        9.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "up": {
+          "texture": "#b",
+          "cullface": "up",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "north": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            1.5
+          ]
+        },
+        "south": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            1.5
+          ]
+        },
+        "west": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            1.5
+          ]
+        },
+        "east": {
+          "texture": "#b",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        6,
+        7.5
+      ],
+      "to": [
+        10.5,
+        10,
+        8.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#t",
+          "uv": [
+            5.5,
+            7.5,
+            10.5,
+            8.5
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            5.5,
+            7.5,
+            10.5,
+            8.5
+          ]
+        },
+        "north": {
+          "texture": "#t",
+          "uv": [
+            5.5,
+            6,
+            10.5,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            5.5,
+            6,
+            10.5,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            7.5,
+            6,
+            8.5,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            7.5,
+            6,
+            8.5,
+            10
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "y",
+        "angle": 45,
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      }
+    }
+  ]
+}
