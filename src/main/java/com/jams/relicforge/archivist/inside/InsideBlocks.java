@@ -112,9 +112,42 @@ public final class InsideBlocks {
     /** A band in a wall: the tendon between the armour panels' courses, the Blight's threads lit in it (gold once won). */
     public static final RegistryObject<Block> VEIN = reg("archivist_vein",
             () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(CLEANSED) ? 5 : 4), CLEANSED, CLAMP, NORTH, EAST, SOUTH, WEST));
-    /** A vein on the floor: a raised tube joined to the veins beside it, sinking flush and gold once won back. */
+    /** How a floor vein's tube meets the vein beside it on a side, as redstone dust does (Looks.veinLink). */
+    public enum VeinSide implements net.minecraft.util.StringRepresentable {
+        /** Not at all. */
+        NONE("none"),
+        /** Flat, at the same height. */
+        SIDE("side"),
+        /** That vein lies higher: this one climbs its block's face to meet it. */
+        UP("up"),
+        /** That vein lies lower: this one's tube wraps over the edge onto the climb coming up. */
+        DOWN("down");
+
+        private final String name;
+
+        VeinSide(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    public static final EnumProperty<VeinSide> TUBE_NORTH = EnumProperty.create("north", VeinSide.class),
+            TUBE_EAST = EnumProperty.create("east", VeinSide.class), TUBE_SOUTH = EnumProperty.create("south", VeinSide.class),
+            TUBE_WEST = EnumProperty.create("west", VeinSide.class);
+    /** The tube's sides in Looks' order: north, east, south, west. */
+    public static final java.util.List<EnumProperty<VeinSide>> TUBE_SIDES = java.util.List.of(TUBE_NORTH, TUBE_EAST, TUBE_SOUTH, TUBE_WEST);
+
+    /** A vein on the floor: a raised tube joined to the veins beside it (up and down steps), sinking flush and gold once won back. */
     public static final RegistryObject<Block> VEIN_TUBE = reg("archivist_vein_tube",
-            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(STAGE) == 2 ? 5 : 4), STAGE, NORTH, EAST, SOUTH, WEST));
+            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(STAGE) == 2 ? 5 : 4), STAGE, TUBE_NORTH, TUBE_EAST, TUBE_SOUTH, TUBE_WEST));
+    /** A floor vein running up a step's face (two or more high) in the air over the lower vein: on the faces NORTH..WEST. */
+    public static final RegistryObject<Block> VEIN_WALL = reg("archivist_vein_wall",
+            () -> new VeinWall(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(STAGE) == 2 ? 5 : 4)
+                    .noCollission().noOcclusion(), STAGE, NORTH, EAST, SOUTH, WEST));
 
     // ---- plate -------------------------------------------------------------------------------------------------------
     public static final RegistryObject<Block> PLATE = reg("archivist_plate", () -> new Stated(body(MapColor.GOLD, SoundType.METAL), PANEL));
@@ -263,6 +296,24 @@ public final class InsideBlocks {
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             net.minecraft.world.level.block.state.properties.Property<?>[] props = PENDING.get();
             if (props != null && props.length > 0) b.add(props);
+        }
+    }
+
+    /** A vein up a step's face: nothing to bump into, its outline the thin tubes on the faces it lies on. */
+    public static class VeinWall extends Stated {
+        private static final VoxelShape[] FACE = {Block.box(5, 0, 0, 11, 16, 4), Block.box(12, 0, 5, 16, 16, 11),
+                Block.box(5, 0, 12, 11, 16, 16), Block.box(0, 0, 5, 4, 16, 11)};
+        private static final BooleanProperty[] SIDES = {NORTH, EAST, SOUTH, WEST};
+
+        public VeinWall(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>... props) {
+            super(p, props);
+        }
+
+        @Override
+        public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            VoxelShape s = net.minecraft.world.phys.shapes.Shapes.empty();
+            for (int i = 0; i < 4; i++) if (state.getValue(SIDES[i])) s = net.minecraft.world.phys.shapes.Shapes.or(s, FACE[i]);
+            return s.isEmpty() ? FACE[0] : s;
         }
     }
 

@@ -987,6 +987,18 @@ def build_models():
         # an arm toward north (-z); the others are this turned by the blockstate (multipart)
         model('vein_arm_%d' % s, [box((8 - w, 16, 0), (8 + w, 16 + h, 8 - nw), {'up': 'top', 'west': 'skin', 'east': 'skin', 'north': 'skin'})],
               tex, {0: {'up': 'g'}})
+        # where the floor steps, as redstone dust goes up blocks (Looks.veinLinks): the vein north of this one lies a
+        # block or more higher, and the tube climbs that block's face from its arm to the top edge, pressed against the
+        # face in the air over this block (its top a hair under 32 so the glow overlay stays in bounds)...
+        model('vein_climb_%d' % s, [box((8 - w, 16 + h, 0), (8 + w, 31.96, h), {'south': 'top', 'west': 'skin', 'east': 'skin', 'up': 'top'}, cull=False)],
+              tex, {0: {'south': 'g', 'up': 'g'}})
+        # ...and the vein north of this one lies lower: this one's arm runs on over its edge onto that climb's top
+        model('vein_lip_%d' % s, [box((8 - w, 16, -h), (8 + w, 16 + h, 8 - nw), {'up': 'top', 'west': 'skin', 'east': 'skin', 'north': 'skin'}, cull=False)],
+              tex, {0: {'up': 'g'}})
+        # a step two or more high: the climb goes on up its face in the air cells over the lower vein (archivist_vein_wall),
+        # one piece per face it lies on, modelled on the north face
+        model('vein_wall_%d' % s, [box((8 - w, 0, 0), (8 + w, 16, h), {'south': 'top', 'west': 'skin', 'east': 'skin'}, cull=False)],
+              dict(tex, particle=T('tube_top_%d' % s)), {0: {'south': 'g'}})
     for s in range(2):
         tex = {'f': 'crust_side', 'p': 'crust_%d' % s, 'g': 'crust_%d_glow' % s, 's': 'crust_side'}
         pt = {'up': 'p', 'north': 's', 'south': 's', 'west': 's', 'east': 's'}
@@ -1211,15 +1223,24 @@ def blockstates():
     S['archivist_crust_edge'] = {'variants': {'stage=0': turns('crust_edge_0'), 'stage=1': turns('crust_edge_1'),
                                               'stage=2': turns('tissue_0')}}
     S['archivist_vein'] = tendon_states()
+    # the floor tube: its node, an arm toward each side it meets a vein on (InsideBlocks.VeinSide): flat or up a step, a
+    # climb up the face where it meets a higher vein, the arm run on over the edge (a lip) where it meets a lower one
     parts = []
+    walls = []
     for s in range(3):
         parts.append({'when': {'stage': str(s)}, 'apply': {'model': ref('vein_node_%d' % s)}})
         for d, y in ARM_Y.items():
-            a = {'model': ref('vein_arm_%d' % s)}
+            for piece, when in (('arm', 'side|up'), ('climb', 'up'), ('lip', 'down')):
+                a = {'model': ref('vein_%s_%d' % (piece, s))}
+                if y:
+                    a['y'] = y
+                parts.append({'when': {'stage': str(s), d: when}, 'apply': a})
+            a = {'model': ref('vein_wall_%d' % s)}
             if y:
                 a['y'] = y
-            parts.append({'when': {'stage': str(s), d: 'true'}, 'apply': a})
+            walls.append({'when': {'stage': str(s), d: 'true'}, 'apply': a})
     S['archivist_vein_tube'] = {'multipart': parts}
+    S['archivist_vein_wall'] = {'multipart': walls}
     S['archivist_plate'] = {'variants': {'panel=%d' % p: {'model': ref('plate_panel_%d' % p)} for p in range(9)}}
     rib = {}
     for d, y in STEP_Y.items():

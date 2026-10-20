@@ -1,0 +1,121 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "stage": "0",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_0"
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "0",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "1",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_2"
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "2",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_vein_wall_2",
+        "y": 270
+      }
+    }
+  ]
+}

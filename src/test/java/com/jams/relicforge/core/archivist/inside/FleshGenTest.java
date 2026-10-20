@@ -84,7 +84,8 @@ class FleshGenTest {
                                 int top = InsidePlan.top(x, z);
                                 assertTrue(SKIN.contains(InsidePlan.at(x, top, z, fresh)), at + ": the floor's skin");
                                 assertNull(InsidePlan.at(x, top + 1, z, fresh), at + ": open over the floor");
-                                assertNull(InsidePlan.at(x, top + 6, z, fresh), at + ": open over the floor");
+                                Fill over = InsidePlan.at(x, top + 6, z, fresh);
+                                assertTrue(over == null || over == Fill.VEIN_WALL, at + ": open over the floor (but for a vein climbing a mass's face)");
                             }
                             case WALL -> {
                                 Fill f = InsidePlan.at(x, F + 5, z, fresh);

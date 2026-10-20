@@ -72,6 +72,7 @@ public class InsideChunkGenerator extends ChunkGenerator {
             // the Blight's crust: its own chitin plates (tag 0), or its edge creeping over the tissue (tag 1)
             case CRUST -> stage(tag == 1 ? InsideBlocks.CRUST_EDGE : InsideBlocks.CRUST, 0);
             case VEIN -> vein(tag, x, z);
+            case VEIN_WALL -> veinWall(tag);
             case PLATE -> InsideBlocks.PLATE.get().defaultBlockState().setValue(InsideBlocks.PANEL, Looks.panel(tag, x, y, z));
             case PLATE_RIB -> rib(tag);
             case PLATE_DARK -> InsideBlocks.PLATE_CAP.get().defaultBlockState();
@@ -148,7 +149,14 @@ public class InsideChunkGenerator extends ChunkGenerator {
                     .setValue(InsideBlocks.NORTH, (tag & Looks.VEIN_N) != 0).setValue(InsideBlocks.EAST, (tag & Looks.VEIN_E) != 0)
                     .setValue(InsideBlocks.SOUTH, (tag & Looks.VEIN_S) != 0).setValue(InsideBlocks.WEST, (tag & Looks.VEIN_W) != 0);
         }
-        return InsideBlocks.VEIN_TUBE.get().defaultBlockState().setValue(InsideBlocks.STAGE, Looks.stage(clean))
+        BlockState s = InsideBlocks.VEIN_TUBE.get().defaultBlockState().setValue(InsideBlocks.STAGE, Looks.stage(clean));
+        for (int i = 0; i < 4; i++) s = s.setValue(InsideBlocks.TUBE_SIDES.get(i), InsideBlocks.VeinSide.values()[Looks.veinLink(tag, i)]);
+        return s;
+    }
+
+    /** A floor vein running up a step's face, on the faces the plan says (Looks.wallVeinTag). */
+    private static BlockState veinWall(int tag) {
+        return InsideBlocks.VEIN_WALL.get().defaultBlockState().setValue(InsideBlocks.STAGE, Looks.stage((tag & 1) == 1))
                 .setValue(InsideBlocks.NORTH, (tag & Looks.VEIN_N) != 0).setValue(InsideBlocks.EAST, (tag & Looks.VEIN_E) != 0)
                 .setValue(InsideBlocks.SOUTH, (tag & Looks.VEIN_S) != 0).setValue(InsideBlocks.WEST, (tag & Looks.VEIN_W) != 0);
     }

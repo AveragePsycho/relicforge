@@ -97,6 +97,8 @@ public class BlocksV2Dump {
     }
 
     static final String[] DIRS = {"north", "east", "south", "west"};
+    /** A floor vein tube's side as InsideBlocks.VeinSide names it. */
+    static final String[] LINK = {"none", "side", "up", "down"};
 
     /** "block props light" for a fill, as InsideChunkGenerator.state has it; null for air. */
     static String look(Fill f, int tag, int x, int y, int z) {
@@ -109,7 +111,9 @@ public class BlocksV2Dump {
             case VEIN -> (tag & Looks.VEIN_BAND) != 0
                     ? "archivist_vein cleansed=" + b(clean) + ",clamp=" + b(Looks.bandClamp(tag, x, z)) + ",north=" + b((tag & Looks.VEIN_N) != 0) + ",east=" + b((tag & Looks.VEIN_E) != 0)
                     + ",south=" + b((tag & Looks.VEIN_S) != 0) + ",west=" + b((tag & Looks.VEIN_W) != 0) + " " + (clean ? 5 : 4)
-                    : "archivist_vein_tube stage=" + Looks.stage(clean) + ",north=" + b((tag & Looks.VEIN_N) != 0) + ",east=" + b((tag & Looks.VEIN_E) != 0)
+                    : "archivist_vein_tube stage=" + Looks.stage(clean) + ",north=" + LINK[Looks.veinLink(tag, 0)] + ",east=" + LINK[Looks.veinLink(tag, 1)]
+                    + ",south=" + LINK[Looks.veinLink(tag, 2)] + ",west=" + LINK[Looks.veinLink(tag, 3)] + " " + (clean ? 5 : 4);
+            case VEIN_WALL -> "archivist_vein_wall stage=" + Looks.stage(clean) + ",north=" + b((tag & Looks.VEIN_N) != 0) + ",east=" + b((tag & Looks.VEIN_E) != 0)
                     + ",south=" + b((tag & Looks.VEIN_S) != 0) + ",west=" + b((tag & Looks.VEIN_W) != 0) + " " + (clean ? 5 : 4);
             case PLATE -> "archivist_plate panel=" + Looks.panel(tag, x, y, z) + " 0";
             case PLATE_RIB -> "archivist_plate_rib facing=" + DIRS[Looks.ribFacing(tag)] + ",part=" + Looks.ribPart(tag) + " 0";
