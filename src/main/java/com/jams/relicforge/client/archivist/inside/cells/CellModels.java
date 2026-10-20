@@ -826,4 +826,279 @@ public final class CellModels {
             }
         }
     }
+
+    // ---- ring three: the Scriptorium (archivist-inside-design.md T3A) ---------------------------------------------
+
+    public static final int WAX = 0x9E2A22, WAX_GOLD = 0xC9A04A, NIB_STEEL = 0x7C8494, NIB_DARK = 0x3B404C, QUILL_SHAFT = 0xE8DFC8,
+            RULE_THROUGH = 0x3E3A30;
+
+    /** A small hash, 0..1, steady per index and seed: how ragged each tooth of an edge is. */
+    static float hash(int i, int seed) {
+        int h = i * 0x27D4EB2D ^ seed * 0x165667B1;
+        h ^= h >>> 15;
+        h *= 0x2C1B3C6D;
+        h ^= h >>> 12;
+        return (h & 0xFFFF) / 65535f;
+    }
+
+    /**
+     * A Redactor: a slab of black ink sliding along ring three's band, striking out whatever it passes. An upright
+     * redaction bar, taller than a player and wider than tall, thin, hovering a little off the page and gliding face
+     * first (+z). Its edges are ragged: rows of ink teeth, every one a different length, rippling as a wave runs along
+     * each edge; drips of small blocks hang from its lower edge and swing with lag down their length (trailing back as
+     * it glides), now and then letting a drop fall. Near its ends the page's ruled lines and red margin show through
+     * the ink. It reads as a creature by its eye: a lit slit high on its face, a pupil that drifts and blinks; under it
+     * a wax seal stamped with a lit mark (Annex blue blighted, gold once cleansed, when its seal and ruling turn to gold
+     * leaf). {@code glide} (0..1) is how fast it's sliding; {@code strike} (0..1) is it striking someone out: it lurches,
+     * its eye flares open and its edges splay.
+     */
+    public static void redactor(CellMesh m, boolean gold, float t, float glide, float strike, int seed) {
+        Look l = look(gold);
+        float hover = 0.55f + 0.06f * sin(t * 0.05f + seed);
+        float lurch = 0.18f * strike;
+        m.frame(0, hover, lurch, 0.05f * sin(t * 0.017f + seed), -0.05f * glide + 0.08f * strike, 0.025f * sin(t * 0.031f + seed));
+        float hx = 1.7f, hy = 0.9f, hz = 0.17f, cy = 1.1f, top = cy + hy, bot = cy - hy;
+        // the slab
+        m.paint(CENSOR_BLACK).box(TISSUE, 0, cy, 0, hx, hy, hz);
+        // the page showing through near its ends: ruled lines and a margin
+        int rule = gold ? mix(CENSOR_BLACK, GOLD_LIGHT, 0.55f) : RULE_THROUGH, margin = gold ? mix(CENSOR_BLACK, GOLD_LIGHT, 0.75f) : 0x5A2420;
+        for (int f : FRONT_BACK) {
+            m.paint(rule);
+            for (int k = -3; k <= 3; k++) {
+                float v = k * 0.27f;
+                float ragL = 0.78f + 0.08f * hash(k + 11 * f, seed), ragR = 0.78f + 0.08f * hash(k + 7 * f + 40, seed);
+                m.face(TISSUE, f, -1, v - 0.018f, -ragL, v + 0.018f, 0.006f);
+                m.face(TISSUE, f, ragR, v - 0.018f, 1, v + 0.018f, 0.006f);
+            }
+            m.paint(margin);
+            m.face(TISSUE, f, -0.93f, -1, -0.915f, 1, 0.007f);
+            m.face(TISSUE, f, 0.915f, -1, 0.93f, 1, 0.007f);
+        }
+        // the eye: a recessed lid, a lit slit, a pupil that drifts; it blinks, and flares striking
+        float b = frac(t * 0.011f + seed * 0.13f);
+        float open = (b < 0.04f ? Math.abs(b - 0.02f) / 0.02f : 1) * (1 + 1.4f * strike);
+        float sv = 0.42f, sh = 0.03f + 0.045f * open;
+        m.paint(CENSOR_EDGE);
+        m.face(TISSUE, 4, -0.36f, sv - 0.11f - 0.07f * strike, 0.36f, sv + 0.11f + 0.07f * strike, 0.006f);
+        int slit = strike > 0.5f ? mix(l.trim, 0xFFFFFF, 0.5f) : l.trim;
+        m.paint(slit).face(GLOW, 4, -0.3f, sv - sh, 0.3f, sv + sh, 0.012f);
+        float px = 0.17f * sin(t * 0.027f + seed) * (1 - strike);
+        m.paint(strike > 0.5f ? 0xFFFFFF : l.tip).face(GLOW, 4, px - 0.045f, sv - sh * 1.4f, px + 0.045f, sv + sh * 1.4f, 0.016f);
+        // the seal under it, front and back: blocky wax, a lit mark stamped in it
+        int wax = gold ? WAX_GOLD : WAX;
+        float sy = cy - 0.3f;
+        for (int s = -1; s <= 1; s += 2) {
+            float z = s * (hz + 0.03f);
+            m.paint(wax).box(TISSUE, 0, sy, z, 0.21f, 0.14f, 0.035f);
+            m.box(TISSUE, 0, sy, z, 0.14f, 0.21f, 0.035f);
+            int f = s > 0 ? 4 : 5;
+            m.paint(mix(wax, 0x000000, 0.35f)).face(TISSUE, f, -0.75f, -0.75f, 0.75f, 0.75f, 0.004f);
+            m.paint(l.trim);
+            m.face(GLOW, f, -0.12f, -0.55f, 0.12f, 0.55f, 0.012f);
+            m.face(GLOW, f, -0.5f, 0.05f, 0.5f, 0.25f, 0.012f);
+        }
+        // ragged edges: teeth of ink, each its own length, a ripple running along each edge
+        float splay = 1 + 0.8f * strike;
+        int across = 14;
+        float tw = 2 * hx / across;
+        m.paint(INK);
+        for (int i = 0; i < across; i++) {
+            float x = -hx + tw * (i + 0.5f);
+            float up = (0.05f + 0.14f * hash(i, seed) + 0.045f * (1 + sin(t * 0.12f - i * 0.8f + seed))) * splay;
+            float zh = hz * (0.55f + 0.35f * hash(i + 90, seed));
+            m.box(TISSUE, x, top + up / 2, 0, tw * 0.47f, up / 2, zh);
+            float dn = lowTooth(i, t, splay, seed);
+            m.box(TISSUE, x, bot - dn / 2, -0.02f * glide, tw * 0.47f, dn / 2, zh);
+        }
+        int down = 8;
+        float th = 2 * hy / down;
+        for (int i = 0; i < down; i++) {
+            float y = bot + th * (i + 0.5f);
+            for (int s = -1; s <= 1; s += 2) {
+                float out = (0.05f + 0.15f * hash(i * 2 + (s > 0 ? 1 : 0) + 120, seed)
+                        + 0.05f * (1 + sin(t * 0.11f - i * 0.9f + s * 1.7f + seed))) * splay;
+                m.box(TISSUE, s * (hx + out / 2), y, 0, out / 2, th * 0.46f, hz * (0.5f + 0.4f * hash(i + s * 13 + 200, seed)));
+            }
+        }
+        // drips from the lower edge: chains of small blocks swinging with lag, trailing back as it glides; drops fall
+        float[] p = m.joints;
+        float floor = -hover + 0.04f;
+        for (int d = 0; d < DRIP_AT.length; d++) {
+            int i = DRIP_AT[d];
+            float x = -hx + tw * (i + 0.5f);
+            int n = 2 + (int) (hash(i + 300, seed) * 1.99f);
+            float grow = frac(t * 0.018f + hash(i + 400, seed));
+            p[0] = x;
+            p[1] = bot - lowTooth(i, t, splay, seed) + 0.03f;
+            p[2] = -0.02f * glide;
+            float ang = 0, angX = 0;
+            for (int j = 1; j < n; j++) {
+                float seg = j == n - 1 ? 0.05f + 0.08f * grow : 0.1f;
+                ang += 0.13f * sin(t * 0.09f - j * 0.7f + d * 1.9f + seed) * (1 + glide);
+                angX += -0.22f * glide + 0.1f * sin(t * 0.07f - j * 0.6f + d * 1.1f + seed);
+                p[j * 3] = p[j * 3 - 3] + sin(ang) * seg;
+                // never into the page, however far it splays
+                p[j * 3 + 1] = Math.max(floor + 0.2f, p[j * 3 - 2] - cos(ang) * cos(angX) * seg);
+                p[j * 3 + 2] = p[j * 3 - 1] + sin(angX) * seg;
+            }
+            m.paint(INK);
+            for (int j = 0; j + 1 < n; j++) {
+                float w = 0.04f - 0.008f * j;
+                m.bone(TISSUE, p[j * 3], p[j * 3 + 1], p[j * 3 + 2], p[j * 3 + 3], p[j * 3 + 4], p[j * 3 + 5], w, w, 0.01f);
+            }
+            int e = (n - 1) * 3;
+            float bead = 0.045f + 0.03f * grow;
+            m.box(TISSUE, p[e], p[e + 1] - bead, p[e + 2], bead, bead, bead, ang, angX, 0);
+            // a drop falling from it, gone before it meets the page
+            float fall = frac(t * 0.018f + hash(i + 400, seed) + 0.5f);
+            float dy = p[e + 1] - 2 * bead - fall * fall * 2.2f;
+            if (dy > floor + 0.06f) m.box(TISSUE, p[e], dy, p[e + 2] - 0.3f * glide * fall, 0.035f, 0.05f, 0.035f);
+        }
+        // blighted: shards of the Blight through its top edge
+        if (!gold) {
+            m.paint(CHITIN_EDGE).box(TISSUE, 0.9f, top + 0.2f, 0.02f, 0.07f, 0.22f, 0.07f, 0.2f, 0.15f, -0.35f);
+            m.paint(l.tip).box(GLOW, 0.98f, top + 0.42f, 0.04f, 0.035f, 0.035f, 0.035f);
+            m.paint(CHITIN_EDGE).box(TISSUE, -1.05f, top + 0.14f, -0.02f, 0.06f, 0.16f, 0.06f, -0.3f, -0.1f, 0.3f);
+            m.paint(l.tip).box(GLOW, -1.11f, top + 0.3f, -0.03f, 0.03f, 0.03f, 0.03f);
+        }
+        m.identity();
+    }
+
+    private static final int[] DRIP_AT = {1, 4, 6, 9, 12};
+
+    /** How far the Redactor's lower edge tooth {@code i} hangs. */
+    private static float lowTooth(int i, float t, float splay, int seed) {
+        return (0.07f + 0.2f * hash(i + 50, seed) + 0.05f * (1 + sin(t * 0.1f + i * 0.7f + seed))) * splay;
+    }
+
+    /**
+     * A Quill: a fast flyer that dives out of the sun-glare and pins you with an ink stroke. A great feather quill
+     * flying nib first (+z): the steel nib its beak (slit inked, tip lit, two lit eyes either side), the bare calamus
+     * behind it, then the vane, its barbs rows of thin slats either side of the shaft that are its wings: each barb two
+     * slats, the inner vellum, the outer dipped in ink, flapping round the shaft with the beat running back along the
+     * vane and lagging out to the tips. Ink drips from the nib on a swinging chain and falls in drops. {@code dive}
+     * (0..1) takes it from level flight to the stoop: nose down, wings folded back and up into a dart, and the ink
+     * stroke it pins you with streaming out behind. Its shaft's middle flies at y 1.5 in its own frame.
+     */
+    public static void quill(CellMesh m, boolean gold, float t, float dive, int seed) {
+        Look l = look(gold);
+        float d = ease(dive);
+        float ph = t * 0.55f + seed;
+        float cy = 1.5f + 0.09f * sin(ph - 0.6f) * (1 - d);
+        float pitch = 0.08f + 1.0f * d + 0.05f * sin(ph) * (1 - d);
+        m.frame(0, cy, 0, 0.06f * sin(t * 0.04f + seed) * (1 - d), pitch, 0.08f * sin(t * 0.05f + seed) * (1 - d));
+        // the shaft: calamus behind the nib, the rachis on back through the vane, tapering
+        m.paint(skin(gold, QUILL_SHAFT));
+        m.bone(TISSUE, 0, 0, 0.95f, 0, 0, 0.42f, 0.07f, 0.07f, 0.01f);
+        m.bone(TISSUE, 0, 0, 0.42f, 0, 0, -0.6f, 0.055f, 0.06f, 0.01f);
+        m.bone(TISSUE, 0, 0, -0.6f, 0, 0.02f, -1.6f, 0.04f, 0.045f, 0.01f);
+        m.paint(l.trim);
+        m.face(GLOW, 2, -0.3f, -1, 0.3f, 1, 0.012f);
+        // the nib: a steel wedge, its slit inked, its tip lit, two lit eyes
+        m.paint(NIB_STEEL).box(TISSUE, 0, 0, 1.1f, 0.1f, 0.08f, 0.18f);
+        m.paint(l.tip);
+        m.face(GLOW, 0, 0.1f, 0.1f, 0.5f, 0.7f, 0.012f);
+        m.face(GLOW, 1, -0.5f, 0.1f, -0.1f, 0.7f, 0.012f);
+        m.paint(NIB_STEEL).box(TISSUE, 0, -0.015f, 1.37f, 0.07f, 0.055f, 0.1f);
+        m.paint(NIB_DARK).face(TISSUE, 2, -0.12f, -1, 0.12f, 1, 0.006f);
+        m.paint(NIB_DARK).box(TISSUE, 0, -0.025f, 1.51f, 0.035f, 0.032f, 0.05f);
+        m.paint(l.tip).box(GLOW, 0, -0.03f, 1.57f, 0.018f, 0.018f, 0.02f);
+        if (!gold) {
+            m.paint(CHITIN_EDGE).box(TISSUE, 0, 0.1f, 0.75f, 0.05f, 0.1f, 0.05f, 0, -0.5f, 0);
+            m.paint(l.tip).box(GLOW, 0, 0.2f, 0.71f, 0.025f, 0.025f, 0.025f);
+        }
+        // the vane: barbs of two slats either side, flapping round the shaft, the beat running back and out
+        float amp = 0.75f * (1 - d) + 0.05f * d;
+        float sweep = 0.3f + 0.8f * d, lift = 0.55f * d;
+        int inner = skin(gold, VELLUM), outer = gold ? mix(INK, GOLD_PLATE, 0.6f) : 0x2A2C36;
+        int barbs = 9;
+        float z0 = 0.38f, z1 = -1.5f, slat = (z0 - z1) / (barbs - 1) * 0.62f;
+        for (int i = 0; i < barbs; i++) {
+            float u = i / (float) (barbs - 1);
+            float z = z0 + (z1 - z0) * u;
+            float len = 0.22f + 0.62f * sin(PI * (0.15f + 0.8f * u));
+            float a1 = lift + amp * sin(ph - u * 1.1f), a2 = a1 + 0.25f * d + amp * 0.55f * sin(ph - u * 1.1f - 0.9f);
+            float sw = sweep + 0.25f * u;
+            float l1 = len * 0.55f, l2 = len * 0.5f;
+            for (int s = -1; s <= 1; s += 2) {
+                float ox = s * 0.05f;
+                // inner slat
+                float dx = s * cos(a1) * cos(sw), dy = sin(a1) * cos(sw), dz = -sin(sw);
+                float ex = ox + dx * l1, ey = dy * l1, ez = z + dz * l1;
+                m.paint(inner).bone(TISSUE, ox, 0, z, ex, ey, ez, slat, 0.018f, 0.01f, -s * sin(a1), cos(a1), 0);
+                // outer slat, ink-dipped, lagging
+                float sw2 = sw + 0.15f;
+                float fx = ex + s * cos(a2) * cos(sw2) * l2, fy = ey + sin(a2) * cos(sw2) * l2, fz = ez - sin(sw2) * l2;
+                m.paint(outer).bone(TISSUE, ex, ey, ez, fx, fy, fz, slat * 0.9f, 0.016f, 0.01f, -s * sin(a2), cos(a2), 0);
+                if ((i & 1) == 0) m.paint(l.tip).face(GLOW, 2, -0.6f, 0.7f, 0.6f, 0.95f, 0.012f);
+            }
+        }
+        // where the nib is, for its ink
+        float[] tip = m.tmp;
+        m.at(0, -0.05f, 1.55f, tip, 0);
+        // the ink stroke it pins with, streaming out behind it in the stoop
+        if (d > 0.05f) {
+            for (int k = 0; k < 6; k++) {
+                float z = -1.75f - k * 0.34f, w = 0.06f * (1 - k * 0.1f);
+                m.paint(INK, d * (0.85f - k * 0.13f)).box(MEMBRANE, 0.02f * sin(k * 1.7f + t * 0.3f), -0.02f, z, w, w, 0.17f);
+            }
+        }
+        m.identity();
+        // the ink at its nib: a swinging chain of drips (trailing back as it flies), and a drop falling
+        float[] p = m.joints;
+        p[0] = tip[0];
+        p[1] = tip[1];
+        p[2] = tip[2];
+        int n = 3;
+        float ang = 0, angX = 0;
+        for (int j = 1; j < n; j++) {
+            ang += 0.18f * sin(t * 0.12f - j * 0.8f + seed);
+            angX += -0.35f * (1 - d) + 0.12f * sin(t * 0.1f - j * 0.7f + seed);
+            p[j * 3] = p[j * 3 - 3] + sin(ang) * 0.08f;
+            p[j * 3 + 1] = Math.max(0.08f, p[j * 3 - 2] - cos(ang) * cos(angX) * 0.08f);
+            p[j * 3 + 2] = p[j * 3 - 1] + sin(angX) * 0.08f;
+        }
+        m.paint(INK);
+        for (int j = 0; j + 1 < n; j++) {
+            float w = 0.026f - 0.006f * j;
+            m.bone(TISSUE, p[j * 3], p[j * 3 + 1], p[j * 3 + 2], p[j * 3 + 3], p[j * 3 + 4], p[j * 3 + 5], w, w, 0.008f);
+        }
+        int e = (n - 1) * 3;
+        m.box(TISSUE, p[e], p[e + 1] - 0.03f, p[e + 2], 0.03f, 0.03f, 0.03f);
+        float fall = frac(t * 0.03f + seed * 0.21f);
+        float dy = p[e + 1] - 0.08f - fall * fall * 1.4f;
+        if (dy > 0.05f) m.box(TISSUE, p[e], dy, p[e + 2] - 0.4f * fall * (1 - d), 0.025f, 0.035f, 0.025f);
+    }
+
+    /**
+     * The ink pool a Quill leaves where its stroke lands (it slows anyone in it): flat blocks of glossy ink on the page,
+     * a few lobes and splashes round a middle, a sheen of the Blight's blue in it, and square ripples spreading out and
+     * fading. {@code spread} (0..1) is how far it has run out from where it landed (it shrinks back as it dries).
+     */
+    public static void inkPool(CellMesh m, float t, float spread, int seed) {
+        float s = 1.4f * Math.max(0.05f, spread);
+        m.paint(INK).box(TISSUE, 0, 0.012f, 0, 0.6f * s, 0.012f, 0.55f * s);
+        for (int i = 0; i < 7; i++) {
+            float a = i * TAU / 7 + hash(i, seed) * 0.6f, r = (0.45f + 0.3f * hash(i + 10, seed)) * s;
+            float h = (0.18f + 0.18f * hash(i + 20, seed)) * s;
+            m.box(TISSUE, sin(a) * r, 0.011f, cos(a) * r, h, 0.011f, h * (0.7f + 0.6f * hash(i + 30, seed)), a, 0, 0);
+        }
+        for (int i = 0; i < 6; i++) {
+            float a = i * 1.9f + seed, r = (0.95f + 0.35f * hash(i + 40, seed)) * s, h = 0.04f + 0.04f * hash(i + 50, seed);
+            m.box(TISSUE, sin(a) * r, 0.008f, cos(a) * r, h, 0.008f, h);
+        }
+        // its gloss, and the Blight's sheen in it
+        m.paint(0x3A4058).box(TISSUE, -0.15f * s, 0.026f, 0.1f * s, 0.18f * s, 0.002f, 0.05f * s);
+        m.box(TISSUE, 0.12f * s, 0.026f, -0.15f * s, 0.08f * s, 0.002f, 0.035f * s);
+        m.paint(mix(INK, BLUE, 0.5f + 0.2f * sin(t * 0.08f + seed))).box(GLOW, 0.2f * s, 0.027f, 0.15f * s, 0.05f * s, 0.002f, 0.05f * s);
+        // ripples: square rings spreading and fading
+        for (int k = 0; k < 2; k++) {
+            float f = frac(t * 0.025f + k * 0.5f + seed * 0.1f), r = (0.3f + 0.9f * f) * s, w = 0.03f;
+            m.paint(0x2A2E40, 0.7f * (1 - f));
+            m.box(MEMBRANE, 0, 0.03f, r, r, 0.004f, w);
+            m.box(MEMBRANE, 0, 0.03f, -r, r, 0.004f, w);
+            m.box(MEMBRANE, r, 0.03f, 0, w, 0.004f, r - w);
+            m.box(MEMBRANE, -r, 0.03f, 0, w, 0.004f, r - w);
+        }
+    }
 }
