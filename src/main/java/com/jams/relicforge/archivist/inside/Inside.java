@@ -326,6 +326,7 @@ public final class Inside {
         }
         if (server.getTickCount() % 10 == 0) {
             InsideWork.stacksLayout(level);
+            InsideWork.seededLayout(level);
             refresh(level, s);
             Hazards.bridges(level, s);
             for (ServerPlayer p : inside) {
@@ -513,7 +514,7 @@ public final class Inside {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsidePacket(one.cleanMask(), one.eyeMask(), g.lit(),
                 InsideRules.spokeNeeds(onRing(p.server, ring).size(), g.battery.length), g.spokeOpen, charge, marked, fade, graftData(s),
                 Hazards.feverAt(s, p).ordinal(), Hazards.feverLeft(s, p), Hazards.shielded(s, p), ring, ring == 1 ? Stacks.liftIn(s) : ring == 2 ? Scriptorium.liftIn(s) : ring == 3 ? Chamber.liftIn(s) : -1,
-                s.time, g.eyesOpen()));
+                s.time, g.eyesOpen(), com.jams.relicforge.core.archivist.inside.layout.RingLayouts.seed()));
     }
 
     /** Grafted ground as {r, z, radius} triples, for the sky to paint. */
@@ -544,6 +545,13 @@ public final class Inside {
     }
 
     // ---- events -----------------------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    /** The rings' layouts are rolled from the world's seed (G1A): set before any of their chunks are made. */
+    @SubscribeEvent
+    public static void onAboutToStart(net.minecraftforge.event.server.ServerAboutToStartEvent event) {
+        com.jams.relicforge.core.archivist.inside.layout.RingLayouts.seed(event.getServer().getWorldData().worldGenOptions().seed());
+    }
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {

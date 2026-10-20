@@ -172,6 +172,25 @@ final class InsideWork {
         }
     }
 
+    /** Which layout the rings' blocks were laid with (0 the fixed plans; the seeded layouts, G1A-G4A, raise it). Bump to redraw every band. */
+    static final int SEEDED_LAYOUT = 0;
+
+    /**
+     * Every band redrawn once in a world laid out before {@link #SEEDED_LAYOUT}: loaded chunks now, the rest marked to be
+     * redrawn when they next load (cheap: only marks).
+     */
+    static void seededLayout(ServerLevel level) {
+        InsideState s = InsideState.of(level.getServer());
+        if (s.layout >= SEEDED_LAYOUT) return;
+        s.layout = SEEDED_LAYOUT;
+        s.setDirty();
+        for (int d = 0; d < RingPlan.DISTRICTS; d++) restampDistrict(level, d);
+        int half = Bands.TWO_HALF + RingPlan.WALL_THICK;
+        restamp(level, Bands.TWO_LEN, 0, Bands.TWO_Z - half, Bands.TWO_LEN - 1, Bands.TWO_Z + half - 1, LO, HI);
+        half = Bands.THREE_HALF + RingPlan.WALL_THICK;
+        restamp(level, Bands.THREE_LEN, 0, Bands.THREE_Z - half, Bands.THREE_LEN - 1, Bands.THREE_Z + half - 1, LO, HI);
+    }
+
     /** Redraws a whole district (its crust washing off once its spawners are cleansed). */
     static void restampDistrict(ServerLevel level, int d) {
         int s = RingPlan.start(d), e = RingPlan.start((d + 1) % RingPlan.DISTRICTS);
