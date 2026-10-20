@@ -57,6 +57,7 @@ public class HeartView {
         }
         String out = a[0], mode = a.length > 1 ? a[1] : "heart";
         if (mode.equals("fallen")) fallen(out + "/heart-fallen.png");
+        else if (mode.equals("room")) room(out + "/heart-room.png");
         else if (mode.equals("debug")) debug(out + "/heart-debug.png", a.length > 2 ? a[2] : "grab");
         else {
             // a third argument renders just that one (chamber, ledge or root)
@@ -69,6 +70,10 @@ public class HeartView {
 
     // ---- the chamber's blocks ----------------------------------------------------------------------------------
 
+    /** The room's moving parts for the next {@link #load} (P1A, P2A): plate heights, the pupil's pit, the rams. */
+    static int[] plates = new int[com.jams.relicforge.core.archivist.inside.HeartArena.PLATES], rams = new int[6];
+    static int pupil;
+
     static void load(int[] ch, boolean caged) {
         charges = ch;
         int r = Bands.HEART_R + 4;
@@ -80,6 +85,9 @@ public class HeartView {
         HeartPlan.View hv = new HeartPlan.View() {
             public int ledge(int i) { return ch[i]; }
             public boolean caged() { return caged; }
+            public int plate(int p) { return plates[p]; }
+            public int pupil() { return pupil; }
+            public int ram(int i) { return rams[i]; }
         };
         InsidePlan.View v = new InsidePlan.View() {
             public boolean clean(int d) { return false; }
@@ -605,6 +613,137 @@ public class HeartView {
             float[] cam = lookAt(b[0] + Math.sin(a) * r, STAND + 4, b[1] + Math.cos(a) * r, b[0], STAND + 2.8, b[1], 55);
             g.drawImage(render(cam, 640, 400), (k % 2) * 640, (k / 2) * 400, null);
         }
+        AMBIENT = 0.035f;
+        g.dispose();
+        ImageIO.write(sheet, "png", new File(out));
+        System.out.println(out);
+    }
+
+    // ---- the room at work (Region 7, P1A P2A) ---------------------------------------------------------------------
+
+    static void room(String out) throws Exception {
+        int W = 1280;
+        BufferedImage sheet = new BufferedImage(W, 720 + 420 + 520, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        float t = 410;
+        // ---- 1: the floor torn up round the Fallen's slam; its charge stopped dead on a risen plate
+        java.util.Arrays.fill(plates, 0);
+        java.util.Arrays.fill(rams, 0);
+        pupil = 0;
+        int[] up = {12 + 1, 12 + 2, 12 + 3, 24 + 2, 24 + 3, 0 + 1, 12 + 7, 24 + 8};
+        for (int p : up) plates[p] = 4;
+        plates[12 + 4] = -3;
+        plates[24 + 4] = -3;
+        plates[0 + 4] = 3;
+        load(new int[] {3, 1, 0, 2, 0, 0}, false);
+        clear();
+        sceneLights(CX, F + HeartPlan.HANG, CZ, 0);
+        // stunned against plate 12+2 (ring 1, sector 2), coming from the middle
+        double sa = Math.toDegrees(com.jams.relicforge.core.archivist.inside.HeartArena.sectorMid(2));
+        double[] fp = polar(21.6, sa);
+        double fy = Math.atan2(fp[0] - CX, fp[1] - CZ);
+        HeartModels.fallen(begin(), t, 0, 0.3f, 0, 1, 0.3f, 5);
+        add(fp[0], STAND, fp[1], fy);
+        // players: one behind the plate it hit, one on a risen plate, one striking its eye
+        double[] p1 = polar(31, sa + 4), p2 = polar(42, sa + 30);
+        person(0x8F3A3A, 0, t);
+        add(p1[0], STAND, p1[1], Math.atan2(fp[0] - p1[0], fp[1] - p1[1]));
+        person(0x3A5A8F, 1, t);
+        add(p2[0], STAND + 4, p2[1], Math.atan2(CX - p2[0], CZ - p2[1]));
+        double[] p3 = polar(17.5, sa - 3);
+        person(0x3A8F5A, 3, t);
+        add(p3[0], STAND, p3[1], Math.atan2(fp[0] - p3[0], fp[1] - p3[1]));
+        light(fp[0], STAND + 4, fp[1], 0.55f, 0.75f, 1.0f, 2.5f, 20, 16);
+        double[] cp = polar(9, sa - 48);
+        float[] cam = lookAt(cp[0], STAND + 6.5, cp[1], fp[0], STAND + 2.5, fp[1], 62);
+        BufferedImage img = render(cam, W, 720);
+        Graphics2D ig = img.createGraphics();
+        label(ig, "P1: the iris plates. Risen plates (cover, high ground) and sunk ones (trenches); the Fallen charged into a risen plate and stands stunned, eye open", W);
+        tag(ig, cam, W, 720, "stunned on a risen plate", fp[0], STAND + 6.6, fp[1]);
+        double[] sk = com.jams.relicforge.core.archivist.inside.HeartArena.middle(12 + 4);
+        tag(ig, cam, W, 720, "a sunk plate (trench)", sk[0], F - 1, sk[1]);
+        tag(ig, cam, W, 720, "on a risen plate", p2[0], STAND + 6.5, p2[1]);
+        ig.dispose();
+        g.drawImage(img, 0, 0, null);
+
+        // ---- 2: the pupil open: a stepped pit over the eye's dark, the Fallen fallen in
+        java.util.Arrays.fill(plates, 0);
+        pupil = com.jams.relicforge.core.archivist.inside.HeartArena.PUPIL_OPEN;
+        load(new int[] {0, 0, 0, 0, 0, 0}, false);
+        clear();
+        sceneLights(CX, F + HeartPlan.HANG, CZ, 0);
+        // the open pit lights it from the eye's dark: blight blue, not the lens's gold
+        lights.removeIf(l -> l[1] == F + 2.5f);
+        light(CX, F - 2, CZ, 0.35f, 0.55f, 1.0f, 3.5f, 60, 40);
+        double[] fq = polar(6, 210);
+        HeartModels.fallen(begin(), t + 30, 0, 0.3f, 0, 1, 0.6f, 5);
+        add(fq[0], F - 5, fq[1], Math.atan2(CX - fq[0], CZ - fq[1]) + 2.4);
+        light(fq[0] + 2, F - 1, fq[1], 0.55f, 0.75f, 1.0f, 2.5f, 20, 16);
+        double[] q1 = polar(21, 200);
+        person(0x8F3A3A, 3, t);
+        add(q1[0], STAND, q1[1], Math.atan2(fq[0] - q1[0], fq[1] - q1[1]));
+        double[] q2 = polar(16.5, 228);
+        person(0x3A5A8F, 1, t);
+        add(q2[0], F - 3, q2[1], Math.atan2(q1[0] - q2[0], q1[1] - q2[1]));
+        double[] qc = polar(25, 205);
+        cam = lookAt(qc[0], STAND + 7, qc[1], fq[0], F - 3, fq[1], 64);
+        img = render(cam, W / 2, 420);
+        ig = img.createGraphics();
+        label(ig, "P1: the pupil open: a stepped pit 6 deep; the Fallen charged into it (long stun, 1.5x)", W / 2);
+        ig.dispose();
+        g.drawImage(img, 0, 720, null);
+
+        // ---- 3: a ram thrust out on the beat, the Fallen caught in front of it
+        pupil = 0;
+        java.util.Arrays.fill(rams, 0);
+        rams[0] = com.jams.relicforge.core.archivist.inside.HeartArena.THRUST;
+        load(new int[] {3, 3, 0, 0, 0, 0}, false);
+        clear();
+        sceneLights(CX, F + HeartPlan.HANG, CZ, 0);
+        double ra = Math.toDegrees(com.jams.relicforge.core.archivist.inside.HeartArena.ramAngle(0));
+        double[] rp = polar(Bands.HEART_R - 6 - 2.4, ra);
+        HeartModels.fallen(begin(), t + 60, 0, 0.3f, 0, 1, 0.3f, 5);
+        add(rp[0], STAND, rp[1], Math.atan2(CX - rp[0], CZ - rp[1]) + 2.6);
+        double[] pr = polar(Bands.HEART_R - 15, ra + 4);
+        person(0x3A8F5A, 1, t);
+        add(pr[0], STAND, pr[1], Math.atan2(CX - pr[0], CZ - pr[1]));
+        double[] rc = polar(Bands.HEART_R - 12, ra - 24);
+        double[] rf = com.jams.relicforge.core.archivist.inside.HeartArena.ramFace(0, 6);
+        light(rf[0], STAND + 3, rf[1], 1.0f, 0.8f, 0.5f, 1.5f, 30, 18);
+        cam = lookAt(rc[0], STAND + 4, rc[1], rp[0], STAND + 2.5, rp[1], 64);
+        img = render(cam, W / 2, 420);
+        ig = img.createGraphics();
+        label(ig, "P2: a ram thrust 6 out of the wall on the beat; lure the Fallen in front of it", W / 2);
+        tag(ig, cam, W / 2, 420, "ram", rf[0], STAND + 7, rf[1]);
+        ig.dispose();
+        g.drawImage(img, W / 2, 720, null);
+
+        // ---- 4: the last stand from high up: rams crept in to 24, cover plates up before a burst
+        java.util.Arrays.fill(plates, 0);
+        for (int p : new int[] {12 + 1, 12 + 5, 12 + 9, 24 + 3, 24 + 7, 24 + 11}) plates[p] = 4;
+        java.util.Arrays.fill(rams, com.jams.relicforge.core.archivist.inside.HeartArena.RAM_MAX);
+        load(new int[] {3, 2, 1, 3, 0, 2}, false);
+        clear();
+        sceneLights(CX, F + HeartPlan.HANG, CZ, 0);
+        HeartModels.lastStand(begin(), t, 0.4f, 5);
+        add(CX, STAND, CZ, 0);
+        AMBIENT = 0.09f;
+        double[][] ps = {polar(30, 15), polar(40, 75), polar(28, 200)};
+        int[] shirts = {0x8F3A3A, 0x3A5A8F, 0x3A8F5A};
+        for (int i = 0; i < 3; i++) {
+            person(shirts[i], 1, t);
+            add(ps[i][0], STAND, ps[i][1], 0);
+        }
+        cam = lookAt(CX - 30, F + 46, CZ - 30, CX + 4, F, CZ + 4, 74);
+        img = render(cam, W, 520);
+        ig = img.createGraphics();
+        for (int i : new int[] {0, 1, 4}) {
+            double[] f4 = com.jams.relicforge.core.archivist.inside.HeartArena.ramFace(i, com.jams.relicforge.core.archivist.inside.HeartArena.RAM_MAX);
+            tag(ig, cam, W, 520, "ram, crept in", f4[0], STAND + 7, f4[1]);
+        }
+        label(ig, "P2 + P1 in the last stand: the rams crept in 24 between the ribs, plates risen round the hall as cover from its burst", W);
+        ig.dispose();
+        g.drawImage(img, 0, 720 + 420, null);
         AMBIENT = 0.035f;
         g.dispose();
         ImageIO.write(sheet, "png", new File(out));

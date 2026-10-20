@@ -39,6 +39,23 @@ public final class HeartPlan {
         default int ledge(int i) { return 0; }
         /** Whether the Heart still hangs in its cage. */
         default boolean caged() { return true; }
+        /** The cage's bars still standing, 0..{@link #BARS} (they snap one by one as it breaks). */
+        default int bars() { return caged() ? BARS : 0; }
+        /** Plate p's height ({@link HeartArena}: up for cover, down for a trench, 0 flush). */
+        default int plate(int p) { return 0; }
+        /** The open pupil's pit radius, 0 shut. */
+        default int pupil() { return 0; }
+        /** How far ram i stands out of the wall into the hall, 0 home. */
+        default int ram(int i) { return 0; }
+    }
+
+    /** Each bar's rank: bars with a rank at or past the bars still standing are gone (the highest rank snaps first). */
+    private static final int[] BAR_RANK = {0, 4, 2, 6, 1, 5, 3, 7};
+
+    /** The bar (0..BARS-1, round the cage from +x) that snaps when {@code standing} bars stand. */
+    public static int barSnapping(int standing) {
+        for (int k = 0; k < BARS; k++) if (BAR_RANK[k] == standing - 1) return k;
+        return 0;
     }
 
     public static final View FRESH = new View() {};
@@ -92,19 +109,55 @@ public final class HeartPlan {
             }
             return;
         }
-        // the floor: the iris from behind, rings of plate round the pupil
-        if (FLOOR >= lo && FLOOR <= hi) {
-            Fill f = r < PUPIL - 1 ? Fill.LENS : r < PUPIL ? Fill.LENS_RIM : Math.floorMod((int) r, IRIS_RING) == 0 ? Fill.PLATE_RIB : Fill.PLATE;
-            s.put(x, FLOOR, z, f, 0);
+        // the floor: the iris from behind, rings of plate round the pupil; its plates up or down, the pupil open into a pit
+        Fill f = r < PUPIL - 1 ? Fill.LENS : r < PUPIL ? Fill.LENS_RIM : Math.floorMod((int) r, IRIS_RING) == 0 ? Fill.PLATE_RIB : Fill.PLATE;
+        Fill under = r < PUPIL ? Fill.PUPIL : Fill.PLATE_DARK;
+        int pit = HeartArena.pitDepth(v.pupil(), r);
+        int plate = pit > 0 ? -1 : HeartArena.plateAt(xc, zc);
+        int h = plate < 0 ? 0 : v.plate(plate);
+        if (pit > 0) {
+            // a stepped bowl down to the eye's dark: each step's tread plate, the bottom the pupil itself
+            int bed = FLOOR - pit;
+            for (int y = Math.max(lo, FLOOR - 6); y <= Math.min(hi, bed); y++) s.put(x, y, z, y == bed && pit < HeartArena.PIT_DEEP ? Fill.PLATE_DARK : Fill.PUPIL, 0);
+        } else {
+            int at = FLOOR + h;
+            for (int y = Math.max(lo, FLOOR - 6); y <= Math.min(hi, at); y++) {
+                Fill g = y == at ? f : y >= FLOOR ? Fill.PLATE_DARK : under;
+                // a risen plate's lit seam a block under its top, so its edge reads in the dark
+                if (h >= 3 && y == at - 1 && plateEdge(xc, zc, plate)) g = Fill.LENS_RIM;
+                s.put(x, y, z, g, 0);
+            }
         }
-        for (int y = Math.max(lo, FLOOR - 6); y <= Math.min(hi, FLOOR - 1); y++) s.put(x, y, z, r < PUPIL ? Fill.PUPIL : Fill.PLATE_DARK, 0);
         // the vault, a dome down from the crown
         double dome = top - (HEART_HIGH * 0.35) * (r / HEART_R) * (r / HEART_R);
         int vault = (int) Math.floor(dome);
         for (int y = Math.max(lo, vault); y <= Math.min(hi, top); y++) s.put(x, y, z, y == vault ? Fill.PLATE_DARK : Fill.TISSUE_DEEP, 0);
         for (int y = Math.max(lo, top + 1); y <= hi; y++) s.put(x, y, z, Fill.BARRIER, 0);
-        root(x, z, r, v.caged(), lo, Math.min(hi, vault - 1), s);
+        root(x, z, r, v.bars(), lo, Math.min(hi, vault - 1), s);
         ledge(x, z, r, ri, off, v.ledge(ri), lo, hi, s);
+        rams(x, z, xc, zc, v, lo, hi, s);
+    }
+
+    /** Whether (x, z) is at the rim of its plate (a seam or another ring a block away). */
+    static boolean plateEdge(double x, double z, int plate) {
+        return HeartArena.plateAt(x + 1, z) != plate || HeartArena.plateAt(x - 1, z) != plate || HeartArena.plateAt(x, z + 1) != plate
+                || HeartArena.plateAt(x, z - 1) != plate;
+    }
+
+    /** The wall's rams standing out into the hall: a block of plate, its face ribbed, a lamp in its middle like an eye. */
+    static void rams(int x, int z, double xc, double zc, View v, int lo, int hi, Sink s) {
+        for (int i = 0; i < HeartArena.RAMS; i++) {
+            int out = v.ram(i);
+            if (!HeartArena.underRam(i, out, xc, zc)) continue;
+            double[] fr = HeartArena.ramFrame(i, xc, zc);
+            boolean face = fr[0] <= Bands.HEART_R - out + 1, rim = Math.abs(fr[1]) > HeartArena.RAM_HALF - 0.5;
+            for (int y = Math.max(lo, FLOOR + 1); y <= Math.min(hi, FLOOR + HeartArena.RAM_H); y++) {
+                boolean top = y == FLOOR + HeartArena.RAM_H;
+                Fill g = face && Math.abs(fr[1]) < 1 && y == FLOOR + 3 ? Fill.LAMP : face || rim || top ? Fill.PLATE_RIB : Fill.PLATE_DARK;
+                s.put(x, y, z, g, 0);
+            }
+            return;
+        }
     }
 
     /** A rib's ledge, the stair up to it (running along the wall from the ledge's one side), and its battery and lance. */
@@ -140,7 +193,7 @@ public final class HeartPlan {
     }
 
     /** The root down from the crown, thickening into the cage the Heart hangs in (its bars gone once it's cracked). */
-    static void root(int x, int z, double r, boolean caged, int lo, int hi, Sink s) {
+    static void root(int x, int z, double r, int bars, int lo, int hi, Sink s) {
         if (r > CAGE_R + 1) return;
         int crown = FLOOR + HEART_HIGH;
         // the trunk: thick at the crown, thinning to the cage's top
@@ -152,10 +205,11 @@ public final class HeartPlan {
         // the cage's crown, a ring of plate, and its bars down to its foot
         if (r > CAGE_R - 1 && r <= CAGE_R + 1) {
             if (in(FLOOR + CAGE_HI, lo, hi)) s.put(x, FLOOR + CAGE_HI, z, Fill.PLATE_DARK, 0);
-            if (!caged) return;
+            if (bars <= 0) return;
             double a = Math.atan2(z + 0.5 - HEART_Z - 0.5, x + 0.5 - HEART_X - 0.5);
             double k = (a / (Math.PI * 2) + 1) * BARS;
             if (Math.abs(k - Math.round(k)) * (Math.PI * 2 * CAGE_R / BARS) > 0.5) return;
+            if (BAR_RANK[(int) Math.floorMod(Math.round(k), (long) BARS)] >= bars) return;
             for (int y = Math.max(lo, FLOOR + CAGE_LO); y < Math.min(hi + 1, FLOOR + CAGE_HI); y++) s.put(x, y, z, Fill.CRUST, 1);
             if (in(FLOOR + CAGE_LO - 1, lo, hi)) s.put(x, FLOOR + CAGE_LO - 1, z, Fill.VEIN, 0);
         }

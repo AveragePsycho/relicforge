@@ -37,6 +37,10 @@ public final class HeartProgress {
     public int recallStrength;
     /** When the current form began (the rings' clock). */
     public long formAt;
+    /** The cage's bars still standing (they snap one by one as the Root breaks). */
+    public int bars = HeartPlan.BARS;
+    /** The room's moving floor, pupil and rams (P1A, P2A). */
+    public final HeartArena arena = new HeartArena();
 
     /** Lances that crack the cage: four, one more for every two more people in the chamber. */
     public static int cageNeeds(int players) {
@@ -150,6 +154,8 @@ public final class HeartProgress {
         cutMask = 0;
         recallStrength = 0;
         formAt = 0;
+        bars = HeartPlan.BARS;
+        arena.reset();
     }
 
     public HeartProgress copy() {
@@ -160,6 +166,8 @@ public final class HeartProgress {
         h.cutMask = cutMask;
         h.recallStrength = recallStrength;
         h.formAt = formAt;
+        h.bars = bars;
+        arena.copyInto(h.arena);
         return h;
     }
 
@@ -169,6 +177,10 @@ public final class HeartProgress {
         return new HeartPlan.View() {
             public int ledge(int i) { return h.ledgeLevel(i); }
             public boolean caged() { return h.caged(); }
+            public int bars() { return h.caged() ? h.bars : 0; }
+            public int plate(int p) { return h.arena.height[p]; }
+            public int pupil() { return h.arena.pupil; }
+            public int ram(int i) { return h.arena.ram[i]; }
         };
     }
 }

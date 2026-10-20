@@ -196,6 +196,30 @@ public final class InsideCommands {
                             if (h == null) return fail(c, "The Heart isn't here");
                             h.setHealth(h.getMaxHealth() * com.jams.relicforge.core.archivist.inside.HeartProgress.RECALL_AT * 0.99f);
                             return 1;
+                        }))
+                        // the room at work (Region 7): the pupil opened, every ram thrust, a few plates up and down, all put back
+                        .then(Commands.literal("pupil").executes(c -> {
+                            InsideState.of(c.getSource().getServer()).heart.arena.openPupil(com.jams.relicforge.core.archivist.inside.heart.HeartMoves.PUPIL_STAY);
+                            return 1;
+                        }))
+                        .then(Commands.literal("ram").executes(c -> {
+                            var a = InsideState.of(c.getSource().getServer()).heart.arena;
+                            for (int i = 0; i < com.jams.relicforge.core.archivist.inside.HeartArena.RAMS; i++) a.thrust(i);
+                            return 1;
+                        }))
+                        .then(Commands.literal("plates").executes(c -> {
+                            var a = InsideState.of(c.getSource().getServer()).heart.arena;
+                            var r = c.getSource().getLevel().random;
+                            for (int p = 0; p < com.jams.relicforge.core.archivist.inside.HeartArena.PLATES; p++) {
+                                if (r.nextInt(4) != 0) continue;
+                                a.move(p, r.nextInt(3) == 0 ? com.jams.relicforge.core.archivist.inside.HeartArena.SINK : com.jams.relicforge.core.archivist.inside.HeartArena.RISE,
+                                        com.jams.relicforge.core.archivist.inside.HeartArena.TELL, com.jams.relicforge.core.archivist.inside.HeartArena.GRIND, 400);
+                            }
+                            return 1;
+                        }))
+                        .then(Commands.literal("settle").executes(c -> {
+                            InsideState.of(c.getSource().getServer()).heart.arena.settle();
+                            return 1;
                         })))
                 .then(Commands.literal("three")
                         .executes(InsideCommands::describe)

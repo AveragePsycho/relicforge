@@ -392,6 +392,8 @@ public final class InsideCues {
     /** The guardians' shared cues; each guardian's own cues are numbered in its own block (PhagocyteCues, CuratorCues, ScrivenerCues). */
     public static final int GUARD_WAKE = 300, GUARD_FALL = 301, GUARD_HELD = 302;
     public static final int PHAGOCYTE_CUES = 310, CURATOR_CUES = 330, SCRIVENER_CUES = 350;
+    /** The Heart's fight polished (Region 7): its own cue file, archivist.inside.heart.HeartCues, thirty ids from here. */
+    public static final int HEART_CUES = 370;
 
     /** Ring {@code ring}'s guardian wakes at (its battery) {@code at}; the shockwave runs {@code radius}. */
     public static void guardWake(ServerLevel level, Vec3 at, double radius, int ring) {
