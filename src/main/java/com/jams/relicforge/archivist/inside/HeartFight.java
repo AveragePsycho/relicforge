@@ -178,8 +178,8 @@ public final class HeartFight {
 
     /** Where rib i's tendril roots: the cage's foot, toward its rib. */
     public static Vec3 tendrilBase(int i) {
-        double a = HeartPlan.ribAngle(i);
-        return new Vec3(HEART_X + 0.5 + Math.cos(a) * HeartPlan.CAGE_R, FLOOR + HeartPlan.CAGE_LO, HEART_Z + 0.5 + Math.sin(a) * HeartPlan.CAGE_R);
+        double[] t = HeartPlan.tendrilRoot(i);
+        return new Vec3(t[0], t[1], t[2]);
     }
 
     static void spawnTendril(ServerLevel level, int i, int n) {
@@ -503,8 +503,9 @@ public final class HeartFight {
             InsideWork.restampHeart(level, (int) Math.floor(l.x) - 2, (int) Math.floor(l.z) - 2, (int) Math.floor(l.x) + 2, (int) Math.floor(l.z) + 2,
                     HeartPlan.LEDGE_STAND - 1, HeartPlan.LEDGE_STAND + 1);
         }
-        int cr = HeartPlan.CAGE_R + 2;
-        InsideWork.restampHeart(level, HEART_X - cr, HEART_Z - cr, HEART_X + cr, HEART_Z + cr, FLOOR + HeartPlan.CAGE_LO - 1, FLOOR + HeartPlan.CAGE_HI);
+        // the cage, with its foot ring and the tendrils' knots under it
+        int cr = HeartPlan.CAGE_R + 3;
+        InsideWork.restampHeart(level, HEART_X - cr, HEART_Z - cr, HEART_X + cr, HEART_Z + cr, FLOOR + HeartPlan.CAGE_LO - 2, FLOOR + HeartPlan.CAGE_HI);
     }
 
     /** A form's title across the screen of everyone in the chamber (the juice pass's banner), its name and a line under it. */

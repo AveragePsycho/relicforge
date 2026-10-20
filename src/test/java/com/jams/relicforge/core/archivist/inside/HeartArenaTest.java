@@ -203,6 +203,27 @@ class HeartArenaTest {
         assertFalse(b.unsettled());
     }
 
+    @Test
+    void everyTendrilHangsFromItsKnot() {
+        for (int bars : new int[] {HeartPlan.BARS, 3, 0}) {
+            HeartPlan.View v = new HeartPlan.View() {
+                public int bars() { return bars; }
+            };
+            InsidePlan.View iv = view(v);
+            for (int i = 0; i < HeartPlan.RIBS; i++) {
+                double[] t = HeartPlan.tendrilRoot(i);
+                int x = (int) Math.floor(t[0]), y = (int) Math.round(t[1]), z = (int) Math.floor(t[2]);
+                // its root on the knot's underside: a block just over it, air just under it, and the foot ring over the knot
+                assertNotNull(InsidePlan.at(x, y, z, iv), "rib " + i + "'s knot, " + bars + " bars standing");
+                assertNull(InsidePlan.at(x, y - 1, z, iv));
+                assertNotNull(InsidePlan.at(x, y + 1, z, iv), "rib " + i + "'s knot hangs from the foot ring");
+            }
+            // the Heart falls through the ring's hole
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                assertNull(InsidePlan.at(Bands.HEART_X + dx, RingPlan.FLOOR + HeartPlan.CAGE_LO - 2, Bands.HEART_Z + dz, iv));
+        }
+    }
+
     private static InsidePlan.View view(HeartPlan.View hv) {
         return new InsidePlan.View() {
             public boolean clean(int d) { return false; }

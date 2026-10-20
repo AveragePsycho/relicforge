@@ -249,8 +249,7 @@ public class HeartView {
 
     /** The six tendrils' roots: round the cage's foot. */
     static double[] tendrilBase(int i) {
-        double a = Math.toRadians(ribDeg(i) + 30);
-        return new double[] {CX + Math.cos(a) * 3.2, F + HeartPlan.CAGE_LO - 1, CZ + Math.sin(a) * 3.2};
+        return HeartPlan.tendrilRoot(i);
     }
 
     /** A tendril from its root to a tip (world), relative to the chamber's middle. */
@@ -635,14 +634,14 @@ public class HeartView {
         for (int i = 0; i < 6; i++) {
             double a = Math.toDegrees(HeartPlan.ribAngle(i)) + 14;
             double[] q = polar(tr[i], a);
-            double ra = HeartPlan.ribAngle(i);
-            float[] base = {(float) (Math.cos(ra) * HeartPlan.CAGE_R), HeartPlan.CAGE_LO, (float) (Math.sin(ra) * HeartPlan.CAGE_R)};
+            double[] rt = HeartPlan.tendrilRoot(i);
+            float[] base = {(float) (rt[0] - CX), (float) (rt[1] - F), (float) (rt[2] - CZ)};
             float[] tip = {(float) (q[0] - CX), (float) (ty[i] - F), (float) (q[1] - CZ)};
             HeartModels.tendril(begin(), t + i * 23, base, tip, st[i][0], st[i][1], 11 + i * 7);
             add(CX, F, CZ, 0);
         }
         caged(t, 0.6f, 215);
-        float[] cam = lookAt(CX + 6, STAND + 1.6, CZ + 9, CX, F + HeartPlan.HANG, CZ, 100);
+        float[] cam = lookAt(CX + 16, F + HeartPlan.CAGE_LO - 14, CZ + 20, CX, F + HeartPlan.CAGE_LO + 2, CZ, 55);
         BufferedImage img = render(cam, 1280, 720);
         Graphics2D g = img.createGraphics();
         label(g, "under the caged Heart, looking up: its six tendrils from the cage's foot out to the hall", 1280);

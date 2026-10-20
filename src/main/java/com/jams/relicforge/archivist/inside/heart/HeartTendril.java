@@ -505,8 +505,9 @@ public class HeartTendril extends Monster {
     public void readAdditionalSaveData(CompoundTag t) {
         super.readAdditionalSaveData(t);
         entityData.set(RIB, t.getInt("Rib"));
-        if (t.contains("BaseX"))
-            entityData.set(BASE, new Vector3f((float) t.getDouble("BaseX"), (float) t.getDouble("BaseY"), (float) t.getDouble("BaseZ")));
+        // its root from the plan, not the save, so a tendril saved before its knot moved still hangs from it
+        double[] root = com.jams.relicforge.core.archivist.inside.HeartPlan.tendrilRoot(entityData.get(RIB));
+        entityData.set(BASE, new Vector3f((float) root[0], (float) root[1], (float) root[2]));
         setTip(position());
         setPersistenceRequired();
     }
