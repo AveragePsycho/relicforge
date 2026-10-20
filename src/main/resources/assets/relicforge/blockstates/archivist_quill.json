@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "relicforge:block/archivist_quill"
+    },
+    "axis=z": {
+      "model": "relicforge:block/archivist_quill",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "relicforge:block/archivist_quill",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

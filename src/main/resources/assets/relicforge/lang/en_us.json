@@ -9350,5 +9350,9 @@
   "block.relicforge.archivist_specimen": "Specimen Jar",
   "block.relicforge.archivist_rail": "Gallery Rail",
   "block.relicforge.archivist_index": "Index Stone",
-  "block.relicforge.archivist_desk": "Copying Desk"
+  "block.relicforge.archivist_desk": "Copying Desk",
+  "block.relicforge.archivist_quill": "Quill Shaft",
+  "block.relicforge.archivist_nib": "Steel Nib",
+  "block.relicforge.archivist_wax": "Sealing Wax",
+  "block.relicforge.archivist_wax_lit": "Poured Seal"
 }

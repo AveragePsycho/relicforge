@@ -5,7 +5,8 @@ veins (the Blight's lit blue, gold once cleansed), gold plate with its ribs and 
 (lid blades, the seam between them, the rim), the great eyes' sockets and the eye under an open one, the batteries'
 crystal, the spawners' marrow comb, the Font wells and the put-back pads. Ring two's (the Stacks, StacksPlan) after
 them: ruled vellum and its ink, walnut shelves, books, specimen jars, gallery rails (a balustrade model), the index
-stone and the copying desk, in the look tools/inside_preview/StacksView.java drew for them.
+stone and the copying desk, in the look tools/inside_preview/StacksView.java drew for them. Ring three's (the
+Scriptorium, ScriptoriumPlan) last: quill shafts, steel nibs and sealing wax, plain and poured.
 
 Every lit part is its own overlay layer drawn full-bright (forge_data), in colour. The Blight's blue glows pulse on its
 beat (20 frames of 2 ticks = 40 ticks, as the dark between's threads do); gold glows are steady.
@@ -1002,6 +1003,161 @@ def rail_gilt(clean):
     return base, mask
 
 
+# --- ring three: the Scriptorium -------------------------------------------------------------------------------------
+# The writing hand's own: quill shafts (a hollow calamus, the gaps' bridges and the racks' quills), the steel nibs on the
+# inkwells (a lit slit of the Font they write with), and the seals' red wax (pressed with the Archivist's mark, which
+# lights gold once the seal is poured).
+
+QUILL = (0xE6, 0xD8, 0xB6)         # the shaft: vellum-cream, a touch warmer
+QUILL_HORN = (0xC8, 0xA6, 0x6C)    # the calamus wall's horn, round the hollow
+QUILL_HOLLOW = (0x4C, 0x3C, 0x2C)
+STEEL = (0x3A, 0x3E, 0x46)
+STEEL_HI = (0x74, 0x7A, 0x86)
+FONT_LIT = (0xFA, 0xF2, 0xDA)      # the Font a nib writes with, lit in its slit
+WAX = (0x8C, 0x16, 0x1A)
+WAX_DEEP = (0x52, 0x0A, 0x0E)
+WAX_HI = (0xC8, 0x40, 0x38)
+MARK = (0xFF, 0xD0, 0x6A)          # the seal's mark, lit once poured
+
+
+def quill_end():
+    """A quill shaft's end, cut square: a thick cream wall round the hollow calamus, a band of horn at its inner edge."""
+    im = img()
+    n = noise(411)
+    for y in range(16):
+        for x in range(16):
+            e = min(x, y, 15 - x, 15 - y)
+            if e == 0:
+                c = shade(QUILL, 0.78)
+            elif e == 1:
+                c = shade(QUILL, 1.07 if (x == 1 or y == 1) else 0.9)
+            elif e <= 4:
+                c = shade(QUILL, 1.0 + (0.035 if e % 2 else -0.02) + 0.02 * n[y][x])
+            elif e == 5:
+                c = shade(QUILL_HORN, 0.86 if (x == 5 or y == 5) else 1.06)
+            else:
+                # the hollow: shadowed under its upper and left walls
+                c = shade(QUILL_HOLLOW, 0.75 if (x == 6 or y == 6) else 1.0 + 0.08 * n[y][x])
+            im.putpixel((x, y), px(c))
+    return im
+
+
+def quill_side():
+    """A quill shaft along its length: cream with fine fibres running with it, the groove down its middle, a horn sheen
+    down one side (texture y runs along the shaft's axis)."""
+    im = img()
+    n = noise(421)
+    rng = random.Random(422)
+    cols = [rng.uniform(-1, 1) for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            k = 1.0 + 0.03 * cols[x] + 0.018 * n[y][x]
+            c = shade(QUILL, k)
+            if x == 0 or x == 15:
+                c = shade(QUILL, 0.8)
+            elif x in (7, 8):
+                c = shade(QUILL, 0.86 if x == 7 else 0.93)       # the groove
+            elif x in (3, 4):
+                c = mix(c, (0xFF, 0xF8, 0xE6), 0.35 if x == 3 else 0.18)   # the sheen
+            elif x == 13:
+                c = mix(shade(QUILL, 0.92), QUILL_HORN, 0.25)
+            im.putpixel((x, y), px(c))
+    return im
+
+
+def nib_top():
+    """A steel nib from above: dark steel bevelled, its slit down the middle lit with the Font, the breather hole in it."""
+    base = img()
+    mask = empty_mask()
+    n = noise(431)
+    for y in range(16):
+        for x in range(16):
+            e = min(x, y, 15 - x, 15 - y)
+            k = 1.0 + 0.05 * n[y][x]
+            if e == 0:
+                k = 0.7 if (x == 15 or y == 15) else 1.6
+            elif e == 1:
+                k = 1.25 if (x == 1 or y == 1) else 0.8
+            c = shade(STEEL, k)
+            hole = 6 <= x <= 9 and 6 <= y <= 9 and not (x in (6, 9) and y in (6, 9))
+            slit = x in (7, 8) and 1 <= y <= 14
+            if hole or slit:
+                c = mix(STEEL, FONT_LIT, 0.55)
+                mask[y][x] = 1.0 if hole and 7 <= x <= 8 and 7 <= y <= 8 else 0.85
+            elif x in (6, 9) and 1 <= y <= 14:
+                c = shade(STEEL, 0.6)                               # the slit's cut edge
+                mask[y][x] = 0.18
+            base.putpixel((x, y), px(c))
+    return base, mask
+
+
+def nib_side():
+    """A steel nib's side: steel plates stepping down to the shoulder, the slit lit down the middle to its tip."""
+    base = img()
+    mask = empty_mask()
+    n = noise(441)
+    for y in range(16):
+        for x in range(16):
+            k = [1.25, 1.05, 0.95, 0.88][y % 4 if y < 8 else 3] + 0.05 * n[y][x]
+            if x == 0 or x == 15:
+                k *= 0.72
+            elif x == 1:
+                k *= 1.15
+            if y == 8:
+                k = 1.5                                             # the shoulder's bright edge
+            elif y == 15:
+                k = 0.6
+            c = shade(STEEL, k) if y != 8 else mix(STEEL, STEEL_HI, 0.8)
+            if x in (7, 8) and y < 12:
+                c = mix(STEEL, FONT_LIT, 0.55)
+                mask[y][x] = 0.9
+            elif x in (6, 9) and y < 12:
+                mask[y][x] = 0.2
+            base.putpixel((x, y), px(c))
+    return base, mask
+
+
+def wax_mark(x, y):
+    """The Archivist's mark pressed in a seal: an eye with a quill's stroke through it."""
+    return ((y in (6, 9) and 6 <= x <= 9) or (y in (7, 8) and x in (4, 5, 10, 11)) or (y in (7, 8) and x in (7, 8))
+            or (x in (7, 8) and (3 <= y <= 4 or 11 <= y <= 12)))
+
+
+def wax(lit):
+    """Deep red sealing wax, glossy where it pooled, a raised lip round a pressed channel at the block's edge and the
+    mark pressed in its face; poured (lit), it stands raised and the mark glows gold."""
+    base = img()
+    mask = empty_mask()
+    n = noise(451)
+    s = smooth(452, 8)
+    for y in range(16):
+        for x in range(16):
+            e = min(x, y, 15 - x, 15 - y)
+            k = (1.06 if lit else 1.0) + 0.07 * s[y][x] + 0.03 * n[y][x]
+            c = shade(WAX, k)
+            if s[y][x] > 0.45 and (x + y) % 3 == 0:
+                c = mix(c, WAX_HI, 0.45)                             # the gloss where it pooled
+            if e == 0:
+                c = shade(WAX, 1.18 if (x == 0 or y == 0) else 0.82)  # the lip
+            elif e == 1:
+                c = shade(WAX_DEEP, 0.95)                             # the pressed channel
+            elif e == 2 and (x == 2 or y == 2):
+                c = shade(WAX_DEEP, 1.25)
+            if wax_mark(x, y):
+                if lit:
+                    c = MARK
+                    mask[y][x] = 0.9
+                else:
+                    c = shade(WAX_DEEP, 0.8)
+            elif wax_mark(x - 1, y - 1) and not lit:
+                c = mix(WAX, WAX_HI, 0.5)                             # the impression's lit lower edge
+            elif lit and any(wax_mark(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                c = mix(c, MARK, 0.22)
+                mask[y][x] = 0.2
+            base.putpixel((x, y), px(c))
+    return base, mask
+
+
 # --- the set -------------------------------------------------------------------------------------------------------
 
 def textures():
@@ -1088,6 +1244,16 @@ def textures():
     t['archivist_index_lit'] = (b, m, MAGENTA, False)
     t['archivist_desk'] = (desk_top(), None, None, False)
     t['archivist_desk_side'] = (desk_side(), None, None, False)
+    # ring three, the Scriptorium
+    t['archivist_quill_end'] = (quill_end(), None, None, False)
+    t['archivist_quill'] = (quill_side(), None, None, False)
+    b, m = nib_top()
+    t['archivist_nib_top'] = (b, m, FONT_LIT, False)
+    b, m = nib_side()
+    t['archivist_nib'] = (b, m, FONT_LIT, False)
+    t['archivist_wax'] = (wax(False)[0], None, None, False)
+    b, m = wax(True)
+    t['archivist_wax_lit'] = (b, m, MARK, False)
     return t
 
 
@@ -1221,6 +1387,21 @@ def main():
         write(os.path.join(MODELS, name + '.json'), rail_model(clean))
     states('archivist_rail', {'cleansed=false': {'model': 'relicforge:block/archivist_rail'},
                               'cleansed=true': {'model': 'relicforge:block/archivist_rail_cleansed'}})
+
+    # ring three, the Scriptorium: the quill shaft a column (its hollow end at the ends of its axis), the nib its own top
+    # over lit sides, the wax plain cubes (the poured one with its lit mark)
+    column_model('archivist_quill', 'archivist_quill_end', 'archivist_quill', tex)
+    states('archivist_quill', {'axis=y': {'model': 'relicforge:block/archivist_quill'},
+                               'axis=z': {'model': 'relicforge:block/archivist_quill', 'x': 90},
+                               'axis=x': {'model': 'relicforge:block/archivist_quill', 'x': 90, 'y': 90}})
+    e, s = 'relicforge:block/archivist_nib_top', 'relicforge:block/archivist_nib'
+    faces = {'down': 'end', 'up': 'end', 'north': 'side', 'south': 'side', 'west': 'side', 'east': 'side'}
+    m = model(faces, {f: faces[f] + '_glow' for f in FACES}, 'cutout')
+    m['textures'] = {'particle': s, 'end': e, 'side': s, 'end_glow': e + '_glow', 'side_glow': s + '_glow'}
+    write(os.path.join(MODELS, 'archivist_nib.json'), m)
+    states('archivist_nib', {'': {'model': 'relicforge:block/archivist_nib'}})
+    states('archivist_wax', {'': {'model': mdl('archivist_wax')}})
+    states('archivist_wax_lit', {'': {'model': mdl('archivist_wax_lit')}})
 
 
 def column_model(name, end, side, tex):
