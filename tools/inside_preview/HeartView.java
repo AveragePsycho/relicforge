@@ -127,7 +127,7 @@ public class HeartView {
         // the pupil: a disc of lens in the floor, glowing up
         for (int k = 0; k < 7; k++) {
             double a = k * Math.PI / 3, r = k == 0 ? 0 : 8;
-            lights.add(new float[] {(float) (CX + Math.cos(a) * r), F + 2.5f, (float) (CZ + Math.sin(a) * r), 1.0f, 0.86f, 0.62f, 1.1f, 260, 170});
+            lights.add(new float[] {(float) (CX + Math.cos(a) * r), F + 2.5f, (float) (CZ + Math.sin(a) * r), 1.0f, 0.86f, 0.62f, 0.5f, 120, 110});
         }
         beam(CX, F + 1.2, CZ, CX, F + 1.2, CZ, 15, 1.0f, 0.85f, 0.6f, 0.12f);
         if (heartK > 0) lights.add(new float[] {(float) heartX, (float) heartY, (float) heartZ, 0.62f, 0.8f, 1.0f, heartK, 600, 190});
@@ -241,7 +241,7 @@ public class HeartView {
     /** The six tendrils' roots: round the cage's foot. */
     static double[] tendrilBase(int i) {
         double a = Math.toRadians(ribDeg(i) + 30);
-        return new double[] {CX + Math.cos(a) * 5.5, F + HeartPlan.CAGE_LO - 2, CZ + Math.sin(a) * 5.5};
+        return new double[] {CX + Math.cos(a) * 3.2, F + HeartPlan.CAGE_LO - 1, CZ + Math.sin(a) * 3.2};
     }
 
     /** A tendril from its root to a tip (world), relative to the chamber's middle. */
@@ -283,17 +283,17 @@ public class HeartView {
         double hy = F + HeartPlan.HANG;
         sceneLights(CX, hy, CZ, 16);
         float t = 300;
-        double camDeg = -8, camR = 104;
+        double camDeg = -8, camR = 52;
         double[] cp = polar(camR, camDeg);
         // three tendrils: one slammed down near the camera, its bloom open; one sweeping; one rearing
-        double[] s1 = polar(96, -22), s2 = polar(55, 62), s3 = polar(62, 16);
-        tendril(0, s2[0], STAND + 5, s2[1], t + 40, 0, 0);
-        tendril(4, s3[0], F + 34, s3[1], t + 80, 0, 0);
+        double[] s1 = polar(44, -12), s2 = polar(27, 62), s3 = polar(30, 18);
+        tendril(0, s2[0], STAND + 3, s2[1], t + 40, 0, 0);
+        tendril(4, s3[0], F + 15, s3[1], t + 80, 0, 0);
         caged(t, 0.8f, -8);
         // players: one striking the bloom, one running in, one on the ledge pouring
         tendril(5, s1[0], STAND, s1[1], t, 1, 1);
         double[] bl = lastBloom;
-        double[] p2 = polar(90, -4);
+        double[] p2 = polar(44, -4);
         person(0x3A8F5A, 3, t);
         add(bl[0] + 2.2, STAND, bl[2] + 1.0, Math.atan2(-2.2, -1.0));
         person(0x3A5A8F, 5, t);
@@ -303,29 +303,29 @@ public class HeartView {
         pourer(1, t);
         lance(1, false);
         // look in at the root over the far side, up toward the cage
-        float[] cam = lookAt(cp[0], STAND + 1.62, cp[1], CX - 30, F + 62, CZ + 18, 96);
+        float[] cam = lookAt(cp[0], STAND + 1.62, cp[1], CX - 14, F + 27, CZ + 8, 96);
         BufferedImage img = render(cam, 1280, 720);
         Graphics2D g = img.createGraphics();
-        tag(g, cam, 1280, 720, "the Heart in its cage (blue-white)", CX, hy + 9, CZ);
-        tag(g, cam, 1280, 720, "the root down from the crown", CX, F + 140, CZ);
-        tag(g, cam, 1280, 720, "slammed: its bloom open (weak point)", bl[0], STAND + 6, bl[2]);
-        tag(g, cam, 1280, 720, "sweeping", s2[0], STAND + 9, s2[1]);
-        tag(g, cam, 1280, 720, "rearing", s3[0], F + 40, s3[1]);
+        tag(g, cam, 1280, 720, "the Heart in its cage (blue-white)", CX, hy + 6, CZ);
+        tag(g, cam, 1280, 720, "the root down from the crown", CX, F + 60, CZ);
+        tag(g, cam, 1280, 720, "slammed: its bloom open (weak point)", bl[0], STAND + 3.5, bl[2]);
+        tag(g, cam, 1280, 720, "sweeping", s2[0], STAND + 6, s2[1]);
+        tag(g, cam, 1280, 720, "rearing", s3[0], F + 19, s3[1]);
         double[] l1 = polar(Bands.HEART_R - 5, ribDeg(1));
         tag(g, cam, 1280, 720, "rib 2's battery ledge, lance lit", l1[0], HeartPlan.LEDGE_STAND + 5, l1[1]);
         tag(g, cam, 1280, 720, "the pupil, glowing up", CX, F + 3, CZ);
-        label(g, "the Heart's chamber (240 across, 160 high) from its floor near the wall: the iris underfoot, ribs and ledges up the wall, the root, the caged Heart, three of its tendrils", 1280);
+        label(g, "the Heart's chamber (120 across, 72 high) from its floor near the wall: the iris underfoot, ribs and ledges up the wall, the root, the caged Heart, three of its tendrils", 1280);
         // an inset: the caged Heart from close by
         clear();
         sceneLights(CX, hy, CZ, 16);
         caged(t, 0.8f, -8);
         tendril(5, s1[0], STAND, s1[1], t, 1, 1);
-        tendril(0, s2[0], STAND + 5, s2[1], t + 40, 0, 0);
-        double[] ip = polar(15, -14);
-        float[] icam = lookAt(ip[0], hy + 2, ip[1], CX, hy, CZ, 56);
+        tendril(0, s2[0], STAND + 3, s2[1], t + 40, 0, 0);
+        double[] ip = polar(14, -14);
+        float[] icam = lookAt(ip[0], hy + 1.5, ip[1], CX, hy, CZ, 46);
         BufferedImage in = render(icam, 440, 300);
         Graphics2D ig = in.createGraphics();
-        label(ig, "inset: the Heart in its cage, close (cage 18 across)", 440);
+        label(ig, "inset: the Heart in its cage, close (cage 10 across)", 440);
         ig.dispose();
         g.drawImage(in, 1280 - 440 - 10, 34, null);
         g.setColor(new Color(0xEBE1CD));
@@ -340,7 +340,7 @@ public class HeartView {
     static double[] pourer(int i, float t) {
         double deg = ribDeg(i), r = Bands.HEART_R - HeartPlan.CELL_IN - 0.3;
         // stood off to one side of the battery along the wall, facing it
-        double off = Math.toDegrees(5.6 / r);
+        double off = Math.toDegrees(3.7 / r);
         double[] p = polar(r, deg - off), c = HeartPlan.cell(i);
         person(0x8F7A3A, 2, t);
         add(p[0], HeartPlan.LEDGE_STAND, p[1], Math.atan2(c[0] - p[0], c[1] - p[1]));
@@ -374,9 +374,9 @@ public class HeartView {
         double[] p = pourer(i, t);
         double[] lp = lance(i, false);
         // a tendril rearing over the ledge, its blade drawn back over them
-        double[] tp = polar(Bands.HEART_R - 12, deg - 1.5);
-        tendril(i, tp[0], HeartPlan.LEDGE_STAND + 9, tp[1], t, 0, 0);
-        double[] sp = polar(78, deg - 8);
+        double[] tp = polar(Bands.HEART_R - 8, deg - 2);
+        tendril(i, tp[0], HeartPlan.LEDGE_STAND + 6, tp[1], t, 0, 0);
+        double[] sp = polar(36, deg - 14);
         tendril(i + 1, sp[0], STAND, sp[1], t + 30, 1, 0.3f);
         caged(t, 0.4f, ribDeg(1) - 24);
         // a second player below on the floor, at the stair's foot
@@ -384,20 +384,20 @@ public class HeartView {
         person(0x3A8F5A, 1, t);
         add(fp[0], STAND, fp[1], Math.atan2(CX - fp[0], CZ - fp[1]));
         // from out in the hall, a little to one side and up, looking back at the ledge, the tendril over it
-        double[] cp = polar(Bands.HEART_R - 62, deg - 24);
-        double[] look = polar(Bands.HEART_R - 22, deg - 2);
-        float[] cam = lookAt(cp[0], HeartPlan.LEDGE_STAND + 16, cp[1], look[0], HeartPlan.LEDGE_STAND + 16, look[1], 74);
+        double[] cp = polar(Bands.HEART_R - 34, deg - 32);
+        double[] look = polar(Bands.HEART_R - 12, deg - 3);
+        float[] cam = lookAt(cp[0], HeartPlan.LEDGE_STAND + 8, cp[1], look[0], HeartPlan.LEDGE_STAND + 6, look[1], 74);
         BufferedImage img = render(cam, 1280, 720);
         Graphics2D g = img.createGraphics();
         double[] c = HeartPlan.cell(i);
         tag(g, cam, 1280, 720, "battery (charged: 3 of 3)", c[0], HeartPlan.LEDGE_STAND + 5.2, c[1]);
         tag(g, cam, 1280, 720, "the Font lance at the lip, lit", lp[0], lp[1] - 1.8, lp[2]);
-        tag(g, cam, 1280, 720, "a tendril rearing over the ledge", tp[0], HeartPlan.LEDGE_STAND + 14, tp[1]);
+        tag(g, cam, 1280, 720, "a tendril rearing over the ledge", tp[0], HeartPlan.LEDGE_STAND + 10, tp[1]);
         tag(g, cam, 1280, 720, "at the stair's foot", fp[0], STAND - 0.6, fp[1]);
-        label(g, "a battery ledge (14 up, 10 deep, 13 wide): someone pours Font into its battery to charge the lance at its lip while a tendril rears over them", 1280);
+        label(g, "a battery ledge (7 up, 7 deep, 9 wide): someone pours Font into its battery to charge the lance at its lip while a tendril rears over them", 1280);
         // an inset: close on the ledge's top, the Font pouring in
-        double[] ip = polar(Bands.HEART_R - 19, deg - 9);
-        double[] il = polar(Bands.HEART_R - 6, deg - 1);
+        double[] ip = polar(Bands.HEART_R - 15, deg - 15);
+        double[] il = polar(Bands.HEART_R - 4.5, deg - 2);
         float[] icam = lookAt(ip[0], HeartPlan.LEDGE_STAND + 4.5, ip[1], il[0], HeartPlan.LEDGE_STAND + 1.6, il[1], 58);
         BufferedImage in = render(icam, 480, 300);
         Graphics2D ig = in.createGraphics();
@@ -421,7 +421,7 @@ public class HeartView {
         // six tendrils: two slammed with their blooms open, two sweeping low, two rearing
         double[][] tips = new double[6][], blooms = new double[2][];
         float[][] st = {{1, 1}, {0, 0}, {0, 0}, {1, 0.7f}, {0, 0}, {0, 0}};
-        double[] tr = {64, 48, 40, 70, 55, 36}, ty = {STAND, STAND + 4, F + 30, STAND, STAND + 6, F + 26};
+        double[] tr = {32, 24, 20, 35, 27, 18}, ty = {STAND, STAND + 2, F + 14, STAND, STAND + 3, F + 12};
         for (int i = 0; i < 6; i++) {
             double[] q = polar(tr[i], ribDeg(i) + 18 + i * 6);
             tips[i] = new double[] {q[0], ty[i], q[1]};
@@ -441,16 +441,16 @@ public class HeartView {
             person(0x3A5A8F, 5, t);
             add(q[0] - 1.5, STAND, q[2] - 2, Math.atan2(1.5, 2));
         }
-        double[] r1 = polar(80, 250), r2 = polar(95, 300);
+        double[] r1 = polar(40, 250), r2 = polar(46, 300);
         person(0x3A5A8F, 1, t);
         add(r1[0], STAND, r1[1], 0.4);
         person(0x8F7A3A, 1, t);
         add(r2[0], STAND, r2[1], 2.0);
-        double[] cp = polar(84, 215);
-        float[] cam = lookAt(cp[0], F + 108, cp[1], CX, F + 58, CZ, 100);
+        double[] cp = polar(52, 215);
+        float[] cam = lookAt(cp[0], F + 50, cp[1], polar(12, 35)[0], F + 10, polar(12, 35)[1], 98);
         BufferedImage img = render(cam, 1280, 720);
         Graphics2D g = img.createGraphics();
-        tag(g, cam, 1280, 720, "the Heart, caged (out of reach)", CX, hy + 14, CZ);
+        tag(g, cam, 1280, 720, "the Heart, caged (out of reach)", CX, hy + 8, CZ);
         tag(g, cam, 1280, 720, "bloom open: players hit it to sever", blooms[0][0], STAND + 5, blooms[0][2]);
         tag(g, cam, 1280, 720, "bloom opening", blooms[1][0], STAND + 5, blooms[1][2]);
         for (int i : new int[] {0, 3, 5}) {

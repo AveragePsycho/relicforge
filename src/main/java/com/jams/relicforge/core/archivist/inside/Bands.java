@@ -17,7 +17,7 @@ public final class Bands {
     public static final int THREE_Z = 2048, THREE_LEN = 980, THREE_HALF = 32, THREE_OFFSET = 40;
 
     /** The Heart's chamber (I12A): its middle, its radius and its height over the floor; one hall, not a loop. */
-    public static final int HEART_X = 1024, HEART_Z = 3072, HEART_R = 120, HEART_HIGH = 160;
+    public static final int HEART_X = 1024, HEART_Z = 3072, HEART_R = 60, HEART_HIGH = 72;
 
     /** Which ring the column at {@code z} belongs to: 1, 2, 3, 4 for the Heart's chamber, or 0 for none. */
     public static int ring(double z) {

@@ -45,7 +45,7 @@ class HeartPlanTest {
         assertEquals(Fill.LENS, InsidePlan.at(x, RingPlan.FLOOR, z, InsidePlan.FRESH), "the pupil");
         assertEquals(Fill.PLATE, InsidePlan.at(x + 30, RingPlan.FLOOR, z + 1, InsidePlan.FRESH), "the iris");
         assertNull(InsidePlan.at(x + 30, RingPlan.FLOOR + 2, z + 1, InsidePlan.FRESH), "room to stand");
-        assertNull(InsidePlan.at(x, RingPlan.FLOOR + 60, z, InsidePlan.FRESH), "open air under the cage");
+        assertNull(InsidePlan.at(x, RingPlan.FLOOR + HeartPlan.CAGE_LO - 8, z, InsidePlan.FRESH), "open air under the cage");
         assertNull(InsidePlan.at(x, RingPlan.FLOOR + HeartPlan.HANG, z, InsidePlan.FRESH), "room for the Heart in its cage");
         assertEquals(Fill.TISSUE_DEEP, InsidePlan.at(x, RingPlan.FLOOR + Bands.HEART_HIGH - 5, z, InsidePlan.FRESH), "the root at the crown");
         Fill wall = InsidePlan.at(x + Bands.HEART_R + 1, RingPlan.FLOOR + 10, z, InsidePlan.FRESH);

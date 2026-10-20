@@ -26,12 +26,12 @@ public final class HeartPlan {
     public static final int RIBS = 6, RIB_W = 2;
     public static final double RIB_FROM = Math.PI / 6;
     /** A ledge: how high its top stands, how deep it reaches in from the wall, how wide along it (half), its stair's run. */
-    public static final int LEDGE_H = 14, LEDGE_DEEP = 10, LEDGE_HALF = 6, STAIR = LEDGE_H;
+    public static final int LEDGE_H = 7, LEDGE_DEEP = 7, LEDGE_HALF = 4, STAIR = LEDGE_H;
     /** The battery on a ledge: how far in from the wall, its radius. */
     public static final int CELL_IN = 5;
     public static final double CELL_R = 1.6;
     /** The cage: its bars' radius round the root, how many, its bottom and top over the floor; where the Heart hangs. */
-    public static final int CAGE_R = 9, BARS = 8, CAGE_LO = 92, CAGE_HI = 114, HANG = 100;
+    public static final int CAGE_R = 5, BARS = 8, CAGE_LO = 28, CAGE_HI = 42, HANG = 34;
 
     /** Where the fight stands, as far as the chamber's blocks show it. */
     public interface View {
@@ -155,7 +155,7 @@ public final class HeartPlan {
             if (!caged) return;
             double a = Math.atan2(z + 0.5 - HEART_Z - 0.5, x + 0.5 - HEART_X - 0.5);
             double k = (a / (Math.PI * 2) + 1) * BARS;
-            if (Math.abs(k - Math.round(k)) * (Math.PI * 2 * CAGE_R / BARS) > 0.9) return;
+            if (Math.abs(k - Math.round(k)) * (Math.PI * 2 * CAGE_R / BARS) > 0.5) return;
             for (int y = Math.max(lo, FLOOR + CAGE_LO); y < Math.min(hi + 1, FLOOR + CAGE_HI); y++) s.put(x, y, z, Fill.CRUST, 1);
             if (in(FLOOR + CAGE_LO - 1, lo, hi)) s.put(x, FLOOR + CAGE_LO - 1, z, Fill.VEIN, 0);
         }
