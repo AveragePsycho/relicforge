@@ -745,8 +745,9 @@ public final class GuardianModels {
     public static final int HAND = 0xEFE6D2, HAND_SHADE = 0xD2C6AC, FONT = 0xFFF3D6;
 
     // the writing grip, in the hand's frame (wrist at the origin, fingers +z, back of the hand +y, thumb -x)
-    private static final float PINCH_X = -0.62f, PINCH_Y = -0.8f, PINCH_Z = 2.45f;
-    private static final float QDX = 0.33f, QDY = 0.78f, QDZ = -0.53f;
+    private static final float PINCH_X = -0.9f, PINCH_Y = -0.8f, PINCH_Z = 2.45f;
+    // up out of the web between thumb and index, clear of the palm on the thumb side (as a pen lies)
+    private static final float QDX = -0.62f, QDY = 0.62f, QDZ = -0.48f;
     /** How far the nib reaches below the pinch, and the quill's length above it. */
     static final float NIB_BELOW = 1.9f, QUILL_ABOVE = 3.6f;
     /** The hand is built at 1 and grown about its wrist by this: about 7 blocks from cuff to fingertip. */
