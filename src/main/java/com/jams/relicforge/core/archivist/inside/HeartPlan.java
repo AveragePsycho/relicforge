@@ -194,6 +194,12 @@ public final class HeartPlan {
 
     /** The root down from the crown, thickening into the cage the Heart hangs in (its bars gone once it's cracked). */
     static void root(int x, int z, double r, int bars, int lo, int hi, Sink s) {
+        if (r > CAGE_R + KNOT_R + 0.5) return;
+        // under the cage's foot ring, a knot of chitin where each tendril roots (every tendril hangs from blocks, bar or no bar)
+        for (int i = 0; i < RIBS; i++) {
+            double[] t = tendrilRoot(i);
+            if (Math.hypot(x + 0.5 - t[0], z + 0.5 - t[2]) <= KNOT_R && in(FLOOR + CAGE_LO - 2, lo, hi)) s.put(x, FLOOR + CAGE_LO - 2, z, Fill.CRUST, 0);
+        }
         if (r > CAGE_R + 1) return;
         int crown = FLOOR + HEART_HIGH;
         // the trunk: thick at the crown, thinning to the cage's top
@@ -205,6 +211,8 @@ public final class HeartPlan {
         // the cage's crown, a ring of plate, and its bars down to its foot
         if (r > CAGE_R - 1 && r <= CAGE_R + 1) {
             if (in(FLOOR + CAGE_HI, lo, hi)) s.put(x, FLOOR + CAGE_HI, z, Fill.PLATE_DARK, 0);
+            // and the ring at its foot the knots hang from (a vein where a bar stands on it)
+            if (in(FLOOR + CAGE_LO - 1, lo, hi)) s.put(x, FLOOR + CAGE_LO - 1, z, Fill.PLATE_DARK, 0);
             if (bars <= 0) return;
             double a = Math.atan2(z + 0.5 - HEART_Z - 0.5, x + 0.5 - HEART_X - 0.5);
             double k = (a / (Math.PI * 2) + 1) * BARS;
@@ -213,6 +221,18 @@ public final class HeartPlan {
             for (int y = Math.max(lo, FLOOR + CAGE_LO); y < Math.min(hi + 1, FLOOR + CAGE_HI); y++) s.put(x, y, z, Fill.CRUST, 1);
             if (in(FLOOR + CAGE_LO - 1, lo, hi)) s.put(x, FLOOR + CAGE_LO - 1, z, Fill.VEIN, 0);
         }
+    }
+
+    /** A tendril's root knot: its reach round the root (plan view). */
+    public static final double KNOT_R = 1.6;
+
+    /**
+     * Where rib i's tendril roots: under its knot below the cage's foot ring, on the ring's circle at the rib's angle
+     * (x, y, z; y the knot's underside, so the tendril hangs from the block).
+     */
+    public static double[] tendrilRoot(int i) {
+        double a = ribAngle(i);
+        return new double[] {HEART_X + 0.5 + Math.cos(a) * CAGE_R, FLOOR + CAGE_LO - 2, HEART_Z + 0.5 + Math.sin(a) * CAGE_R};
     }
 
     private static boolean in(int y, int lo, int hi) {
