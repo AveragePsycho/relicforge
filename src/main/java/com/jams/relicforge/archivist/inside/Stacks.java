@@ -146,6 +146,11 @@ final class Stacks {
         if (p.isSpectator()) return;
         Feature f = StacksPlan.at(p.getX(), p.getY(), p.getZ(), 0, 1.9);
         if (f == null || f.kind() != Kind.WELL) return;
+        // the Curator's gaze (G6A): no well gives to whoever its lamp is on
+        if (com.jams.relicforge.archivist.inside.guardian.Curator.silenced(p)) {
+            com.jams.relicforge.archivist.inside.guardian.Curator.hush(p);
+            return;
+        }
         MinecraftServer server = p.server;
         double have = Beyond.share(server, p.getUUID()), cap = Beyond.shareCap(server);
         double got = s.stacks.drink(f.district(), f.index(), Math.max(0, cap - have));

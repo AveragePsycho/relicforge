@@ -9749,5 +9749,9 @@
   "message.relicforge.inside.phagocyte_swallowed": "Swallowed! Strike its nucleus to burst out.",
   "message.relicforge.inside.phagocyte_nucleus": "Strike the nucleus: %s more to burst out (%ss before it spits you out)",
   "message.relicforge.inside.phagocyte_burst": "You burst out of the Phagocyte! Its iris hangs open.",
-  "message.relicforge.inside.phagocyte_spat": "The Phagocyte spits you out."
+  "message.relicforge.inside.phagocyte_spat": "The Phagocyte spits you out.",
+  "message.relicforge.inside.curator_silenced": "The Curator's lamp is on you. Nothing pours while it looks.",
+  "message.relicforge.inside.curator_drawer": "The Curator's card drawer springs open. Strike it now!",
+  "message.relicforge.inside.curator_refused": "Its oak turns the blow. Strike the card drawer in its chest.",
+  "message.relicforge.inside.curator_reshelves": "The Curator reshelves the stacks around you."
 }

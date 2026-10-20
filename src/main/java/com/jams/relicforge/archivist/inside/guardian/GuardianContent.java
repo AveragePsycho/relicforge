@@ -23,7 +23,7 @@ public final class GuardianContent {
 
     public static final RegistryObject<EntityType<Curator>> CURATOR = ModEntities.ENTITIES.register("archivist_curator",
             () -> EntityType.Builder.<Curator>of(Curator::new, MobCategory.MONSTER)
-                    .sized(2.4f, 9.0f).fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .sized(3.0f, 9.5f).fireImmune().clientTrackingRange(16).updateInterval(1)
                     .build(RelicForge.id("archivist_curator").toString()));
 
     public static final RegistryObject<EntityType<Scrivener>> SCRIVENER = ModEntities.ENTITIES.register("archivist_scrivener",
