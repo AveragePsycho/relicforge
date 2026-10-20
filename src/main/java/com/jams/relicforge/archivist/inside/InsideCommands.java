@@ -153,6 +153,46 @@ public final class InsideCommands {
                             s.setDirty();
                             Inside.syncAll(c.getSource().getServer(), true);
                             return 1;
+                        }))
+                        .then(Commands.literal("begin").executes(c -> {
+                            // the Heart's fight begun now, on trial, with whoever is in the chamber
+                            MinecraftServer server = c.getSource().getServer();
+                            ServerLevel level = Inside.level(server);
+                            if (level == null) return fail(c, "The inside of the Archivist isn't loaded");
+                            Chamber.trial = true;
+                            HeartFight.begin(server, level, InsideState.of(server), HeartFight.players(server));
+                            return 1;
+                        }))
+                        .then(Commands.literal("fill").executes(c -> {
+                            // every ledge battery full (in the Root each fires its lance at the cage)
+                            InsideState s = InsideState.of(c.getSource().getServer());
+                            java.util.Arrays.fill(s.heart.ledge, 1.0);
+                            s.setDirty();
+                            ServerLevel level = Inside.level(c.getSource().getServer());
+                            if (level != null) HeartFight.refresh(level, s);
+                            return 1;
+                        }))
+                        .then(Commands.literal("fall").executes(c -> {
+                            // straight to the Fallen
+                            MinecraftServer server = c.getSource().getServer();
+                            ServerLevel level = Inside.level(server);
+                            InsideState s = InsideState.of(server);
+                            if (level == null || s.heart.form != com.jams.relicforge.core.archivist.inside.HeartProgress.ROOT) return fail(c, "The Heart isn't caged");
+                            var h = HeartFight.heart(level);
+                            if (h == null) return fail(c, "The Heart isn't here");
+                            HeartFight.fall(server, level, s, h);
+                            return 1;
+                        }))
+                        .then(Commands.literal("recall").executes(c -> {
+                            // the Fallen down to a quarter: the Recall goes off
+                            MinecraftServer server = c.getSource().getServer();
+                            ServerLevel level = Inside.level(server);
+                            InsideState s = InsideState.of(server);
+                            if (level == null || s.heart.form != com.jams.relicforge.core.archivist.inside.HeartProgress.FALLEN) return fail(c, "The Heart hasn't fallen");
+                            var h = HeartFight.heart(level);
+                            if (h == null) return fail(c, "The Heart isn't here");
+                            h.setHealth(h.getMaxHealth() * com.jams.relicforge.core.archivist.inside.HeartProgress.RECALL_AT * 0.99f);
+                            return 1;
                         })))
                 .then(Commands.literal("three")
                         .executes(InsideCommands::describe)

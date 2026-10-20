@@ -24,16 +24,15 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The Heart's chamber inside the sun-eye (I12A; its fight waits on H1-H8), and the way in: once ring three's spoke is
- * open, its lift rises from every great eye of ring three every {@link InsideRules#SPOKE_EVERY} ticks and carries
- * whoever stands on one into the chamber (H2A). Until the Heart is fought in here ring three's spoke still wins the piece
- * and sets everyone down outside, so the lift only runs on trial ({@code /relicforge archivist inside heart lift}).
+ * The Heart's chamber inside the sun-eye (I12A, H1A), and the way in: once ring three's spoke is open, its lift rises
+ * from every great eye of ring three every {@link InsideRules#SPOKE_EVERY} ticks and carries whoever stands on one into
+ * the chamber (H2A), where the Heart is fought ({@link HeartFight}).
  */
 final class Chamber {
     private Chamber() {}
 
-    /** Whether the Heart is fought in here yet (H1-H8): until then ring three's spoke wins the piece instead. */
-    static final boolean OPEN = false;
+    /** Whether the Heart is fought in here (false: ring three's spoke wins the piece and the Heart is fought outside). */
+    static final boolean OPEN = true;
 
     /** The lift running on trial (a test command), without the piece being won. */
     static boolean trial;
@@ -51,6 +50,7 @@ final class Chamber {
     static void tick(MinecraftServer server, ServerLevel level, InsideState s, List<ServerPlayer> inside) {
         lift(level, s, inside);
         riders(server);
+        HeartFight.tick(server, level, s, inside);
     }
 
     static boolean running(InsideState s) {

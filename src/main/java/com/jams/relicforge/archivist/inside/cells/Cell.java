@@ -179,7 +179,9 @@ public abstract class Cell extends Monster {
     public boolean foe(LivingEntity e) {
         if (e == null || !e.isAlive() || e == this) return false;
         if (e instanceof Cell c) return c.gold() != gold();
-        if (gold()) return false;
+        // gold cells sent into the Heart's chamber (H5A) go for its tendrils and, once it's fallen, for it
+        if (gold()) return e instanceof com.jams.relicforge.archivist.inside.heart.HeartTendril
+                || e instanceof com.jams.relicforge.archivist.inside.heart.TheHeart h && !h.caged();
         return e instanceof Player p && !p.isCreative() && !p.isSpectator();
     }
 

@@ -491,8 +491,8 @@ public final class Inside {
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
         com.jams.relicforge.archivist.setpieces.SetPieces.insideWon(server);
-        // the Heart isn't built inside yet: until it is, the Heart is fought outside, so everyone is set back down
-        if (ArchivistState.of(server).stage() == Stage.RETURN) leaveAt = server.getTickCount() + LEAVE_AFTER;
+        // with the chamber shut the Heart is fought outside, so everyone is set back down; else the lift carries them in
+        if (!Chamber.OPEN && ArchivistState.of(server).stage() == Stage.RETURN) leaveAt = server.getTickCount() + LEAVE_AFTER;
     }
 
     /** Ticks after the spoke opens that everyone inside is set back down for the Heart; and when (server ticks, or -1). */
@@ -619,6 +619,8 @@ public final class Inside {
                 for (int d = 0; d < com.jams.relicforge.core.archivist.inside.StacksPlan.DISTRICTS; d++) InsideWork.restampDistrictTwo(level, d);
                 for (int d = 0; d < com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.DISTRICTS; d++) InsideWork.restampDistrictThree(level, d);
                 for (Feature f : com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.features()) InsideWork.restampThree(level, f);
+                HeartFight.clear(level);
+                HeartFight.refresh(level, s);
             }
             syncAll(server, true);
         }

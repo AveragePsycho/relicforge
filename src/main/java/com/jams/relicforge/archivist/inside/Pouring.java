@@ -61,6 +61,14 @@ public final class Pouring {
         }
         BlockPos pos = event.getPos();
         int ring = Bands.ring(pos.getZ() + 0.5);
+        if (ring == 4) {
+            // the Heart's chamber: its ledge batteries charge their Font lances
+            if (HeartFight.pour(p, pos)) {
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+            }
+            return;
+        }
         Feature f;
         if (ring == 2) {
             f = StacksPlan.at(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0, REACH_TWO);

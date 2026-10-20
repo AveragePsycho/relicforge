@@ -1,6 +1,8 @@
 package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.archivist.inside.HeartPlan;
+import com.jams.relicforge.core.archivist.inside.HeartProgress;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
@@ -33,6 +35,8 @@ public final class InsideState extends SavedData {
     final RingProgress stacks = RingProgress.stacks();
     /** Ring three's (the Scriptorium): folio doors, inkwells, quill racks, wells, and its seals (as index stones). */
     final RingProgress three = RingProgress.scriptorium();
+    /** The Heart's fight in its chamber: the ledges, the cage, the tendrils cut, which form. */
+    final HeartProgress heart = new HeartProgress();
     /** When ring one's spoke opened (its lift runs from then on), or -1 while shut. */
     long spokeAt = -1;
     /** When ring two's spoke opened (its lift up to ring three runs from then on), or -1 while shut. */
@@ -59,7 +63,7 @@ public final class InsideState extends SavedData {
     }
 
     /** The view as the generator draws it, off the server thread. */
-    private static volatile Snapshot shown = new Snapshot(new RingProgress(), RingProgress.stacks(), RingProgress.scriptorium(), 0);
+    private static volatile Snapshot shown = new Snapshot(new RingProgress(), RingProgress.stacks(), RingProgress.scriptorium(), new HeartProgress(), 0);
 
     public static InsideState of(MinecraftServer server) {
         InsideState s = server.overworld().getDataStorage().computeIfAbsent(InsideState::load, InsideState::new, NAME);
@@ -78,6 +82,11 @@ public final class InsideState extends SavedData {
     /** Ring three's progress. */
     public RingProgress three() {
         return three;
+    }
+
+    /** The Heart's fight in its chamber. */
+    public HeartProgress heart() {
+        return heart;
     }
 
     /** A ring's progress (1 ring one, 2 ring two, 3 ring three). */
@@ -109,12 +118,12 @@ public final class InsideState extends SavedData {
 
     /** The view the blocks should show now. */
     public InsidePlan.View view() {
-        return new Snapshot(progress, stacks, three, time);
+        return new Snapshot(progress, stacks, three, heart, time);
     }
 
     /** Publishes the view for the generator. */
     void publish() {
-        shown = new Snapshot(progress.copy(), stacks.copy(), three.copy(), time);
+        shown = new Snapshot(progress.copy(), stacks.copy(), three.copy(), heart.copy(), time);
     }
 
     /** Off the server thread: the view as last published. */
@@ -130,6 +139,7 @@ public final class InsideState extends SavedData {
         stacks.learned.clear();
         RingProgress.copyInto(three.fresh(), three);
         three.learned.clear();
+        heart.reset();
         spokeAt = -1;
         twoSpokeAt = -1;
         threeSpokeAt = -1;
@@ -138,7 +148,7 @@ public final class InsideState extends SavedData {
     }
 
     /** The fight's state as blocks show it (pure; the progress is a copy when published). */
-    record Snapshot(RingProgress p, RingProgress two, RingProgress tri, long time) implements InsidePlan.View {
+    record Snapshot(RingProgress p, RingProgress two, RingProgress tri, HeartProgress h, long time) implements InsidePlan.View {
         public boolean clean(int d) { return p.districtClean(d); }
         public boolean doorOpen(int d) { return p.doorOpen[d]; }
         public int battery(int d, int i) { return InsidePlan.batteryLevel(p.battery(d, i)); }
@@ -149,6 +159,7 @@ public final class InsideState extends SavedData {
         public boolean bridge(int d) { return p.bridge(d); }
         public StacksPlan.View stacks() { return new Stacks(two, time); }
         public ScriptoriumPlan.View three() { return new Scriptorium(tri, time); }
+        public HeartPlan.View heart() { return h.view(); }
     }
 
     /** Ring two as blocks show it. */
@@ -186,6 +197,12 @@ public final class InsideState extends SavedData {
         t.putLong("SpokeAt", spokeAt);
         t.putLong("TwoSpokeAt", twoSpokeAt);
         t.putLong("ThreeSpokeAt", threeSpokeAt);
+        t.putInt("HeartForm", heart.form);
+        putDoubles(t, "HeartLedges", heart.ledge);
+        t.putInt("HeartCracks", heart.cracks);
+        t.putInt("HeartCut", heart.cutMask);
+        t.putInt("HeartRecall", heart.recallStrength);
+        t.putLong("HeartFormAt", heart.formAt);
         ListTag g = new ListTag();
         for (Graft x : grafts) g.add(new net.minecraft.nbt.IntArrayTag(new int[] {x.slot, x.core, x.radius, x.depth}));
         t.put("Grafts", g);
@@ -204,6 +221,12 @@ public final class InsideState extends SavedData {
         s.spokeAt = t.contains("SpokeAt") ? t.getLong("SpokeAt") : -1;
         s.twoSpokeAt = t.contains("TwoSpokeAt") ? t.getLong("TwoSpokeAt") : -1;
         s.threeSpokeAt = t.contains("ThreeSpokeAt") ? t.getLong("ThreeSpokeAt") : -1;
+        s.heart.form = t.contains("HeartForm") ? t.getInt("HeartForm") : HeartProgress.NONE;
+        getDoubles(t, "HeartLedges", s.heart.ledge);
+        s.heart.cracks = t.getInt("HeartCracks");
+        s.heart.cutMask = t.getInt("HeartCut");
+        s.heart.recallStrength = t.getInt("HeartRecall");
+        s.heart.formAt = t.getLong("HeartFormAt");
         for (Tag x : t.getList("Grafts", Tag.TAG_INT_ARRAY)) {
             int[] v = ((net.minecraft.nbt.IntArrayTag) x).getAsIntArray();
             if (v.length >= 4) s.grafts.add(new Graft(v[0], v[1], v[2], v[3]));

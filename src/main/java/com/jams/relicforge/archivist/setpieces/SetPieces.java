@@ -82,7 +82,10 @@ public final class SetPieces {
             case RIM -> Rim.tick(level, d);
             case FALLING_SKY -> FallingSky.tick(level, d);
             case WHEELS -> Wheels.tick(level, d);
-            case HEART -> Heart.tick(level, d);
+            case HEART -> {
+                // fought in its chamber inside the sun-eye once that's open (archivist/inside/HeartFight); else out here
+                if (!com.jams.relicforge.archivist.inside.HeartFight.inside(server)) Heart.tick(level, d);
+            }
         }
         if (d.clock % 20 == 0) updateBar(level, d);
     }
@@ -160,6 +163,27 @@ public final class SetPieces {
         for (ServerPlayer p : com.jams.relicforge.archivist.inside.Inside.players(server)) tookPart(p);
         ArchivistState s = ArchivistState.of(server);
         won(server.overworld(), d, s.tearX(), s.tearZ());
+    }
+
+    /** The Heart was broken in its chamber inside the sun-eye: everyone inside took part, and the Return is won. */
+    public static void heartWon(MinecraftServer server) {
+        ReturnData d = ReturnData.of(server);
+        if (ArchivistState.of(server).stage() != Stage.RETURN || d.piece != SetPiece.HEART) return;
+        for (ServerPlayer p : com.jams.relicforge.archivist.inside.Inside.players(server)) tookPart(p);
+        ArchivistState s = ArchivistState.of(server);
+        won(server.overworld(), d, s.tearX(), s.tearZ());
+    }
+
+    /** Every Finding any player of this server has been paid (the Recall's measure). */
+    public static long findings(MinecraftServer server) {
+        return Heart.findings(server.overworld());
+    }
+
+    /** What's left of the Heart, 1 to 0: in its chamber inside, or out here. */
+    static float heartLeft(ServerLevel level, ReturnData d) {
+        MinecraftServer server = level.getServer();
+        return com.jams.relicforge.archivist.inside.HeartFight.inside(server) ? com.jams.relicforge.archivist.inside.HeartFight.left(server)
+                : Heart.progress(level, d);
     }
 
     /** The Recall went home: the Blight comes off it all at once and the fight is over (Act 4 follows). */
@@ -297,15 +321,18 @@ public final class SetPieces {
                 Component.translatable("archivist.relicforge.return.name." + d.piece.id())));
         bar.setProgress(Math.max(0, Math.min(1, left)));
         bar.setColor(d.piece == SetPiece.HEART ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
-        // everyone in the dish sees it; nobody outside does
-        for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (p.level() != level || p.hasDisconnected()) bar.removePlayer(p);
+        // everyone in the dish or inside the Archivist sees it; nobody elsewhere does
+        for (ServerPlayer p : List.copyOf(bar.getPlayers())) {
+            if (p.level() != level && !com.jams.relicforge.archivist.inside.Inside.in(p.level()) || p.hasDisconnected()) bar.removePlayer(p);
+        }
         for (ServerPlayer p : level.players()) bar.addPlayer(p);
+        for (ServerPlayer p : com.jams.relicforge.archivist.inside.Inside.players(level.getServer())) bar.addPlayer(p);
         Ascension.syncAll(level.getServer());
     }
 
     /** The Archivist's Blight left, 1 to 0. */
     static float blight(ServerLevel level, ReturnData d) {
-        float done = d.piece == SetPiece.HEART ? 1 - Heart.progress(level, d) : progress(level, d);
+        float done = d.piece == SetPiece.HEART ? 1 - heartLeft(level, d) : progress(level, d);
         return ReturnRules.blight(d.piece, done);
     }
 
@@ -317,7 +344,7 @@ public final class SetPieces {
             case RIM -> (float) d.meter;
             case FALLING_SKY -> FallingSky.progress(level, d);
             case WHEELS -> Wheels.progress(d);
-            case HEART -> Heart.progress(level, d);
+            case HEART -> heartLeft(level, d);
         };
     }
 

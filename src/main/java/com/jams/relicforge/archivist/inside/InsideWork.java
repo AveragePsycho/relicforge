@@ -141,6 +141,21 @@ final class InsideWork {
         restamp(level, Bands.THREE_LEN, s, Bands.THREE_Z - half, s + ScriptoriumPlan.DLEN - 1, Bands.THREE_Z + half - 1, RingPlan.FLOOR, RingPlan.FLOOR + 1);
     }
 
+    /** Redraws a box of the Heart's chamber (it isn't a loop: no copies either side). */
+    static void restampHeart(ServerLevel level, int x0, int z0, int x1, int z1, int y0, int y1) {
+        InsideState s = InsideState.of(level.getServer());
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (level.hasChunk(cx, cz)) {
+                    PASSES.add(new Pass(new Box(Math.max(x0, cx << 4), Math.max(z0, cz << 4), Math.min(x1, (cx << 4) + 15),
+                            Math.min(z1, (cz << 4) + 15), y0, y1)));
+                } else if (s.pending.add(ChunkPos.asLong(cx, cz))) {
+                    s.setDirty();
+                }
+            }
+        }
+    }
+
     /** Ring two's bulkhead layout; 1 closed the gallery arches round its doors (Jams playtest 2026-10-19). */
     static final int STACKS_LAYOUT = 1;
 
@@ -169,7 +184,8 @@ final class InsideWork {
         InsideState s = InsideState.of(level.getServer());
         if (!s.pending.remove(cp.toLong())) return;
         s.setDirty();
-        PASSES.add(new Pass(new Box(cp.getMinBlockX(), cp.getMinBlockZ(), cp.getMaxBlockX(), cp.getMaxBlockZ(), LO, HI)));
+        int hi = Bands.ring(cp.getMiddleBlockZ()) == 4 ? RingPlan.FLOOR + Bands.HEART_HIGH : HI;
+        PASSES.add(new Pass(new Box(cp.getMinBlockX(), cp.getMinBlockZ(), cp.getMaxBlockX(), cp.getMaxBlockZ(), LO, hi)));
     }
 
     static void tick(MinecraftServer server) {
