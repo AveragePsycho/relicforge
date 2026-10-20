@@ -1,0 +1,107 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cord": "relicforge:block/archivist_tendon_won",
+    "g": "relicforge:block/archivist_tendon_won_glow",
+    "particle": "relicforge:block/archivist_tendon_won"
+  },
+  "elements": [
+    {
+      "from": [
+        -2.5,
+        4,
+        16
+      ],
+      "to": [
+        0,
+        12,
+        18.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            2.5,
+            2.5
+          ]
+        },
+        "up": {
+          "texture": "#cord",
+          "uv": [
+            0,
+            13.5,
+            2.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#cord",
+          "uv": [
+            0,
+            4,
+            2.5,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#cord",
+          "uv": [
+            13.5,
+            4,
+            16,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -2.55,
+        3.98,
+        15.95
+      ],
+      "to": [
+        0.05,
+        12.05,
+        18.55
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "faces": {
+        "south": {
+          "texture": "#g",
+          "uv": [
+            0,
+            3.95,
+            2.6,
+            12.02
+          ]
+        },
+        "west": {
+          "texture": "#g",
+          "uv": [
+            13.4,
+            3.95,
+            16,
+            12.02
+          ]
+        },
+        "up": {
+          "texture": "#g",
+          "uv": [
+            0,
+            13.4,
+            2.6,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -95,7 +95,8 @@ public class BlocksV2Dump {
             case TISSUE_DEEP -> "archivist_tissue_deep - 0";
             case CRUST -> tag == 1 ? "archivist_crust_edge stage=0 3" : "archivist_crust stage=0 3";
             case VEIN -> (tag & Looks.VEIN_BAND) != 0
-                    ? "archivist_vein cleansed=" + b(clean) + ",clamp=" + b(Math.floorMod(x + z, 3) == 0) + " " + (clean ? 5 : 4)
+                    ? "archivist_vein cleansed=" + b(clean) + ",clamp=" + b(Looks.bandClamp(tag, x, z)) + ",north=" + b((tag & Looks.VEIN_N) != 0) + ",east=" + b((tag & Looks.VEIN_E) != 0)
+                    + ",south=" + b((tag & Looks.VEIN_S) != 0) + ",west=" + b((tag & Looks.VEIN_W) != 0) + " " + (clean ? 5 : 4)
                     : "archivist_vein_tube stage=" + Looks.stage(clean) + ",north=" + b((tag & Looks.VEIN_N) != 0) + ",east=" + b((tag & Looks.VEIN_E) != 0)
                     + ",south=" + b((tag & Looks.VEIN_S) != 0) + ",west=" + b((tag & Looks.VEIN_W) != 0) + " " + (clean ? 5 : 4);
             case PLATE -> "archivist_plate panel=" + Looks.panel(tag, x, y, z) + " 0";

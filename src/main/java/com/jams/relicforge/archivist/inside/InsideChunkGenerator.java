@@ -143,7 +143,9 @@ public class InsideChunkGenerator extends ChunkGenerator {
     private static BlockState vein(int tag, int x, int z) {
         boolean clean = (tag & 1) == 1;
         if ((tag & Looks.VEIN_BAND) != 0) {
-            return cleansed(InsideBlocks.VEIN, clean).setValue(InsideBlocks.CLAMP, Math.floorMod(x + z, 3) == 0);
+            return cleansed(InsideBlocks.VEIN, clean).setValue(InsideBlocks.CLAMP, Looks.bandClamp(tag, x, z))
+                    .setValue(InsideBlocks.NORTH, (tag & Looks.VEIN_N) != 0).setValue(InsideBlocks.EAST, (tag & Looks.VEIN_E) != 0)
+                    .setValue(InsideBlocks.SOUTH, (tag & Looks.VEIN_S) != 0).setValue(InsideBlocks.WEST, (tag & Looks.VEIN_W) != 0);
         }
         return InsideBlocks.VEIN_TUBE.get().defaultBlockState().setValue(InsideBlocks.STAGE, Looks.stage(clean))
                 .setValue(InsideBlocks.NORTH, (tag & Looks.VEIN_N) != 0).setValue(InsideBlocks.EAST, (tag & Looks.VEIN_E) != 0)

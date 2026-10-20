@@ -936,20 +936,28 @@ def build_models():
                             box((0, 0, 16), (16, 5, 23), 'cap', cull=False), box((1, 5, 16), (15, 8, 22), 'cap', cull=False),
                             box((3, 8, 16), (13, 16, 20), {'south': 'face', 'west': 'side', 'east': 'side', 'up': 'side'}, cull=False)],
           {'back': 'bronze_plain', 'face': 'pilaster', 'side': 'pilaster_side', 'cap': 'bronze'}, render='solid')
-    # the tendon band: a braided cord standing 2.5 px proud of a bronze bed on every side (a band runs along a wall or
-    # across a bulkhead, so whichever side faces the room shows it), a clamp at every third block
+    # the tendon band: a braided cord standing 2.5 px proud of a bronze bed, on the sides that face the room (the plan
+    # says which: Looks.bandSides), so it turns corners cleanly: at an outside corner (two neighbouring sides open) a
+    # corner piece fills the notch between the two cords, mitring them; at an inside corner the two runs meet in front
+    # of the corner block, the east/west cords a hair lower than the north/south ones so where they cross they don't
+    # share a plane. A clamp every third block of a straight run (never on a corner), inside its block's edges.
+    # Multipart (tendon_states): the bed, a side per open side, a clamp per open side, a corner per open pair.
+    model('tendon_bed', [box((0, 0, 0), (16, 16, 16), 'back')], {'back': 'bronze'})
     for st, g in (('', 'tendon'), ('_won', 'tendon_won')):
-        for clamp in (0, 1):
-            side = [box((0, 4, 16), (16, 12, 18.5), {'south': 'cord', 'up': 'cord', 'down': 'cord'}, cull=False)]
-            gl = {0: {'south': 'g', 'up': 'g'}}
-            if clamp:
-                side += [box((-1, 2.5, 16.5), (3, 13.5, 19.5), {'south': 'clamp', 'up': 'clamp', 'down': 'clamp', 'west': 'clamp', 'east': 'clamp'}, cull=False),
-                         box((-0.5, 6.5, 19.5), (2.5, 9.5, 20.5), 'stud', cull=False)]
-            els, glow = round4(side, gl)
-            els = [box((0, 0, 0), (16, 16, 16), 'back')] + els
-            model('tendon' + ('_clamp' if clamp else '') + st, els,
-                  {'back': 'bronze', 'cord': g, 'clamp': 'bronze', 'stud': 'pilaster_side', 'g': g + '_glow'},
-                  {i + 1: v for i, v in glow.items()})
+        tex = {'cord': g, 'g': g + '_glow'}
+        for name, y0, y1 in (('tendon_side', 4, 12), ('tendon_side_x', 4.03, 11.97)):
+            model(name + st, [box((0, y0, 16), (16, y1, 18.5), {'south': 'cord', 'up': 'cord', 'down': 'cord'}, cull=False)],
+                  tex, {0: {'south': 'g', 'up': 'g'}})
+        # the corner piece (modelled at the south-west corner: south and west open), its glow a step proud of the
+        # sides' glow where the two meet
+        els = [box((-2.5, 4, 16), (0, 12, 18.5), {'south': 'cord', 'west': 'cord', 'up': 'cord', 'down': 'cord'}, cull=False)]
+        over = {'from': [-2.55, 3.98, 15.95], 'to': [0.05, 12.05, 18.55], 'shade': False,
+                'forge_data': {'block_light': 15, 'sky_light': 15},
+                'faces': {f: {'texture': '#g'} for f in ('south', 'west', 'up')}}
+        model('tendon_corner' + st, els + [over], tex)
+    model('tendon_clamp', [box((0, 2.5, 16.5), (4, 13.5, 19.5), {'south': 'clamp', 'up': 'clamp', 'down': 'clamp', 'west': 'clamp', 'east': 'clamp'}, cull=False),
+                           box((0.5, 6.5, 19.5), (3.5, 9.5, 20.5), 'stud', cull=False)],
+          {'clamp': 'bronze', 'stud': 'pilaster_side'})
     # ---- B7: the photophore: a lens recessed in a bezelled housing, on every side (lamps stand in walls, ribs, shelves
     # and decks) -----------------------------------------------------------------------------------------------------
     side = [box((1, 1, 16), (15, 3, 19), 'bez', cull=False), box((1, 13, 16), (15, 15, 19), 'bez', cull=False),
@@ -1164,6 +1172,32 @@ def b(v):
     return 'true' if v else 'false'
 
 
+def tendon_states():
+    """The wall band (archivist_vein): its bed, then per open side its cord and (clamped) its clamp, per open pair of
+    neighbouring sides a corner piece."""
+    parts = [{'apply': {'model': ref('tendon_bed')}}]
+    for c in (0, 1):
+        st = '_won' if c else ''
+        for d, y in STEP_Y.items():
+            name = 'tendon_side_x' if d in ('east', 'west') else 'tendon_side'
+            a = {'model': ref(name + st)}
+            if y:
+                a['y'] = y
+            parts.append({'when': {'cleansed': b(c), d: 'true'}, 'apply': a})
+        # the corner modelled for south + west; a quarter turn takes it to west + north, and so on
+        for (d1, d2), y in ((('south', 'west'), 0), (('west', 'north'), 90), (('north', 'east'), 180), (('east', 'south'), 270)):
+            a = {'model': ref('tendon_corner' + st)}
+            if y:
+                a['y'] = y
+            parts.append({'when': {'cleansed': b(c), d1: 'true', d2: 'true'}, 'apply': a})
+    for d, y in STEP_Y.items():
+        a = {'model': ref('tendon_clamp')}
+        if y:
+            a['y'] = y
+        parts.append({'when': {'clamp': 'true', d: 'true'}, 'apply': a})
+    return {'multipart': parts}
+
+
 def blockstates():
     """block -> blockstate json, for every block the redo dresses."""
     S = {}
@@ -1174,8 +1208,7 @@ def blockstates():
     S['archivist_crust'] = {'variants': {'stage=%d' % s: turns('crust_%d' % s) for s in range(3)}}
     S['archivist_crust_edge'] = {'variants': {'stage=0': turns('crust_edge_0'), 'stage=1': turns('crust_edge_1'),
                                               'stage=2': turns('tissue_0')}}
-    S['archivist_vein'] = {'variants': {'cleansed=%s,clamp=%s' % (b(c), b(k)): {'model': ref('tendon' + ('_clamp' if k else '') + ('_won' if c else ''))}
-                                        for c in (0, 1) for k in (0, 1)}}
+    S['archivist_vein'] = tendon_states()
     parts = []
     for s in range(3):
         parts.append({'when': {'stage': str(s)}, 'apply': {'model': ref('vein_node_%d' % s)}})

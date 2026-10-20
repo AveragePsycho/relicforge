@@ -108,7 +108,7 @@ public final class InsideBlocks {
             () -> new Stated(body(MapColor.COLOR_BLACK, SoundType.BASALT, s -> new int[] {3, 4, 0}[s.getValue(STAGE)]), STAGE));
     /** A band in a wall: the tendon between the armour panels' courses, the Blight's threads lit in it (gold once won). */
     public static final RegistryObject<Block> VEIN = reg("archivist_vein",
-            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(CLEANSED) ? 5 : 4), CLEANSED, CLAMP));
+            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(CLEANSED) ? 5 : 4), CLEANSED, CLAMP, NORTH, EAST, SOUTH, WEST));
     /** A vein on the floor: a raised tube joined to the veins beside it, sinking flush and gold once won back. */
     public static final RegistryObject<Block> VEIN_TUBE = reg("archivist_vein_tube",
             () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> s.getValue(STAGE) == 2 ? 5 : 4), STAGE, NORTH, EAST, SOUTH, WEST));

@@ -156,7 +156,9 @@ public final class InsidePlan {
 
     /** Draws every block in the columns [{@code x0}, {@code x0 + w}) by [{@code z0}, {@code z0 + d}), heights {@code minY} to {@code maxY} - 1. */
     public static void fill(int x0, int z0, int w, int d, int minY, int maxY, View v, Sink sink) {
-        for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) column(x, z, minY, maxY, v, sink);
+        // a wall band's tendon learns which of its sides face the room, so it turns corners cleanly (Looks.bandSides)
+        Sink out = (x, y, z, f, t) -> sink.put(x, y, z, f, f == Fill.VEIN && (t & Looks.VEIN_BAND) != 0 ? Looks.bandSides(t, x, y, z, v) : t);
+        for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) column(x, z, minY, maxY, v, out);
     }
 
     /** What belongs at (x, y, z): null for nothing (air). */

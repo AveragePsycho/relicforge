@@ -28,6 +28,37 @@ public final class Looks {
         return (clean ? 1 : 0) | VEIN_BAND;
     }
 
+    /**
+     * A band's tag with the sides it shows (its cord stands proud only toward open air, bits as a floor vein's: north,
+     * east, south, west), from what the plan puts beside it. Two open sides side by side are an outside corner: the
+     * cords meet there in a mitre ({@link #bandCorner}); no open side is an inside corner's block, the runs either side
+     * meeting in front of it.
+     */
+    public static int bandSides(int tag, int x, int y, int z, InsidePlan.View v) {
+        int t = tag & ~(VEIN_N | VEIN_E | VEIN_S | VEIN_W);
+        if (open(InsidePlan.at(x, y, z - 1, v))) t |= VEIN_N;
+        if (open(InsidePlan.at(x + 1, y, z, v))) t |= VEIN_E;
+        if (open(InsidePlan.at(x, y, z + 1, v))) t |= VEIN_S;
+        if (open(InsidePlan.at(x - 1, y, z, v))) t |= VEIN_W;
+        return t;
+    }
+
+    private static boolean open(InsidePlan.Fill f) {
+        return f == null || f == InsidePlan.Fill.BARRIER;
+    }
+
+    /** A band turning an outside corner (two neighbouring sides open). */
+    public static boolean bandCorner(int tag) {
+        boolean n = (tag & VEIN_N) != 0, e = (tag & VEIN_E) != 0, s = (tag & VEIN_S) != 0, w = (tag & VEIN_W) != 0;
+        return n && e || e && s || s && w || w && n;
+    }
+
+    /** A band's clamp: every third block along a straight run, never on a corner (nor on a block showing no side). */
+    public static boolean bandClamp(int tag, int x, int z) {
+        int sides = Integer.bitCount(tag & (VEIN_N | VEIN_E | VEIN_S | VEIN_W));
+        return Math.floorMod(x + z, 3) == 0 && sides >= 1 && !bandCorner(tag);
+    }
+
     /** The three-step stage the Blight's hold shows: 0 held, 1 sinking (unused until the server has a moment for it), 2 won. */
     public static int stage(boolean clean) {
         return clean ? 2 : 0;

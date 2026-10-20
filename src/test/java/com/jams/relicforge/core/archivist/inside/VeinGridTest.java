@@ -46,6 +46,29 @@ class VeinGridTest {
     }
 
     @Test
+    void wallBandsShowOnlyTheirOpenSidesAndTurnCornersBare() {
+        // a mass's stepped edge in district 1, at its band's height: runs, outside corners, inside corners
+        int y = RingPlan.FLOOR + FleshPlan.MASS - 3;
+        int[] corners = {0}, runs = {0};
+        InsidePlan.fill(370, 0, 40, 50, y, y + 1, InsidePlan.FRESH, (x, by, z, f, t) -> {
+            if (f != InsidePlan.Fill.VEIN || (t & Looks.VEIN_BAND) == 0) return;
+            int[][] d = {{0, -1, Looks.VEIN_N}, {1, 0, Looks.VEIN_E}, {0, 1, Looks.VEIN_S}, {-1, 0, Looks.VEIN_W}};
+            for (int[] k : d) {
+                InsidePlan.Fill n = InsidePlan.at(x + k[0], by, z + k[1], InsidePlan.FRESH);
+                boolean open = n == null || n == InsidePlan.Fill.BARRIER;
+                assertTrue(open == ((t & k[2]) != 0), "band at " + x + "," + z + " knows its side " + k[2]);
+            }
+            if (Looks.bandCorner(t)) {
+                corners[0]++;
+                assertTrue(!Looks.bandClamp(t, x, z), "no clamp on the corner at " + x + "," + z);
+            } else if ((t & (Looks.VEIN_N | Looks.VEIN_E | Looks.VEIN_S | Looks.VEIN_W)) != 0) {
+                runs[0]++;
+            }
+        });
+        assertTrue(corners[0] > 0 && runs[0] > 0, corners[0] + " corners, " + runs[0] + " runs");
+    }
+
+    @Test
     void theGridKeepsItsSpacing() {
         // about 34 blocks between lines along the ring, as the sky's mesh draws them
         int z = 17, lines = 0;

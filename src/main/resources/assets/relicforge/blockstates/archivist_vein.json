@@ -1,16 +1,212 @@
 {
-  "variants": {
-    "cleansed=false,clamp=false": {
-      "model": "relicforge:block/archivist_tendon"
+  "multipart": [
+    {
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_bed"
+      }
     },
-    "cleansed=false,clamp=true": {
-      "model": "relicforge:block/archivist_tendon_clamp"
+    {
+      "when": {
+        "cleansed": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side"
+      }
     },
-    "cleansed=true,clamp=false": {
-      "model": "relicforge:block/archivist_tendon_won"
+    {
+      "when": {
+        "cleansed": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side_x",
+        "y": 90
+      }
     },
-    "cleansed=true,clamp=true": {
-      "model": "relicforge:block/archivist_tendon_clamp_won"
+    {
+      "when": {
+        "cleansed": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "cleansed": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side_x",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "cleansed": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner"
+      }
+    },
+    {
+      "when": {
+        "cleansed": "false",
+        "west": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "cleansed": "false",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "cleansed": "false",
+        "east": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side_won"
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side_x_won",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side_won",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_side_x_won",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner_won"
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "west": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner_won",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner_won",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "cleansed": "true",
+        "east": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_corner_won",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "clamp": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_clamp"
+      }
+    },
+    {
+      "when": {
+        "clamp": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_clamp",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "clamp": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_clamp",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "clamp": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/archivist_tendon_clamp",
+        "y": 270
+      }
     }
-  }
+  ]
 }
