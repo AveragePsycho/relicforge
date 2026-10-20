@@ -117,7 +117,7 @@ public final class CoreHudOverlay {
         if (tox != null) toxicity(g, bx + GLYPH, y - 4, l.barWidth, com.jams.relicforge.core.alchemy.Toxicity.fromTicks(tox.getDuration()), pulse);
         boolean worn = com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null;
         if (worn) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
-        resources(g, mc.font, bx, y, l, tox != null, worn, pulse, dt);
+        resources(g, mc, bx, y, l, width, height, tox != null, worn, pulse, dt);
     }
 
     /**
@@ -192,7 +192,9 @@ public final class CoreHudOverlay {
     private static final java.util.Map<String, Float> shownResource = new java.util.HashMap<>();
 
     /** The data resources in use, one strip each: over the bars (and toxicity), or under them (and Biomass) in the corner. */
-    private static void resources(GuiGraphics g, Font font, int bx, int y, Layout l, boolean tox, boolean worn, long pulse, float dt) {
+    private static void resources(GuiGraphics g, Minecraft mc, int bx, int y, Layout l, int width, int height, boolean tox, boolean worn,
+                                  long pulse, float dt) {
+        Font font = mc.font;
         var held = ClientCoreState.resources();
         if (held.isEmpty()) {
             shownResource.clear();
@@ -204,6 +206,9 @@ public final class CoreHudOverlay {
         int above = y - (tox ? 5 : 0) - 1;
         boolean below = above - held.size() * (STRIP_H + 1) < 0;
         int under = y + 2 * BAR_H + (worn ? 5 : 0) + 1;
+        // Strips beside the health number (left of the hearts) stop short of its plaque instead of running under it.
+        int plaqueTop = VariantHealthOverlay.top(height), plaqueBottom = plaqueTop + VariantHealthOverlay.PLAQUE_H;
+        int clearW = Math.max(20, Math.min(l.barWidth, VariantHealthOverlay.left(mc, width) - 2 - (bx + GLYPH)));
         for (var e : held.entrySet()) {
             String key = e.getKey();
             if (!com.jams.relicforge.core.resource.ResourceRules.shown(key, genome == null ? 0 : genome.seed(), genome != null)) continue;
@@ -216,7 +221,8 @@ public final class CoreHudOverlay {
             if (Math.abs(target - shown) < 0.002f) shown = target;
             shownResource.put(key, shown);
             int sy = below ? under + k * (STRIP_H + 1) : above - (k + 1) * (STRIP_H + 1) + 1;
-            strip(g, font, bx, sy, l.barWidth, id, spec, e.getValue()[0], shown, e.getValue()[1] > 0, pulse);
+            boolean beside = !below && sy < plaqueBottom && sy + STRIP_H > plaqueTop;
+            strip(g, font, bx, sy, beside ? clearW : l.barWidth, id, spec, e.getValue()[0], shown, e.getValue()[1] > 0, pulse);
             k++;
         }
     }

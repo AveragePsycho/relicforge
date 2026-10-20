@@ -53,6 +53,11 @@ public interface RoomMoves {
     default void gone(DepartmentHead h, ServerLevel sl) {
     }
 
+    /** rf466: blows it shrugs off entirely (the Foreman's own hall: its saws, presses, vats and vents). None by default. */
+    default boolean immuneTo(DepartmentHead h, net.minecraft.world.damagesource.DamageSource source) {
+        return false;
+    }
+
     /** rf289: what it takes of a blow, after armour (the Floorwalker's puppets shield its knot); all of it by default. */
     default float hurt(DepartmentHead h, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return amount;
