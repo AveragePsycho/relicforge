@@ -546,7 +546,6 @@ public final class Inside {
 
     // ---- events -----------------------------------------------------------------------------------------------------
 
-    @SubscribeEvent
     /** The rings' layouts are rolled from the world's seed (G1A): set before any of their chunks are made. */
     @SubscribeEvent
     public static void onAboutToStart(net.minecraftforge.event.server.ServerAboutToStartEvent event) {
