@@ -3,6 +3,7 @@ package com.jams.relicforge.archivist.inside;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.archivist.inside.FleshPlan;
 import com.jams.relicforge.core.archivist.inside.FleshProgress;
+import com.jams.relicforge.core.archivist.inside.GuardianState;
 import com.jams.relicforge.core.archivist.inside.HeartPlan;
 import com.jams.relicforge.core.archivist.inside.HeartProgress;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
@@ -44,6 +45,12 @@ public final class InsideState extends SavedData {
     final StacksState stacksGround = new StacksState();
     /** Ring one's obstacles: crust walls burnt through, cysts burst (FleshPlan). */
     final FleshProgress flesh = new FleshProgress();
+    /** Each ring's guardian (G5A): asleep, awake at its last battery, or beaten; rings one to three. */
+    final GuardianState[] guards = {new GuardianState(progress.battery.length), new GuardianState(stacks.battery.length),
+            new GuardianState(three.battery.length)};
+    {
+        applyGuards();
+    }
     /** When ring one's spoke opened (its lift runs from then on), or -1 while shut. */
     long spokeAt = -1;
     /** When ring two's spoke opened (its lift up to ring three runs from then on), or -1 while shut. */
@@ -105,6 +112,16 @@ public final class InsideState extends SavedData {
     }
 
     /** A ring's progress (1 ring one, 2 ring two, 3 ring three). */
+    /** Ring {@code ring}'s guardian (1-3). */
+    public GuardianState guard(int ring) {
+        return guards[Math.max(1, Math.min(3, ring)) - 1];
+    }
+
+    /** Each ring's spoke held shut while its guardian stands. */
+    void applyGuards() {
+        for (int r = 1; r <= 3; r++) guard(r).apply(ring(r));
+    }
+
     public RingProgress ring(int ring) {
         return ring == 3 ? three : ring == 2 ? stacks : progress;
     }
@@ -157,6 +174,8 @@ public final class InsideState extends SavedData {
         heart.reset();
         stacksGround.reset();
         flesh.reset();
+        for (GuardianState g : guards) g.reset();
+        applyGuards();
         spokeAt = -1;
         twoSpokeAt = -1;
         threeSpokeAt = -1;
@@ -240,6 +259,15 @@ public final class InsideState extends SavedData {
         fl.putByteArray("CrustBurnt", bytes(flesh.crustBurnt));
         fl.putLongArray("Cysts", flesh.cystAt.clone());
         t.put("Flesh", fl);
+        for (int r = 0; r < guards.length; r++) {
+            GuardianState gd = guards[r];
+            CompoundTag gt = new CompoundTag();
+            gt.putInt("State", gd.state);
+            gt.putInt("Guarded", gd.guarded);
+            gt.putByteArray("LitAtWake", bytes(gd.litAtWake));
+            gt.putLong("CalmUntil", gd.calmUntil);
+            t.put("Guard" + (r + 1), gt);
+        }
         return t;
     }
 
@@ -276,6 +304,15 @@ public final class InsideState extends SavedData {
         bools(fl.getByteArray("CrustBurnt"), s.flesh.crustBurnt);
         long[] cysts = fl.getLongArray("Cysts");
         System.arraycopy(cysts, 0, s.flesh.cystAt, 0, Math.min(cysts.length, s.flesh.cystAt.length));
+        for (int r = 0; r < s.guards.length; r++) {
+            GuardianState g = s.guards[r];
+            CompoundTag gt = t.getCompound("Guard" + (r + 1));
+            g.state = gt.getInt("State");
+            g.guarded = gt.contains("Guarded") ? gt.getInt("Guarded") : -1;
+            bools(gt.getByteArray("LitAtWake"), g.litAtWake);
+            g.calmUntil = gt.contains("CalmUntil") ? gt.getLong("CalmUntil") : -1;
+        }
+        s.applyGuards();
         return s;
     }
 

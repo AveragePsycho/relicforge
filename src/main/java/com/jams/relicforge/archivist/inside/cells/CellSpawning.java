@@ -70,6 +70,8 @@ public final class CellSpawning {
     }
 
     private static void tick(MinecraftServer server, ServerLevel level) {
+        // its guardian fell a short while ago: the cells hold back (G7A)
+        if (com.jams.relicforge.archivist.inside.Guardians.calm(server, 1)) return;
         List<ServerPlayer> inside = Inside.players(server);
         RingProgress g = Inside.progress(server);
         int spawners = RingPlan.DISTRICTS * RingPlan.SPAWNER_COUNT;

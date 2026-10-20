@@ -67,6 +67,8 @@ public final class StacksSpawning {
     }
 
     private static void tick(MinecraftServer server, ServerLevel level) {
+        // its guardian fell a short while ago: the cells hold back (G7A)
+        if (com.jams.relicforge.archivist.inside.Guardians.calm(server, 2)) return;
         List<ServerPlayer> two = Inside.onRing(server, 2);
         RingProgress g = InsideState.of(server).stacks();
         Map<Integer, int[]> have = new HashMap<>();

@@ -38,7 +38,7 @@ public final class InsideCues {
     public static final int BLIGHT = 0, GOLD = 1, INK = 2, SCULK = 3;
 
     /** How far an everyday cue is seen; the Heart's room and the great eyes carry further. */
-    private static final double NEAR = 64, FAR = 128;
+    public static final double NEAR = 64, FAR = 128;
 
     // ---- the Font --------------------------------------------------------------------------------------------------
 
@@ -388,18 +388,39 @@ public final class InsideCues {
         near(level, CANAL_FLOW, at, NEAR, dir, 0, dir > 0 ? 0 : 1);
     }
 
+    // ---- the guardians (G6A) ----------------------------------------------------------------------------------------
+    /** The guardians' shared cues; each guardian's own cues are numbered in its own block (PhagocyteCues, CuratorCues, ScrivenerCues). */
+    public static final int GUARD_WAKE = 300, GUARD_FALL = 301, GUARD_HELD = 302;
+    public static final int PHAGOCYTE_CUES = 310, CURATOR_CUES = 330, SCRIVENER_CUES = 350;
+
+    /** Ring {@code ring}'s guardian wakes at (its battery) {@code at}; the shockwave runs {@code radius}. */
+    public static void guardWake(ServerLevel level, Vec3 at, double radius, int ring) {
+        near(level, GUARD_WAKE, at, FAR, (float) radius, 0, ring);
+    }
+
+    /** A guardian falls at {@code at}, {@code size} tall: the Font bursts out. */
+    public static void guardFall(ServerLevel level, Vec3 at, double size, int ring) {
+        near(level, GUARD_FALL, at, FAR, (float) size, 0, ring);
+    }
+
+    /** A pour into a held battery sputters. */
+    public static void guardHeld(ServerLevel level, Vec3 at) {
+        near(level, GUARD_HELD, at, NEAR, 0, 0, 0);
+    }
+
     // ---- sending ----------------------------------------------------------------------------------------------------
 
     private static Vec3 mid(Entity e) {
         return e.position().add(0, e.getBbHeight() * 0.5, 0);
     }
 
-    private static void near(ServerLevel level, int cue, Vec3 at, double range, float a, float b, int c, Vec3... more) {
+    /** Sends cue {@code cue} to everyone within {@code range} of {@code at} (the guardians' own cue files go through here too). */
+    public static void near(ServerLevel level, int cue, Vec3 at, double range, float a, float b, int c, Vec3... more) {
         InsideFxPacket m = new InsideFxPacket(cue, at.x, at.y, at.z, offsets(at.x, at.y, at.z, more), a, b, c);
         ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(at.x, at.y, at.z, range, level.dimension())), m);
     }
 
-    private static void to(ServerPlayer p, int cue, double x, double y, double z, float a, float b, int c, Vec3... more) {
+    public static void to(ServerPlayer p, int cue, double x, double y, double z, float a, float b, int c, Vec3... more) {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new InsideFxPacket(cue, x, y, z, offsets(x, y, z, more), a, b, c));
     }
 

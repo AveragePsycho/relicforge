@@ -9732,5 +9732,18 @@
   "binder.relicforge.note.ledger.1": "don't feed the Hives",
   "binder.relicforge.note.beyond.0": "it's watching",
   "binder.relicforge.note.beyond.1": "don't look up",
-  "relicforge.configgui.client.advancementBinder": "Advancements as a ring binder"
+  "relicforge.configgui.client.advancementBinder": "Advancements as a ring binder",
+  "entity.relicforge.archivist_phagocyte": "The Phagocyte",
+  "entity.relicforge.archivist_curator": "The Curator",
+  "entity.relicforge.archivist_scrivener": "The Scrivener",
+  "message.relicforge.inside.guardian_wakes_1": "The last battery shudders. The Phagocyte rolls out of the flesh to guard it.",
+  "message.relicforge.inside.guardian_wakes_2": "The last battery goes dark. The Curator rides down the rails to guard it.",
+  "message.relicforge.inside.guardian_wakes_3": "The last inkwell clouds over. The Scrivener's hand comes down to guard it.",
+  "message.relicforge.inside.guardian_holds_1": "The Phagocyte holds the batteries. The Font won't take while it lives.",
+  "message.relicforge.inside.guardian_holds_2": "The Curator holds the batteries. The Font won't take while it stands.",
+  "message.relicforge.inside.guardian_holds_3": "The Scrivener holds the inkwells. The Font won't take while it writes.",
+  "message.relicforge.inside.guardian_eyes_first": "Something waits behind this inkwell. Open every great eye first.",
+  "message.relicforge.inside.guardian_fell_1": "The Phagocyte bursts. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
+  "message.relicforge.inside.guardian_fell_2": "The Curator falls apart. Its battery lights and the cells hold back: %s of %s lit for the spoke.",
+  "message.relicforge.inside.guardian_fell_3": "The Scrivener's quill snaps. Its inkwell lights and the cells hold back: %s of %s lit for the spoke."
 }

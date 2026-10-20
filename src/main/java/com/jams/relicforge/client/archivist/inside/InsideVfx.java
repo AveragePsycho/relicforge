@@ -40,7 +40,7 @@ import team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticl
 public final class InsideVfx {
     private InsideVfx() {}
 
-    private static final RandomSource R = RandomSource.create();
+    static final RandomSource R = RandomSource.create();
 
     // ---- palette ----------------------------------------------------------------------------------------------------
     static final int FONT = 0xFFF8E6, FONT_GOLD = 0xFFD98A, FONT_DEEP = 0xF0A93C, WAX = 0xF6C35A, WAX_DEEP = 0xB06A1E,
@@ -126,7 +126,15 @@ public final class InsideVfx {
             case InsideCues.CRUST_BURN -> crustBurn(level, a, x, c == 1);
             case InsideCues.CYST_BURST -> cystBurst(level, a, x);
             case InsideCues.CANAL_FLOW -> canalFlow(level, a, c == 1 ? -1 : 1);
-            default -> {}
+            // the guardians (G6A): their shared wake and fall here, each one's own cues in its own file
+            case InsideCues.GUARD_WAKE -> guardWake(level, a, x, c);
+            case InsideCues.GUARD_FALL -> guardFall(level, a, x, c);
+            case InsideCues.GUARD_HELD -> guardHeld(level, a);
+            default -> {
+                if (m.cue() >= InsideCues.PHAGOCYTE_CUES && m.cue() < InsideCues.CURATOR_CUES) PhagocyteVfx.play(level, m.cue(), a, b, p, x, y, c);
+                else if (m.cue() >= InsideCues.CURATOR_CUES && m.cue() < InsideCues.SCRIVENER_CUES) CuratorVfx.play(level, m.cue(), a, b, p, x, y, c);
+                else if (m.cue() >= InsideCues.SCRIVENER_CUES && m.cue() < InsideCues.SCRIVENER_CUES + 20) ScrivenerVfx.play(level, m.cue(), a, b, p, x, y, c);
+            }
         }
     }
 
@@ -788,12 +796,12 @@ public final class InsideVfx {
     // ---- ring three's seeded ground (G3A) -------------------------------------------------------------------------------
 
     /** A point somewhere in the box a..b (corners), at a's height. */
-    private static Vec3 inBox(Vec3 a, Vec3 b) {
+    static Vec3 inBox(Vec3 a, Vec3 b) {
         return new Vec3(Mth.lerp(R.nextDouble(), a.x, b.x), a.y, Mth.lerp(R.nextDouble(), a.z, b.z));
     }
 
     /** How many to spread over a box: its area by {@code per} each 16 blocks, at least one, at most {@code max}. */
-    private static int over(Vec3 a, Vec3 b, double per, int max) {
+    static int over(Vec3 a, Vec3 b, double per, int max) {
         double area = Math.abs(b.x - a.x) * Math.abs(b.z - a.z);
         return n(Math.max(1, Math.min(max, (int) Math.round(area / 16 * per))));
     }
@@ -1051,15 +1059,59 @@ public final class InsideVfx {
         }
     }
 
+    // ---- the guardians ---------------------------------------------------------------------------------------------
+
+    /** The guardian of a ring ({@code ring} 1-3) wakes at its battery: the Blight wells up out of the floor in a column and a shockwave runs out {@code r}. */
+    static void guardWake(Level level, Vec3 at, float r, int ring) {
+        int hi = ring == 3 ? INK : ring == 2 ? STEEL : BLOOD, lo = ring == 3 ? BLIGHT_DEEP : BLIGHT;
+        for (int i = 0; i < n(28); i++) {
+            double h = R.nextDouble() * 9;
+            smoke(lo, 1.6f, 0.5f, 40).setMotion(jitter(0.03), 0.05 + R.nextDouble() * 0.05, jitter(0.03))
+                    .spawn(level, at.x + jitter(1.4), at.y + h * 0.3, at.z + jitter(1.4));
+        }
+        for (int i = 0; i < n(24); i++) {
+            Vec3 v = upward(0.6).scale(0.3 + R.nextDouble() * 0.3);
+            mote(BLIGHT, hi, 0.35f, 30).setMotion(v).spawn(level, at.x + jitter(1), at.y + 0.3, at.z + jitter(1));
+        }
+        ring(BLIGHT, r * 2, 22).setTransparencyData(fade(0.7f)).spawn(level, at.x, at.y + 0.1, at.z);
+        ring(lo, r * 1.2f, 30).setTransparencyData(fade(0.5f)).spawn(level, at.x, at.y + 0.15, at.z);
+    }
+
+    /** A guardian falls: the Font it held bursts out of it in a gold column and a wide ring, {@code size} its height. */
+    static void guardFall(Level level, Vec3 at, float size, int ring) {
+        for (int i = 0; i < n(40); i++) {
+            Vec3 v = randomDir().scale(0.25 + R.nextDouble() * 0.45);
+            mote(FONT, FONT_GOLD, 0.4f, 34).setMotion(v).spawn(level, at.x + jitter(size * 0.3), at.y + R.nextDouble() * size, at.z + jitter(size * 0.3));
+        }
+        for (int i = 0; i < n(12); i++) {
+            flare(FONT, FONT_DEEP, 0.9f, 18).spawn(level, at.x + jitter(size * 0.4), at.y + R.nextDouble() * size, at.z + jitter(size * 0.4));
+        }
+        for (int i = 0; i < n(20); i++) {
+            mote(FONT_GOLD, WAX, 0.3f, 50).setMotion(jitter(0.02), 0.25 + R.nextDouble() * 0.2, jitter(0.02))
+                    .spawn(level, at.x + jitter(0.8), at.y, at.z + jitter(0.8));
+        }
+        ring(FONT_GOLD, size * 3, 26).setTransparencyData(fade(0.8f)).spawn(level, at.x, at.y + 0.1, at.z);
+        ring(FONT, size * 1.5f, 18).setTransparencyData(fade(0.9f)).spawn(level, at.x, at.y + 0.12, at.z);
+    }
+
+    /** A pour into a battery a guardian holds: the Font sputters out against the Blight's grip. */
+    static void guardHeld(Level level, Vec3 at) {
+        for (int i = 0; i < n(8); i++) {
+            Vec3 v = randomDir().scale(0.12);
+            mote(FONT_GOLD, BLIGHT, 0.2f, 12).setMotion(v).spawn(level, at.x + jitter(0.5), at.y + 0.5 + jitter(0.5), at.z + jitter(0.5));
+        }
+        smoke(BLIGHT_DEEP, 0.9f, 0.4f, 20).spawn(level, at.x, at.y + 0.6, at.z);
+    }
+
     // ---- builders ---------------------------------------------------------------------------------------------------
 
     /** How many of {@code base} to draw, by the vfx density and the Particles setting. */
-    private static int n(int base) {
+    static int n(int base) {
         return ClientConfig.particles(base, R);
     }
 
     /** A soft glowing wisp: swells, then shrinks away. */
-    private static WorldParticleBuilder mote(int from, int to, float s, int life) {
+    static WorldParticleBuilder mote(int from, int to, float s, int life) {
         return WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
                 .setColorData(color(from, to))
                 .setScaleData(GenericParticleData.create(s * 0.4f, s, 0f).setEasing(Easing.SINE_OUT, Easing.SINE_IN).build())
@@ -1070,7 +1122,7 @@ public final class InsideVfx {
     }
 
     /** A star-shaped flash: pops out fast and fades, turning a little. */
-    private static WorldParticleBuilder flare(int from, int to, float s, int life) {
+    static WorldParticleBuilder flare(int from, int to, float s, int life) {
         return WorldParticleBuilder.create(LodestoneParticleRegistry.STAR_PARTICLE)
                 .setColorData(color(from, to))
                 .setScaleData(GenericParticleData.create(s * 0.3f, s, s * 0.5f).setEasing(Easing.EXPO_OUT, Easing.SINE_IN).build())
@@ -1082,7 +1134,7 @@ public final class InsideVfx {
     }
 
     /** A small twinkle that spins as it fades. */
-    private static WorldParticleBuilder glint(int from, int to, float s, int life) {
+    static WorldParticleBuilder glint(int from, int to, float s, int life) {
         return WorldParticleBuilder.create(LodestoneParticleRegistry.TWINKLE_PARTICLE)
                 .setColorData(color(from, to))
                 .setScaleData(GenericParticleData.create(0f, s, 0f).setEasing(Easing.BACK_OUT, Easing.SINE_IN).build())
@@ -1094,7 +1146,7 @@ public final class InsideVfx {
     }
 
     /** A streak pointing along its motion, shrinking as it goes. */
-    private static WorldParticleBuilder spark(int from, int to, float length, float s, int life) {
+    static WorldParticleBuilder spark(int from, int to, float length, float s, int life) {
         return WorldParticleBuilder.create(LodestoneParticleRegistry.SPARK_PARTICLE,
                         new SparkBehaviorComponent(GenericParticleData.create(length, 0f).setEasing(Easing.QUAD_OUT).build()))
                 .setColorData(color(from, to))
@@ -1107,7 +1159,7 @@ public final class InsideVfx {
     }
 
     /** One of our own sprites (flame, droplet), glowing, its frames played out over its life. */
-    private static WorldParticleBuilder sprite(RegistryObject<LodestoneWorldParticleType> type, int from, int to, float s, int life) {
+    static WorldParticleBuilder sprite(RegistryObject<LodestoneWorldParticleType> type, int from, int to, float s, int life) {
         return WorldParticleBuilder.create(type)
                 .setColorData(color(from, to))
                 .setScaleData(GenericParticleData.create(s, s * 0.7f, 0f).setEasing(Easing.SINE_OUT, Easing.QUAD_IN).build())
@@ -1119,7 +1171,7 @@ public final class InsideVfx {
     }
 
     /** A letter of the Archivist's script, tumbling as it fades. */
-    private static WorldParticleBuilder glyph(int from, int to, float s, int life) {
+    static WorldParticleBuilder glyph(int from, int to, float s, int life) {
         return WorldParticleBuilder.create(ModParticles.GLYPH)
                 .setColorData(color(from, to))
                 .setScaleData(GenericParticleData.create(s * 0.6f, s, 0f).setEasing(Easing.BACK_OUT, Easing.SINE_IN).build())
@@ -1132,7 +1184,7 @@ public final class InsideVfx {
     }
 
     /** Smoke or ink drawn as substance (never light), billowing out as it fades. */
-    private static WorldParticleBuilder smoke(int color, float s, float alpha, int life) {
+    static WorldParticleBuilder smoke(int color, float s, float alpha, int life) {
         return WorldParticleBuilder.create(ModParticles.PUFF)
                 .setColorData(color(color, ColorMath.mix(color, 0x000000, 0.4f)))
                 .setSpritePicker(SimpleParticleOptions.ParticleSpritePicker.RANDOM_SPRITE)
@@ -1146,7 +1198,7 @@ public final class InsideVfx {
     }
 
     /** A ring of light lying flat, racing out to {@code size} and fading. */
-    private static WorldParticleBuilder ring(int color, float size, int life) {
+    static WorldParticleBuilder ring(int color, float size, int life) {
         return WorldParticleBuilder.create(ModParticles.RIPPLE, new DirectionalBehaviorComponent(new Vec3(0, 1, 0)))
                 .setColorData(color(color, color))
                 .setScaleData(GenericParticleData.create(size * 0.2f, size).setEasing(Easing.EXPO_OUT).build())
@@ -1160,7 +1212,7 @@ public final class InsideVfx {
     }
 
     /** A dark crack lying on the floor, fading slowly. */
-    private static WorldParticleBuilder crack(float size, int life) {
+    static WorldParticleBuilder crack(float size, int life) {
         return WorldParticleBuilder.create(ModParticles.CRACK, new DirectionalBehaviorComponent(new Vec3(0, 1, 0)))
                 .setColorData(color(BLIGHT_DEEP, INK))
                 .setScaleData(GenericParticleData.create(size * 0.5f, size, size).setEasing(Easing.EXPO_OUT, Easing.LINEAR).build())
@@ -1175,7 +1227,7 @@ public final class InsideVfx {
     }
 
     /** A chip of a block (Lodestone's terrain particle), tumbling under gravity and shrinking away. */
-    private static WorldParticleBuilder terrain(BlockState state, float s, int life) {
+    static WorldParticleBuilder terrain(BlockState state, float s, int life) {
         return WorldParticleBuilder.create(new LodestoneTerrainParticleOptions(LodestoneParticleRegistry.TERRAIN_PARTICLE, state))
                 .setScaleData(GenericParticleData.create(s, s, 0f).setEasing(Easing.LINEAR, Easing.QUAD_IN).build())
                 .setTransparencyData(GenericParticleData.create(1f, 1f, 0f).setEasing(Easing.LINEAR, Easing.QUAD_IN).build())
@@ -1186,7 +1238,7 @@ public final class InsideVfx {
     }
 
     /** Chips of {@code state} kicked out from a ring of radius {@code r} round {@code at}. */
-    private static void shockChunks(Level level, Vec3 at, double r, BlockState state, int base) {
+    static void shockChunks(Level level, Vec3 at, double r, BlockState state, int base) {
         for (int i = 0; i < n(base); i++) {
             double ang = R.nextDouble() * Math.PI * 2;
             double cx = Math.cos(ang), cz = Math.sin(ang);
@@ -1195,23 +1247,23 @@ public final class InsideVfx {
         }
     }
 
-    private static GenericParticleData fade(float peak) {
+    static GenericParticleData fade(float peak) {
         return GenericParticleData.create(peak, peak * 0.6f, 0f).setEasing(Easing.LINEAR, Easing.QUAD_IN).build();
     }
 
-    private static ColorParticleData color(int from, int to) {
+    static ColorParticleData color(int from, int to) {
         return ColorParticleData.create(ColorMath.red(from), ColorMath.green(from), ColorMath.blue(from),
                         ColorMath.red(to), ColorMath.green(to), ColorMath.blue(to))
                 .setCoefficient(1.3f).setEasing(Easing.SINE_IN_OUT).build();
     }
 
-    private static BlockState state(int id) {
+    static BlockState state(int id) {
         BlockState s = Block.stateById(id);
         return s.isAir() ? Blocks.STONE.defaultBlockState() : s;
     }
 
     /** Top of the ground at (x, z), searched down from {@code from}; {@code fallback} if none within a few blocks. */
-    private static double groundY(Level level, double x, double from, double z, double fallback) {
+    static double groundY(Level level, double x, double from, double z, double fallback) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int bx = Mth.floor(x), bz = Mth.floor(z), start = Mth.floor(from);
         for (int y = start; y >= start - 8; y--) {
@@ -1223,18 +1275,18 @@ public final class InsideVfx {
         return fallback;
     }
 
-    private static Vec3 randomDir() {
+    static Vec3 randomDir() {
         double theta = R.nextDouble() * Math.PI * 2, z = R.nextDouble() * 2 - 1, r = Math.sqrt(1 - z * z);
         return new Vec3(r * Math.cos(theta), z, r * Math.sin(theta));
     }
 
     /** A random direction in the upper half, biased up by {@code lift}. */
-    private static Vec3 upward(double lift) {
+    static Vec3 upward(double lift) {
         Vec3 d = randomDir();
         return new Vec3(d.x, Math.abs(d.y) + lift, d.z).normalize();
     }
 
-    private static double jitter(double amount) {
+    static double jitter(double amount) {
         return (R.nextDouble() * 2 - 1) * amount;
     }
 }

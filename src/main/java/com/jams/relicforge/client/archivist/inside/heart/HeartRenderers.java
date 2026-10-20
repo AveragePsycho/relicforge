@@ -41,7 +41,7 @@ public final class HeartRenderers {
     private static final CellMesh MESH = new CellMesh();
 
     /** Draws the mesh's layers in the pose's current frame (solid lit, glow full bright, membranes see-through). */
-    static void draw(CellMesh m, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    public static void draw(CellMesh m, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Matrix4f mat = pose.last().pose();
         Matrix3f nm = pose.last().normal();
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));

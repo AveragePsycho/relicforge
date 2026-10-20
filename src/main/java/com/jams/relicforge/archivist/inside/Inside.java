@@ -320,6 +320,7 @@ public final class Inside {
             Stacks.tick(server, level, s, inside);
             Scriptorium.tick(server, level, s, inside);
             Chamber.tick(server, level, s, inside);
+            Guardians.tick(server, level, s);
             Hazards.fever(level, s, inside);
             Flesh.tick(level, s, inside);
             Hazards.swallow(level, inside);

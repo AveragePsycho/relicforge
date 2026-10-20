@@ -92,6 +92,8 @@ public final class ScriptoriumSpawning {
     }
 
     private static void tick(MinecraftServer server, ServerLevel level) {
+        // its guardian fell a short while ago: the cells hold back (G7A)
+        if (com.jams.relicforge.archivist.inside.Guardians.calm(server, 3)) return;
         List<ServerPlayer> three = Inside.onRing(server, 3);
         RingProgress g = InsideState.of(server).three();
         Map<Integer, int[]> have = new HashMap<>();

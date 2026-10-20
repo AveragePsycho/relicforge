@@ -32,5 +32,6 @@ public final class InsideContent {
         Inside.init();
         com.jams.relicforge.archivist.inside.cells.CellContent.init();
         com.jams.relicforge.archivist.inside.heart.HeartContent.init();
+        com.jams.relicforge.archivist.inside.guardian.GuardianContent.init();
     }
 }

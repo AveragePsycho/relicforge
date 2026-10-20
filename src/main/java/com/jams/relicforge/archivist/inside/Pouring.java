@@ -117,6 +117,8 @@ public final class Pouring {
 
     /** {@code p} pours into feature {@code f} on ring {@code ring} (the block they're pouring at is {@code pos}). */
     static void pour(ServerPlayer p, Feature f, BlockPos pos, int ring) {
+        // the ring's guardian (G5A): the last battery before the spoke wakes it, and none takes Font while it stands
+        if (f.kind() == Kind.BATTERY && Guardians.hold(p, f, pos, ring)) return;
         MinecraftServer server = p.server;
         double have = Beyond.share(server, p.getUUID());
         if (have <= 1e-6) {

@@ -33,6 +33,8 @@ public final class RingProgress {
     public final double[] gatePoured = new double[D * ScriptoriumPlan.GATES];
     public final boolean[] gateOpen = new boolean[D * ScriptoriumPlan.GATES];
     public boolean spokeOpen;
+    /** The ring's guardian hasn't fallen yet: the spoke stays shut however many batteries burn (GuardianState). */
+    public boolean held;
     /** Whether the spoke also wants every great eye open (ring three's, T7A), not only its batteries lit at once. */
     public boolean eyesToo;
     /** Damage the cells have taken by type, decaying: what they've learned to shrug off. */
@@ -75,7 +77,7 @@ public final class RingProgress {
 
     /** Whether the spoke opens now: enough batteries lit at once for {@code inside} people (and every eye, where it wants them). */
     public boolean spokeReady(int inside) {
-        return lit() >= InsideRules.spokeNeeds(inside, battery.length) && (!eyesToo || eyesOpen() == D);
+        return !held && lit() >= InsideRules.spokeNeeds(inside, battery.length) && (!eyesToo || eyesOpen() == D);
     }
 
     /** What a pour did. */
@@ -319,6 +321,7 @@ public final class RingProgress {
         System.arraycopy(from.gatePoured, 0, to.gatePoured, 0, from.gatePoured.length);
         System.arraycopy(from.gateOpen, 0, to.gateOpen, 0, from.gateOpen.length);
         to.spokeOpen = from.spokeOpen;
+        to.held = from.held;
     }
 
     /** A full copy. */
