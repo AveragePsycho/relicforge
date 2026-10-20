@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.archivist.inside;
 
+import com.jams.relicforge.archivist.inside.InsideBlocks;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.archivist.inside.InsideFxPacket;
 import com.jams.relicforge.client.ClientConfig;
@@ -114,8 +115,8 @@ public final class InsideVfx {
             case InsideCues.THREE_GATE -> threeGate(level, a, b);
             // ring two, the Stacks' ground
             case InsideCues.BOOK_LIFT -> bookLift(level, a, x, y, c == 1);
-            case InsideCues.STACK_CREAK -> stackCreak(level, a, x);
-            case InsideCues.STACK_FALL -> stackFall(level, a, b);
+            case InsideCues.STACK_CREAK -> stackCreak(level, a, x, y);
+            case InsideCues.STACK_FALL -> stackFall(level, a, b, c);
             case InsideCues.RESHELVE -> reshelve(level, a, b);
             case InsideCues.READING_WAKE -> readingWake(level, a, x);
             case InsideCues.MARK_HINT -> markHint(level, a, c, x > 0.5f);
@@ -903,21 +904,35 @@ public final class InsideVfx {
         }
     }
 
-    /** Falling stacks about to come down: dust and loose pages shaken off the leaning top, sifting down. */
-    static void stackCreak(Level level, Vec3 at, float halfLen) {
-        for (int i = 0; i < n(10); i++) {
-            smoke(ASH, 0.5f + R.nextFloat() * 0.4f, 0.45f, 22).setMotion(jitter(0.02), -0.05, jitter(0.02))
-                    .spawn(level, at.x + jitter(halfLen), at.y + jitter(1), at.z + jitter(0.8));
+    /**
+     * Falling stacks about to come down: dust and loose pages shaken off the shelf's face, sifting down, and a few chips
+     * of books slipping out toward the way ({@code out} along z; 0 a gap's lintel, shaken straight down).
+     */
+    static void stackCreak(Level level, Vec3 at, float halfLen, float out) {
+        double spread = out == 0 ? 0.8 : 0.15;
+        for (int i = 0; i < n(12); i++) {
+            smoke(ASH, 0.5f + R.nextFloat() * 0.4f, 0.45f, 22).setMotion(jitter(0.02), -0.05, out * 0.02 + jitter(0.02))
+                    .spawn(level, at.x + jitter(halfLen), at.y + jitter(2.5), at.z + jitter(spread));
         }
         for (int i = 0; i < n(4); i++) {
-            glyph(PAGE, ASH, 0.25f, 26).setMotion(jitter(0.04), -0.08, jitter(0.04)).spawn(level, at.x + jitter(halfLen), at.y, at.z + jitter(0.8));
+            glyph(PAGE, ASH, 0.25f, 26).setMotion(jitter(0.04), -0.08, out * 0.04 + jitter(0.04)).spawn(level, at.x + jitter(halfLen), at.y + jitter(1.5), at.z + jitter(spread));
+        }
+        BlockState books = InsideBlocks.BOOKS.get().defaultBlockState();
+        for (int i = 0; i < n(6); i++) {
+            terrain(books, 0.12f + R.nextFloat() * 0.06f, 16 + R.nextInt(8)).setMotion(out * (0.04 + R.nextDouble() * 0.04), 0.02, jitter(0.02))
+                    .spawn(level, at.x + jitter(halfLen), at.y + jitter(2), at.z);
         }
     }
 
-    /** Falling stacks down: a burst of dust over where they fell, books' chips flying, pages fluttering out. */
-    static void stackFall(Level level, Vec3 a, Vec3 b) {
+    /**
+     * Falling stacks down: the stack tipping out of its shelf ({@code tip} 1 from the low-z side toward +z, 2 from the
+     * high-z side toward -z, 0 a gap's lintel), then a burst of dust over where they fell, books' chips flying, pages
+     * fluttering out.
+     */
+    static void stackFall(Level level, Vec3 a, Vec3 b, int tip) {
         BlockState books = Blocks.BOOKSHELF.defaultBlockState();
         double w = Math.max(1, b.x - a.x), d = Math.max(1, b.z - a.z);
+        if (tip != 0) stackTip(level, a, w, d, tip);
         int many = (int) Math.min(40, w * d / 2);
         for (int i = 0; i < n(many); i++) {
             double x = a.x + R.nextDouble() * w, z = a.z + R.nextDouble() * d;
@@ -929,6 +944,30 @@ public final class InsideVfx {
         }
         for (int i = 0; i < n(8); i++) {
             glyph(PAGE, ASH, 0.35f, 40).setMotion(jitter(0.1), 0.12 + R.nextDouble() * 0.1, jitter(0.1)).spawn(level, a.x + R.nextDouble() * w, a.y + 1, a.z + R.nextDouble() * d);
+        }
+    }
+
+    /**
+     * The stack tipping out of its shelf (blocks can't swing): its face swept down across the way as quarter arcs of
+     * book chips, board splinters and dust from its top at the shelf to where its top lands, the landing kicking up a
+     * line of dust along the far edge.
+     */
+    static void stackTip(Level level, Vec3 a, double w, double d, int tip) {
+        BlockState books = InsideBlocks.BOOKS.get().defaultBlockState(), board = InsideBlocks.SHELF.get().defaultBlockState();
+        double dir = tip == 1 ? 1 : -1, wall = tip == 1 ? a.z : a.z + d, reach = Math.min(d, 8);
+        for (int i = 0; i < n(40); i++) {
+            double ang = R.nextDouble() * Math.PI / 2, r = reach * (0.35 + 0.65 * R.nextDouble());
+            double x = a.x + R.nextDouble() * w, y = a.y + Math.cos(ang) * r, z = wall + dir * Math.sin(ang) * r;
+            // along the arc: out across the way and down, faster toward its foot
+            double v = 0.18 + 0.12 * ang;
+            terrain(R.nextInt(4) == 0 ? board : books, 0.16f + R.nextFloat() * 0.1f, 18 + R.nextInt(10))
+                    .setMotion(dir * Math.cos(ang) * v, -Math.sin(ang) * v, 0).spawn(level, x, y, z);
+            if (R.nextInt(2) == 0) smoke(ASH, 0.8f + R.nextFloat() * 0.5f, 0.4f, 26).setMotion(dir * Math.cos(ang) * 0.05, -0.02, 0).spawn(level, x, y, z);
+        }
+        double far = wall + dir * reach;
+        for (int i = 0; i < n(16); i++) {
+            smoke(ASH, 1.1f + R.nextFloat() * 0.6f, 0.5f, 30).setMotion(jitter(0.05), 0.03, dir * (0.04 + R.nextDouble() * 0.05))
+                    .spawn(level, a.x + R.nextDouble() * w, a.y + 0.2, far - dir * R.nextDouble());
         }
     }
 

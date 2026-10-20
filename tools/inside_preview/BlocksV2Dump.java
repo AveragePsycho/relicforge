@@ -10,6 +10,7 @@ import java.io.PrintWriter;
  * InsideChunkGenerator.state (which needs the game's registries), through the same {@link Looks}.
  *
  *   java BlocksV2Dump held|won x0 x1 z0 z1 y0 y1 out.txt      the plan's blocks in [x0, x1) x [z0, z1) x [y0, y1)
+ *   java BlocksV2Dump fallen x0 x1 z0 z1 y0 y1 out.txt        held, with every falling stack down
  *   java BlocksV2Dump features out.txt                         every feature: ring kind district index x z (level)
  */
 public class BlocksV2Dump {
@@ -36,6 +37,8 @@ public class BlocksV2Dump {
             public int battery(int d, int i) { return 3; }
             public boolean deskClean(int d, int i) { return true; }
             public boolean indexLit(int d) { return true; }
+        } : a[0].equals("fallen") ? new StacksPlan.View() {
+            public boolean fallen(int d, int g) { return true; }
         } : StacksPlan.FRESH;
         ScriptoriumPlan.View three = won ? new ScriptoriumPlan.View() {
             public boolean clean(int d) { return true; }
@@ -53,6 +56,16 @@ public class BlocksV2Dump {
             public boolean padLit(int d) { return true; }
             public StacksPlan.View stacks() { return two; }
             public ScriptoriumPlan.View three() { return three; }
+        } : a[0].equals("fallen") ? new InsidePlan.View() {
+            final InsidePlan.View o = InsidePlan.FRESH;
+            public boolean clean(int d) { return o.clean(d); }
+            public boolean doorOpen(int d) { return o.doorOpen(d); }
+            public int battery(int d, int i) { return o.battery(d, i); }
+            public boolean spawnerClean(int d, int i) { return o.spawnerClean(d, i); }
+            public boolean eyeOpen(int d) { return o.eyeOpen(d); }
+            public int well(int d, int i) { return o.well(d, i); }
+            public boolean padLit(int d) { return o.padLit(d); }
+            public StacksPlan.View stacks() { return two; }
         } : InsidePlan.FRESH;
         try (PrintWriter w = new PrintWriter(new FileWriter(a[7]))) {
             InsidePlan.fill(x0, z0, x1 - x0, z1 - z0, y0, y1, v, (x, y, z, f, t) -> {
@@ -60,6 +73,11 @@ public class BlocksV2Dump {
                 if (s != null) w.println(x + " " + y + " " + z + " " + s);
             });
         }
+    }
+
+    /** A falling stack's board or books: "loose=..,facing=.." as InsideChunkGenerator.loose sets them. */
+    static String loose(int tag) {
+        return "facing=" + (Looks.loose(tag) ? DIRS[Looks.looseFacing(tag)] : "north") + ",loose=" + b(Looks.loose(tag));
     }
 
     static String b(boolean v) {
@@ -108,8 +126,8 @@ public class BlocksV2Dump {
             case BRIDGE -> "archivist_light_bridge rail=" + b(tag == 1) + " 13";
             case VELLUM -> "archivist_vellum page=" + b(ring == 3) + " 0";
             case INK -> "archivist_ink look=" + Looks.ink(ring, y) + " 0";
-            case SHELF -> "archivist_shelf - 0";
-            case BOOKS -> "archivist_books variant=" + Math.floorMod(tag, 4) + " 0";
+            case SHELF -> "archivist_shelf " + loose(tag) + " 0";
+            case BOOKS -> "archivist_books variant=" + Math.floorMod(tag, 4) + "," + loose(tag) + " 0";
             case SPECIMEN -> "archivist_specimen variant=" + Math.floorMod(tag, 4) + " 3";
             case RAIL -> "archivist_rail cleansed=" + b(tag == 1) + " " + (tag == 1 ? 4 : 0);
             case INDEX -> "archivist_index lit=" + b(clean) + ",part=" + ((tag & Looks.LECTERN_HEAD) != 0 ? 2 : (tag & Looks.LECTERN_BASE) != 0 ? 1 : 0) + " " + (clean ? 10 : 0);
