@@ -1,12 +1,14 @@
 package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.archivist.fight.TakenGround;
+import com.jams.relicforge.core.archivist.inside.FleshPlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan.Fill;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.StacksPlan;
+import com.jams.relicforge.core.archivist.inside.layout.Ground;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -89,6 +91,23 @@ final class InsideWork {
                     } else if (s.pending.add(ChunkPos.asLong(cx, cz))) {
                         s.setDirty();
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Redraws ring one's box [r0, r1] by [z0, z1] where its chunks are loaded only (its copies either side too): for what
+     * changes often by the clock (the sphincter gates), which an unloaded chunk need not be marked for.
+     */
+    static void restampLoaded(ServerLevel level, int r0, int z0, int r1, int z1, int y0, int y1) {
+        for (int k = -1; k <= 1; k++) {
+            int x0 = r0 + k * RingPlan.LEN, x1 = r1 + k * RingPlan.LEN;
+            for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+                for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                    if (!level.hasChunk(cx, cz)) continue;
+                    PASSES.add(new Pass(new Box(Math.max(x0, cx << 4), Math.max(z0, cz << 4), Math.min(x1, (cx << 4) + 15),
+                            Math.min(z1, (cz << 4) + 15), y0, y1)));
                 }
             }
         }
@@ -179,7 +198,7 @@ final class InsideWork {
     }
 
     /** Which layout the rings' blocks were laid with (0 the fixed plans; the seeded layouts, G1A-G4A, raise it). Bump to redraw every band. */
-    static final int SEEDED_LAYOUT = 0;
+    static final int SEEDED_LAYOUT = 1;
 
     /**
      * Every band redrawn once in a world laid out before {@link #SEEDED_LAYOUT}: loaded chunks now, the rest marked to be
@@ -269,6 +288,7 @@ final class InsideWork {
 
     /** Whether column (x, z) lies in grafted ground (left as the core was; its blocks are the players' to break). */
     static boolean grafted(InsideState s, int x, int z) {
+        if (s.grafts.isEmpty() || !graftable(x, z)) return false;
         int r = RingPlan.wrap(x);
         for (InsideState.Graft g : s.grafts) {
             int[] at = g.at();
@@ -281,12 +301,21 @@ final class InsideWork {
     /** Whether block (x, y, z) may be broken: in grafted ground above the floor's underside, or not the body's at all. */
     static boolean breakable(MinecraftServer server, BlockPos pos) {
         InsideState s = InsideState.of(server);
-        for (InsideState.Graft g : s.grafts) {
+        if (graftable(pos.getX(), pos.getZ())) for (InsideState.Graft g : s.grafts) {
             int[] at = g.at();
             int dr = RingPlan.toward(at[0], RingPlan.wrap(pos.getX())), dz = pos.getZ() - at[1];
             if (dr * dr + dz * dz <= g.radius() * g.radius() && pos.getY() > RingPlan.FLOOR - g.depth()) return true;
         }
         return !InsidePlan.solid(InsidePlan.at(pos.getX(), pos.getY(), pos.getZ(), s.view()));
+    }
+
+    /**
+     * Whether taken ground may lie in column (x, z): ring one's plain floor by its layout, clear of the organs. Only such
+     * columns are left to a graft (the obstacles and organs round it go on being redrawn, and stay unbreakable).
+     */
+    static boolean graftable(int x, int z) {
+        return Math.abs(z + 0.5) < RingPlan.HALF && FleshPlan.ground(x, z) == Ground.FLOOR
+                && RingPlan.at(RingPlan.wrap(x) + 0.5, z + 0.5, 1.5) == null;
     }
 
     // ---- grafting ---------------------------------------------------------------------------------------------------
@@ -340,6 +369,8 @@ final class InsideWork {
     }
 
     private static boolean openFloor(InsidePlan.View view, int x, int z) {
+        // only onto the layout's plain floor: never over an obstacle (a crust wall, a cyst, a pit, a canal, a gate)
+        if (!graftable(x, z)) return false;
         Fill f = InsidePlan.at(x, InsidePlan.top(x, z), z, view);
         return f == Fill.TISSUE || f == Fill.CRUST || f == Fill.VEIN;
     }

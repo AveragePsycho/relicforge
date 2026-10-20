@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 O=build/return_preview
 mkdir -p $O/classes
 if [ -z "$NOCOMPILE" ]; then
-  javac --release 17 -nowarn -proc:none -d $O/classes src/main/java/com/jams/relicforge/client/archivist/{SkySink,SkyQuads,V,WitnessMesh,DomeTear}.java \
+  javac --release 17 -nowarn -proc:none -sourcepath src/main/java -d $O/classes src/main/java/com/jams/relicforge/client/archivist/{SkySink,SkyQuads,V,WitnessMesh,DomeTear}.java \
     src/main/java/com/jams/relicforge/core/archivist/setpieces/FingerShape.java \
     tools/archivist_preview/ArchivistPreview.java tools/archivist_preview/Sketch.java tools/return_preview/ReturnPreview.java
 fi

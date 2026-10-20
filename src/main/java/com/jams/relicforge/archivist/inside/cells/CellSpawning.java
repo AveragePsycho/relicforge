@@ -72,7 +72,7 @@ public final class CellSpawning {
     private static void tick(MinecraftServer server, ServerLevel level) {
         List<ServerPlayer> inside = Inside.players(server);
         RingProgress g = Inside.progress(server);
-        int spawners = RingPlan.DISTRICTS * RingPlan.SPAWNERS.length;
+        int spawners = RingPlan.DISTRICTS * RingPlan.SPAWNER_COUNT;
         // what's about each spawner, by kind, and which districts have a blighted Mender
         int[][] have = new int[spawners][CellMix.Kind.values().length];
         boolean[] mender = new boolean[RingPlan.DISTRICTS];
@@ -114,7 +114,7 @@ public final class CellSpawning {
     }
 
     private static int slot(Feature spawner) {
-        return spawner.district() * RingPlan.SPAWNERS.length + spawner.index();
+        return spawner.district() * RingPlan.SPAWNER_COUNT + spawner.index();
     }
 
     /** The nearest player inside within {@link InsideRules#WAKE} of the spawner, by the ring. */
@@ -160,6 +160,41 @@ public final class CellSpawning {
         InsideCues.cellSpawn(level, c, gold ? InsideCues.GOLD : InsideCues.BLIGHT);
         level.playSound(null, at, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.HOSTILE, 1.2f, kind == CellMix.Kind.ENGULFER ? 0.4f : 1.0f);
         return c;
+    }
+
+    /**
+     * A burst cyst lets a blighted cell of {@code kind} out on the floor near (x, z) (ring one's flesh, G3A): it has no
+     * spawner to keep it, and goes when nobody is near. Null if there's no room.
+     */
+    @Nullable
+    public static Cell fromCyst(ServerLevel level, double x, double z, double spread, CellMix.Kind kind, int district) {
+        Cell c = CellContent.type(kind).create(level);
+        if (c == null) return null;
+        RandomSource r = level.random;
+        BlockPos at = null;
+        for (int tries = 0; tries < 8 && at == null; tries++) {
+            double a = r.nextDouble() * Math.PI * 2, rr = spread + 0.5 + r.nextDouble() * 2;
+            at = floor(level, x + Math.cos(a) * rr, Math.max(-RingPlan.HALF + 3, Math.min(RingPlan.HALF - 3, z + Math.sin(a) * rr)), c);
+        }
+        if (at == null) {
+            c.discard();
+            return null;
+        }
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, r.nextFloat() * 360f, 0);
+        c.tag(district, -1);
+        c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.MOB_SUMMONED, null, null);
+        if (!level.addFreshEntity(c)) return null;
+        InsideCues.cellSpawn(level, c, InsideCues.BLIGHT);
+        return c;
+    }
+
+    /** How many cyst-born cells (no spawner) are within {@code range} of (x, z). */
+    public static int cystBorn(ServerLevel level, double x, double z, double range) {
+        int n = 0;
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof Cell c && c.isAlive() && c.spawner() < 0 && Math.hypot(c.getX() - x, c.getZ() - z) <= range) n++;
+        }
+        return n;
     }
 
     /** Somewhere on the floor at (x, z) with room for {@code c}; null if there's none or it isn't loaded. */

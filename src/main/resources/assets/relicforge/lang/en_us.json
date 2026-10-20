@@ -9399,5 +9399,10 @@
   "message.relicforge.inside.mark_lit": "The margin note lights (%s of %s). Watch the order they flash in.",
   "message.relicforge.inside.mark_wrong": "Wrong note: the margin notes go dark. Watch the order they flash in.",
   "message.relicforge.inside.shelf_out": "The shelf is already out (%s s).",
-  "message.relicforge.inside.shelf_pulled": "You pull the shelf out across the gap. It holds for %s s."
+  "message.relicforge.inside.shelf_pulled": "You pull the shelf out across the gap. It holds for %s s.",
+  "block.relicforge.archivist_cyst": "Cyst",
+  "block.relicforge.archivist_canal": "Vein Canal",
+  "message.relicforge.inside.gate_pinched": "The gate clenches shut on you!",
+  "message.relicforge.inside.poured_crust": "The crust chars: %s%%",
+  "message.relicforge.inside.crust_burnt": "A crust wall in district %s burns through."
 }

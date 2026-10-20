@@ -118,6 +118,9 @@ public class InsideChunkGenerator extends ChunkGenerator {
             // ring two, the Stacks: its stairs and rolling ladders, plain dark oak and ladder
             case STAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, facing(tag));
             case LADDER -> Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, facing(tag));
+            // ring one's obstacles (FleshPlan)
+            case CYST -> InsideBlocks.CYST.get().defaultBlockState().setValue(InsideBlocks.OPEN, tag == 1);
+            case CANAL -> InsideBlocks.CANAL.get().defaultBlockState().setValue(InsideBlocks.BACK, tag == 1);
         };
     }
 

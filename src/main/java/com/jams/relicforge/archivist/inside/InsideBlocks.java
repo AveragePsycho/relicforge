@@ -167,6 +167,15 @@ public final class InsideBlocks {
     /** Ink risen deep in a page's gutter on its tide: nothing to stand on; the server slows and bites whoever wades in. */
     public static final RegistryObject<Block> INK_FLOOD = reg("archivist_ink_flood",
             () -> new InkFlood(clear(body(MapColor.COLOR_BLACK, SoundType.HONEY_BLOCK)).noCollission()));
+    // ---- ring one's obstacles (the flesh ring, seeded layout G3A; textures from tools/gen_flesh_blocks.py) ------------
+    /** A vein canal's bed running against the ring (holds you back), rather than with it. */
+    public static final BooleanProperty BACK = BooleanProperty.create("back");
+    /** A cyst on the floor, its fluid glowing on the beat; {@link #OPEN}: burst, its husk. */
+    public static final RegistryObject<Block> CYST = reg("archivist_cyst",
+            () -> new Stated(body(MapColor.COLOR_YELLOW, SoundType.SLIME_BLOCK, s -> s.getValue(OPEN) ? 0 : 5), OPEN));
+    /** A vein canal's bed, the Blight's light streaming along it the way its current runs (blue with the ring, violet against). */
+    public static final RegistryObject<Block> CANAL = reg("archivist_canal",
+            () -> new Stated(body(MapColor.COLOR_LIGHT_BLUE, SoundType.FROGLIGHT, s -> 8), BACK));
 
     /** Loads this class so the shared block register hears of everything above. */
     static void init() {}

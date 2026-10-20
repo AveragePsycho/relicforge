@@ -51,7 +51,7 @@ class RingLayoutTest {
                     assertEquals(p.SPAWNERS, L.count(Thing.SPAWNER), at);
                     assertEquals(p.WELLS, L.count(Thing.WELL), at);
                     assertEquals(ring == 1 ? 0 : 1, L.count(Thing.INDEX), at);
-                    assertEquals(ring == 1 ? RingPlan.GRAFTS.length : 0, L.count(Thing.GRAFT), at);
+                    assertEquals(ring == 1 ? RingPlan.GRAFT_COUNT : 0, L.count(Thing.GRAFT), at);
                     // a chain of 3 to 5 pool segments, one fork
                     Set<String> pool = new HashSet<>(Arrays.asList(ring == 1 ? RingOneLayout.POOL : ring == 2 ? StacksLayout.POOL : ScriptoriumLayout.POOL));
                     int chain = 0, shorts = 0, longs = 0;

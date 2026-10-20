@@ -2,6 +2,9 @@ package com.jams.relicforge.client.archivist;
 
 import static com.jams.relicforge.client.archivist.V.*;
 
+import com.jams.relicforge.core.archivist.inside.FleshPlan;
+import com.jams.relicforge.core.archivist.inside.RingPlan;
+
 /**
  * The Archivist's far body, the Witness (finale design B1, Jams's F13 A): wheel within wheel of pale gold and stone,
  * turning on different axes round a burning core that was the sun, every ring lined with eyes that open one at a time
@@ -498,7 +501,8 @@ public final class WitnessMesh {
         if (world) {
             // six great eyes, one at the heart of each district, and the ring's own small eyes between them
             for (int d = 0; d < DISTRICTS; d++) {
-                float f = (d + 0.5f) / DISTRICTS;
+                // ring one's eyes stand where its layout closes each district off; the others' at their districts' middles
+                float f = i == WORLDS - 1 ? RingPlan.meshF(RingPlan.heart(d)) : (d + 0.5f) / DISTRICTS;
                 float th = (float) (Math.PI * 2 * f);
                 float[] er = add(mul(uu, (float) Math.cos(th)), mul(vv, (float) Math.sin(th)));
                 float[] et = add(mul(uu, (float) -Math.sin(th)), mul(vv, (float) Math.cos(th)));
@@ -559,6 +563,16 @@ public final class WitnessMesh {
         boolean clean = (c.look.cleansed[i] >> d & 1) != 0;
         // body units from the district's heart, along and across
         float ds = (f - (d + 0.5f) / DISTRICTS) * circ, da = a * W / 2;
+        boolean riftHere = false;
+        if (i == WORLDS - 1) {
+            // ring one: its great eye and its rift where this world's seeded layout put them (RingPlan, FleshPlan)
+            double r = RingPlan.OFFSET + (double) f * RingPlan.LEN;
+            int rb = (int) Math.floor(r), rd = RingPlan.district(rb);
+            ds = (float) ((RingPlan.toward(RingPlan.heart(rd), RingPlan.wrap(rb)) + (r - rb)) * circ / RingPlan.LEN);
+            FleshPlan.District m = FleshPlan.of(rd);
+            int l = RingPlan.local(RingPlan.wrap(rb)), z = (int) Math.floor(a * RingPlan.HALF);
+            riftHere = m.rift != null && m.rift.has(l, z);
+        }
         float socket = SOCKET / INSIDE * W / (WORLD_WIDTH[2] / INSIDE);
         float r = (float) Math.hypot(ds, da);
         if (r < socket) {
@@ -572,11 +586,8 @@ public final class WitnessMesh {
             return rgb(CHITIN);
         }
         if (i == STACKS) return stacksColour(ds * INSIDE, da * INSIDE);
-        if (i == WORLDS - 1) {
-            // ring one's rift across each district (RingPlan.RIFT_AT, 12 blocks, 78 before the great eye): the dark below
-            float blocks = ds * INSIDE;
-            if (blocks > -78 && blocks < -66) return new float[] {0.03f, 0.02f, 0.03f, 1};
-        }
+        // ring one's rift, where its district rolled one: the dark below
+        if (riftHere) return new float[] {0.03f, 0.02f, 0.03f, 1};
         if (c.look.grafts != null) {
             for (float[] g : c.look.grafts) {
                 if ((int) g[0] != i) continue;

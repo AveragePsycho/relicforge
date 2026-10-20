@@ -29,6 +29,8 @@ public final class InsideCues {
     // ring two, the Stacks' ground (its seeded library, G3A/G4A): ids from 120 so the rings' blocks don't collide
     public static final int BOOK_LIFT = 120, STACK_CREAK = 121, STACK_FALL = 122, RESHELVE = 123, READING_WAKE = 124,
             MARK_HINT = 125, SHELF_PULL = 126, INDEX_PATH = 127;
+    /** Ring one's obstacles (the flesh ring, FleshPlan): numbered from 100 to keep clear of the other rings' cues. */
+    public static final int GATE_BEAT = 100, CRUST_BURN = 101, CYST_BURST = 102, CANAL_FLOW = 103;
 
     /** {@link #POUR_BURST} kinds: what the Font just finished. */
     public static final int DOOR = 0, BATTERY = 1, SPAWNER = 2, EYE = 3, INDEX = 4, SEAL = 5;
@@ -362,6 +364,28 @@ public final class InsideCues {
         if (pts.length < 2) return;
         Vec3[] more = java.util.Arrays.copyOfRange(pts, 1, Math.min(pts.length, InsideFxPacket.MAX_POINTS + 1));
         to(p, INDEX_PATH, pts[0].x, pts[0].y, pts[0].z, 0, 0, phase, more);
+    }
+
+    // ---- ring one's obstacles (the flesh ring) ----------------------------------------------------------------------
+
+    /** A sphincter gate on the beat: its leaf {@code width} across at {@code c} gaping open, or clenching shut. */
+    public static void gateBeat(ServerLevel level, Vec3 c, double width, boolean open) {
+        near(level, GATE_BEAT, c, NEAR, (float) width, 0, open ? 1 : 0);
+    }
+
+    /** Font poured into a crust wall: it sizzles where the beam lands; burnt through, fire runs {@code width} across it. */
+    public static void crustBurn(ServerLevel level, Vec3 at, double width, boolean through) {
+        near(level, CRUST_BURN, at, through ? FAR : NEAR, (float) width, 0, through ? 1 : 0);
+    }
+
+    /** A cyst bursts, {@code radius} round: a gout of the Blight's fluid and smoke. */
+    public static void cystBurst(ServerLevel level, Vec3 at, double radius) {
+        near(level, CYST_BURST, at, NEAR, (float) radius, 0, 0);
+    }
+
+    /** A canal's current past someone standing in it, the way it runs along the ring ({@code dir} +1 or -1). */
+    public static void canalFlow(ServerLevel level, Vec3 at, int dir) {
+        near(level, CANAL_FLOW, at, NEAR, dir, 0, dir > 0 ? 0 : 1);
     }
 
     // ---- sending ----------------------------------------------------------------------------------------------------

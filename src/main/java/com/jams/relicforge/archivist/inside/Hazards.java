@@ -2,6 +2,7 @@ package com.jams.relicforge.archivist.inside;
 
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.core.archivist.inside.Bands;
+import com.jams.relicforge.core.archivist.inside.FleshPlan;
 import com.jams.relicforge.core.archivist.inside.InsidePlan;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.InsideRules.Fever;
@@ -22,8 +23,8 @@ import net.minecraft.world.entity.player.Player;
 import java.util.List;
 
 /**
- * Ring one's two hazards (blight/archivist-inside-design.md I4A, I9A): the rift across each district, which a light
- * bridge spans while a battery beside it is lit and which swallows whoever falls in (spitting them back on the lip,
+ * Ring one's two hazards (blight/archivist-inside-design.md I4A, I9A): the rift where a district's layout rolled one
+ * (G3A: one segment of its chain, not every district's fixed gash), which a light bridge spans while a battery beside it is lit and which swallows whoever falls in (spitting them back on the lip,
  * scalded and lighter by some Font); and the fever, a heat surge each district the Blight holds runs now and then, which
  * burns anyone not near a lit battery ({@link InsideRules#fever}).
  */
@@ -44,9 +45,12 @@ final class Hazards {
         if (shownBridges != -1 && now != shownBridges) {
             for (int d = 0; d < RingPlan.DISTRICTS; d++) {
                 if (((now ^ shownBridges) >> d & 1) == 0) continue;
-                int r = RingPlan.rift(d);
-                InsideWork.restamp(level, r, -RingPlan.HALF, r + RingPlan.RIFT_LEN - 1, RingPlan.HALF - 1, RingPlan.FLOOR - 3, RingPlan.FLOOR + 1);
-                BlockPos mid = new BlockPos(r + RingPlan.RIFT_LEN / 2, RingPlan.FLOOR + 1, 0);
+                FleshPlan.Box rift = FleshPlan.of(d).rift, deck = FleshPlan.of(d).bridge;
+                if (rift == null) continue;
+                int r = RingPlan.start(d) + rift.l0();
+                InsideWork.restamp(level, r, rift.z0(), r + rift.l1() - rift.l0() - 1, rift.z1() - 1, RingPlan.FLOOR - 3, RingPlan.FLOOR + 1);
+                BlockPos mid = new BlockPos((int) Math.floor(RingPlan.start(d) + rift.midL()), RingPlan.FLOOR + 1,
+                        (int) Math.floor(deck == null ? rift.midZ() : deck.midZ()));
                 boolean up = (now >> d & 1) != 0;
                 level.playSound(null, mid, up ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 4f, up ? 1.2f : 0.7f);
             }
@@ -88,12 +92,16 @@ final class Hazards {
         }
         int r = RingPlan.wrap((int) Math.floor(p.getX()));
         int d = RingPlan.district(r), l = RingPlan.local(r);
-        int rift = RingPlan.rift(d);
-        // back up on the lip they fell from: the nearer side of the gash
-        boolean before = l < RingPlan.RIFT_AT + RingPlan.RIFT_LEN / 2;
-        int toR = before ? rift - 3 : rift + RingPlan.RIFT_LEN + 2;
-        double x = p.getX() + RingPlan.toward(r, RingPlan.wrap(toR)) + 0.5 - (p.getX() - Math.floor(p.getX()));
+        FleshPlan.Box rift = FleshPlan.of(d).rift;
+        // back up on the lip they fell from: the nearer side of the gash (or, with no rift here, where they went down)
+        int toR = r;
         double z = Math.max(-RingPlan.HALF + 2, Math.min(RingPlan.HALF - 3, p.getZ()));
+        if (rift != null) {
+            boolean before = l < rift.midL();
+            toR = RingPlan.start(d) + (before ? rift.l0() - 3 : rift.l1() + 2);
+            z = Math.max(rift.z0() + 1.5, Math.min(rift.z1() - 1.5, z));
+        }
+        double x = p.getX() + RingPlan.toward(r, RingPlan.wrap(toR)) + 0.5 - (p.getX() - Math.floor(p.getX()));
         int y = InsidePlan.top((int) Math.floor(x), (int) Math.floor(z)) + 1;
         p.teleportTo(level, x, y, z, p.getYRot(), p.getXRot());
         p.setDeltaMovement(0, 0, 0);
@@ -126,7 +134,7 @@ final class Hazards {
     static boolean shielded(InsideState s, ServerPlayer p) {
         int r = RingPlan.wrap((int) Math.floor(p.getX()));
         int d = RingPlan.district(r);
-        for (int i = 0; i < RingPlan.BATTERIES.length; i++) {
+        for (int i = 0; i < RingPlan.BATTERY_COUNT; i++) {
             if (s.progress.battery(d, i) < InsideRules.LIT) continue;
             Feature f = RingPlan.feature(Kind.BATTERY, d, i);
             if (Math.hypot(RingPlan.toward(f.r(), r), p.getZ() - f.z()) <= InsideRules.FEVER_SHIELD) return true;
@@ -169,7 +177,7 @@ final class Hazards {
         if (t % 10 != 0) return;
         for (int d = 0; d < RingPlan.DISTRICTS; d++) {
             if (InsideRules.fever(t, d, s.progress.districtClean(d)) == Fever.NONE) continue;
-            for (int i = 0; i < RingPlan.BATTERIES.length; i++) {
+            for (int i = 0; i < RingPlan.BATTERY_COUNT; i++) {
                 if (s.progress.battery(d, i) < InsideRules.LIT) continue;
                 Feature f = RingPlan.feature(Kind.BATTERY, d, i);
                 BlockPos c = Inside.at(f);
