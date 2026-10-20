@@ -8,7 +8,6 @@ import com.jams.relicforge.core.archivist.inside.guardian.CuratorMoves;
 import com.jams.relicforge.core.archivist.inside.layout.Ground;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -72,7 +71,6 @@ public class Curator extends Guardian {
 
     private int move = CuratorMoves.IDLE, age, len = 20, volley = CuratorMoves.TOSS_THROWS;
     private int sinceReshelve = CuratorMoves.RESHELVE_EVERY, alone, quarryIdx;
-    private boolean hinted;
     /** Its rail: the z it rides at, which way its shelves are (+1 or -1 in z), the floor it's on and its battery's floor. */
     private double railZ = Double.NaN;
     private int dir = 1, floor = -1, homeFloor;
@@ -377,7 +375,6 @@ public class Curator extends Guardian {
         sinceReshelve = CuratorMoves.RESHELVE_EVERY;
         floor = homeFloor;
         alone = 0;
-        hinted = false;
         quarry = null;
         moveTo(restX(), StacksPlan.levelY(floor) + 1, railZ, facing(), 0);
         level.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2f, 0.6f);
@@ -466,7 +463,6 @@ public class Curator extends Guardian {
         if (last != null && now - last < 20 && now >= last) return;
         HUSHED.put(p.getUUID(), now);
         if (HUSHED.size() > 64) HUSHED.clear();
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.curator_silenced"), true);
         CuratorCues.silenced(p.serverLevel(), p.position().add(0, 1.1, 0).add(p.getLookAngle().scale(0.6)));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.CANDLE_EXTINGUISH, SoundSource.HOSTILE, 1.2f, 0.5f);
     }
@@ -520,12 +516,9 @@ public class Curator extends Guardian {
         if (age != CuratorMoves.RESHELVE_ACT) return;
         sinceReshelve = 0;
         shelves.apply(level, plan, floor, this);
-        boolean section = CuratorStacks.reshelve(level, home != null ? home.x : getX());
+        CuratorStacks.reshelve(level, home != null ? home.x : getX());
         level.playSound(null, blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.5f, 0.5f);
         level.playSound(null, blockPosition(), SoundEvents.CHISELED_BOOKSHELF_INSERT_ENCHANTED, SoundSource.HOSTILE, 2.5f, 0.4f);
-        for (ServerPlayer p : targets) {
-            if (!plan.isEmpty() || section) p.displayClientMessage(Component.translatable("message.relicforge.inside.curator_reshelves"), true);
-        }
     }
 
     /** A shelf slid shut on {@code p}: knocked aside into the cell they were nearer. */
@@ -542,10 +535,6 @@ public class Curator extends Guardian {
             level.playSound(null, blockPosition(), SoundEvents.CHEST_OPEN, SoundSource.HOSTILE, 2.5f, 0.5f);
             level.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2.5f, 0.7f);
             CuratorCues.drawerOpen(level, at, local(0, 0, 1).subtract(local(0, 0, 0)));
-            if (!hinted) {
-                hinted = true;
-                for (ServerPlayer p : targets) p.displayClientMessage(Component.translatable("message.relicforge.inside.curator_drawer"), true);
-            }
         }
         if (age % 6 == 3 && age < len - CuratorMoves.DRAWER_SHUT) CuratorCues.drawerCards(level, at);
         if (age == len - CuratorMoves.DRAWER_SHUT) level.playSound(null, blockPosition(), SoundEvents.CHEST_CLOSE, SoundSource.HOSTILE, 2f, 0.6f);
@@ -585,7 +574,6 @@ public class Curator extends Guardian {
                     refusedAt = tickCount;
                     CuratorCues.refuse(level, at);
                     level.playSound(null, at(at), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.2f, 0.6f);
-                    if (by instanceof ServerPlayer p && random.nextInt(3) == 0) p.displayClientMessage(Component.translatable("message.relicforge.inside.curator_refused"), true);
                 }
             } else if (onDrawer) {
                 CuratorCues.weakHit(level, drawerAt());

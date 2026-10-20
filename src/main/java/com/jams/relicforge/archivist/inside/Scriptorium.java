@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.core.archivist.inside.Bands;
@@ -158,8 +160,7 @@ final class Scriptorium {
         double got = s.three.drink(f.district(), f.index(), Math.max(0, cap - have));
         if (got <= 0) {
             if (server.getTickCount() % 60 == 0) {
-                p.displayClientMessage(Component.translatable(have >= cap - 1e-6 ? "message.relicforge.inside.well_full"
-                        : "message.relicforge.inside.well_dry"), true);
+                Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             }
             return;
         }
@@ -189,7 +190,6 @@ final class Scriptorium {
         int stood = ON_PAD.merge(p.getUUID(), 10, Integer::sum);
         InsideCues.padStand(p.serverLevel(), p);
         if (stood == 10) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.pad_rising"), true);
             Inside.sync(p, Inside.PAD_STAND + 20);
         }
         if (stood >= Inside.PAD_STAND) {
@@ -216,7 +216,6 @@ final class Scriptorium {
         long t = s.time, in = InsideRules.gazeIn(t);
         if (in == InsideRules.GAZE_WARN) {
             for (ServerPlayer p : three) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.gaze_coming", InsideRules.GAZE_WARN / 20), false);
                 Inside.sync(p, 0);
             }
         }
@@ -227,7 +226,6 @@ final class Scriptorium {
         if (Double.isNaN(f)) return;
         if (Double.isNaN(InsideRules.gazeAt(t - 1))) {
             for (ServerPlayer p : three) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.gaze_open"), false);
                 Inside.sync(p, 0);
             }
         }
@@ -262,13 +260,11 @@ final class Scriptorium {
     /** The stare on {@code p}: seared and Marked, unless sheltered. */
     static void seared(ServerLevel level, InsideState s, ServerPlayer p) {
         if (sheltered(s, p)) {
-            if (level.getServer().getTickCount() % 40 == 0) p.displayClientMessage(Component.translatable("message.relicforge.inside.gaze_sheltered"), true);
             return;
         }
         p.hurt(ModDamageTypes.source(level, ModDamageTypes.GAZE, null), InsideRules.GAZE_BURN);
         p.setSecondsOnFire(2);
         Inside.mark(p, InsideRules.MARK);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.gaze_seared"), true);
     }
 
     /** Under a canopy or in a doorway, or within a lit inkwell's shield. */
@@ -296,7 +292,6 @@ final class Scriptorium {
         for (ServerPlayer p : inside) if (Stacks.on(p) && !RIDING.containsKey(p.getUUID())) two.add(p);
         if (ph == 0) {
             for (ServerPlayer p : two) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_gathering", InsideRules.SPOKE_GATHER / 20), false);
                 Inside.sync(p, 0);
             }
         }
@@ -312,7 +307,6 @@ final class Scriptorium {
             }
         }
         if (!InsideRules.spokeRises(t, s.twoSpokeAt)) return;
-        int carried = 0;
         for (ServerPlayer p : two) {
             if (p.isSpectator()) continue;
             for (int d = 0; d < StacksPlan.DISTRICTS; d++) {
@@ -321,13 +315,7 @@ final class Scriptorium {
                 double x = Stacks.nearestCopy(f.r() + 0.5, p.getX());
                 if (Math.hypot(x - p.getX(), Bands.TWO_Z + f.z() + 0.5 - p.getZ()) > InsideRules.SPOKE_R) continue;
                 ride(p, d);
-                carried++;
                 break;
-            }
-        }
-        for (ServerPlayer p : two) {
-            if (!RIDING.containsKey(p.getUUID())) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_rose", carried, InsideRules.SPOKE_EVERY / 20), true);
             }
         }
     }
@@ -337,7 +325,6 @@ final class Scriptorium {
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, Stacks.RIDE + 10, 5, false, false, false));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.5f);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.6f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_riding"), true);
         Inside.sync(p, Stacks.RIDE + 40);
     }
 
@@ -368,7 +355,7 @@ final class Scriptorium {
         boolean ok = Inside.send(p, x, Bands.THREE_Z + z + 0.5, -90f);
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.arrived_three"), false);
+            Juice.banner(p, Component.translatable("hud.relicforge.inside.ring_three"), null, 0xFFE7A0, "banner");
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.AMBIENT, 2f, 0.7f);
         }
         return ok;

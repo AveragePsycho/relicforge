@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.setpieces.FontMote;
@@ -156,8 +158,7 @@ final class Stacks {
         double got = s.stacks.drink(f.district(), f.index(), Math.max(0, cap - have));
         if (got <= 0) {
             if (server.getTickCount() % 60 == 0) {
-                p.displayClientMessage(Component.translatable(have >= cap - 1e-6 ? "message.relicforge.inside.well_full"
-                        : "message.relicforge.inside.well_dry"), true);
+                Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             }
             return;
         }
@@ -187,7 +188,6 @@ final class Stacks {
         int stood = ON_PAD.merge(p.getUUID(), 10, Integer::sum);
         InsideCues.padStand(p.serverLevel(), p);
         if (stood == 10) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.pad_rising"), true);
             Inside.sync(p, Inside.PAD_STAND + 20);
         }
         if (stood >= Inside.PAD_STAND) {
@@ -245,7 +245,6 @@ final class Stacks {
         long in = InsideRules.pageIn(t);
         if (in == InsideRules.PAGE_WARN) {
             for (ServerPlayer p : two) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.page_coming", InsideRules.PAGE_WARN / 20), false);
                 Inside.sync(p, 0);
             }
         }
@@ -258,7 +257,6 @@ final class Stacks {
         if (Double.isNaN(front)) return;
         if (InsideRules.pageRun(t - 1) < 0) {
             for (ServerPlayer p : two) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.page_turning"), false);
                 Inside.sync(p, 0);
             }
         }
@@ -279,7 +277,6 @@ final class Stacks {
     /** The page passes over {@code p}: wiped, unless sheltered. */
     static void wiped(ServerLevel level, InsideState s, ServerPlayer p) {
         if (sheltered(s, p)) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.page_sheltered"), true);
             level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1f, 1.8f);
             return;
         }
@@ -296,7 +293,6 @@ final class Stacks {
             Beyond.sync(p);
         }
         Inside.sync(p, 16);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.page_wiped"), true);
         level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 2f, 0.5f);
     }
 
@@ -326,7 +322,6 @@ final class Stacks {
         for (ServerPlayer p : inside) if (!on(p) && !RIDING.containsKey(p.getUUID())) one.add(p);
         if (ph == 0) {
             for (ServerPlayer p : one) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_gathering", InsideRules.SPOKE_GATHER / 20), false);
                 Inside.sync(p, 0);
             }
         }
@@ -342,7 +337,6 @@ final class Stacks {
             }
         }
         if (!InsideRules.spokeRises(t, s.spokeAt)) return;
-        int carried = 0;
         for (ServerPlayer p : one) {
             if (p.isSpectator() || p.getY() > RingPlan.FLOOR + 6) continue;
             for (int d = 0; d < RingPlan.DISTRICTS; d++) {
@@ -350,13 +344,7 @@ final class Stacks {
                 double x = Inside.nearestCopy(f.r() + 0.5, p.getX());
                 if (Math.hypot(x - p.getX(), f.z() + 0.5 - p.getZ()) > InsideRules.SPOKE_R) continue;
                 ride(p, d);
-                carried++;
                 break;
-            }
-        }
-        for (ServerPlayer p : one) {
-            if (!RIDING.containsKey(p.getUUID())) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_rose", carried, InsideRules.SPOKE_EVERY / 20), true);
             }
         }
     }
@@ -366,7 +354,6 @@ final class Stacks {
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, RIDE + 10, 5, false, false, false));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.5f);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.6f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_riding"), true);
         Inside.sync(p, RIDE + 40);
     }
 
@@ -399,7 +386,7 @@ final class Stacks {
         boolean ok = Inside.send(p, StacksPlan.start(d) + l + 0.5, Bands.TWO_Z + z + 0.5, -90f);
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.arrived_two"), false);
+            Juice.banner(p, Component.translatable("hud.relicforge.inside.ring_two"), null, 0xF4EEDC, "banner");
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.AMBIENT, 2f, 0.5f);
         }
         return ok;

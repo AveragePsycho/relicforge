@@ -6,7 +6,6 @@ import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.fight.Pace;
 import com.jams.relicforge.network.ModNetwork;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,9 +94,6 @@ public final class ArchivistFight {
         com.jams.relicforge.archivist.ArchivistState.strike(level.getServer()); // the sky reads the blows from there too
         FightPacket m = new FightPacket(FightPacket.STRIKE, new int[]{d.strikes, d.tearX, d.tearZ}, new long[0], level.getGameTime(), Pace.tear(d.strikes));
         ModNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), m);
-        if (d.strikes == Pace.STRIKES) {
-            for (ServerPlayer p : level.players()) p.displayClientMessage(Component.translatable("archivist.relicforge.dome_bursts"), true);
-        }
         Arms.sync(level.getServer(), d);
     }
 

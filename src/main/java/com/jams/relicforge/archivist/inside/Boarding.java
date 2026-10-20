@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.fight.ArchivistFight;
@@ -10,7 +12,6 @@ import com.jams.relicforge.core.archivist.fight.CoreShape;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -123,7 +124,6 @@ public final class Boarding {
         int core = ArchivistFight.takeNear(level, best, InsideRules.BOARD_NEAR, InsideRules.BOARD_FAR);
         if (core < 0) return false;
         REACHING.put(core, best.getUUID());
-        best.displayClientMessage(Component.translatable("message.relicforge.inside.reaching"), false);
         level.playSound(null, best.blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 3f, 0.5f);
         return true;
     }
@@ -139,24 +139,23 @@ public final class Boarding {
         for (int id : REACHING.keySet()) {
             FightData.Core c = FightData.of(server).core(id);
             if (c != null && !c.lifted && on(c, p)) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.already_reaching"), true);
+                Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
                 return true;
             }
         }
         if (Beyond.share(server, p.getUUID()) < InsideRules.CALL) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.call_short", (int) Math.round(InsideRules.CALL * 100)), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         int core = ArchivistFight.takeNear(level, p, 0, 3);
         if (core < 0) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.call_nowhere"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         Beyond.spendShare(p, InsideRules.CALL);
         REACHING.put(core, p.getUUID());
         InsideCues.boardCall(level, p);
         level.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.5f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.called"), false);
         return true;
     }
 
@@ -210,7 +209,6 @@ public final class Boarding {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, InsideRules.RIDE + 400, 0, false, false, false));
             RIDES.add(new Ride(p.getUUID(), c.id, c.surface, seat, p.getX() - c.shape.cx() - 0.5, p.getZ() - c.shape.cz() - 0.5,
                     level.getGameTime()));
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.riding"), true);
         }
     }
 

@@ -4,7 +4,6 @@ import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -139,7 +138,6 @@ public class Engulfer extends Cell {
         getNavigation().stop();
         level().playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 2.0f, 0.4f);
         level().playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.0f, 0.5f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.engulfed"), true);
     }
 
     /** Lets whoever it holds go, out of its side. */

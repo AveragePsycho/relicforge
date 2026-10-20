@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.inside.guardian.Guardian;
 import com.jams.relicforge.archivist.inside.guardian.GuardianContent;
 import com.jams.relicforge.archivist.setpieces.FontMote;
@@ -16,7 +18,6 @@ import com.jams.relicforge.core.research.Qualifier;
 import com.jams.relicforge.core.research.Verb;
 import com.jams.relicforge.research.Research;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,12 +62,12 @@ public final class Guardians {
             case HELD -> {
                 if (server.getTickCount() % 10 < 4) {
                     InsideCues.guardHeld(p.serverLevel(), Vec3.atCenterOf(pos));
-                    p.displayClientMessage(Component.translatable("message.relicforge.inside.guardian_holds_" + ring), true);
+                    Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
                 }
                 return true;
             }
             case EYES_FIRST -> {
-                if (server.getTickCount() % 10 < 4) p.displayClientMessage(Component.translatable("message.relicforge.inside.guardian_eyes_first"), true);
+                if (server.getTickCount() % 10 < 4) Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
                 return true;
             }
             default -> {
@@ -86,7 +87,6 @@ public final class Guardians {
         InsideCues.guardWake(level, at, 12, ring);
         level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.5f);
         level.playSound(null, BlockPos.containing(at), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 2f, 0.6f);
-        Pouring.tellAll(level.getServer(), Component.translatable("message.relicforge.inside.guardian_wakes_" + ring));
     }
 
     @Nullable
@@ -182,7 +182,6 @@ public final class Guardians {
                     Set.of("blight", "boss", "archivist"), near.size(), 1));
         }
         int need = InsideRules.spokeNeeds(Inside.onRing(server, ring).size(), g.battery.length);
-        Pouring.tellAll(server, Component.translatable("message.relicforge.inside.guardian_fell_" + ring, g.lit(), need));
         Inside.refresh(level, s);
         Stacks.refresh(level, s);
         Scriptorium.refresh(level, s);

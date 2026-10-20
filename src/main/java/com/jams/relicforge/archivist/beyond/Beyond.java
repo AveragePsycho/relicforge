@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.beyond;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.ArchivistStageEvent;
@@ -112,7 +114,7 @@ public final class Beyond {
             return;
         }
         if (!open(player.server) || !send(player, Math.cos(angle) * Dome.radius(), Math.sin(angle) * Dome.radius())) {
-            player.displayClientMessage(Component.translatable("archivist.relicforge.rift_closed"), true);
+            Juice.refused(player, -1, JuiceRules.Refusal.OTHER);
             player.setDeltaMovement(new Vec3(-Math.cos(angle), 0.3, -Math.sin(angle)).scale(0.8));
             player.hurtMarked = true;
         }
@@ -131,7 +133,6 @@ public final class Beyond {
         LAST_TRAVEL.put(player.getUUID(), player.server.getTickCount());
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "beyond/beyond");
         to.playSound(null, feet, SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2.0f, 0.5f);
-        player.displayClientMessage(Component.translatable("message.relicforge.beyond.out"), true);
         sync(player);
         return true;
     }
@@ -193,7 +194,6 @@ public final class Beyond {
         DimensionTravel.clearReturn(player);
         LAST_TRAVEL.put(player.getUUID(), server.getTickCount());
         overworld.playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5f, 0.6f);
-        player.displayClientMessage(Component.translatable("message.relicforge.beyond.fell"), true);
         return at;
     }
 
@@ -275,10 +275,9 @@ public final class Beyond {
             notice(p, Reach.REGARD_CUT);
             com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/anchor"); // whoever is at it when it goes
         }
-        int left = BeyondMap.ANCHORS - BeyondState.of(server).cutCount();
-        Component msg = Component.translatable(anchor == BeyondMap.HEART_ANCHOR ? "message.relicforge.beyond.cut_heart"
-                : "message.relicforge.beyond.cut", left);
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(msg);
+        Component title = Component.translatable(anchor == BeyondMap.HEART_ANCHOR ? "message.relicforge.beyond.banner_cut_heart"
+                : "message.relicforge.beyond.banner_cut");
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) Juice.banner(p, title, null, 0x2E9BFF, null);
     }
 
     /** Puts out a cut anchor's threads and veins wherever they are loaded (the rest go dark when next ticked or drawn). */
@@ -400,7 +399,6 @@ public final class Beyond {
         if (next > was) {
             ArchivistState.addShare(server, player.getUUID(), (float) (next - was));
             level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(), 6, 0.4, 0.6, 0.4, 0.02);
-            if (was <= 0) player.displayClientMessage(Component.translatable("message.relicforge.beyond.font_first"), false);
             if (next >= BeyondRules.shareCap(s.cutCount()) - 1e-9) {
                 level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.2f, 1.4f);
                 player.displayClientMessage(Component.translatable("message.relicforge.beyond.font_full",
@@ -526,7 +524,6 @@ public final class Beyond {
     static void seen(ServerPlayer p, WitnessEye eye) {
         notice(p, Reach.REGARD_STARE);
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 240, 0, false, false));
-        p.displayClientMessage(Component.translatable("message.relicforge.beyond.seen"), true);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.2f, 0.5f);
     }
 
@@ -571,7 +568,6 @@ public final class Beyond {
         long seed = p.getRandom().nextLong();
         for (int k = 0; k < Reach.VOLLEY; k++) THROWS.add(new Throw(p.getUUID(), now + Reach.WARN + k * Reach.VOLLEY_GAP, k, seed, arm));
         LAST_VOLLEY.put(p.getUUID(), now);
-        p.displayClientMessage(Component.translatable("message.relicforge.beyond.spikes"), true);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 3f, 0.5f);
         return true;
     }

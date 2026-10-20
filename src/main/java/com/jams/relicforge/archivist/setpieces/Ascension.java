@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
@@ -9,7 +11,6 @@ import com.jams.relicforge.core.archivist.setpieces.ReturnClient;
 import com.jams.relicforge.core.archivist.setpieces.ReturnRules;
 import com.jams.relicforge.network.ModNetwork;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -87,16 +88,16 @@ public final class Ascension {
         }
         MinecraftServer server = p.server;
         if (ArchivistState.of(server).stage() != Stage.RETURN || p.level() != server.overworld()) {
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.cant_ascend"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         // inside the Archivist the giant can't fit (I7A): it comes back at the Heart
         if (ReturnData.of(server).piece == com.jams.relicforge.core.archivist.setpieces.SetPiece.INSIDE) {
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.cant_ascend_inside"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         if (Beyond.share(server, p.getUUID()) < ReturnRules.MIN_TO_ASCEND) {
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.no_share"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         if (p.isPassenger() || p.isSpectator() || !p.isAlive()) return;
@@ -120,7 +121,6 @@ public final class Ascension {
         level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 4, p.getZ(), 120, 3, 8, 3, 0.2);
         SetPieces.tookPart(p);
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/ascend");
-        p.displayClientMessage(Component.translatable("archivist.relicforge.return.ascended"), true);
         syncAll(p.server);
     }
 
@@ -134,7 +134,6 @@ public final class Ascension {
         if (gently && p.isAlive()) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 240, 0, false, false));
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2f, 0.7f);
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.descended"), true);
         }
         syncAll(p.server);
     }
@@ -219,7 +218,7 @@ public final class Ascension {
             p.swing(InteractionHand.OFF_HAND, true);
             return;
         }
-        p.displayClientMessage(Component.translatable("archivist.relicforge.return.nothing_to_grab"), true);
+        Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
     }
 
     // ---- while Ascended -------------------------------------------------------------------------------------------
@@ -237,7 +236,6 @@ public final class Ascension {
         if (p.tickCount % 20 == 0) Beyond.sync(p);
         if (left <= 0) {
             descend(p, true);
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.spent"), true);
             return;
         }
         if (!p.getAbilities().flying || !p.getAbilities().mayfly) {

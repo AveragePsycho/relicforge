@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.ArchivistStageEvent;
@@ -155,7 +157,7 @@ public final class Inside {
         if (!DimensionTravel.send(player, LEVEL, new Vec3(r, y, z), yaw)) return false;
         if (first) {
             to.playSound(null, BlockPos.containing(r, y, z), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2.0f, 0.4f);
-            player.displayClientMessage(Component.translatable("message.relicforge.inside.arrived"), false);
+            Juice.banner(player, Component.translatable("hud.relicforge.inside.ring_one"), null, 0xE0A070, "banner");
             Boarding.firstEntry(player.server);
         }
         sync(player, 0);
@@ -190,7 +192,6 @@ public final class Inside {
         player.teleportTo(home, x + 0.5, y + 24, z + 0.5, player.getYRot(), player.getXRot());
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 12, 0, false, false, true));
         home.playSound(null, BlockPos.containing(x, y, z), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.5f, 0.6f);
-        player.displayClientMessage(Component.translatable("message.relicforge.inside.put_back"), true);
         ON_PAD.remove(player.getUUID());
         MARKED.remove(player.getUUID());
         sync(player, 0);
@@ -277,7 +278,6 @@ public final class Inside {
         Long was = MARKED.put(p.getUUID(), until);
         p.addEffect(new MobEffectInstance(MobEffects.GLOWING, ticks, 0, false, false, false));
         if (was == null || was < time(p.server)) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.marked"), true);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 0.6f, 1.6f);
         }
         sync(p, 0);
@@ -345,7 +345,6 @@ public final class Inside {
         if (leaveAt >= 0 && server.getTickCount() >= leaveAt) {
             leaveAt = -1;
             for (ServerPlayer p : inside) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.to_the_heart"), false);
                 putBack(p);
             }
         }
@@ -417,8 +416,7 @@ public final class Inside {
         ServerLevel level = p.serverLevel();
         if (got <= 0) {
             if (server.getTickCount() % 60 == 0) {
-                p.displayClientMessage(Component.translatable(have >= cap - 1e-6 ? "message.relicforge.inside.well_full"
-                        : "message.relicforge.inside.well_dry"), true);
+                Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             }
             return;
         }
@@ -445,7 +443,6 @@ public final class Inside {
         ServerLevel level = p.serverLevel();
         InsideCues.padStand(level, p);
         if (stood == 10) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.pad_rising"), true);
             sync(p, PAD_STAND + 20);
         }
         if (stood >= PAD_STAND) putBack(p);
@@ -470,7 +467,7 @@ public final class Inside {
         s.spokeAt = s.time;
         s.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.spoke_open"), false);
+            Juice.banner(p, Component.translatable("message.relicforge.inside.banner_spoke"), null, 0xFFD98A, null);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
     }
@@ -481,7 +478,7 @@ public final class Inside {
         s.twoSpokeAt = s.time;
         s.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.two_spoke_open"), false);
+            Juice.banner(p, Component.translatable("message.relicforge.inside.banner_spoke"), null, 0xFFD98A, null);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
     }
@@ -490,7 +487,7 @@ public final class Inside {
     static void ringThreeWon(MinecraftServer server) {
         InsideState.of(server).setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.three_spoke_open"), false);
+            Juice.banner(p, Component.translatable("message.relicforge.inside.banner_spoke"), null, 0xFFD98A, null);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
         com.jams.relicforge.archivist.setpieces.SetPieces.insideWon(server);

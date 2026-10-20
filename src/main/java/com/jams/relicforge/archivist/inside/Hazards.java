@@ -11,7 +11,6 @@ import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -112,7 +111,6 @@ final class Hazards {
         Beyond.sync(p);
         InsideCues.swallowed(level, x, y, z);
         level.playSound(null, p.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1f, 0.5f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.swallowed"), true);
     }
 
     // ---- the fever ---------------------------------------------------------------------------------------------------
@@ -152,10 +150,8 @@ final class Hazards {
             if (f == Fever.NONE) continue;
             boolean safe = shielded(s, p);
             if (f != was) {
-                // the turn of a phase: say so, once, and show it at once
+                // the turn of a phase: show it at once
                 Inside.sync(p, 0);
-                p.displayClientMessage(Component.translatable(f == Fever.RISING ? "message.relicforge.inside.fever_rising"
-                        : safe ? "message.relicforge.inside.fever_shielded" : "message.relicforge.inside.fever_surge"), false);
                 level.playSound(null, p.blockPosition(), f == Fever.RISING ? SoundEvents.WARDEN_HEARTBEAT : SoundEvents.BLAZE_SHOOT,
                         SoundSource.HOSTILE, 2f, f == Fever.RISING ? 0.6f : 0.5f);
             }
@@ -166,12 +162,7 @@ final class Hazards {
             }
             if (t % 4 == 0) InsideCues.feverSurge(level, p, safe);
             if (t % 20 != 0) continue;
-            if (safe) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.fever_shielded"), true);
-            } else {
-                p.hurt(ModDamageTypes.source(level, ModDamageTypes.FEVER, null), InsideRules.FEVER_BURN);
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.fever_burning"), true);
-            }
+            if (!safe) p.hurt(ModDamageTypes.source(level, ModDamageTypes.FEVER, null), InsideRules.FEVER_BURN);
         }
         // the lit batteries show how far they hold it off while it runs
         if (t % 10 != 0) return;

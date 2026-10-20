@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.inside.cells.CellSpawning;
@@ -106,7 +108,6 @@ public final class Flesh {
                 e.setDeltaMovement((back ? -0.4 : 0.4), 0.25, 0);
                 e.hurtMarked = true;
                 e.hurt(ModDamageTypes.source(level, ModDamageTypes.KINETIC, null), FleshPlan.GATE_PINCH);
-                if (e instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.inside.gate_pinched"), true);
             }
         }
     }
@@ -169,7 +170,7 @@ public final class Flesh {
         if (s.flesh.burnt(d, w)) return true;
         double have = Beyond.share(server, p.getUUID());
         if (have <= 1e-6) {
-            if (server.getTickCount() % 10 < 4) p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            if (server.getTickCount() % 10 < 4) Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         FleshProgress.Poured got = s.flesh.pourCrust(d, w, Math.min(have, InsideRules.POUR));
@@ -192,7 +193,6 @@ public final class Flesh {
         InsideCues.crustBurn(level, new Vec3(x, RingPlan.FLOOR + 1, b.midZ()), b.z1() - b.z0(), true);
         level.playSound(null, pos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 2f, 0.5f);
         level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 2f, 0.6f);
-        Pouring.tellAll(server, Component.translatable("message.relicforge.inside.crust_burnt", d + 1));
         return true;
     }
 

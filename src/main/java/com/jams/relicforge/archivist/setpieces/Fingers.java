@@ -15,7 +15,6 @@ import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -119,7 +118,6 @@ final class Fingers {
             trench(level, x, d.groundY, z);
             level.playSound(null, x, d.groundY, z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 10f, 0.4f);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x + 0.5, d.groundY + 1, z + 0.5, 4, 3, 1, 3, 0);
-            SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.finger_down", x, z, d.needed - d.severed), false);
             Ascension.syncAll(level.getServer());
             return;
         }
@@ -221,7 +219,6 @@ final class Fingers {
                 d.gripper = null;
             } else if (d.gripBeat != beat) {
                 d.misses++;
-                g.displayClientMessage(Component.translatable("archivist.relicforge.return.grip_miss", ReturnRules.MISSES - d.misses), true);
                 if (d.misses >= ReturnRules.MISSES) tearFree(level, d, g);
             }
             d.setDirty();
@@ -322,7 +319,6 @@ final class Fingers {
         for (double u : new double[] {FingerShape.PROX, FingerShape.PROX + FingerShape.MID}) ring(level, now, u, ParticleTypes.FLAME, 40);
         double[] j = FingerShape.spine(now, FingerShape.PROX + FingerShape.MID);
         level.playSound(null, j[0], j[1], j[2], SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 8f, 0.6f);
-        for (ServerPlayer p : on(level, now, FingerShape.PROX + FingerShape.MID - 6, 4)) p.displayClientMessage(Component.translatable("archivist.relicforge.return.flick_warn"), true);
         Ascension.syncAll(level.getServer());
     }
 
@@ -334,7 +330,6 @@ final class Fingers {
         double[] side = FingerShape.side(now);
         for (ServerPlayer p : on(level, now, FingerShape.PROX + FingerShape.MID, 4)) {
             if (p.isShiftKeyDown()) {
-                p.displayClientMessage(Component.translatable("archivist.relicforge.return.flick_held"), true);
                 continue;
             }
             double s = level.getRandom().nextBoolean() ? 1 : -1;
@@ -399,7 +394,6 @@ final class Fingers {
             d.setDirty();
             SetPieces.tookPart(p);
             level.playSound(null, tip[0], tip[1], tip[2], SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 4f, 0.5f);
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.grip"), true);
             return true;
         }
         if (ReturnRules.onBeat(d.clock)) {
@@ -410,7 +404,6 @@ final class Fingers {
             }
         } else {
             d.misses++;
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.grip_miss", Math.max(0, ReturnRules.MISSES - d.misses)), true);
             if (d.misses >= ReturnRules.MISSES) tearFree(level, d, p);
         }
         d.setDirty();
@@ -431,7 +424,6 @@ final class Fingers {
         g.hurtMarked = true;
         g.hurt(level.damageSources().magic(), 8);
         level.playSound(null, g.getX(), g.getY(), g.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 4f, 0.5f);
-        g.displayClientMessage(Component.translatable("archivist.relicforge.return.tore_free"), true);
         lurch(level, d);
     }
 
@@ -465,7 +457,6 @@ final class Fingers {
         Motes.drop(level, seam.position().add(0, 1.5, 0), ReturnRules.MOTES_SEAM);
         int left = FingerShape.SEAMS - Integer.bitCount(d.seamsBroken & 7);
         if (left > 0) {
-            SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.seam", left), true);
             Ascension.syncAll(level.getServer());
             return;
         }
@@ -534,8 +525,6 @@ final class Fingers {
             for (int i = 0; i < 4 && a < 0; i++) if (!d.freed(i) && Beyond.armLoose(level.getServer(), i)) a = i;
             if (a >= 0) freeArm(level, d, a);
         }
-        SetPieces.say(level.getServer(), Component.translatable(d.severed >= d.needed ? "archivist.relicforge.return.severed_last" : "archivist.relicforge.return.severed",
-                d.needed - d.severed), false);
         Attacks.leanBegins(level, d);
         Ascension.syncAll(level.getServer());
     }
@@ -544,7 +533,6 @@ final class Fingers {
         d.freedMask |= 1 << arm;
         ArchivistState.freeArm(level.getServer());
         d.setDirty();
-        SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.arm_freed"), false);
     }
 
     /** The Fingers won: every arm whose threads are cut comes free with them. */

@@ -5,7 +5,6 @@ import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Kind;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,7 +66,6 @@ final class Chamber {
         for (ServerPlayer p : inside) if (Scriptorium.on(p) && !RIDING.containsKey(p.getUUID())) three.add(p);
         if (ph == 0) {
             for (ServerPlayer p : three) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_gathering", InsideRules.SPOKE_GATHER / 20), false);
                 Inside.sync(p, 0);
             }
         }
@@ -83,7 +81,6 @@ final class Chamber {
             }
         }
         if (!InsideRules.spokeRises(t, s.threeSpokeAt)) return;
-        int carried = 0;
         for (ServerPlayer p : three) {
             if (p.isSpectator() || Math.abs(p.getY() - ScriptoriumPlan.STAND) > 5) continue;
             for (int d = 0; d < ScriptoriumPlan.DISTRICTS; d++) {
@@ -91,13 +88,7 @@ final class Chamber {
                 double x = Scriptorium.nearestCopy(f.r() + 0.5, p.getX());
                 if (Math.hypot(x - p.getX(), Bands.THREE_Z + f.z() + 0.5 - p.getZ()) > InsideRules.SPOKE_R) continue;
                 ride(p);
-                carried++;
                 break;
-            }
-        }
-        for (ServerPlayer p : three) {
-            if (!RIDING.containsKey(p.getUUID())) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_rose", carried, InsideRules.SPOKE_EVERY / 20), true);
             }
         }
     }
@@ -107,7 +98,6 @@ final class Chamber {
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, Stacks.RIDE + 10, 5, false, false, false));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.5f);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.4f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.lift_riding"), true);
         Inside.sync(p, Stacks.RIDE + 40);
     }
 
@@ -134,7 +124,6 @@ final class Chamber {
         boolean ok = Inside.send(p, Bands.HEART_X + 0.5, Bands.HEART_Z + Bands.HEART_R - 10.5, 180f);
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.arrived_heart"), false);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 3f, 0.4f);
         }
         return ok;

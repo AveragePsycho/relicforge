@@ -6,7 +6,6 @@ import com.jams.relicforge.dome.Dome;
 import com.jams.relicforge.dome.Leak;
 import com.jams.relicforge.dome.Pillar;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -120,13 +119,6 @@ public final class WallCracks {
         for (ServerPlayer p : level.players()) {
             double dist = p.position().distanceTo(at);
             if (dist < 400) p.playNotifySound(SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.3f);
-            // rf439: which way, and where its foot is, so it can be found
-            int dir = Math.floorMod((int) Math.round(c.angle / (Math.PI / 4)), 8);
-            BlockPos foot = foot(level, c.angle);
-            p.displayClientMessage(Component.translatable(dist < 1500 ? "archivist.relicforge.crack_near" : "archivist.relicforge.crack_far",
-                    Component.translatable("archivist.relicforge.dir." + dir)), true);
-            p.sendSystemMessage(Component.translatable("archivist.relicforge.crack_at", Component.translatable("archivist.relicforge.dir." + dir),
-                    foot.getX(), foot.getZ()));
         }
         Bleeds.start(d, Bleed.tongue(Dome.radius(), c.angle, level.getRandom().nextLong()), Integer.MIN_VALUE);
         d.setDirty();

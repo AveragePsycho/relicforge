@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.inside.cells.Censor;
 import com.jams.relicforge.archivist.inside.cells.StacksSpawning;
@@ -77,7 +79,6 @@ final class StacksGround {
     private static final int[] SHOWN_SHELVES = new int[StacksPlan.DISTRICTS];
     private static final Set<Integer> PULL_WARNED = new HashSet<>();
     private static final Map<UUID, Integer> NOISE = new HashMap<>();
-    private static final Set<UUID> READING = new HashSet<>();
     private static final long[] HUSHED = new long[StacksPlan.DISTRICTS];
     private static final Map<UUID, Integer> MARK_AT = new HashMap<>();
 
@@ -90,7 +91,6 @@ final class StacksGround {
         java.util.Arrays.fill(SHOWN_SHELVES, -1);
         PULL_WARNED.clear();
         NOISE.clear();
-        READING.clear();
         java.util.Arrays.fill(HUSHED, Long.MIN_VALUE / 2);
         MARK_AT.clear();
     }
@@ -153,7 +153,6 @@ final class StacksGround {
                     for (ServerPlayer p : two) {
                         Pos q = Pos.of(p.getX(), p.getY(), p.getZ());
                         if (q.d != d || q.floor < 2) continue;
-                        p.displayClientMessage(Component.translatable("message.relicforge.inside.shelf_slipping"), true);
                         level.playSound(null, p.blockPosition(), SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.BLOCKS, 1.5f, 0.5f);
                     }
                 }
@@ -203,7 +202,6 @@ final class StacksGround {
             int stood = ON_LIFT.merge(id, 1, Integer::sum);
             double cx = x(q.d, P.liftL + 0.5, p.getX()), cz = Bands.TWO_Z + P.liftZ + 0.5;
             if (stood == 1) {
-                p.displayClientMessage(Component.translatable(q.floor == 0 ? "message.relicforge.inside.lift_up" : "message.relicforge.inside.lift_down"), true);
                 level.playSound(null, p.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.2f, 0.6f);
             }
             if (stood % 5 == 1) InsideCues.bookLift(level, cx, StacksPlan.levelY(q.floor) + 1.05, cz, StacksPlan.H3, stood / (float) LIFT_STAND, q.floor == 0);
@@ -314,7 +312,6 @@ final class StacksGround {
             } else {
                 p.teleportTo(level, p.getX(), RingPlan.FLOOR + 2, p.getZ(), p.getYRot(), p.getXRot());
             }
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.stacks_fell_on"), true);
         }
         double gx = StacksPlan.start(d) + G[0];
         for (ServerPlayer p : two) {
@@ -361,7 +358,6 @@ final class StacksGround {
             InsideCues.reshelve(p, new Vec3(px - (l1 - l0) * 0.5, RingPlan.FLOOR + 1, Bands.TWO_Z + Math.min(za, zb)),
                     new Vec3(px + (l1 - l0) * 0.5, RingPlan.FLOOR + StacksPlan.SHELF_H, Bands.TWO_Z + Math.max(za, zb) + 1));
             if (Math.abs(px - p.getX()) < NEAR) {
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.reshelved"), true);
                 level.playSound(null, p.blockPosition(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.BLOCKS, 2f, 0.4f);
                 level.playSound(null, p.blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.2f, 0.5f);
             }
@@ -377,11 +373,9 @@ final class StacksGround {
             UUID id = p.getUUID();
             Pos q = Pos.of(p.getX(), p.getY(), p.getZ());
             if (p.isSpectator() || q.floor != 2 || q.ground() != Ground.READING) {
-                READING.remove(id);
                 NOISE.remove(id);
                 continue;
             }
-            if (READING.add(id)) p.displayClientMessage(Component.translatable("message.relicforge.inside.reading_room"), true);
             boolean loud = p.isSprinting() || p.tickCount - p.getLastHurtMobTimestamp() < 20 || p.hurtTime > 0;
             int n = loud ? NOISE.merge(id, 1, Integer::sum) : Math.max(0, NOISE.getOrDefault(id, 0) - 1);
             NOISE.put(id, n);
@@ -399,7 +393,6 @@ final class StacksGround {
             level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 2f, 0.6f);
             for (ServerPlayer o : two) {
                 Pos oq = Pos.of(o.getX(), o.getY(), o.getZ());
-                if (oq.d == q.d && oq.floor == 2) o.displayClientMessage(Component.translatable("message.relicforge.inside.reading_woke"), true);
             }
         }
     }
@@ -434,16 +427,16 @@ final class StacksGround {
         StacksState g = s.stacksGround;
         ServerLevel level = p.serverLevel();
         if (g.lockOpen[d]) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.catalogue_open_already"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         int rank = P.rank(m);
         if (rank < g.marks[d]) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.mark_lit_already"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         if (Beyond.share(server, p.getUUID()) < MARK_COST - 1e-6) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         Beyond.spendShare(p, MARK_COST);
@@ -458,10 +451,8 @@ final class StacksGround {
                 InsideCues.pourBurst(level, Vec3.atCenterOf(pos), InsideCues.INDEX, 2);
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.3f);
                 level.playSound(null, pos, SoundEvents.CHISELED_BOOKSHELF_PICKUP_ENCHANTED, SoundSource.BLOCKS, 2f, 0.6f);
-                for (ServerPlayer o : Inside.onRing(server, 2)) o.displayClientMessage(Component.translatable("message.relicforge.inside.catalogue_open", d + 1), false);
             } else {
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2f, 0.8f + 0.25f * g.marks[d]);
-                p.displayClientMessage(Component.translatable("message.relicforge.inside.mark_lit", g.marks[d], P.marks.size()), true);
             }
         } else {
             boolean any = g.marks[d] > 0;
@@ -469,7 +460,6 @@ final class StacksGround {
             if (any) restampMarks(level, d, P);
             level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 2f, 0.4f);
             level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 2f, 0.5f);
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.mark_wrong"), true);
         }
     }
 
@@ -492,7 +482,7 @@ final class StacksGround {
         ServerLevel level = p.serverLevel();
         long t = s.time;
         if (g.pulled(d, b, t)) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.shelf_out", (g.pulledUntil(d, b) - t) / 20), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         g.pull(d, b, t + PULL_FOR);
@@ -504,7 +494,6 @@ final class StacksGround {
         InsideCues.shelfPull(level, new Vec3(bx, StacksPlan.G3 + 1.1, Bands.TWO_Z - 6), new Vec3(bx, StacksPlan.G3 + 1.1, Bands.TWO_Z + 6));
         level.playSound(null, pos, SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.BLOCKS, 2f, 0.5f);
         level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1.4f, 0.5f);
-        p.displayClientMessage(Component.translatable("message.relicforge.inside.shelf_pulled", PULL_FOR / 20), true);
     }
 
     static void restampBridge(ServerLevel level, int d, Parts P, int b) {

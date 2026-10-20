@@ -10,7 +10,6 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.works.Part;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -75,7 +74,6 @@ final class Attacks {
             d.swatAt = d.clock;
             d.swatTarget = target.getUUID();
             d.setDirty();
-            target.displayClientMessage(Component.translatable("archivist.relicforge.return.swat_warn"), true);
             target.playNotifySound(SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 1.5f, 0.7f);
             level.playSound(null, tip[0], tip[1], tip[2], SoundEvents.WARDEN_ANGRY, SoundSource.HOSTILE, 8f, 0.5f);
             Ascension.syncAll(level.getServer());
@@ -112,7 +110,6 @@ final class Attacks {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 6f, 0.5f);
             level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             SetPieces.tookPart(target);
-            SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.parried", target.getDisplayName()), true);
         } else {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 6f, 0.4f);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4f, 0.6f);
@@ -123,7 +120,6 @@ final class Attacks {
             Ascension.descend(target, true);
             target.setDeltaMovement(away.x * 2, 0.6, away.z * 2);
             target.hurtMarked = true;
-            target.displayClientMessage(Component.translatable("archivist.relicforge.return.swatted"), true);
         }
         endSwat(level, d);
     }
@@ -240,7 +236,6 @@ final class Attacks {
         int x0 = (int) Math.floor(Math.min(d.stareX0, d.stareX1)) - 4, x1 = (int) Math.ceil(Math.max(d.stareX0, d.stareX1)) + 4;
         int z0 = (int) Math.floor(Math.min(d.stareZ0, d.stareZ1)) - 4, z1 = (int) Math.ceil(Math.max(d.stareZ0, d.stareZ1)) + 4;
         stareBurns = Ground.spare(level, new int[] {x0, z0, x1, z1}, Ground.homes(level));
-        t.displayClientMessage(Component.translatable("archivist.relicforge.return.stare_warn"), true);
         for (ServerPlayer p : SetPieces.here(level)) level.playSound(null, p.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 0.8f, 0.5f);
         Ascension.syncAll(level.getServer());
     }
@@ -288,7 +283,6 @@ final class Attacks {
             Vec3 at = eyeAt(level, i);
             SetPieces.spawn(level, ArchivistPart.SOCKET, i, ReturnRules.LEAN_EYE_HEALTH, at.x, at.y, at.z).setVulnerable(false);
         }
-        SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.lean"), false);
     }
 
     /** Every tick of the Fingers: the column carries giants up while it leans; nobody's left stranded up high after. */
@@ -320,7 +314,6 @@ final class Attacks {
                 lift = new Lift(d.clock, p.getY());
                 LIFTING.put(p.getUUID(), lift);
                 level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 3f, 0.6f);
-                p.displayClientMessage(Component.translatable("archivist.relicforge.return.lifted"), true);
             }
             double k = (d.clock - lift.at) / 20.0;
             if (k > 1) continue; // up already, flying about under its face
@@ -349,7 +342,6 @@ final class Attacks {
             p.teleportTo(p.getX(), Math.max(gy, level.getSeaLevel()) + 40, p.getZ());
             p.resetFallDistance();
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false));
-            p.displayClientMessage(Component.translatable("archivist.relicforge.return.let_down"), true);
         }
     }
 
@@ -368,7 +360,6 @@ final class Attacks {
             Motes.drop(level, new Vec3(s.tearX() + 0.5, gy + 2, s.tearZ() + 0.5), ReturnRules.MOTES_EYE);
         }
         int left = ReturnRules.LEAN_EYES - Integer.bitCount(d.leanEyes);
-        SetPieces.say(level.getServer(), Component.translatable(left > 0 ? "archivist.relicforge.return.eye_struck" : "archivist.relicforge.return.eyes_struck", left), true);
         // all struck: it reels back up out of reach early
         if (left <= 0) d.leanUntil = Math.min(d.leanUntil, d.clock + ReturnRules.BEAT);
         Ascension.syncAll(level.getServer());

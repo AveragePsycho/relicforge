@@ -11,7 +11,6 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.works.Part;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -73,7 +72,7 @@ final class Wheels {
         if (!Ground.loaded(level, cx, cz)) return; // nobody near: it waits
         if (queuedRing != d.ring) queue(level, d, cx, y, cz);
         build(level);
-        column(level, d.clock, cx, y, cz, (ReturnRules.RING_IN + ReturnRules.RING_OUT) / 2.0, Component.translatable("archivist.relicforge.return.ring_on", d.ring + 1));
+        column(level, d.clock, cx, y, cz, (ReturnRules.RING_IN + ReturnRules.RING_OUT) / 2.0);
         eyes(level, d, cx, y, cz);
         if (d.clock % ReturnRules.BEAT == 0) creep(level, d, cx, y, cz);
         if (d.clock % 20 == 0) bite(level, cx, y, cz);
@@ -105,7 +104,7 @@ final class Wheels {
     }
 
     /** The column of light over the tear: up it to the ring on, then out onto its band; a fall off it is slowed. */
-    static void column(ServerLevel level, long clock, int cx, int y, int cz, double land, Component arrived) {
+    static void column(ServerLevel level, long clock, int cx, int y, int cz, double land) {
         if (clock % 5 == 0) {
             for (int i = 0; i < 6; i++) {
                 double h = level.getRandom().nextDouble() * (y - level.getSeaLevel()) + level.getSeaLevel();
@@ -118,7 +117,6 @@ final class Wheels {
                 if (p.getY() > y - 1) {
                     double a = Math.atan2(dz, dx);
                     p.teleportTo(cx + 0.5 + Math.cos(a) * land, y + 1, cz + 0.5 + Math.sin(a) * land);
-                    p.displayClientMessage(arrived, true);
                 } else {
                     p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 10, 6, false, false));
                     p.resetFallDistance();
@@ -212,7 +210,6 @@ final class Wheels {
         level.sendParticles(ParticleTypes.END_ROD, eye.getX(), eye.getY() + 2, eye.getZ(), 60, 2, 2, 2, 0.15);
         int left = ReturnRules.EYES - Integer.bitCount(d.eyesBroken);
         if (left > 0) {
-            SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.eye_open", left), true);
             return;
         }
         ArchivistState s = ArchivistState.of(level.getServer());
@@ -225,7 +222,6 @@ final class Wheels {
         d.ring++;
         d.eyesBroken = 0;
         d.setDirty();
-        SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.ring_next", d.ring + 1), false);
     }
 
     static float progress(ReturnData d) {

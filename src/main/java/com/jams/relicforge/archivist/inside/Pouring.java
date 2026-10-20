@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.core.archivist.inside.Bands;
@@ -122,7 +124,7 @@ public final class Pouring {
         MinecraftServer server = p.server;
         double have = Beyond.share(server, p.getUUID());
         if (have <= 1e-6) {
-            if (server.getTickCount() % 10 < 4) p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            if (server.getTickCount() % 10 < 4) Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         InsideState s = InsideState.of(server);
@@ -141,17 +143,6 @@ public final class Pouring {
             case INDEX -> "seal";
             default -> f.kind().name().toLowerCase(java.util.Locale.ROOT);
         } : ring == 2 && f.kind() == Kind.SPAWNER ? "desk" : f.kind().name().toLowerCase(java.util.Locale.ROOT);
-        String key = "message.relicforge.inside." + switch (r.outcome()) {
-            case POURED -> "poured_" + name;
-            case OPENED -> ring == 3 ? "folio_opened" : "door_opened";
-            case CLEANSED -> ring == 3 ? "rack_cleansed" : ring == 2 ? "desk_cleansed" : "spawner_cleansed";
-            case LIT -> ring == 3 ? "inkwell_lit" : "battery_lit";
-            case EYE_OPENED -> ring == 3 ? "eye_opened_three" : "eye_opened";
-            case NOT_YET -> ring == 3 ? "eye_not_yet_three" : ring == 2 ? "eye_not_yet_two" : "eye_not_yet";
-            case FULL -> "full_" + name;
-            case NOTHING -> "no_font";
-            case INDEX_LIT -> ring == 3 ? "seal_poured" : "index_lit";
-        };
         int pct = (int) Math.round(100 * progressOf(g, f));
         int need = InsideRules.spokeNeeds(Inside.onRing(server, ring).size(), g.battery.length);
         switch (r.outcome()) {
@@ -159,34 +150,29 @@ public final class Pouring {
                 level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 3f, 0.5f);
                 level.playSound(null, pos, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2f, 0.8f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.DOOR, f.radius());
-                p.displayClientMessage(Component.translatable(key), true);
             }
             case CLEANSED -> {
                 level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 1.2f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.SPAWNER, f.radius());
-                tellAll(server, Component.translatable(key, f.district() + 1));
-                if (g.districtClean(f.district())) tellAll(server, Component.translatable(ring == 3 ? "message.relicforge.inside.district_clean_three"
-                        : ring == 2 ? "message.relicforge.inside.district_clean_two" : "message.relicforge.inside.district_clean", f.district() + 1));
             }
             case LIT -> {
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.0f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.BATTERY, f.radius());
-                tellAll(server, Component.translatable(key, g.lit(), need));
             }
             case EYE_OPENED -> {
                 for (ServerPlayer o : server.getPlayerList().getPlayers()) {
                     o.serverLevel().playSound(null, o.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 0.7f, 0.5f);
                 }
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.EYE, f.radius());
-                tellAll(server, Component.translatable(key, f.district() + 1, g.eyesOpen()));
             }
             case INDEX_LIT -> {
                 level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 2f, 0.6f);
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 1.4f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), ring == 3 ? InsideCues.SEAL : InsideCues.INDEX, f.radius());
-                tellAll(server, Component.translatable(key, f.district() + 1));
             }
-            default -> p.displayClientMessage(Component.translatable(key, pct, g.lit(), need), true);
+            // only a pour that took shows a reading; one that did nothing just thunks
+            case POURED -> p.displayClientMessage(Component.translatable("message.relicforge.inside.poured_" + name, pct, g.lit(), need), true);
+            default -> Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
         }
         if (r.outcome() != RingProgress.Outcome.POURED && r.outcome() != RingProgress.Outcome.NOT_YET
                 && r.outcome() != RingProgress.Outcome.FULL && r.outcome() != RingProgress.Outcome.NOTHING) {
@@ -221,21 +207,17 @@ public final class Pouring {
     /** A splash of Font over {@code who}: a Marker's tag washes off. */
     static void splash(ServerPlayer p, ServerPlayer who) {
         if (!Inside.marked(who)) {
-            if (who == p) p.displayClientMessage(Component.translatable("message.relicforge.inside.splash_unneeded"), true);
+            if (who == p) Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         if (Beyond.spendShare(p, InsideRules.SPLASH) < InsideRules.SPLASH - 1e-6) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
         }
         Inside.unmark(who);
         ServerLevel level = who.serverLevel();
         InsideCues.splash(level, who);
         level.playSound(null, who.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1f, 1.4f);
-        who.displayClientMessage(Component.translatable("message.relicforge.inside.washed"), true);
     }
 
-    static void tellAll(MinecraftServer server, Component c) {
-        for (ServerPlayer o : Inside.players(server)) o.displayClientMessage(c, false);
-    }
 }

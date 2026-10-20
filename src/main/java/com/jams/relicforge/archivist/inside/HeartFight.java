@@ -1,5 +1,7 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.juice.Juice;
+import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.inside.cells.Cell;
@@ -140,7 +142,6 @@ public final class HeartFight {
         spawnHeart(server, level, s, n);
         for (int i = 0; i < HeartProgress.RIBS; i++) spawnTendril(level, i, n);
         refresh(level, s);
-        tellChamber(server, Component.translatable("message.relicforge.inside.heart_root"));
         banner(server, "root", 0x9B5CFF);
         for (ServerPlayer p : Inside.onRing(server, 4)) {
             level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 2f, 0.5f);
@@ -218,8 +219,6 @@ public final class HeartFight {
         beam(level, from, middle(heart));
         heart.lance(0, from);
         level.playSound(null, heart.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3f, 0.4f);
-        tellChamber(server, Component.translatable("message.relicforge.inside.heart_cage_cracks", i + 1, Math.min(h.cracks, HeartProgress.cageNeeds(n)),
-                HeartProgress.cageNeeds(n)));
         refresh(level, s);
     }
 
@@ -245,7 +244,6 @@ public final class HeartFight {
         s.setDirty();
         snapBar(level, s);
         for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 2f, 0.4f);
-        tellChamber(server, Component.translatable("message.relicforge.inside.heart_cage_breaking"));
     }
 
     /** The cage breaking: another bar snaps every five ticks; with the last, the Heart falls. */
@@ -284,7 +282,6 @@ public final class HeartFight {
         heart.fall();
         refresh(level, s);
         for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.HOSTILE, 2f, 0.5f);
-        tellChamber(server, Component.translatable("message.relicforge.inside.heart_fallen"));
         banner(server, "fallen", 0xF6C35A);
     }
 
@@ -298,7 +295,6 @@ public final class HeartFight {
         Vec3 c = middle(heart);
         InsideCues.recall(level, c);
         for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.MASTER, 1f, 0.5f);
-        tellChamber(server, Component.translatable("archivist.relicforge.return.recall", found, strength));
         float left = ReturnRules.afterRecall(strength);
         if (left <= 0) {
             heart.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
@@ -311,7 +307,6 @@ public final class HeartFight {
         heart.lastStand(true);
         HeartRoom.lastStand(level);
         refresh(level, s);
-        tellChamber(server, Component.translatable("message.relicforge.inside.heart_last_stand"));
         banner(server, "last", 0x2FC9D8);
     }
 
@@ -337,7 +332,6 @@ public final class HeartFight {
         s.setDirty();
         for (Entity e : level.getEntities((Entity) null, ROOM, e -> e instanceof HeartTendril)) e.discard();
         refresh(level, s);
-        tellChamber(server, Component.translatable("message.relicforge.inside.heart_broken"));
         for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_DEATH, SoundSource.HOSTILE, 0.6f, 0.6f);
         if (ArchivistState.of(server).stage() == Stage.RETURN) com.jams.relicforge.archivist.setpieces.SetPieces.heartWon(server);
     }
@@ -362,7 +356,6 @@ public final class HeartFight {
         h.cutMask |= 1 << t.rib();
         s.setDirty();
         level.playSound(null, t.blockPosition(), SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 2f, 0.6f);
-        tellChamber(server, Component.translatable("message.relicforge.inside.heart_tendril_cut", h.cutCount(), HeartProgress.RIBS));
     }
 
     /** A tendril slammed rib {@code rib}'s ledge: some of its charge spills. */
@@ -400,18 +393,18 @@ public final class HeartFight {
         InsideState s = InsideState.of(server);
         HeartProgress h = s.heart;
         if (!h.running()) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.ledge_asleep"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         double have = Beyond.share(server, p.getUUID());
         if (have <= 1e-6) {
-            if (server.getTickCount() % 10 < 4) p.displayClientMessage(Component.translatable("message.relicforge.inside.no_font"), true);
+            if (server.getTickCount() % 10 < 4) Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         int was = h.ledgeLevel(i);
         double used = h.pour(i, Math.min(have, InsideRules.POUR));
         if (used <= 0) {
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.ledge_full"), true);
+            Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return true;
         }
         Beyond.spendShare(p, used);
@@ -441,7 +434,6 @@ public final class HeartFight {
         for (Entity e : level.getEntities((Entity) null, ROOM, e -> e instanceof Cell c && c.isAlive() && c.gold())) gold++;
         if (gold >= cap) return;
         Cell c = cell(level, level.random.nextBoolean() ? CellMix.Kind.LANCER : CellMix.Kind.SWARMER, true);
-        if (c != null && gold == 0) tellChamber(server, Component.translatable("message.relicforge.inside.heart_help"));
     }
 
     static void drip(ServerLevel level, List<ServerPlayer> here) {
@@ -533,7 +525,4 @@ public final class HeartFight {
         return InsideState.of(server).heart.bars >= HeartPlan.BARS;
     }
 
-    static void tellChamber(MinecraftServer server, Component c) {
-        for (ServerPlayer p : Inside.players(server)) p.displayClientMessage(c, false);
-    }
 }

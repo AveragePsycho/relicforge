@@ -5,7 +5,6 @@ import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.fight.Ground;
 import com.jams.relicforge.core.archivist.setpieces.ReturnRules;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -117,7 +116,6 @@ final class FallingSky {
                 if (e.position().distanceTo(hand) < ReturnRules.CATCH_RANGE || e.position().distanceTo(p.getEyePosition()) < ReturnRules.CATCH_RANGE) {
                     ((FallingCore) e).catchBy(p);
                     SetPieces.tookPart(p);
-                    p.displayClientMessage(Component.translatable("archivist.relicforge.return.caught"), true);
                     break;
                 }
             }
@@ -141,12 +139,6 @@ final class FallingSky {
         if (by != null) SetPieces.tookPart(by);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6f, 0.4f);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 2, 2, 2, 2, 0);
-        int need = ReturnRules.limbHits(SetPieces.online(level));
-        if (d.limbHits[a] < need) {
-            SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.limb_hit", need - d.limbHits[a]), true);
-        } else if (!Beyond.armLoose(level.getServer(), a)) {
-            SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.pinned"), false);
-        }
     }
 
     static void free(ServerLevel level, ReturnData d, int arm) {
@@ -159,7 +151,6 @@ final class FallingSky {
         d.freedMask |= 1 << arm;
         d.setDirty();
         ArchivistState.freeArm(level.getServer());
-        SetPieces.say(level.getServer(), Component.translatable("archivist.relicforge.return.arm_freed"), false);
     }
 
     static float progress(ServerLevel level, ReturnData d) {
