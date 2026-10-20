@@ -11,9 +11,9 @@
     },
     "frame": "task",
     "show_toast": true,
-    "announce_to_chat": true,
+    "announce_to_chat": false,
     "hidden": false,
-    "background": "relicforge:textures/gui/binder/bg_personnel.png"
+    "background": "relicforge:textures/gui/binder/bg_personnel_tile.png"
   },
   "criteria": {
     "level_0": {

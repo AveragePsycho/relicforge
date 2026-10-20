@@ -28,6 +28,11 @@ public class BinderToast implements Toast {
     }
 
     @Override
+    public int height() {
+        return 36;
+    }
+
+    @Override
     public Visibility render(GuiGraphics g, ToastComponent toasts, long time) {
         DisplayInfo info = advancement.getDisplay();
         if (info == null) return Visibility.HIDE;

@@ -42,7 +42,7 @@ public class BinderScreen extends AdvancementsScreen {
     private final Map<Advancement, Page> pages = new HashMap<>();
     private final Map<Advancement, AdvancementProgress> progress = new HashMap<>();
     @Nullable private Advancement selected;
-    private boolean scrolling, opened;
+    private boolean scrolling, opened, replaying;
 
     public BinderScreen(ClientAdvancements advancements) {
         super(advancements);
@@ -102,7 +102,13 @@ public class BinderScreen extends AdvancementsScreen {
         pages.clear();
         progress.clear();
         selected = null;
-        super.init();
+        // super.init() replays the selected tab too (on every resize), which isn't a page being turned.
+        replaying = true;
+        try {
+            super.init();
+        } finally {
+            replaying = false;
+        }
         if (!opened) {
             opened = true;
             if (ours() != null) play(SoundEvents.ARMOR_EQUIP_CHAIN, 1.7f, 0.5f);
@@ -134,7 +140,7 @@ public class BinderScreen extends AdvancementsScreen {
     @Override
     public void onSelectedTabChanged(@Nullable Advancement tab) {
         super.onSelectedTabChanged(tab);
-        if (opened && tab != null && tab != selected) play(SoundEvents.BOOK_PAGE_TURN, 1.0f + (float) Math.random() * 0.15f, 0.8f);
+        if (opened && !replaying && tab != null && tab != selected) play(SoundEvents.BOOK_PAGE_TURN, 1.0f + (float) Math.random() * 0.15f, 0.8f);
         selected = tab;
     }
 
@@ -335,14 +341,5 @@ public class BinderScreen extends AdvancementsScreen {
 
     private void play(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
         if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
-    }
-
-    /** Whether a stack is one of ours (for the toast): any advancement filed under a divider. */
-    static boolean filed(BinderBook book, Advancement a) {
-        return book.dividerOf(a).isPresent();
-    }
-
-    static ItemStack icon(Advancement a) {
-        return a.getDisplay() == null ? ItemStack.EMPTY : a.getDisplay().getIcon();
     }
 }

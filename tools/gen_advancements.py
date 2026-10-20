@@ -369,7 +369,7 @@ for _head, (_lvl, _title, _icon) in HEADS.items():
                                        f'Defeat {HEAD_NAMES[_head]} in {LEVEL_NAMES[_lvl]}.', {'kill': head_kill(_lvl)})
 TREE.update(NEW)
 
-# Each divider's paper, which the binder screen draws (client/advancement/BinderPapers) and the vanilla screen tiles.
+# Each divider's paper, which the binder screen draws (client/advancement/BinderArt); the JSON background is its 16x16 _tile.
 ROOTS = {'main/root': 'workshop', 'main/relic': 'relics', 'cornerstones/root': 'cornerstones', 'main/facsimile': 'field',
          'main/backrooms': 'personnel', 'main/ichor': 'ledger', 'main/the_wall': 'beyond'}
 # Shown as a redacted bar in the binder until earned (the Beyond the Wall pages and the jokes); see BinderScreen.
@@ -396,9 +396,9 @@ def tree():
         ticked = list(criteria.values()) == [{'trigger': 'minecraft:tick'}]
         display = {'icon': {'item': icon}, 'title': {'translate': key + '.title'},
                    'description': {'translate': key + '.description'}, 'frame': frame,
-                   'show_toast': not ticked, 'announce_to_chat': not ticked, 'hidden': hidden}
+                   'show_toast': not ticked, 'announce_to_chat': not ticked and frame != 'task', 'hidden': hidden}
         if parent is None:
-            display['background'] = f'relicforge:textures/gui/binder/bg_{ROOTS[path]}.png'
+            display['background'] = f'relicforge:textures/gui/binder/bg_{ROOTS[path]}_tile.png'
         adv = {'display': display}
         if parent is not None:
             assert parent in TREE, (path, parent)

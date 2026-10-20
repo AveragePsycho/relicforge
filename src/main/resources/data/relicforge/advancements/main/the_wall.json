@@ -13,7 +13,7 @@
     "show_toast": true,
     "announce_to_chat": true,
     "hidden": true,
-    "background": "relicforge:textures/gui/binder/bg_beyond.png"
+    "background": "relicforge:textures/gui/binder/bg_beyond_tile.png"
   },
   "criteria": {
     "wall": {

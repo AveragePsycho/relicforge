@@ -26,6 +26,8 @@ public final class BinderEvents {
     /** AdvancementToast's advancement, found by type (private, and its name differs between dev and release). */
     private static Field toastAdvancement;
     private static boolean toastFieldTried;
+    /** binder.json for toasts, read once and dropped when resources reload. */
+    private static BinderBook book;
 
     @SubscribeEvent
     public static void onOpen(ScreenEvent.Opening event) {
@@ -40,10 +42,20 @@ public final class BinderEvents {
         if (!ClientConfig.ADVANCEMENT_BINDER.get() || !(event.getToast() instanceof AdvancementToast toast)) return;
         Advancement a = advancement(toast);
         if (a == null || !a.getId().getNamespace().equals(RelicForge.MODID)) return;
-        BinderBook.load().dividerOf(a).ifPresent(divider -> {
+        book().dividerOf(a).ifPresent(divider -> {
             event.setCanceled(true);
             Minecraft.getInstance().getToasts().addToast(new BinderToast(a, divider));
         });
+    }
+
+    private static BinderBook book() {
+        if (book == null) book = BinderBook.load();
+        return book;
+    }
+
+    /** Forget the cached binder.json on a resource reload (registered from the client mod bus). */
+    public static void forget() {
+        book = null;
     }
 
     private static Advancement advancement(AdvancementToast toast) {

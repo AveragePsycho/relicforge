@@ -229,7 +229,10 @@ public final class BinderArt {
             case 3 -> { g.pose().translate(x + 32, y, 0); g.pose().mulPose(Axis.ZP.rotationDegrees(90)); }
             default -> g.pose().translate(x, y, 0);
         }
+        // The flip for a bottom-row tab reverses the quad's winding, which back-face culling would throw away.
+        if (p[2] == 1) RenderSystem.disableCull();
         g.blit(DIVIDER_TABS, 0, 0, divider * 28, selected ? 0 : 32, 28, 32, 28 * BinderBook.DIVIDERS.size(), 64);
+        if (p[2] == 1) RenderSystem.enableCull();
         g.pose().popPose();
     }
 

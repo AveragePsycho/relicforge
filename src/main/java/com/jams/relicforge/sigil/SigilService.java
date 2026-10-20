@@ -95,18 +95,14 @@ public final class SigilService {
         Aim aim = aim(player);
         // The loadout catches up a tick after a hotbar switch: only the piece really in hand answers a plain press.
         ArtifactGenome held = ArtifactNbt.fromStack(player.getMainHandItem()).orElse(null);
-        boolean[] blightedPicked = {false};
+        boolean[] blightedFired = {false};
         ArtifactRules.Firing f = ArtifactRules.fireOnly(player, SigilDef.INVOKE,
-                g -> {
-                    boolean take = g.sigil() && (worn ? !g.where().equals("mainhand") : g.where().equals("mainhand") && g.source().genome().equals(held));
-                    if (take && blightedSigil(g)) blightedPicked[0] = true;
-                    return take;
-                },
+                g -> g.sigil() && (worn ? !g.where().equals("mainhand") : g.where().equals("mainhand") && g.source().genome().equals(held)),
+                g -> { if (blightedSigil(g)) blightedFired[0] = true; },
                 aim.target(), aim.point());
         if (f.fired() > 0) any = true;
         if (any) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/sigil");
-        // Nothing picked was cooling, so every picked rule went off, the Blighted stone's among them.
-        if (f.fired() > 0 && f.waiting() == 0 && blightedPicked[0]) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/blighted_sigil");
+        if (blightedFired[0]) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/blighted_sigil");
         if (!any) {
             Component msg = f.waiting() > 0
                     ? Component.translatable("message.relicforge.sigil.cooling", Math.max(1, (f.readyIn() + 19) / 20))

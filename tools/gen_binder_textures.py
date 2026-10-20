@@ -6,13 +6,13 @@ Writes, deterministically, into assets/relicforge/textures/gui/binder/ (drawn by
     a transparent hole for the page (the vanilla inner area, 234x113 at 11,19), the three rings through punched holes,
     the page's edge shading and a dog-eared corner. The title label and the count are drawn at runtime.
   - bg_<divider>.png: each divider's paper as a seamless tile (graph paper, lined paper, cork, kraft field notes, a memo,
-    green ledger rows, vellum). The binder tiles it at its own size; the vanilla screen (and the advancement JSON's
-    background) squeezes it into 16x16 tiles, which still reads as paper.
+    green ledger rows, vellum). The binder tiles it at its own size. bg_<divider>_tile.png is a 16x16 version for the
+    advancement JSON's background, since the plain vanilla screen always tiles that at 16x16.
   - stains.png: four coffee-cup rings and a drip at 4x (GUI 48x48 each, 192 px cells), blitted scaled down.
   - frames.png: 26x26 cells, columns task / goal / challenge / redacted, rows done / not yet. A task is a taped index
     card, a goal a rubber-stamp ring, a challenge a gold-foil seal; not yet = a pencil outline. Done ones carry a red tick.
   - dividers.png: 28x32 index-divider tabs, one column per divider colour, row 0 selected, row 1 behind.
-  - toast.png: the 160x32 paper slip the binder's toast is written on.
+  - toast.png: the 160x36 paper slip the binder's toast is written on.
   - doodles.png: 24x16 pencil margin doodles (a many-legged stick creature, an arrow, a smiley, a star).
 The look was agreed from the mock in project files advancements/binder-mock/.
 """
@@ -66,6 +66,16 @@ class Canvas:
     def save(self, name):
         os.makedirs(OUT, exist_ok=True)
         self.img.save(f'{OUT}/{name}', optimize=True)
+        if name.startswith('bg_'):
+            # The plain vanilla screen always tiles a root's background as 16x16, so it gets its own 16x16 crop.
+            # Square papers scale down (still seamless); the ledger's 48x8 rows are stacked and cut.
+            w, h = self.img.size
+            if w == h:
+                tile = self.img.resize((16, 16), Image.LANCZOS)
+            else:
+                tall = Image.new('RGBA', (w, h * 2)); tall.paste(self.img, (0, 0)); tall.paste(self.img, (0, h))
+                tile = tall.crop((0, 0, 16, 16))
+            tile.save(f'{OUT}/{name[:-4]}_tile.png', optimize=True)
 
 
 def noise(c, seed, amount, dark=(0, 0, 0), light=(255, 255, 255), density=1.0):

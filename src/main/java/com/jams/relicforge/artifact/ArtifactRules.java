@@ -118,6 +118,13 @@ public final class ArtifactRules {
     /** The gear rules for {@code when} that {@code pick} takes, each on its own cooldown. */
     public static Firing fireOnly(ServerPlayer player, String when, java.util.function.Predicate<ArtifactLoadout.GearRule> pick,
                                   @Nullable LivingEntity target, @Nullable Vec3 at) {
+        return fireOnly(player, when, pick, g -> {}, target, at);
+    }
+
+    /** As above, telling {@code onFired} each picked rule that really went off (not cooling, condition passed). */
+    public static Firing fireOnly(ServerPlayer player, String when, java.util.function.Predicate<ArtifactLoadout.GearRule> pick,
+                                  java.util.function.Consumer<ArtifactLoadout.GearRule> onFired,
+                                  @Nullable LivingEntity target, @Nullable Vec3 at) {
         ArtifactLoadout l = ArtifactService.loadout(player);
         long now = player.level().getGameTime();
         Map<String, Long> ready = READY.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
@@ -132,7 +139,10 @@ public final class ArtifactRules {
                 continue;
             }
             RelicGenome relic = g.relic();
-            if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) fired++;
+            if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) {
+                fired++;
+                onFired.accept(g);
+            }
         }
         return new Firing(fired, waiting, waiting == 0 ? 0 : soonest);
     }
