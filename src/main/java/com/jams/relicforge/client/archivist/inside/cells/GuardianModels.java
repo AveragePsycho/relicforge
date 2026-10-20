@@ -126,6 +126,8 @@ public final class GuardianModels {
     /** Rings of plate, side by side along its roll axis (x), and the gap between them. */
     static final int PHAGO_RINGS = 7;
     static final float RING_GAP = 0.88f;
+    /** How far clear of the floor anything lying on it is drawn, so none of its faces shares the floor's plane. */
+    public static final float ON_FLOOR = 0.015f;
     /** How far round from its front (+z) its iris shield reaches: the plates within it slide back as it opens. */
     public static final float IRIS_PHI = 0.72f;
     /** Where a swallowed player stands inside it (their feet), at rest: in front of the nucleus, behind the iris. */
@@ -390,7 +392,7 @@ public final class GuardianModels {
         for (int j = 0; j + 1 < n; j++) {
             float w = 0.3f - 0.03f * j;
             float ax = p[j * 3], ay = p[j * 3 + 1], az = p[j * 3 + 2], bx = p[j * 3 + 3], by = p[j * 3 + 4], bz = p[j * 3 + 5];
-            m.paint(ROOT_DEEP).box(TISSUE, ax, ay, az, w * 0.8f, w * 0.8f, w * 0.8f, j + k, 0.3f, 0);
+            m.paint(ROOT_DEEP).box(TISSUE, ax, ay, az, w * 0.82f, w * 0.82f, w * 0.82f, j + k, 0.3f, 0);
             m.paint(j % 2 == 0 ? PLATE_TARNISH : hash(j + k * 7, seed) < 0.5f ? BLIGHT_PLATE : PLATE);
             m.bone(TISSUE, ax, ay, az, bx, by, bz, w, w * 0.75f, -0.04f);
             m.paint(PLATE_EDGE).face(TISSUE, 2, -1, 0.8f, 1, 1, 0.006f);
@@ -953,7 +955,7 @@ public final class GuardianModels {
             m.paint(INK).face(TISSUE, 2, -0.75f, 0.3f, 0.75f, 1, 0.006f);
         }
         // ---- the cuff: ink-stained vellum round the wrist, a ragged edge, a wax seal on it
-        m.paint(VELLUM_SHADE).box(TISSUE, 0, 0.02f, -0.75f, 1.0f, 0.62f, 0.8f);
+        m.paint(VELLUM_SHADE).box(TISSUE, 0, 0.02f, -0.75f, 1.02f, 0.62f, 0.8f);
         m.paint(mix(INK, VELLUM_SHADE, 0.3f));
         m.face(TISSUE, 2, -1, -1, 1, -0.55f, 0.004f);
         m.face(TISSUE, 0, -1, -1, -0.5f, 1, 0.004f);
@@ -1200,7 +1202,9 @@ public final class GuardianModels {
     /**
      * A line of ink the Scrivener has written on the floor, from (x0, z0) to (x1, z1), drawn as far as {@code drawn}
      * (0..1): blots of ink on the floor; {@code wall} (0..1) raises it into a wall of ink slabs with a ragged top, a lit
-     * burn smouldering along its foot.
+     * burn smouldering along its foot. Everything sits {@link #ON_FLOOR} clear of the floor (the renderer draws both
+     * faces, so a bottom face on the floor's own top flickers against it); the blots and slabs overlapping each other
+     * are kept out of one plane by {@link CellMesh}'s own steps.
      */
     public static void inkLine(CellMesh m, float t, float x0, float z0, float x1, float z1, float drawn, float wall, int seed) {
         float dx = x1 - x0, dz = z1 - z0, l = (float) Math.sqrt(dx * dx + dz * dz);
@@ -1213,11 +1217,11 @@ public final class GuardianModels {
             if (u > drawn) break;
             float x = x0 + dx * u + 0.12f * (hash(i, seed) - 0.5f), z = z0 + dz * u + 0.12f * (hash(i + 50, seed) - 0.5f);
             float r = 0.3f + 0.12f * hash(i + 7, seed);
-            m.paint(INK).box(TISSUE, x, 0.02f, z, r, 0.02f, 0.28f, yaw + 0.3f * hash(i + 9, seed), 0, 0);
+            m.paint(INK).box(TISSUE, x, ON_FLOOR + 0.02f, z, r, 0.02f, 0.28f, yaw + 0.3f * hash(i + 9, seed), 0, 0);
             if (w > 0.01f) {
                 float h = w * (1.8f + 0.7f * hash(i + 13, seed)) + 0.1f * sin(t * 0.08f + i);
-                m.paint(i % 2 == 0 ? INK : CHITIN).box(TISSUE, x, h * 0.5f, z, 0.24f, h * 0.5f, 0.28f, yaw, 0, 0.04f * (hash(i + 17, seed) - 0.5f));
-                m.paint(mix(BLUE, BLUE_TIP, 0.5f + 0.5f * sin(t * 0.2f + i))).box(GLOW, x, 0.08f, z, 0.27f, 0.06f, 0.31f, yaw, 0, 0);
+                m.paint(i % 2 == 0 ? INK : CHITIN).box(TISSUE, x, ON_FLOOR + h * 0.5f, z, 0.24f, h * 0.5f, 0.28f, yaw, 0, 0.04f * (hash(i + 17, seed) - 0.5f));
+                m.paint(mix(BLUE, BLUE_TIP, 0.5f + 0.5f * sin(t * 0.2f + i))).box(GLOW, x, ON_FLOOR + 0.08f, z, 0.27f, 0.06f, 0.31f, yaw, 0, 0);
                 if (hash(i + 21, seed) < 0.4f) m.paint(INK).box(TISSUE, x, h + 0.12f, z, 0.08f, 0.12f, 0.08f, i, 0.3f, 0);
             }
         }

@@ -871,8 +871,8 @@ public final class CellModels {
                 m.face(TISSUE, f, ragR, v - 0.018f, 1, v + 0.018f, 0.006f);
             }
             m.paint(margin);
-            m.face(TISSUE, f, -0.93f, -1, -0.915f, 1, 0.007f);
-            m.face(TISSUE, f, 0.915f, -1, 0.93f, 1, 0.007f);
+            m.face(TISSUE, f, -0.93f, -1, -0.915f, 1, 0.0085f);
+            m.face(TISSUE, f, 0.915f, -1, 0.93f, 1, 0.0085f);
         }
         // the eye: a recessed lid, a lit slit, a pupil that drifts; it blinks, and flares striking
         float b = frac(t * 0.011f + seed * 0.13f);
@@ -1077,28 +1077,31 @@ public final class CellModels {
      */
     public static void inkPool(CellMesh m, float t, float spread, int seed) {
         float s = 1.4f * Math.max(0.05f, spread);
-        m.paint(INK).box(TISSUE, 0, 0.012f, 0, 0.6f * s, 0.012f, 0.55f * s);
+        // lifted clear of the floor, and every overlapping blot's top at its own height (drawn both faces, a shared plane flickers)
+        float y0 = GuardianModels.ON_FLOOR;
+        m.paint(INK).box(TISSUE, 0, y0 + 0.009f, 0, 0.6f * s, 0.009f, 0.55f * s);
         for (int i = 0; i < 7; i++) {
             float a = i * TAU / 7 + hash(i, seed) * 0.6f, r = (0.45f + 0.3f * hash(i + 10, seed)) * s;
-            float h = (0.18f + 0.18f * hash(i + 20, seed)) * s;
-            m.box(TISSUE, sin(a) * r, 0.011f, cos(a) * r, h, 0.011f, h * (0.7f + 0.6f * hash(i + 30, seed)), a, 0, 0);
+            float h = (0.18f + 0.18f * hash(i + 20, seed)) * s, hy = 0.0105f + 0.0015f * i;
+            m.box(TISSUE, sin(a) * r, y0 + hy, cos(a) * r, h, hy, h * (0.7f + 0.6f * hash(i + 30, seed)), a, 0, 0);
         }
         for (int i = 0; i < 6; i++) {
             float a = i * 1.9f + seed, r = (0.95f + 0.35f * hash(i + 40, seed)) * s, h = 0.04f + 0.04f * hash(i + 50, seed);
-            m.box(TISSUE, sin(a) * r, 0.008f, cos(a) * r, h, 0.008f, h);
+            float hy = 0.0015f + 0.00125f * i;
+            m.box(TISSUE, sin(a) * r, y0 + hy, cos(a) * r, h, hy, h);
         }
-        // its gloss, and the Blight's sheen in it
-        m.paint(0x3A4058).box(TISSUE, -0.15f * s, 0.026f, 0.1f * s, 0.18f * s, 0.002f, 0.05f * s);
-        m.box(TISSUE, 0.12f * s, 0.026f, -0.15f * s, 0.08f * s, 0.002f, 0.035f * s);
-        m.paint(mix(INK, BLUE, 0.5f + 0.2f * sin(t * 0.08f + seed))).box(GLOW, 0.2f * s, 0.027f, 0.15f * s, 0.05f * s, 0.002f, 0.05f * s);
-        // ripples: square rings spreading and fading
+        // its gloss, and the Blight's sheen in it (the splashes' tops 0.003..0.0155, the pool's 0.018, its blots' 0.021..0.039, each its own)
+        m.paint(0x3A4058).box(TISSUE, -0.15f * s, y0 + 0.044f, 0.1f * s, 0.18f * s, 0.002f, 0.05f * s);
+        m.box(TISSUE, 0.12f * s, y0 + 0.044f, -0.15f * s, 0.08f * s, 0.002f, 0.035f * s);
+        m.paint(mix(INK, BLUE, 0.5f + 0.2f * sin(t * 0.08f + seed))).box(GLOW, 0.2f * s, y0 + 0.044f, 0.15f * s, 0.05f * s, 0.002f, 0.05f * s);
+        // ripples: square rings spreading and fading (the two rings at their own heights; a ring's sides butt, not overlap)
         for (int k = 0; k < 2; k++) {
-            float f = frac(t * 0.025f + k * 0.5f + seed * 0.1f), r = (0.3f + 0.9f * f) * s, w = 0.03f;
+            float f = frac(t * 0.025f + k * 0.5f + seed * 0.1f), r = (0.3f + 0.9f * f) * s, w = 0.03f, y = y0 + 0.06f + 0.01f * k;
             m.paint(0x2A2E40, 0.7f * (1 - f));
-            m.box(MEMBRANE, 0, 0.03f, r, r, 0.004f, w);
-            m.box(MEMBRANE, 0, 0.03f, -r, r, 0.004f, w);
-            m.box(MEMBRANE, r, 0.03f, 0, w, 0.004f, r - w);
-            m.box(MEMBRANE, -r, 0.03f, 0, w, 0.004f, r - w);
+            m.box(MEMBRANE, 0, y, r, r, 0.004f, w);
+            m.box(MEMBRANE, 0, y, -r, r, 0.004f, w);
+            m.box(MEMBRANE, r, y, 0, w, 0.004f, r - w);
+            m.box(MEMBRANE, -r, y, 0, w, 0.004f, r - w);
         }
     }
 }

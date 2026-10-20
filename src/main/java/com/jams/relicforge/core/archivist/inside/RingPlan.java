@@ -231,15 +231,65 @@ public final class RingPlan {
         return sw > 0.2 && sw < 0.36 ? 1 : 0;
     }
 
-    /** The Blight's veins in the floor: a gently warped grid of lines about 34 blocks apart, as the mesh draws them. */
+    /** The vein grid's cells: 60 whole cells round the ring, so the grid meets itself at the seam. */
+    private static final double VEIN_CELLS = 60, VEIN_SIZE = LEN / VEIN_CELLS, VEIN_WOBBLE = 0.22;
+
+    /**
+     * The Blight's veins in the floor: a gently warped grid of lines about 34 blocks apart, as the mesh draws them. Each
+     * line is exactly one block wide and 4-connected: a line across the band (z as a function of r) fills, in each column,
+     * the run from its row there to its row in the next column, so where it steps the two runs share a block and the tubes
+     * join side to side, never only at a corner; the lines along the ring likewise with r and z swapped. Where two lines
+     * cross and a block of one only touches a block of the other at a corner, the block between them on the later column
+     * is filled too.
+     */
     public static boolean vein(int r, int z) {
         r = wrap(r);
+        if (veinLine(r, z)) return true;
+        // a corner-only touch between columns r - 1 and r: the left block beside this one, and the block above or below
+        // it on this column, with the other block they share empty
+        if (!veinLine(r - 1, z)) return false;
+        for (int dz = -1; dz <= 1; dz += 2) {
+            if (veinLine(r, z + dz) && !veinLine(r - 1, z + dz)) return true;
+        }
+        return false;
+    }
+
+    private static boolean veinLine(int r, int z) {
+        r = wrap(r);
+        return veinAcross(r, z) || veinAlong(r, z);
+    }
+
+    /** Line k across the band (v = k) in column r: the row it crosses. */
+    private static int veinRow(int r, int k) {
         double a = Math.PI * 2 * r / LEN;
-        // 60 whole cells round the ring, so the grid meets itself at the seam
-        double cells = 60, size = LEN / cells;
-        double u = (r + 0.5) / size + 0.22 * Math.sin((z + 0.5) / 15.0), v = (z + 0.5) / size + 0.22 * Math.sin(a * 23);
-        double lu = Math.abs(u - Math.round(u)) * size, lv = Math.abs(v - Math.round(v)) * size;
-        return Math.min(lu, lv) < 0.62;
+        return (int) Math.round((k - VEIN_WOBBLE * Math.sin(a * 23)) * VEIN_SIZE - 0.5);
+    }
+
+    /** Line k along the ring (u = k) in row z: the column it crosses (unwrapped). */
+    private static int veinColumn(int z, int k) {
+        return (int) Math.round((k - VEIN_WOBBLE * Math.sin((z + 0.5) / 15.0)) * VEIN_SIZE - 0.5);
+    }
+
+    private static boolean veinAcross(int r, int z) {
+        int k0 = (int) Math.floor((z + 0.5) / VEIN_SIZE);
+        for (int k = k0 - 1; k <= k0 + 2; k++) {
+            // the row's sine is whole cycles round the ring, so r + 1 past the seam is r 0's row
+            int a = veinRow(r, k), b = veinRow(r + 1, k);
+            if (z >= Math.min(a, b) && z <= Math.max(a, b)) return true;
+        }
+        return false;
+    }
+
+    private static boolean veinAlong(int r, int z) {
+        // the columns run unwrapped (line 0 can sit a little below 0, line 60 is line 0 again): try r a ring either way too
+        for (int rr = r - LEN; rr <= r + LEN; rr += LEN) {
+            int k0 = (int) Math.floor((rr + 0.5) / VEIN_SIZE);
+            for (int k = k0 - 1; k <= k0 + 2; k++) {
+                int a = veinColumn(z, k), b = veinColumn(z + 1, k);
+                if (rr >= Math.min(a, b) && rr <= Math.max(a, b)) return true;
+            }
+        }
+        return false;
     }
 
     /** The Blight's crust on the floor here (on the swirl's crests, edges broken up a little). */

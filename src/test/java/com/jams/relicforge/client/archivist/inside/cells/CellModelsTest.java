@@ -112,7 +112,7 @@ class CellModelsTest {
 
     @Test
     void inkPool() {
-        check((m, g, t, p) -> CellModels.inkPool(m, t, 0.2f + 0.8f * p, 7), 200, 0f, 0.05f, 2.7f);
+        check((m, g, t, p) -> CellModels.inkPool(m, t, 0.2f + 0.8f * p, 7), 200, 0f, 0.1f, 2.7f);
     }
 
     /** The mesh's extent: min x y z, max x y z. */

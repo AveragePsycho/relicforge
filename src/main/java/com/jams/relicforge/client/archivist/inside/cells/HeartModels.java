@@ -124,7 +124,7 @@ public final class HeartModels {
         }
         // the eye: a dark socket, a gold iris with lit seams, the lens pupil lit blue-white and drifting; lids over it
         float ez = hz + 0.06f * s;
-        m.paint(CHITIN).box(TISSUE, 0, 0, ez, 0.86f * s, 0.86f * s, 0.06f * s);
+        m.paint(CHITIN).box(TISSUE, 0, 0, ez, 0.85f * s, 0.85f * s, 0.06f * s);
         m.paint(IRIS).box(TISSUE, 0, 0, ez + 0.07f * s, 0.7f * s, 0.7f * s, 0.04f * s);
         m.paint(IRIS_DEEP);
         m.face(TISSUE, 4, -1, -1, 1, -0.86f, 0.006f);

@@ -29,8 +29,22 @@ public final class CellMesh {
 
     public void clear() {
         used[0] = used[1] = used[2] = 0;
+        boxes = 0;
+        extra = 0;
         identity();
     }
+
+    /**
+     * Keeping faces out of each other's plane (the renderers draw both faces of every quad, so two quads sharing a plane
+     * flicker against each other): each box grows by its own small step, by turns of five ({@link #GROW} apart, 0.002
+     * at most), so where two boxes' faces would meet in one plane one stands a hair proud; and each further rectangle
+     * put on a box (an inlay, a face) lifts a step more than the last, by turns of three, so crossing inlays never share
+     * one either. The steps stay under the 0.003 or so the models stack their labels, rims and plates by, so nothing
+     * meant to lie on top sinks under. MeshZFightTest checks every mesh for what's left.
+     */
+    static final float GROW = 0.0005f, LIFT_STEP = 0.0005f;
+    /** Boxes so far this frame, and rectangles put on the last box after its own faces. */
+    private int boxes, extra;
 
     public int vertices(int layer) {
         return used[layer] / STRIDE;
@@ -214,10 +228,12 @@ public final class CellMesh {
         bzx = zx;
         bzy = zy;
         bzz = zz;
-        bhx = hx;
-        bhy = hy;
-        bhz = hz;
-        for (int f = 0; f < 6; f++) face(layer, f, -1, -1, 1, 1, 0);
+        float grow = GROW * (boxes++ * 3 % 5);
+        bhx = hx + grow;
+        bhy = hy + grow;
+        bhz = hz + grow;
+        extra = 0;
+        for (int f = 0; f < 6; f++) rect(layer, f, -1, -1, 1, 1, 0);
     }
 
     /**
@@ -226,6 +242,10 @@ public final class CellMesh {
      * {@code lift} off it. With the GLOW layer, an inlay: a lit strip or pixel set into the box.
      */
     public void face(int layer, int f, float u0, float v0, float u1, float v1, float lift) {
+        rect(layer, f, u0, v0, u1, v1, lift + LIFT_STEP * (1 + extra++ % 3));
+    }
+
+    private void rect(int layer, int f, float u0, float v0, float u1, float v1, float lift) {
         int axis = f >> 1;
         float s = (f & 1) == 0 ? 1 : -1;
         float nx, ny, nz, h, ux, uy, uz, uh, vx, vy, vz, vh;
