@@ -74,7 +74,11 @@ public class FluorescentPanelBlock extends Block implements net.minecraft.world.
     @Override
     @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (!state.getValue(FLICKERS)) return;
+        if (!state.getValue(FLICKERS)) {
+            // rf473: a steady one put out by a player's Overtime (only that schedules a tick on one) comes back on.
+            if (!state.getValue(LIT)) level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_CLIENTS);
+            return;
+        }
         if (state.getValue(LIT)) {
             cut(state, level, pos, random);
         } else {
@@ -82,6 +86,16 @@ public class FluorescentPanelBlock extends Block implements net.minecraft.world.
             // Half the time it stutters again straight away; otherwise it holds a while, then cuts out again.
             level.scheduleTick(pos, this, random.nextBoolean() ? 1 + random.nextInt(5) : 20 + random.nextInt(280));
         }
+    }
+
+    /**
+     * rf473: out for {@code ticks}, then back on (a steady panel as it was, a flickering one back to its flickering): the
+     * lights round a player dying as their Overtime runs on (backrooms.OvertimeClock). No fizz for a steady one.
+     */
+    public static void blackout(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
+        if (!(state.getBlock() instanceof FluorescentPanelBlock panel) || !state.getValue(LIT)) return;
+        level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_CLIENTS);
+        level.scheduleTick(pos, panel, Math.max(1, ticks));
     }
 
     private void cut(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {

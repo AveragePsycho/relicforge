@@ -33,7 +33,7 @@ public final class LostProperty extends SavedData {
     /** How often each player's surroundings may get one. */
     static final int EVERY = 600;
     /** The chance they do, each time. */
-    static final double CHANCE = 0.08;
+    static final double CHANCE = 0.04; // rf473: was 0.08 (the Backrooms paid too well)
     /** No two containers on a floor nearer than this. */
     static final int SPACING = 128;
 

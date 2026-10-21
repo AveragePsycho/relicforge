@@ -8927,3 +8927,39 @@ mocks in project files `advancements/` (answers: all A). Not playtested.
   black bars until earned (`assets/relicforge/binder.json`). Textures: `tools/gen_binder_textures.py`. Client setting
   `advancementBinder` turns it off. No mixins (the build has no refmap set up), no private vanilla state except the
   toast's advancement field, found by type.
+
+## rf473: Backrooms Overtime and leaner Backrooms loot
+
+Jams asked 2026-10-21: the Backrooms were too rewarding; Facsimiles should get more dangerous the longer players stay, and
+the loot should come down across the board. Design and numbers in project files
+`backrooms/rebalance/backrooms-rebalance-design.md` (answers O1-O12, all A). Not playtested.
+
+- **Before:** Backrooms Facsimiles never went through rf382 level scaling (spawned with a direct `finalizeSpawn`, which
+  skips Forge's FinalizeSpawn event); a kill paid ~165 Assimilation XP (level 10 in ~16 kills) and dropped its relic 85%
+  of the time; a Department Head rematch netted +1 material and a Rare relic.
+- **Overtime** (`core/backrooms/Overtime` rules, `backrooms/OvertimeClock` runtime): a per-player clock in persistent
+  data (`relicforge_overtime`: Ticks, Seen = overworld game time), counted every 20 ticks inside any Backrooms level
+  (Abyss too; not creative). Out of the Backrooms it drains at 2x, worked out lazily on the next count. Death wipes it
+  (PlayerEvent.Clone). Shifts at 10/20/35/50 minutes: Clocked in, Late, After hours, Night shift, Lights out.
+- **Per shift** (each Facsimile is made for the player it spawns near and tagged `relicforge_overtime_shift`):
+  level via `MobLevels.preset` before it's armed (`Overtime.mobLevel`: rf382 trail, trail+4, own level, +4, +8; never
+  easier than the shift before; capped at `MobScaling.CEILING` = 52, the only way past `MAX_LEVEL` 44); kept near 2/3 up
+  to 4/6 (lit/dark); spawn beat 10 s down to 4 s (BackroomsEvents now looks every 20 ticks); 14-28 blocks from After
+  hours; elites up to 50% (`Settings.withEliteChance`); cast cooldowns x0.85 from After hours (`castCooldownScale`);
+  damage +15%/+30% at Night shift/Lights out (`OvertimeClock.onHurt`, the first mob damage raise anywhere); pairs (50%)
+  and the player's own face (35%/60%, `Facsimile.wearFace` swaps in the borrowed head) from Night shift; a 3% Mutant
+  (`turnMutant`, the deep-spawn swap) at Lights out. Department Heads and lairs are untouched.
+- **Tells, no text:** the server puts lit panels round the player out every 2 s (1/2/4/8 of them, a flicker up to half a
+  minute: `FluorescentPanelBlock.blackout`; a steady panel's scheduled tick relights it). `OvertimePacket` tells the
+  client its shift; `client/backrooms/OvertimeClient` eases the hum louder then flat (HumVolume, still under
+  `backroomsHum`), pulls the fog in and colder, plays steps crossing empty rooms, doors and the distant sound from After
+  hours, and the Lights out sting once (`backrooms.lights_out`, `tools/gen_backrooms_overtime.py`). A torn timesheet page
+  in the loose pages (`TornPage.overtime`).
+- **Loot inside (flat whatever the shift, O8A):** Assimilation XP for any kill x0.4 (StatEvents); bearer relic drops
+  35% first / 15% extra (BearerEvents.onDrops); Facsimile parts each kept 60% (`OvertimeClock.onDrops`, any
+  `facsimile_*` item); no distance bonus on Facsimile relic rarity inside; Lost Property 4% per half minute, Rare 10%.
+  Department Heads and the Leviathan: each player's first kill of each pays as before (kept data
+  `relicforge_heads_let_go`, survives death; earlier kills don't count, so everyone's next kill is a "first"); a rematch
+  leaves 1 material and one relic to the top damager, a rank under the Head's own (25% its own).
+- **Test:** `/relicforge backrooms overtime [set <minutes>]`. OvertimeTest; MobScalingTest's cap check now uses CEILING.
+- Not done from the design: ceiling ambushes more often at Night shift (no simple knob in FacsimileClimbing).

@@ -107,4 +107,7 @@ public final class ModSounds {
     /** rf318: falling into the Backrooms (tools/gen_backrooms_arrival.py). */
     public static final RegistryObject<SoundEvent> BACKROOMS_ARRIVAL =
             SOUNDS.register("backrooms.arrival", () -> SoundEvent.createVariableRangeEvent(RelicForge.id("backrooms.arrival")));
+    /** rf473: a player's Overtime reaching Lights out in the Backrooms (tools/gen_backrooms_overtime.py). */
+    public static final RegistryObject<SoundEvent> BACKROOMS_LIGHTS_OUT =
+            SOUNDS.register("backrooms.lights_out", () -> SoundEvent.createVariableRangeEvent(RelicForge.id("backrooms.lights_out")));
 }

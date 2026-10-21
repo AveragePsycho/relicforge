@@ -32,8 +32,8 @@ public final class FloorStock {
     public static final double HOME_POWER = 1.15;
     /** ...and this share of its cost back. */
     public static final double HOME_REFUND = 0.15;
-    /** A Lost Property relic is Uncommon, or Rare this often. */
-    public static final double FIND_RARE_CHANCE = 0.25;
+    /** A Lost Property relic is Uncommon, or Rare this often (rf473: was a quarter). */
+    public static final double FIND_RARE_CHANCE = 0.10;
 
     /**
      * One floor: its level id ("parkade"), its stock's origin, the colour its relics show (0xRRGGBB), what its Facsimiles'

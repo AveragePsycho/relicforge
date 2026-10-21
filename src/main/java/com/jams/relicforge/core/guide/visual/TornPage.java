@@ -11,7 +11,8 @@ import com.jams.relicforge.core.guide.Draw;
  * rf158: a few more of them, in other hands, about the places further in ({@link #deeper()}, {@link #shops()},
  * {@link #copies()}). rf292: and a staff notice torn off a corkboard in there, typed, in the building's own voice: its
  * Department Heads ({@link #staff()}, {@link #staffMore()}). rf373 (Abyss step 6): someone who went down the drain
- * ({@link #abyss()}), and the reservoir's own notice ({@link #reservoir()}).
+ * ({@link #abyss()}), and the reservoir's own notice ({@link #reservoir()}). rf473: someone who stayed too long
+ * ({@link #overtime()}).
  */
 public final class TornPage extends Anim {
     private static final int PAPER = 0xFFD8C98E, PAPER_DARK = 0xFFB8A66A, STAIN = 0x30705A20, PENCIL = 0xFF4A4338,
@@ -74,6 +75,12 @@ public final class TornPage extends Anim {
     public static TornPage shops() {
         return new TornPage(new String[] {"shops_music", "shops_rooms", "shops_bell", "shops_books", "shops_lift"},
                 new int[] {8, 3, 11, 6, 9}, new int[] {1, 2, 0, 1, 0}, 1);
+    }
+
+    /** Someone who stayed in there too long (rf473), on the back of a timesheet: the place's Overtime, never named. */
+    public static TornPage overtime() {
+        return new TornPage(new String[] {"overtime_long", "overtime_lights", "overtime_more", "overtime_face", "overtime_paid"},
+                new int[] {6, 10, 4, 12, 7}, new int[] {1, 0, 2, 0, 1}, 3);
     }
 
     /** Someone who found their own house in there. */

@@ -2,6 +2,7 @@ package com.jams.relicforge.backrooms;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.backrooms.Epochs;
+import com.jams.relicforge.core.backrooms.Overtime;
 import com.jams.relicforge.core.backrooms.LevelPlan;
 import com.jams.relicforge.core.backrooms.Piece;
 import com.jams.relicforge.entity.Facsimile;
@@ -38,9 +39,11 @@ import java.util.Set;
 public final class BackroomsEvents {
     private BackroomsEvents() {}
 
-    /** Facsimiles kept near each player in there: a stalker or two, three in the dark. */
-    static final int NEAR = 2, NEAR_DARK = 3;
-    static final int SPAWN_EVERY = 200;
+    /**
+     * Facsimiles kept near each player in there: a stalker or two, three in the dark, and more the longer they stay
+     * (rf473, core.backrooms.Overtime). The spawner looks once a second; each player is topped up on their shift's beat.
+     */
+    static final int SPAWN_EVERY = 200, LOOK_EVERY = 20;
     /** Exhaustion a tick from the boiler rooms' heat (a hunger point every forty seconds or so). */
     static final float HEAT = 0.005f;
 
@@ -90,6 +93,7 @@ public final class BackroomsEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (!Backrooms.inside(player.level()) || player.isSpectator()) return;
+        OvertimeClock.tick(player); // rf473
         // The boiler rooms' heat wears on you: hunger drains about twice as fast down there (rf150).
         if (player.level().dimension().equals(BackroomsLevels.BOILER_ROOMS.key()) && !player.isCreative()) player.causeFoodExhaustion(HEAT);
         LevelPlan layout = BackroomsLevels.plan(player.level());
@@ -146,7 +150,7 @@ public final class BackroomsEvents {
         LevelPlan layout = BackroomsLevels.plan(level);
         if (layout == null) return;
         carry(level, layout, epochs(level));
-        if (level.getGameTime() % SPAWN_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        if (level.getGameTime() % LOOK_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
         // Nothing walks the Abyss: what lives there swims (Abyss step 3).
         if (layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) {
             AbyssSpawns.tick(level);
@@ -154,11 +158,13 @@ public final class BackroomsEvents {
         }
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
+            int shift = OvertimeClock.shift(player);
+            if (level.getGameTime() % Overtime.spawnEvery(shift) != 0) continue;
             // Dark where the lights have died: more of them.
             boolean dark = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, player.blockPosition()) < 5;
             int near = level.getEntitiesOfClass(Facsimile.class, new AABB(player.blockPosition()).inflate(48, 12, 48)).size();
-            if (near >= (dark ? NEAR_DARK : NEAR)) continue;
-            spawnNear(level, player);
+            if (near >= Overtime.near(shift, dark)) continue;
+            spawnNear(level, player, shift);
         }
     }
 
@@ -186,11 +192,16 @@ public final class BackroomsEvents {
         }
     }
 
-    /** A Facsimile on open floor about the player's height, 18 to 36 blocks off and out of sight. */
-    private static void spawnNear(ServerLevel level, ServerPlayer player) {
+    /**
+     * A Facsimile on open floor about the player's height, 18 to 36 blocks off (closer on a late shift) and out of sight,
+     * made for the player's shift (rf473): late on, sometimes with another at its side, wearing the player's face, or
+     * something much worse.
+     */
+    private static void spawnNear(ServerLevel level, ServerPlayer player, int shift) {
         var random = level.getRandom();
+        double min = Overtime.spawnMin(shift), span = Overtime.spawnMax(shift) - min;
         for (int attempt = 0; attempt < 12; attempt++) {
-            double angle = random.nextDouble() * Math.PI * 2, dist = 18 + random.nextDouble() * 18;
+            double angle = random.nextDouble() * Math.PI * 2, dist = min + random.nextDouble() * span;
             int x = player.getBlockX() + (int) Math.round(Math.cos(angle) * dist);
             int z = player.getBlockZ() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, player.getBlockY(), z))) continue;
@@ -201,16 +212,30 @@ public final class BackroomsEvents {
             Vec3 at = new Vec3(x + 0.5, y + 1.2, z + 0.5);
             if (level.clip(new ClipContext(player.getEyePosition(), at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).getType()
                     == HitResult.Type.MISS) continue;
-            Facsimile f = ModEntities.FACSIMILE.get().create(level);
-            if (f == null) return;
-            f.moveTo(x + 0.5, y, z + 0.5, random.nextFloat() * 360, 0);
-            f.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, null, null);
-            if (!level.noCollision(f)) {
-                f.discard();
-                continue;
-            }
-            level.addFreshEntityWithPassengers(f);
+            Facsimile f = one(level, player, shift, x + 0.5, y, z + 0.5, pos);
+            if (f == null) continue;
+            // Night shift on: they hunt in pairs (O1A); Lights out: now and then it's a Mutant come for them instead (O6A).
+            if (random.nextDouble() < Overtime.pairChance(shift)) one(level, player, shift, x + 0.5 + random.nextDouble() - 0.5, y,
+                    z + 0.5 + random.nextDouble() - 0.5, pos);
+            if (random.nextDouble() < Overtime.mutantChance(shift)) f.turnMutant();
             return;
         }
+    }
+
+    /** One Facsimile made for {@code player}'s shift at a spot; null (and gone) if it doesn't fit there. */
+    @javax.annotation.Nullable
+    private static Facsimile one(ServerLevel level, ServerPlayer player, int shift, double x, double y, double z, BlockPos pos) {
+        Facsimile f = ModEntities.FACSIMILE.get().create(level);
+        if (f == null) return null;
+        f.moveTo(x, y, z, level.getRandom().nextFloat() * 360, 0);
+        OvertimeClock.prepare(f, player, shift);
+        f.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, null, null);
+        if (level.getRandom().nextDouble() < Overtime.faceChance(shift)) f.wearFace(player);
+        if (!level.noCollision(f)) {
+            f.discard();
+            return null;
+        }
+        level.addFreshEntityWithPassengers(f);
+        return f;
     }
 }

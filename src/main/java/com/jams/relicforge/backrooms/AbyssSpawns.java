@@ -32,8 +32,10 @@ import java.util.UUID;
 public final class AbyssSpawns {
     private AbyssSpawns() {}
 
-    /** Sunken Facsimiles kept within {@link #NEAR_BOX} of each player (a school of fry counts as one): two, three in the dark. */
-    static final int NEAR = 2, NEAR_DARK = 3;
+    /**
+     * Sunken Facsimiles are kept within {@link #NEAR_BOX} of each player (a school of fry counts as one): two, three in the
+     * dark, more as their Overtime runs on (rf473, core.backrooms.Overtime.near).
+     */
     static final double NEAR_BOX = 48;
     /** How far off one turns up: out of sight, this far away in any direction (up to {@link #RISE} above or below). */
     static final double MIN = 18, MAX = 36, RISE = 20;
@@ -44,16 +46,24 @@ public final class AbyssSpawns {
     /** With no water mimic near a player, one in this many spawn ticks hides one somewhere near (out of sight). */
     static final int MIMIC_ODDS = 3;
 
-    /** Every {@link BackroomsEvents#SPAWN_EVERY} ticks. */
+    /**
+     * Every {@link BackroomsEvents#LOOK_EVERY} ticks: each player's Sunken Facsimiles topped up on their Overtime shift's
+     * beat (rf473); mimics, squid and feeders every {@link BackroomsEvents#SPAWN_EVERY} as always.
+     */
     public static void tick(ServerLevel level) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return;
+        long now = level.getGameTime();
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
             AABB near = new AABB(player.blockPosition()).inflate(NEAR_BOX);
-            double count = 0;
-            for (Facsimile f : level.getEntitiesOfClass(Facsimile.class, near)) count += f.seaForm() == SeaForm.FRY ? 1.0 / SeaForm.SCHOOL_MIN : 1;
-            boolean dark = level.getBrightness(LightLayer.BLOCK, player.blockPosition()) < 5;
-            if (count < (dark ? NEAR_DARK : NEAR)) spawnNear(level, player);
+            int shift = OvertimeClock.shift(player);
+            if (now % com.jams.relicforge.core.backrooms.Overtime.spawnEvery(shift) == 0) {
+                double count = 0;
+                for (Facsimile f : level.getEntitiesOfClass(Facsimile.class, near)) count += f.seaForm() == SeaForm.FRY ? 1.0 / SeaForm.SCHOOL_MIN : 1;
+                boolean dark = level.getBrightness(LightLayer.BLOCK, player.blockPosition()) < 5;
+                if (count < com.jams.relicforge.core.backrooms.Overtime.near(shift, dark)) spawnNear(level, player, shift);
+            }
+            if (now % BackroomsEvents.SPAWN_EVERY != 0) continue;
             if (level.getEntitiesOfClass(com.jams.relicforge.entity.MimicFacsimile.class, near).isEmpty() && level.getRandom().nextInt(MIMIC_ODDS) == 0) {
                 mimic(level, player);
             }
@@ -95,8 +105,23 @@ public final class AbyssSpawns {
         }
     }
 
-    /** One Sunken Facsimile (or a school of fry) somewhere out of sight in open water. */
-    static void spawnNear(ServerLevel level, ServerPlayer player) {
+    /** One Sunken Facsimile (or a school of fry) somewhere out of sight in open water, made for the player's shift (rf473). */
+    static void spawnNear(ServerLevel level, ServerPlayer player, int shift) {
+        mineFor = player;
+        mineShift = shift;
+        try {
+            spawnFor(level, player);
+        } finally {
+            mineFor = null;
+        }
+    }
+
+    /** While {@link #spawnNear} runs: whose shift what it makes is made on. */
+    @Nullable
+    private static ServerPlayer mineFor;
+    private static int mineShift;
+
+    private static void spawnFor(ServerLevel level, ServerPlayer player) {
         RandomSource random = level.getRandom();
         SeaForm form = SeaForm.abyssRoll(random.nextDouble());
         for (int attempt = 0; attempt < 16; attempt++) {
@@ -142,6 +167,7 @@ public final class AbyssSpawns {
         f.growAs(form, true);
         if (school != null) f.joinSchool(school);
         f.moveTo(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+        if (mineFor != null) OvertimeClock.prepare(f, mineFor, mineShift);
         f.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, null, null);
         if (!level.noCollision(f)) {
             f.discard();

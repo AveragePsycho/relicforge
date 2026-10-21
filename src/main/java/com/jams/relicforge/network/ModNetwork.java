@@ -357,6 +357,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(com.jams.relicforge.archivist.inside.InsideFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(com.jams.relicforge.archivist.inside.InsideFxPacket::encode).decoder(com.jams.relicforge.archivist.inside.InsideFxPacket::decode)
                 .consumerMainThread(com.jams.relicforge.archivist.inside.InsideFxPacket::handle).add();
+        // rf473: the Backrooms' Overtime shift, for the hum, the fog and the rest.
+        CHANNEL.messageBuilder(OvertimePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OvertimePacket::encode).decoder(OvertimePacket::decode)
+                .consumerMainThread(OvertimePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

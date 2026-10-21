@@ -388,6 +388,8 @@ final class GuideContent {
                 .page(TornPage::deeper, cap("facsimiles", "torn_deeper"), BACKROOMS)
                 .page(TornPage::shops, cap("facsimiles", "torn_shops"), BACKROOMS)
                 .page(TornPage::copies, cap("facsimiles", "torn_copies"), BACKROOMS)
+                // rf473: the Backrooms' Overtime, as someone who stayed past theirs saw it.
+                .page(TornPage::overtime, cap("facsimiles", "torn_overtime"), BACKROOMS)
                 // rf292 (Backrooms bosses, step 5): a staff notice from in there, then what the Smith learned of its staff.
                 .page(TornPage::staff, cap("facsimiles", "torn_staff"), DEPARTMENT_HEAD)
                 .page(TornPage::staffMore, cap("facsimiles", "torn_staff_more"), DEPARTMENT_HEAD)

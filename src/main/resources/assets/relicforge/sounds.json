@@ -14,6 +14,10 @@
     "subtitle": "subtitles.relicforge.backrooms.arrival",
     "sounds": [{"name": "relicforge:backrooms/arrival", "volume": 0.9}]
   },
+  "backrooms.lights_out": {
+    "subtitle": "subtitles.relicforge.backrooms.lights_out",
+    "sounds": [{"name": "relicforge:backrooms/lights_out", "volume": 0.9}]
+  },
   "music.backrooms": {
     "sounds": [
       {"name": "relicforge:music/backrooms_hold", "stream": true, "volume": 0.7},

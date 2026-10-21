@@ -366,6 +366,11 @@ public final class RelicCommand {
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 36))
                                                 .executes(c -> backroomsKit(c, StringArgumentType.getString(c, "level"),
                                                         IntegerArgumentType.getInteger(c, "count"))))))
+                        // rf473: a player's Overtime (core.backrooms.Overtime), read or set in minutes
+                        .then(Commands.literal("overtime").executes(c -> backroomsOvertime(c, -1))
+                                .then(Commands.literal("set")
+                                        .then(Commands.argument("minutes", IntegerArgumentType.integer(0, 600))
+                                                .executes(c -> backroomsOvertime(c, IntegerArgumentType.getInteger(c, "minutes"))))))
                         .then(Commands.literal("noise").executes(c -> backroomsNoise(c, -1))
                                 .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
                                         .executes(c -> backroomsNoise(c, IntegerArgumentType.getInteger(c, "value")))))
@@ -1883,6 +1888,23 @@ public final class RelicCommand {
         if (it == null || it == net.minecraft.world.item.Items.AIR) return;
         give(player, new ItemStack(it, n));
         gave.add(n + " " + id);
+    }
+
+    private static final String[] SHIFT_NAMES = {"Clocked in", "Late", "After hours", "Night shift", "Lights out"};
+
+    /** rf473: your Overtime: how long you've been in, the shift that makes it, and when the next one starts. */
+    private static int backroomsOvertime(CommandContext<CommandSourceStack> c, int minutes) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (minutes >= 0) com.jams.relicforge.backrooms.OvertimeClock.set(player, minutes * 1200L);
+        long ticks = com.jams.relicforge.backrooms.OvertimeClock.ticks(player);
+        int shift = com.jams.relicforge.core.backrooms.Overtime.shift(ticks);
+        String next = shift + 1 < com.jams.relicforge.core.backrooms.Overtime.SHIFTS
+                ? String.format(Locale.ROOT, ", %s at %d min", SHIFT_NAMES[shift + 1], com.jams.relicforge.core.backrooms.Overtime.start(shift + 1) / 1200)
+                : "";
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "Overtime %.1f min: %s (shift %d)%s. Counts inside, not in creative; drains 2x outside; death wipes it.",
+                ticks / 1200.0, SHIFT_NAMES[shift], shift, next)), false);
+        return 1;
     }
 
     private static int backroomsNoise(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {

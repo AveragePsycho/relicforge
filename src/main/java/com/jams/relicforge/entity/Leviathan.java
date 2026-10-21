@@ -1687,22 +1687,32 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), com.jams.relicforge.core.backrooms.FloorStock.ABYSS_COLOUR, sl.getServer().overworld().getDayTime() / 24000L + 1);
         net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation(BossSheet.ABYSS.material()));
-        if (material != null && material != net.minecraft.world.item.Items.AIR) drop(new ItemStack(material, MATERIAL_DROP), at);
         Set<String> affinity = Set.of("element:water", "pull", "chain");
         drop(RelicShardItem.create(Rarity.RARE, affinity, 3 + random.nextInt(3)), at);
         float total = 0;
         for (float d : damage.values()) total += d;
-        if (total <= 0) return;
         UUID top = null;
         for (Map.Entry<UUID, Float> e : damage.entrySet()) {
             if (sl.getPlayerByUUID(e.getKey()) == null) continue;
             if (top == null || e.getValue() > damage.get(top)) top = e.getKey();
         }
+        // rf473 (O10A, O11A): as a Head's, the first time each player lets it go pays in full; a rematch pays less.
+        Set<UUID> firsts = new java.util.HashSet<>();
+        for (Map.Entry<UUID, Float> e : damage.entrySet()) {
+            if (total <= 0 || !e.getKey().equals(top) && e.getValue() < total * SHARE) continue;
+            if (sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p && DepartmentHead.firstLetGo(p, "abyss")) firsts.add(e.getKey());
+        }
+        int materials = firsts.isEmpty() ? com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH : MATERIAL_DROP;
+        if (material != null && material != net.minecraft.world.item.Items.AIR) drop(new ItemStack(material, materials), at);
+        if (total <= 0) return;
         SeededRandom rng = new SeededRandom(random.nextLong());
         for (Map.Entry<UUID, Float> e : damage.entrySet()) {
             if (!e.getKey().equals(top) && e.getValue() < total * SHARE) continue;
             if (!(sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p)) continue;
-            Rarity rank = e.getKey().equals(top) && lair != null ? TOP_RELIC : BossSheet.ABYSS.relic();
+            boolean full = firsts.contains(e.getKey());
+            if (!full && !e.getKey().equals(top)) continue;
+            Rarity rank = !full ? com.jams.relicforge.core.backrooms.Overtime.rematchRarity(BossSheet.ABYSS.relic(), rng.nextDouble())
+                    : e.getKey().equals(top) && lair != null ? TOP_RELIC : BossSheet.ABYSS.relic();
             RelicGenome g = RelicContent.generator().generate(rank, rng.nextLong(), affinity, BossSheet.ABYSS.origin());
             if (g == null) continue;
             ItemStack stack = RelicNbt.toStack(g.withLevel(1));

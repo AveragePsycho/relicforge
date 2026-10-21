@@ -53,7 +53,8 @@ public final class BackroomsClient {
             BackroomsLevels.Def level = mc.level == null ? null : BackroomsLevels.of(mc.level);
             if (level == null) return;
             event.setNearPlaneDistance(2.0f);
-            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), level.fogAt(event.getCamera().getPosition().y)));
+            // rf473: closer in as a player's Overtime runs on (OvertimeClient).
+            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), level.fogAt(event.getCamera().getPosition().y) * OvertimeClient.fog()));
             event.setCanceled(true);
         }
     }

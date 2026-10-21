@@ -118,6 +118,18 @@ public final class MobLevels {
         mob.getPersistentData().put(TAG, t);
     }
 
+    /**
+     * rf473: sets the level a mob not yet in the world will take (a Backrooms Facsimile made for one player's Overtime
+     * shift, which skips Forge's spawn event): put on as it joins, as a measured one's is. Before it's armed, so its
+     * relics read it too.
+     */
+    public static void preset(Mob mob, int level) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("Level", Math.max(0, level));
+        t.putBoolean("Pending", true);
+        mob.getPersistentData().put(TAG, t);
+    }
+
     /** Puts the body changes and any armour on, once, as the measured mob first joins the world. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onJoin(EntityJoinLevelEvent event) {
