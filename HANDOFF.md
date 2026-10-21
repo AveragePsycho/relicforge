@@ -5489,7 +5489,7 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
   Unmade record). Pay: XP via StatService, relics via BlightLoot rarity/level, ichor; rank-up message.
 - Risks: no healing (LivingHealEvent cancelled within 160 of the target or in the pocket), one life (death tears it
   up), hunted (every 5 s the nearest blighted creature is alerted to you).
-- Ledger Board block (`ledger_board`, recipe planks/paper/ichor/sticks; tools/gen_ledger_board.py textures), opens the
+- Ledger Board block (`ledger_board`, recipe planks/paper/Facsimile Remains/sticks, was ichor until 2026-10-21 so the board comes before a Mutant kill; tools/gen_ledger_board.py textures), opens the
   book sorted from the board. Village Warden: profession `ledger_warden` (POI = the board); right-clicking one opens
   the book instead of trading. HUD: tracked contract top right (`client/blight/LedgerHud`); Track also sets the waymark.
 - Packets: LedgerOpenPacket, LedgerActionPacket, LedgerHudPacket (protocol bumped).

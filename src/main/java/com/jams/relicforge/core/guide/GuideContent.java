@@ -341,7 +341,7 @@ final class GuideContent {
         book.addChapter("ledger", Icon.of("ledger_board"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("ledger_board"), "block.relicforge.ledger_board",
                         "minecraft:oak_planks", "minecraft:paper", "minecraft:oak_planks",
-                        "minecraft:paper", "blight_ichor", "minecraft:paper",
+                        "minecraft:paper", "facsimile_remains", "minecraft:paper",
                         "minecraft:stick", "", "minecraft:stick"))), cap("ledger", "board"))
                 // Errands that point into the Backrooms stay off the page: it's meant to be found, not read about.
                 .page(() -> entries("guide.relicforge.ui.ledger.contracts", 2, 0xFF4FE0C8, "ledger.relicforge.kind.",
