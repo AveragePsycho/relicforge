@@ -25,7 +25,6 @@ import net.minecraftforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -78,8 +77,9 @@ public final class Flares {
         List<Live> list = LIVE.get(level);
         if (list == null || list.isEmpty()) return;
         FormWorld world = world(level);
-        for (Iterator<Live> it = list.iterator(); it.hasNext(); ) {
-            Live l = it.next();
+        // A snapshot: setting the light blocks updates neighbours, and anything that lights a flare from there
+        // would add to this list mid-walk.
+        for (Live l : List.copyOf(list)) {
             l.flare.tick(world);
             double[] p = l.flare.position();
             BlockPos want = l.flare.burning() ? BlockPos.containing(p[0], p[1], p[2]) : null;
@@ -97,7 +97,7 @@ public final class Flares {
                     level.setBlock(want, ModBlocks.FLARE_LIGHT.get().defaultBlockState(), Block.UPDATE_ALL);
                 }
             }
-            if (!l.flare.burning() && l.light == null) it.remove();
+            if (!l.flare.burning() && l.light == null) list.remove(l);
         }
     }
 

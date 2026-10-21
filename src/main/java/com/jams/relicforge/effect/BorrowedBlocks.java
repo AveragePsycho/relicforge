@@ -71,7 +71,8 @@ public final class BorrowedBlocks extends SavedData {
         BorrowedBlocks data = get(level);
         if (data.entries.isEmpty()) return;
         List<Long> back = new ArrayList<>();
-        for (Map.Entry<Long, Entry> e : data.entries.entrySet()) {
+        // A snapshot: putting a block back updates its neighbours, and a power woken by that could borrow again.
+        for (Map.Entry<Long, Entry> e : List.copyOf(data.entries.entrySet())) {
             if (e.getValue().due > now) continue;
             BlockPos pos = BlockPos.of(e.getKey());
             if (!level.isLoaded(pos)) continue; // it goes back when its chunk is next loaded

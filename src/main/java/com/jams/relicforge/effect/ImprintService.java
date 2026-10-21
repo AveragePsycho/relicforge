@@ -26,7 +26,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -65,7 +64,10 @@ public final class ImprintService {
         List<Imprint> mine = new ArrayList<>();
         for (Imprint i : list) if (i.genome.seed() == genome.seed() && owner.getUUID().equals(i.owner)) mine.add(i);
         int most = Math.max(1, (int) t.num("most"));
-        for (int k = 0; k <= mine.size() - most; k++) list.remove(mine.get(k));
+        for (int k = 0; k <= mine.size() - most; k++) {
+            mine.get(k).spent = true; // a tick walking a snapshot must skip it too
+            list.remove(mine.get(k));
+        }
         Imprint i = new Imprint();
         i.sig = sig;
         i.genome = genome;
@@ -85,18 +87,23 @@ public final class ImprintService {
         List<Imprint> list = LIVE.get(level);
         if (list == null || list.isEmpty()) return;
         long time = level.getGameTime();
-        Iterator<Imprint> it = list.iterator();
+        // Walk a snapshot: work() and end() can kill, and a kill (or a hit, or a blow struck back) places a
+        // new imprint into this same list mid-walk (the rf120 ConcurrentModificationException).
         List<Imprint> ended = new ArrayList<>();
-        while (it.hasNext()) {
-            Imprint i = it.next();
-            if (--i.ticksLeft <= 0 || i.spent) {
-                it.remove();
-                if (!i.spent) ended.add(i);
+        for (Imprint i : List.copyOf(list)) {
+            if (i.spent) {
+                list.remove(i);
+                continue;
+            }
+            if (--i.ticksLeft <= 0) {
+                list.remove(i);
+                ended.add(i);
                 continue;
             }
             if (time % 5 == 0) work(level, i, time % 20 == 0);
-            if (time % 10 == 0) visual(level, i);
+            if (time % 10 == 0 && !i.spent) visual(level, i);
         }
+        list.removeIf(i -> i.spent);
         for (Imprint i : ended) end(level, i);
     }
 
