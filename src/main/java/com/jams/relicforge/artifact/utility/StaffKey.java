@@ -2,6 +2,8 @@ package com.jams.relicforge.artifact.utility;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.backrooms.Backrooms;
+import com.jams.relicforge.backrooms.BackroomsLevels;
+import com.jams.relicforge.backrooms.BackroomsPassages;
 import com.jams.relicforge.backrooms.OfficeDoorBlock;
 import com.jams.relicforge.backrooms.Slipstream;
 import com.jams.relicforge.cast.Casters;
@@ -9,6 +11,7 @@ import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -28,6 +31,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +51,7 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -71,6 +76,12 @@ import java.util.UUID;
  * (rf389). Its chunk stays loaded while it stands, so the world never saves it without the record. While open it can't
  * be broken or blown up. Opening a door outside counts as breaking it, and a door standing
  * up out there as placing one (claims and spawn protection say no; then you come out without a door).
+ *
+ * <p>A key found in the Backrooms carries its floor's tag (Jams, 2026-10-21): one a Department Head dropped, or one left
+ * in a Lost Property, or the Leviathan's. Turned in a wooden door out in the world, a tagged key opens onto its own floor
+ * rather than the Lobby; turned in a locked office door on another floor, the door opens onto its floor; on its own floor
+ * it leads out, as any key does. An untagged key (a chest's, the Warden's) is the key it always was. The doorway's
+ * flicker takes the colour of the floor beyond.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class StaffKey {
@@ -84,6 +95,27 @@ public final class StaffKey {
     /** What a door the key made does: leads into the Lobby, out along the slipstream, or (stood up out there) back in. */
     private enum Kind { INWARD, OUT, BACK }
 
+    /** Under the stack's tag: the id of the Backrooms floor a key was found on. */
+    private static final String TAG = "StaffKeyFloor";
+
+    /** Tags a key with the floor it was found on (any other dimension leaves it untagged). */
+    public static ItemStack attune(ItemStack stack, Level level) {
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        if (d != null) stack.getOrCreateTag().putString(TAG, d.id());
+        return stack;
+    }
+
+    /** The floor a key was found on, or null for an untagged key. */
+    @Nullable
+    public static BackroomsLevels.Def floor(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().contains(TAG) ? BackroomsLevels.byId(stack.getTag().getString(TAG)) : null;
+    }
+
+    /** Whether a door onto {@code to} could take anyone there now (the Abyss can be shut by the server config). */
+    private static boolean open(BackroomsLevels.Def to) {
+        return to != BackroomsLevels.ABYSS || com.jams.relicforge.config.ServerConfig.abyss();
+    }
+
     /** A door the key opened or stood up: both halves as they were, until when, who turned it, and the door it's paired with. */
     private static final class Opened {
         final ResourceKey<Level> dim;
@@ -91,6 +123,8 @@ public final class StaffKey {
         final BlockState wasLower, wasUpper;
         final UUID holder;
         final Kind kind;
+        /** For a door inward from a tagged key: the floor it opens onto (null: the Lobby, as an untagged key's). */
+        @Nullable BackroomsLevels.Def to;
         long until;
         @Nullable Opened link;
 
@@ -138,7 +172,7 @@ public final class StaffKey {
     }
 
     /** Turns the key in the door at {@code pos}: true (and a charge spent by the caller) if it opened. */
-    public static InteractionResult use(ServerPlayer player, ServerLevel level, BlockPos pos, int seconds) {
+    public static InteractionResult use(ServerPlayer player, ServerLevel level, BlockPos pos, int seconds, @Nullable BackroomsLevels.Def tagged) {
         BlockState state = level.getBlockState(pos);
         boolean inside = Backrooms.inside(level);
         if (OPEN.stream().anyMatch(o -> o.covers(level, pos))) return InteractionResult.FAIL;
@@ -150,6 +184,22 @@ public final class StaffKey {
             BlockPos lower = state.getValue(OfficeDoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
             BlockState lo = level.getBlockState(lower), up = level.getBlockState(lower.above());
             if (!lo.is(ModBlocks.OFFICE_DOOR.get()) || !up.is(ModBlocks.OFFICE_DOOR.get())) return InteractionResult.FAIL;
+            BackroomsLevels.Def here = BackroomsLevels.of(level);
+            if (tagged != null && tagged != here) {
+                // A key from another floor: this door opens onto that floor (it looks as locked as before; try it).
+                if (!open(tagged)) {
+                    player.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
+                    return InteractionResult.FAIL;
+                }
+                level.setBlock(lower, lo.setValue(OfficeDoorBlock.PASSAGE, true), Block.UPDATE_CLIENTS);
+                level.setBlock(lower.above(), up.setValue(OfficeDoorBlock.PASSAGE, true), Block.UPDATE_CLIENTS);
+                Opened o = new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.INWARD);
+                o.to = tagged;
+                track(level, o);
+                player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage." + tagged.id()), true);
+                level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.9f, 0.7f);
+                return InteractionResult.SUCCESS;
+            }
             level.setBlock(lower, lo.setValue(OfficeDoorBlock.EXIT, true), Block.UPDATE_CLIENTS);
             level.setBlock(lower.above(), up.setValue(OfficeDoorBlock.EXIT, true), Block.UPDATE_CLIENTS);
             track(level, new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.OUT));
@@ -157,6 +207,10 @@ public final class StaffKey {
         } else {
             if (!state.is(BlockTags.WOODEN_DOORS) || !(state.getBlock() instanceof DoorBlock)) {
                 player.displayClientMessage(Component.translatable("message.relicforge.staff_key.not_a_door"), true);
+                return InteractionResult.FAIL;
+            }
+            if (tagged != null && !open(tagged)) {
+                player.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
                 return InteractionResult.FAIL;
             }
             BlockPos lower = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
@@ -176,8 +230,11 @@ public final class StaffKey {
             // Upper first, so the wooden door doesn't pop off as an item when its lower half goes.
             level.setBlock(lower.above(), office.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             level.setBlock(lower, office.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            track(level, new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.INWARD));
-            player.displayClientMessage(Component.translatable("message.relicforge.staff_key.opened"), true);
+            Opened o = new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.INWARD);
+            o.to = tagged;
+            track(level, o);
+            player.displayClientMessage(Component.translatable(tagged == null ? "message.relicforge.staff_key.opened"
+                    : "message.relicforge.backrooms.passage." + tagged.id()), true);
         }
         level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.9f, 0.7f);
         level.playSound(null, pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.7f, 1.6f); // the hum of the lights
@@ -185,7 +242,7 @@ public final class StaffKey {
     }
 
     /**
-     * Going through a door the key made. Onto the Lobby: the holder lands as anyone noclipping in would; everyone after
+     * Going through a door the key made. Onto the Lobby (a tagged key's: its floor): the holder lands as anyone noclipping in would; everyone after
      * comes out beside them, if they're still in the Backrooms. Out: along the slipstream, or to the door already
      * paired with it. Back: through to the Backrooms door it's paired with.
      */
@@ -202,7 +259,11 @@ public final class StaffKey {
         Runnable go = switch (door.kind) {
             case INWARD -> () -> {
                 ServerPlayer holder = server.getPlayerList().getPlayer(door.holder);
-                if (!Backrooms.drop(p, Backrooms.Cause.SEEPAGE)) return;
+                BackroomsLevels.Def to = door.to != null ? door.to : BackroomsLevels.LOBBY;
+                // From another floor, a hop like a noclip's; from out in the world, the way in any seepage takes.
+                boolean went = Backrooms.inside(p.level()) ? p.level() == level && OPEN.contains(door) && BackroomsPassages.hop(p, to)
+                        : Backrooms.drop(p, Backrooms.Cause.SEEPAGE, to);
+                if (!went) return;
                 if (holder != null && holder != p && Backrooms.inside(holder.level()) && holder.level() == p.level()) {
                     p.teleportTo(holder.getX(), holder.getY(), holder.getZ());
                 }
@@ -341,8 +402,15 @@ public final class StaffKey {
             if (now % 10 == 0) {
                 BlockPos at = o.lower.above();
                 boolean fading = left < FADE_SECONDS * 20L;
-                level.sendParticles(fading ? ParticleTypes.SMOKE : ParticleTypes.WAX_OFF, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5,
-                        fading ? 4 : 2, 0.35, 0.6, 0.35, 0);
+                if (!fading && o.to != null) {
+                    // A tagged key's door flickers the colour of the floor beyond it.
+                    int c = com.jams.relicforge.core.backrooms.FloorStock.colour(o.to.id());
+                    level.sendParticles(new DustParticleOptions(new Vector3f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f), 1.0f),
+                            at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, 3, 0.35, 0.6, 0.35, 0);
+                } else {
+                    level.sendParticles(fading ? ParticleTypes.SMOKE : ParticleTypes.WAX_OFF, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5,
+                            fading ? 4 : 2, 0.35, 0.6, 0.35, 0);
+                }
             }
             if (left > 0) continue;
             close(level, o);
@@ -386,7 +454,7 @@ public final class StaffKey {
         level.getChunkSource().removeRegionTicket(DOOR_TICKET, cp, 1, cp);
         BlockState lo = level.getBlockState(o.lower), up = level.getBlockState(o.lower.above());
         if (!lo.is(ModBlocks.OFFICE_DOOR.get()) || !up.is(ModBlocks.OFFICE_DOOR.get())) return false;
-        if (o.kind != Kind.OUT) {
+        if (o.kind != Kind.OUT) { // an inward door, out here or on another floor, goes back to just what it was
             level.setBlock(o.lower, o.wasLower, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             level.setBlock(o.lower.above(), o.wasUpper, Block.UPDATE_ALL);
         } else {

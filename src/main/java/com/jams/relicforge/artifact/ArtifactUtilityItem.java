@@ -49,7 +49,8 @@ public class ArtifactUtilityItem extends Item implements ArtifactItem {
         ItemStack stack = ctx.getItemInHand();
         ArtifactProfile prof = ArtifactNbt.profile(stack);
         if (prof == null || !ready(p, stack)) return InteractionResult.FAIL;
-        InteractionResult r = StaffKey.use(p, level, ctx.getClickedPos(), (int) Math.max(1, Math.round(prof.number("duration"))));
+        InteractionResult r = StaffKey.use(p, level, ctx.getClickedPos(), (int) Math.max(1, Math.round(prof.number("duration"))),
+                StaffKey.floor(stack));
         if (r == InteractionResult.SUCCESS) spend(p, stack);
         return r == InteractionResult.SUCCESS ? InteractionResult.CONSUME : r;
     }

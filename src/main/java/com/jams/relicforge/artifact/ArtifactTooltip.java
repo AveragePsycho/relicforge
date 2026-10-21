@@ -97,6 +97,13 @@ public final class ArtifactTooltip {
         if (p.number("air") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.utility_air",
                 StatFormat.num(Math.round(p.number("air") / 3.0) / 10.0)).withStyle(ChatFormatting.DARK_GREEN));
         RelicItem.wrap(tooltip, Component.translatable("tooltip.relicforge.artifact.use." + kind.id()).getString(), "", ChatFormatting.GRAY);
+        // A Staff Key found in the Backrooms: the floor on its tag, in that floor's colour.
+        com.jams.relicforge.backrooms.BackroomsLevels.Def floor = kind == ArtifactKind.KEY ? com.jams.relicforge.artifact.utility.StaffKey.floor(stack) : null;
+        if (floor != null) {
+            int colour = com.jams.relicforge.core.backrooms.FloorStock.colour(floor.id());
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.key_tag", Component.translatable("floor.relicforge." + floor.id()))
+                    .withStyle(st -> st.withColor(colour).withItalic(true)));
+        }
     }
 
     private static void numbers(ArtifactKind kind, ArtifactProfile p, List<Component> tooltip) {

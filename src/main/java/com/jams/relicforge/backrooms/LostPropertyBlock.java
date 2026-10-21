@@ -40,6 +40,9 @@ public class LostPropertyBlock extends HorizontalDirectionalBlock {
     public static final IntegerProperty FLOOR = IntegerProperty.create("floor", 0, 7);
     public static final BooleanProperty EMPTY = BooleanProperty.create("empty");
 
+    /** The chance a Lost Property also holds a Staff Key tagged with its floor. */
+    public static final double KEY_CHANCE = 0.08;
+
     public LostPropertyBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(FLOOR, 0).setValue(EMPTY, false));
@@ -78,6 +81,12 @@ public class LostPropertyBlock extends HorizontalDirectionalBlock {
         level.setBlock(pos, state.setValue(EMPTY, true), Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1f, 1.1f);
         if (!player.getInventory().add(relic)) player.drop(relic, false);
+        // Now and then a Staff Key someone left here too, tagged with this floor (StaffKey.attune).
+        if (sl.getRandom().nextDouble() < KEY_CHANCE) {
+            com.jams.relicforge.loot.UtilityLootModifier.floorKey(sl, Rarity.UNCOMMON, null, sl.getRandom().nextLong()).ifPresent(key -> {
+                if (!player.getInventory().add(key)) player.drop(key, false);
+            });
+        }
         player.displayClientMessage(Component.translatable("lost_property.relicforge." + floor.level())
                 .withStyle(s -> s.withColor(floor.colour()).withItalic(true)), false);
         return InteractionResult.CONSUME;

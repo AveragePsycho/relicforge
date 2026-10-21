@@ -3,6 +3,7 @@ package com.jams.relicforge.loot;
 import com.google.common.base.Suppliers;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.artifact.ArtifactNbt;
+import com.jams.relicforge.artifact.utility.StaffKey;
 import com.jams.relicforge.core.artifact.ArtifactCategory;
 import com.jams.relicforge.core.artifact.ArtifactGenerator;
 import com.jams.relicforge.core.artifact.ArtifactGenome;
@@ -73,7 +74,8 @@ public class UtilityLootModifier extends LootModifier {
         if (random.nextDouble() >= chance) return loot;
         double r = random.nextDouble();
         Rarity rarity = heads ? Rarity.RARE : r < rare ? Rarity.RARE : r < rare + uncommon ? Rarity.UNCOMMON : Rarity.COMMON;
-        make(kind, rarity, material, random.nextLong()).ifPresent(loot::add);
+        // A key found in the Backrooms carries its floor's tag (StaffKey.attune).
+        make(kind, rarity, material, random.nextLong()).map(s -> key(s) ? StaffKey.attune(s, context.getLevel()) : s).ifPresent(loot::add);
         return loot;
     }
 
@@ -87,6 +89,18 @@ public class UtilityLootModifier extends LootModifier {
         double r = random.nextDouble();
         Rarity rarity = r < rare ? Rarity.RARE : r < rare + uncommon ? Rarity.UNCOMMON : Rarity.COMMON;
         return make(kind, rarity, null, random.nextLong());
+    }
+
+    /**
+     * A Staff Key found on a Backrooms floor (a Lost Property's, the Leviathan's), tagged with that floor: of that floor's
+     * fixture if it makes keys ({@code material}, or null for any).
+     */
+    public static Optional<ItemStack> floorKey(net.minecraft.world.level.Level level, Rarity rarity, String material, long seed) {
+        return make("key", rarity, material, seed).map(s -> StaffKey.attune(s, level));
+    }
+
+    private static boolean key(ItemStack stack) {
+        return stack.getItem() instanceof com.jams.relicforge.artifact.ArtifactItem a && a.kind() == ArtifactKind.KEY;
     }
 
     private static Optional<ItemStack> make(String kind, Rarity rarity, String material, long seed) {

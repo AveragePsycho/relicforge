@@ -113,7 +113,14 @@ public final class BackroomsPassages {
         if (from == null) return false;
         String[] to = EXITS.get(from.id());
         if (to == null) return false;
-        BackroomsLevels.Def def = def(to[player.getRandom().nextInt(to.length)]);
+        return hop(player, def(to[player.getRandom().nextInt(to.length)]));
+    }
+
+    /**
+     * Into level {@code def} from another level, wherever its arrivals put you (a noclip's landing; a tagged Staff Key's
+     * door onto its own floor). The way home already saved stands.
+     */
+    public static boolean hop(ServerPlayer player, @Nullable BackroomsLevels.Def def) {
         LevelPlan plan = def == null ? null : BackroomsLevels.plan(def.id());
         if (plan == null || player.server.getLevel(def.key()) == null) return false;
         long salt = Seeds.combine(player.getUUID().getMostSignificantBits(), player.level().getGameTime());
