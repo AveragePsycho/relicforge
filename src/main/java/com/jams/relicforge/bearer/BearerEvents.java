@@ -247,8 +247,12 @@ public final class BearerEvents {
             BearerRules.Settings s = BearerData.config().settings();
             double share = com.jams.relicforge.loot.ChunkRelicBudget.killShare(mob);
             com.jams.relicforge.loot.ChunkRelicBudget.bearerKilled(level, mob);
+            // rf473: in the Backrooms they keep hold of their relics far more often.
+            boolean backrooms = com.jams.relicforge.backrooms.Backrooms.inside(level);
+            double first = backrooms ? com.jams.relicforge.core.backrooms.Overtime.FIRST_DROP : s.dropChance();
+            double extra = backrooms ? com.jams.relicforge.core.backrooms.Overtime.EXTRA_DROP : s.extraDropChance();
             for (int i = 0; i < b.count(); i++) {
-                double chance = (i == 0 ? s.dropChance() : s.extraDropChance()) * share;
+                double chance = (i == 0 ? first : extra) * share;
                 if (mob.getRandom().nextDouble() >= chance) continue;
                 ItemEntity drop = new ItemEntity(level, mob.getX(), mob.getY() + 0.5, mob.getZ(), b.relic(i).copy());
                 drop.setDefaultPickUpDelay();

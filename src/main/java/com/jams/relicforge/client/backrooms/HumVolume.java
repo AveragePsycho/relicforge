@@ -47,7 +47,8 @@ public final class HumVolume {
             this.inner = inner;
         }
 
-        @Override public float getVolume() { return inner.getVolume() * ClientConfig.backroomsHum(); }
+        /** rf473: Overtime makes it louder (never past the setting's share of that) and sags it flat. */
+        @Override public float getVolume() { return inner.getVolume() * ClientConfig.backroomsHum() * OvertimeClient.humVolume(); }
         /** Starts even at 0, so turning the setting back up brings an already-running hum back. */
         @Override public boolean canStartSilent() { return true; }
 
@@ -58,7 +59,7 @@ public final class HumVolume {
         @Override public boolean isLooping() { return inner.isLooping(); }
         @Override public boolean isRelative() { return inner.isRelative(); }
         @Override public int getDelay() { return inner.getDelay(); }
-        @Override public float getPitch() { return inner.getPitch(); }
+        @Override public float getPitch() { return inner.getPitch() * OvertimeClient.humPitch(); }
         @Override public double getX() { return inner.getX(); }
         @Override public double getY() { return inner.getY(); }
         @Override public double getZ() { return inner.getZ(); }

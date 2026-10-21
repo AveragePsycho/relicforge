@@ -42,6 +42,8 @@ public final class StatEvents {
             for (int i = 0; i < b.count(); i++) rarities.add(b.genome(i).rarity());
             xp += Assimilation.bearerKill(rarities, b.elite());
         }
+        // rf473: the Backrooms pays less for everything killed in it (core.backrooms.Overtime).
+        if (com.jams.relicforge.backrooms.Backrooms.inside(victim.level())) xp = Math.round(xp * com.jams.relicforge.core.backrooms.Overtime.XP);
         if (xp > 0) StatService.award(player, xp);
     }
 

@@ -554,7 +554,8 @@ public class Facsimile extends Monster {
     }
 
     public double castCooldownScale() {
-        return 1;
+        // rf473: a little quicker on a late Backrooms shift.
+        return com.jams.relicforge.core.backrooms.Overtime.cooldownScale(com.jams.relicforge.backrooms.OvertimeClock.shiftOf(this));
     }
 
     /** Whether it's a mutant's own body, with its boss moves. */
@@ -651,14 +652,19 @@ public class Facsimile extends Monster {
         b.clear();
         b.markRolled();
         BlockPos spawn = level.getSharedSpawnPos();
-        double distance = Math.sqrt(spawn.distSqr(blockPosition()));
+        // rf473: in the Backrooms, where it stands says nothing about how far out in the world it is.
+        double distance = com.jams.relicforge.backrooms.Backrooms.inside(level) ? 0 : Math.sqrt(spawn.distSqr(blockPosition()));
         // Its body also leans it towards boons that suit it (crawlers run, giants stand firm).
         java.util.Set<String> affinity = new java.util.TreeSet<>(s.affinity());
         affinity.addAll(com.jams.relicforge.core.bearer.BearerRules.facsimileBoonLean(s.speed() / BodyStats.BASE_SPEED, s.height(),
                 s.knockbackResistance(), s.attack() / BodyStats.BASE_ATTACK));
         // rf281: on a Backrooms floor, its relics may be built around the floor's own stock.
         com.jams.relicforge.backrooms.BackroomsLevels.Def floor = com.jams.relicforge.backrooms.BackroomsLevels.of(level);
-        BearerEvents.arm(this, b, new SeededRandom(random.nextLong()), BearerData.config().settings(), distance, affinity, null,
+        // rf473: made on a player's Overtime shift, the later the shift the likelier an elite.
+        com.jams.relicforge.core.bearer.BearerRules.Settings settings = BearerData.config().settings();
+        int shift = com.jams.relicforge.backrooms.OvertimeClock.shiftOf(this);
+        if (shift > 0) settings = settings.withEliteChance(com.jams.relicforge.core.backrooms.Overtime.eliteChance(shift, settings.eliteChance()));
+        BearerEvents.arm(this, b, new SeededRandom(random.nextLong()), settings, distance, affinity, null,
                 floor == null ? null : com.jams.relicforge.core.backrooms.FloorStock.of(floor.id()));
     }
 
@@ -1832,6 +1838,30 @@ public class Facsimile extends Monster {
     }
 
     // --- a borrowed face ----------------------------------------------------------------------------
+
+    /**
+     * rf473: made late on a player's Backrooms shift, it comes wearing their face: a borrowed head if it hadn't one (not
+     * for the sunken kind, whose heads are their own). Before it's in the world.
+     */
+    public void wearFace(Player p) {
+        BodyGenome g = genome();
+        if (g == null || !variant().isEmpty()) return;
+        if (!borrowsFaces()) {
+            if (RelicContent.bodies().get(com.jams.relicforge.core.facsimile.BodyPart.Slot.HEAD, "borrowed").isEmpty()) return;
+            setBody(g.withHead("borrowed"));
+            BodyStats s = stats();
+            if (s != null) {
+                applyStats(s);
+                setHealth(getMaxHealth());
+            }
+        }
+        entityData.set(FACE, java.util.Optional.of(p.getUUID()));
+    }
+
+    /** rf473: something much worse takes its place next tick (if there's room and no other Mutant near), as a deep spawn's can. */
+    public void turnMutant() {
+        if (getType() == ModEntities.FACSIMILE.get()) becomeMutant = true;
+    }
 
     /** Whose face its head wears (a borrowed head only), by player id. */
     public java.util.Optional<UUID> borrowedFace() {

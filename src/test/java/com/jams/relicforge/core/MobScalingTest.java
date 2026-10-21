@@ -48,7 +48,7 @@ class MobScalingTest {
         assertTrue(ehp > 2 && ehp < 2.6, "a level 60 player's mobs take 2-2.6x the damage to kill, was " + ehp);
         assertTrue(MobScaling.armour(top) <= 8);
         assertTrue(MobScaling.resistance(top) < 0.15);
-        assertEquals(MobScaling.health(top), MobScaling.health(top + 50), 1e-12, "capped");
+        assertEquals(MobScaling.health(MobScaling.CEILING), MobScaling.health(MobScaling.CEILING + 50), 1e-12, "capped (rf473: past MAX_LEVEL only for the Backrooms' late shifts)");
     }
 
     @Test

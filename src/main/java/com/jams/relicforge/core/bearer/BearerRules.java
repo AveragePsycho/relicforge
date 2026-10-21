@@ -69,6 +69,12 @@ public final class BearerRules {
                            double distanceBonus, double maxDistanceBonus, double depthBonus, double eliteChance,
                            double dropChance, double extraDropChance) {
         public static final Settings DEFAULT = new Settings(0.04, 0.4, 1.0, 1000, 0.25, 2.0, 0.08, 0.1, 0.85, 0.35);
+
+        /** As these, with another elite chance (rf473: the Backrooms' later shifts field more elites). */
+        public Settings withEliteChance(double chance) {
+            return new Settings(baseChance, maxChance, localWeight, distanceStep, distanceBonus, maxDistanceBonus, depthBonus, chance,
+                    dropChance, extraDropChance);
+        }
     }
 
     /**

@@ -26,6 +26,8 @@ public final class MobScaling {
     public static final double LAG = 0.75;
     /** The highest mob level: what a level 60 player draws (Paragon levels past that only widen the gap). */
     public static final int MAX_LEVEL = 44; // floor(59 x 0.75)
+    /** The highest any mob's body and relics scale to: only the Backrooms' late shifts go past {@link #MAX_LEVEL} (rf473, core.backrooms.Overtime). */
+    public static final int CEILING = MAX_LEVEL + 8;
 
     /** Nearer than this, a player counts as this near (mobs never spawn closer than 24 blocks anyway). */
     public static final double NEAREST = 8;
@@ -137,6 +139,6 @@ public final class MobScaling {
     public static final float ARMOUR_DROP = 0.085f;
 
     private static int clamp(int level) {
-        return Math.max(0, Math.min(MAX_LEVEL, level));
+        return Math.max(0, Math.min(CEILING, level));
     }
 }

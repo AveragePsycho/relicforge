@@ -773,9 +773,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     /**
      * Its shards (as the Mutant's), its name badge, two of its level's material; and its relics: whoever hurt it most gets
-     * one of the two it fought with, everyone else who did a fair share their own roll of the same rank and origin.
+     * one of the two it fought with, everyone else who did a fair share their own roll of the same rank and origin. rf473:
+     * that's for anyone letting it go for the first time; a rematch leaves one material and one relic, to the top share.
      */
-    /** rf292: how many of its level's material it leaves. */
+    /** rf292: how many of its level's material it leaves (rf473: on a player's first kill of it; a rematch leaves one). */
     public static final int MATERIAL_DROP = 2;
 
     @Override
@@ -795,17 +796,25 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         }
         net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation(sheet().material()));
-        // rf292: two of its material: one for the next Requisition, one towards a Fixtures piece (three forge one), so a
-        // rematch pays for itself and a little more.
-        if (material != null && material != net.minecraft.world.item.Items.AIR) spawnAtLocation(new ItemStack(material, MATERIAL_DROP));
         float total = 0;
         for (float d : damage.values()) total += d;
-        if (total <= 0) return;
         UUID top = null;
         for (Map.Entry<UUID, Float> e : damage.entrySet()) {
             if (sl.getPlayerByUUID(e.getKey()) == null) continue;   // its own relic goes to someone still here
             if (top == null || e.getValue() > damage.get(top)) top = e.getKey();
         }
+        // rf473 (O10A): whoever lets this Head go for the first time is paid as before; a rematch pays less.
+        java.util.Set<UUID> firsts = new java.util.HashSet<>();
+        for (Map.Entry<UUID, Float> e : damage.entrySet()) {
+            if (total <= 0 || !e.getKey().equals(top) && e.getValue() < total * SHARE) continue;
+            if (sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p && firstLetGo(p)) firsts.add(e.getKey());
+        }
+        // rf292: two of its material on a first kill (one for the next Requisition, one towards a Fixtures piece, three
+        // forge one); rf473: one on a rematch, so a rematch only pays for the next.
+        int materials = firsts.isEmpty() ? com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH
+                : MATERIAL_DROP;
+        if (material != null && material != net.minecraft.world.item.Items.AIR) spawnAtLocation(new ItemStack(material, materials));
+        if (total <= 0) return;
         RelicBearer b = RelicBearer.get(this).orElse(null);
         List<RelicGenome> own = new ArrayList<>();
         if (b != null) for (int i = 0; i < b.count(); i++) own.add(b.genome(i));
@@ -815,13 +824,39 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             boolean first = e.getKey().equals(top);
             if (!first && e.getValue() < total * SHARE) continue;
             if (!(sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p)) continue;
-            RelicGenome g = first && !own.isEmpty() ? own.get(rng.nextInt(own.size()))
-                    : roll(sheet().relic(), rng.nextLong(), s == null ? Set.of() : s.affinity());
+            RelicGenome g;
+            if (firsts.contains(e.getKey())) {
+                g = first && !own.isEmpty() ? own.get(rng.nextInt(own.size()))
+                        : roll(sheet().relic(), rng.nextLong(), s == null ? Set.of() : s.affinity());
+            } else {
+                // A rematch: one relic, to whoever hurt it most, a rank under its own most of the time.
+                if (!first) continue;
+                g = roll(com.jams.relicforge.core.backrooms.Overtime.rematchRarity(sheet().relic(), rng.nextDouble()), rng.nextLong(),
+                        s == null ? Set.of() : s.affinity());
+            }
             if (g == null) continue;
             ItemStack stack = RelicNbt.toStack(g.withLevel(1));
             RelicItem.setProvenance(stack, titleText());
             if (!p.getInventory().add(stack)) p.drop(stack, false);
         }
+    }
+
+    /** In each player's kept data (it outlives death): the levels whose Head they've let go. */
+    static final String LET_GO = "relicforge_heads_let_go";
+
+    private boolean firstLetGo(ServerPlayer p) {
+        return firstLetGo(p, sheet().level());
+    }
+
+    /** Whether this is the first time {@code p} lets {@code level}'s Head go, noting that they have (rf473; the Leviathan too). */
+    public static boolean firstLetGo(ServerPlayer p, String level) {
+        CompoundTag kept = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        CompoundTag heads = kept.getCompound(LET_GO);
+        if (heads.getBoolean(level)) return false;
+        heads.putBoolean(level, true);
+        kept.put(LET_GO, heads);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, kept);
+        return true;
     }
 
     // --- saving ----------------------------------------------------------------------------------
