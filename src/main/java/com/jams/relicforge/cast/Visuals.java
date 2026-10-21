@@ -196,6 +196,22 @@ public final class Visuals {
         send(ctx, density >= 3 ? Kind.BEAM : Kind.LINE, from, to, 0, density);
     }
 
+    /** rf476: an attack's ray, drawn as heavy as {@code power} (its damage, core.visual.BeamLook) says it hits. */
+    public static void ray(CastContext ctx, Vec3 from, Vec3 to, int density, double power) {
+        send(ctx, density >= 3 ? Kind.BEAM : Kind.LINE, from, to, (float) Math.max(0, power), density);
+    }
+
+    /**
+     * rf476: one pulse of a channelled beam held on (Kind.HELD_BEAM, client.vfx.HeldBeams): the client keeps it lit
+     * between pulses and follows the caster's aim. {@code power} is its damage per second, {@code index} which of the
+     * cast's targets it holds; an afterimage's beam stays where it was cast from.
+     */
+    public static void heldBeam(CastContext ctx, Vec3 from, Vec3 to, double power, int index, boolean searing) {
+        int style = (searing ? com.jams.relicforge.core.visual.BeamLook.SEARING : 0)
+                | (ctx.fromAfar() ? com.jams.relicforge.core.visual.BeamLook.DETACHED : 0);
+        send(ctx, Kind.HELD_BEAM, from, to, com.jams.relicforge.core.visual.BeamLook.pack(power, index, style), ctx.caster().getId());
+    }
+
 
     public static void burst(CastContext ctx, Vec3 at, int count) {
         send(ctx, Kind.BURST, at, at, 0.4f, count);

@@ -3,6 +3,7 @@ package com.jams.relicforge.client.vfx;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.cast.ProjectileSpec;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.visual.BeamLook;
 import com.jams.relicforge.core.visual.ColorMath;
 import com.jams.relicforge.core.visual.ConjureMotion;
 import com.jams.relicforge.core.visual.GroundMotion;
@@ -53,8 +54,9 @@ public final class RelicVfx {
         float r = p.radius(), s = p.strength();
         switch (p.kind()) {
             case CAST -> cast(f, a, b, s);
-            case LINE -> line(f, a, b, false);
-            case BEAM -> line(f, a, b, true);
+            // rf476: a radius is the shot's power (core.visual.BeamLook), 0 for a line that only joins two things.
+            case LINE -> line(f, a, b, false, false, r);
+            case BEAM -> line(f, a, b, true, false, r);
             case BURST -> burst(f, a, (int) s, r);
             case IMPACT -> impact(f, a, b, r);
             // rf121: an Aura signature's field is only its faint edge on the ground (strength below 0), never the delivery's dome.
@@ -162,6 +164,7 @@ public final class RelicVfx {
             case SWARM -> SwarmFx.state(f, a, b, r, Math.round(s));
             case SWARM_FX -> SwarmFx.moment(f, a, b, r, Math.round(s));
             case BLOOD_POOL -> bloodPool(f, a, r, Math.round(s));
+            case HELD_BEAM -> HeldBeams.receive(f, a, b, r, Math.round(s));
         }
     }
 
@@ -786,20 +789,37 @@ public final class RelicVfx {
      * Hitscan lines and channelled beams: a solid ribbon with a scrolling core (jagged for
      * lightning and chains), element stuff streaming along it, and a sputtering contact point.
      */
-    private static void line(Fx f, Vec3 from, Vec3 to, boolean beam) {
-        line(f, from, to, beam, false);
-    }
-
     /** A line or beam; {@code forceJagged} draws it crackling whatever the element (a chain's hops, rf256). */
     static void line(Fx f, Vec3 from, Vec3 to, boolean beam, boolean forceJagged) {
+        line(f, from, to, beam, forceJagged, 0);
+    }
+
+    /**
+     * As above; {@code power} above 0 is the shot's damage (rf476, core.visual.BeamLook): its width follows it, a heavy
+     * one leaves a white-hot core, a bigger flash and a kick at the muzzle.
+     */
+    static void line(Fx f, Vec3 from, Vec3 to, boolean beam, boolean forceJagged, float power) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
         if (length < 1e-3) return;
         Vec3 dir = delta.scale(1 / length);
         boolean jagged = forceJagged || f.is("lightning") || f.delivery.equals("chain");
-        float width = beam ? 0.32f + 0.06f * f.rarity : 0.16f + 0.03f * f.rarity;
-        WorldFx.beam(from, to, width, f.highlight(), f.primary(), beam ? 7 : 9, jagged);
-        if (jagged && f.looks.size() > 1) WorldFx.beam(from, to, width * 0.6f, f.secondary(), f.secondary(), beam ? 7 : 9, true);
+        float width = power > 0 ? BeamLook.rayWidth(power) * (beam ? 1.6f : 1f)
+                : beam ? 0.32f + 0.06f * f.rarity : 0.16f + 0.03f * f.rarity;
+        int life = beam ? 7 : 9;
+        if (power > 0) {
+            // A shot with its power: a white-hot core down the middle of its colour, held a little longer the harder it hit.
+            life += (int) Math.min(6, BeamLook.scale(power) * 2);
+            WorldFx.beam(from, to, width * 0.4f, 0xFFFFFF, ColorMath.mix(f.highlight(), 0xFFFFFF, 0.6f), life, jagged);
+            float kick = BeamLook.rayKick(power);
+            if (kick > 0) {
+                ScreenFx.impact(from, f.highlight(), kick, 8);
+                WorldFx.flash(from, width * 4, f.highlight(), 5);
+                RelicVfx.bentAir(f, from.add(dir.scale(1.2)), width * 3, 0.4f, false);
+            }
+        }
+        WorldFx.beam(from, to, width, f.highlight(), f.primary(), life, jagged);
+        if (jagged && f.looks.size() > 1) WorldFx.beam(from, to, width * 0.6f, f.secondary(), f.secondary(), life, true);
 
         int steps = Math.max(3, f.count(length * (beam ? 0.9 : 0.6)));
         for (int i = 0; i < steps; i++) {
@@ -819,7 +839,7 @@ public final class RelicVfx {
             if (RANDOM.nextFloat() < 0.5f) f.impactSound(to, 0.18f);
             if (f.rarity >= 2) ScreenFx.impact(to, f.primary(), 0.06f, 6);
         } else {
-            WorldFx.flash(to, 0.5f, f.primary(), 6);
+            WorldFx.flash(to, power > 0 ? 0.3f + width * 2.5f : 0.5f, f.primary(), 6);
             strikeMark(f, to, 1.0f + 0.15f * f.rarity);
         }
     }

@@ -8963,3 +8963,28 @@ the loot should come down across the board. Design and numbers in project files
   leaves 1 material and one relic to the top damager, a rank under the Head's own (25% its own).
 - **Test:** `/relicforge backrooms overtime [set <minutes>]`. OvertimeTest; MobScalingTest's cap check now uses CEILING.
 - Not done from the design: ceiling ambushes more often at Night shift (no simple knob in FacsimileClimbing).
+
+## rf476: beams held on, as wide as they hit
+
+Jams (2026-10-21): beams and beam-derived attacks pulsed and looked "dinky"; make them continuous, wider by damage, and
+shake the view while channelling a particularly strong one. Not playtested. Preview: `tools/beam_preview.py OUT_DIR`
+(project files `relic-vfx/beams/beams_before_after.gif`).
+- **Numbers:** `core/visual/BeamLook` (BeamLookTest). Power = damage per second for a channel
+  (`channelPower(damage, intensity, pulseTicks)`), damage per hit for a one-off. Width grows with the root of power
+  (Common base 15/s ~0.53, Mythic 110/s ~1.05, capped 2.0); square "pressure frames" run down beams from 40/s (up to 6);
+  the caster's view rumbles from 60/s up (`channelShake`, cap 0.35), heavy one-off rays kick from 80 (`rayKick`).
+- **Held beams:** channel pulses (Targeting's BEAM shape while sustained, players and bearer mobs alike) now send
+  `VfxPacket.Kind.HELD_BEAM` (`Visuals.heldBeam`: radius = `BeamLook.pack(power, index, style)`, strength = caster id).
+  `client/vfx/HeldBeams` keeps one beam per caster + relic + target index as a `WorldFx.Shape`: it follows the caster's
+  aim every frame (index 0 runs down the look for the server's last length; extra targets bend to theirs; an
+  afterimage's beam is DETACHED and stays put), flares wide when lit and settles, wobbles slightly, swells out of the
+  hand, and thins out 7 ticks after the last pulse (`HOLD_TICKS`, `FADE_TICKS`). Per tick it streams element motes,
+  spits debris at the contact (scorch decals on blocks), hums (beacon ambient, lower for heavier) and shakes the
+  caster's view (and anyone within 10 blocks of where it lands) through `ScreenFx.shake`, so the screenEffects setting
+  scales it. In first person the hand glare is cut to 30% and the swell is longer so a big beam doesn't white out the
+  screen. The searing lance / sodium lamp look is the SEARING style (white core, haze, molten drips) instead of
+  per-pulse `DeliveryLooks.searing` (still there for any other caller).
+- **One-off rays:** hitscan rays from Targeting (`Visuals.ray`), the Exosuit beam module and the blood lance now send
+  their damage as the packet radius; `RelicVfx.line` sizes them by `BeamLook.rayWidth`, adds a white-hot core and a
+  muzzle kick for heavy ones. Radius 0 (every other `Visuals.line` caller: joins, tethers, chains) draws as before.
+- Not changed: railshot (`DeliveryLooks.rail`, its own look), chain hops (ARC_HOP cue), Blight/boss beams.

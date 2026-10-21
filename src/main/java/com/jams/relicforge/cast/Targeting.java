@@ -166,6 +166,18 @@ public final class Targeting {
                     // rf257: a railshot is one hard straight line to where the aim stops, through all it strikes.
                     Visuals.look(ctx, "rail", ctx.hand(), end, picked.size(), 0);
                     for (LivingEntity t : picked) Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
+                } else if (shape == Shape.BEAM && ctx.sustained() && !chained) {
+                    // rf476: a channelled beam is one beam held on between pulses (client.vfx.HeldBeams), as wide as it
+                    // hits hard; rf257's searing lance is its white-hot style.
+                    double power = com.jams.relicforge.core.visual.BeamLook.channelPower(ctx.profile().damage(), ctx.intensity(),
+                            ctx.pulseTicks()) * scale;
+                    boolean searing = set.look().equals("searing");
+                    if (picked.isEmpty()) Visuals.heldBeam(ctx, ctx.hand(), end, power, 0, searing);
+                    for (int i = 0; i < picked.size(); i++) {
+                        Vec3 to = picked.get(i).getBoundingBox().getCenter();
+                        Visuals.heldBeam(ctx, ctx.hand(), to, power, i, searing);
+                        Visuals.burst(ctx, to, 5);
+                    }
                 } else if (set.look().equals("searing") && shape == Shape.BEAM) {
                     // rf257: a searing lance draws its own white-hot beam to each it holds.
                     if (picked.isEmpty()) Visuals.look(ctx, "searing", ctx.hand(), end, 0, 0);
@@ -174,14 +186,16 @@ public final class Targeting {
                         Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
                     }
                 } else {
-                    if (picked.isEmpty()) Visuals.line(ctx, ctx.hand(), end, density);
+                    // rf476: a shot carries its damage so it's drawn as heavy as it hits.
+                    double power = ctx.profile().damage() * ctx.intensity() * scale;
+                    if (picked.isEmpty()) Visuals.ray(ctx, ctx.hand(), end, density, power);
                     Vec3 from = ctx.hand();
                     for (LivingEntity t : picked) {
                         Vec3 to = t.getBoundingBox().getCenter();
                         // rf256: a chain jumps creature to creature, crackling whatever its element.
                         if (chained && set.look().equals("rope")) Visuals.look(ctx, "rope", from, to, 0, 0);
                         else if (chained) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.ARC_HOP, from, to, 0, 0);
-                        else Visuals.line(ctx, ctx.hand(), to, density);
+                        else Visuals.ray(ctx, ctx.hand(), to, density, power);
                         Visuals.burst(ctx, to, 8);
                         if (chained) from = to;
                     }

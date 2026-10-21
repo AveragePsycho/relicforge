@@ -263,7 +263,13 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * b the way it faces, radius its radius, strength the ground's index (core.transmute.Ground) plus 16 once the
          * ground answers (0: the circle being drawn by the clap).
          */
-        TRANSMUTE
+        TRANSMUTE,
+        /**
+         * A channelled beam held on (rf476, client.vfx.HeldBeams), sent with every pulse: a the hand, b where it ends,
+         * radius its power, index and style packed by core.visual.BeamLook.pack, strength the caster's entity id. The
+         * client keeps one beam per caster, relic and index alive between pulses, following the caster's aim.
+         */
+        HELD_BEAM
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

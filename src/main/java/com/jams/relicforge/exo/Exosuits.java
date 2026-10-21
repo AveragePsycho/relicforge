@@ -322,7 +322,8 @@ public final class Exosuits {
         Vec3 from = chest(p).add(look.scale(0.5));
         Vec3 to = Targeting.blockEnd(ctx, eye, look, ExoRules.BEAM_RANGE);
         for (LivingEntity v : Targeting.alongRay(ctx, from, to)) PayloadApplier.applyTo(ctx.withIntensity(share), v);
-        Visuals.send(p.serverLevel(), VfxPacket.Kind.BEAM, ctx.genome(), from, to, 0.45f, 1);
+        // rf476: drawn as heavy as its share of the relic's damage (core.visual.BeamLook).
+        Visuals.send(p.serverLevel(), VfxPacket.Kind.BEAM, ctx.genome(), from, to, (float) (ctx.profile().damage() * share), 1);
         RelicSounds.play(p.level(), from.x, from.y, from.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2f, 1.8f);
         RelicSounds.play(p.level(), from.x, from.y, from.z, SoundEvents.GUARDIAN_ATTACK, SoundSource.PLAYERS, 0.6f, 2.0f);
     }
