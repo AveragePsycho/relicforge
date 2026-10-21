@@ -28,6 +28,8 @@ public final class InscriptionData extends SavedData {
     private final Map<Long, Map<BlockPos, EnumMap<Direction, Inscription>>> byChunk = new HashMap<>();
     /** The last carving order handed out (rf391, {@link Inscription#order}). */
     private long lastOrder;
+    /** Bumped whenever a chunk gains its first face or loses its last (rf474, {@link #chunkSetVersion}). */
+    private int chunkSetVersion;
 
     public static InscriptionData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(InscriptionData::load, InscriptionData::new, NAME);
@@ -43,7 +45,7 @@ public final class InscriptionData extends SavedData {
         // Carving order: kept if it has one (loaded from the save), else the next.
         if (i.order == 0) i.order = ++lastOrder;
         else lastOrder = Math.max(lastOrder, i.order);
-        byChunk.computeIfAbsent(ChunkPos.asLong(pos), k -> new HashMap<>())
+        byChunk.computeIfAbsent(ChunkPos.asLong(pos), k -> { chunkSetVersion++; return new HashMap<>(); })
                 .computeIfAbsent(pos.immutable(), k -> new EnumMap<>(Direction.class)).put(face, i);
         setDirty();
     }
@@ -53,7 +55,7 @@ public final class InscriptionData extends SavedData {
         EnumMap<Direction, Inscription> faces = c == null ? null : c.get(pos);
         if (faces == null || faces.remove(face) == null) return;
         if (faces.isEmpty()) c.remove(pos);
-        if (c.isEmpty()) byChunk.remove(ChunkPos.asLong(pos));
+        if (c.isEmpty()) { byChunk.remove(ChunkPos.asLong(pos)); chunkSetVersion++; }
         setDirty();
     }
 
@@ -64,7 +66,7 @@ public final class InscriptionData extends SavedData {
         List<Face> out = new ArrayList<>();
         if (faces == null) return out;
         faces.forEach((d, i) -> out.add(new Face(pos.immutable(), d, i)));
-        if (c.isEmpty()) byChunk.remove(ChunkPos.asLong(pos));
+        if (c.isEmpty()) { byChunk.remove(ChunkPos.asLong(pos)); chunkSetVersion++; }
         setDirty();
         return out;
     }
@@ -78,6 +80,11 @@ public final class InscriptionData extends SavedData {
         Map<BlockPos, EnumMap<Direction, Inscription>> c = byChunk.get(chunk);
         if (c != null) c.forEach((p, faces) -> faces.forEach((d, i) -> out.add(new Face(p, d, i))));
         return out;
+    }
+
+    /** Changes whenever {@link #chunks()} would list a different set, so callers can keep their copy. */
+    public int chunkSetVersion() {
+        return chunkSetVersion;
     }
 
     /** The chunks that hold any faces (a copy, safe to change the data while walking it). */

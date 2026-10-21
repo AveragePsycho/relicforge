@@ -89,14 +89,39 @@ public final class ArrayRuntime {
         Machines.slides(level, now);
         Map<Long, InscriptionData.Face> live = new HashMap<>();
         // Whole chunks out of ticking range are skipped before their faces are listed (worldgen traps
-        // pile up all over a world, and most of them sit far from anyone).
-        for (long chunk : data.chunks()) {
+        // pile up all over a world, and most of them sit far from anyone). Only loaded chunks are asked,
+        // from a list redone once a second or when a chunk gains or loses its faces (rf474: asking every
+        // chunk every tick was half this tick's cost on a server).
+        for (long chunk : Loaded.of(level, data, now)) {
             if (!level.isPositionEntityTicking(new ChunkPos(chunk).getWorldPosition())) continue;
             for (InscriptionData.Face f : data.inChunk(chunk)) tickFace(level, data, f, now, live);
         }
         if (live.isEmpty()) return;
         Scheduler s = SCHEDULERS.computeIfAbsent(level.dimension(), k -> new Scheduler());
         for (long id : s.pick(live.keySet())) run(level, data, live.get(id), now);
+    }
+
+    /** The loaded chunks holding faces in one level, redone now and then ({@link #onLevelTick}). */
+    private static final class Loaded {
+        private static final int REFRESH_TICKS = 20;
+        private static final Map<ResourceKey<Level>, Loaded> BY_LEVEL = new HashMap<>();
+
+        private InscriptionData data;
+        private int version;
+        private long at = Long.MIN_VALUE;
+        private long[] chunks = new long[0];
+
+        static long[] of(ServerLevel level, InscriptionData data, long now) {
+            Loaded l = BY_LEVEL.computeIfAbsent(level.dimension(), k -> new Loaded());
+            if (l.data != data || l.version != data.chunkSetVersion() || now - l.at >= REFRESH_TICKS || now < l.at) {
+                l.data = data;
+                l.version = data.chunkSetVersion();
+                l.at = now;
+                l.chunks = data.chunks().stream().mapToLong(Long::longValue)
+                        .filter(c -> level.hasChunk(ChunkPos.getX(c), ChunkPos.getZ(c))).toArray();
+            }
+            return l.chunks;
+        }
     }
 
     /** How often a wild array looks whether its stone is still there (staggered by face). */
