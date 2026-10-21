@@ -163,6 +163,10 @@ Keeps compatibility: no inflated heart counts.
 - Deliveries tagged `physical` (touch, thrown spear) cost Stamina; everything else costs Mana.
 - Costs, damage, cooldowns, ranges and radii are derived from rarity, complexity, level,
   potency, modifiers and unlocked mutations in `CastProfile` (pure Java, unit tested).
+- Cooldowns (rf472, `core.cast.CooldownRules`): instant 20 x (1.5 + cost x 0.15) ticks, channel 1.5 + cost x 0.1 s,
+  toggle 2 + cost x 0.1 s, a delivery's own `cooldown` setting x1.35. A channel also waits half as long as it was held
+  (up to +15 s), a toggle a quarter of the time it was on (up to +10 s). Worked out at use time from the genome, so a
+  retune reaches relics already in worlds. Bearers' cooldown scale went 1.8 -> 1.15 to keep mob pace where it was.
 - Elements map to damage types (water slashing, fire scalding, ice cold, earth piercing,
   corrosive, force kinetic, psychic, lightning shock, blood hemorrhage, void).
 - Visuals are still vanilla particles in element colours until the visuals milestone.

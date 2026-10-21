@@ -68,6 +68,8 @@ public final class SpatialCore {
     private final int[] cooldowns = new int[SEATS];
     private final boolean[] toggled = new boolean[SEATS];
     private int channeling = -1;
+    /** rf472: ticks each seat's channel or toggle has been held, for the lockout after (CooldownRules.held). */
+    private final int[] heldTicks = new int[SEATS];
     /** How many shard fusions this player has done; one input to each fusion's seed. Saved. */
     private long shardRolls;
 
@@ -335,8 +337,16 @@ public final class SpatialCore {
     public boolean isToggled(int i) { return toggled[i]; }
 
     public void setToggled(int i, boolean on) {
+        if (on && !toggled[i]) heldTicks[i] = 0;
         toggled[i] = on;
         stateDirty = true;
+    }
+
+    /** rf472: how long seat {@code i}'s channel or toggle has been held (counted by CastingService.tick). */
+    public int heldTicks(int i) { return heldTicks[i]; }
+
+    public void tickHeld(int i) {
+        if (heldTicks[i] < Integer.MAX_VALUE) heldTicks[i]++;
     }
 
     public long toggledMask() {
@@ -348,6 +358,7 @@ public final class SpatialCore {
     public int channeling() { return channeling; }
 
     public void setChanneling(int slot) {
+        if (slot >= 0 && slot != channeling) heldTicks[slot] = 0;
         channeling = slot;
         stateDirty = true;
     }

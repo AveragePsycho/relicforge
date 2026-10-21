@@ -599,6 +599,7 @@ public final class CastingService {
                         Component.translatable("message.relicforge.ran_dry", genome.name(), resourceName(profile.resource())));
                 continue;
             }
+            core.tickHeld(slot);
             int interval = profile.mode() == CastMode.CHANNEL ? CHANNEL_PULSE
                     : genome.delivery().equals("orbiting_constructs") ? ORBIT_PULSE : TOGGLE_PULSE;
             if (player.tickCount % interval == 0) {
@@ -688,7 +689,8 @@ public final class CastingService {
         if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
         if (core.genome(slot) != null) Kinesis.end(player, core.genome(slot)); // a hold that ended any other way drops its mass
         if (core.channeling() == slot) core.setChanneling(-1);
-        if (profile != null) core.setCooldown(slot, profile.cooldownTicks());
+        // rf472: a held cast waits longer the longer it was held.
+        if (profile != null) core.setCooldown(slot, com.jams.relicforge.core.cast.CooldownRules.afterSustained(profile, core.heldTicks(slot)));
         if (wasToggle) sound(player, SoundEvents.BEACON_DEACTIVATE, 1.4f);
         RelicGenome genome = core.genome(slot);
         if (reason != null) actionBar(player, reason.copy().withStyle(ChatFormatting.RED));

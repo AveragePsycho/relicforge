@@ -19,7 +19,8 @@ public final class BearerRules {
 
     /** Mobs hit softer than players with the same relic, and wait longer between casts. */
     public static final double[] POWER_BY_DIFFICULTY = {0.0, 0.45, 0.6, 0.8}; // peaceful, easy, normal, hard
-    public static final double COOLDOWN_SCALE = 1.8;
+    /** rf472: 1.8 before relic cooldowns rose (core.cast.CooldownRules); 1.15 keeps a bearer's pace about where it was. */
+    public static final double COOLDOWN_SCALE = 1.15;
     /** Mobs pay this share of a relic's cost; their pools are smaller and regenerate slowly. */
     public static final double COST_SCALE = 0.6;
     public static final double MAX_MANA = 100, MANA_REGEN = 4;

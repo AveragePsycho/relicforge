@@ -123,17 +123,16 @@ public record CastProfile(
 
         double cost;
         double perSecond;
-        int cooldown;
         if (mode == CastMode.INSTANT) {
             cost = baseCost;
             perSecond = 0;
-            cooldown = (int) Math.round(20 * (1.0 + baseCost * 0.08));
         } else {
             perSecond = baseCost * 0.5;
             cost = perSecond;
-            cooldown = mode == CastMode.TOGGLE ? 40 : 20;
         }
-        if (set.has("cooldown")) cooldown = (int) Math.round(20 * set.num("cooldown", tier, 1));
+        // rf472: the waits are CooldownRules' (raised, and a held cast also waits for how long it was held).
+        int cooldown = CooldownRules.base(mode, baseCost);
+        if (set.has("cooldown")) cooldown = CooldownRules.fromSettings(set.num("cooldown", tier, 1));
         // A martial art waits at least its own floor (a flurry can't be thrown back to back like a bolt).
         if (art != null) cooldown = com.jams.relicforge.core.martial.MartialRules.cooldown(art, cooldown);
         if (modifiers.contains("quick_cast")) cooldown = (int) Math.round(cooldown * 0.7);

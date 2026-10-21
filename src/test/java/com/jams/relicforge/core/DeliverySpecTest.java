@@ -59,7 +59,7 @@ class DeliverySpecTest {
         assertEquals(s.num("range", tier, -1), set.range(), 1e-9);
         assertEquals(s.num("radius", tier, -1), set.radius(), 1e-9);
         assertTrue(s.num("radius", tier, -1) > s.num("radius", 0, -1), "grows with rarity");
-        assertEquals(Math.round(20 * s.num("cooldown", tier, -1)), set.cooldownTicks());
+        assertEquals(com.jams.relicforge.core.cast.CooldownRules.fromSettings(s.num("cooldown", tier, -1)), set.cooldownTicks());
         assertEquals(without.cost() * s.num("cost", tier, -1), set.cost(), 1e-6);
 
         RelicGenome fork = demo("forking_chain");
