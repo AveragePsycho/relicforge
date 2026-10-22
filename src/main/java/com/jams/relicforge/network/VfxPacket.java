@@ -22,7 +22,11 @@ import java.util.function.Supplier;
  * @param strength recipe-specific: particle count, stacks, charge fraction, phase...
  */
 public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<String> elements,
-                        Vec3 a, Vec3 b, float radius, float strength) {
+                        Vec3 a, Vec3 b, float radius, float strength, boolean muted) {
+    /** rf494: muted (a silent piece's property, artifact.Muffle) plays its look with no sound. */
+    public VfxPacket(Kind kind, long seed, int rarity, String delivery, List<String> elements, Vec3 a, Vec3 b, float radius, float strength) {
+        this(kind, seed, rarity, delivery, elements, a, b, radius, strength, com.jams.relicforge.artifact.Muffle.active());
+    }
 
     public enum Kind {
         CAST, LINE, BEAM, BURST, IMPACT, RING, CONE, RAIN, ERUPTION, ORBIT, SWIRL,
@@ -283,6 +287,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         writeVec(buf, msg.b);
         buf.writeFloat(msg.radius);
         buf.writeFloat(msg.strength);
+        buf.writeBoolean(msg.muted);
     }
 
     public static VfxPacket decode(FriendlyByteBuf buf) {
@@ -293,12 +298,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         int n = Math.min(8, buf.readVarInt());
         List<String> elements = new ArrayList<>(n);
         for (int i = 0; i < n; i++) elements.add(buf.readUtf(32));
-        return new VfxPacket(kind, seed, rarity, delivery, elements, readVec(buf), readVec(buf), buf.readFloat(), buf.readFloat());
+        return new VfxPacket(kind, seed, rarity, delivery, elements, readVec(buf), readVec(buf), buf.readFloat(), buf.readFloat(), buf.readBoolean());
     }
 
     public static void handle(VfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
         // Lodestone's particle classes are client-only; keep them off dedicated servers.
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.vfx.RelicVfx.play(msg));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.vfx.ClientMuffle.run(msg.muted, () -> com.jams.relicforge.client.vfx.RelicVfx.play(msg)));
     }
 
     private static void writeVec(FriendlyByteBuf buf, Vec3 v) {

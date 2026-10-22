@@ -9764,5 +9764,8 @@
   "crew.relicforge.combo.scald": "Scald",
   "crew.relicforge.combo.shatter": "Shatter",
   "crew.relicforge.combo.splinter": "Splinter",
-  "crew.relicforge.combo.thermal_shock": "Thermal Shock"
+  "crew.relicforge.combo.thermal_shock": "Thermal Shock",
+  "tooltip.relicforge.artifact.property.silent": " (silent)",
+  "tooltip.relicforge.artifact.property.off": " (off)",
+  "tooltip.relicforge.artifact.property.toggle": "  Right-click in inventory: on / silent / off"
 }

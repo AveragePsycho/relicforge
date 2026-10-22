@@ -90,7 +90,7 @@ public final class ArtifactRules {
         for (ArtifactLoadout.GearRule g : l.gearRules()) {
             if (!g.rule().when().equals(when)) continue;
             RelicGenome relic = g.relic();
-            run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now);
+            run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now, g.silent());
         }
         // Relic affixes on a trigger relics don't have themselves fire through a relic they name.
         if (Primitives.LIVE_WHEN.contains(when)) return;
@@ -139,7 +139,7 @@ public final class ArtifactRules {
                 continue;
             }
             RelicGenome relic = g.relic();
-            if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now)) {
+            if (run(player, g.rule(), g.cooldownKey(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now, g.silent())) {
                 fired++;
                 onFired.accept(g);
             }
@@ -192,6 +192,12 @@ public final class ArtifactRules {
 
     private static boolean run(ServerPlayer player, MotifRule r, String key, RelicGenome relic, @Nullable CastProfile profile,
                                @Nullable LivingEntity target, @Nullable Vec3 at, long now) {
+        return run(player, r, key, relic, profile, target, at, now, false);
+    }
+
+    /** {@code silent}: a piece's property set silent (rf494, PropertyMode): it goes off with no sound. */
+    private static boolean run(ServerPlayer player, MotifRule r, String key, RelicGenome relic, @Nullable CastProfile profile,
+                               @Nullable LivingEntity target, @Nullable Vec3 at, long now, boolean silent) {
         if (profile == null) return false;
         Map<String, Long> ready = READY.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
         if (ready.getOrDefault(key, Long.MIN_VALUE) > now) return false;
@@ -207,7 +213,7 @@ public final class ArtifactRules {
         CastContext ctx = CastContext.of(player, relic, profile, 1.0, false, 0);
         if (target != null && target != player) ctx = ctx.aimed(target.getBoundingBox().getCenter().subtract(player.getEyePosition()));
         final CastContext firing = ctx;
-        RelicScheduler.later(1, () -> {
+        RelicScheduler.later(1, () -> Muffle.run(silent, () -> {
             if (!player.isAlive() || player.isRemoved() || player.level() != firing.level()) return;
             LivingEntity t = target != null && target.isAlive() && target.level() == player.level() ? target : null;
             Vec3 point = t != null ? t.position() : target != null ? target.position() : at != null ? at : player.position();
@@ -232,7 +238,7 @@ public final class ArtifactRules {
                 player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
                         SoundSource.PLAYERS, 0.5f, 1.3f);
             }
-        });
+        }));
         return true;
     }
 

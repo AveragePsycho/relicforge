@@ -169,6 +169,11 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
         return new ArtifactProfile(g, base, mat, n, stats, implicits, rolled, book, gearRules, setKey, List.copyOf(sigils), trait, named);
     }
 
+    /** Whether gear rule {@code i} is its property's (rf491): those come last. */
+    public boolean propertyRule(int i) {
+        return trait != null && i >= gearRules.size() - trait.rules().size();
+    }
+
     /**
      * rf322: the utility affixes' lines (shares: more charges, a faster recharge, further, longer) work on the piece's
      * numbers, not the wearer: they come out of the stats and into the numbers.

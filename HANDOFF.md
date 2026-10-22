@@ -9279,3 +9279,18 @@ relic interactions). Design `/mnt/project-files/party/party-system-design.md`, a
 - **Crew bond (5b.2):** bond signatures can count `crew` (Crew-mates within 16, most 3; rolled apart at 15% so the
   other counts keep their odds; `TenetBook.count(..., crew)`, `TenetService.crewNear`). New relics only.
 - Tests: `CrewRulesTest`. Not done: a guide page listing combos you've triggered (G12A's "guide lists" part).
+
+## rf494: a piece's property can be set silent or off
+
+Jams (2026-10-22): the repeating property effects from alloying (rf490) need a per-piece choice to mute only the sound,
+or switch off the effect with its sound. Not playtested.
+- `artifact/PropertyMode` (ON, SILENT, OFF) lives in the stack's tag (`PropertyMode`, beside the genome, so the
+  profile cache is untouched). Right-clicking a piece that has property rules in any inventory, with an empty cursor,
+  steps it round (`ItemStackedOnOtherEvent`, both sides; a button click on the client). The tooltip's property line says
+  "(silent)" / "(off)", greys the rules when off, and carries a one-line control hint.
+- `ArtifactLoadout`: the property's rules are the profile's last gear rules (`ArtifactProfile.propertyRule`). OFF drops
+  them; SILENT marks the `GearRule` silent. Stat lines and modifiers always stay.
+- Silent: `ArtifactRules.run` runs the effect inside `artifact/Muffle`. Server sounds played meanwhile are cancelled
+  (`PlayLevelSoundEvent`, except HOSTILE/NEUTRAL sources so creatures still cry out), and VfxPackets sent are marked
+  `muted`, which `client/vfx/ClientMuffle` plays with sounds dropped. Something an effect schedules for later ticks
+  is not muffled.
