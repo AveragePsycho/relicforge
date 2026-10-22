@@ -11,10 +11,10 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * rf485 (build-aware difficulty, D7A): a Formal Complaint. Filed with a Department Head before anyone has hurt it (used
- * on it), it takes it badly: it means to give a longer fight, so it plates up, hardens and answers sooner, deeper and
+ * rf485 (build-aware difficulty, D7A): a Formal Complaint. Carried into a Department Head's fight, it files itself on
+ * the first blow (rf491, Jams: no using it on the Head first; DepartmentHead.fileComplaint), and the Head takes it badly: it means to give a longer fight, so it plates up, hardens and answers sooner, deeper and
  * more often (core.fight.FightRead's writ), and it pays an extra material and an extra relic for it. Never needed;
- * a player has to choose it.
+ * a player has to choose to carry it.
  */
 public class ComplaintItem extends Item {
     public ComplaintItem(Properties properties) {

@@ -1044,7 +1044,7 @@
   "item.relicforge.name_badge.day": "Let go on day %s",
   "item.relicforge.ceiling_tile_scrap": "Ceiling Tile Scrap",
   "item.relicforge.formal_complaint": "Formal Complaint",
-  "item.relicforge.formal_complaint.desc": "File it with a Department Head before anyone has laid a finger on it. It will not take it well, and it pays for the trouble.",
+  "item.relicforge.formal_complaint.desc": "Carry it when you fight a Department Head. It files itself the moment the fight starts. It will not take it well, and it pays for the trouble.",
   "item.relicforge.requisition_lobby": "Requisition (the Lobby)",
   "item.relicforge.requisition_lobby.desc": "Fill it in inside the Lobby, somewhere with room. Management will send someone.",
   "item.relicforge.requisition_lobby.wrong_level": "This form is for the Lobby.",
