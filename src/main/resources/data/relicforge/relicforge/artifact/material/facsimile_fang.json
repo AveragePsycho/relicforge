@@ -10,5 +10,22 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_fang",
   "tint": "#F1ECDA",
-  "words": ["Serrated", "Sharktooth"]
+  "words": ["Serrated", "Sharktooth"],
+  "property": {
+    "name": "Serrated",
+    "rules": [
+      {
+        "when": "crit",
+        "do": [
+          {
+            "type": "later",
+            "seconds": 1,
+            "effects": [
+              {"type": "damage", "share": 0.3, "cue": "blood"}
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

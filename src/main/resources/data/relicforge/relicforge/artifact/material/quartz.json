@@ -9,5 +9,27 @@
   "set": "pale",
   "repair": "minecraft:quartz",
   "tint": "#EDE6DD",
-  "words": ["Quartz", "Pale"]
+  "words": ["Quartz", "Pale"],
+  "property": {
+    "name": "Lucid",
+    "stats": [
+      {"stat": "status_resist", "value": 0.03}
+    ],
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 15, "self_effect": "minecraft:blindness"},
+        "do": [
+          {"type": "cleanse", "target": "self"}
+        ]
+      },
+      {
+        "when": "interval",
+        "if": {"seconds": 15, "self_effect": "minecraft:darkness"},
+        "do": [
+          {"type": "cleanse", "target": "self"}
+        ]
+      }
+    ]
+  }
 }

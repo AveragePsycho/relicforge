@@ -176,7 +176,7 @@ public final class Etching {
             affixes.set(affix, new ArtifactGenome.Affix(x.id(), x.element(), rolls));
         }
         ArtifactGenome out = new ArtifactGenome(g.seed(), g.rarity(), g.quality(), g.kind(), g.base(), g.material(), g.element(), base, mat,
-                affixes, g.name(), g.sigils());
+                affixes, g.name(), g.sigils(), g.alloy());
         return new Artifact(out, new Change("temper", line, low, roll, ""));
     }
 
@@ -208,7 +208,7 @@ public final class Etching {
         List<ArtifactGenome.Affix> affixes = new ArrayList<>(g.affixes());
         affixes.set(weakest, new ArtifactGenome.Affix(pick.id(), element, rolls));
         ArtifactGenome out = renamed(new ArtifactGenome(g.seed(), g.rarity(), g.quality(), g.kind(), g.base(), g.material(), g.element(),
-                g.baseRolls(), g.materialRolls(), affixes, g.name(), g.sigils()), pool);
+                g.baseRolls(), g.materialRolls(), affixes, g.name(), g.sigils(), g.alloy()), pool);
         return new Artifact(out, new Change("recast", old.id(), low, mean(rolls), pick.id()));
     }
 
@@ -219,7 +219,7 @@ public final class Etching {
             List<ArtifactGenome.Affix> affixes = new ArrayList<>(g.affixes());
             affixes.remove(a);
             return new Artifact(new ArtifactGenome(g.seed(), g.rarity(), g.quality(), g.kind(), g.base(), g.material(), g.element(),
-                    g.baseRolls(), g.materialRolls(), affixes, g.name(), g.sigils()), new Change("scour", x.id(), -1, -1, ""));
+                    g.baseRolls(), g.materialRolls(), affixes, g.name(), g.sigils(), g.alloy()), new Change("scour", x.id(), -1, -1, ""));
         }
         return null;
     }
@@ -229,9 +229,10 @@ public final class Etching {
         var base = pool.base(g.base());
         var material = pool.material(g.material());
         if (base.isEmpty() || material.isEmpty()) return g;
-        String name = ArtifactNames.name(new SeededRandom(g.seed()).fork("name"), base.get(), material.get(), g.element(), g.affixes(), pool);
+        String name = ArtifactNames.name(new SeededRandom(g.seed()).fork("name"), base.get(), material.get(), g.element(), g.affixes(), pool,
+                pool.alloy(g.alloy().named()).orElse(null));
         return new ArtifactGenome(g.seed(), g.rarity(), g.quality(), g.kind(), g.base(), g.material(), g.element(), g.baseRolls(),
-                g.materialRolls(), g.affixes(), name, g.sigils());
+                g.materialRolls(), g.affixes(), name, g.sigils(), g.alloy());
     }
 
     // --- relics ------------------------------------------------------------------------------------

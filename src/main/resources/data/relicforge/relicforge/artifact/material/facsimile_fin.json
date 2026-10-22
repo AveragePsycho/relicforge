@@ -11,5 +11,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_fin",
   "tint": "#C9BFA4",
-  "words": ["Finned", "Finray"]
+  "words": ["Finned", "Finray"],
+  "property": {
+    "name": "Finned",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 2, "self": "in_water"},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:dolphins_grace", "seconds": 3, "amplifier": 0, "target": "self"}
+        ]
+      }
+    ]
+  }
 }

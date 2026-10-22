@@ -12,5 +12,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_lure",
   "tint": "#9FF2DD",
-  "words": ["Luring", "Lantern"]
+  "words": ["Luring", "Lantern"],
+  "property": {
+    "name": "Luring",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"target": "unaware"},
+        "do": [
+          {"type": "damage", "share": 0.4, "cue": "deep"}
+        ]
+      }
+    ]
+  }
 }

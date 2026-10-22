@@ -1,0 +1,36 @@
+{
+  "name": "Bell Bronze",
+  "parts": [
+    {
+      "materials": ["copper"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["amethyst"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Tolling",
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 8},
+        "do": [
+          {
+            "type": "area",
+            "radius": 4,
+            "cue": "mana",
+            "effects": [
+              {"type": "confuse", "seconds": 2}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Bell Bronze", "Tolling"],
+  "tint": "#B8865A"
+}

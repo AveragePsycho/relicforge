@@ -1,0 +1,32 @@
+{
+  "name": "Mutant Plate",
+  "parts": [
+    {
+      "materials": ["mutant_carapace"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_plate", "iron"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Bulwarked",
+    "stats": [
+      {"stat": "toughness", "value": 0.05}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.2},
+        "do": [
+          {"type": "knockback", "strength": 1.5}
+        ]
+      }
+    ]
+  },
+  "words": ["Chitin-Plated", "Bulwarked"],
+  "tint": "#6E7A48"
+}

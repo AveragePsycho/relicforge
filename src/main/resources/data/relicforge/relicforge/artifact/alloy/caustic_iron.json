@@ -1,0 +1,36 @@
+{
+  "name": "Caustic Iron",
+  "parts": [
+    {
+      "materials": ["iron", "copper"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_bile"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Weeping",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.2, "cooldown": 4},
+        "do": [
+          {
+            "type": "cloud",
+            "radius": 2,
+            "seconds": 3,
+            "effects": [
+              {"type": "mob_effect", "effect": "minecraft:poison", "seconds": 2, "amplifier": 0}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Caustic", "Weeping"],
+  "tint": "#9AA04A"
+}

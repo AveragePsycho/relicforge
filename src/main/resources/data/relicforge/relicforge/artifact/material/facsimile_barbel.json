@@ -11,5 +11,24 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_barbel",
   "tint": "#8F8466",
-  "words": ["Whiskered", "Barbeled"]
+  "words": ["Whiskered", "Barbeled"],
+  "property": {
+    "name": "Feeling",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 15, "light_below": 6},
+        "do": [
+          {
+            "type": "reveal",
+            "what": "creatures",
+            "radius": 10,
+            "seconds": 4,
+            "target": "self",
+            "cue": "gloom"
+          }
+        ]
+      }
+    ]
+  }
 }

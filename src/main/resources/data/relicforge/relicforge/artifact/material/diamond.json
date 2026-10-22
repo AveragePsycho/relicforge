@@ -17,5 +17,12 @@
   "set": "adamant",
   "repair": "minecraft:diamond",
   "tint": "#6FE3E0",
-  "words": ["Diamond", "Adamant"]
+  "words": ["Diamond", "Adamant"],
+  "property": {
+    "name": "Unyielding",
+    "stats": [
+      {"stat": "toughness", "value": 0.04},
+      {"stat": "resistance", "value": 0.02}
+    ]
+  }
 }

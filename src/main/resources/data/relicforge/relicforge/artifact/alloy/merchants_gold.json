@@ -1,0 +1,36 @@
+{
+  "name": "Merchant's Gold",
+  "parts": [
+    {
+      "materials": ["gold"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["emerald"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Prosperous",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"chance": 0.25},
+        "do": [
+          {
+            "type": "give",
+            "item": "minecraft:gold_nugget",
+            "count": 2,
+            "top_up": false,
+            "target": "self",
+            "cue": "sun"
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Merchant's", "Tradesgold"],
+  "tint": "#D6C35A"
+}

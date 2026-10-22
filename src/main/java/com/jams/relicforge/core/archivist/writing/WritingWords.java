@@ -41,7 +41,9 @@ public class WritingWords implements WritingView.Words {
         String t = line.topic().name().toLowerCase(Locale.ROOT);
         return switch (line.topic()) {
             case ROLE -> text(line.slot() == 0 ? "writing.relicforge.line.role" : "writing.relicforge.line.second_role");
-            case PAYLOAD, MOTIF, MODIFIER, AFFIX -> text("writing.relicforge.line." + t + "_n", line.slot() + 1);
+            case PAYLOAD, MOTIF, MODIFIER, AFFIX, ALLOY -> text("writing.relicforge.line." + t + "_n", line.slot() + 1);
+            // rf489: units of the base metal, or of an alloyed material, by name.
+            case UNITS -> text("writing.relicforge.line.units", or("artifact.relicforge.material." + line.detail().replace(':', '.'), pretty(line.detail())));
             // A relic's elements are numbered slots; an artifact has its one.
             case ELEMENT -> line.id().contains(":") ? text("writing.relicforge.line.element_n", line.slot() + 1) : text("writing.relicforge.line.element");
             case SHIFT -> text("writing.relicforge.line.shift", line.detail());
@@ -71,7 +73,7 @@ public class WritingWords implements WritingView.Words {
             case BARGAIN -> or("bargain.relicforge." + value, pretty(value));
             case KIND -> or("artifact.relicforge.kind." + value, pretty(value));
             case BASE -> artifacts.base(value).map(b -> b.words().isEmpty() ? pretty(value) : b.words().get(0)).orElse(pretty(value));
-            case MATERIAL -> or("artifact.relicforge.material." + value.replace(':', '.'), pretty(value));
+            case MATERIAL, ALLOY -> or("artifact.relicforge.material." + value.replace(':', '.'), pretty(value));
             case QUALITY -> or("artifact.relicforge.quality." + value, pretty(value));
             case AFFIX -> affix(value);
             default -> value;
@@ -80,6 +82,7 @@ public class WritingWords implements WritingView.Words {
 
     @Override
     public String number(Line line, double value) {
+        if (line.topic() == WritingSheet.Topic.UNITS) return String.valueOf(Math.round(value));
         if (line.topic() == WritingSheet.Topic.POTENCY) {
             String v = String.format(Locale.ROOT, "%.2f", value);
             return value >= line.max() - 1e-9 ? text("writing.relicforge.at_top", v) : v;

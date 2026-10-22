@@ -1,6 +1,7 @@
 package com.jams.relicforge.workshop;
 
 import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.artifact.Alloying;
 import com.jams.relicforge.core.artifact.ArtifactKind;
 import com.jams.relicforge.core.artifact.ArtifactMaterial;
 import com.jams.relicforge.core.artifact.ArtifactPool;
@@ -32,18 +33,24 @@ import java.util.Optional;
  *   <li>at least {@link #MATERIAL_COUNT} of one artifact material (iron, diamond, a Facsimile's plates...):
  *       an artifact at its material's rank. Relic shards don't go in (rf325: no shard pile buys a Fabled or Mythic
  *       piece; Lattice Ingots are the one sure way).</li>
+ *   <li>rf489: a clutch of two or three materials, 4 to 8 units ({@link Alloying}): an alloy. The base metal (strictly
+ *       the most units, at least three) is {@code material} and sets the rank; the whole clutch is taken.</li>
  *   <li>one Exo Schematic and at least {@link #MATERIAL_COUNT} of one material: an Exosuit module at the material's rank,
  *       the anvil's pattern picking which module.</li>
  * </ul>
+ *
+ * @param clutch an artifact's materials and units (rf489), base metal included; one entry for a pure piece
  */
 public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, String material, Problem problem, long seed,
-                         List<String> patterns) {
+                         List<String> patterns, Map<String, Integer> clutch) {
     public static final int MATERIAL_COUNT = 3;
     public static final int CATALYST_COUNT = 3;
 
     public enum Problem {
         NONE, EMPTY, MIXED, FEW_RELICS, MANY_RELICS, SPREAD, SHARD_COUNT, SHARD_RANKS, UNKNOWN_ITEM, MIXED_MATERIALS,
-        FEW_MATERIALS, NO_PATTERN, SHARD_ARTIFACT, SCHEMATICS;
+        FEW_MATERIALS, NO_PATTERN, SHARD_ARTIFACT, SCHEMATICS,
+        // rf489: alloys
+        ALLOY_MATERIALS, ALLOY_UNITS, ALLOY_TIE;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -54,6 +61,15 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         }
     }
 
+    public HearthPlan {
+        clutch = clutch == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(clutch));
+    }
+
+    /** Whether the work is an alloy (rf489). */
+    public boolean alloy() {
+        return clutch.size() > 1;
+    }
+
     public boolean ok() {
         return problem == Problem.NONE;
     }
@@ -62,7 +78,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
     public static final List<String> FAMILIES = List.of("projectile", "area", "touch", "conjured", "channel", "zone", "construct", "dash");
 
     private static HearthPlan bad(Problem p) {
-        return new HearthPlan(JobKind.ARTIFACT, Rarity.COMMON, List.of(), "", p, 0, List.of());
+        return new HearthPlan(JobKind.ARTIFACT, Rarity.COMMON, List.of(), "", p, 0, List.of(), Map.of());
     }
 
     public static HearthPlan of(List<ItemStack> stacks, long worldSalt) {
@@ -97,7 +113,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
                 });
             }
             return new HearthPlan(JobKind.FUSION, Fusion.resultRarity(relics), ranked(el), "", Problem.NONE,
-                    Fusion.resultSeed(relics, worldSalt), families);
+                    Fusion.resultSeed(relics, worldSalt), families, Map.of());
         }
 
         if (others.isEmpty()) {
@@ -113,12 +129,12 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
                 for (String a : RelicShardItem.affinity(s)) if (a.startsWith("element:")) el.merge(a.substring(8), s.getCount(), Integer::sum);
             }
             if (count != RelicGenerator.SHARDS_PER_RELIC) return bad(Problem.SHARD_COUNT);
-            return new HearthPlan(JobKind.SHARDS, rank, ranked(el), "", Problem.NONE, 0, List.of());
+            return new HearthPlan(JobKind.SHARDS, rank, ranked(el), "", Problem.NONE, 0, List.of(), Map.of());
         }
 
         ArtifactPool pool = RelicContent.artifacts();
-        ArtifactMaterial material = null;
-        int count = 0, schematics = 0;
+        Map<String, Integer> clutch = new LinkedHashMap<>();
+        int schematics = 0;
         for (ItemStack s : others) {
             if (schematic(s)) {
                 schematics += s.getCount();
@@ -126,36 +142,71 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
             }
             ArtifactMaterial m = materialOf(pool, s);
             if (m == null) return bad(Problem.UNKNOWN_ITEM);
-            if (material != null && !material.id().equals(m.id())) return bad(Problem.MIXED_MATERIALS);
-            material = m;
-            count += s.getCount();
+            clutch.merge(m.id(), s.getCount(), Integer::sum);
         }
-        if (material == null || count < MATERIAL_COUNT) return bad(Problem.FEW_MATERIALS);
+        if (clutch.isEmpty()) return bad(Problem.FEW_MATERIALS);
         if (!shards.isEmpty()) return bad(Problem.SHARD_ARTIFACT);
+        if (schematics > 1) return bad(Problem.SCHEMATICS);
+        // rf489: two or three materials are an alloy (an Exosuit module stays one metal).
+        if (clutch.size() > 1) {
+            if (schematics > 0) return bad(Problem.MIXED_MATERIALS);
+            switch (Alloying.check(clutch)) {
+                case TOO_MANY_MATERIALS -> {
+                    return bad(Problem.ALLOY_MATERIALS);
+                }
+                case TOO_MANY_UNITS -> {
+                    return bad(Problem.ALLOY_UNITS);
+                }
+                case NO_BASE -> {
+                    return bad(Problem.FEW_MATERIALS);
+                }
+                case BASE_TIE -> {
+                    return bad(Problem.ALLOY_TIE);
+                }
+                default -> {
+                }
+            }
+        }
+        ArtifactMaterial material = pool.material(Alloying.base(clutch)).orElse(null);
+        if (material == null || clutch.get(material.id()) < MATERIAL_COUNT) return bad(Problem.FEW_MATERIALS);
         Map<String, Integer> el = new LinkedHashMap<>();
         Rarity rarity = material.minRarity();
-        for (String e : material.elements()) if (Stats.ELEMENTS.contains(e)) el.merge(e, 1, Integer::sum);
-        if (schematics > 1) return bad(Problem.SCHEMATICS);
+        for (Map.Entry<String, Integer> e : clutch.entrySet()) {
+            ArtifactMaterial m = pool.material(e.getKey()).orElse(null);
+            if (m != null) for (String x : m.elements()) if (Stats.ELEMENTS.contains(x)) el.merge(x, e.getValue(), Integer::sum);
+        }
         if (schematics == 1) {
             return new HearthPlan(JobKind.MODULE, rarity, ranked(el), material.id(), Problem.NONE, 0,
-                    com.jams.relicforge.core.exo.ExoModule.ids());
+                    com.jams.relicforge.core.exo.ExoModule.ids(), clutch);
         }
+        List<String> patterns = patterns(pool, material, rarity, clutch.size() > 1);
+        if (patterns.isEmpty()) return bad(Problem.NO_PATTERN);
+        return new HearthPlan(JobKind.ARTIFACT, rarity, ranked(el), material.id(), Problem.NONE, 0, patterns, clutch);
+    }
+
+    /** The kinds an artifact of this base metal and rank can be shaped into; an alloy is never a utility piece (rf489). */
+    public static List<String> patterns(ArtifactPool pool, ArtifactMaterial material, Rarity rarity, boolean alloy) {
         List<String> patterns = new ArrayList<>();
         for (ArtifactKind k : ArtifactKind.values()) {
-            final Rarity r = rarity;
-            if (material.fits(k) && pool.bases(k).stream().anyMatch(b -> r.atLeast(b.minRarity()))) patterns.add(k.id());
+            if (alloy && k.utility()) continue;
+            if (material.fits(k) && pool.bases(k).stream().anyMatch(b -> rarity.atLeast(b.minRarity()))) patterns.add(k.id());
         }
-        if (patterns.isEmpty()) return bad(Problem.NO_PATTERN);
-        return new HearthPlan(JobKind.ARTIFACT, rarity, ranked(el), material.id(), Problem.NONE, 0, patterns);
+        return patterns;
     }
 
     /**
      * How much of each stack a job takes, as copies in the same order (empty where none is taken).
      * Relics and shards go whole (a shard job needs exactly ten); an artifact takes only {@link #MATERIAL_COUNT} of its material and leaves the rest.
+     * An alloy (rf489) takes its whole clutch: the units are its recipe.
      */
     public static List<ItemStack> taken(List<ItemStack> stacks) {
         List<ItemStack> out = new ArrayList<>();
-        int material = MATERIAL_COUNT;
+        java.util.Set<String> kinds = new java.util.HashSet<>();
+        for (ItemStack s : stacks) {
+            ArtifactMaterial m = s.isEmpty() ? null : materialOf(RelicContent.artifacts(), s);
+            if (m != null) kinds.add(m.id());
+        }
+        int material = kinds.size() > 1 ? Integer.MAX_VALUE : MATERIAL_COUNT;
         for (ItemStack s : stacks) {
             if (s.isEmpty()) {
                 out.add(ItemStack.EMPTY);

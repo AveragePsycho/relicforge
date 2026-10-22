@@ -4,8 +4,10 @@ python3 tools/gen_artifact_models.py
 
 Every artifact kind is built from cuboids, like the conjured forms (tools/gen_conjured_models.py),
 and textured from a small set of greyscale material textures in textures/item/artifact/model/:
-- "metal" and "dark" use tintindex 0, so they take the piece's material colour
+- "metal" uses tintindex 0, so it takes the piece's material colour
   (artifact.ArtifactColors: an elemental material takes its element's);
+- "dark" (fullers, guards, pommels, sockets) uses tintindex 2: the material colour too, but an alloy's
+  second metal (rf489), so an alloyed blade shows its other metal down the fuller and on the guard;
 - "trim" and "gem" use tintindex 1, the rank's colour; gems are full-bright, so a piece's rank
   glints in the dark;
 - "wood", "leather", "string" and "fletch" are untinted.
@@ -157,7 +159,7 @@ def slit(x, y):
 for name, fn in [('brass', brass), ('sac', sac), ('slit', slit)]:
     tex(name, fn)
 
-TINT = {'metal': 0, 'dark': 0, 'trim': 1, 'gem': 1, 'cloth': 0, 'hide': 0, 'mail': 0, 'stone': 0}
+TINT = {'metal': 0, 'dark': 2, 'trim': 1, 'gem': 1, 'cloth': 0, 'hide': 0, 'mail': 0, 'stone': 0}
 GLOWING = {'gem', 'sodium'}
 
 # --- model building ---------------------------------------------------------------------------

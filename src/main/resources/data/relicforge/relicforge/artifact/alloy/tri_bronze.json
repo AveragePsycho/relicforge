@@ -1,0 +1,44 @@
+{
+  "name": "Tri-Bronze",
+  "parts": [
+    {
+      "materials": ["copper"],
+      "min": 0.375,
+      "max": 0.6
+    },
+    {
+      "materials": ["iron"],
+      "min": 0.125,
+      "max": 0.375
+    },
+    {
+      "materials": ["gold"],
+      "min": 0.125,
+      "max": 0.375
+    }
+  ],
+  "property": {
+    "name": "Grounded",
+    "stats": [
+      {"stat": "lightning_resistance", "value": 0.15}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.2, "cooldown": 6},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "storm",
+            "effects": [
+              {"type": "shock", "share": 0.3}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Tri-Bronze"],
+  "tint": "#B07040"
+}

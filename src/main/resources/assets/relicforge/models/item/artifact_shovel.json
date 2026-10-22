@@ -30,7 +30,7 @@
       7.4
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "south": {
      "uv": [
@@ -40,7 +40,7 @@
       7.4
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "east": {
      "uv": [
@@ -50,7 +50,7 @@
       7.4
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "west": {
      "uv": [
@@ -60,7 +60,7 @@
       7.4
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "up": {
      "uv": [
@@ -70,7 +70,7 @@
       7.0
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "down": {
      "uv": [
@@ -80,7 +80,7 @@
       7.0
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     }
    }
   },
@@ -104,7 +104,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "south": {
      "uv": [
@@ -114,7 +114,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "east": {
      "uv": [
@@ -124,7 +124,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "west": {
      "uv": [
@@ -134,7 +134,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "up": {
      "uv": [
@@ -144,7 +144,7 @@
       12.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "down": {
      "uv": [
@@ -154,7 +154,7 @@
       12.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     }
    }
   },
@@ -178,7 +178,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "south": {
      "uv": [
@@ -188,7 +188,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "east": {
      "uv": [
@@ -198,7 +198,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "west": {
      "uv": [
@@ -208,7 +208,7 @@
       11.2
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "up": {
      "uv": [
@@ -218,7 +218,7 @@
       12.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "down": {
      "uv": [
@@ -228,7 +228,7 @@
       12.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     }
    }
   },
@@ -660,7 +660,7 @@
       10.8
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "south": {
      "uv": [
@@ -670,7 +670,7 @@
       10.8
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "east": {
      "uv": [
@@ -680,7 +680,7 @@
       10.8
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "west": {
      "uv": [
@@ -690,7 +690,7 @@
       10.8
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "up": {
      "uv": [
@@ -700,7 +700,7 @@
       12.0
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "down": {
      "uv": [
@@ -710,7 +710,7 @@
       12.0
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     }
    }
   },
@@ -1030,7 +1030,7 @@
       10.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "south": {
      "uv": [
@@ -1040,7 +1040,7 @@
       10.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "east": {
      "uv": [
@@ -1050,7 +1050,7 @@
       10.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "west": {
      "uv": [
@@ -1060,7 +1060,7 @@
       10.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "up": {
      "uv": [
@@ -1070,7 +1070,7 @@
       14.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     },
     "down": {
      "uv": [
@@ -1080,7 +1080,7 @@
       14.6
      ],
      "texture": "#dark",
-     "tintindex": 0
+     "tintindex": 2
     }
    }
   },

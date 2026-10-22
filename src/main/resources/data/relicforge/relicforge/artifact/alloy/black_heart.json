@@ -1,0 +1,29 @@
+{
+  "name": "Black Heart",
+  "parts": [
+    {
+      "materials": ["mutant_heart"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["blight_ichor"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Undying",
+    "rules": [
+      {
+        "when": "low_health",
+        "if": {"cooldown": 180},
+        "do": [
+          {"type": "undying", "seconds": 5, "health": 0.25, "target": "self", "cue": "gloom"}
+        ]
+      }
+    ]
+  },
+  "words": ["Black-Hearted", "Undying"],
+  "tint": "#3A1A22"
+}

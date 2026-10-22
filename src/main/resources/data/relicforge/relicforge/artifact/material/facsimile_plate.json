@@ -16,5 +16,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_plate",
   "tint": "#8E8A7E",
-  "words": ["Plated", "Facsimile"]
+  "words": ["Plated", "Facsimile"],
+  "property": {
+    "name": "Plated",
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"cooldown": 10},
+        "do": [
+          {"type": "ward", "share": 0.2, "seconds": 3, "target": "self"}
+        ]
+      }
+    ]
+  }
 }

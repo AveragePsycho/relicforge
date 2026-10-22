@@ -81,6 +81,12 @@ public final class WorkpieceNbt {
             Stage s = Stage.byId(id);
             if (s != null) w.retried.add(s);
         }
+        ListTag clutch = t.getList("Clutch", Tag.TAG_COMPOUND); // rf489
+        for (int i = 0; i < clutch.size(); i++) {
+            CompoundTag c = clutch.getCompound(i);
+            w.clutch.put(c.getString("Material"), c.getInt("Units"));
+            if (c.contains("Melt")) w.melts.put(c.getString("Material"), c.getDouble("Melt"));
+        }
         return w;
     }
 
@@ -115,6 +121,17 @@ public final class WorkpieceNbt {
         List<String> retried = new ArrayList<>();
         for (Stage s : w.retried) retried.add(s.id());
         t.put("Retried", strings(retried));
+        if (!w.clutch.isEmpty()) {
+            ListTag clutch = new ListTag();
+            w.clutch.forEach((m, n) -> {
+                CompoundTag c = new CompoundTag();
+                c.putString("Material", m);
+                c.putInt("Units", n);
+                if (w.melts.containsKey(m)) c.putDouble("Melt", w.melts.get(m));
+                clutch.add(c);
+            });
+            t.put("Clutch", clutch);
+        }
     }
 
     public static String material(ItemStack stack) {

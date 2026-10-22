@@ -1,0 +1,32 @@
+{
+  "name": "Lattice Steel",
+  "parts": [
+    {
+      "materials": ["annex_lattice"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["iron", "netherite", "diamond"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Gridded",
+    "stats": [
+      {"stat": "resistance", "value": 0.04}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.15, "cooldown": 8},
+        "do": [
+          {"type": "ward", "share": 0.4, "seconds": 4, "target": "self", "cue": "rune"}
+        ]
+      }
+    ]
+  },
+  "words": ["Lattice-Steel", "Gridded"],
+  "tint": "#9AD0F0"
+}

@@ -20,10 +20,30 @@ public class HeatScreen extends WorkshopScreen {
     private static final double TOP = 1.2;
     private final HeatGame game;
     private int pumpAnim, lastFx = -10;
+    /** rf489: an alloy's materials in melt order (empty for one material), their colours and the items they are. */
+    private final List<String> melts;
+    private final int[] tints;
+    private final List<net.minecraft.world.item.ItemStack> icons = new java.util.ArrayList<>();
+    private int lastPhase;
 
     public HeatScreen(StageOpenPacket open) {
         super(open);
-        game = new HeatGame(open.volatility(), window, open.seed());
+        melts = open.stage() == com.jams.relicforge.core.workshop.Stage.HEAT ? open.options() : List.of();
+        game = melts.size() > 1 ? HeatGame.alloy(open.volatility(), window, open.seed(), melts.size())
+                : new HeatGame(open.volatility(), window, open.seed());
+        tints = new int[melts.size()];
+        for (int i = 0; i < melts.size(); i++) {
+            var m = com.jams.relicforge.RelicContent.artifacts().material(melts.get(i)).orElse(null);
+            tints[i] = m == null ? 0xF2C14E : m.tint() & 0xFFFFFF;
+            var item = m == null ? null : net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                    net.minecraft.resources.ResourceLocation.tryParse(m.repair()));
+            icons.add(item == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(item));
+        }
+    }
+
+    /** The band's colour: the furnace's gold, or the melting material's own (rf489). */
+    private int bandColour(int phase) {
+        return melts.size() > 1 ? lerpColour(0xF2C14E, tints[phase], 0.65) & 0xFFFFFF : 0xF2C14E;
     }
 
     private void pump() {
@@ -42,6 +62,12 @@ public class HeatScreen extends WorkshopScreen {
         if (finished()) return;
         game.tick();
         if (pumpAnim > 0) pumpAnim--;
+        // rf489: the next material starts to take: the fire roars up a note.
+        if (game.phase() != lastPhase) {
+            lastPhase = game.phase();
+            sound(SoundEvents.BLAZE_SHOOT, 0.7f + 0.15f * lastPhase, 0.35f);
+            fx(ForgeFxPacket.Kind.PUMP);
+        }
         if (game.meltdown() > 0.3 && ticks() % 10 == 0) {
             fx(ForgeFxPacket.Kind.OVERHEAT);
             hit(0.3f);
@@ -56,7 +82,7 @@ public class HeatScreen extends WorkshopScreen {
                     : Component.translatable("screen.relicforge.workshop.result", Component.translatable("workshop.relicforge.measure.heat"),
                     Math.round(game.purity() * 100) + "%");
             if (game.disaster()) hit(1.0f);
-            send(game.disaster(), game.purity(), 0, "", List.of(), List.of(), 0, text, game.report());
+            send(game.disaster(), game.purity(), 0, "", List.of(), melts.size() > 1 ? game.melts() : List.of(), 0, text, game.report());
         }
     }
 
@@ -89,7 +115,8 @@ public class HeatScreen extends WorkshopScreen {
             g.fill(gx, gy + i, gx + gw, gy + i + 1, lerpColour(0x1A130D, 0x3A1A10, t));
         }
         int bandTop = gy + (int) ((1 - game.high() / TOP) * gh), bandBottom = gy + (int) ((1 - game.low() / TOP) * gh);
-        g.fill(gx, bandTop, gx + gw, bandBottom, game.inBand() ? 0xC0F2C14E : 0x80B07A2E);
+        int band = bandColour(game.phase());
+        g.fill(gx, bandTop, gx + gw, bandBottom, game.inBand() ? 0xC0000000 | band : 0x80000000 | lerpColour(band, 0x5A3A1A, 0.4) & 0xFFFFFF);
         // The white-hot core of the band.
         double coreHalf = game.half / 3;
         int coreTop = gy + (int) ((1 - (game.centre() + coreHalf) / TOP) * gh), coreBottom = gy + (int) ((1 - (game.centre() - coreHalf) / TOP) * gh);
@@ -100,7 +127,15 @@ public class HeatScreen extends WorkshopScreen {
             double c = game.centreAt(game.ticks() + k * 2);
             int t0 = gy + (int) ((1 - (c + game.half) / TOP) * gh), t1 = gy + (int) ((1 - (c - game.half) / TOP) * gh);
             int alpha = (int) (0x70 * (1 - k / 21.0));
-            g.fill(ax + k - 1, t0, ax + k, t1, alpha << 24 | 0xF2C14E);
+            g.fill(ax + k - 1, t0, ax + k, t1, alpha << 24 | bandColour(game.phaseAt(game.ticks() + k * 2)));
+        }
+        // rf489: the clutch, lowest melting point at the foot: what's melting now sits beside the band, the rest dimmed.
+        for (int i = 0; i < icons.size(); i++) {
+            int iy = gy + gh - 18 - i * 20;
+            boolean now = i == game.phase(), done = i < game.phase();
+            g.fill(gx - 22, iy - 1, gx - 4, iy + 17, now ? 0xFF000000 | tints[i] : done ? 0x60303030 : 0x40000000);
+            g.renderItem(icons.get(i), gx - 21, iy);
+            if (!now) g.fill(gx - 22, iy - 1, gx - 4, iy + 17, 0x90000000);
         }
         int melt = gy + (int) ((1 - HeatGame.MELT / TOP) * gh);
         g.fill(gx - 4, melt, gx + gw + 4, melt + 1, BAD);

@@ -115,8 +115,10 @@ public final class GuideView {
         if (y < FOOT_Y - 2 || y > FOOT_Y + 14) return -1;
         if (x >= PAGE_X && x < PAGE_X + 20) return -2;
         if (x >= PAGE_X + PAGE_W - 20 && x < PAGE_X + PAGE_W) return -3;
-        int[] dots = dots(chapters().get(chapter));
-        for (int i = 0; i < dots.length; i++) if (x >= dots[i] - 2 && x < dots[i] + DOT + 2) return i;
+        GuideChapter ch = chapters().get(chapter);
+        int[] dots = dots(ch);
+        int dw = dotWidth(ch), pad = dw < DOT ? 0 : 2;
+        for (int i = 0; i < dots.length; i++) if (x >= dots[i] - pad && x < dots[i] + Math.max(dw + pad, pitch(ch))) return i;
         return -1;
     }
 
@@ -124,14 +126,12 @@ public final class GuideView {
 
     /**
      * Each page dot's left edge, centred between the arrows: 12 apart, closer when a long chapter needs it,
-     * with a gap where a section starts (rf377).
+     * with a gap where a section starts (rf377). A chapter too long even for touching dots (rf489: the alloy pages)
+     * draws them narrower ({@link #dotWidth}).
      */
     private static int[] dots(GuideChapter ch) {
-        int n = ch.pages().size(), gaps = 0;
-        for (int i = 0; i < n; i++) if (ch.startsSection(i)) gaps++;
-        int room = PAGE_W - 48 - DOT - gaps * SECTION_GAP;
-        int pitch = n < 2 ? 12 : Math.max(DOT + 1, Math.min(12, room / (n - 1)));
-        int x = PAGE_X + PAGE_W / 2 - (Math.max(0, n - 1) * pitch + DOT + gaps * SECTION_GAP) / 2;
+        int n = ch.pages().size(), gaps = gaps(ch), pitch = pitch(ch), dw = dotWidth(ch);
+        int x = PAGE_X + PAGE_W / 2 - (Math.max(0, n - 1) * pitch + dw + gaps * SECTION_GAP) / 2;
         int[] out = new int[n];
         for (int i = 0; i < n; i++) {
             if (ch.startsSection(i)) x += SECTION_GAP;
@@ -139,6 +139,23 @@ public final class GuideView {
             x += pitch;
         }
         return out;
+    }
+
+    private static int gaps(GuideChapter ch) {
+        int gaps = 0;
+        for (int i = 0; i < ch.pages().size(); i++) if (ch.startsSection(i)) gaps++;
+        return gaps;
+    }
+
+    private static int pitch(GuideChapter ch) {
+        int n = ch.pages().size();
+        int room = PAGE_W - 48 - DOT - gaps(ch) * SECTION_GAP;
+        return n < 2 ? 12 : Math.max(3, Math.min(12, room / (n - 1)));
+    }
+
+    /** How wide a chapter's page dots are: {@link #DOT}, narrower when they'd otherwise run into each other. */
+    static int dotWidth(GuideChapter ch) {
+        return Math.min(DOT, pitch(ch) - 1);
     }
 
     /** A click; returns whether it turned the book (so the screen plays the page sound). */
@@ -213,13 +230,13 @@ public final class GuideView {
         }
         // Page dots and arrows.
         int[] dots = dots(ch);
-        int foot = footAt(mx, my);
+        int foot = footAt(mx, my), dw = dotWidth(ch);
         for (int i = 0; i < dots.length; i++) {
             int col = i == page ? Draw.EMBER : i == foot ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK;
-            c.fill(ox + dots[i], oy + FOOT_Y + 4, ox + dots[i] + DOT, oy + FOOT_Y + 7, col);
+            c.fill(ox + dots[i], oy + FOOT_Y + 4, ox + dots[i] + dw, oy + FOOT_Y + 7, col);
             // Hovering a dot in a sectioned chapter names its section.
             GuideChapter.Section s = ch.sectionOf(i);
-            if (s != null) c.tip(ox + dots[i] - 2, oy + FOOT_Y, DOT + 4, 12, s.title());
+            if (s != null) c.tip(ox + dots[i] - (dw < DOT ? 0 : 2), oy + FOOT_Y, dw < DOT ? dw + 1 : DOT + 4, 12, s.title());
         }
         arrowButton(c, ox + PAGE_X + 2, oy + FOOT_Y, "=<", canTurn(-1), foot == -2);
         arrowButton(c, ox + PAGE_X + PAGE_W - 18, oy + FOOT_Y, "=>", canTurn(1), foot == -3);

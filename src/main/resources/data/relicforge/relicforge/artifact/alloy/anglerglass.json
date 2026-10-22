@@ -1,0 +1,36 @@
+{
+  "name": "Anglerglass",
+  "parts": [
+    {
+      "materials": ["facsimile_lure", "facsimile_eye"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_lure", "facsimile_eye", "quartz"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Lamplit",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 15, "light_below": 8},
+        "do": [
+          {
+            "type": "reveal",
+            "what": "creatures",
+            "radius": 20,
+            "seconds": 5,
+            "target": "self",
+            "cue": "deep"
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Anglerglass", "Lamplit"],
+  "tint": "#8FE8D2"
+}

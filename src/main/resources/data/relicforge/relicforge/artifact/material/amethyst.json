@@ -9,5 +9,17 @@
   "set": "resonant",
   "repair": "minecraft:amethyst_shard",
   "tint": "#A77BDB",
-  "words": ["Amethyst", "Resonant"]
+  "words": ["Amethyst", "Resonant"],
+  "property": {
+    "name": "Ringing",
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 6},
+        "do": [
+          {"type": "restore", "resource": "mana", "share": 0.05, "cue": "mana"}
+        ]
+      }
+    ]
+  }
 }

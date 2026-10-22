@@ -38,12 +38,31 @@ public final class ArtifactColors {
         }).orElse(0x808080);
     }
 
-    /** For item models: layer 0 is the body (material), layer 1 the accent (rank). */
+    /**
+     * The dark parts of a piece (rf489): a named alloy's own colour, a plain mix's biggest minor material, or the
+     * body's colour on a piece of one material.
+     */
+    public static int alloy(ItemStack stack) {
+        ArtifactProfile p = ArtifactNbt.profile(stack);
+        if (p == null) return 0xA0A0A0;
+        if (p.alloy() != null) return p.alloy().tint() & 0xFFFFFF;
+        com.jams.relicforge.core.artifact.ArtifactGenome.Part top = null;
+        for (var part : p.genome().alloy().parts()) if (top == null || part.share() > top.share()) top = part;
+        if (top == null) return material(stack);
+        var m = com.jams.relicforge.RelicContent.artifacts().material(top.material()).orElse(null);
+        if (m == null) return material(stack);
+        int tint = m.elemental() && !top.element().isEmpty() ? ElementStyle.of(top.element()).color() & 0xFFFFFF : m.tint() & 0xFFFFFF;
+        // Inclusions only fleck it: mostly the body's colour.
+        return top.inclusion() ? blend(material(stack), tint, 0.35) : tint;
+    }
+
+    /** For item models: layer 0 is the body (material), layer 1 the accent (rank), layer 2 the dark parts (alloy). */
     public static int tint(ItemStack stack, int layer) {
         return switch (layer) {
             case 0 -> stack.getItem() instanceof net.minecraft.world.item.DyeableLeatherItem d && d.hasCustomColor(stack)
                     ? d.getColor(stack) : material(stack);   // a dyed armour piece shows its dye in the inventory too
             case 1 -> rarity(stack);
+            case 2 -> alloy(stack);
             default -> -1;
         };
     }

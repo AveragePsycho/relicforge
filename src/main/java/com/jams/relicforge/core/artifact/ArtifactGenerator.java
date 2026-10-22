@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -116,6 +117,27 @@ public final class ArtifactGenerator {
         return Optional.of(new ArtifactGenome(seed, rarity, quality, kind, base.id(), material.id(), element, baseRolls, matRolls, affixes, name));
     }
 
+    /**
+     * rf489: a forged piece made from a clutch of materials ({@link Alloying}): its minors, how each melted, and the named
+     * alloy they made, whose word takes the base metal's place in the name (picked from the same stream, so nothing else in
+     * the name moves). A clutch of one material leaves the piece as it is.
+     *
+     * @param clutch material id to units, the base metal (the piece's material) included
+     * @param melts  material id to how well it melted at the furnace (missing: clean)
+     */
+    public ArtifactGenome alloyed(ArtifactGenome g, Map<String, Integer> clutch, Map<String, Double> melts) {
+        if (clutch.size() < 2 || g.kind().utility()) return g;
+        ArtifactGenome.Alloy a = Alloying.alloy(pool, g.seed(), clutch, melts, g.element());
+        ArtifactGenome out = g.withAlloy(a);
+        ArtifactAlloy named = pool.alloy(a.named()).orElse(null);
+        ArtifactBase base = pool.base(g.base()).orElse(null);
+        ArtifactMaterial material = pool.material(g.material()).orElse(null);
+        if (named != null && base != null && material != null) {
+            out = out.withName(ArtifactNames.name(new SeededRandom(g.seed()).fork("name"), base, material, g.element(), g.affixes(), pool, named));
+        }
+        return out;
+    }
+
     private List<ArtifactGenome.Affix> affixes(SeededRandom r, ArtifactKind kind, Rarity rarity, int slots, String element) {
         List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream().filter(a -> !a.flaw() && a.fits(kind, rarity)).toList());
         List<ArtifactGenome.Affix> out = new ArrayList<>();
@@ -219,8 +241,7 @@ public final class ArtifactGenerator {
                 affixes.add(new ArtifactGenome.Affix(a.id(), "", rolls(r, a.stats().size())));
             }
         }
-        return new ArtifactGenome(g.seed(), g.rarity(), g.quality(), g.kind(), g.base(), g.material(), g.element(),
-                g.baseRolls(), g.materialRolls(), affixes, g.name(), g.sigils());
+        return g.withAffixes(affixes);
     }
 
     /**

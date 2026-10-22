@@ -9,5 +9,11 @@
   "set": "ironclad",
   "repair": "minecraft:iron_ingot",
   "tint": "#D8D8D8",
-  "words": ["Iron"]
+  "words": ["Iron"],
+  "property": {
+    "name": "Steadfast",
+    "stats": [
+      {"stat": "knockback_res", "value": 0.1}
+    ]
+  }
 }

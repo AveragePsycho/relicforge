@@ -46,6 +46,18 @@ public final class WorkState {
      * comes back: still set at the next station use means the player walked away from it, which counts (rf486).
      */
     public Stage open;
+    /**
+     * An alloy's clutch (rf489): material id to units, the base metal first; empty for one material. The furnace melts
+     * each in its own band ({@link HeatGame#alloy}).
+     */
+    public final Map<String, Integer> clutch = new java.util.LinkedHashMap<>();
+    /** An alloy's melts: material id to how well it melted at the furnace, 0..1 (rf489). */
+    public final Map<String, Double> melts = new java.util.LinkedHashMap<>();
+
+    public boolean alloy() {
+        return clutch.size() > 1;
+    }
+
     /** Stages played again by spending a Phoenix Cinder (rf486): once each, and a retried work never rises into Fabled. */
     public final java.util.Set<Stage> retried = java.util.EnumSet.noneOf(Stage.class);
 

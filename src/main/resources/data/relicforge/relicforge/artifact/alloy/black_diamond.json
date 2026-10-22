@@ -1,0 +1,32 @@
+{
+  "name": "Black Diamond",
+  "parts": [
+    {
+      "materials": ["diamond"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["netherite"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Adamantine",
+    "stats": [
+      {"stat": "toughness", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.1, "cooldown": 15},
+        "do": [
+          {"type": "ward", "share": 0.4, "seconds": 4, "target": "self", "cue": "holy"}
+        ]
+      }
+    ]
+  },
+  "words": ["Black Diamond", "Jet"],
+  "tint": "#2E3A44"
+}

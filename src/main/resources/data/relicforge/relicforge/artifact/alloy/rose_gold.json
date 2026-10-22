@@ -1,0 +1,29 @@
+{
+  "name": "Rose Gold",
+  "parts": [
+    {
+      "materials": ["copper"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["gold"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Charming",
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.15, "cooldown": 10},
+        "do": [
+          {"type": "pacify", "seconds": 4, "cue": "sun"}
+        ]
+      }
+    ]
+  },
+  "words": ["Rose Gold", "Rosegilt"],
+  "tint": "#E8A08A"
+}

@@ -1,0 +1,37 @@
+{
+  "name": "Boiler Brass",
+  "parts": [
+    {
+      "materials": ["pressure_gauge"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["copper", "gold"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Venting",
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"cooldown": 10},
+        "do": [
+          {
+            "type": "cloud",
+            "radius": 2,
+            "seconds": 3,
+            "effects": [
+              {"type": "confuse", "seconds": 1},
+              {"type": "ignite", "seconds": 1}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Boiler-Brass", "Venting"],
+  "tint": "#C08A48"
+}

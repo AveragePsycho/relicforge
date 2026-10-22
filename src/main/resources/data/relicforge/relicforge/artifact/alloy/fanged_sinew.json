@@ -1,0 +1,32 @@
+{
+  "name": "Fanged Sinew",
+  "parts": [
+    {
+      "materials": ["facsimile_tooth", "facsimile_fang"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_sinew", "facsimile_cord"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Rending",
+    "stats": [
+      {"stat": "crit_chance", "value": 0.03}
+    ],
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 3},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:wither", "seconds": 3, "amplifier": 0}
+        ]
+      }
+    ]
+  },
+  "words": ["Rending", "Fanged"],
+  "tint": "#E0C8B0"
+}

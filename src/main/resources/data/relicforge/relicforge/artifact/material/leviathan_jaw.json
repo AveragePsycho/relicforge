@@ -20,5 +20,24 @@
   "set": "facsimile",
   "repair": "relicforge:leviathan_jaw",
   "tint": "#CFC6A6",
-  "words": ["Leviathan", "Intake"]
+  "words": ["Leviathan", "Intake"],
+  "property": {
+    "name": "Engulfing",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 6},
+        "do": [
+          {
+            "type": "area",
+            "radius": 4,
+            "cue": "deep",
+            "effects": [
+              {"type": "pull", "strength": 0.8}
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -1,0 +1,26 @@
+{
+  "name": "Overdue",
+  "parts": [
+    {
+      "materials": ["library_card"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["amethyst", "quartz"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Annotated",
+    "stats": [
+      {"stat": "intellect", "value": 2}
+    ],
+    "modifiers": [
+      {"stat": "cooldown", "multiply": 0.95}
+    ]
+  },
+  "words": ["Annotated", "Overdue"],
+  "tint": "#D8C8A0"
+}

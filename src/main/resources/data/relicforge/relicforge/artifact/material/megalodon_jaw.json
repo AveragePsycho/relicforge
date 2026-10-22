@@ -20,5 +20,17 @@
   "set": "facsimile",
   "repair": "relicforge:megalodon_jaw",
   "tint": "#E4DCC0",
-  "words": ["Megalodon", "Abyssal"]
+  "words": ["Megalodon", "Abyssal"],
+  "property": {
+    "name": "Frenzied",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"target_health_below": 0.5},
+        "do": [
+          {"type": "damage", "share": 0.25, "cue": "blood"}
+        ]
+      }
+    ]
+  }
 }

@@ -1,0 +1,32 @@
+{
+  "name": "Blacksteel",
+  "parts": [
+    {
+      "materials": ["netherite"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["iron"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Smouldering",
+    "stats": [
+      {"stat": "melee_damage", "value": 0.05}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.25},
+        "do": [
+          {"type": "ignite", "seconds": 4}
+        ]
+      }
+    ]
+  },
+  "words": ["Blacksteel"],
+  "tint": "#3A3438"
+}

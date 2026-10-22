@@ -20,5 +20,27 @@
   "set": "lattice",
   "repair": "relicforge:lattice_ingot",
   "tint": "#7FD8FF",
-  "words": ["Lattice", "Annexed"]
+  "words": ["Lattice", "Annexed"],
+  "property": {
+    "name": "Annexed",
+    "stats": [
+      {"stat": "element_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.1, "cooldown": 3},
+        "do": [
+          {
+            "type": "area",
+            "radius": 2.5,
+            "cue": "rune",
+            "effects": [
+              {"type": "damage", "share": 0.3}
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

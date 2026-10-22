@@ -11,5 +11,24 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_eye",
   "tint": "#7FC8B4",
-  "words": ["Watching", "Eyed"]
+  "words": ["Watching", "Eyed"],
+  "property": {
+    "name": "Watching",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 20},
+        "do": [
+          {
+            "type": "reveal",
+            "what": "monsters",
+            "radius": 16,
+            "seconds": 4,
+            "target": "self",
+            "cue": "farsight"
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -1,0 +1,36 @@
+{
+  "name": "Filter Bone",
+  "parts": [
+    {
+      "materials": ["leviathan_baleen"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_rib", "leviathan_jaw", "megalodon_jaw"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Filter-Fed",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 1},
+        "do": [
+          {
+            "type": "resist",
+            "damage": ["drowning"],
+            "share": 0.6,
+            "seconds": 2,
+            "target": "self",
+            "held": true
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Filter-Bone", "Baleen"],
+  "tint": "#4A443C"
+}

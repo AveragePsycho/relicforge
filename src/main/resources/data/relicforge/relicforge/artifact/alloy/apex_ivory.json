@@ -1,0 +1,32 @@
+{
+  "name": "Apex Ivory",
+  "parts": [
+    {
+      "materials": ["megalodon_jaw", "leviathan_jaw"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["megalodon_jaw", "leviathan_jaw", "facsimile_fang"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Apex",
+    "stats": [
+      {"stat": "crit_damage", "value": 0.15}
+    ],
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"target": "large"},
+        "do": [
+          {"type": "damage", "share": 0.4, "cue": "deep"}
+        ]
+      }
+    ]
+  },
+  "words": ["Apex", "Ivory"],
+  "tint": "#EAE0C4"
+}

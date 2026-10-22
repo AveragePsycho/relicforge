@@ -1,0 +1,32 @@
+{
+  "name": "Abyssal Brass",
+  "parts": [
+    {
+      "materials": ["pressure_gauge"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["leviathan_baleen"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Pressurised",
+    "stats": [
+      {"stat": "water_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 5, "self": "underwater"},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:night_vision", "seconds": 16, "amplifier": 0, "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Abyssal", "Deep-Gauged"],
+  "tint": "#8A6A40"
+}

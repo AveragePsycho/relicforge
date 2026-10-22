@@ -20,11 +20,25 @@ import java.util.Set;
  * @param set        the set its pieces belong to ("" for none); an elemental material's set is per element
  * @param repair     the item id an anvil repairs it with
  * @param tint       its colour (0xRRGGBB); elemental materials take their element's colour instead
+ * @param property   its signature effect (rf489), carried by a piece made of it alone; {@link ArtifactProperty#NONE} for none.
+ *                   A "melt" number (0..1) sets where it melts at the furnace in an alloy ({@link Alloying#meltPoint})
  */
 public record ArtifactMaterial(String id, int weight, Rarity minRarity, Map<String, Double> numbers, List<StatLine> leanings,
                                Set<ArtifactCategory> categories, Set<String> sources, List<String> elements, String set,
-                               String repair, int tint, List<String> words) {
+                               String repair, int tint, List<String> words, ArtifactProperty property) {
+    public ArtifactMaterial(String id, int weight, Rarity minRarity, Map<String, Double> numbers, List<StatLine> leanings,
+                            Set<ArtifactCategory> categories, Set<String> sources, List<String> elements, String set,
+                            String repair, int tint, List<String> words) {
+        this(id, weight, minRarity, numbers, leanings, categories, sources, elements, set, repair, tint, words, ArtifactProperty.NONE);
+    }
+
+    /** The same material with this property. */
+    public ArtifactMaterial withProperty(ArtifactProperty p) {
+        return new ArtifactMaterial(id, weight, minRarity, numbers, leanings, categories, sources, elements, set, repair, tint, words, p);
+    }
+
     public ArtifactMaterial {
+        property = property == null ? ArtifactProperty.NONE : property;
         numbers = Map.copyOf(numbers);
         leanings = List.copyOf(leanings);
         categories = Set.copyOf(categories);

@@ -1,0 +1,29 @@
+{
+  "name": "High-Beam Glass",
+  "parts": [
+    {
+      "materials": ["headlight_lens"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["quartz", "diamond"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Dazzling",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"light_below": 8, "cooldown": 6},
+        "do": [
+          {"type": "confuse", "seconds": 2, "cue": "sun"}
+        ]
+      }
+    ]
+  },
+  "words": ["Dazzling", "High-Beam"],
+  "tint": "#F6EAB0"
+}

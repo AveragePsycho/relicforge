@@ -120,6 +120,7 @@ public final class WritingService {
                 return;
             }
             piece = ArtifactNbt.toStack(artifact.get());
+            com.jams.relicforge.artifact.AlloyBook.made(player, artifact.get().alloy().named()); // rf489
             name = Component.literal(artifact.get().name()).withStyle(RelicItem.color(artifact.get().rarity()));
         }
         if (piece.isEmpty()) {

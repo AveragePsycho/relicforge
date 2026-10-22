@@ -1,0 +1,32 @@
+{
+  "name": "Gilt Eye",
+  "parts": [
+    {
+      "materials": ["gold"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_eye"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Seeing",
+    "stats": [
+      {"stat": "crit_chance", "value": 0.03}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"target": "unaware"},
+        "do": [
+          {"type": "damage", "share": 0.35, "cue": "farsight"}
+        ]
+      }
+    ]
+  },
+  "words": ["Gilt-Eyed", "All-Seeing"],
+  "tint": "#D9C770"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Hegemony",
+  "parts": [
+    {
+      "materials": ["annex_lattice", "hegemon_kernel"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["annex_lattice", "hegemon_kernel"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Sovereign",
+    "stats": [
+      {"stat": "element_power", "value": 0.08}
+    ],
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 4},
+        "do": [
+          {
+            "type": "area",
+            "radius": 4,
+            "cue": "void",
+            "effects": [
+              {"type": "damage", "share": 0.5}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Hegemonic", "Sovereign"],
+  "tint": "#6FC4FF"
+}

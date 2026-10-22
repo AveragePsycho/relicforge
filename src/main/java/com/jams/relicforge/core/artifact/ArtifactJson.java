@@ -35,7 +35,63 @@ public final class ArtifactJson {
         Set<ArtifactCategory> cats = categories(j.get("categories"));
         return new ArtifactMaterial(id, weight(j), rarity(j), numbers(j.get("numbers")), StatLine.readAll(j.get("leanings")),
                 cats, new LinkedHashSet<>(strings(j.get("sources"))), strings(j.get("elements")), str(j, "set", ""),
-                str(j, "repair", ""), tint(j.get("tint")), strings(j.get("words")));
+                str(j, "repair", ""), tint(j.get("tint")), strings(j.get("words")), property(id, j.get("property")));
+    }
+
+    /** A material's or named alloy's property (rf489): {"name", "stats", "modifiers", "rules"}; absent is none. */
+    static ArtifactProperty property(String id, Object v) {
+        if (!(v instanceof Map<?, ?> m)) return ArtifactProperty.NONE;
+        @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) m;
+        return new ArtifactProperty(str(p, "id", id), str(p, "name", id), StatLine.readAll(p.get("stats")), modifiers(p.get("modifiers")),
+                checked(p.get("rules")));
+    }
+
+    /** A named alloy (rf489); see {@link ArtifactAlloy}. */
+    public static ArtifactAlloy alloy(String id, Map<String, Object> j) {
+        List<ArtifactAlloy.Part> parts = new ArrayList<>();
+        if (j.get("parts") instanceof List<?> l) {
+            for (Object o : l) {
+                if (!(o instanceof Map<?, ?> m)) continue;
+                @SuppressWarnings("unchecked") Map<String, Object> pj = (Map<String, Object>) m;
+                List<String> mats = strings(pj.get("materials"));
+                if (mats.isEmpty()) throw new IllegalArgumentException("an alloy part needs \"materials\"");
+                double min = pj.get("min") instanceof Number n ? n.doubleValue() : 0, max = pj.get("max") instanceof Number n ? n.doubleValue() : 1;
+                if (min > max) throw new IllegalArgumentException("an alloy part's \"min\" is over its \"max\"");
+                parts.add(new ArtifactAlloy.Part(mats, min, max));
+            }
+        }
+        if (parts.size() < 2 || parts.size() > Alloying.MAX_MATERIALS) {
+            throw new IllegalArgumentException("an alloy has 2 to " + Alloying.MAX_MATERIALS + " parts, not " + parts.size());
+        }
+        return new ArtifactAlloy(id, str(j, "name", id), parts, property(id, j.get("property")), strings(j.get("words")), tint(j.get("tint")));
+    }
+
+    public static Map<String, Object> write(ArtifactAlloy a) {
+        Map<String, Object> j = new LinkedHashMap<>();
+        j.put("name", a.name());
+        List<Object> parts = new ArrayList<>();
+        for (ArtifactAlloy.Part p : a.parts()) {
+            Map<String, Object> pj = new LinkedHashMap<>();
+            pj.put("materials", p.materials());
+            pj.put("min", p.min());
+            pj.put("max", p.max());
+            parts.add(pj);
+        }
+        j.put("parts", parts);
+        if (!a.property().isEmpty()) j.put("property", write(a.property(), a.id()));
+        if (!a.words().isEmpty()) j.put("words", a.words());
+        j.put("tint", String.format("#%06X", a.tint() & 0xFFFFFF));
+        return j;
+    }
+
+    private static Map<String, Object> write(ArtifactProperty p, String owner) {
+        Map<String, Object> j = new LinkedHashMap<>();
+        if (!p.id().equals(owner)) j.put("id", p.id());
+        j.put("name", p.name());
+        if (!p.stats().isEmpty()) j.put("stats", StatLine.writeAll(p.stats()));
+        if (!p.modifiers().isEmpty()) j.put("modifiers", writeModifiers(p.modifiers()));
+        if (!p.rules().isEmpty()) j.put("rules", AxisJson.writeRules(p.rules()));
+        return j;
     }
 
     public static ArtifactAffix affix(String id, Map<String, Object> j) {
@@ -192,6 +248,7 @@ public final class ArtifactJson {
         if (!m.repair().isEmpty()) j.put("repair", m.repair());
         j.put("tint", String.format("#%06X", m.tint() & 0xFFFFFF));
         if (!m.words().isEmpty()) j.put("words", m.words());
+        if (!m.property().isEmpty()) j.put("property", write(m.property(), m.id()));
         return j;
     }
 

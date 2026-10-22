@@ -95,7 +95,38 @@ public final class ArtifactNbt {
         t.put("Affixes", affixes);
         t.putString("Name", g.name());
         if (!g.sigils().isEmpty()) t.put("Sigils", com.jams.relicforge.sigil.SigilNbt.writeAll(g.sigils())); // rf270
+        if (!g.alloy().isEmpty()) t.put("Alloy", writeAlloy(g.alloy())); // rf489
         return t;
+    }
+
+    /** An alloy (rf489): the named alloy's id and each minor material with its share, element, rolls and melt. */
+    private static CompoundTag writeAlloy(ArtifactGenome.Alloy a) {
+        CompoundTag t = new CompoundTag();
+        if (!a.named().isEmpty()) t.putString("Named", a.named());
+        ListTag parts = new ListTag();
+        for (ArtifactGenome.Part p : a.parts()) {
+            CompoundTag pt = new CompoundTag();
+            pt.putString("Material", p.material());
+            pt.putInt("Share", (int) Math.round(p.share() * 1000));
+            if (!p.element().isEmpty()) pt.putString("Element", p.element());
+            pt.putIntArray("Rolls", rolls(p.rolls()));
+            pt.putInt("Melt", (int) Math.round(p.melt() * 1000));
+            parts.add(pt);
+        }
+        t.put("Parts", parts);
+        return t;
+    }
+
+    private static ArtifactGenome.Alloy readAlloy(CompoundTag t) {
+        if (t.isEmpty()) return ArtifactGenome.Alloy.NONE;
+        List<ArtifactGenome.Part> parts = new ArrayList<>();
+        ListTag list = t.getList("Parts", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag pt = list.getCompound(i);
+            parts.add(new ArtifactGenome.Part(pt.getString("Material"), pt.getInt("Share") / 1000.0, pt.getString("Element"),
+                    rolls(pt.getIntArray("Rolls")), pt.getInt("Melt") / 1000.0));
+        }
+        return parts.isEmpty() ? ArtifactGenome.Alloy.NONE : new ArtifactGenome.Alloy(t.getString("Named"), parts);
     }
 
     public static Optional<ArtifactGenome> read(CompoundTag t) {
@@ -111,7 +142,7 @@ public final class ArtifactNbt {
             return Optional.of(new ArtifactGenome(t.getLong("Seed"), Rarity.byId(t.getString("Rarity")), Quality.byId(t.getString("Quality")),
                     kind, t.getString("Base"), t.getString("Material"), t.getString("Element"), rolls(t.getIntArray("BaseRolls")),
                     rolls(t.getIntArray("MaterialRolls")), affixes, t.getString("Name"),
-                    com.jams.relicforge.sigil.SigilNbt.readAll(t.getList("Sigils", Tag.TAG_COMPOUND))));
+                    com.jams.relicforge.sigil.SigilNbt.readAll(t.getList("Sigils", Tag.TAG_COMPOUND)), readAlloy(t.getCompound("Alloy"))));
         } catch (RuntimeException e) {
             return Optional.empty();
         }

@@ -10,5 +10,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_cord",
   "tint": "#9C3A44",
-  "words": ["Umbilical", "Tethered"]
+  "words": ["Umbilical", "Tethered"],
+  "property": {
+    "name": "Tethered",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.15, "cooldown": 3},
+        "do": [
+          {"type": "pull", "strength": 0.6}
+        ]
+      }
+    ]
+  }
 }

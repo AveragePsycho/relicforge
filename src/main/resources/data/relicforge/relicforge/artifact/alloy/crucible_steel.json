@@ -1,0 +1,31 @@
+{
+  "name": "Crucible Steel",
+  "parts": [
+    {
+      "materials": ["iron"],
+      "min": 0.6,
+      "max": 0.9
+    },
+    {
+      "materials": ["diamond"],
+      "min": 0.1,
+      "max": 0.4
+    }
+  ],
+  "property": {
+    "name": "Keen-Edged",
+    "stats": [
+      {"stat": "armor_pen", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "crit",
+        "do": [
+          {"type": "shred", "seconds": 4, "amplifier": 0}
+        ]
+      }
+    ]
+  },
+  "words": ["Crucible", "Steel"],
+  "tint": "#A9B4BE"
+}

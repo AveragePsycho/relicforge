@@ -1,0 +1,36 @@
+{
+  "name": "Leviathan Iron",
+  "parts": [
+    {
+      "materials": ["iron", "netherite"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["leviathan_jaw"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Undertow",
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 6},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "deep",
+            "effects": [
+              {"type": "pull", "strength": 0.8}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Undertow", "Leviathan"],
+  "tint": "#6A7680"
+}

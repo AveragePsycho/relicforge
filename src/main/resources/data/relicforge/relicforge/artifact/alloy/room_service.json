@@ -1,0 +1,36 @@
+{
+  "name": "Room Service",
+  "parts": [
+    {
+      "materials": ["hotel_room_key"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["gold"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Complimentary",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"chance": 0.1},
+        "do": [
+          {"type": "give", "item": "minecraft:bread", "count": 1, "top_up": false, "target": "self"}
+        ]
+      },
+      {
+        "when": "interval",
+        "if": {"seconds": 10, "still_for": 3},
+        "do": [
+          {"type": "heal", "share": 0.08, "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Turned-Down", "Room-Service"],
+  "tint": "#D0A850"
+}

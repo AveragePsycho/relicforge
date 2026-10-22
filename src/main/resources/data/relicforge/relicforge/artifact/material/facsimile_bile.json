@@ -11,5 +11,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_bile",
   "tint": "#B3B34E",
-  "words": ["Bilious", "Bile"]
+  "words": ["Bilious", "Bile"],
+  "property": {
+    "name": "Corroding",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.2},
+        "do": [
+          {"type": "shred", "seconds": 4, "amplifier": 0}
+        ]
+      }
+    ]
+  }
 }

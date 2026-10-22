@@ -9,5 +9,27 @@
   "set": "verdigris",
   "repair": "minecraft:copper_ingot",
   "tint": "#C8734A",
-  "words": ["Copper"]
+  "words": ["Copper"],
+  "property": {
+    "name": "Conductive",
+    "stats": [
+      {"stat": "lightning_power", "value": 0.04}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.15, "cooldown": 4},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "storm",
+            "effects": [
+              {"type": "shock", "share": 0.25}
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

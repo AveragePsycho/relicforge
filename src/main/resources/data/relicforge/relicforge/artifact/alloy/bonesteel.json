@@ -1,0 +1,29 @@
+{
+  "name": "Bonesteel",
+  "parts": [
+    {
+      "materials": ["iron", "netherite"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_rib", "facsimile_tooth"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Spined",
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.2},
+        "do": [
+          {"type": "damage", "share": 0.4, "cue": "blood"}
+        ]
+      }
+    ]
+  },
+  "words": ["Bonesteel", "Ossified"],
+  "tint": "#D4CAB0"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Starglass",
+  "parts": [
+    {
+      "materials": ["diamond"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["amethyst"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Starlit",
+    "stats": [
+      {"stat": "element_power", "value": 0.05}
+    ],
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 5},
+        "do": [
+          {"type": "restore", "resource": "mana", "share": 0.08, "cue": "mana"}
+        ]
+      }
+    ]
+  },
+  "words": ["Starglass"],
+  "tint": "#9EC8F0"
+}

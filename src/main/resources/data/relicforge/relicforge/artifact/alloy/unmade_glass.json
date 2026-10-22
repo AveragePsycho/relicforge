@@ -1,0 +1,36 @@
+{
+  "name": "Unmade Glass",
+  "parts": [
+    {
+      "materials": ["diamond", "quartz"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["hegemon_kernel"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Vanishing",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 10},
+        "do": [
+          {
+            "type": "mob_effect",
+            "effect": "minecraft:invisibility",
+            "seconds": 3,
+            "amplifier": 0,
+            "target": "self",
+            "cue": "void"
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Unmade", "Hollowglass"],
+  "tint": "#7FA8E0"
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Infernal Gilt",
+  "parts": [
+    {
+      "materials": ["netherite"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["gold"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Hellfast",
+    "stats": [
+      {"stat": "fire_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 1},
+        "do": [
+          {
+            "type": "resist",
+            "damage": ["fire"],
+            "share": 0.5,
+            "seconds": 2,
+            "target": "self",
+            "held": true
+          }
+        ]
+      },
+      {
+        "when": "hit",
+        "if": {"chance": 0.2},
+        "do": [
+          {"type": "ignite", "seconds": 3}
+        ]
+      }
+    ]
+  },
+  "words": ["Infernal", "Hellgilt"],
+  "tint": "#C9752E"
+}

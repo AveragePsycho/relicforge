@@ -1,0 +1,32 @@
+{
+  "name": "Moonsilver",
+  "parts": [
+    {
+      "materials": ["quartz"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["amethyst"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Moonlit",
+    "stats": [
+      {"stat": "mana_regen", "value": 0.08}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"world": "night"},
+        "do": [
+          {"type": "damage", "share": 0.3, "cue": "moon"}
+        ]
+      }
+    ]
+  },
+  "words": ["Moonsilver", "Moonlit"],
+  "tint": "#C9C3E8"
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Chlorine",
+  "parts": [
+    {
+      "materials": ["lane_rope_float"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_scale", "facsimile_fin", "facsimile_gill"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Buoyant",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 2, "self": "in_water"},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:dolphins_grace", "seconds": 3, "amplifier": 0, "target": "self"},
+          {"type": "cleanse", "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Chlorinated", "Lane-Lined"],
+  "tint": "#E87068"
+}

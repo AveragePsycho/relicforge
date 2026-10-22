@@ -11,5 +11,24 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_scale",
   "tint": "#9AA7B4",
-  "words": ["Scaled", "Sharkskin"]
+  "words": ["Scaled", "Sharkskin"],
+  "property": {
+    "name": "Sleek",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 1},
+        "do": [
+          {
+            "type": "resist",
+            "damage": ["projectile"],
+            "share": 0.12,
+            "seconds": 2,
+            "target": "self",
+            "held": true
+          }
+        ]
+      }
+    ]
+  }
 }

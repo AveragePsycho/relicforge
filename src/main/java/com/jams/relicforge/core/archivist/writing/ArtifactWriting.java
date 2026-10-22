@@ -2,6 +2,7 @@ package com.jams.relicforge.core.archivist.writing;
 
 import com.jams.relicforge.core.archivist.writing.WritingSheet.Line;
 import com.jams.relicforge.core.archivist.writing.WritingSheet.Topic;
+import com.jams.relicforge.core.artifact.Alloying;
 import com.jams.relicforge.core.artifact.ArtifactAffix;
 import com.jams.relicforge.core.artifact.ArtifactBase;
 import com.jams.relicforge.core.artifact.ArtifactGenome;
@@ -31,10 +32,15 @@ import static com.jams.relicforge.core.archivist.writing.RelicWriting.put;
  * the forge's "anything goes" source). An elemental material takes one of its own elements; any other may take one too,
  * as a quench infuses it. Affixes fill the slots the rank and quality give (one per rank, one more from Masterwork), never
  * a flaw, never twice. Every roll may go to 1, the top of its line's range, not past it.
+ *
+ * <p>rf489 (Jams 11B): an alloy too. Up to two more materials ({@code alloy:0}, {@code alloy:1}), any but the base metal,
+ * and the units of each ({@code units:base}, {@code units:0}...) under the Hearth's rules: 4 to 8 units, the base metal at
+ * least three and strictly the most. Each melts clean, so the right shares make the named alloy. A utility piece stays one
+ * material.
  */
 public final class ArtifactWriting {
     public static final String RANK = "rank", KIND = "kind", BASE = "base", MATERIAL = "material", ELEMENT = "element",
-            QUALITY = "quality", AFFIX = "affix", ROLL = "roll", NAME = "name";
+            QUALITY = "quality", AFFIX = "affix", ROLL = "roll", NAME = "name", ALLOY = "alloy", UNITS = "units";
 
     private final ArtifactPool pool;
 
@@ -43,7 +49,8 @@ public final class ArtifactWriting {
     }
 
     private record Parts(Rarity rarity, ArtifactKind kind, ArtifactBase base, ArtifactMaterial material, String element, Quality quality,
-                         List<ArtifactGenome.Affix> affixes, List<Double> baseRolls, List<Double> materialRolls, String name) {}
+                         List<ArtifactGenome.Affix> affixes, List<Double> baseRolls, List<Double> materialRolls, String name,
+                         Map<String, Integer> clutch, Map<String, List<Double>> alloyRolls) {}
 
     private record Resolved(WritingSheet sheet, Parts parts) {}
 
@@ -101,6 +108,41 @@ public final class ArtifactWriting {
         ArtifactBase base = baseId.isEmpty() ? null : pool.base(baseId).orElse(null);
         ArtifactMaterial material = materialId.isEmpty() ? null : pool.material(materialId).orElse(null);
 
+        // rf489: the alloy, under the Hearth's rules (Alloying): up to two more materials, then the units of each.
+        Map<String, Integer> clutch = new LinkedHashMap<>();
+        List<ArtifactMaterial> minors = new ArrayList<>();
+        if (material != null && !kind.utility()) {
+            for (int i = 0; i < Alloying.MAX_MATERIALS - 1; i++) {
+                List<String> options = new ArrayList<>();
+                for (ArtifactMaterial m : pool.materials()) {
+                    if (m.weight() <= 0 || m.id().equals(materialId) || minors.contains(m) || m.categories().equals(java.util.Set.of(
+                            com.jams.relicforge.core.artifact.ArtifactCategory.UTILITY))) continue;
+                    options.add(m.id());
+                }
+                String pick = keep(d.get(ALLOY + ":" + i), options);
+                lines.add(Line.choice(ALLOY + ":" + i, Topic.ALLOY, i, options, pick, false));
+                put(out, ALLOY + ":" + i, pick);
+                if (pick.isEmpty()) break;
+                minors.add(pool.material(pick).orElseThrow());
+            }
+            if (!minors.isEmpty()) {
+                int most = Alloying.MAX_UNITS - minors.size();
+                int baseUnits = (int) Math.round(clamp(d.number(UNITS + ":base", Alloying.BASE_MIN + 1), Alloying.BASE_MIN, most));
+                lines.add(Line.number(UNITS + ":base", Topic.UNITS, 0, Alloying.BASE_MIN, most, baseUnits, materialId));
+                out.put(UNITS + ":base", WritingDraft.format(baseUnits));
+                clutch.put(materialId, baseUnits);
+                int left = Alloying.MAX_UNITS - baseUnits;
+                for (int i = 0; i < minors.size(); i++) {
+                    int cap = Math.max(1, Math.min(baseUnits - 1, left - (minors.size() - 1 - i)));
+                    int units = (int) Math.round(clamp(d.number(UNITS + ":" + i, 1), 1, cap));
+                    lines.add(Line.number(UNITS + ":" + i, Topic.UNITS, i + 1, 1, cap, units, minors.get(i).id()));
+                    out.put(UNITS + ":" + i, WritingDraft.format(units));
+                    clutch.put(minors.get(i).id(), units);
+                    left -= units;
+                }
+            }
+        }
+
         String element = "";
         if (material != null) {
             boolean own = material.elemental();
@@ -153,13 +195,17 @@ public final class ArtifactWriting {
 
         List<Double> baseRolls = base == null ? List.of() : rolls(d, BASE, base.implicits(), element, out, lines, Topic.BASE);
         List<Double> materialRolls = material == null ? List.of() : rolls(d, MATERIAL, material.leanings(), element, out, lines, Topic.MATERIAL);
+        Map<String, List<Double>> alloyRolls = new LinkedHashMap<>();
+        for (int i = 0; i < minors.size(); i++) {
+            alloyRolls.put(minors.get(i).id(), rolls(d, ALLOY + ":" + i, minors.get(i).leanings(), element, out, lines, Topic.MATERIAL));
+        }
 
         String name = RelicWriting.cleanName(d.get(NAME));
         lines.add(new Line(NAME, Topic.NAME, 0, WritingSheet.Form.TEXT, List.of(), name, false, true, 0, RelicWriting.NAME_LENGTH, ""));
         put(out, NAME, name);
 
         Parts parts = base == null || material == null ? null
-                : new Parts(rarity, kind, base, material, element, quality, affixes, baseRolls, materialRolls, name);
+                : new Parts(rarity, kind, base, material, element, quality, affixes, baseRolls, materialRolls, name, clutch, alloyRolls);
         // Rolls come after the choices they belong to on screen; keep the lines in the order they're read.
         return new Resolved(WritingSheet.of(d.kind(), d.seed(), out, order(lines)), parts);
     }
@@ -187,7 +233,8 @@ public final class ArtifactWriting {
             else if (l.topic() == Topic.NAME) name = l;
             else choices.add(l);
         }
-        rolls.sort(java.util.Comparator.comparingInt(l -> l.id().startsWith(ROLL + ":" + AFFIX) ? 2 : l.id().startsWith(ROLL + ":" + MATERIAL) ? 1 : 0));
+        rolls.sort(java.util.Comparator.comparingInt(l -> l.id().startsWith(ROLL + ":" + AFFIX) ? 3 : l.id().startsWith(ROLL + ":" + ALLOY) ? 2
+                : l.id().startsWith(ROLL + ":" + MATERIAL) ? 1 : 0));
         List<Line> outLines = new ArrayList<>(choices);
         outLines.addAll(rolls);
         if (name != null) outLines.add(name);
@@ -202,11 +249,24 @@ public final class ArtifactWriting {
     private ArtifactGenome build(long seed, Parts p) {
         String name = p.name.isBlank() ? generatedName(seed, p) : p.name.strip();
         return new ArtifactGenome(seed, p.rarity, p.quality, p.kind, p.base.id(), p.material.id(), p.element, p.baseRolls, p.materialRolls,
-                p.affixes, name);
+                p.affixes, name, List.of(), alloy(seed, p));
+    }
+
+    /** rf489: the written alloy, each minor melted clean, with its rolls as written. */
+    private ArtifactGenome.Alloy alloy(long seed, Parts p) {
+        if (p.clutch.size() < 2) return ArtifactGenome.Alloy.NONE;
+        ArtifactGenome.Alloy a = Alloying.alloy(pool, seed, p.clutch, Map.of(), p.element);
+        List<ArtifactGenome.Part> parts = new ArrayList<>();
+        for (ArtifactGenome.Part part : a.parts()) {
+            parts.add(new ArtifactGenome.Part(part.material(), part.share(), part.element(), p.alloyRolls.getOrDefault(part.material(), part.rolls()),
+                    part.melt()));
+        }
+        return new ArtifactGenome.Alloy(a.named(), parts);
     }
 
     private String generatedName(long seed, Parts p) {
-        return ArtifactNames.name(new SeededRandom(seed).fork("name"), p.base, p.material, p.element, p.affixes, pool);
+        return ArtifactNames.name(new SeededRandom(seed).fork("name"), p.base, p.material, p.element, p.affixes, pool,
+                p.clutch.size() < 2 ? null : Alloying.named(pool, p.clutch));
     }
 
     private static ArtifactKind kind(String id) {

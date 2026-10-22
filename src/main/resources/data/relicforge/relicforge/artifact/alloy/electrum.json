@@ -1,0 +1,40 @@
+{
+  "name": "Electrum",
+  "parts": [
+    {
+      "materials": ["gold"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["copper"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Arcing",
+    "stats": [
+      {"stat": "lightning_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.2, "cooldown": 3},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "storm",
+            "effects": [
+              {"type": "shock", "share": 0.3},
+              {"type": "stun", "seconds": 0.5}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Electrum"],
+  "tint": "#E6D27A"
+}

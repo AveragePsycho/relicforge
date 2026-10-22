@@ -1,0 +1,39 @@
+{
+  "name": "Fluorescent",
+  "parts": [
+    {
+      "materials": ["ceiling_tile_scrap"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["iron", "copper", "quartz"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Humming",
+    "stats": [
+      {"stat": "status_resist", "value": 0.05}
+    ],
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 20},
+        "do": [
+          {
+            "type": "reveal",
+            "what": "monsters",
+            "radius": 12,
+            "seconds": 4,
+            "target": "self",
+            "cue": "farsight"
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Fluorescent", "Humming"],
+  "tint": "#E8E4B0"
+}

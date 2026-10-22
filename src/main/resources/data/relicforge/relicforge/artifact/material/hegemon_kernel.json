@@ -20,5 +20,24 @@
   "set": "hive",
   "repair": "relicforge:hegemon_kernel",
   "tint": "#5FB0FF",
-  "words": ["Kernel", "Unmade"]
+  "words": ["Kernel", "Unmade"],
+  "property": {
+    "name": "Unmade",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 5},
+        "do": [
+          {
+            "type": "mob_effect",
+            "effect": "minecraft:strength",
+            "seconds": 4,
+            "amplifier": 0,
+            "target": "self",
+            "cue": "void"
+          }
+        ]
+      }
+    ]
+  }
 }

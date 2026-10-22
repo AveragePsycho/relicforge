@@ -200,6 +200,7 @@ final class GuideContent {
                 .page(RepairDemo::new, cap("repair", "anvil"));
 
         book.addChapter("artifacts", Icon.artifact("blade", "iron", "fabled"))
+                .section("guide.relicforge.section.artifacts.pieces")
                 // rf325: the material sets the rank; shards no longer raise it, and only Lattice Ingots make Fabled.
                 .page(() -> new RecipeDemo(List.of(
                         step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "common"), "rarity.relicforge.common", iron(3)),
@@ -214,6 +215,7 @@ final class GuideContent {
                 // rf324: utility artifacts (rf322; the Rebreather since Abyss step 3). Where the Staff Key's door goes is not written down.
                 .page(UtilityDemo::new, cap("artifacts", "utility"))
                 .page(MartialDemo::new, cap("martial", "arts"));
+        alloys(book.chapter("artifacts"));
 
         // rf377: three sections (carving arrays, the Runeworks modules by role, example works with power first).
         book.addChapter("runes", Icon.artifact("awl", "iron", "rare"))
@@ -418,6 +420,21 @@ final class GuideContent {
         List<EntryGrid.Entry> out = new java.util.ArrayList<>();
         for (String id : ids) out.add(new EntryGrid.Entry(namePrefix + id, hints + id));
         return new EntryGrid(header, out, cols, colour);
+    }
+
+    /**
+     * rf489: how alloying goes, then a page for every named alloy, each written in once the reader has made it (Jams 8A).
+     * The shipped alloys: a datapack's own aren't in the book.
+     */
+    private static void alloys(GuideChapter ch) {
+        com.jams.relicforge.core.artifact.ArtifactPool pool = com.jams.relicforge.core.artifact.DefaultArtifactPool.create();
+        ch.section("guide.relicforge.section.artifacts.alloys").page(com.jams.relicforge.core.guide.visual.AlloyDemo::new, cap("artifacts", "alloying"));
+        java.util.Map<String, com.jams.relicforge.core.artifact.ArtifactMaterial> materials = pool.materialMap();
+        List<com.jams.relicforge.core.artifact.ArtifactAlloy> all = new java.util.ArrayList<>(pool.alloys());
+        all.sort(java.util.Comparator.comparing(com.jams.relicforge.core.artifact.ArtifactAlloy::name));
+        for (com.jams.relicforge.core.artifact.ArtifactAlloy a : all) {
+            ch.page(() -> new com.jams.relicforge.core.guide.visual.AlloyPage(a, materials), cap("alloys", a.id()), GuidePage.ALLOY_UNLOCK + a.id());
+        }
     }
 
     /** Every artifact material, for hovering. */

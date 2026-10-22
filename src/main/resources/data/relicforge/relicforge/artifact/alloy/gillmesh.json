@@ -1,0 +1,30 @@
+{
+  "name": "Gillmesh",
+  "parts": [
+    {
+      "materials": ["facsimile_gill", "facsimile_fin", "facsimile_fluke", "facsimile_scale"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_gill", "facsimile_fin", "facsimile_fluke", "facsimile_scale"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Amphibious",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 3, "self": "in_water"},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:water_breathing", "seconds": 6, "amplifier": 0, "target": "self"},
+          {"type": "mob_effect", "effect": "minecraft:dolphins_grace", "seconds": 4, "amplifier": 0, "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Gillmesh", "Amphibious"],
+  "tint": "#8FB2A6"
+}

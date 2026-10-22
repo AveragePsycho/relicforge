@@ -1,0 +1,32 @@
+{
+  "name": "Grown Plate",
+  "parts": [
+    {
+      "materials": ["facsimile_plate", "facsimile_scale"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["#facsimile"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Regrowing",
+    "stats": [
+      {"stat": "health_regen", "value": 0.2}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"cooldown": 12},
+        "do": [
+          {"type": "mend", "share": 0.4, "seconds": 5, "target": "self", "cue": "life"}
+        ]
+      }
+    ]
+  },
+  "words": ["Grown", "Fleshwrought"],
+  "tint": "#8A7E6E"
+}

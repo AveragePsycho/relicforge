@@ -1,0 +1,34 @@
+{
+  "name": "Staff Alloy",
+  "parts": [
+    {
+      "materials": ["#fixtures"],
+      "min": 0.375,
+      "max": 0.6
+    },
+    {
+      "materials": ["#fixtures"],
+      "min": 0.125,
+      "max": 0.375
+    },
+    {
+      "materials": ["#fixtures"],
+      "min": 0.125,
+      "max": 0.375
+    }
+  ],
+  "property": {
+    "name": "On the Clock",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"dimension": "relicforge:backrooms"},
+        "do": [
+          {"type": "damage", "share": 0.2}
+        ]
+      }
+    ]
+  },
+  "words": ["Staff", "Clocked-In"],
+  "tint": "#B0A890"
+}

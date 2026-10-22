@@ -1,0 +1,32 @@
+{
+  "name": "Sinewsilk",
+  "parts": [
+    {
+      "materials": ["facsimile_membrane", "facsimile_sinew"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_membrane", "facsimile_sinew"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Supple",
+    "stats": [
+      {"stat": "move_speed", "value": 0.03}
+    ],
+    "rules": [
+      {
+        "when": "dodge",
+        "if": {"cooldown": 3},
+        "do": [
+          {"type": "restore", "resource": "stamina", "share": 0.15}
+        ]
+      }
+    ]
+  },
+  "words": ["Sinewsilk"],
+  "tint": "#B8706A"
+}

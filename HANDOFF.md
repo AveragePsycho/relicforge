@@ -9093,3 +9093,31 @@ feature, paid for with a rare resource. Not playtested.
   Fabled or Mythic (below Fabled it still promotes). `WorkshopTest.aRetriedWorkNeverRisesIntoFabled`.
 - **Source:** chests only, through the chest tiers' new `cinder_chance` (`ChestLoot.rollCinder`, capped at 15% however
   the server scales chest odds): dungeon 2%, treasure 5%, none in common/default chests.
+
+## rf489: Alloying, artifacts from a clutch of materials
+
+Jams (2026-10-22, design doc "Artifact alloying design", answers 1A-12A with 9A and 11B). Not playtested.
+- **Clutch:** two or three different materials in the Hearth, 8 units at most (`core/artifact/Alloying`). The most units
+  is the **base metal**: at least 3 and strictly the most (`HearthPlan` problems `alloy_materials`, `alloy_units`,
+  `alloy_tie`). The base decides numbers, rank (minors never raise it, so the rf325 Lattice ruling holds), kinds on
+  offer (no utility kinds for an alloy), set and repair item. A schematic still takes one material.
+- **Leanings:** every material lends its leanings, weighted 0.4 + 0.6 x share/base share (inclusions half), on a
+  budget of 1 + 0.1 per minor (`Alloying.weights`, used by `ArtifactProfile`). Minors roll from fork "alloy"/material.
+- **Properties (9A):** every material has one (`ArtifactProperty`: stats, modifiers, gear rules; 31 in
+  `DefaultAlloys.properties`; Fixtures have none, their set perk is theirs). A pure piece carries its material's, a
+  named alloy its own, a plain mix none. Tooltip block in yellow after the implicits.
+- **Named alloys (1A, 12A):** 47 recipes in `DefaultAlloys.alloys`, data at `artifact/alloy/<id>.json` (parts with
+  material ids or `#set`, share min/max, name, words, tint, property). The most exact match wins. An alloy's word
+  replaces the base metal's in the name.
+- **The melt (5A):** at the Bellows Furnace each material melts in its own stepped band, lowest melting point first
+  (`HeatGame.alloy`, `Alloying.meltOrder`, material number `melt`). The screen colours the band by the melting
+  material and stacks their icons by the gauge. A minor melted under 0.4 goes in as inclusions: half weight, and no
+  named alloy. Per-phase melts ride in StageResultPacket's strengths.
+- **Looks:** the dark parts of the 42 artifact item models are tint layer 2 (`ArtifactColors.alloy`): a named alloy's
+  tint, a mix's biggest minor, else the body colour. `tools/gen_artifact_models.py` has `'dark': 2`.
+- **Guide (8A):** Artifacts chapter has "Pieces" and "Alloys" sections: an always-there alloying page (`AlloyDemo`)
+  and one page per named alloy (`AlloyPage`) waiting on unlock `alloy:<id>`, written in once the player has made it
+  (`artifact/AlloyBook`, kept under PERSISTED_NBT_TAG, synced by `AlloyBookPacket` to `client/guide/FoundAlloys`).
+  `/relicforge guide unlock` writes them too. Long chapters now draw narrower page dots (`GuideView.dotWidth`).
+- **Vellum (11B):** optional `alloy:0`/`alloy:1` and `units:*` lines write an exact alloy (`ArtifactWriting`).
+- **Only forged (10A):** loot and drops never make alloys. Tests: `AlloyTest`.

@@ -18,5 +18,17 @@
   "set": "attuned",
   "repair": "relicforge:relic_shard",
   "tint": "#B07CFF",
-  "words": ["{Element}-forged", "{Element}glass"]
+  "words": ["{Element}-forged", "{Element}glass"],
+  "property": {
+    "name": "Attuned",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.2},
+        "do": [
+          {"type": "add_stacks", "amount": 1}
+        ]
+      }
+    ]
+  }
 }

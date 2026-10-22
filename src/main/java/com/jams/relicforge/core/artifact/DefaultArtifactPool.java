@@ -43,7 +43,9 @@ public final class DefaultArtifactPool {
         sets(sets);
         Map<String, SigilDef> sigils = new TreeMap<>();
         DefaultSigils.create(sigils);
-        return new ArtifactPool(bases, materials, affixes, sets, sigils);
+        Map<String, ArtifactAlloy> alloys = new TreeMap<>();
+        DefaultAlloys.alloys(alloys);
+        return new ArtifactPool(bases, materials, affixes, sets, sigils, alloys);
     }
 
     // --- bases ------------------------------------------------------------------------------
@@ -180,6 +182,7 @@ public final class DefaultArtifactPool {
             m.put(id, new ArtifactMaterial(a.id(), a.weight(), a.minRarity(), a.numbers(), a.leanings(), cats, a.sources(), a.elements(), a.set(),
                     a.repair(), a.tint(), a.words()));
         }
+        DefaultAlloys.properties(m); // rf489
     }
 
     private static void materials0(Map<String, ArtifactMaterial> m) {

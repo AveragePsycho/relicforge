@@ -9,5 +9,26 @@
   "set": "gilded",
   "repair": "minecraft:gold_ingot",
   "tint": "#F2C94C",
-  "words": ["Gilded", "Golden"]
+  "words": ["Gilded", "Golden"],
+  "property": {
+    "name": "Gilded",
+    "modifiers": [
+      {
+        "stat": "cost",
+        "multiply": 0.95,
+        "for": {
+          "any": ["relic"]
+        }
+      }
+    ],
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"chance": 0.15},
+        "do": [
+          {"type": "give", "item": "minecraft:gold_nugget", "count": 1, "top_up": false, "target": "self"}
+        ]
+      }
+    ]
+  }
 }

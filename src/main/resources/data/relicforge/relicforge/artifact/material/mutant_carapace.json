@@ -18,5 +18,20 @@
   "set": "mutant",
   "repair": "relicforge:mutant_carapace",
   "tint": "#5D7A3A",
-  "words": ["Mutant", "Carapace"]
+  "words": ["Mutant", "Carapace"],
+  "property": {
+    "name": "Hardened",
+    "stats": [
+      {"stat": "knockback_res", "value": 0.1}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.15},
+        "do": [
+          {"type": "knockback", "strength": 1}
+        ]
+      }
+    ]
+  }
 }

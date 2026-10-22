@@ -1,0 +1,32 @@
+{
+  "name": "Sunstone",
+  "parts": [
+    {
+      "materials": ["gold"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["quartz"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Sunlit",
+    "stats": [
+      {"stat": "healing_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"world": "day"},
+        "do": [
+          {"type": "damage", "share": 0.25, "cue": "sun"}
+        ]
+      }
+    ]
+  },
+  "words": ["Sunstone", "Sunlit"],
+  "tint": "#F2B84B"
+}

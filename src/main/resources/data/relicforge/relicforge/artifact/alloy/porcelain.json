@@ -1,0 +1,29 @@
+{
+  "name": "Porcelain",
+  "parts": [
+    {
+      "materials": ["mannequin_hand"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["quartz"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Posed",
+    "rules": [
+      {
+        "when": "dodge",
+        "if": {"cooldown": 15},
+        "do": [
+          {"type": "images", "count": 2, "seconds": 5, "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Porcelain", "Posed"],
+  "tint": "#F0E2D4"
+}

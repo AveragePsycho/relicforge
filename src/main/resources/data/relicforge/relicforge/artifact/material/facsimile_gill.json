@@ -11,5 +11,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_gill",
   "tint": "#9DB3AA",
-  "words": ["Gilled", "Gill"]
+  "words": ["Gilled", "Gill"],
+  "property": {
+    "name": "Gilled",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 5, "self": "underwater"},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:water_breathing", "seconds": 7, "amplifier": 0, "target": "self"}
+        ]
+      }
+    ]
+  }
 }

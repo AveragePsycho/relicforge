@@ -1,0 +1,39 @@
+{
+  "name": "Hivesteel",
+  "parts": [
+    {
+      "materials": ["iron", "netherite"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["blight_ichor"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Swarming",
+    "stats": [
+      {"stat": "health_regen", "value": 0.1}
+    ],
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 3},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "gloom",
+            "effects": [
+              {"type": "damage", "share": 0.4}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Hivesteel", "Swarmforged"],
+  "tint": "#2A3A34"
+}

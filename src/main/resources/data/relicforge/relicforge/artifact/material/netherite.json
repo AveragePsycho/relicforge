@@ -18,5 +18,24 @@
   "set": "ashen",
   "repair": "minecraft:netherite_ingot",
   "tint": "#4A3F44",
-  "words": ["Netherite", "Ashen"]
+  "words": ["Netherite", "Ashen"],
+  "property": {
+    "name": "Fireproof",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 1},
+        "do": [
+          {
+            "type": "resist",
+            "damage": ["fire"],
+            "share": 0.3,
+            "seconds": 2,
+            "target": "self",
+            "held": true
+          }
+        ]
+      }
+    ]
+  }
 }

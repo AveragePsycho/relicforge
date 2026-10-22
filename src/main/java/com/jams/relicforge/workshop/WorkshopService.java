@@ -139,6 +139,11 @@ public final class WorkshopService {
         w.kind = plan.kind();
         w.rarity = plan.rarity();
         w.elements = new ArrayList<>(plan.elements());
+        if (plan.alloy()) {
+            // The base metal first (rf489).
+            w.clutch.put(plan.material(), plan.clutch().get(plan.material()));
+            plan.clutch().forEach(w.clutch::putIfAbsent);
+        }
         w.tier = scan.tier(w.elements.size() >= 2);
         w.seed = plan.kind() == JobKind.FUSION ? plan.seed()
                 : Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
@@ -378,6 +383,7 @@ public final class WorkshopService {
         List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
         List<String> glyphs = new ArrayList<>();
         switch (stage) {
+            case HEAT -> options.addAll(meltOrder(w)); // rf489: an alloy's materials, in the order they melt
             case SHAPE -> options.addAll(patterns(stack, w));
             case INSCRIBE -> {
                 choices.addAll(candidates(player, stack, w));
@@ -459,16 +465,40 @@ public final class WorkshopService {
         return true;
     }
 
+    /** rf489: an alloy's materials in the order they melt at the furnace (empty for one material). */
+    static List<String> meltOrder(WorkState w) {
+        if (!w.alloy()) return List.of();
+        List<com.jams.relicforge.core.artifact.ArtifactMaterial> mats = new ArrayList<>();
+        for (String id : w.clutch.keySet()) RelicContent.artifacts().material(id).ifPresent(mats::add);
+        List<String> out = new ArrayList<>();
+        for (var m : com.jams.relicforge.core.artifact.Alloying.meltOrder(mats)) out.add(m.id());
+        return out;
+    }
+
+    /**
+     * rf489: how each of an alloy's materials melted, from the furnace's report (its per-phase purities ride in the
+     * strengths, in melt order), each held to the stage's (plausible) score: no material melts cleaner than the run as a
+     * whole could have. A report without them (a botched or abandoned run) melts each as the score says.
+     */
+    private static void melts(WorkState w, StageResultPacket msg, double score) {
+        List<String> order = meltOrder(w);
+        w.melts.clear();
+        double reported = 0;
+        for (double d : msg.strengths()) reported += clamp(d);
+        reported = msg.strengths().isEmpty() ? 0 : reported / msg.strengths().size();
+        double scale = reported <= 0 ? 0 : Math.min(1, score / reported);
+        for (int i = 0; i < order.size(); i++) {
+            double m = msg.strengths().size() == order.size() ? clamp(msg.strengths().get(i)) * scale : score;
+            w.melts.put(order.get(i), Math.round(m * 1000) / 1000.0);
+        }
+    }
+
     /** The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. */
     static List<String> patterns(ItemStack stack, WorkState w) {
         if (w.kind == JobKind.ARTIFACT) {
-            List<String> out = new ArrayList<>();
             var material = RelicContent.artifacts().material(WorkpieceNbt.material(stack)).orElse(null);
-            if (material == null) return out;
-            for (ArtifactKind k : ArtifactKind.values()) {
-                if (material.fits(k) && RelicContent.artifacts().bases(k).stream().anyMatch(b -> w.rarity.atLeast(b.minRarity()))) out.add(k.id());
-            }
-            return out;
+            if (material == null) return new ArrayList<>();
+            return HearthPlan.patterns(RelicContent.artifacts(), material, w.rarity, w.alloy());
         }
         if (w.kind == JobKind.FUSION) return HearthPlan.of(WorkpieceNbt.inputs(stack), 0).patterns();
         if (w.kind == JobKind.MODULE) return com.jams.relicforge.core.exo.ExoModule.ids();
@@ -598,7 +628,7 @@ public final class WorkshopService {
         QuenchGame quench = msg.stage() == Stage.QUENCH && !msg.skip()
                 ? QuenchGame.replay(Medium.byIndex(msg.medium()), p.heat, p.window, msg.dips()) : null;
         int honest = switch (msg.stage()) {
-            case HEAT -> HeatGame.DURATION;
+            case HEAT -> HeatGame.duration(Math.max(1, w.clutch.size()));
             case SHAPE -> ANVIL_LEAST;
             case RESONANCE -> ALTAR_LEAST;
             case INSCRIBE -> RUNE_LEAST * msg.runes().size();
@@ -636,6 +666,7 @@ public final class WorkshopService {
         switch (msg.stage()) {
             case HEAT -> {
                 w.scores.put(Stage.HEAT, score);
+                if (w.alloy()) melts(w, msg, score);
                 WorkpieceNbt.heatNow(stack, now);
             }
             case SHAPE -> {
@@ -834,13 +865,14 @@ public final class WorkshopService {
             if (g.isPresent()) {
                 ArtifactGenome a = g.get();
                 if (element != null) {
-                    a = new ArtifactGenome(a.seed(), a.rarity(), a.quality(), a.kind(), a.base(), a.material(), element,
-                            a.baseRolls(), a.materialRolls(), a.affixes(), a.name());
+                    a = a.withElement(element);
                 }
+                a = gen.alloyed(a, w.clutch, w.melts); // rf489
                 a = gen.forge(a, w.picks, w.strengths, w.weaves, w.overs, o.flaws());
                 result = ArtifactNbt.toStack(a);
                 name = result.getHoverName();
                 if (a.rarity() == Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/mythic_artifact");
+                com.jams.relicforge.artifact.AlloyBook.made(player, a.alloy().named()); // rf489: its guide page
             }
         }
         if (result.isEmpty()) {

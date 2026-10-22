@@ -53,12 +53,15 @@ public final class ArtifactTooltip {
         MutableComponent made = Component.translatable("tooltip.relicforge.artifact.material", materialName(p));
         if (!g.element().isEmpty()) made.append(Component.literal(" (")).append(RelicItem.entry(AxisType.ELEMENT, g.element())).append(")");
         tooltip.add(made.withStyle(ChatFormatting.GRAY));
+        if (!g.alloy().isEmpty()) alloy(p, tooltip); // rf489
 
         if (g.kind().utility()) utility(stack, g.kind(), p, tooltip);
         else numbers(g.kind(), p, tooltip);
         for (ArtifactProfile.Line l : p.implicits()) tooltip.add(stat(l).withStyle(ChatFormatting.BLUE));
 
         RelicGenome relic = p.relic();
+        if (p.trait() != null) trait(p.trait(), relic, tooltip); // rf489
+
         for (ArtifactProfile.Rolled r : p.affixes()) {
             for (ArtifactProfile.Line l : r.stats()) tooltip.add(stat(l).withStyle(ChatFormatting.AQUA));
             for (ProfileModifier m : r.modifiers()) tooltip.add(modifier(m).withStyle(ChatFormatting.GOLD));
@@ -75,6 +78,48 @@ public final class ArtifactTooltip {
             tooltip.add(Component.literal(String.format(Locale.ROOT, "seed %016x  %s/%s", g.seed(), g.base(), g.material()))
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
+    }
+
+    /**
+     * rf489: what the alloy is: the named alloy's name, or "Alloy", then each material and its share, base metal first. A
+     * material that went in as inclusions is greyed.
+     */
+    private static void alloy(ArtifactProfile p, List<Component> tooltip) {
+        ArtifactGenome.Alloy a = p.genome().alloy();
+        MutableComponent line = p.alloy() != null
+                ? Component.translatableWithFallback("artifact.relicforge.alloy." + p.alloy().id(), p.alloy().name()).copy()
+                        .withStyle(st -> st.withColor(p.alloy().tint() & 0xFFFFFF))
+                : Component.translatable("tooltip.relicforge.artifact.alloy").withStyle(ChatFormatting.GRAY);
+        line.append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY));
+        line.append(Component.literal(pct(a.baseShare()) + " ").withStyle(ChatFormatting.GRAY)).append(materialName(p.material(), p.genome().element())
+                .copy().withStyle(ChatFormatting.GRAY));
+        for (ArtifactGenome.Part part : a.parts()) {
+            var m = RelicContent.artifacts().material(part.material()).orElse(null);
+            Component name = m == null ? Component.literal(RelicItem.pretty(part.material())) : materialName(m, part.element());
+            line.append(Component.literal(", ").withStyle(ChatFormatting.DARK_GRAY));
+            line.append(Component.literal(pct(part.share()) + " ").append(name)
+                    .withStyle(part.inclusion() ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY));
+        }
+        tooltip.add(line);
+    }
+
+    private static String pct(double share) {
+        return Math.round(share * 100) + "%";
+    }
+
+    /** rf489: the property the piece carries, by name, then what it does. */
+    private static void trait(ArtifactProfile.Trait t, RelicGenome relic, List<Component> tooltip) {
+        tooltip.add(Component.translatable("tooltip.relicforge.artifact.property",
+                Component.translatableWithFallback("artifact.relicforge.property." + t.property().id(), t.property().name()))
+                .withStyle(ChatFormatting.YELLOW));
+        for (ArtifactProfile.Line l : t.stats()) tooltip.add(Component.literal("  ").append(stat(l)).withStyle(ChatFormatting.YELLOW));
+        for (ProfileModifier m : t.modifiers()) tooltip.add(Component.literal("  ").append(modifier(m)).withStyle(ChatFormatting.YELLOW));
+        for (MotifRule rule : t.rules()) rule(rule, relic, false, ChatFormatting.YELLOW, tooltip);
+    }
+
+    public static Component materialName(com.jams.relicforge.core.artifact.ArtifactMaterial m, String element) {
+        String fallback = m.words().isEmpty() ? RelicItem.pretty(m.id()) : ArtifactNames.fill(m.words().get(0), element);
+        return Component.translatableWithFallback("artifact.relicforge.material." + m.id().replace(':', '.'), fallback);
     }
 
     public static Component materialName(ArtifactProfile p) {

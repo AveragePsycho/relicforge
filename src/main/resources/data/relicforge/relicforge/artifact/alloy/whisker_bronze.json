@@ -1,0 +1,39 @@
+{
+  "name": "Whisker Bronze",
+  "parts": [
+    {
+      "materials": ["copper", "iron"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_barbel"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Rumbling",
+    "stats": [
+      {"stat": "earth_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "landing",
+        "if": {"cooldown": 6},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "crater",
+            "effects": [
+              {"type": "knockback", "strength": 1}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Whiskered", "Rumbling"],
+  "tint": "#9E8A5E"
+}

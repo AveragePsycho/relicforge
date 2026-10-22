@@ -9,5 +9,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_sinew",
   "tint": "#B5675A",
-  "words": ["Sinew", "Corded"]
+  "words": ["Sinew", "Corded"],
+  "property": {
+    "name": "Sprung",
+    "rules": [
+      {
+        "when": "dodge",
+        "if": {"cooldown": 4},
+        "do": [
+          {"type": "restore", "resource": "stamina", "share": 0.1}
+        ]
+      }
+    ]
+  }
 }

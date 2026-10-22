@@ -17,5 +17,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_rib",
   "tint": "#D8CDB0",
-  "words": ["Ribbed", "Ribcage"]
+  "words": ["Ribbed", "Ribcage"],
+  "property": {
+    "name": "Caged",
+    "rules": [
+      {
+        "when": "low_health",
+        "if": {"cooldown": 60},
+        "do": [
+          {"type": "ward", "share": 0.5, "seconds": 6, "target": "self"}
+        ]
+      }
+    ]
+  }
 }

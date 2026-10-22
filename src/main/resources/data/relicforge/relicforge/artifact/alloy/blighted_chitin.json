@@ -1,0 +1,37 @@
+{
+  "name": "Blighted Chitin",
+  "parts": [
+    {
+      "materials": ["mutant_carapace"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["blight_ichor"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Festering",
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.25},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "gloom",
+            "effects": [
+              {"type": "damage", "share": 0.35},
+              {"type": "mob_effect", "effect": "minecraft:poison", "seconds": 2, "amplifier": 0}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Festering", "Blighted"],
+  "tint": "#3E4A30"
+}

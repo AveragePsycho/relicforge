@@ -1,0 +1,29 @@
+{
+  "name": "Hall Pass",
+  "parts": [
+    {
+      "materials": ["locker_key"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["iron", "copper"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Excused",
+    "rules": [
+      {
+        "when": "sprint_start",
+        "if": {"cooldown": 10},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 5, "amplifier": 0, "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Excused", "Hall-Pass"],
+  "tint": "#9AA4AC"
+}

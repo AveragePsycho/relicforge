@@ -10,5 +10,24 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_membrane",
   "tint": "#8A5E58",
-  "words": ["Winged", "Membrane"]
+  "words": ["Winged", "Membrane"],
+  "property": {
+    "name": "Winged",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 1, "self": "airborne"},
+        "do": [
+          {
+            "type": "resist",
+            "damage": ["fall"],
+            "share": 0.4,
+            "seconds": 2,
+            "target": "self",
+            "held": true
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -11,5 +11,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_fluke",
   "tint": "#7E8C99",
-  "words": ["Fluked", "Tailfin"]
+  "words": ["Fluked", "Tailfin"],
+  "property": {
+    "name": "Darting",
+    "rules": [
+      {
+        "when": "sprint_start",
+        "if": {"cooldown": 8},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 3, "amplifier": 0, "target": "self"}
+        ]
+      }
+    ]
+  }
 }

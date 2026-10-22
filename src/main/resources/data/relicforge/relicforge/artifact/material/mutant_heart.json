@@ -11,5 +11,17 @@
   "set": "mutant",
   "repair": "relicforge:mutant_heart",
   "tint": "#A3243B",
-  "words": ["Heartbound", "Throbbing"]
+  "words": ["Heartbound", "Throbbing"],
+  "property": {
+    "name": "Heartbound",
+    "rules": [
+      {
+        "when": "low_health",
+        "if": {"cooldown": 120},
+        "do": [
+          {"type": "mend", "share": 1, "seconds": 6, "target": "self", "cue": "life"}
+        ]
+      }
+    ]
+  }
 }

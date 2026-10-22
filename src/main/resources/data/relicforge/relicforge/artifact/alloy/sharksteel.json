@@ -1,0 +1,30 @@
+{
+  "name": "Sharksteel",
+  "parts": [
+    {
+      "materials": ["iron", "netherite"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_fang", "megalodon_jaw"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Bloodwake",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 4},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 3, "amplifier": 0, "target": "self"},
+          {"type": "heal", "share": 0.1, "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Sharksteel"],
+  "tint": "#BFC6C8"
+}

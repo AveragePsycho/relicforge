@@ -1,0 +1,32 @@
+{
+  "name": "Damascus",
+  "parts": [
+    {
+      "materials": ["iron"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["netherite"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Watered",
+    "stats": [
+      {"stat": "crit_damage", "value": 0.1}
+    ],
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 2},
+        "do": [
+          {"type": "damage", "share": 0.35, "cue": "hunt"}
+        ]
+      }
+    ]
+  },
+  "words": ["Damascus", "Watered"],
+  "tint": "#6E6A70"
+}

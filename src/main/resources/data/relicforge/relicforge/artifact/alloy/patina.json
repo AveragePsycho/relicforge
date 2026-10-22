@@ -1,0 +1,32 @@
+{
+  "name": "Patina",
+  "parts": [
+    {
+      "materials": ["copper"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["emerald"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Weathered",
+    "stats": [
+      {"stat": "health_regen", "value": 0.15}
+    ],
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 10},
+        "do": [
+          {"type": "heal", "share": 0.05, "target": "self"}
+        ]
+      }
+    ]
+  },
+  "words": ["Patinated", "Verdigrised"],
+  "tint": "#6FB59A"
+}

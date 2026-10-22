@@ -10,5 +10,17 @@
   "set": "facsimile",
   "repair": "relicforge:facsimile_tooth",
   "tint": "#E9E2C8",
-  "words": ["Toothed", "Fanged"]
+  "words": ["Toothed", "Fanged"],
+  "property": {
+    "name": "Biting",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"target": "full_health"},
+        "do": [
+          {"type": "damage", "share": 0.3, "cue": "hunt"}
+        ]
+      }
+    ]
+  }
 }

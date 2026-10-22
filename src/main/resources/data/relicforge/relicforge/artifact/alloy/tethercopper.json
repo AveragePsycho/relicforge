@@ -1,0 +1,29 @@
+{
+  "name": "Tethercopper",
+  "parts": [
+    {
+      "materials": ["copper"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["facsimile_cord", "facsimile_sinew"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Snaring",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.12, "cooldown": 5},
+        "do": [
+          {"type": "root", "seconds": 1.5, "cue": "storm"}
+        ]
+      }
+    ]
+  },
+  "words": ["Tethered", "Corded"],
+  "tint": "#A8584A"
+}

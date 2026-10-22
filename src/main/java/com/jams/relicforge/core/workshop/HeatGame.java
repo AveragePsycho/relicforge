@@ -17,6 +17,11 @@ import com.jams.relicforge.core.random.SeededRandom;
  * ({@link #BAND_SHARE}, {@link #CORE_SHARE}). A second and a half past melting is a disaster: the
  * work is lost. The screen and the tests drive it the same way: {@link #pump} on input,
  * {@link #tick} twenty times a second.
+ *
+ * <p>rf489, alloys: a clutch of two or three materials melts one at a time, lowest melting point first ({@link #alloy}).
+ * The run is longer by {@link #PHASE_EXTRA} a material and split into phases, one per material; each phase's band sits
+ * higher up the gauge than the last and wanders less, and the band climbs to it over {@link #CLIMB} ticks that don't
+ * count. Each phase's own purity is that material's melt ({@link #melts}); the stage's purity is their mean.
  */
 public final class HeatGame {
     public static final int DURATION = 300;
@@ -33,6 +38,11 @@ public final class HeatGame {
     /** Ticks of warning before a flare lands (rf191). */
     public static final int TELL = 20;
 
+    /** rf489: an alloy's run is this much longer for each material past the first. */
+    public static final int PHASE_EXTRA = 120;
+    /** rf489: ticks at the start of a later phase while the band climbs, not counted either way. */
+    public static final int CLIMB = 30;
+
     /** Half the band's width. */
     public final double half;
     public final double volatility;
@@ -42,12 +52,35 @@ public final class HeatGame {
     private int tick, inBand, inCore, overheat, flareIn = -1, flaresSeen, peakOverheat;
     private double flareSize;
     private boolean disaster;
+    /** rf489: how many materials melt in turn (1 for a plain work), and each phase's time in its band and core. */
+    private final int phases;
+    private final int duration;
+    private final int[] phaseBand, phaseCore, phaseTicks;
 
     /**
      * @param volatility 0..1, from {@link Volatility}
      * @param window     the workshop tier's window, times any aids and the accessibility setting
      */
     public HeatGame(double volatility, double window, long seed) {
+        this(volatility, window, seed, 1);
+    }
+
+    /** rf489: an alloy's furnace, its materials melting one after another. */
+    public static HeatGame alloy(double volatility, double window, long seed, int materials) {
+        return new HeatGame(volatility, window, seed, Math.max(1, materials));
+    }
+
+    /** How long a furnace run with this many materials lasts, in ticks. */
+    public static int duration(int materials) {
+        return DURATION + PHASE_EXTRA * Math.max(0, materials - 1);
+    }
+
+    private HeatGame(double volatility, double window, long seed, int phases) {
+        this.phases = phases;
+        this.duration = duration(phases);
+        this.phaseBand = new int[phases];
+        this.phaseCore = new int[phases];
+        this.phaseTicks = new int[phases];
         this.volatility = volatility;
         this.half = Math.min(0.16, 0.06 * (1 - 0.45 * volatility) * window);
         SeededRandom rng = new SeededRandom(seed);
@@ -78,6 +111,12 @@ public final class HeatGame {
         if (temp < 0) temp = 0;
         if (inBand()) inBand++;
         if (inCore()) inCore++;
+        int ph = phase();
+        if (ph == 0 || tick - phaseStart(ph) >= CLIMB) {
+            phaseTicks[ph]++;
+            if (inBand()) phaseBand[ph]++;
+            if (inCore()) phaseCore[ph]++;
+        }
         if (temp > MELT) {
             if (++overheat >= MELTDOWN_TICKS) disaster = true;
             peakOverheat = Math.max(peakOverheat, overheat);
@@ -95,7 +134,52 @@ public final class HeatGame {
     public double centreAt(double t) {
         double ramp = Math.min(1, t / 40.0);
         double wave = 0.65 * Math.sin(phaseA + t * 2 * Math.PI / periodA) + 0.35 * Math.sin(phaseB + t * 2 * Math.PI / periodB);
-        return CENTRE + DRIFT * ramp * wave;
+        if (phases <= 1) return CENTRE + DRIFT * ramp * wave;
+        // rf489: each material's band higher than the last, wandering less; the band climbs between them.
+        int ph = phaseAt(t);
+        double c = phaseCentre(ph);
+        double since = t - phaseStart(ph);
+        if (ph > 0 && since < CLIMB) {
+            double k = since / CLIMB;
+            k = k * k * (3 - 2 * k);
+            c = phaseCentre(ph - 1) + (c - phaseCentre(ph - 1)) * k;
+        }
+        return c + DRIFT * 0.55 * ramp * wave;
+    }
+
+    /** rf489: where phase {@code i}'s band sits, before it wanders: 0.45 for the first, up to 0.75 for the last. */
+    public double phaseCentre(int i) {
+        return phases <= 1 ? CENTRE : 0.45 + 0.3 * i / (phases - 1.0);
+    }
+
+    /** rf489: the phase (the material melting) at tick {@code t}. */
+    public int phaseAt(double t) {
+        return Math.max(0, Math.min(phases - 1, (int) (t * phases / duration)));
+    }
+
+    public int phase() {
+        return phaseAt(tick);
+    }
+
+    public int phases() {
+        return phases;
+    }
+
+    private int phaseStart(int i) {
+        return (int) Math.ceil(i * duration / (double) phases);
+    }
+
+    /**
+     * rf489: how well each material melted, in melt order: its phase's time in the band and core against
+     * {@link #FULL_PURITY} of the phase. A meltdown melts nothing.
+     */
+    public java.util.List<Double> melts() {
+        java.util.List<Double> out = new java.util.ArrayList<>();
+        for (int i = 0; i < phases; i++) {
+            double m = phaseTicks[i] == 0 ? 0 : Math.min(1, (BAND_SHARE * phaseBand[i] + CORE_SHARE * phaseCore[i]) / (phaseTicks[i] * FULL_PURITY));
+            out.add(disaster ? 0 : Math.round(m * 1000) / 1000.0);
+        }
+        return out;
     }
 
     public double centre() {
@@ -125,7 +209,7 @@ public final class HeatGame {
     }
 
     public boolean done() {
-        return tick >= DURATION || disaster;
+        return tick >= duration || disaster;
     }
 
     public boolean disaster() {
@@ -134,6 +218,11 @@ public final class HeatGame {
 
     /** 0..1: in the band for {@link #FULL_PURITY} of the run is 90% purity; the rest is time in the core. */
     public double purity() {
+        if (phases > 1) {
+            double sum = 0;
+            for (double m : melts()) sum += m;
+            return sum / phases;
+        }
         return Math.min(1, (BAND_SHARE * inBand + CORE_SHARE * inCore) / (DURATION * FULL_PURITY));
     }
 
@@ -144,6 +233,11 @@ public final class HeatGame {
         b.line("heat.band", StageReport.pct(band), StageReport.tone(band, 0.8, 0.55));
         b.line("heat.core", StageReport.pct(core), StageReport.tone(core, 0.3, 0.15));
         if (flaresSeen > 0) b.line("heat.flares", flaresSeen, StageReport.Tone.PLAIN);
+        if (phases > 1) {
+            int clean = 0;
+            for (double m : melts()) if (m >= com.jams.relicforge.core.artifact.Alloying.INCLUSION) clean++;
+            b.line("heat.clean", clean + "/" + phases, clean == phases ? StageReport.Tone.GOOD : StageReport.Tone.POOR);
+        }
         if (peakOverheat > 0) b.line("heat.melting", StageReport.pct(peakOverheat / (double) MELTDOWN_TICKS), StageReport.Tone.POOR);
         return b.build();
     }
@@ -158,7 +252,7 @@ public final class HeatGame {
     }
 
     public double progress() {
-        return tick / (double) DURATION;
+        return tick / (double) duration;
     }
 
     public int ticks() {

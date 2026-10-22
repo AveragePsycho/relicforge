@@ -18,5 +18,20 @@
   "set": "hive",
   "repair": "relicforge:blight_ichor",
   "tint": "#1E2A26",
-  "words": ["Ichor", "Hivebound"]
+  "words": ["Ichor", "Hivebound"],
+  "property": {
+    "name": "Hivebound",
+    "stats": [
+      {"stat": "health_regen", "value": 0.15},
+      {"stat": "status_resist", "value": -0.05}
+    ],
+    "rules": [
+      {
+        "when": "kill",
+        "do": [
+          {"type": "heal", "share": 0.1, "target": "self"}
+        ]
+      }
+    ]
+  }
 }

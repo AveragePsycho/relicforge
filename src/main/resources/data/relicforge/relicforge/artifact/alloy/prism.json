@@ -1,0 +1,41 @@
+{
+  "name": "Prism",
+  "parts": [
+    {
+      "materials": ["diamond"],
+      "min": 0.375,
+      "max": 0.6
+    },
+    {
+      "materials": ["quartz"],
+      "min": 0.125,
+      "max": 0.375
+    },
+    {
+      "materials": ["amethyst"],
+      "min": 0.125,
+      "max": 0.375
+    }
+  ],
+  "property": {
+    "name": "Prismatic",
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 4},
+        "do": [
+          {
+            "type": "area",
+            "radius": 3,
+            "cue": "rune",
+            "effects": [
+              {"type": "add_stacks", "amount": 1}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Prismatic", "Prism"],
+  "tint": "#E6F2FF"
+}

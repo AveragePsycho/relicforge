@@ -27,6 +27,12 @@ public final class ArtifactNames {
 
     public static String name(SeededRandom r, ArtifactBase base, ArtifactMaterial material, String element,
                        java.util.List<ArtifactGenome.Affix> affixes, ArtifactPool pool) {
+        return name(r, base, material, element, affixes, pool, null);
+    }
+
+    /** rf489: a named alloy's word stands where its base metal's would ("Keen Rose Gold Longsword"). */
+    public static String name(SeededRandom r, ArtifactBase base, ArtifactMaterial material, String element,
+                       java.util.List<ArtifactGenome.Affix> affixes, ArtifactPool pool, ArtifactAlloy alloy) {
         String prefix = "", suffix = "";
         for (ArtifactGenome.Affix a : affixes) {
             ArtifactAffix def = pool.affix(a.id()).orElse(null);
@@ -34,7 +40,8 @@ public final class ArtifactNames {
             if (prefix.isEmpty() && !def.prefix().isEmpty()) prefix = fill(def.prefix(), a.element());
             else if (suffix.isEmpty() && !def.suffix().isEmpty()) suffix = fill(def.suffix(), a.element());
         }
-        String mat = material.words().isEmpty() ? "" : fill(r.pick(material.words()), element);
+        java.util.List<String> words = alloy != null && !alloy.words().isEmpty() ? alloy.words() : material.words();
+        String mat = words.isEmpty() ? "" : fill(r.pick(words), element);
         String noun = base.words().isEmpty() ? base.kind().id() : r.pick(base.words());
         StringBuilder b = new StringBuilder();
         if (!prefix.isEmpty()) b.append(prefix).append(' ');
