@@ -8988,3 +8988,20 @@ shake the view while channelling a particularly strong one. Not playtested. Prev
   their damage as the packet radius; `RelicVfx.line` sizes them by `BeamLook.rayWidth`, adds a white-hot core and a
   muzzle kick for heavy ones. Radius 0 (every other `Visuals.line` caller: joins, tethers, chains) draws as before.
 - Not changed: railshot (`DeliveryLooks.rail`, its own look), chain hops (ARC_HOP cue), Blight/boss beams.
+
+## rf479: character sheet rework
+
+Jams (2026-10-22): mild rework of the J sheet, more specific numbers, and points to spend that don't run into the XP
+numbers (they overlapped at 3104 points); bring it up to the Sub-space Pocket's standard. Not playtested.
+- **Drawing moved to core:** `core/ui/CharacterSheetArt` draws the whole sheet on a guide `Canvas` (window 360x224);
+  `CharacterScreen` only builds its `Sheet` (attrs, `StatSheet` lines, real pool values from the player's attributes),
+  handles clicks via `plusAt`/`coreButton`, and draws tooltips. Preview: `tools/ui_preview/CharacterPreview.java`
+  draws the same class (args `out.png scale unspent [mx my] [scroll] [shift]`; stills in project files
+  `character-sheet/`). `CharacterSheetTest` checks number formatting and that every drawn key is in en_us.
+- **Left:** XP percent and `into / need` under the bar; points to spend on their own plaque (gem, label, count with
+  thousands separators, shrinks before it could overflow, pulses while lit); attribute plates show the total, with
+  "N spent +M gear" under the name when gear adds anything; hovering a lit + previews "+1" (or +5 with shift).
+- **Right:** stats in Offence / Recovery / Defence / Elements groups; Max Mana/Stamina show the real pool (bonus beside
+  it), regen shows per second (2.4/s, bonus % beside it), health regen as /s, knockback resistance as %; soft-capped
+  stats draw their value in gold. Hovering an attribute (or its +) marks every stat it feeds and shows what a point
+  adds. Numbers keep two places under 10, one under 100 (`CharacterSheetArt.num`). The "hover a stat" hint is gone.
