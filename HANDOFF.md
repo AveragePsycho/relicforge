@@ -9005,3 +9005,17 @@ numbers (they overlapped at 3104 points); bring it up to the Sub-space Pocket's 
   it), regen shows per second (2.4/s, bonus % beside it), health regen as /s, knockback resistance as %; soft-capped
   stats draw their value in gold. Hovering an attribute (or its +) marks every stat it feeds and shows what a point
   adds. Numbers keep two places under 10, one under 100 (`CharacterSheetArt.num`). The "hover a stat" hint is gone.
+
+## rf482: a dead Hive's chitin comes down with it
+
+Jams (2026-10-22): when a Hive is destroyed, all the chitin it grew goes with the rest of its structures. Not playtested.
+- **Footings and fills:** `HiveWorks.collapse` now queues each Work's `Part.FILL` cells too (rf275 footings/skirts and
+  terrace fills over dips), behind the built cells so they come down last, top first. An Apex that regrows into a new
+  shape also drops the old shape's fills it no longer stands on (`regrow`).
+- **Chamber:** cave Hives (`Hive.chambered`, saved; older saves count as chambered unless in an outpost level) put their
+  chamber's chitin and comb back as rock (`Hives.refilling`, `rock()`: stone/deepslate, netherrack, else air) once the
+  receding queue is empty, so the hall stays a cave and its Hold's shaft still opens into it.
+- **Ownership:** cells any living Hive within 256 blocks still uses (`HiveWorks.othersCells`, plus nearby chambers) are
+  left alone, and neither queue ever takes a block in `PlacedBlocks` (player-set chitin stays). Both queues share the
+  old 12 blocks a tick, so a big Hive's footings take some seconds to go.
+- Not touched: Hold floors (they stay as dungeons) and taken places' transmuted blocks (Takeovers).

@@ -389,8 +389,9 @@ public final class HiveWorks {
         CELLS.remove(key(h, apex));
         apex.shapeStrain = strain;
         java.util.Set<Long> keep = new java.util.HashSet<>();
-        for (Cell c : cells(level, h, apex)) if (c.part.built) keep.add(Shape.key(c.x, c.y, c.z));
-        for (Cell c : old) if (c.part.built && !keep.contains(Shape.key(c.x, c.y, c.z))) hs.recede(h.heart.offset(c.x, c.y, c.z));
+        // Its old footing's chitin too, where the new shape stands on none (rf482).
+        for (Cell c : cells(level, h, apex)) if (c.part.built || c.part == Part.FILL) keep.add(Shape.key(c.x, c.y, c.z));
+        for (Cell c : old) if ((c.part.built || c.part == Part.FILL) && !keep.contains(Shape.key(c.x, c.y, c.z))) hs.recede(h.heart.offset(c.x, c.y, c.z));
         apex.cursor = 0;
         apex.placed = apex.right = apex.solid = 0;
         apex.stood = false; // the builder raises the new shape; its Tenders mend it once it stands again
@@ -873,12 +874,39 @@ public final class HiveWorks {
 
     // --- coming down ------------------------------------------------------------------------------------------
 
-    /** The Hive is dead: its Works come down with its veins, top first. */
-    static void collapse(ServerLevel level, Hives hs, Hives.Hive h) {
+    /**
+     * The Hive is dead: its Works come down with its veins, top first, and the chitin it filled in under them (its
+     * footings and skirts, rf482) last, all but what {@code others} (where living Hives' Works stand) holds.
+     */
+    static void collapse(ServerLevel level, Hives hs, Hives.Hive h, it.unimi.dsi.fastutil.longs.LongSet others) {
+        // The queue is taken newest first: fills go in first so they come down last, each lot lowest first so the top goes first.
+        List<BlockPos> fills = new ArrayList<>(), built = new ArrayList<>();
         for (Work w : h.works.values()) {
-            for (Cell c : cells(level, h, w)) if (c.part.built) hs.recede(h.heart.offset(c.x, c.y, c.z));
+            for (Cell c : cells(level, h, w)) {
+                if (!c.part.built && c.part != Part.FILL) continue;
+                BlockPos p = h.heart.offset(c.x, c.y, c.z);
+                if (others.contains(p.asLong())) continue;
+                (c.part.built ? built : fills).add(p);
+            }
         }
+        java.util.Comparator<BlockPos> up = java.util.Comparator.comparingInt(BlockPos::getY);
+        fills.sort(up);
+        built.sort(up);
+        for (BlockPos p : fills) hs.recede(p);
+        for (BlockPos p : built) hs.recede(p);
         forget(h);
+    }
+
+    /** Every cell of the Works of the living Hives near {@code dead} (rf482): what its collapse must leave standing. */
+    static it.unimi.dsi.fastutil.longs.LongOpenHashSet othersCells(ServerLevel level, Hives hs, Hives.Hive dead) {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet out = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (Hives.Hive o : hs.all()) {
+            if (o == dead || !o.heart.closerThan(dead.heart, 256)) continue;
+            for (Work w : o.works.values()) {
+                for (Cell c : cells(level, o, w)) if (c.part.built || c.part == Part.FILL) out.add(BlockPos.asLong(o.heart.getX() + c.x, o.heart.getY() + c.y, o.heart.getZ() + c.z));
+            }
+        }
+        return out;
     }
 
     static void forget(Hives.Hive h) {

@@ -152,6 +152,8 @@ public final class Hives extends SavedData {
         long hushAt = Long.MIN_VALUE / 2;
         /** Whether its Lord is by its Heart, warding it (not saved; looked at every few seconds). */
         boolean lordWards;
+        /** Whether it cut a chamber round its Heart (rf482: its chitin goes back to rock when it dies). */
+        boolean chambered;
 
         Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
             this.id = id;
@@ -225,6 +227,7 @@ public final class Hives extends SavedData {
             if (lord != null) t.putUUID("Lord", lord);
             t.putLong("LordDue", lordDue);
             t.putLong("SealedUntil", sealedUntil);
+            t.putBoolean("Chambered", chambered);
             ListTag ws = new ListTag();
             for (HiveWorks.Work w : works.values()) ws.add(w.save());
             t.put("Works", ws);
@@ -262,6 +265,8 @@ public final class Hives extends SavedData {
             if (t.hasUUID("Lord")) h.lord = t.getUUID("Lord");
             h.lordDue = t.getLong("LordDue");
             h.sealedUntil = t.getLong("SealedUntil");
+            // Saved before rf482: no flag; only cave Hives' chitin matches a chamber, and that's checked block by block.
+            h.chambered = !t.contains("Chambered") || t.getBoolean("Chambered");
             for (Tag w : t.getList("Works", Tag.TAG_COMPOUND)) {
                 HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
                 if (work != null) h.works.put(work.kind(), work);
@@ -286,6 +291,8 @@ public final class Hives extends SavedData {
     private final List<Hive> hives = new ArrayList<>();
     /** Veins of dead Hives, still receding (newest first). */
     private final Deque<BlockPos> receding = new ArrayDeque<>();
+    /** Chitin and comb of dead Hives' chambers, going back to the rock they were cut from once the rest is down (rf482). */
+    private final Deque<BlockPos> refilling = new ArrayDeque<>();
     /** Whether the world is ready for the Blight (kept on the overworld's list). */
     private boolean unlocked;
 
@@ -354,7 +361,10 @@ public final class Hives extends SavedData {
         if (Outposts.is(level)) Outposts.found(level, h);
         else if (level.canSeeSky(pos.above())) {
             level.setBlock(pos, ModBlocks.BLIGHT_HEART.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal()), 3);
-        } else chamber(level, h);
+        } else {
+            chamber(level, h);
+            h.chambered = true;
+        }
         Hives hs = of(level);
         hs.hives.add(h);
         hs.setDirty();
@@ -383,15 +393,24 @@ public final class Hives extends SavedData {
      * The chamber: natural rock cut into a hex hall round the Heart (rf193, after the protomolecule): a faceted roof,
      * lit comb up its six corners, a lit hex ring in its chitin floor. Nothing built is touched.
      */
+    private static final com.jams.relicforge.core.blight.HoldPlan.Chamber CHAMBER =
+            new com.jams.relicforge.core.blight.HoldPlan.Chamber(com.jams.relicforge.core.blight.HoldPlan.Room.ENTRY, 0, 0, 0, 4, 5);
+
+    private static com.jams.relicforge.core.blight.HoldPlan.Cell chamberCell(BlockPos heart, BlockPos p) {
+        return com.jams.relicforge.core.blight.HoldPlan.cell(CHAMBER, p.getX() - heart.getX(), p.getY() - heart.getY(), p.getZ() - heart.getZ());
+    }
+
+    private static Iterable<BlockPos> chamberBox(BlockPos heart) {
+        return BlockPos.betweenClosed(heart.offset(-7, -3, -7), heart.offset(7, 8, 7));
+    }
+
     private static void chamber(ServerLevel level, Hive h) {
         int a = h.aspect.ordinal();
         BlockPos c = h.heart;
         BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a);
         BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
-        com.jams.relicforge.core.blight.HoldPlan.Chamber room =
-                new com.jams.relicforge.core.blight.HoldPlan.Chamber(com.jams.relicforge.core.blight.HoldPlan.Room.ENTRY, 0, 0, 0, 4, 5);
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-7, -3, -7), c.offset(7, 8, 7))) {
-            var cell = com.jams.relicforge.core.blight.HoldPlan.cell(room, p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ());
+        for (BlockPos p : chamberBox(c)) {
+            var cell = chamberCell(c, p);
             if (cell == com.jams.relicforge.core.blight.HoldPlan.Cell.NONE) continue;
             BlockState s = level.getBlockState(p);
             boolean natural = s.isAir() || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER)
@@ -629,7 +648,19 @@ public final class Hives extends SavedData {
         for (BlockPos p : h.veins) hs.receding.addFirst(p);
         for (BlockPos p : h.raisedBlocks) hs.receding.addFirst(p);
         Defences.collapse(level, h);
-        HiveWorks.collapse(level, hs, h);
+        // rf482: everything it grew of chitin comes down too (footings, fills, its chamber), but never a block a player
+        // set or one another Hive still stands on.
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet others = HiveWorks.othersCells(level, hs, h);
+        if (h.chambered && !Outposts.is(level)) {
+            for (Hive o : hs.hives) if (o.chambered && o.heart.closerThan(h.heart, 32)) for (BlockPos p : chamberBox(o.heart)) others.add(p.asLong());
+            for (BlockPos p : chamberBox(h.heart)) {
+                var cell = chamberCell(h.heart, p);
+                if (cell == com.jams.relicforge.core.blight.HoldPlan.Cell.NONE || cell == com.jams.relicforge.core.blight.HoldPlan.Cell.AIR
+                        || p.equals(h.heart) || others.contains(p.asLong())) continue;
+                hs.refilling.add(p.immutable());
+            }
+        }
+        HiveWorks.collapse(level, hs, h, others);
         Tenders.collapse(level, hs, h);
         Outposts.forget(h.id);
         // The Hives round it weaken: the front gets weaker where you fight it.
@@ -772,12 +803,22 @@ public final class Hives extends SavedData {
         Hives hs = of(level);
         long now = level.getGameTime();
         if (level.dimension() == Level.OVERWORLD && now % 20 == 0) BlightLoad.watch(level.getServer());
-        // Dead Hives' veins recede, a few a tick.
-        for (int i = 0; i < 12 && !hs.receding.isEmpty(); i++) {
+        // Dead Hives' veins recede, a few a tick; then their chambers' chitin goes back to rock (rf482). A block a player
+        // set is never taken.
+        int budget = 12;
+        for (; budget > 0 && !hs.receding.isEmpty(); budget--) {
             BlockPos p = hs.receding.pollFirst();
-            if (level.isLoaded(p)) {
+            if (level.isLoaded(p) && !com.jams.relicforge.realm.PlacedBlocks.get(level).placed(p)) {
                 BlockState b = level.getBlockState(p);
                 if (b.is(ModBlocks.BLIGHT_VEIN.get()) || HiveWorks.works(b)) level.removeBlock(p, false);
+            }
+            hs.setDirty();
+        }
+        for (; budget > 0 && hs.receding.isEmpty() && !hs.refilling.isEmpty(); budget--) {
+            BlockPos p = hs.refilling.pollFirst();
+            if (level.isLoaded(p) && !com.jams.relicforge.realm.PlacedBlocks.get(level).placed(p)) {
+                BlockState b = level.getBlockState(p);
+                if (b.is(ModBlocks.BLIGHT_CHITIN.get()) || b.is(ModBlocks.BLIGHT_COMB.get())) level.setBlock(p, rock(level, p), 2);
             }
             hs.setDirty();
         }
@@ -984,6 +1025,13 @@ public final class Hives extends SavedData {
         return level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER;
     }
 
+    /** What a dead Hive's chamber goes back to (rf482): the ground's rock where it is rock, else nothing. */
+    private static BlockState rock(Level level, BlockPos p) {
+        if (level.dimension() == Level.NETHER) return net.minecraft.world.level.block.Blocks.NETHERRACK.defaultBlockState();
+        if (stoneGround(level)) return (p.getY() < 0 ? net.minecraft.world.level.block.Blocks.DEEPSLATE : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState();
+        return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+    }
+
     /** A well-fed Hive seeds another some way off. */
     private static void spread(ServerLevel level, Hives hs, Hive h) {
         RandomSource rng = level.getRandom();
@@ -1101,6 +1149,7 @@ public final class Hives extends SavedData {
         for (Hive h : hives) list.add(h.save());
         tag.put("Hives", list);
         tag.putLongArray("Receding", receding.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putLongArray("Refilling", refilling.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putBoolean("Unlocked", unlocked);
         return tag;
     }
@@ -1109,6 +1158,7 @@ public final class Hives extends SavedData {
         Hives hs = new Hives();
         for (Tag t : tag.getList("Hives", Tag.TAG_COMPOUND)) hs.hives.add(Hive.load((CompoundTag) t));
         for (long p : tag.getLongArray("Receding")) hs.receding.add(BlockPos.of(p));
+        for (long p : tag.getLongArray("Refilling")) hs.refilling.add(BlockPos.of(p));
         hs.unlocked = tag.getBoolean("Unlocked");
         return hs;
     }
