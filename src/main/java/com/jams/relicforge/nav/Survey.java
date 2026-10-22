@@ -94,7 +94,9 @@ public final class Survey {
         List<SandTable.Pin> pins = new ArrayList<>();
         pins.add(new SandTable.Pin(SandTable.PinKind.SELF, player.getId(), player.getX(), player.getZ()));
         List<Integer> dusted = new ArrayList<>();
-        // Quarry and kin narrow the creature pins to what they seek, and make it glow through walls a while.
+        List<LivingEntity> sensed = new ArrayList<>();
+        // Quarry and kin narrow the creature pins to what they seek, and let the caster sense it through walls a while
+        // (rf495: their own sense, client.SenseRenderer, rather than a glow everyone sees).
         boolean onlyHostile = senses.contains(Sense.QUARRY), onlyKin = senses.contains(Sense.KIN);
         for (LivingEntity e : near) {
             if (pins.size() > MAX_PINS) break;
@@ -104,9 +106,9 @@ public final class Survey {
             if ((onlyHostile || onlyKin) && !sought) continue;
             pins.add(new SandTable.Pin(kind, e.getId(), e.getX(), e.getZ()));
             dusted.add(e.getId());
-            if (sought) e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING,
-                    Sense.GLOW_TICKS, 0, false, false));
+            if (sought) sensed.add(e);
         }
+        com.jams.relicforge.effect.Illusions.mark(player, sensed, Sense.GLOW_TICKS, 0);
         BlockPos centre = player.blockPosition();
         if (senses.contains(Sense.PROSPECT)) {
             for (Seek.Vein v : Seek.veins(level, centre, (int) Math.min(radius, Sense.ORE_SCAN), 24)) {
@@ -170,6 +172,7 @@ public final class Survey {
         List<SandTable.Pin> pins = new ArrayList<>();
         pins.add(new SandTable.Pin(SandTable.PinKind.SELF, player.getId(), player.getX(), player.getZ()));
         List<Integer> dusted = new ArrayList<>();
+        List<LivingEntity> sensed = new ArrayList<>();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 48, radius),
                 e -> e.isAlive() && !e.isSpectator() && e != player && !com.jams.relicforge.stealth.Vanish.hidden(e))) {
             if (pins.size() > 64) break;

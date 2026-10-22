@@ -43,16 +43,28 @@ public final class RelicRenderTypes extends RenderType {
     public static final RenderType GLASSY = RenderType.entityTranslucent(WHITE);
 
     /**
-     * Thin lines drawn over everything (no depth test): the outlines ore sense and life sense show
-     * through walls.
+     * What the senses show through walls (client.SenseRenderer): flat-coloured faces added onto the picture with no
+     * depth test, so a creature's shape or a vein's glint shows through the stone in front of it. The renderer turns
+     * the depth test off itself (this state only skips turning it on) and draws it after the whole level, where
+     * shader packs have already finished their picture.
      */
-    public static final RenderType SEE_THROUGH_LINES = create("relicforge_see_through_lines",
-            DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 4096, false, false,
+    public static final RenderType SENSE_GLOW = create("relicforge_sense_glow",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 16, false, false,
             CompositeState.builder()
-                    .setShaderState(RENDERTYPE_LINES_SHADER)
-                    .setLineState(new LineStateShard(java.util.OptionalDouble.of(2.0)))
-                    .setLayeringState(VIEW_OFFSET_Z_LAYERING)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .createCompositeState(false));
+
+    /** The soft halo of a sensed heartbeat, the same way through walls as {@link #SENSE_GLOW}. */
+    public static final RenderType SENSE_HALO = create("relicforge_sense_halo",
+            DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 4096, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_TEX_SHADER)
+                    .setTextureState(new TextureStateShard(GLOW, false, false))
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setWriteMaskState(COLOR_WRITE)
                     .setCullState(NO_CULL)
                     .setDepthTestState(NO_DEPTH_TEST)

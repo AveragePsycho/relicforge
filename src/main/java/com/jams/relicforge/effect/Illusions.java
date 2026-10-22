@@ -85,6 +85,19 @@ public final class Illusions {
                 com.jams.relicforge.core.ui.LastingStatus.revealArg(what));
     }
 
+    /**
+     * Marks single creatures for one player alone (rf495): they sense them through walls for {@code ticks}, in the same
+     * look as a reveal (client.SenseRenderer), where the vanilla glow would have lit them for everyone. {@code color} tints
+     * them (0: their own colours).
+     */
+    public static void mark(ServerPlayer p, java.util.Collection<? extends net.minecraft.world.entity.Entity> marked, int ticks,
+                            int color) {
+        if (marked.isEmpty()) return;
+        List<String> ids = new java.util.ArrayList<>();
+        for (var e : marked) ids.add(Integer.toString(e.getId()));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new RevealPacket("marked", 0, Math.max(20, ticks), ids, color));
+    }
+
     // --- scry --------------------------------------------------------------------------------------
 
     public static void scry(CastContext ctx, @Nullable LivingEntity target, int ticks) {
