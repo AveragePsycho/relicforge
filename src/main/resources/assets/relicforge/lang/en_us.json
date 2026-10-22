@@ -9765,8 +9765,12 @@
   "crew.relicforge.combo.shatter": "Shatter",
   "crew.relicforge.combo.splinter": "Splinter",
   "crew.relicforge.combo.thermal_shock": "Thermal Shock",
-  "tooltip.relicforge.artifact.property.silent": " (silent)",
+  "tooltip.relicforge.artifact.property.silent": " (muted)",
   "tooltip.relicforge.artifact.property.off": " (off)",
-  "tooltip.relicforge.artifact.property.toggle": "  Right-click in inventory: on / silent / off",
-  "screen.relicforge.role.silent": "Silent (right-click to switch off)"
+  "tooltip.relicforge.artifact.property.toggle": "  [{key.relicforge.quiet}] in inventory: on / muted / off",
+  "screen.relicforge.role.silent": "On - Muted (right-click to switch off)",
+  "key.relicforge.quiet": "Mute or switch off (over an item)",
+  "tooltip.relicforge.relic.quiet.silent": "On - Muted",
+  "tooltip.relicforge.relic.quiet.off": "Off",
+  "tooltip.relicforge.relic.quiet.toggle": "[{key.relicforge.quiet}] in inventory: on / muted / off"
 }

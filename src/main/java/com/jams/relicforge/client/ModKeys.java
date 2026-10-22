@@ -57,8 +57,13 @@ public final class ModKeys {
     public static final KeyMapping NEXT_IN_EMBLEM = new KeyMapping("key.relicforge.next_in_emblem",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 
+    /** rf494: over an artifact with a property, or a reactive or passive relic, in any inventory: on, muted, off. */
+    public static final KeyMapping QUIET = new KeyMapping("key.relicforge.quiet",
+            KeyConflictContext.GUI, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
+        event.register(QUIET);
         event.register(NEXT_IN_EMBLEM);
         event.register(CHARACTER);
         event.register(DASH);

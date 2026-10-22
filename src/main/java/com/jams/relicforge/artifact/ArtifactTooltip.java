@@ -112,7 +112,7 @@ public final class ArtifactTooltip {
         MutableComponent head = Component.translatable("tooltip.relicforge.artifact.property",
                 Component.translatableWithFallback("artifact.relicforge.property." + t.property().id(), t.property().name()))
                 .withStyle(ChatFormatting.YELLOW);
-        // rf494: a property set silent or off says so; right-click in an inventory steps it round.
+        // rf494: a property muted or off says so; the Mute key over it steps it round.
         if (!t.rules().isEmpty() && mode != PropertyMode.ON)
             head.append(Component.translatable("tooltip.relicforge.artifact.property." + mode.name().toLowerCase(java.util.Locale.ROOT))
                     .withStyle(ChatFormatting.DARK_GRAY));
@@ -121,7 +121,7 @@ public final class ArtifactTooltip {
         for (ProfileModifier m : t.modifiers()) tooltip.add(Component.literal("  ").append(modifier(m)).withStyle(ChatFormatting.YELLOW));
         for (MotifRule rule : t.rules()) rule(rule, relic, false, mode == PropertyMode.OFF ? ChatFormatting.DARK_GRAY : ChatFormatting.YELLOW, tooltip);
         if (!t.rules().isEmpty())
-            tooltip.add(Component.translatable("tooltip.relicforge.artifact.property.toggle").withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.artifact.property.toggle").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     public static Component materialName(com.jams.relicforge.core.artifact.ArtifactMaterial m, String element) {

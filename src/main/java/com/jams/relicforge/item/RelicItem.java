@@ -115,6 +115,16 @@ public class RelicItem extends Item {
         return RelicNbt.fromStack(stack).map(g -> g.rarity().atLeast(Rarity.FABLED)).orElse(false);
     }
 
+    /** rf494: a reactive or passive relic's on / muted / off setting, and the key that steps it. */
+    private static void quietLine(ItemStack stack, com.jams.relicforge.core.relic.RelicGenome g, List<Component> tooltip) {
+        if (!(g.isReactive() || g.isPassive())) return;
+        com.jams.relicforge.artifact.PropertyMode mode = com.jams.relicforge.artifact.PropertyMode.of(stack);
+        if (mode != com.jams.relicforge.artifact.PropertyMode.ON)
+            tooltip.add(Component.translatable("tooltip.relicforge.relic.quiet." + mode.name().toLowerCase(java.util.Locale.ROOT))
+                    .withStyle(mode == com.jams.relicforge.artifact.PropertyMode.OFF ? ChatFormatting.RED : ChatFormatting.GRAY));
+        tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.relic.quiet.toggle").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         RelicNbt.fromStack(stack).ifPresentOrElse(g -> {
@@ -134,6 +144,7 @@ public class RelicItem extends Item {
                     }
                     floorLines(stack, g, level, from.isEmpty(), tooltip);
                     purposeLine(g, tooltip);
+                    quietLine(stack, g, tooltip); // rf494
                     explain(g, tooltip);
                 },
                 () -> tooltip.add(Component.translatable("tooltip.relicforge.blank").withStyle(ChatFormatting.DARK_GRAY)));

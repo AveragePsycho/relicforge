@@ -9285,9 +9285,9 @@ relic interactions). Design `/mnt/project-files/party/party-system-design.md`, a
 Jams (2026-10-22): the repeating property effects from alloying (rf490) need a per-piece choice to mute only the sound,
 or switch off the effect with its sound. Not playtested.
 - `artifact/PropertyMode` (ON, SILENT, OFF) lives in the stack's tag (`PropertyMode`, beside the genome, so the
-  profile cache is untouched). Right-clicking a piece that has property rules in any inventory, with an empty cursor,
-  steps it round (`ItemStackedOnOtherEvent`, both sides; a button click on the client). The tooltip's property line says
-  "(silent)" / "(off)", greys the rules when off, and carries a one-line control hint.
+  profile cache is untouched). The Mute key (`key.relicforge.quiet`, default M, GUI context; `client/QuietKey` -> `QuietPacket`)
+  pressed over a piece with property rules in any inventory steps it round (not the creative screen; right-click stays
+  vanilla's, Jams). The tooltip's property line says "(muted)" / "(off)", greys the rules when off, and names the key.
 - `ArtifactLoadout`: the property's rules are the profile's last gear rules (`ArtifactProfile.propertyRule`). OFF drops
   them; SILENT marks the `GearRule` silent. Stat lines and modifiers always stay.
 - Silent: `ArtifactRules.run` runs the effect inside `artifact/Muffle`. Server sounds played meanwhile are cancelled
@@ -9296,7 +9296,9 @@ or switch off the effect with its sound. Not playtested.
   is not muffled.
 - **Relics too (Jams, same day):** right-clicking a reactive or passive relic in the radial menu now steps it on ->
   silent -> off -> on (`SpatialCore.cycleQuiet`, `silentMask` saved as `SilentSeats`, synced in `CoreStatePacket`,
-  label "Silent" in the radial). Off is the old mute. A silent seat's reactive firing (`ReactiveService.fire`), its data
+  label "On - Muted" in the radial). Off is the old mute. The relic's stack keeps the setting (`PropertyMode` tag, read
+  by `SpatialCore.setSlot`, written back by `cycleQuiet`), so the Mute key also works on relics in an inventory and on a
+  seated relic in the Core screen; the relic tooltip shows the state and the key. A silent seat's reactive firing (`ReactiveService.fire`), its data
   boon's held effects and rules run inside `Muffle`, and every VfxPacket sent with that relic's seed goes out muted
   (`Muffle.silentSeed`, over every watched core), so impacts and cues ticks later stay quiet too. Its local boon
   visuals (dash, double jump) are muffled on the client. Cast relics can't be set silent.
