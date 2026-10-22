@@ -86,6 +86,12 @@ public abstract class WorkshopScreen extends MinigameScreen {
                 List.of(), List.of(), 0, List.of(), List.of()));
     }
 
+    @Override
+    protected void sendLeave() {
+        if (practice() || open.job() == StageOpenPacket.BREW_JOB) return;
+        ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.StageLeavePacket(open.pos(), open.stage(), open.offhand()));
+    }
+
     protected void fx(ForgeFxPacket.Kind kind) {
         if (practice()) return;
         ModNetwork.CHANNEL.sendToServer(new ForgeFxPacket(open.pos(), kind));

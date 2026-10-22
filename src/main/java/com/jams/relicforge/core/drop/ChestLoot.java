@@ -25,7 +25,7 @@ import java.util.function.Predicate;
  *   "default_tier": "default",
  *   "tiers": { "dungeon": { "rank": 2, "relic_chance": 0.04, "artifact_chance": 0.045, "shard_chance": 0.2,
  *                           "rarities": { "common": 40, "uncommon": 45, "rare": 15 },
- *                           "utility_chance": 0.06, "utility": ["key", "lantern"] } },
+ *                           "utility_chance": 0.06, "utility": ["key", "lantern"], "cinder_chance": 0.02 } },
  *   "rules": [ { "tier": "treasure", "match": ["minecraft:chests/ancient_city", "*:chests/*vault*"],
  *                "structures": ["minecraft:end_city", "#minecraft:on_treasure_maps"],
  *                "affinity": ["element:void"], "utility": ["key"], "utility_chance": 0.06, "priority": 10 } ],
@@ -41,11 +41,12 @@ import java.util.function.Predicate;
  * default tier; other tables only count when a rule names them. Mythic never comes from a chest, whatever a file says.
  * A dimension's climb stops at {@code climb_max_rank} (rf396: the Nether's +1 lifted every fortress and bastion chest to
  * treasure, so Fabled came early); a chest a rule already puts higher keeps its tier. Shards from a chest stop at Rare.
+ * A tier's {@code cinder_chance} (rf486) is the odds of a Phoenix Cinder, rolled apart from everything else.
  */
 public final class ChestLoot {
 
     public record Tier(String id, int rank, double relicChance, double artifactChance, double shardChance,
-                       Map<Rarity, Integer> rarities, double utilityChance, List<String> utility) {}
+                       Map<Rarity, Integer> rarities, double utilityChance, List<String> utility, double cinderChance) {}
 
     public record Rule(String tier, List<String> match, List<String> structures, List<String> affinity,
                        List<String> utility, double utilityChance, int priority) {}
@@ -174,7 +175,8 @@ public final class ChestLoot {
                 num(o, "shard_chance", old != null ? old.shardChance() : 0),
                 rarities,
                 num(o, "utility_chance", old != null ? old.utilityChance() : 0),
-                o.containsKey("utility") ? strings(o.get("utility"), "utility") : old != null ? old.utility() : List.of());
+                o.containsKey("utility") ? strings(o.get("utility"), "utility") : old != null ? old.utility() : List.of(),
+                num(o, "cinder_chance", old != null ? old.cinderChance() : 0));
     }
 
     // ---- Matching ----
@@ -292,6 +294,17 @@ public final class ChestLoot {
         }
         return Optional.empty();
     }
+
+    /**
+     * Whether this chest holds a Phoenix Cinder (rf486), rolled on its own; the tier's {@code cinder_chance}, scaled like
+     * the rest but never above {@link #MAX_CINDER}.
+     */
+    public static boolean rollCinder(Tier tier, SeededRandom rng, double multiplier) {
+        return tier.rank() >= 0 && tier.cinderChance() > 0 && rng.nextDouble() < Math.min(MAX_CINDER, tier.cinderChance() * multiplier);
+    }
+
+    /** However the server scales chest odds, a cinder stays rare. */
+    public static final double MAX_CINDER = 0.15;
 
     /** The utility artifact kinds this chest gives, each rolled on its own. */
     public static List<String> rollUtility(Resolved r, SeededRandom rng, double multiplier) {

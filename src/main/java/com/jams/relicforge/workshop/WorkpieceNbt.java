@@ -76,6 +76,11 @@ public final class WorkpieceNbt {
         w.synergies = t.getInt("Synergies");
         w.reheats = t.getInt("Reheats");
         w.skipped = t.getBoolean("Skipped");
+        w.open = Stage.byId(t.getString("Open"));
+        for (String id : strings(t.getList("Retried", Tag.TAG_STRING))) {
+            Stage s = Stage.byId(id);
+            if (s != null) w.retried.add(s);
+        }
         return w;
     }
 
@@ -105,6 +110,11 @@ public final class WorkpieceNbt {
         t.putInt("Synergies", w.synergies);
         t.putInt("Reheats", w.reheats);
         t.putBoolean("Skipped", w.skipped);
+        if (w.open != null) t.putString("Open", w.open.id());
+        else t.remove("Open");
+        List<String> retried = new ArrayList<>();
+        for (Stage s : w.retried) retried.add(s.id());
+        t.put("Retried", strings(retried));
     }
 
     public static String material(ItemStack stack) {

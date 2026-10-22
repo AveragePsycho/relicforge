@@ -8,7 +8,7 @@ Same cuboid style as tools/gen_conjured_models.py and tools/gen_artifact_models.
   models/item/{relic,relic_shard,facsimile_plate,facsimile_sinew,facsimile_tooth,facsimile_eye,
                facsimile_membrane,facsimile_gill,facsimile_fin,facsimile_rib,facsimile_bile,facsimile_cord,
                facsimile_fang,facsimile_scale,facsimile_fluke,facsimile_lure,facsimile_barbel,megalodon_jaw,
-               mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux}.json
+               mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux,phoenix_cinder}.json
   models/block/<station>.json, models/item/<station>.json, blockstates/<station>.json
 for the stations relic_forge (the Hearth), bellows_furnace, forge_anvil, resonance_altar,
 inscription_table, quench_trough.
@@ -398,7 +398,21 @@ def liquid(x, y, n):
     v = 200 + 40 * t + n(4)
     return v, v, v
 
-ITEM_TEX.update(copper=copper, liquid=liquid)
+def cinder(x, y, n):
+    # Charcoal, split by thin cracks that glow from the core (rf486, the Phoenix Cinder).
+    crack = (x * 3 + y * 5) % 13 == 0 or (x - y * 2) % 11 == 0 and 3 <= x <= 12
+    if crack: return 255, 150 + n(20), 40
+    v = 44 + (12 if (x * 7 + y * 3) % 9 < 2 else 0) + n(6)
+    return v, v - 4, v - 6
+
+def cinder_core(x, y, n):
+    d = math.hypot(x - 7.5, y - 7.5)
+    return mix((255, 246, 196), (255, 118, 34), min(1, d / 9))
+
+def flame(x, y, n):
+    return mix((255, 236, 140), (255, 104, 30), y / 15)
+
+ITEM_TEX.update(copper=copper, liquid=liquid, cinder=cinder, cinder_core=cinder_core, flame=flame)
 BLOCK_TEX.update(copper=copper, wax=wax, brew=brew, marble=marble, powder=powder)
 
 for name, fn in ITEM_TEX.items(): paint(ITEX, name, fn)
@@ -933,6 +947,19 @@ def forge_flux():
     m.box([11.25, 0.8, 9.75], [13.25, 1.5, 11.75], 'flux')
     return item_json(m, object_display(0.85, (30, -30, 0), 2.5), 'cloth')
 
+def phoenix_cinder():
+    """rf486: a blocky lump of charcoal that never quite went out, its core showing through, a flame tongue on top."""
+    m = Model('item/model', glow={'cinder_core', 'flame'})
+    m.box([4, 0, 4.5], [12, 2.5, 11.5], 'cinder')                    # the lump, stepped like a coal
+    m.box([5, 2.5, 5], [11.5, 5, 11], 'cinder')
+    m.box([6, 5, 6], [10.5, 6.75, 10], 'cinder')
+    m.box([3, 0.5, 6], [4, 2, 9.5], 'cinder')                         # a chip off the side
+    m.box([7, 1.5, 4.25], [9.5, 4, 4.5], 'cinder_core', faces=('north',))   # the core, through a split
+    m.box([11.5, 2.75, 6.5], [11.75, 4.5, 9], 'cinder_core', faces=('east',))
+    m.box([7, 6.75, 7], [9.5, 8.25, 9], 'flame')                      # the flame, two blocks narrowing
+    m.box([7.75, 8.25, 7.5], [9, 10, 8.5], 'flame')
+    return item_json(m, object_display(0.95, (30, -30, 0), 2.5), 'cinder')
+
 def brew_vessel():
     """The brew in progress (rf113): a squat lidded copper crucible, the brew (tint 0) showing at the spout."""
     m = Model('item/model', tints={'liquid': 0}, glow={'liquid'})
@@ -959,7 +986,7 @@ ITEMS = {
     'facsimile_fang': facsimile_fang, 'facsimile_scale': facsimile_scale, 'facsimile_fluke': facsimile_fluke,
     'facsimile_lure': facsimile_lure, 'facsimile_barbel': facsimile_barbel, 'megalodon_jaw': megalodon_jaw,
     'mutant_carapace': mutant_carapace, 'mutant_heart': mutant_heart, 'workpiece': workpiece,
-    'forge_tongs': forge_tongs, 'smiths_guide': smiths_guide, 'forge_flux': forge_flux,
+    'forge_tongs': forge_tongs, 'smiths_guide': smiths_guide, 'forge_flux': forge_flux, 'phoenix_cinder': phoenix_cinder,
 }
 
 # --- workshop blocks (front = north, -z) --------------------------------------------------------

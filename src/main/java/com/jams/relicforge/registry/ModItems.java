@@ -388,6 +388,10 @@ public final class ModItems {
     /** Spent at a station to widen that stage's timing window (see WorkshopService). */
     public static final RegistryObject<Item> FORGE_FLUX = ITEMS.register("forge_flux",
             () -> new com.jams.relicforge.item.FluxItem(new Item.Properties()));
+    /** Spent when the smith walks away from a stage's minigame, so the stage can be played again (rf486, WorkshopService.abandon). */
+    public static final RegistryObject<Item> PHOENIX_CINDER = ITEMS.register("phoenix_cinder",
+            () -> new com.jams.relicforge.item.PhoenixCinderItem(new Item.Properties().stacksTo(16).fireResistant()
+                    .rarity(net.minecraft.world.item.Rarity.RARE)));
     /** The Smith's Guide: every new player gets one; /relicforge guide gives another. */
     public static final RegistryObject<Item> SMITHS_GUIDE = ITEMS.register("smiths_guide",
             () -> new com.jams.relicforge.item.GuideItem(new Item.Properties().stacksTo(1)));
