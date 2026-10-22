@@ -376,6 +376,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(StageLeavePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(StageLeavePacket::encode).decoder(StageLeavePacket::decode)
                 .consumerMainThread(StageLeavePacket::handle).add();
+        // rf487: an alchemy lab stage's game closed without a result (leaving counts there too).
+        CHANNEL.messageBuilder(LabLeavePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LabLeavePacket::encode).decoder(LabLeavePacket::decode)
+                .consumerMainThread(LabLeavePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {
