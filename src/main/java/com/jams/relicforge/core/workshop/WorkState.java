@@ -24,6 +24,8 @@ public final class WorkState {
 
     /** The anvil's pattern: an artifact kind id, or the delivery family a relic leans to ("" for none). */
     public String lean = "";
+    /** The artifact base a blueprint chose at the anvil ("" for one left to chance, {@link Blueprints}). */
+    public String base = "";
     /** Per inscribed slot: the chosen affix id (artifacts) or relic variant number as text ("0" for the plain one). */
     public List<String> picks = new ArrayList<>();
     /** Per inscribed slot, the trace's precision. */

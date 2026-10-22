@@ -1,6 +1,8 @@
 package com.jams.relicforge.client.workshop;
 
 import com.jams.relicforge.core.workshop.AnvilGame;
+import com.jams.relicforge.core.workshop.Blueprints;
+import com.jams.relicforge.item.BlueprintItem;
 import com.jams.relicforge.network.ForgeFxPacket;
 import com.jams.relicforge.network.StageOpenPacket;
 import net.minecraft.client.Minecraft;
@@ -18,18 +20,23 @@ import java.util.List;
  * to), then strike as the marker crosses the glowing mark: light (left click or Space) on a gold
  * mark, heavy (right click or H) on a red one (rf191). Eight strikes; each one quickens the
  * marker, and three perfect strikes in a row set the anvil ringing. The work on the face takes
- * the pattern's shape a strike at a time.
+ * the pattern's shape a strike at a time. An artifact pattern the smith carries a blueprint for
+ * asks a second question first: which drawn-up base, or leave it to chance.
  */
 public class AnvilScreen extends WorkshopScreen {
     private final AnvilGame game;
     private final List<AnvilGame.Hit> hits = new ArrayList<>();
     private String lean = "";
     private boolean choosing;
+    /** The kind picked while its blueprints are on offer, else null. */
+    private String kindPicked;
     private final List<Button> patternButtons = new ArrayList<>();
     private double lastTime = -1;
     private int flash, wrongFlash, ringing;
     private boolean lastHeavy;
     private final AnvilArt art = new AnvilArt();
+    /** The blueprint's ink, on the patterns it can lead. */
+    private static final int BLUEPRINT = 0x8CC4F0;
 
     public AnvilScreen(StageOpenPacket open) {
         super(open);
@@ -41,17 +48,32 @@ public class AnvilScreen extends WorkshopScreen {
     protected void init() {
         super.init();
         patternButtons.clear();
-        if (!choosing) return;
+        if (choosing) addPatternButtons();
+    }
+
+    /** The pattern buttons: the kinds or families, or once a kind with blueprints is picked, its blueprints and chance. */
+    private void addPatternButtons() {
         com.jams.relicforge.core.workshop.JobKind job = job();
         boolean relic = job.relic();
-        List<String> opts = new ArrayList<>(open.options());
+        List<String> opts = new ArrayList<>();
+        if (kindPicked != null) {
+            opts.addAll(blueprints(kindPicked));
+            opts.add(kindPicked);
+        } else {
+            for (String o : open.options()) if (Blueprints.base(o).isEmpty()) opts.add(o);
+        }
         if (relic) opts.add("");
         // Three wide while they fit; the full armoury (iron makes 22 kinds) packs four to a row.
         int cols = opts.size() > 15 ? 4 : 3, bw = cols == 4 ? 58 : 76, bh = 16, gap = cols == 4 ? 2 : 4;
         for (int i = 0; i < opts.size(); i++) {
             String id = opts.get(i);
             Component label = id.isEmpty() ? Component.translatable("workshop.relicforge.family.none")
-                    : Component.translatable(job.patternKey(id));
+                    : kindPicked != null ? (Blueprints.base(id).isEmpty() ? Component.translatable("screen.relicforge.workshop.by_chance")
+                    : BlueprintItem.baseName(Blueprints.base(id))) : Component.translatable(job.patternKey(id));
+            // Blueprint ink: a kind the smith carries a blueprint for, and the blueprints themselves.
+            if (!Blueprints.base(id).isEmpty() || kindPicked == null && !blueprints(id).isEmpty()) {
+                label = label.copy().withStyle(st -> st.withColor(BLUEPRINT));
+            }
             int bx = px + 10 + (i % cols) * (bw + gap), by = py + 40 + (i / cols) * (bh + gap);
             Button b = button(label, btn -> choose(id), bx, by, bw, bh);
             patternButtons.add(addRenderableWidget(b));
@@ -65,7 +87,23 @@ public class AnvilScreen extends WorkshopScreen {
         return j >= 0 && j < kinds.length ? kinds[j] : com.jams.relicforge.core.workshop.JobKind.ARTIFACT;
     }
 
+    /** The blueprint options the anvil offered for an artifact kind. */
+    private List<String> blueprints(String kind) {
+        List<String> out = new ArrayList<>();
+        if (job().relic()) return out;
+        for (String o : open.options()) if (!Blueprints.base(o).isEmpty() && Blueprints.kind(o).equals(kind)) out.add(o);
+        return out;
+    }
+
     private void choose(String id) {
+        if (kindPicked == null && !blueprints(id).isEmpty()) {
+            kindPicked = id;
+            for (Button b : patternButtons) removeWidget(b);
+            patternButtons.clear();
+            sound(SoundEvents.BOOK_PAGE_TURN, 1f, 0.6f);
+            addPatternButtons();
+            return;
+        }
         lean = id;
         choosing = false;
         for (Button b : patternButtons) removeWidget(b);
@@ -153,7 +191,8 @@ public class AnvilScreen extends WorkshopScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (choosing) {
-            g.drawString(font, Component.translatable(job().relic() ? "screen.relicforge.workshop.lean" : "screen.relicforge.workshop.pattern"),
+            g.drawString(font, Component.translatable(job().relic() ? "screen.relicforge.workshop.lean"
+                            : kindPicked != null ? "screen.relicforge.workshop.blueprint" : "screen.relicforge.workshop.pattern"),
                     px + 10, py + 26, TEXT, false);
             art.draw(g, px + panelW / 2 - AnvilArt.W, py + panelH - 34, 2, ticks() + partialTick, -1, false);
             return;
@@ -204,7 +243,9 @@ public class AnvilScreen extends WorkshopScreen {
                 game.streak()), px + 20, py + 152, game.perfectRun() >= 3 ? 0xFFFFE8A0 : MUTED, false);
         g.drawString(font, Component.translatable("screen.relicforge.workshop.form", Math.round(game.form() * 100) + "%"), px + 20, py + 164, TEXT, false);
         if (!lean.isEmpty()) {
-            Component l = Component.translatable(job().patternKey(lean));
+            Component kind = Component.translatable(job().patternKey(Blueprints.kind(lean)));
+            Component l = Blueprints.base(lean).isEmpty() ? kind
+                    : Component.translatable("tooltip.relicforge.workpiece.drawn", kind, BlueprintItem.baseName(Blueprints.base(lean)));
             g.drawString(font, l, px + panelW - 20 - font.width(l), py + 152, EMBER, false);
         }
     }

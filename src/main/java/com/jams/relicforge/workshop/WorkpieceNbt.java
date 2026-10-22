@@ -63,6 +63,7 @@ public final class WorkpieceNbt {
         CompoundTag scores = t.getCompound("Scores");
         for (Stage s : Stage.values()) if (scores.contains(s.id())) w.scores.put(s, scores.getDouble(s.id()));
         w.lean = t.getString("Lean");
+        w.base = t.getString("Base");
         w.picks = strings(t.getList("Picks", Tag.TAG_STRING));
         ListTag str = t.getList("Strengths", Tag.TAG_DOUBLE);
         for (int i = 0; i < str.size(); i++) w.strengths.add(str.getDouble(i));
@@ -90,6 +91,7 @@ public final class WorkpieceNbt {
         w.scores.forEach((s, v) -> scores.putDouble(s.id(), v));
         t.put("Scores", scores);
         t.putString("Lean", w.lean);
+        t.putString("Base", w.base);
         t.put("Picks", strings(w.picks));
         ListTag str = new ListTag();
         for (double d : w.strengths) str.add(DoubleTag.valueOf(d));

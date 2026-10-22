@@ -21,6 +21,7 @@ import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.stats.StatFormat;
+import com.jams.relicforge.core.workshop.Blueprints;
 import com.jams.relicforge.core.workshop.Grading;
 import com.jams.relicforge.core.workshop.HeatGame;
 import com.jams.relicforge.core.workshop.JobKind;
@@ -371,7 +372,7 @@ public final class WorkshopService {
         List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
         List<String> glyphs = new ArrayList<>();
         switch (stage) {
-            case SHAPE -> options.addAll(patterns(stack, w));
+            case SHAPE -> options.addAll(patterns(player, stack, w));
             case INSCRIBE -> {
                 choices.addAll(candidates(player, stack, w));
                 for (RuneScript.Glyph g : script(player, w, choices.size())) glyphs.add(g.encode());
@@ -449,14 +450,25 @@ public final class WorkshopService {
         return true;
     }
 
-    /** The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. */
-    static List<String> patterns(ItemStack stack, WorkState w) {
+    /**
+     * The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. An
+     * artifact's kinds are followed by a {@code "<kind>/<base>"} option for each blueprint the smith carries that could
+     * lead one of them, and for the base the work already took from a blueprint (an anvil run again needs no second).
+     */
+    static List<String> patterns(ServerPlayer player, ItemStack stack, WorkState w) {
         if (w.kind == JobKind.ARTIFACT) {
             List<String> out = new ArrayList<>();
             var material = RelicContent.artifacts().material(WorkpieceNbt.material(stack)).orElse(null);
             if (material == null) return out;
             for (ArtifactKind k : ArtifactKind.values()) {
                 if (material.fits(k) && RelicContent.artifacts().bases(k).stream().anyMatch(b -> w.rarity.atLeast(b.minRarity()))) out.add(k.id());
+            }
+            Set<String> drawn = new java.util.LinkedHashSet<>();
+            if (!w.base.isEmpty()) drawn.add(w.base);
+            drawn.addAll(com.jams.relicforge.item.BlueprintItem.carried(player));
+            for (String id : drawn) {
+                RelicContent.artifacts().base(id).filter(b -> out.contains(b.kind().id()) && Blueprints.fits(b, b.kind(), w.rarity))
+                        .ifPresent(b -> out.add(Blueprints.option(b.kind(), b.id())));
             }
             return out;
         }
@@ -496,9 +508,18 @@ public final class WorkshopService {
     private static ArtifactGenome planned(ItemStack stack, WorkState w) {
         ArtifactGenerator.Request req = ArtifactGenerator.Request.of(w.rarity, ArtifactGenerator.Source.FORGE)
                 .material(WorkpieceNbt.material(stack)).quality(Quality.FINE);
+        return artifact(w.seed, req, w).orElse(null);
+    }
+
+    /** The artifact {@code req} rolls with the anvil's pattern and blueprint, falling back to what still fits. */
+    private static Optional<ArtifactGenome> artifact(long seed, ArtifactGenerator.Request req, WorkState w) {
+        ArtifactGenerator gen = RelicContent.artifactGenerator();
         ArtifactKind kind = ArtifactKind.byId(w.lean);
-        if (kind != null) req = req.kind(kind);
-        return RelicContent.artifactGenerator().generate(w.seed, req).orElse(null);
+        Optional<ArtifactGenome> g = Optional.empty();
+        if (kind != null && !w.base.isEmpty()) g = gen.generate(seed, req.kind(kind).base(w.base));
+        if (g.isEmpty() && kind != null) g = gen.generate(seed, req.kind(kind));
+        if (g.isEmpty()) g = gen.generate(seed, req);
+        return g;
     }
 
     /** The relic this work makes at {@code rarity}, as variant {@code v} (0 is the plain one). */
@@ -618,11 +639,19 @@ public final class WorkshopService {
                 WorkpieceNbt.heatNow(stack, now);
             }
             case SHAPE -> {
-                List<String> options = patterns(stack, w);
+                List<String> options = patterns(player, stack, w);
                 String lean = msg.lean();
+                // A blueprint's option: spent now (unless the work already took this one), and the work keeps its base.
+                String base = "";
+                if (w.kind == JobKind.ARTIFACT && !Blueprints.base(lean).isEmpty()) {
+                    if (options.contains(lean) && (Blueprints.base(lean).equals(w.base)
+                            || com.jams.relicforge.item.BlueprintItem.take(player, Blueprints.base(lean)))) base = Blueprints.base(lean);
+                    lean = Blueprints.kind(lean);
+                }
                 if (!options.isEmpty() && !options.contains(lean)) lean = w.kind.relic() ? "" : options.get(0);
                 if (options.isEmpty()) lean = "";
                 w.lean = lean;
+                w.base = base;
                 w.scores.put(Stage.SHAPE, score);
             }
             case RESONANCE -> {
@@ -758,9 +787,7 @@ public final class WorkshopService {
             // line up with the ones the player was shown; the essence's element goes on afterwards.
             ArtifactGenerator.Request req = ArtifactGenerator.Request.of(o.rarity(), ArtifactGenerator.Source.FORGE)
                     .material(WorkpieceNbt.material(stack)).quality(o.quality());
-            ArtifactKind kind = ArtifactKind.byId(w.lean);
-            Optional<ArtifactGenome> g = kind == null ? Optional.empty() : gen.generate(w.seed, req.kind(kind));
-            if (g.isEmpty()) g = gen.generate(w.seed, req);
+            Optional<ArtifactGenome> g = artifact(w.seed, req, w);
             if (g.isPresent()) {
                 ArtifactGenome a = g.get();
                 if (element != null) {

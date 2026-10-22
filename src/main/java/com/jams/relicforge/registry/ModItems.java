@@ -388,6 +388,9 @@ public final class ModItems {
     /** Spent at a station to widen that stage's timing window (see WorkshopService). */
     public static final RegistryObject<Item> FORGE_FLUX = ITEMS.register("forge_flux",
             () -> new com.jams.relicforge.item.FluxItem(new Item.Properties()));
+    /** A Blueprint (item.BlueprintItem): one artifact base drawn up, spent at the Forge Anvil to choose the work's base. */
+    public static final RegistryObject<Item> BLUEPRINT = ITEMS.register("blueprint",
+            () -> new com.jams.relicforge.item.BlueprintItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     /** The Smith's Guide: every new player gets one; /relicforge guide gives another. */
     public static final RegistryObject<Item> SMITHS_GUIDE = ITEMS.register("smiths_guide",
             () -> new com.jams.relicforge.item.GuideItem(new Item.Properties().stacksTo(1)));
