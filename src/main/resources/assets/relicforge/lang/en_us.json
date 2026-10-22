@@ -9772,5 +9772,10 @@
   "key.relicforge.quiet": "Mute or switch off (over an item)",
   "tooltip.relicforge.relic.quiet.silent": "On - Muted",
   "tooltip.relicforge.relic.quiet.off": "Off",
-  "tooltip.relicforge.relic.quiet.toggle": "[{key.relicforge.quiet}] in inventory: on / muted / off"
+  "tooltip.relicforge.relic.quiet.toggle": "[{key.relicforge.quiet}] in inventory: on / muted / off",
+  "screen.relicforge.crew.move": "Move frames",
+  "screen.relicforge.crew.move.hint": "Drag the Crew frames where you want them. R: back to the left edge. Esc: done.",
+  "screen.relicforge.crew.sample": "Crew-mate",
+  "relicforge.configgui.client.crewX": "Crew frames across (0 left, 1 right)",
+  "relicforge.configgui.client.crewY": "Crew frames down (0 top, 1 bottom)"
 }

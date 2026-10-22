@@ -154,6 +154,9 @@ public final class CrewScreen extends Screen {
         int fy = y + H - 22;
         ForgeFrame.rule(c::fill, x + 10, x + W - 10, fy - 4);
         if (in) plate(c, g, "screen.relicforge.crew.leave", x + W - 12 - 60, fy, 60, mx, my, () -> send(CrewActionPacket.Action.LEAVE, null), true);
+        // Placing the Crew frames on the HUD.
+        plate(c, g, "screen.relicforge.crew.move", x + W - 12 - (in ? 60 + 6 : 0) - 60, fy, 60, mx, my,
+                () -> { if (minecraft != null) minecraft.setScreen(new CrewHudMover(this)); }, true);
         int lock = ClientCrew.lockLeft();
         if (lock > 0) {
             int secs = (lock + 19) / 20;

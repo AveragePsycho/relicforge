@@ -161,6 +161,17 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.showCrew")
             .define("showCrew", true);
 
+    public static final ForgeConfigSpec.DoubleValue CREW_X = BUILDER
+            .comment("Where the Crew frames sit across the screen: 0 = left edge, 1 = right edge. Easiest set by dragging them",
+                    "from the Crew page's Move button.")
+            .translation("relicforge.configgui.client.crewX")
+            .defineInRange("crewX", 0.0, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.DoubleValue CREW_Y = BUILDER
+            .comment("Where the Crew frames sit down the screen: 0 = top, 1 = bottom.")
+            .translation("relicforge.configgui.client.crewY")
+            .defineInRange("crewY", 0.4, 0.0, 1.0);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean showCrew() {
@@ -168,6 +179,35 @@ public final class ClientConfig {
             return SHOW_CREW.get();
         } catch (IllegalStateException notLoadedYet) {
             return true;
+        }
+    }
+
+    /** Where the Crew frames sit, as shares of the room the screen leaves them: {x, y}, each 0 to 1. */
+    public static double[] crewPosition() {
+        try {
+            return new double[]{CREW_X.get(), CREW_Y.get()};
+        } catch (IllegalStateException notLoadedYet) {
+            return new double[]{0.0, 0.4};
+        }
+    }
+
+    /** Moves the Crew frames (from the Crew page's mover) and saves it. */
+    public static void setCrewPosition(double x, double y) {
+        setCrewPositionLive(x, y);
+        try {
+            SPEC.save();
+        } catch (IllegalStateException notLoadedYet) {
+            // nothing to save into yet
+        }
+    }
+
+    /** Moves the Crew frames without writing the file (while they're being dragged). */
+    public static void setCrewPositionLive(double x, double y) {
+        try {
+            CREW_X.set(Math.max(0, Math.min(1, x)));
+            CREW_Y.set(Math.max(0, Math.min(1, y)));
+        } catch (IllegalStateException notLoadedYet) {
+            // nothing to move yet
         }
     }
 

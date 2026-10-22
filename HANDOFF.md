@@ -9317,3 +9317,11 @@ Jams (2026-10-22) sent a client Spark profile with frame lag in the Backrooms lo
   draw call; the glyphs are a fill per pixel). New HUD pixel art should do the same.
 - `client/TintCache`: relic and artifact item colours remembered per stack tag (weak identity keys). Only for tints
   that depend on the tag alone (not the workpiece's heat).
+
+## rf498: Crew frames go where you put them
+
+Jams (2026-10-22): players choose where on screen the Crew frames sit. The Crew page has a Move frames button that
+opens `client/crew/CrewHudMover`: drag the frames anywhere (sample frames stand in when you're alone), R puts them back
+on the left edge, Esc returns to the Crew page. Stored as shares of the free room in client config `crewX` (0) and
+`crewY` (0.4), so they keep their place across window sizes (`CrewHud.block`). Frames on the right half draw their
+status cells on their left. Not playtested.
