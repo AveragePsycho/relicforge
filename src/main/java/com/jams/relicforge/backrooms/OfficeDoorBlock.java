@@ -53,11 +53,14 @@ public class OfficeDoorBlock extends Block {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (state.getValue(EXIT)) {
-            level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
-            sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
-            com.jams.relicforge.blight.LedgerErrands.escaped(sp); // rf234
-            // Next tick: leaving mid-click would send this door's block updates to the dimension you arrive in.
-            sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, () -> DimensionTravel.returnHome(sp)));
+            // Asks Leave / Stay first; the answer comes back as a packet, well clear of this click.
+            LeaveConfirm.ask(sp, pos, () -> {
+                if (!level.getBlockState(pos).is(this) || !level.getBlockState(pos).getValue(EXIT)) return;
+                level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
+                sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
+                com.jams.relicforge.blight.LedgerErrands.escaped(sp); // rf234
+                DimensionTravel.returnHome(sp);
+            });
         } else if (state.getValue(PASSAGE) && level instanceof net.minecraft.server.level.ServerLevel sl) {
             BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
             // A door in a seep (rf153), out in the world: it opens onto the Lobby.
