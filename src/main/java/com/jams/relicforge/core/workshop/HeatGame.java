@@ -165,18 +165,26 @@ public final class HeatGame {
         return phases;
     }
 
+    /** How many of phase {@code i}'s ticks count toward its melt: all of it but a later phase's climb. */
+    int counted(int i) {
+        int end = i + 1 >= phases ? duration : phaseStart(i + 1);
+        return Math.max(1, end - phaseStart(i) - (i == 0 ? 0 : CLIMB));
+    }
+
     private int phaseStart(int i) {
         return (int) Math.ceil(i * duration / (double) phases);
     }
 
     /**
      * rf490: how well each material melted, in melt order: its phase's time in the band and core against
-     * {@link #FULL_PURITY} of the phase. A meltdown melts nothing.
+     * {@link #FULL_PURITY} of the whole phase, so it fills as the phase runs. A meltdown melts nothing.
      */
     public java.util.List<Double> melts() {
         java.util.List<Double> out = new java.util.ArrayList<>();
         for (int i = 0; i < phases; i++) {
-            double m = phaseTicks[i] == 0 ? 0 : Math.min(1, (BAND_SHARE * phaseBand[i] + CORE_SHARE * phaseCore[i]) / (phaseTicks[i] * FULL_PURITY));
+            // Against the whole phase, not the ticks so far: a phase's first tick in the band isn't a perfect melt
+            // (Jams: the purity jumped to 100% as each new material started), as the plain game counts against DURATION.
+            double m = Math.min(1, (BAND_SHARE * phaseBand[i] + CORE_SHARE * phaseCore[i]) / (counted(i) * FULL_PURITY));
             out.add(disaster ? 0 : Math.round(m * 1000) / 1000.0);
         }
         return out;

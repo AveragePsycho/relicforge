@@ -206,12 +206,16 @@ class AlloyTest {
         assertEquals(HeatGame.duration(3), HeatGame.DURATION + 2 * HeatGame.PHASE_EXTRA);
         assertTrue(g.phaseCentre(2) > g.phaseCentre(0), "later materials melt hotter");
         int last = -100;
+        double before = 0;
         for (int t = 0; !g.done(); t++) {
             if (g.temperature() < g.centre() && t - last >= 4) {
                 g.pump();
                 last = t;
             }
             g.tick();
+            // Jams: purity jumped to 100% as each new material began (melts counted against the ticks so far).
+            assertTrue(g.purity() - before < 0.02, "purity climbs a little a tick, never jumps: tick " + t + " " + before + " -> " + g.purity());
+            before = g.purity();
         }
         assertFalse(g.disaster());
         assertEquals(3, g.melts().size());
