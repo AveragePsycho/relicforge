@@ -132,14 +132,19 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             };
         }
         out.sort(order);
-        // Keep the focused piece in view when the list changes under it.
+        // Keep the focused piece in view when the list changes under it. If it's gone (taken out),
+        // stay at the same place so its neighbour slides in, instead of jumping back to the first;
+        // a new search still starts from the top.
         ItemStack was = focus < shown.size() ? shown.get(focus).stack() : ItemStack.EMPTY;
         shown = out;
-        focus = 0;
-        for (int i = 0; i < out.size(); i++) if (ItemStack.isSameItemSameTags(out.get(i).stack(), was)) focus = i;
+        int kept = -1;
+        for (int i = 0; i < out.size(); i++) if (ItemStack.isSameItemSameTags(out.get(i).stack(), was)) kept = i;
+        String key = chips + "|" + (search == null ? "" : search.getValue());
+        boolean sameQuery = key.equals(seenQuery);
+        focus = kept >= 0 ? kept : sameQuery ? Mth.clamp(focus, 0, Math.max(0, out.size() - 1)) : 0;
         turn = Mth.clamp(turn, 0, Math.max(0, out.size() - 1));
         scroll = Mth.clamp(scroll, 0, maxScroll());
-        seenQuery = q.toString();
+        seenQuery = key;
     }
 
     private static String partsLabel(ClientPocket.Pile p) {
