@@ -108,7 +108,7 @@ final class FacsimileCombat {
         if (owner.equals(com.jams.relicforge.effect.Summons.ownerOf(e))) return true;
         Player by = f.level().getPlayerByUUID(owner);
         if (by != null && e instanceof LivingEntity l && com.jams.relicforge.support.Allies.of(by, l) && !(e instanceof Player)) return true;
-        if (e instanceof Player p) return p != f.getTarget() || by == null || !by.canHarmPlayer(p);
+        if (e instanceof Player p) return p != f.getTarget() || by == null || !com.jams.relicforge.support.Allies.pvp(by, p);
         return false;
     }
 

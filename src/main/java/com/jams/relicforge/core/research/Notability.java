@@ -47,7 +47,7 @@ public final class Notability {
      * @param inquiry  whether it lies on one of the doer's lines of inquiry
      */
     public static Score score(Deed d, double novelty, boolean inquiry) {
-        return new Score(d.base(), threat(d.targetLevel(), d.playerLevel()), qualifiers(d), novelty, inquiry ? INQUIRY : 1,
+        return new Score(d.base(), d.threat(), qualifiers(d), novelty, inquiry ? INQUIRY : 1,
                 d.legitimacy(), d.party());
     }
 }

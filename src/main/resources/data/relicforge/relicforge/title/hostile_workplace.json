@@ -1,0 +1,92 @@
+{
+  "match": [
+    "hostile_workplace"
+  ],
+  "weight": 14,
+  "names": [
+    "the Hostile Colleague",
+    "Office Politician",
+    "Who Clocked Others Out"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {
+              "type": "restore",
+              "resource": "stamina",
+              "share": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "attack_speed",
+          "min": 0.05,
+          "max": 0.08
+        },
+        {
+          "stat": "move_speed",
+          "min": 0.02,
+          "max": 0.03
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.wooden_door.open",
+        "when": "fight"
+      },
+      "text": "title.relicforge.quirk.hostile_workplace.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:smoke",
+        "when": "walk"
+      },
+      "text": "title.relicforge.quirk.hostile_workplace.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:paper",
+        "every": 20
+      },
+      "text": "title.relicforge.quirk.hostile_workplace.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:player",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.movement_speed",
+      "min": 0.02,
+      "max": 0.035
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:max_stamina",
+      "min": 0.06,
+      "max": 0.1
+    }
+  ]
+}

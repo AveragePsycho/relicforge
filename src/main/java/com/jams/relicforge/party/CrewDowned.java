@@ -26,9 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -46,19 +44,22 @@ public final class CrewDowned {
     private static final class Down {
         int ticksLeft = CrewRules.DOWNED_TICKS;
         final DamageSource cause;
+        /** Game time they went down. */
+        final long since;
         @Nullable
         UUID reviver;
         int held;
         long lastHeld = Long.MIN_VALUE / 2;
 
-        Down(DamageSource cause) {
+        Down(DamageSource cause, long since) {
             this.cause = cause;
+            this.since = since;
         }
     }
 
     private static final Map<UUID, Down> DOWN = new HashMap<>();
-    /** Players being finished off: their death goes through. */
-    private static final Set<UUID> FINISHING = new HashSet<>();
+    /** Players being finished off (their death goes through), with when they went down. */
+    private static final Map<UUID, Long> FINISHING = new HashMap<>();
 
     public static boolean down(ServerPlayer p) {
         return DOWN.containsKey(p.getUUID());
@@ -87,7 +88,7 @@ public final class CrewDowned {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.level().isClientSide) return;
-        if (FINISHING.remove(p.getUUID()) || DOWN.remove(p.getUUID()) != null) {
+        if (FINISHING.containsKey(p.getUUID()) || DOWN.remove(p.getUUID()) != null) {
             p.setForcedPose(null);
             return;
         }
@@ -99,7 +100,7 @@ public final class CrewDowned {
         event.setCanceled(true);
         p.setHealth(1);
         p.clearFire();
-        DOWN.put(p.getUUID(), new Down(src));
+        DOWN.put(p.getUUID(), new Down(src, p.level().getGameTime()));
         p.setForcedPose(Pose.SWIMMING);
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CrewRules.DOWNED_TICKS + 20, 3, false, false, false));
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 0.6f);
@@ -125,11 +126,11 @@ public final class CrewDowned {
     public static void onHurt(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Down d = DOWN.get(p.getUUID());
-        if (d == null || FINISHING.contains(p.getUUID())) return;
+        if (d == null || FINISHING.containsKey(p.getUUID())) return;
         event.setCanceled(true);
         if (event.getSource().getEntity() != null && event.getSource().getEntity() != p && event.getAmount() > 0
                 && !Crews.same(p, event.getSource().getEntity())) {
-            finish(p, event.getSource());
+            finish(p, d, event.getSource());
         }
     }
 
@@ -152,31 +153,41 @@ public final class CrewDowned {
         if (d == null) return;
         if (p.getForcedPose() != Pose.SWIMMING) p.setForcedPose(Pose.SWIMMING);
         if (p.getHealth() > 1) p.setHealth(1);
-        if (--d.ticksLeft <= 0) finish(p, d.cause);
+        if (--d.ticksLeft <= 0) finish(p, d, d.cause);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         // Leaving while down is bleeding out.
-        if (event.getEntity() instanceof ServerPlayer p && DOWN.containsKey(p.getUUID())) finish(p, DOWN.get(p.getUUID()).cause);
+        if (event.getEntity() instanceof ServerPlayer p && DOWN.containsKey(p.getUUID())) finish(p, DOWN.get(p.getUUID()), DOWN.get(p.getUUID()).cause);
     }
 
     @SubscribeEvent
     public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && DOWN.containsKey(p.getUUID())) finish(p, DOWN.get(p.getUUID()).cause);
+        if (event.getEntity() instanceof ServerPlayer p && DOWN.containsKey(p.getUUID())) finish(p, DOWN.get(p.getUUID()), DOWN.get(p.getUUID()).cause);
     }
 
     /** Bleeds out: dies of what downed them (or whatever finished them). */
-    private static void finish(ServerPlayer p, DamageSource cause) {
+    private static void finish(ServerPlayer p, Down d, DamageSource cause) {
         DOWN.remove(p.getUUID());
         p.setForcedPose(null);
-        FINISHING.add(p.getUUID());
+        FINISHING.put(p.getUUID(), d.since);
         p.invulnerableTime = 0;
-        p.hurt(cause, Float.MAX_VALUE);
-        if (p.isAlive() && FINISHING.contains(p.getUUID())) {
-            // A totem saved them, or the blow was turned: standing again, no longer down.
+        try {
+            p.hurt(cause, Float.MAX_VALUE);
+        } finally {
+            // Dead, or a totem saved them (or the blow was turned): either way no longer down.
             FINISHING.remove(p.getUUID());
         }
+    }
+
+    /**
+     * For death handlers reckoning who did the work over the last few seconds (Backrooms PvP's credit): a player dying
+     * after being down is reckoned from when they went down. {@code now} for anyone else.
+     */
+    public static long reckonFrom(ServerPlayer p, long now) {
+        Long since = FINISHING.get(p.getUUID());
+        return since == null ? now : since;
     }
 
     // --- picking up ----------------------------------------------------------------------------------------------------

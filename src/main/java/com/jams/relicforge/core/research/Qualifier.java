@@ -50,7 +50,9 @@ public enum Qualifier {
     NO_HEALING(Group.LEDGER, 1.4, "ledger"),
     ONE_LIFE(Group.LEDGER, 1.6, "ledger"),
     HUNTED(Group.LEDGER, 1.3, "ledger"),
-    RUSHED(Group.LEDGER, 1.3, "ledger");
+    RUSHED(Group.LEDGER, 1.3, "ledger"),
+    // Backrooms PvP (P8A): the killer of the one who struck you down, within three days.
+    GRIEVANCE(Group.LEDGER, 1.5, "grievance");
 
     public enum Group { BODY, KIT, ODDS, PLACE, MANNER, LEDGER }
 

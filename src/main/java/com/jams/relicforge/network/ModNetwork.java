@@ -384,6 +384,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(AlloyBookPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(AlloyBookPacket::encode).decoder(AlloyBookPacket::decode)
                 .consumerMainThread(AlloyBookPacket::handle).add();
+        // Backrooms PvP: who on your level is in their arrival grace, and who is Noticed.
+        CHANNEL.messageBuilder(PvpLookPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PvpLookPacket::encode).decoder(PvpLookPacket::decode)
+                .consumerMainThread(PvpLookPacket::handle).add();
         // Crews (the party system).
         CHANNEL.messageBuilder(CrewSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CrewSyncPacket::encode).decoder(CrewSyncPacket::decode)

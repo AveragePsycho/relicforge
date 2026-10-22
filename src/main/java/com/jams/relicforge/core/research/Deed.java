@@ -21,9 +21,16 @@ import java.util.Set;
  *                    themes match these and the qualifiers' tags)
  * @param party       how many shared it (1 alone); the score is split between them
  * @param legitimacy  0..1: the chunk budget's share for kills, 0 for a spawner's mobs
+ * @param gap         a player killed in the Backrooms: their Standing minus the doer's (core.pvp.Standing), which sets
+ *                    the threat in place of the levels; NaN for anything else
  */
 public record Deed(Verb verb, String subject, String subjectName, double base, int targetLevel, int playerLevel,
-                   Set<Qualifier> qualifiers, Set<String> tags, int party, double legitimacy) {
+                   Set<Qualifier> qualifiers, Set<String> tags, int party, double legitimacy, double gap) {
+    public Deed(Verb verb, String subject, String subjectName, double base, int targetLevel, int playerLevel,
+                Set<Qualifier> qualifiers, Set<String> tags, int party, double legitimacy) {
+        this(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, tags, party, legitimacy, Double.NaN);
+    }
+
     public Deed {
         Objects.requireNonNull(verb);
         subject = Objects.requireNonNullElse(subject, "");
@@ -54,6 +61,8 @@ public record Deed(Verb verb, String subject, String subjectName, double base, i
      */
     public String signature() {
         StringBuilder s = new StringBuilder(verb.id()).append('|').append(subject);
+        // Backrooms PvP: each victim is one signature however it was done, so killing the same player again halves.
+        if (verb == Verb.SLAY_PLAYER) return s.toString();
         List<Qualifier> h = heaviest();
         List<String> top = new ArrayList<>();
         for (int i = 0; i < Math.min(2, h.size()); i++) top.add(h.get(i).id());
@@ -65,7 +74,7 @@ public record Deed(Verb verb, String subject, String subjectName, double base, i
     public Deed withQualifier(Qualifier q) {
         Set<Qualifier> qs = qualifiers.isEmpty() ? EnumSet.noneOf(Qualifier.class) : EnumSet.copyOf(qualifiers);
         qs.add(q);
-        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qs, tags, party, legitimacy);
+        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qs, tags, party, legitimacy, gap);
     }
 
     /** The same deed with more tags (rf423: what a cured world adds). */
@@ -73,22 +82,27 @@ public record Deed(Verb verb, String subject, String subjectName, double base, i
         if (more.isEmpty()) return this;
         Set<String> t = new LinkedHashSet<>(tags);
         t.addAll(more);
-        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, t, party, legitimacy);
+        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, t, party, legitimacy, gap);
     }
 
     public Deed withLegitimacy(double l) {
-        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, tags, party, l);
+        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, tags, party, l, gap);
     }
 
     public Deed withParty(int n) {
-        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, tags, n, legitimacy);
+        return new Deed(verb, subject, subjectName, base, targetLevel, playerLevel, qualifiers, tags, n, legitimacy, gap);
     }
 
     /** Two or more Body qualifiers, or something far above you. */
     public boolean dangerous() {
         int body = 0;
         for (Qualifier q : qualifiers) if (q.group == Qualifier.Group.BODY) body++;
-        return body >= 2 || Notability.threat(targetLevel, playerLevel) >= 2;
+        return body >= 2 || threat() >= 2;
+    }
+
+    /** How outmatched the doer was: the levels' threat, or for a player the Standing gap's (core.pvp.PvpRules). */
+    public double threat() {
+        return Double.isNaN(gap) ? Notability.threat(targetLevel, playerLevel) : com.jams.relicforge.core.pvp.PvpRules.disparity(gap);
     }
 
     /** Ended in an odd way, or done with an odd tool. */

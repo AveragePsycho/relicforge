@@ -752,6 +752,61 @@ THEMES = {
             quirk("Librarians want more from you; they know what you did to their clerks.", oddity=trade("minecraft:librarian", 0.2)),
             quirk("Paper turns up on you, stamped with a seal that isn't the Ledger's.", oddity=find("minecraft:paper", 15)),
         ]),
+    # Backrooms PvP (pvp/backrooms-pvp-design.md section 6, P9A): titles from killing players in the Backrooms. Their tags
+    # only come from pvp.PvpKills: giant_killer (stood 15+ above you), hostile_workplace (3+ on one trip), grievance
+    # (the one who struck you down), holdout (outnumbered by players, or at a fifth of your health).
+    "giant_killer": dict(
+        match=["giant_killer"], weight=14,
+        names=["Who Felled a Director", "Giant-Killer", "the Upstart"],
+        boons=[
+            stat("crit_damage", 0.1, 0.16, "might", 2, 4),
+            gear("kill", [{"type": "restore", "resource": "mana", "share": 0.12}], stats=[("crit_chance", 0.03, 0.05)]),
+        ],
+        marks=[dealt("vs:player", 0.06, 0.1), dealt("vs:boss", 0.05, 0.08), a(HP)],
+        quirks=[
+            quirk("The Ledger's clerks talk about you; its hunters find you from further off.", oddity=notice(0.2)),
+            quirk("Gold flecks drift off you as you run.", oddity=trace("minecraft:wax_on", "sprint")),
+            quirk("Librarians make an upstart pay full price, and then some.", oddity=trade("minecraft:librarian", 0.15)),
+        ]),
+    "hostile_workplace": dict(
+        match=["hostile_workplace"], weight=14,
+        names=["the Hostile Colleague", "Office Politician", "Who Clocked Others Out"],
+        boons=[
+            gear("kill", [{"type": "restore", "resource": "stamina", "share": 0.15}]),
+            stat("attack_speed", 0.05, 0.08, "move_speed", 0.02, 0.03),
+        ],
+        marks=[dealt("vs:player", 0.05, 0.08), a(SPEED), attr("max_stamina", 0.06, 0.1)],
+        quirks=[
+            quirk("Somewhere a door creaks open when you start a fight.", oddity=habit("minecraft:block.wooden_door.open", "fight")),
+            quirk("A whiff of burnt coffee follows you about.", oddity=trace("minecraft:smoke", "walk")),
+            quirk("Memos turn up in your pockets, all addressed to someone else.", oddity=find("minecraft:paper", 20)),
+        ]),
+    "grievance": dict(
+        match=["grievance"], weight=14,
+        names=["Who Filed a Complaint", "the Aggrieved", "Countersigned in Red"],
+        boons=[
+            gear("struck", [{"type": "ward", "share": 0.3, "seconds": 4, "target": "self"}], {"chance": 0.25}),
+            stat("resolve", 3, 5, "status_resist", 0.06, 0.1),
+        ],
+        marks=[dealt("vs:player", 0.08, 0.12), taken("any", -0.04, -0.06), attr("resolve", 0.05, 0.08)],
+        quirks=[
+            quirk("Carbon copies of your complaint turn up on you.", oddity=find("minecraft:paper", 15)),
+            quirk("Pages rustle about you when you are badly hurt.", oddity=habit("minecraft:item.book.page_turn", "low")),
+            quirk("Clerics hear you out, and charge you less for it.", oddity=trade("minecraft:cleric", -0.15)),
+        ]),
+    "holdout": dict(
+        match=["holdout"], weight=14,
+        names=["the Holdout", "Last One Standing", "Who Stayed Late"],
+        boons=[
+            gear("low_health", [me("minecraft:speed", 5, 1)], {"cooldown": 90}),
+            stat("armor", 3, 5, "toughness", 1, 2),
+        ],
+        marks=[taken("any", -0.05, -0.08), dealt("vs:player", 0.05, 0.08), attr("vitality", 0.05, 0.08)],
+        quirks=[
+            quirk("A tube light's buzz follows you in the dark.", oddity=habit("minecraft:block.beacon.ambient", "dark")),
+            quirk("Wolves that see you fight won't leave your side.", oddity=attitude("minecraft:wolf", "follow")),
+            quirk("You heal a touch slower; you've learned not to count on it.", stat("healing_power", -0.06, -0.04)),
+        ]),
 }
 
 

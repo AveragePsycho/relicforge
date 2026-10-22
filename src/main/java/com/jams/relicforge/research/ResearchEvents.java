@@ -134,7 +134,7 @@ public final class ResearchEvents {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide || target instanceof Player) return; // PvP is never a deed
+        if (target.level().isClientSide || target instanceof Player) return; // a player killed is pvp.PvpKills' (only in the Backrooms)
         Fight f = FIGHTS.remove(target.getUUID());
         DamageSource src = event.getSource();
         ServerPlayer p = src.getEntity() instanceof ServerPlayer sp ? sp : target.getKillCredit() instanceof ServerPlayer kc ? kc : null;
@@ -347,7 +347,7 @@ public final class ResearchEvents {
      * damage itself (a fall, a hit survived), so low health counts without a hostile hit before it, and the health
      * qualifiers were added by the caller from the health after.
      */
-    static void snapshot(ServerPlayer p, Set<Qualifier> qs, Set<String> tags, boolean ownHarm) {
+    public static void snapshot(ServerPlayer p, Set<Qualifier> qs, Set<String> tags, boolean ownHarm) {
         long now = p.level().getGameTime();
         boolean threatened = ownHarm || now - HOSTILE_HIT.getOrDefault(p.getUUID(), Long.MIN_VALUE / 2) <= RECENT;
         if (!ownHarm && threatened) qs.addAll(Qualifier.health(p.getHealth() / p.getMaxHealth()));
@@ -410,6 +410,7 @@ public final class ResearchEvents {
         if (e.getMobType() == MobType.ILLAGER) t.add("illager");
         if (e.getMobType() == MobType.WATER) t.add("aquatic");
         if (e instanceof com.jams.relicforge.entity.Facsimile) t.add("facsimile");
+        if (e instanceof Player) t.add("player"); // Backrooms PvP: the PvP titles' marks are "vs:player"
         if (e instanceof com.jams.relicforge.entity.DepartmentHead) t.add(com.jams.relicforge.core.archivist.PostDoc.HEAD);
         if (e instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin || e instanceof net.minecraft.world.entity.monster.ZombifiedPiglin
                 || e instanceof net.minecraft.world.entity.monster.hoglin.HoglinBase) t.add("piglin");

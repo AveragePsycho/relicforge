@@ -83,6 +83,12 @@ public final class TornPage extends Anim {
                 new int[] {6, 10, 4, 12, 7}, new int[] {1, 0, 2, 0, 1}, 3);
     }
 
+    /** Backrooms PvP (P11A): the only place that says other players are a danger in there, and that's on a noticeboard. */
+    public static TornPage colleagues() {
+        return new TornPage(new String[] {"colleagues_others", "colleagues_friends", "colleagues_not", "colleagues_new", "colleagues_red"},
+                new int[] {4, 9, 6, 11, 5}, new int[] {0, 1, 2, 0, 1}, 1);
+    }
+
     /** Someone who found their own house in there. */
     public static TornPage copies() {
         return new TornPage(new String[] {"copies_house", "copies_learns", "copies_move", "copies_hill", "copies_mine"},

@@ -194,8 +194,11 @@ public final class Research {
         List<com.jams.relicforge.core.research.ResearchPage.FirstNote> firsts = new java.util.ArrayList<>();
         for (ResearchData.First f : data.firsts())
             firsts.add(new com.jams.relicforge.core.research.ResearchPage.FirstNote(f.title(), f.player(), f.day()));
+        // Backrooms PvP: Notice and Grievances are margin notes among the lines of inquiry.
+        List<String> margin = new java.util.ArrayList<>(dz.inquiries);
+        margin.addAll(com.jams.relicforge.pvp.PvpKills.notes(p));
         return new com.jams.relicforge.core.research.ResearchPage(dz.fund, com.jams.relicforge.core.research.Fund.capacity(lvl), dz.owed,
-                dz.inquiries, dz.findings, dz.titles, dz.worn, slots, ready, awake, firsts, java.util.Map.of(), java.util.Map.of());
+                margin, dz.findings, dz.titles, dz.worn, slots, ready, awake, firsts, java.util.Map.of(), java.util.Map.of());
     }
 
     /** From the Ledger's Titles page: put a title in a slot (or "" to empty it). */

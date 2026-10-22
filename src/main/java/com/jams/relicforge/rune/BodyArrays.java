@@ -510,7 +510,7 @@ public final class BodyArrays {
                 if (o instanceof Facsimile f && who.equals(f.thrallOwner())) return false;
                 if (o instanceof TamableAnimal pet && who.equals(pet.getOwnerUUID())) return false;
             }
-            boolean pvp = level.getServer().isPvpAllowed();
+            boolean pvp = com.jams.relicforge.pvp.PvpZones.pvpIn(level);
             if (p.filters().isEmpty()) return !(o instanceof Player) || pvp;
             for (String f : p.filters()) {
                 boolean ok = switch (f) {
