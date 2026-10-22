@@ -146,8 +146,17 @@ public final class SpatialCore {
             if (chargingSlot == seat) chargingSlot = -1;
             reactiveCooldowns[seat] = 0;
         }
-        mutedMask &= ~Seats.slotMask(i); // a new relic in the slot starts on
+        mutedMask &= ~Seats.slotMask(i); // a new relic in the slot starts as its stack says (rf494: on, muted or off)
         silentMask &= ~Seats.slotMask(i);
+        for (int m = 0; m < Seats.MEMBERS; m++) {
+            int seat = Seats.seat(i, m);
+            if (genomes[seat] == null || !(genomes[seat].isReactive() || genomes[seat].isPassive())) continue;
+            switch (com.jams.relicforge.artifact.PropertyMode.of(seatStacks[seat])) {
+                case SILENT -> silentMask |= Seats.bit(seat);
+                case OFF -> mutedMask |= Seats.bit(seat);
+                default -> { }
+            }
+        }
         lastMember[i] = 0;
         if (Seats.slot(selected) == i) selected = Seats.first(i);
         refreshEmblemBook();
@@ -484,21 +493,30 @@ public final class SpatialCore {
     }
 
     /**
-     * rf494 (Jams): a reactive or passive seat steps on, silent (works with no sound), off, and on again. Cast relics
-     * can't be (returns false).
+     * rf494 (Jams): a reactive or passive seat steps on, muted (works with no sound), off, and on again; the relic's
+     * stack remembers it. Cast relics can't be (returns false).
      */
     public boolean cycleQuiet(int i) {
         RelicGenome g = genomes[i];
         if (g == null || !(g.isReactive() || g.isPassive())) return false;
         long bit = Seats.bit(i);
-        if (isMuted(i)) return toggleMuted(i); // off -> on
-        if (!isSilent(i)) {
-            silentMask |= bit; // on -> silent
+        com.jams.relicforge.artifact.PropertyMode next;
+        if (isMuted(i)) {
+            toggleMuted(i); // off -> on
+            next = com.jams.relicforge.artifact.PropertyMode.ON;
+        } else if (!isSilent(i)) {
+            silentMask |= bit; // on -> muted
             stateDirty = true;
-            return true;
+            next = com.jams.relicforge.artifact.PropertyMode.SILENT;
+        } else {
+            silentMask &= ~bit; // muted -> off
+            toggleMuted(i);
+            next = com.jams.relicforge.artifact.PropertyMode.OFF;
         }
-        silentMask &= ~bit; // silent -> off
-        return toggleMuted(i);
+        // The relic keeps its setting when it's taken out (an emblem's members live in the emblem and don't).
+        if (!seatStacks[i].isEmpty()) com.jams.relicforge.artifact.PropertyMode.set(seatStacks[i], next);
+        contentsDirty = true;
+        return true;
     }
 
     /** Switches a reactive or passive slot off or back on. Cast relics can't be muted (returns false). */

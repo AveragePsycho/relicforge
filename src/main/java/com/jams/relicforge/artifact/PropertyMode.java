@@ -1,20 +1,14 @@
 package com.jams.relicforge.artifact;
 
-import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.artifact.ArtifactProfile;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.ItemStackedOnOtherEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
- * Whether a piece's property goes off (rf494, Jams): on, silent (it still works, with no sound), or off (its gear rules
+ * Whether a piece's property goes off (rf494, Jams): on, muted (it still works, with no sound), or off (its gear rules
  * don't run at all; its stat lines stay). Per piece, in the stack's tag beside the genome so the profile cache is
- * untouched. Right-clicking a piece with a property in an inventory, with nothing held on the cursor, steps it round.
+ * untouched. A reactive or passive relic carries the same tag (SpatialCore reads it when the relic is seated). The Mute
+ * key (default M), pressed over a stack in any inventory, steps it round (QuietPacket); right-click is left to vanilla.
  */
-@Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public enum PropertyMode {
     ON, SILENT, OFF;
 
@@ -45,17 +39,13 @@ public enum PropertyMode {
         return p != null && p.trait() != null && !p.trait().rules().isEmpty();
     }
 
-    /** Right-click with an empty cursor: the next mode. Runs on both sides, as the click does. */
-    @SubscribeEvent
-    public static void onClick(ItemStackedOnOtherEvent event) {
-        if (event.getClickAction() != ClickAction.SECONDARY || !event.getCarriedItem().isEmpty()) return;
-        ItemStack stack = event.getStackedOnItem();
-        if (!applies(stack) || !event.getSlot().allowModification(event.getPlayer())) return;
-        PropertyMode next = of(stack).next();
-        set(stack, next);
-        event.getSlot().setChanged();
-        if (event.getPlayer().level().isClientSide)
-            event.getPlayer().playSound(next == OFF ? SoundEvents.STONE_BUTTON_CLICK_OFF : SoundEvents.STONE_BUTTON_CLICK_ON, 0.5f, next == SILENT ? 0.8f : 1.2f);
-        event.setCanceled(true);
+    /** Whether a relic is one whose effects go off by themselves (reactive or passive), so it can be muted or off. */
+    public static boolean relic(ItemStack stack) {
+        return com.jams.relicforge.item.RelicNbt.fromStack(stack).map(g -> g.isReactive() || g.isPassive()).orElse(false);
+    }
+
+    /** Whether the Mute key does anything to this stack: an artifact with property rules, or a reactive/passive relic. */
+    public static boolean toggles(ItemStack stack) {
+        return applies(stack) || relic(stack);
     }
 }
