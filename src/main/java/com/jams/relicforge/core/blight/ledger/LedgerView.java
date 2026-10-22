@@ -127,6 +127,7 @@ public final class LedgerView {
     private TitleFilter titleFilter = TitleFilter.MINE;
     private final Set<Modifier> mods = EnumSet.noneOf(Modifier.class);
     private int ticks;
+    private float partial;
 
     public LedgerView(Data data) {
         this.data = data;
@@ -311,6 +312,7 @@ public final class LedgerView {
 
     public void draw(Canvas c, int ox, int oy, double mouseX, double mouseY, float partial) {
         int mx = (int) Math.floor(mouseX) - ox, my = (int) Math.floor(mouseY) - oy;
+        this.partial = partial;
         ForgeFrame.window(c::fill, ox, oy, W, H, 228);
         // Title between two rules, where it was opened beside it.
         String title = "ledger.relicforge.title";
@@ -324,20 +326,17 @@ public final class LedgerView {
         // Tabs as plates.
         int rank = Renown.rank(data.renown());
         List<Tab> tabs = tabs();
-        int tabW = tabW(), step = tabW + 2;
+        layTabs(c, tabs, rank);
         for (int ti = 0; ti < tabs.size(); ti++) {
             Tab t = tabs.get(ti);
-            int x = ox + TAB_X + ti * step, y = oy + TAB_Y;
+            int x = ox + tabX[ti], y = oy + TAB_Y, tabW = tabWs[ti];
             boolean on = t == tab, hover = !on && in(mx, my, x - ox, TAB_Y, tabW, TAB_H);
             plate(c, x, y, tabW, TAB_H, on, hover);
-            String key = "ledger.relicforge.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
-            Object arg = t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size()
-                    : t == Tab.UNMADE ? data.unmade().size() : t == Tab.RESEARCH ? data.research().findings().size()
-                    : t == Tab.TITLES ? data.research().titles().size() : t == Tab.JOURNAL ? data.journal().scraps().size()
-                    : legend() ? data.annex().size() : "-";
+            String key = tabKey(t);
+            Object arg = tabArg(t, rank);
             int tc = on ? BRASS : hover ? INK : MUTED;
-            if (c.width(key, arg) <= tabW - 4) c.text(key, x + tabW / 2 - c.width(key, arg) / 2, y + 3, tc, arg);
-            else c.scaled(key, x + tabW / 2f - c.width(key, arg) * 0.375f, y + 4, 0.75f, tc, arg);
+            int lw = (int) Math.ceil(c.width(key, arg) * tabScale);
+            fit(c, key, lw <= tabW - 4 ? x + (tabW - lw) / 2 : x + 2, y + 3, tabW - 4, tc, tabScale, arg);
         }
         // Standing: rank, Renown and the bar to the next rank.
         String rk = "ledger.relicforge.rank." + Renown.RANKS[rank];
@@ -384,9 +383,9 @@ public final class LedgerView {
     }
 
     /** A brass heading with a rule running to the column's edge. */
-    private static void heading(Canvas c, String key, int x, int y, int w, int colour, Object... args) {
-        c.text(key, x, y, colour, args);
-        ForgeFrame.rule(c::fill, x + c.width(key, args) + 4, x + w, y + 4);
+    private void heading(Canvas c, String key, int x, int y, int w, int colour, Object... args) {
+        fit(c, key, x, y, w, colour, 1f, args);
+        if (c.width(key, args) + 12 <= w) ForgeFrame.rule(c::fill, x + c.width(key, args) + 4, x + w, y + 4);
     }
 
     private void drawRowFrame(Canvas c, int ox, int oy, int i, int mx, int my) {
@@ -614,14 +613,14 @@ public final class LedgerView {
             int ry = oy + listY() + (i - scroll) * ROW;
             mark(c, ox + LIST_X + 4, ry + 3, UNMAKE_BLUE);
             fit(c, "=" + u.name(), ox + LIST_X + 12, ry + 1, LIST_W - 16, INK);
-            c.scaled("ledger.relicforge.unmade_line", ox + LIST_X + 12, ry + 10, 0.75f, MUTED, u.strain(), u.kind(), u.day());
+            fit(c, "ledger.relicforge.unmade_line", ox + LIST_X + 12, ry + 9, LIST_W - 16, MUTED, 0.75f, u.strain(), u.kind(), u.day());
         }
         drawScroll(c, ox, oy);
         Unmade u = us.get(Math.min(selected, us.size() - 1));
         int sy = oy + LIST_Y + 30;
         heading(c, "=" + u.name(), sx, sy, sw, UNMAKE_BLUE);
-        c.scaled("ledger.relicforge.unmade_line", sx, sy + 14, 0.75f, INK, u.strain(), u.kind(), u.day());
-        c.scaled("ledger.relicforge.unmade_party", sx, sy + 24, 0.75f, ROW_TEXT, u.party());
+        fit(c, "ledger.relicforge.unmade_line", sx, sy + 13, sw, INK, 0.75f, u.strain(), u.kind(), u.day());
+        fit(c, "ledger.relicforge.unmade_party", sx, sy + 23, sw, ROW_TEXT, 0.75f, u.party());
     }
 
     private static final int UNMAKE_BLUE = 0xFF5FB0FF;
@@ -667,7 +666,7 @@ public final class LedgerView {
             int fy = oy + H - 34;
             heading(c, "ledger.relicforge.annex_deepest", sx, fy, sw, ANNEX_TEAL);
             if (d == null) c.scaled("ledger.relicforge.annex_deepest_none", sx, fy + 12, 0.75f, MUTED);
-            else c.scaled("ledger.relicforge.annex_deepest_line", sx, fy + 12, 0.75f, INK, d.tier(), d.party(), d.day());
+            else fit(c, "ledger.relicforge.annex_deepest_line", sx, fy + 11, sw, INK, 0.75f, d.tier(), d.party(), d.day());
         }
         if (!legend()) {
             c.paragraph("ledger.relicforge.annex_sealed", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
@@ -693,7 +692,7 @@ public final class LedgerView {
         Set<com.jams.relicforge.core.blight.annex.KeyRisk> risks = com.jams.relicforge.core.blight.annex.KeyRisk.of(r.risks());
         c.scaled("ledger.relicforge.annex_line", sx, sy + 14, 0.75f, INK,
                 com.jams.relicforge.core.blight.annex.AnnexPlan.strain(r.tier()) + com.jams.relicforge.core.blight.annex.KeyRisk.strain(risks), r.day());
-        c.scaled("ledger.relicforge.unmade_party", sx, sy + 24, 0.75f, ROW_TEXT, r.party());
+        fit(c, "ledger.relicforge.unmade_party", sx, sy + 23, sw, ROW_TEXT, 0.75f, r.party());
         int y = sy + 38;
         if (risks.isEmpty()) c.scaled("ledger.relicforge.annex_no_risks", sx, y, 0.75f, MUTED);
         for (com.jams.relicforge.core.blight.annex.KeyRisk k : risks) {
@@ -787,7 +786,7 @@ public final class LedgerView {
         y += 12;
         y += c.paragraph(writeup(i, f), sx, y, sw, INK) + 2;
         String place = r.words().getOrDefault("p" + i, f.place());
-        c.scaled("ledger.relicforge.research.when", sx, y, 0.75f, MUTED, f.day(), place);
+        fit(c, "ledger.relicforge.research.when", sx, y - 1, sw, MUTED, 0.75f, f.day(), place);
         y += 9;
         c.scaled("ledger.relicforge.research.scored", sx, y, 0.75f, VALUE, Math.round(f.score()), Math.round(f.paid()));
         y += 9;
@@ -795,7 +794,7 @@ public final class LedgerView {
             c.scaled("ledger.relicforge.research.answered", sx, y, 0.75f, 0xFF6FA3D8);
             y += 9;
         }
-        if (!f.title().isEmpty()) c.scaled("ledger.relicforge.research.earned", sx, y, 0.75f, FIRST_GOLD, f.title());
+        if (!f.title().isEmpty()) fit(c, "ledger.relicforge.research.earned", sx, y - 1, sw, FIRST_GOLD, 0.75f, f.title());
     }
 
     private void drawTitles(Canvas c, int ox, int oy, int mx, int my) {
@@ -901,30 +900,47 @@ public final class LedgerView {
             int ry = oy + listY() + (i - scroll) * ROW;
             mark(c, ox + LIST_X + 4, ry + 3, FIRST_GOLD);
             fit(c, "=" + f.title(), ox + LIST_X + 12, ry + 1, LIST_W - 16, FIRST_GOLD, 0.75f);
-            c.scaled("ledger.relicforge.titles.first_line", ox + LIST_X + 12, ry + 10, 0.75f, MUTED, f.player(), f.day());
+            fit(c, "ledger.relicforge.titles.first_line", ox + LIST_X + 12, ry + 9, LIST_W - 16, MUTED, 0.75f, f.player(), f.day());
         }
         drawScroll(c, ox, oy);
         ResearchPage.FirstNote f = fs.get(Math.min(selected, fs.size() - 1));
         int sy = oy + LIST_Y + 40;
         heading(c, "=" + f.title(), sx, sy, sw, FIRST_GOLD);
-        c.scaled("ledger.relicforge.titles.first_line", sx, sy + 14, 0.75f, INK, f.player(), f.day());
+        fit(c, "ledger.relicforge.titles.first_line", sx, sy + 13, sw, INK, 0.75f, f.player(), f.day());
     }
 
     private static final int ANNEX_TEAL = 0xFF4FE0C8, RISK_RED = 0xFFE07A6A;
 
-    private static void fit(Canvas c, String key, int x, int y, int maxW, int colour) {
+    private void fit(Canvas c, String key, int x, int y, int maxW, int colour) {
         fit(c, key, x, y, maxW, colour, 1f);
     }
 
-    private static void fit(Canvas c, String key, int x, int y, int maxW, int colour, float scale) {
-        float w = c.width(key) * scale;
+    /**
+     * One line kept inside {@code maxW} at its own size (every row reads the same size): one too long is clipped to the
+     * box and slides to its end and back, like the Pocket's names (hovering gives it whole). Small text sits a pixel lower.
+     */
+    private void fit(Canvas c, String key, int x, int y, int maxW, int colour, float scale, Object... args) {
+        float w = c.width(key, args) * scale;
+        int ty = scale == 1f ? y : y + 1;
         if (w <= maxW) {
-            if (scale == 1f) c.text(key, x, y, colour);
-            else c.scaled(key, x, y + 1, scale, colour);
+            if (scale == 1f) c.text(key, x, y, colour, args);
+            else c.scaled(key, x, ty, scale, colour, args);
             return;
         }
-        c.tip(x, y - 2, maxW, 12, key);
-        c.scaled(key, x, y + 1, Math.max(0.5f, maxW / (float) c.width(key)), colour);
+        c.tip(x, y - 2, maxW, 12, key, args);
+        float off = Math.round(slide(w - maxW) / scale) * scale;
+        c.clip(x, y - 1, maxW, (int) Math.ceil(9 * scale) + 2);
+        c.scaled(key, x - off, ty, scale, colour, args);
+        c.unclip();
+    }
+
+    /** How far a line {@code over} pixels too long has slid: a rest at each end, a pixel a tick between. */
+    private float slide(float over) {
+        float rest = 30, t = (ticks + partial) % (2 * (rest + over));
+        if (t < rest) return 0;
+        if (t < rest + over) return t - rest;
+        if (t < 2 * rest + over) return over;
+        return over - (t - 2 * rest - over);
     }
 
     private static boolean in(int mx, int my, int x, int y, int w, int h) {
@@ -959,7 +975,10 @@ public final class LedgerView {
         if (tab == Tab.BOARD && fadeTicks > 0 && y >= LIST_Y && x >= SIDE_X) return null; // a page burning over the panel
         if (y >= TAB_Y && y < TAB_Y + TAB_H) {
             List<Tab> tabs = tabs();
-            for (int ti = 0; ti < tabs.size(); ti++) if (in(x, y, TAB_X + ti * (tabW() + 2), TAB_Y, tabW(), TAB_H)) tab(tabs.get(ti));
+            for (int ti = 0; ti < tabs.size(); ti++) {
+                boolean laid = tabX != null && tabX.length == tabs.size();
+                if (in(x, y, laid ? tabX[ti] : TAB_X + ti * (tabW() + 2), TAB_Y, laid ? tabWs[ti] : tabW(), TAB_H)) tab(tabs.get(ti));
+            }
             return null;
         }
         if (tab == Tab.TITLES && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
@@ -1038,6 +1057,50 @@ public final class LedgerView {
     }
 
     /** Tab plates narrow to make room for the Journal's, keeping the Renown bar where it was. */
+    private static String tabKey(Tab t) {
+        return "ledger.relicforge.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The count on a tab's label. */
+    private Object tabArg(Tab t, int rank) {
+        return t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size()
+                : t == Tab.UNMADE ? data.unmade().size() : t == Tab.RESEARCH ? data.research().findings().size()
+                : t == Tab.TITLES ? data.research().titles().size() : t == Tab.JOURNAL ? data.journal().scraps().size()
+                : legend() ? data.annex().size() : "-";
+    }
+
+    private int[] tabX, tabWs;
+    private float tabScale = 1f;
+
+    /**
+     * Where the tabs sit: each as wide as its label (and a share of what's left over), so a long one ("Research (45)")
+     * isn't squeezed into the same box as "Annex (-)". Every label is the same size: full size, or all small when they
+     * won't fit; one still too long slides.
+     */
+    private void layTabs(Canvas c, List<Tab> tabs, int rank) {
+        int n = tabs.size(), room = (Tab.TITLES.ordinal() + 1) * TAB_STEP - 2 - 2 * (n - 1);
+        int[] lw = new int[n];
+        tabScale = 1f;
+        for (float s : new float[]{1f, 0.75f}) {
+            tabScale = s;
+            int sum = 0;
+            for (int i = 0; i < n; i++) sum += lw[i] = (int) Math.ceil(c.width(tabKey(tabs.get(i)), tabArg(tabs.get(i), rank)) * s) + 6;
+            if (sum <= room) break;
+        }
+        int sum = 0;
+        for (int w : lw) sum += w;
+        int spare = room - sum;
+        tabX = new int[n];
+        tabWs = new int[n];
+        int x = TAB_X;
+        for (int i = 0; i < n; i++) {
+            int w = spare >= 0 ? lw[i] + spare / n + (i < spare % n ? 1 : 0) : room / n;
+            tabX[i] = x;
+            tabWs[i] = w;
+            x += w + 2;
+        }
+    }
+
     private int tabW() {
         return (Tab.TITLES.ordinal() + 1) * TAB_STEP / tabs().size() - 2;
     }

@@ -142,7 +142,7 @@ public class LedgerPreview {
                 new com.jams.relicforge.core.research.Title("t2", "heights", "Who Fell Upward", 1, List.of(1),
                         com.jams.relicforge.core.relic.Rarity.UNCOMMON, false, "fall|fall|", "", 30));
         Map<String, String> words = new HashMap<>(Map.of("f0", "Slew a Ravager, unarmoured, on half a heart", "f1", "Fell 41 blocks and lived",
-                "f2", "Got out of the Backrooms, alone", "f3", "Slew a Witch, on fire", "p0", "the Overworld", "p2", "the Backrooms",
+                "f2", "Wandered 12000 blocks from spawn, deep underground, far from home", "f3", "Slew a Zombie Villager, bare-handed, in one blow, in a thunderstorm", "p0", "the Overworld", "p2", "the Backrooms",
                 "t:t1", "Slew a Ravager, unarmoured, on half a heart", "c:t1", "Wear no armour", "t:t2", "Fell 41 blocks and lived"));
         Map<String, List<com.jams.relicforge.core.research.ResearchPage.Line>> lines = Map.of("t1", List.of(
                 new com.jams.relicforge.core.research.ResearchPage.Line("+3 Vitality", true),
@@ -166,6 +166,16 @@ public class LedgerPreview {
                 q.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
                 rv.draw(q, 1, 1, -100, -100, 0);
                 ImageIO.write(q.img, "png", new File(out, s[0] + ".png"));
+            }
+            if (awake) {
+                // A long line slides along its row, and back.
+                rv.tab(LedgerView.Tab.RESEARCH);
+                rv.select(2);
+                for (int t = 0; t < 70; t++) rv.tick();
+                GuidePreview.Img q = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);
+                q.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
+                rv.draw(q, 1, 1, -100, -100, 0);
+                ImageIO.write(q.img, "png", new File(out, "research_slid.png"));
             }
         }
         LedgerView ev = new LedgerView(d);
