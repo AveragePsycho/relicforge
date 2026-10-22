@@ -1,0 +1,99 @@
+{
+  "match": [
+    "holdout"
+  ],
+  "weight": 14,
+  "names": [
+    "the Holdout",
+    "Last One Standing",
+    "Who Stayed Late"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "low_health",
+          "if": {
+            "cooldown": 90
+          },
+          "do": [
+            {
+              "type": "mob_effect",
+              "effect": "minecraft:speed",
+              "seconds": 5,
+              "amplifier": 1,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "armor",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "toughness",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.beacon.ambient",
+        "when": "dark"
+      },
+      "text": "title.relicforge.quirk.holdout.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:wolf",
+        "attitude": "follow"
+      },
+      "text": "title.relicforge.quirk.holdout.1"
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "healing_power",
+          "min": -0.06,
+          "max": -0.04
+        }
+      ],
+      "text": "title.relicforge.quirk.holdout.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "any",
+      "min": -0.05,
+      "max": -0.08
+    },
+    {
+      "mark": "dealt",
+      "of": "vs:player",
+      "min": 0.05,
+      "max": 0.08
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:vitality",
+      "min": 0.05,
+      "max": 0.08
+    }
+  ]
+}

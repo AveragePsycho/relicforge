@@ -109,6 +109,11 @@ Three dials, from coarse to fine. Nothing here needs a client change.
   the datapack's `relicforge_chest_loot` files (below).
 - `loot.chunkBudget` (true), `loot.chunkBudgetSize` (8 points) and `loot.chunkBudgetMinutesPerPoint` (10): the per-chunk
   relic budget against mob farms (rf374). `/relicforge loot budget [refill]` shows or refills the chunk you stand in.
+- `pvp.backrooms` (true): players can hurt each other in every Backrooms level and the Abyss, even with `pvp=false` in
+  server.properties (rf492: the mod turns the server's switch on at start and refuses blows elsewhere itself).
+  `pvp.elsewhere` (false): off, no PvP anywhere else even with `pvp=true`; on, server.properties decides there.
+  `pvp.lairs` (false): PvP inside a Department Head's room (or the Leviathan's) while its fight is on.
+  `pvp.arrivalGrace` (15 s) and `pvp.research` (true): player kills as research deeds. `/relicforge pvp standing|test`.
 The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
 doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
@@ -9179,3 +9184,46 @@ Jams (2026-10-22, design doc "Artifact alloying design", answers 1A-12A with 9A 
   `/relicforge guide unlock` writes them too. Long chapters now draw narrower page dots (`GuideView.dotWidth`).
 - **Vellum (11B):** optional `alloy:0`/`alloy:1` and `units:*` lines write an exact alloy (`ArtifactWriting`).
 - **Only forged (10A):** loot and drops never make alloys. Tests: `AlloyTest`.
+
+## rf492: Backrooms PvP
+
+Jams (2026-10-22): a small PvP element, in the Backrooms only by server config, kills paid as research by power
+disparity. Design `/mnt/project-files/pvp/backrooms-pvp-design.md`, answers P1-P12 all A. Not playtested.
+- **Where (P1A, P2A):** `pvp/PvpZones`. Vanilla checks its one switch inside `ServerPlayer.hurt` before any event, so
+  with `pvp.backrooms` on the switch is turned on at server start (what server.properties said is kept) and
+  `LivingAttackEvent` (HIGHEST) refuses every blow `core/pvp/PvpRules.allowed` doesn't allow. Pets, summons, thralls and
+  Manifest spirits count as their owner (`playerBehind`). `Allies.pvp` asks `PvpZones.allowed` and the victim's grace
+  too; everything that read `server.isPvpAllowed()` (rune arrays, body arrays, quicksand) asks `PvpZones.pvpIn(level)`;
+  quicksand and Facsimile thralls ask `Allies.pvp` instead of `canHarmPlayer`. No mixin (a vanilla target needs a refmap).
+- **Lairs:** a `LairBoss` (Heads, the Leviathan) with a player target or hurt in the last 10 s, whose `inRoom` holds
+  either player: no PvP there unless `pvp.lairs`. Cached per player per tick.
+- **Arrival grace (P10A):** 15 s on arriving on a level (dimension change, respawn, login inside). Blows on it thunk
+  (juice `refuse`); hurting a player ends it. `PvpLookPacket` tells the level who is graced and who is Noticed;
+  `client/pvp/PvpLooks` makes a graced player drop out of render a few ticks in twenty (an uncaught tube) and sheds red
+  dust "ink" off a Noticed one for others within 24 blocks.
+- **Standing (P3A):** `core/pvp/Standing`: level + 0.5 x relic points (best per core slot, C 0.5/U 1/R 2/F 4/M 7) +
+  worn artifact pieces (C 0 .. M 3, from `ArtifactLoadout`, titles excluded) + worn titles (U 0.5 .. M 3), gear part
+  capped +40. Read at the fight's first player blow and at the kill; the higher counts, for victim and killer both.
+  The only place a build is read (bosses still read the fight, D1A).
+- **The kill (P4A, P5A):** `pvp/PvpKills` logs each player's harm while they live. A kill is `Verb.SLAY_PLAYER`, base
+  20, threat `PvpRules.disparity(gap)` in place of the levels' (`Deed.gap`, NaN for other deeds; `Deed.threat()`),
+  signature verb + victim only (per-victim novelty). Equal = Note, +10 Finding, +20 Discovery, x6 cap, 0 from -5 down.
+  Paid from the killer's own fund through `Research.observe`. The killer's side (anyone with 15%+ of the last 10 s of
+  harm) splits it and is compared from its strongest member. Health qualifiers count player blows here; 2+ players
+  hitting you is Outnumbered.
+- **Pays nothing:** side under half the harm, victim arrived < 2 min ago, idle 30 s (no own movement, no blows),
+  under level 5, a recent Crew-mate (`PvpKills.recentCrew`, false until the party system answers it), or a third kill
+  between the same two inside a day (first and revenge pay). Server log lines `[pvp] ... counts|refused: <why>`.
+- **Notice (P7A), Grievance (P8A):** `pvp/PvpData` (overworld SavedData `relicforge_pvp`). A kill 15+ below you is a
+  Notice point (fade 1/day); 3 = Noticed: +15 Standing to your killer, idle Facsimiles within 24 drift to you, ink.
+  Death clears it. Being killed files a Grievance on your killer for 3 days; your next kill of them carries
+  `Qualifier.GRIEVANCE` (x1.5). Both show only as margin notes (`pvp_noticed`, `pvp_grievance`) among the Research
+  page's lines of inquiry.
+- **Titles (P9A):** 4 themes in `tools/gen_titles.py`: giant_killer, hostile_workplace (3+ on one trip), grievance,
+  holdout (outnumbered by players or under a fifth of health). Marks `vs:player` (`ResearchEvents.subjectTags` adds
+  "player").
+- **Loud (P12A):** each player blow warms both fighters' Backrooms heat (`FightHabits.pvpBlow`, +0.02, never past 0.6
+  from PvP) and once a second stirs idle Facsimiles within 24 toward the victim.
+- **Told nowhere (P11A):** one torn noticeboard page in the loose pages (`TornPage.colleagues`, after the Backrooms
+  advancement). Tests: `PvpRulesTest`.
+

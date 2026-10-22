@@ -88,7 +88,7 @@ public class QuicksandBlockEntity extends BlockEntity {
         if (!(e instanceof Player victim)) return false;
         if (sparesPlayers) return true;
         Player by = level == null ? null : level.getPlayerByUUID(owner);
-        return by != null && !by.canHarmPlayer(victim);
+        return by != null && !com.jams.relicforge.support.Allies.pvp(by, victim);
     }
 
     /** Is the block above loose too (so this one is under the surface)? */

@@ -46,7 +46,8 @@ public final class Allies {
     }
 
     /**
-     * rf245: whether a player caster's power may work against a player target at all: the server allows PvP and
+     * rf245: whether a player caster's power may work against a player target at all: PvP is allowed where they are
+     * (pvp.PvpZones: the Backrooms, or elsewhere as the server config says), the target isn't in their arrival grace, and
      * scoreboard teams don't forbid friendly fire ({@link Player#canHarmPlayer}, which the server player checks
      * PvP in). Anything that isn't player against player passes; damage gets this from vanilla, but powers that
      * take, move or wound without an attacker (steal, pain links) have to ask.
@@ -55,7 +56,9 @@ public final class Allies {
         // A Manifest spirit is part of its owner: what may not touch them may not touch it.
         if (target instanceof com.jams.relicforge.entity.ManifestSpirit s && s.owner() != null) target = s.owner();
         if (!(target instanceof Player victim) || !(caster instanceof Player by) || victim == by) return true;
-        return by.canHarmPlayer(victim);
+        // Backrooms PvP: the server's switch is on whenever the Backrooms allow it, so where (and a victim's arrival grace)
+        // is asked here too (pvp.PvpZones).
+        return by.canHarmPlayer(victim) && com.jams.relicforge.pvp.PvpZones.allowed(by, victim) && !com.jams.relicforge.pvp.PvpZones.graced(victim);
     }
 
     /** rf245: {@link #pvp} and not one of the caster's allies: for powers that rob or betray, never a friend. */

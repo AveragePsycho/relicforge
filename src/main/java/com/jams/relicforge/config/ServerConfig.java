@@ -248,6 +248,38 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- Backrooms PvP (pvp/backrooms-pvp-design.md, P1-P12 all A) ---
+    static { BUILDER.comment("PvP: players may fight each other in the Backrooms; elsewhere this decides too.").push("pvp"); }
+
+    public static final ForgeConfigSpec.BooleanValue PVP_BACKROOMS = BUILDER
+            .comment("Players can hurt each other in every Backrooms level and the Abyss, even with pvp=false in server.properties.",
+                    "Scoreboard teams that forbid friendly fire still hold.")
+            .translation("relicforge.configgui.pvp.backrooms")
+            .define("backrooms", true);
+
+    public static final ForgeConfigSpec.BooleanValue PVP_ELSEWHERE = BUILDER
+            .comment("Outside the Backrooms. False: no PvP anywhere else, even with pvp=true in server.properties.",
+                    "True: server.properties decides there, as it always did.")
+            .translation("relicforge.configgui.pvp.elsewhere")
+            .define("elsewhere", false);
+
+    public static final ForgeConfigSpec.BooleanValue PVP_LAIRS = BUILDER
+            .comment("PvP inside a Department Head's lair while its fight is on. False: the fight stays between the boss and the players.")
+            .translation("relicforge.configgui.pvp.lairs")
+            .define("lairs", false);
+
+    public static final ForgeConfigSpec.IntValue PVP_ARRIVAL_GRACE = BUILDER
+            .comment("Seconds after arriving on a Backrooms level that other players can't hurt you. Attacking a player ends it. 0: none.")
+            .translation("relicforge.configgui.pvp.arrivalGrace")
+            .defineInRange("arrivalGrace", 15, 0, 600);
+
+    public static final ForgeConfigSpec.BooleanValue PVP_RESEARCH = BUILDER
+            .comment("Killing a player in the Backrooms is a research deed, worth more the stronger they were than you.")
+            .translation("relicforge.configgui.pvp.research")
+            .define("research", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -307,6 +339,12 @@ public final class ServerConfig {
     public static boolean demesnes() { return get(DEMESNES, true); }
     public static boolean choirs() { return get(CHOIRS, true); }
     public static boolean breachEngines() { return get(BREACH_ENGINES, true); }
+
+    public static boolean pvpBackrooms() { return get(PVP_BACKROOMS, true); }
+    public static boolean pvpElsewhere() { return get(PVP_ELSEWHERE, false); }
+    public static boolean pvpLairs() { return get(PVP_LAIRS, false); }
+    public static int pvpArrivalGrace() { return get(PVP_ARRIVAL_GRACE, 15); }
+    public static boolean pvpResearch() { return get(PVP_RESEARCH, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

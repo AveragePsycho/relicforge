@@ -1,0 +1,96 @@
+{
+  "match": [
+    "grievance"
+  ],
+  "weight": 14,
+  "names": [
+    "Who Filed a Complaint",
+    "the Aggrieved",
+    "Countersigned in Red"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "struck",
+          "if": {
+            "chance": 0.25
+          },
+          "do": [
+            {
+              "type": "ward",
+              "share": 0.3,
+              "seconds": 4,
+              "target": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "resolve",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "status_resist",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "find",
+        "item": "minecraft:paper",
+        "every": 15
+      },
+      "text": "title.relicforge.quirk.grievance.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:item.book.page_turn",
+        "when": "low"
+      },
+      "text": "title.relicforge.quirk.grievance.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trade",
+        "profession": "minecraft:cleric",
+        "share": -0.15
+      },
+      "text": "title.relicforge.quirk.grievance.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "dealt",
+      "of": "vs:player",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "taken",
+      "of": "any",
+      "min": -0.04,
+      "max": -0.06
+    },
+    {
+      "mark": "attribute",
+      "of": "relicforge:resolve",
+      "min": 0.05,
+      "max": 0.08
+    }
+  ]
+}

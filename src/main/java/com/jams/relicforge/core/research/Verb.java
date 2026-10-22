@@ -35,7 +35,9 @@ public enum Verb {
     /** rf402: a Totem of Undying spent: death cheated. */
     CHEAT_DEATH,
     /** rf402: an advancement the Ledger takes note of ({@link DeedRule}); its subject is a lang key for the deed. */
-    ACHIEVE;
+    ACHIEVE,
+    /** Backrooms PvP: killed another player in the Backrooms; its subject is "player:" and their UUID. */
+    SLAY_PLAYER;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

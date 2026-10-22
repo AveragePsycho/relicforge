@@ -85,6 +85,17 @@ public final class FightHabits {
         p.getPersistentData().put(TAG, t);
     }
 
+    /**
+     * Backrooms PvP (P12A): a blow between players is loud. Both warm a little, never past PvpRules.HEAT_CAP from this
+     * alone, so their Overtime runs quicker; the Facsimiles' drift toward the noise is pvp.PvpKills'.
+     */
+    public static void pvpBlow(ServerPlayer p) {
+        if (p.isCreative()) return;
+        CompoundTag t = p.getPersistentData().getCompound(TAG);
+        t.putDouble("Heat", com.jams.relicforge.core.pvp.PvpRules.heat(t.getDouble("Heat")));
+        p.getPersistentData().put(TAG, t);
+    }
+
     /** Dying wipes it, with their Overtime. */
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {

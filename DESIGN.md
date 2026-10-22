@@ -3794,3 +3794,20 @@ the piece is; the others lend their leanings by share. Every material has a prop
 the right mixes in the right shares are named alloys with a property of their own, found by trying and written into
 the Smith's Guide once made. At the furnace each material melts in turn, and one melted badly goes in as inclusions and
 spoils the name. Alloys are only ever forged, and the rank never comes from a minor. Details in HANDOFF rf490.
+
+## Backrooms PvP (rf492)
+
+Players can fight each other in the Backrooms (every level and the Abyss); a server config keeps PvP off everywhere
+else by default, whatever server.properties says. Department Head rooms stay PvP-free while their fight is on. Arriving
+on a level gives 15 seconds no player can hurt you (you flicker like an uncaught tube); hurting someone ends it.
+
+A player kill is a research deed for the killer, worth what the power gap says: each player has a Standing (level
+plus the ranks of their core relics, worn artifacts and worn titles, gear capped at +40). Killing an equal is a Note,
+someone 10 above a Finding, 20 above a Discovery; someone clearly weaker pays nothing. It's paid from the killer's own
+research fund as a Research Satchel and can roll one of four PvP titles (Giant-Killer, Hostile Workplace, Grievance,
+Holdout). Repeat kills of the same player halve; trading kills, idle or just-arrived victims and victims under level 5
+pay nothing. Killing far weaker players again and again gets you Noticed: you shed red ink, Facsimiles drift to you,
+and you're worth more to whoever kills you. Whoever kills you, you hold a Grievance against for three days: your next
+kill of them counts for more. Nothing is said in chat; the Ledger's Research page carries the notes, and a torn
+noticeboard page in the Smith's Guide is the only warning.
+

@@ -71,7 +71,7 @@ public final class Quicksand {
             level.setBlock(pos, ModBlocks.QUICKSAND.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             if (level.getBlockEntity(pos) instanceof QuicksandBlockEntity q) {
                 q.setup(state, level.getGameTime(), until, ctx.caster().getUUID(), deep,
-                        ctx.player() != null && !level.getServer().isPvpAllowed());
+                        ctx.player() != null && !com.jams.relicforge.pvp.PvpZones.pvpIn(level));
             }
         });
         return true;
