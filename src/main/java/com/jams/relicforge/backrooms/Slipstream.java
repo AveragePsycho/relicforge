@@ -1,6 +1,7 @@
 package com.jams.relicforge.backrooms;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.backrooms.SlipMap;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.dome.Dome;
 import net.minecraft.core.BlockPos;
@@ -35,7 +36,8 @@ import java.util.function.BiPredicate;
  *
  * <p>Only a door the Staff Key opens from inside uses it ({@code StaffKey}); the Backrooms' own exits still lead back
  * where you came from. Where it lands: the same dimension they went in from, on open ground (no fluid, nothing to
- * suffocate in), inside the dome's wall.
+ * suffocate in), inside the dome's wall. A walk long enough to carry them past the wall loops round and comes in from
+ * the far side ({@link SlipMap}, 2026-10-22): out here, the Backrooms wrap.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Slipstream {
@@ -117,8 +119,8 @@ public final class Slipstream {
     }
 
     /**
-     * Where {@code player}'s walk comes out: their way in plus {@link #SCALE} times their drift, kept inside the dome's
-     * wall and the world border. Asks the chunks there to load, off the main thread ({@link Aim#ready()} says when they
+     * Where {@code player}'s walk comes out: their way in plus {@link #SCALE} times their drift, looped back inside the
+     * dome's wall ({@link SlipMap}) and kept inside the world border. Asks the chunks there to load, off the main thread ({@link Aim#ready()} says when they
      * have); {@link #land} then finds the ground. Null if they have no way in on record.
      */
     @Nullable
@@ -129,13 +131,12 @@ public final class Slipstream {
         if (level == null || DimensionTravel.ours(level.dimension())) return null;
         double[] d = drift(player);
         double x = from.pos().x + d[0] * SCALE, z = from.pos().z + d[1] * SCALE;
-        // Inside the dome's wall (and the world border).
+        // Inside the dome's wall: a walk that would carry them past it loops in from the far side (SlipMap). Then the
+        // world border.
         if (level.dimension().equals(Level.OVERWORLD) && Dome.wall()) {
-            double max = Math.max(0, Dome.radius() - WALL_MARGIN), r = Dome.r(x, z);
-            if (r > max) {
-                x *= max / r;
-                z *= max / r;
-            }
+            double[] at = SlipMap.loop(from.pos().x, from.pos().z, x, z, Math.max(0, Dome.radius() - WALL_MARGIN));
+            x = at[0];
+            z = at[1];
         }
         var border = level.getWorldBorder();
         x = Math.max(border.getMinX() + 16, Math.min(border.getMaxX() - 16, x));

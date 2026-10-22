@@ -9019,3 +9019,13 @@ Jams (2026-10-22): when a Hive is destroyed, all the chitin it grew goes with th
   left alone, and neither queue ever takes a block in `PlacedBlocks` (player-set chitin stays). Both queues share the
   old 12 blocks a tick, so a big Hive's footings take some seconds to go.
 - Not touched: Hold floors (they stay as dungeons) and taken places' transmuted blocks (Takeovers).
+
+## rf484: the slipstream loops instead of running into the wall
+
+Jams (2026-10-22): a Staff Key slipstream out of the Backrooms threw them far out to the wall and past it; their idea
+was Backrooms at 1/8 the overworld that loop. Done on the map, not the world: `core/backrooms/SlipMap.loop` wraps the
+landing (way in + 8x drift) inside the dome's safe radius (`Dome.radius() - WALL_MARGIN`), so a walk past the edge
+comes in from the opposite edge on the same line, heading the same way; a whole lap (2x the radius) comes back to the
+start. A way in already past the safe radius (the apron) is pulled straight in. The Backrooms themselves are untouched
+(still infinite, still shuffle). `SlipMapTest`. Not playtested; the exact way Jams landed beyond the wall is not pinned
+down (rf380's clamp already kept landings ~196 blocks inside), see the thread for the questions asked.
