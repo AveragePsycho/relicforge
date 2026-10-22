@@ -20,7 +20,7 @@ public class HeatScreen extends WorkshopScreen {
     private static final double TOP = 1.2;
     private final HeatGame game;
     private int pumpAnim, lastFx = -10;
-    /** rf489: an alloy's materials in melt order (empty for one material), their colours and the items they are. */
+    /** rf490: an alloy's materials in melt order (empty for one material), their colours and the items they are. */
     private final List<String> melts;
     private final int[] tints;
     private final List<net.minecraft.world.item.ItemStack> icons = new java.util.ArrayList<>();
@@ -41,7 +41,7 @@ public class HeatScreen extends WorkshopScreen {
         }
     }
 
-    /** The band's colour: the furnace's gold, or the melting material's own (rf489). */
+    /** The band's colour: the furnace's gold, or the melting material's own (rf490). */
     private int bandColour(int phase) {
         return melts.size() > 1 ? lerpColour(0xF2C14E, tints[phase], 0.65) & 0xFFFFFF : 0xF2C14E;
     }
@@ -62,7 +62,7 @@ public class HeatScreen extends WorkshopScreen {
         if (finished()) return;
         game.tick();
         if (pumpAnim > 0) pumpAnim--;
-        // rf489: the next material starts to take: the fire roars up a note.
+        // rf490: the next material starts to take: the fire roars up a note.
         if (game.phase() != lastPhase) {
             lastPhase = game.phase();
             sound(SoundEvents.BLAZE_SHOOT, 0.7f + 0.15f * lastPhase, 0.35f);
@@ -129,7 +129,7 @@ public class HeatScreen extends WorkshopScreen {
             int alpha = (int) (0x70 * (1 - k / 21.0));
             g.fill(ax + k - 1, t0, ax + k, t1, alpha << 24 | bandColour(game.phaseAt(game.ticks() + k * 2)));
         }
-        // rf489: the clutch, lowest melting point at the foot: what's melting now sits beside the band, the rest dimmed.
+        // rf490: the clutch, lowest melting point at the foot: what's melting now sits beside the band, the rest dimmed.
         for (int i = 0; i < icons.size(); i++) {
             int iy = gy + gh - 18 - i * 20;
             boolean now = i == game.phase(), done = i < game.phase();

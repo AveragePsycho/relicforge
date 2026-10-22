@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Server to client (rf489): the named alloys this player has made, whose Smith's Guide pages are written in. */
+/** Server to client (rf490): the named alloys this player has made, whose Smith's Guide pages are written in. */
 public record AlloyBookPacket(List<String> alloys) {
     public static void encode(AlloyBookPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.alloys.size());

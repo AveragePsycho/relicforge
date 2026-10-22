@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Alloying's shipped data (rf489): every material's property and the named alloys. Jams (2026-10-22): properties only for
+ * Alloying's shipped data (rf490): every material's property and the named alloys. Jams (2026-10-22): properties only for
  * pure pieces and named alloys, a plain mix just blends leanings; "we need quite a number of named alloys".
  *
  * <p>Properties are small and each its own: one stat line, a modifier or one rule with a cooldown, a few with a cost. They

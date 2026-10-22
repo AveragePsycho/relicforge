@@ -39,7 +39,7 @@ public final class ArtifactColors {
     }
 
     /**
-     * The dark parts of a piece (rf489): a named alloy's own colour, a plain mix's biggest minor material, or the
+     * The dark parts of a piece (rf490): a named alloy's own colour, a plain mix's biggest minor material, or the
      * body's colour on a piece of one material.
      */
     public static int alloy(ItemStack stack) {

@@ -34,7 +34,7 @@ public record WritingSheet(WritingDraft draft, List<Line> lines, boolean complet
         RANK, ROLE, DELIVERY, FORM, TRIGGER, BOON, PAYLOAD, MOTIF, MODIFIER, ELEMENT, SHIFT, POTENCY, CALAMITY, BARGAIN,
         SIGNATURE, NAME,
         KIND, BASE, MATERIAL, QUALITY, AFFIX, ROLL,
-        /** rf489: a material alloyed in besides the base metal, and how many units of each. */
+        /** rf490: a material alloyed in besides the base metal, and how many units of each. */
         ALLOY, UNITS
     }
 

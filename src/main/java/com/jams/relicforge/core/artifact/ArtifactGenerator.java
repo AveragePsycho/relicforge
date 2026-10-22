@@ -118,7 +118,7 @@ public final class ArtifactGenerator {
     }
 
     /**
-     * rf489: a forged piece made from a clutch of materials ({@link Alloying}): its minors, how each melted, and the named
+     * rf490: a forged piece made from a clutch of materials ({@link Alloying}): its minors, how each melted, and the named
      * alloy they made, whose word takes the base metal's place in the name (picked from the same stream, so nothing else in
      * the name moves). A clutch of one material leaves the piece as it is.
      *

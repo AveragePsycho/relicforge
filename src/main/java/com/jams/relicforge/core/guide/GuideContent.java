@@ -423,7 +423,7 @@ final class GuideContent {
     }
 
     /**
-     * rf489: how alloying goes, then a page for every named alloy, each written in once the reader has made it (Jams 8A).
+     * rf490: how alloying goes, then a page for every named alloy, each written in once the reader has made it (Jams 8A).
      * The shipped alloys: a datapack's own aren't in the book.
      */
     private static void alloys(GuideChapter ch) {

@@ -28,7 +28,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Alloying (rf489): material properties, named alloys, the clutch rules, the leanings' weights and the furnace's melts. */
+/** Alloying (rf490): material properties, named alloys, the clutch rules, the leanings' weights and the furnace's melts. */
 class AlloyTest {
     private static final ArtifactPool POOL = DefaultArtifactPool.create();
     private static final ArtifactGenerator GEN = new ArtifactGenerator(POOL);

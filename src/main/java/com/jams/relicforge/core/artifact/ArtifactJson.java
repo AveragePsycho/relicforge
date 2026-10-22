@@ -38,7 +38,7 @@ public final class ArtifactJson {
                 str(j, "repair", ""), tint(j.get("tint")), strings(j.get("words")), property(id, j.get("property")));
     }
 
-    /** A material's or named alloy's property (rf489): {"name", "stats", "modifiers", "rules"}; absent is none. */
+    /** A material's or named alloy's property (rf490): {"name", "stats", "modifiers", "rules"}; absent is none. */
     static ArtifactProperty property(String id, Object v) {
         if (!(v instanceof Map<?, ?> m)) return ArtifactProperty.NONE;
         @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) m;
@@ -46,7 +46,7 @@ public final class ArtifactJson {
                 checked(p.get("rules")));
     }
 
-    /** A named alloy (rf489); see {@link ArtifactAlloy}. */
+    /** A named alloy (rf490); see {@link ArtifactAlloy}. */
     public static ArtifactAlloy alloy(String id, Map<String, Object> j) {
         List<ArtifactAlloy.Part> parts = new ArrayList<>();
         if (j.get("parts") instanceof List<?> l) {

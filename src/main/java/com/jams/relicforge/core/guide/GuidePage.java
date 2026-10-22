@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  *                or null for a page that is always there (rf393: later pages are found, not read ahead)
  */
 public record GuidePage(Supplier<Visual> visual, String caption, String unlock) {
-    /** rf489: an unlock starting with this waits on the reader having made that named alloy (AlloyBook), not on an advancement. */
+    /** rf490: an unlock starting with this waits on the reader having made that named alloy (AlloyBook), not on an advancement. */
     public static final String ALLOY_UNLOCK = "alloy:";
 
     public GuidePage(Supplier<Visual> visual, String caption) {

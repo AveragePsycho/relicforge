@@ -76,7 +76,7 @@ import java.util.UUID;
  * </ul>
  * It appears very rarely in place of a deep Facsimile spawn, or when summoned with an effigy.
  */
-public class MutantFacsimile extends Facsimile {
+public class MutantFacsimile extends Facsimile implements com.jams.relicforge.fight.FightHost {
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
             net.minecraft.network.chat.Component.translatable("entity.relicforge.mutant_facsimile"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6).setDarkenScreen(true);
@@ -277,6 +277,18 @@ public class MutantFacsimile extends Facsimile {
     }
 
     /** How many times it has changed (0, 1 or 2). */
+    /** rf489 (D3A): held on its next stage line until it has changed (fight.BossFights). */
+    @Override
+    public double fightFloor() {
+        return com.jams.relicforge.core.fight.FightRead.gateFloor(getMaxHealth(), stage, mutating(), Mutant.THRESHOLDS);
+    }
+
+    /** rf489: free to answer how it's fought when it isn't mid-move. */
+    @Override
+    public boolean freeToAnswer() {
+        return move() == null;
+    }
+
     public int stage() {
         return stage;
     }

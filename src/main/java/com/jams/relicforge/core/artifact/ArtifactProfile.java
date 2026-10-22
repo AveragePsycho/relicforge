@@ -29,14 +29,14 @@ import java.util.Set;
  * @param setKey   the set it counts towards ("id" or "id/element"), or ""
  * @param sigils   the sigil stones set in it (rf270): their stats are in {@code stats}, their modifiers and relic
  *                 rules in the relic book; their gear rules stay with them (they fire at the stone's rank)
- * @param trait    the property it carries (rf489): its material's when it is made of one, its named alloy's, or null
+ * @param trait    the property it carries (rf490): its material's when it is made of one, its named alloy's, or null
  * @param alloy    the named alloy it is, or null
  */
 public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, ArtifactMaterial material, Map<String, Double> numbers,
                               Map<String, Double> stats, List<Line> implicits, List<Rolled> affixes, RuleBook relicBook,
                               List<MotifRule> gearRules, String setKey, List<SigilProfile> sigils, Trait trait, ArtifactAlloy alloy) {
 
-    /** A property as this piece carries it (rf489): its stat lines resolved and scaled, its modifiers and rules. */
+    /** A property as this piece carries it (rf490): its stat lines resolved and scaled, its modifiers and rules. */
     public record Trait(ArtifactProperty property, List<Line> stats, List<ProfileModifier> modifiers, List<MotifRule> rules) {}
 
     /** A stat the piece grants: the stat id (element filled in) and its value. */
@@ -103,7 +103,7 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
             implicits.add(add(stats, s.resolve(g.element()), s.value(ArtifactGenome.roll(g.baseRolls(), i), statScale)));
         }
         // A utility piece doesn't fight: its material's leanings (stats while held) don't come with it.
-        // rf489: an alloy's materials each lend theirs, weighed by share (Alloying.weights); a pure piece's weigh 1.
+        // rf490: an alloy's materials each lend theirs, weighed by share (Alloying.weights); a pure piece's weigh 1.
         List<Double> weights = Alloying.weights(g.alloy());
         for (int i = 0; i < (k.utility() ? 0 : mat.leanings().size()); i++) {
             StatLine s = mat.leanings().get(i);
@@ -149,7 +149,7 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
             relicRules.addAll(sp.relicRules());
             sigils.add(sp);
         }
-        // rf489: a piece of one material carries its material's property, a named alloy its own, a plain mix none.
+        // rf490: a piece of one material carries its material's property, a named alloy its own, a plain mix none.
         ArtifactAlloy named = pool.alloy(g.alloy().named()).orElse(null);
         ArtifactProperty prop = k.utility() ? ArtifactProperty.NONE
                 : g.alloy().isEmpty() ? mat.property() : named != null ? named.property() : ArtifactProperty.NONE;

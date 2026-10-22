@@ -33,7 +33,7 @@ import static com.jams.relicforge.core.archivist.writing.RelicWriting.put;
  * as a quench infuses it. Affixes fill the slots the rank and quality give (one per rank, one more from Masterwork), never
  * a flaw, never twice. Every roll may go to 1, the top of its line's range, not past it.
  *
- * <p>rf489 (Jams 11B): an alloy too. Up to two more materials ({@code alloy:0}, {@code alloy:1}), any but the base metal,
+ * <p>rf490 (Jams 11B): an alloy too. Up to two more materials ({@code alloy:0}, {@code alloy:1}), any but the base metal,
  * and the units of each ({@code units:base}, {@code units:0}...) under the Hearth's rules: 4 to 8 units, the base metal at
  * least three and strictly the most. Each melts clean, so the right shares make the named alloy. A utility piece stays one
  * material.
@@ -108,7 +108,7 @@ public final class ArtifactWriting {
         ArtifactBase base = baseId.isEmpty() ? null : pool.base(baseId).orElse(null);
         ArtifactMaterial material = materialId.isEmpty() ? null : pool.material(materialId).orElse(null);
 
-        // rf489: the alloy, under the Hearth's rules (Alloying): up to two more materials, then the units of each.
+        // rf490: the alloy, under the Hearth's rules (Alloying): up to two more materials, then the units of each.
         Map<String, Integer> clutch = new LinkedHashMap<>();
         List<ArtifactMaterial> minors = new ArrayList<>();
         if (material != null && !kind.utility()) {
@@ -252,7 +252,7 @@ public final class ArtifactWriting {
                 p.affixes, name, List.of(), alloy(seed, p));
     }
 
-    /** rf489: the written alloy, each minor melted clean, with its rolls as written. */
+    /** rf490: the written alloy, each minor melted clean, with its rolls as written. */
     private ArtifactGenome.Alloy alloy(long seed, Parts p) {
         if (p.clutch.size() < 2) return ArtifactGenome.Alloy.NONE;
         ArtifactGenome.Alloy a = Alloying.alloy(pool, seed, p.clutch, Map.of(), p.element);

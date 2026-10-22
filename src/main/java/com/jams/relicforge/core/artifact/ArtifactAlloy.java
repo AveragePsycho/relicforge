@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A named alloy (rf489): a mix of materials in the right shares that takes a name and a property of its own
+ * A named alloy (rf490): a mix of materials in the right shares that takes a name and a property of its own
  * ({@link ArtifactProperty}). Nothing in game says what the recipes are: a smith finds one by trying, and the piece's
  * name says they did. File: {@code relicforge/artifact/alloy/<id>.json}.
  *

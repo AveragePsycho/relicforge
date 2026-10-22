@@ -299,7 +299,7 @@ public class GuideTest {
         for (GuideChapter ch : GuideBook.fresh().chapters()) {
             for (GuidePage p : ch.pages()) {
                 if (p.unlock() == null) continue;
-                // rf489: a named alloy's page waits on the reader having made that alloy.
+                // rf490: a named alloy's page waits on the reader having made that alloy.
                 if (p.unlock().startsWith(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK)) {
                     String alloy = p.unlock().substring(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK.length());
                     assertTrue(com.jams.relicforge.core.artifact.DefaultArtifactPool.create().alloy(alloy).isPresent(),

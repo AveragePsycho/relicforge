@@ -126,7 +126,7 @@ public final class GuideView {
 
     /**
      * Each page dot's left edge, centred between the arrows: 12 apart, closer when a long chapter needs it,
-     * with a gap where a section starts (rf377). A chapter too long even for touching dots (rf489: the alloy pages)
+     * with a gap where a section starts (rf377). A chapter too long even for touching dots (rf490: the alloy pages)
      * draws them narrower ({@link #dotWidth}).
      */
     private static int[] dots(GuideChapter ch) {

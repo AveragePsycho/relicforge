@@ -7,7 +7,7 @@ and textured from a small set of greyscale material textures in textures/item/ar
 - "metal" uses tintindex 0, so it takes the piece's material colour
   (artifact.ArtifactColors: an elemental material takes its element's);
 - "dark" (fullers, guards, pommels, sockets) uses tintindex 2: the material colour too, but an alloy's
-  second metal (rf489), so an alloyed blade shows its other metal down the fuller and on the guard;
+  second metal (rf490), so an alloyed blade shows its other metal down the fuller and on the guard;
 - "trim" and "gem" use tintindex 1, the rank's colour; gems are full-bright, so a piece's rank
   glints in the dark;
 - "wood", "leather", "string" and "fletch" are untinted.

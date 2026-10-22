@@ -21,7 +21,7 @@ final class GuideUnlocks {
     private GuideUnlocks() {}
 
     static boolean earned(String id) {
-        // rf489: a named alloy's page waits on the reader having made it, not on an advancement.
+        // rf490: a named alloy's page waits on the reader having made it, not on an advancement.
         if (id.startsWith(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK))
             return FoundAlloys.has(id.substring(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK.length()));
         Minecraft mc = Minecraft.getInstance();

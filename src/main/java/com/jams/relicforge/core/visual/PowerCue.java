@@ -143,7 +143,29 @@ public enum PowerCue {
     /** A Full Release or Union's light, twice a second (theme the stage): a the feet, b the hand, radius the height. */
     RELEASE_AURA,
     /** A blade spirit cut into a creature (colour): a its middle, b the cutter. */
-    SPIRIT_CUT;
+    SPIRIT_CUT,
+
+    // --- rf489: a boss reading the fight (core.fight.FightRead; difficulty/build-aware-difficulty.md) ----------
+    /** Its plating, once a second while it holds any (colour: the steel): a its middle, b its feet, radius its width, theme the plating in twentieths of its health. */
+    FIGHT_PLATE,
+    /** Its plating taking a blow (colour): a its middle, b where the blow came from, radius its width. */
+    FIGHT_PLATE_HIT,
+    /** Its plating shattering (colour): a its middle, b its feet, radius its width. */
+    FIGHT_PLATE_BREAK,
+    /** Its hardening against an element, once a second (colour: the element's): a its middle, b its feet, radius its width, theme the hardening in tenths. */
+    FIGHT_ADAPT,
+    /** A blow of the element it's hardened against cut (colour: the element's): a its middle, b where the blow came from, radius its width. */
+    FIGHT_RESIST,
+    /** A burst stopped on a stage line (colour): a its middle, b its feet, radius its width. */
+    FIGHT_LINE,
+    /** Pulling a flier down (colour): a the flier, b the ground under them, theme 0 the tell, 1 the pull. */
+    FIGHT_GROUND,
+    /** Reeling in whoever keeps out of reach (colour): a the boss's middle, b theirs, theme 0 the tell, 1 the reel. */
+    FIGHT_REEL,
+    /** Sweeping summons away (colour): a the boss's feet, radius the sweep, theme 0 the tell, 1 the sweep. */
+    FIGHT_SWEEP,
+    /** Shaking off a control chain (colour): a its middle, b its feet, radius its width. */
+    FIGHT_SHRUG;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

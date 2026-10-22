@@ -3787,10 +3787,10 @@ Code: `core.rite.SonanceRite`, `core.sonance`, `sonance.SonanceService`.
   wants sneak-cast, then cast, above the relic's secondary.
 - Bearers (creatures) never cast sonar (`RiteRuntime.PLAYER_ONLY`); a bearer's ring on hit works, without a library.
 
-## Alloying (rf489)
+## Alloying (rf490)
 
 A piece can be forged from a clutch of two or three materials. The base metal (most units, three or more) sets what
 the piece is; the others lend their leanings by share. Every material has a property that only a pure piece carries;
 the right mixes in the right shares are named alloys with a property of their own, found by trying and written into
 the Smith's Guide once made. At the furnace each material melts in turn, and one melted badly goes in as inclusions and
-spoils the name. Alloys are only ever forged, and the rank never comes from a minor. Details in HANDOFF rf489.
+spoils the name. Alloys are only ever forged, and the rank never comes from a minor. Details in HANDOFF rf490.

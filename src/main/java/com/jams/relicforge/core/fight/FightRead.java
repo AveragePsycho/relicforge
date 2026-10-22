@@ -72,6 +72,9 @@ public final class FightRead {
     /** For the fight report. */
     private final Map<String, Double> dealt = new LinkedHashMap<>();
     private double gated, plated, resisted;
+    /** rf489: the generic stage lines (bosses with no stages of their own): lines passed, and when the one held lets go (-1: none held). */
+    private int linesPassed;
+    private long lineUntil = -1;
     private final int[] answered = new int[Tactic.values().length];
     private int shrugs;
     private double peak;
@@ -159,6 +162,31 @@ public final class FightRead {
         return new Blow(left, amount * cut, took, broke);
     }
 
+    /** rf489: the shares of max health a boss with no stages of its own is held on, highest first, and ticks each holds. */
+    public static final double[] LINES = {2.0 / 3.0, 1.0 / 3.0};
+    public static final int LINE_HOLD = 40;
+
+    /**
+     * rf489: for a boss with no stages of its own (D3A across the mod), the lowest its health may go now, or -1 for none:
+     * a burst stops on each of {@link #LINES} and is held there {@link #LINE_HOLD} ticks (its phase beat) before the
+     * next can be reached.
+     */
+    public double lineFloor(double max, long now) {
+        if (lineUntil >= 0 && now >= lineUntil) {
+            linesPassed++;
+            lineUntil = -1;
+        }
+        if (linesPassed >= LINES.length) return -1;
+        return Math.max(1, max * LINES[linesPassed] - 0.5);
+    }
+
+    /** rf489: a blow was stopped on the current line; true the first time (its hold starts now, and the tell plays). */
+    public boolean lineHeld(long now) {
+        if (lineUntil >= 0) return false;
+        lineUntil = now + LINE_HOLD;
+        return true;
+    }
+
     /** Notes damage a stage line held back, for the report. */
     public void gated(double amount) {
         gated += Math.max(0, amount);
@@ -239,6 +267,8 @@ public final class FightRead {
         dealt.clear();
         adapted = "";
         adapt = plating = gated = plated = resisted = peak = 0;
+        linesPassed = 0;
+        lineUntil = -1;
         java.util.Arrays.fill(tactics, 0);
         java.util.Arrays.fill(ready, 0);
         java.util.Arrays.fill(answered, 0);
@@ -283,6 +313,8 @@ public final class FightRead {
         m.put("resisted", resisted);
         m.put("peak", peak);
         m.put("shrugs", (double) shrugs);
+        m.put("lines", (double) linesPassed);
+        m.put("line_until", (double) lineUntil);
         for (Tactic t : Tactic.values()) {
             m.put("habit:" + t.name(), tactics[t.ordinal()]);
             m.put("ready:" + t.name(), (double) ready[t.ordinal()]);
@@ -307,6 +339,8 @@ public final class FightRead {
         f.resisted = m.getOrDefault("resisted", 0.0);
         f.peak = m.getOrDefault("peak", 0.0);
         f.shrugs = (int) (double) m.getOrDefault("shrugs", 0.0);
+        f.linesPassed = (int) (double) m.getOrDefault("lines", 0.0);
+        f.lineUntil = (long) (double) m.getOrDefault("line_until", -1.0);
         for (Tactic t : Tactic.values()) {
             f.tactics[t.ordinal()] = m.getOrDefault("habit:" + t.name(), 0.0);
             f.ready[t.ordinal()] = (long) (double) m.getOrDefault("ready:" + t.name(), 0.0);

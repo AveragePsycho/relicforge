@@ -182,7 +182,7 @@ public final class DefaultArtifactPool {
             m.put(id, new ArtifactMaterial(a.id(), a.weight(), a.minRarity(), a.numbers(), a.leanings(), cats, a.sources(), a.elements(), a.set(),
                     a.repair(), a.tint(), a.words()));
         }
-        DefaultAlloys.properties(m); // rf489
+        DefaultAlloys.properties(m); // rf490
     }
 
     private static void materials0(Map<String, ArtifactMaterial> m) {

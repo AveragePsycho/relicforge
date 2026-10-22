@@ -82,7 +82,7 @@ public final class WorkpieceNbt {
             Stage s = Stage.byId(id);
             if (s != null) w.retried.add(s);
         }
-        ListTag clutch = t.getList("Clutch", Tag.TAG_COMPOUND); // rf489
+        ListTag clutch = t.getList("Clutch", Tag.TAG_COMPOUND); // rf490
         for (int i = 0; i < clutch.size(); i++) {
             CompoundTag c = clutch.getCompound(i);
             w.clutch.put(c.getString("Material"), c.getInt("Units"));

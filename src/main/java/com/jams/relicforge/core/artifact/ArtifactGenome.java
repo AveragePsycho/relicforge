@@ -13,7 +13,7 @@ import java.util.Objects;
  *
  * @param element the piece's element (from an elemental material), or ""
  * @param sigils  the sigil stones set in it (rf270, {@link Sigils}), oldest first
- * @param alloy   what else went into it besides {@code material}, its base metal (rf489); {@link Alloy#NONE} for a piece
+ * @param alloy   what else went into it besides {@code material}, its base metal (rf490); {@link Alloy#NONE} for a piece
  *                of one material
  */
 public record ArtifactGenome(long seed, Rarity rarity, Quality quality, ArtifactKind kind, String base, String material,
@@ -46,7 +46,7 @@ public record ArtifactGenome(long seed, Rarity rarity, Quality quality, Artifact
     }
 
     /**
-     * An alloy (rf489): the materials melted in besides the base metal, and the named alloy the mix made ("" for a plain
+     * An alloy (rf490): the materials melted in besides the base metal, and the named alloy the mix made ("" for a plain
      * mix, which only blends leanings).
      */
     public record Alloy(String named, List<Part> parts) {
@@ -113,7 +113,7 @@ public record ArtifactGenome(long seed, Rarity rarity, Quality quality, Artifact
         return new ArtifactGenome(seed, rarity, quality, kind, base, material, element, baseRolls, materialRolls, affixes, name, set, alloy);
     }
 
-    /** The same piece with these affixes (rf489: every rebuild keeps the alloy and the sigils). */
+    /** The same piece with these affixes (rf490: every rebuild keeps the alloy and the sigils). */
     public ArtifactGenome withAffixes(List<Affix> set) {
         return new ArtifactGenome(seed, rarity, quality, kind, base, material, element, baseRolls, materialRolls, set, name, sigils, alloy);
     }

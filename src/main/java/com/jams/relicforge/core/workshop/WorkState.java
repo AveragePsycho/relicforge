@@ -49,11 +49,11 @@ public final class WorkState {
      */
     public Stage open;
     /**
-     * An alloy's clutch (rf489): material id to units, the base metal first; empty for one material. The furnace melts
+     * An alloy's clutch (rf490): material id to units, the base metal first; empty for one material. The furnace melts
      * each in its own band ({@link HeatGame#alloy}).
      */
     public final Map<String, Integer> clutch = new java.util.LinkedHashMap<>();
-    /** An alloy's melts: material id to how well it melted at the furnace, 0..1 (rf489). */
+    /** An alloy's melts: material id to how well it melted at the furnace, 0..1 (rf490). */
     public final Map<String, Double> melts = new java.util.LinkedHashMap<>();
 
     public boolean alloy() {

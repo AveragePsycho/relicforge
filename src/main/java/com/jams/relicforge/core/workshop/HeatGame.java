@@ -18,7 +18,7 @@ import com.jams.relicforge.core.random.SeededRandom;
  * work is lost. The screen and the tests drive it the same way: {@link #pump} on input,
  * {@link #tick} twenty times a second.
  *
- * <p>rf489, alloys: a clutch of two or three materials melts one at a time, lowest melting point first ({@link #alloy}).
+ * <p>rf490, alloys: a clutch of two or three materials melts one at a time, lowest melting point first ({@link #alloy}).
  * The run is longer by {@link #PHASE_EXTRA} a material and split into phases, one per material; each phase's band sits
  * higher up the gauge than the last and wanders less, and the band climbs to it over {@link #CLIMB} ticks that don't
  * count. Each phase's own purity is that material's melt ({@link #melts}); the stage's purity is their mean.
@@ -38,9 +38,9 @@ public final class HeatGame {
     /** Ticks of warning before a flare lands (rf191). */
     public static final int TELL = 20;
 
-    /** rf489: an alloy's run is this much longer for each material past the first. */
+    /** rf490: an alloy's run is this much longer for each material past the first. */
     public static final int PHASE_EXTRA = 120;
-    /** rf489: ticks at the start of a later phase while the band climbs, not counted either way. */
+    /** rf490: ticks at the start of a later phase while the band climbs, not counted either way. */
     public static final int CLIMB = 30;
 
     /** Half the band's width. */
@@ -52,7 +52,7 @@ public final class HeatGame {
     private int tick, inBand, inCore, overheat, flareIn = -1, flaresSeen, peakOverheat;
     private double flareSize;
     private boolean disaster;
-    /** rf489: how many materials melt in turn (1 for a plain work), and each phase's time in its band and core. */
+    /** rf490: how many materials melt in turn (1 for a plain work), and each phase's time in its band and core. */
     private final int phases;
     private final int duration;
     private final int[] phaseBand, phaseCore, phaseTicks;
@@ -65,7 +65,7 @@ public final class HeatGame {
         this(volatility, window, seed, 1);
     }
 
-    /** rf489: an alloy's furnace, its materials melting one after another. */
+    /** rf490: an alloy's furnace, its materials melting one after another. */
     public static HeatGame alloy(double volatility, double window, long seed, int materials) {
         return new HeatGame(volatility, window, seed, Math.max(1, materials));
     }
@@ -135,7 +135,7 @@ public final class HeatGame {
         double ramp = Math.min(1, t / 40.0);
         double wave = 0.65 * Math.sin(phaseA + t * 2 * Math.PI / periodA) + 0.35 * Math.sin(phaseB + t * 2 * Math.PI / periodB);
         if (phases <= 1) return CENTRE + DRIFT * ramp * wave;
-        // rf489: each material's band higher than the last, wandering less; the band climbs between them.
+        // rf490: each material's band higher than the last, wandering less; the band climbs between them.
         int ph = phaseAt(t);
         double c = phaseCentre(ph);
         double since = t - phaseStart(ph);
@@ -147,12 +147,12 @@ public final class HeatGame {
         return c + DRIFT * 0.55 * ramp * wave;
     }
 
-    /** rf489: where phase {@code i}'s band sits, before it wanders: 0.45 for the first, up to 0.75 for the last. */
+    /** rf490: where phase {@code i}'s band sits, before it wanders: 0.45 for the first, up to 0.75 for the last. */
     public double phaseCentre(int i) {
         return phases <= 1 ? CENTRE : 0.45 + 0.3 * i / (phases - 1.0);
     }
 
-    /** rf489: the phase (the material melting) at tick {@code t}. */
+    /** rf490: the phase (the material melting) at tick {@code t}. */
     public int phaseAt(double t) {
         return Math.max(0, Math.min(phases - 1, (int) (t * phases / duration)));
     }
@@ -170,7 +170,7 @@ public final class HeatGame {
     }
 
     /**
-     * rf489: how well each material melted, in melt order: its phase's time in the band and core against
+     * rf490: how well each material melted, in melt order: its phase's time in the band and core against
      * {@link #FULL_PURITY} of the phase. A meltdown melts nothing.
      */
     public java.util.List<Double> melts() {

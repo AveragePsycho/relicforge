@@ -30,7 +30,7 @@ public final class ArtifactNames {
         return name(r, base, material, element, affixes, pool, null);
     }
 
-    /** rf489: a named alloy's word stands where its base metal's would ("Keen Rose Gold Longsword"). */
+    /** rf490: a named alloy's word stands where its base metal's would ("Keen Rose Gold Longsword"). */
     public static String name(SeededRandom r, ArtifactBase base, ArtifactMaterial material, String element,
                        java.util.List<ArtifactGenome.Affix> affixes, ArtifactPool pool, ArtifactAlloy alloy) {
         String prefix = "", suffix = "";

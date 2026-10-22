@@ -5,17 +5,15 @@ import com.jams.relicforge.bearer.RelicBearer;
 import com.jams.relicforge.core.backrooms.Habits;
 import com.jams.relicforge.core.fight.ControlShrug;
 import com.jams.relicforge.effect.ControlResistance;
-import com.jams.relicforge.entity.DepartmentHead;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.entity.MutantFacsimile;
-import com.jams.relicforge.entity.boss.HeadFight;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
+import com.jams.relicforge.fight.BossFight;
+import com.jams.relicforge.fight.BossFights;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,11 +35,11 @@ import java.util.Map;
 
 /**
  * rf485: the Backrooms read how each player fights (core.backrooms.Habits), as the Department Heads read their fights
- * (entity.boss.HeadFight). A player who kills what comes for them faster than its pace warms up: their Overtime runs
+ * (fight.BossFights). A player who kills what comes for them faster than its pace warms up: their Overtime runs
  * quicker ({@link OvertimeClock}), and the Facsimiles made for them come hardened against the element they lean on and,
  * hotter still, shake off control chains. A player slower than the pace never warms, and nothing changes for them.
- * Nothing is said: a hardened Facsimile wears a slow ring of that element's colour and thuds like a shield when it
- * cuts a blow.
+ * Nothing is said: a hardened Facsimile wears a slow ring of that element's glyphs and flares a ward of its colour
+ * when it cuts a blow (the FIGHT_* cues, client.vfx.FightVfx).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class FightHabits {
@@ -116,13 +114,12 @@ public final class FightHabits {
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof Facsimile f) || !(f.level() instanceof ServerLevel sl) || !Backrooms.inside(sl)) return;
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-        String element = HeadFight.element(event.getSource());
+        String element = BossFight.element(event.getSource());
         CompoundTag adapt = f.getPersistentData().getCompound(ADAPT);
         if (element.equals(adapt.getString("E")) && adapt.getDouble("Cut") > 0) {
             event.setAmount((float) (event.getAmount() * (1 - adapt.getDouble("Cut"))));
-            sl.sendParticles(HeadFight.dust(element, 1.2f), f.getX(), f.getY() + f.getBbHeight() * 0.6, f.getZ(), 5,
-                    f.getBbWidth() * 0.4, f.getBbHeight() * 0.25, f.getBbWidth() * 0.4, 0);
-            sl.playSound(null, f.getX(), f.getY(), f.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.6f, 0.8f);
+            var from = event.getSource().getSourcePosition() != null ? event.getSource().getSourcePosition() : f.getEyePosition().add(0, 1, 0);
+            Visuals.tinted(sl, BossFight.colour(element), PowerCue.FIGHT_RESIST, f.position().add(0, f.getBbHeight() * 0.5, 0), from, f.getBbWidth(), 0);
         }
         if (event.getSource().getEntity() instanceof ServerPlayer p && !p.isCreative()) {
             note(p, element, event.getAmount());
@@ -150,10 +147,7 @@ public final class FightHabits {
         if (!(e.level() instanceof ServerLevel sl) || event.getResult() == Event.Result.DENY) return;
         MobEffectInstance inst = event.getEffectInstance();
         if (ControlResistance.controlOf(inst.getEffect()) == null || e.hasEffect(inst.getEffect())) return;
-        if (e instanceof DepartmentHead h) {
-            if (!h.fight().letHold(sl, inst.getEffect())) event.setResult(Event.Result.DENY);
-            return;
-        }
+        if (BossFights.reads(e)) return;   // bosses shake chains off by their own fight (fight.BossFights)
         if (!(e instanceof Facsimile f)) return;
         CompoundTag t = f.getPersistentData().getCompound(ADAPT);
         if (!t.getBoolean("Shrug")) return;
@@ -171,26 +165,20 @@ public final class FightHabits {
             List<net.minecraft.world.effect.MobEffect> off = new ArrayList<>();
             for (MobEffectInstance i : f.getActiveEffects()) if (i.getEffect().getCategory() == MobEffectCategory.HARMFUL) off.add(i.getEffect());
             for (net.minecraft.world.effect.MobEffect m : off) f.removeEffect(m);
-            sl.sendParticles(ParticleTypes.POOF, f.getX(), f.getY() + f.getBbHeight() * 0.5, f.getZ(), 12, f.getBbWidth() * 0.4,
-                    f.getBbHeight() * 0.3, f.getBbWidth() * 0.4, 0.04);
-            sl.playSound(null, f.getX(), f.getY(), f.getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 1.0f, 0.8f);
+            Visuals.tinted(sl, 0, PowerCue.FIGHT_SHRUG, f.position().add(0, f.getBbHeight() * 0.5, 0), f.position(), f.getBbWidth(), 0);
         }
     }
 
     // --- looks ---------------------------------------------------------------------------------------------------
 
-    /** A hardened Facsimile wears its element as a slow ring about its middle. */
+    /** A hardened Facsimile wears its element as a slow ring of glyphs and a glow underfoot (a FIGHT_ADAPT cue, every second, lighter than a boss's). */
     @SubscribeEvent
     public static void onTick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Facsimile f) || f.tickCount % 10 != 0 || !(f.level() instanceof ServerLevel sl)) return;
+        if (!(event.getEntity() instanceof Facsimile f) || f.tickCount % 20 != 0 || !(f.level() instanceof ServerLevel sl)) return;
         CompoundTag t = f.getPersistentData().getCompound(ADAPT);
         String e = t.getString("E");
-        if (e.isEmpty()) return;
-        DustParticleOptions dust = HeadFight.dust(e, 0.9f);
-        double r = Math.max(0.5, f.getBbWidth() * 0.6);
-        for (int i = 0; i < 3; i++) {
-            double a = f.tickCount * 0.05 + i * Math.PI * 2 / 3;
-            sl.sendParticles(dust, f.getX() + Math.cos(a) * r, f.getY() + f.getBbHeight() * 0.5, f.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
+        if (e.isEmpty() || sl.getNearestPlayer(f, 32) == null) return;
+        Visuals.tinted(sl, BossFight.colour(e), PowerCue.FIGHT_ADAPT, f.position().add(0, f.getBbHeight() * 0.5, 0), f.position(), f.getBbWidth(),
+                (int) Math.round(t.getDouble("Cut") / Habits.CUT_MAX * 6));
     }
 }

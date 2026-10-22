@@ -53,14 +53,14 @@ public final class ArtifactTooltip {
         MutableComponent made = Component.translatable("tooltip.relicforge.artifact.material", materialName(p));
         if (!g.element().isEmpty()) made.append(Component.literal(" (")).append(RelicItem.entry(AxisType.ELEMENT, g.element())).append(")");
         tooltip.add(made.withStyle(ChatFormatting.GRAY));
-        if (!g.alloy().isEmpty()) alloy(p, tooltip); // rf489
+        if (!g.alloy().isEmpty()) alloy(p, tooltip); // rf490
 
         if (g.kind().utility()) utility(stack, g.kind(), p, tooltip);
         else numbers(g.kind(), p, tooltip);
         for (ArtifactProfile.Line l : p.implicits()) tooltip.add(stat(l).withStyle(ChatFormatting.BLUE));
 
         RelicGenome relic = p.relic();
-        if (p.trait() != null) trait(p.trait(), relic, tooltip); // rf489
+        if (p.trait() != null) trait(p.trait(), relic, tooltip); // rf490
 
         for (ArtifactProfile.Rolled r : p.affixes()) {
             for (ArtifactProfile.Line l : r.stats()) tooltip.add(stat(l).withStyle(ChatFormatting.AQUA));
@@ -81,7 +81,7 @@ public final class ArtifactTooltip {
     }
 
     /**
-     * rf489: what the alloy is: the named alloy's name, or "Alloy", then each material and its share, base metal first. A
+     * rf490: what the alloy is: the named alloy's name, or "Alloy", then each material and its share, base metal first. A
      * material that went in as inclusions is greyed.
      */
     private static void alloy(ArtifactProfile p, List<Component> tooltip) {
@@ -107,7 +107,7 @@ public final class ArtifactTooltip {
         return Math.round(share * 100) + "%";
     }
 
-    /** rf489: the property the piece carries, by name, then what it does. */
+    /** rf490: the property the piece carries, by name, then what it does. */
     private static void trait(ArtifactProfile.Trait t, RelicGenome relic, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.relicforge.artifact.property",
                 Component.translatableWithFallback("artifact.relicforge.property." + t.property().id(), t.property().name()))

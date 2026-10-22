@@ -20,7 +20,7 @@ import java.util.Set;
  * @param set        the set its pieces belong to ("" for none); an elemental material's set is per element
  * @param repair     the item id an anvil repairs it with
  * @param tint       its colour (0xRRGGBB); elemental materials take their element's colour instead
- * @param property   its signature effect (rf489), carried by a piece made of it alone; {@link ArtifactProperty#NONE} for none.
+ * @param property   its signature effect (rf490), carried by a piece made of it alone; {@link ArtifactProperty#NONE} for none.
  *                   A "melt" number (0..1) sets where it melts at the furnace in an alloy ({@link Alloying#meltPoint})
  */
 public record ArtifactMaterial(String id, int weight, Rarity minRarity, Map<String, Double> numbers, List<StatLine> leanings,

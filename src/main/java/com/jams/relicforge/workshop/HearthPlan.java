@@ -33,13 +33,13 @@ import java.util.Optional;
  *   <li>at least {@link #MATERIAL_COUNT} of one artifact material (iron, diamond, a Facsimile's plates...):
  *       an artifact at its material's rank. Relic shards don't go in (rf325: no shard pile buys a Fabled or Mythic
  *       piece; Lattice Ingots are the one sure way).</li>
- *   <li>rf489: a clutch of two or three materials, 4 to 8 units ({@link Alloying}): an alloy. The base metal (strictly
+ *   <li>rf490: a clutch of two or three materials, 4 to 8 units ({@link Alloying}): an alloy. The base metal (strictly
  *       the most units, at least three) is {@code material} and sets the rank; the whole clutch is taken.</li>
  *   <li>one Exo Schematic and at least {@link #MATERIAL_COUNT} of one material: an Exosuit module at the material's rank,
  *       the anvil's pattern picking which module.</li>
  * </ul>
  *
- * @param clutch an artifact's materials and units (rf489), base metal included; one entry for a pure piece
+ * @param clutch an artifact's materials and units (rf490), base metal included; one entry for a pure piece
  */
 public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, String material, Problem problem, long seed,
                          List<String> patterns, Map<String, Integer> clutch) {
@@ -49,7 +49,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
     public enum Problem {
         NONE, EMPTY, MIXED, FEW_RELICS, MANY_RELICS, SPREAD, SHARD_COUNT, SHARD_RANKS, UNKNOWN_ITEM, MIXED_MATERIALS,
         FEW_MATERIALS, NO_PATTERN, SHARD_ARTIFACT, SCHEMATICS,
-        // rf489: alloys
+        // rf490: alloys
         ALLOY_MATERIALS, ALLOY_UNITS, ALLOY_TIE;
 
         public String id() {
@@ -65,7 +65,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         clutch = clutch == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(clutch));
     }
 
-    /** Whether the work is an alloy (rf489). */
+    /** Whether the work is an alloy (rf490). */
     public boolean alloy() {
         return clutch.size() > 1;
     }
@@ -147,7 +147,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         if (clutch.isEmpty()) return bad(Problem.FEW_MATERIALS);
         if (!shards.isEmpty()) return bad(Problem.SHARD_ARTIFACT);
         if (schematics > 1) return bad(Problem.SCHEMATICS);
-        // rf489: two or three materials are an alloy (an Exosuit module stays one metal).
+        // rf490: two or three materials are an alloy (an Exosuit module stays one metal).
         if (clutch.size() > 1) {
             if (schematics > 0) return bad(Problem.MIXED_MATERIALS);
             switch (Alloying.check(clutch)) {
@@ -184,7 +184,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         return new HearthPlan(JobKind.ARTIFACT, rarity, ranked(el), material.id(), Problem.NONE, 0, patterns, clutch);
     }
 
-    /** The kinds an artifact of this base metal and rank can be shaped into; an alloy is never a utility piece (rf489). */
+    /** The kinds an artifact of this base metal and rank can be shaped into; an alloy is never a utility piece (rf490). */
     public static List<String> patterns(ArtifactPool pool, ArtifactMaterial material, Rarity rarity, boolean alloy) {
         List<String> patterns = new ArrayList<>();
         for (ArtifactKind k : ArtifactKind.values()) {
@@ -197,7 +197,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
     /**
      * How much of each stack a job takes, as copies in the same order (empty where none is taken).
      * Relics and shards go whole (a shard job needs exactly ten); an artifact takes only {@link #MATERIAL_COUNT} of its material and leaves the rest.
-     * An alloy (rf489) takes its whole clutch: the units are its recipe.
+     * An alloy (rf490) takes its whole clutch: the units are its recipe.
      */
     public static List<ItemStack> taken(List<ItemStack> stacks) {
         List<ItemStack> out = new ArrayList<>();

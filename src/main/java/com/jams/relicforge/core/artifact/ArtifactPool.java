@@ -126,7 +126,7 @@ public final class ArtifactPool {
         return List.copyOf(sigils.values());
     }
 
-    /** Named alloys (rf489), in id order. */
+    /** Named alloys (rf490), in id order. */
     public List<ArtifactAlloy> alloys() {
         return List.copyOf(alloys.values());
     }

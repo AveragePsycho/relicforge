@@ -104,6 +104,23 @@ class FightReadTest {
     }
 
     @Test
+    void bossesWithoutStagesAreHeldOnEachLineForABeat() {
+        FightRead f = new FightRead(90, false);
+        double floor = f.lineFloor(MAX, 0);
+        assertEquals(MAX * 2 / 3 - 0.5, floor, 1e-9);
+        assertTrue(f.lineHeld(10), "the first stop starts the hold");
+        assertFalse(f.lineHeld(20));
+        assertEquals(floor, f.lineFloor(MAX, 10 + FightRead.LINE_HOLD - 1), 1e-9, "still held");
+        assertEquals(MAX / 3 - 0.5, f.lineFloor(MAX, 10 + FightRead.LINE_HOLD), 1e-9, "the beat's over: the next line");
+        assertTrue(f.lineHeld(100));
+        assertEquals(-1, f.lineFloor(MAX, 100 + FightRead.LINE_HOLD), 1e-9, "past the last line nothing holds");
+        Map<String, Double> m = new LinkedHashMap<>(f.numbers());
+        assertEquals(-1, FightRead.load(90, m, "").lineFloor(MAX, 500), 1e-9);
+        f.reset();
+        assertEquals(MAX * 2 / 3 - 0.5, f.lineFloor(MAX, 0), 1e-9);
+    }
+
+    @Test
     void habitsAreAnsweredOnlyUnderPressureAndNotTooOften() {
         FightRead f = new FightRead(45, false);
         for (int i = 0; i < 10; i++) f.sample(true, false, false);

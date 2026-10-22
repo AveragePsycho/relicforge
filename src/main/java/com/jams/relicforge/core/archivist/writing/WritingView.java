@@ -144,7 +144,7 @@ public final class WritingView {
                 int i = optScroll + (y - optsTop()) / ROW;
                 if (y < optsTop() || i < 0 || i >= opts.size()) return null;
                 String v = opts.get(i);
-                // rf489: clicking what an optional line holds takes it back out (an alloyed material, say).
+                // rf490: clicking what an optional line holds takes it back out (an alloyed material, say).
                 if (v.equals(l.chosen())) return l.required() ? null : new Action(Action.Kind.SET, l.id(), "");
                 String next = firstEmpty(l.id());
                 Action a = new Action(Action.Kind.SET, l.id(), v);
@@ -252,7 +252,7 @@ public final class WritingView {
         if (l == null || dx == 0) return null;
         if (l.form() == Form.CYCLE) return cycle(l, Integer.parseInt(l.chosen().isEmpty() ? "0" : l.chosen()) + dx);
         if (l.form() == Form.NUMBER) {
-            // rf489: units go one at a time.
+            // rf490: units go one at a time.
             double v = Double.parseDouble(l.chosen()) + dx * (l.topic() == WritingSheet.Topic.UNITS ? 1 : (l.max() - l.min()) / 100);
             return new Action(Action.Kind.SET, l.id(), WritingDraft.format(Math.max(l.min(), Math.min(l.max(), v))));
         }

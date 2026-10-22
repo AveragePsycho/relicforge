@@ -42,7 +42,7 @@ public class WritingWords implements WritingView.Words {
         return switch (line.topic()) {
             case ROLE -> text(line.slot() == 0 ? "writing.relicforge.line.role" : "writing.relicforge.line.second_role");
             case PAYLOAD, MOTIF, MODIFIER, AFFIX, ALLOY -> text("writing.relicforge.line." + t + "_n", line.slot() + 1);
-            // rf489: units of the base metal, or of an alloyed material, by name.
+            // rf490: units of the base metal, or of an alloyed material, by name.
             case UNITS -> text("writing.relicforge.line.units", or("artifact.relicforge.material." + line.detail().replace(':', '.'), pretty(line.detail())));
             // A relic's elements are numbered slots; an artifact has its one.
             case ELEMENT -> line.id().contains(":") ? text("writing.relicforge.line.element_n", line.slot() + 1) : text("writing.relicforge.line.element");

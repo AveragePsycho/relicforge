@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Alloying (rf489, Jams's answers 2A..11B): a clutch of two or three different materials in the Hearth makes one piece.
+ * Alloying (rf490, Jams's answers 2A..11B): a clutch of two or three different materials in the Hearth makes one piece.
  * <ul>
  *   <li>The material with the most units is the <b>base metal</b>: it needs at least {@link #BASE_MIN} units and strictly the
  *       most. It decides the numbers, the rank (minors never raise it, so the Lattice ruling holds), the kinds on offer,

@@ -9127,7 +9127,32 @@ within it (cloth robe .. heavy warplate, claymore or zweihander) was rolled. Not
   drawn (tools: just the awls). Guide: one sentence on the anvil caption.
 - Tests: `BlueprintsTest`.
 
-## rf489: Alloying, artifacts from a clutch of materials
+## rf489: every boss reads the fight; its tells are Lodestone
+
+Jams (2026-10-22): "Continue with the implementation across the mod, ensure the particles and VFX are via lodestone and
+match the visual quality expected of the mods contents." rf485's Department Head reader is now shared. Not playtested.
+- **Shared reader:** `fight/BossFights` (Forge events: LivingHurtEvent LOW = hardening + plating, LivingDamageEvent
+  LOWEST = stage lines, MobEffectEvent.Applicable HIGH = control shrugs, LivingTickEvent = once-a-second reading and
+  answers, LivingDeathEvent = `[fight]` report) and `fight/BossFight` (one boss; state in its persistent data
+  `relicforge_fight`, so it survives reloads). `entity/boss/HeadFight` is gone; rf485 saves move over on load.
+- **Who, and how** (`BossFights.profile`; pace seconds, stage lines, answers, fighter range):
+  Department Head (sheet pace 45-90, Mutant stages, all, its room), Mutant (pace from health, its stages, all),
+  Leviathan (150, shared lines, no reel), Hegemon (150, lines, all), Sovereign (90, lines, all), Hive Lord (45, no lines,
+  all), Annex Construct (40, no lines, no reel), Archivist guardians (75, lines, all), the Heart (120, no lines, sweeps
+  only), Archivist near parts (30, plating and hardening only).
+- **Stage lines for bosses without stages:** `FightRead.lineFloor/lineHeld`: a burst stops on 2/3 and 1/3 of max and is
+  held 40 ticks before the next line can be reached. Mutants (and so Heads) keep their own via `FightHost.fightFloor`.
+- **`FightHost`:** a boss's own say (stage floor, who's fighting it, when it's free to answer, its pace).
+  MutantFacsimile and DepartmentHead implement it.
+- **VFX:** ten new colour PowerCues (`FIGHT_PLATE`, `_PLATE_HIT`, `_PLATE_BREAK`, `_ADAPT`, `_RESIST`, `_LINE`, `_GROUND`,
+  `_REEL`, `_SWEEP`, `_SHRUG`) sent with `Visuals.tinted`, drawn by `client/vfx/FightVfx` from Lodestone sprites
+  (SHARD, GLYPH, wisps, sparks, PUFF smoke), `WorldFx` shapes (dome shell, crescents, rings, ground glows, beams) and
+  `Rubble` bodies (steel shards, iron plates on a break), sounds client-side. No vanilla particles or server sounds left
+  in the fight code. Backrooms Facsimiles hardened by `FightHabits` use the same cues (lighter aura).
+- The Formal Complaint still works only on Department Heads (it pays through their loot); filing it now flashes the
+  stage-line ring in red.
+
+## rf490: Alloying, artifacts from a clutch of materials
 
 Jams (2026-10-22, design doc "Artifact alloying design", answers 1A-12A with 9A and 11B). Not playtested.
 - **Clutch:** two or three different materials in the Hearth, 8 units at most (`core/artifact/Alloying`). The most units

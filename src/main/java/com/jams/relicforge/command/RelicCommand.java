@@ -2054,7 +2054,7 @@ public final class RelicCommand {
         int granted = 0;
         for (net.minecraft.server.level.ServerPlayer p : players) {
             for (String id : ids) {
-                // rf489: a named alloy's page waits on having made it.
+                // rf490: a named alloy's page waits on having made it.
                 if (id.startsWith(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK)) {
                     String alloy = id.substring(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK.length());
                     if (com.jams.relicforge.artifact.AlloyBook.found(p).contains(alloy)) continue;

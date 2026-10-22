@@ -141,7 +141,7 @@ public final class WorkshopService {
         w.rarity = plan.rarity();
         w.elements = new ArrayList<>(plan.elements());
         if (plan.alloy()) {
-            // The base metal first (rf489).
+            // The base metal first (rf490).
             w.clutch.put(plan.material(), plan.clutch().get(plan.material()));
             plan.clutch().forEach(w.clutch::putIfAbsent);
         }
@@ -384,7 +384,7 @@ public final class WorkshopService {
         List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
         List<String> glyphs = new ArrayList<>();
         switch (stage) {
-            case HEAT -> options.addAll(meltOrder(w)); // rf489: an alloy's materials, in the order they melt
+            case HEAT -> options.addAll(meltOrder(w)); // rf490: an alloy's materials, in the order they melt
             case SHAPE -> options.addAll(patterns(player, stack, w));
             case INSCRIBE -> {
                 choices.addAll(candidates(player, stack, w));
@@ -466,7 +466,7 @@ public final class WorkshopService {
         return true;
     }
 
-    /** rf489: an alloy's materials in the order they melt at the furnace (empty for one material). */
+    /** rf490: an alloy's materials in the order they melt at the furnace (empty for one material). */
     static List<String> meltOrder(WorkState w) {
         if (!w.alloy()) return List.of();
         List<com.jams.relicforge.core.artifact.ArtifactMaterial> mats = new ArrayList<>();
@@ -477,7 +477,7 @@ public final class WorkshopService {
     }
 
     /**
-     * rf489: how each of an alloy's materials melted, from the furnace's report (its per-phase purities ride in the
+     * rf490: how each of an alloy's materials melted, from the furnace's report (its per-phase purities ride in the
      * strengths, in melt order), each held to the stage's (plausible) score: no material melts cleaner than the run as a
      * whole could have. A report without them (a botched or abandoned run) melts each as the score says.
      */
@@ -504,7 +504,7 @@ public final class WorkshopService {
             List<String> out = new ArrayList<>();
             var material = RelicContent.artifacts().material(WorkpieceNbt.material(stack)).orElse(null);
             if (material == null) return out;
-            out.addAll(HearthPlan.patterns(RelicContent.artifacts(), material, w.rarity, w.alloy())); // rf489: no utility kinds for an alloy
+            out.addAll(HearthPlan.patterns(RelicContent.artifacts(), material, w.rarity, w.alloy())); // rf490: no utility kinds for an alloy
             Set<String> drawn = new java.util.LinkedHashSet<>();
             if (!w.base.isEmpty()) drawn.add(w.base);
             drawn.addAll(com.jams.relicforge.item.BlueprintItem.carried(player));
@@ -913,12 +913,12 @@ public final class WorkshopService {
                 if (element != null) {
                     a = a.withElement(element);
                 }
-                a = gen.alloyed(a, w.clutch, w.melts); // rf489
+                a = gen.alloyed(a, w.clutch, w.melts); // rf490
                 a = gen.forge(a, w.picks, w.strengths, w.weaves, w.overs, o.flaws());
                 result = ArtifactNbt.toStack(a);
                 name = result.getHoverName();
                 if (a.rarity() == Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/mythic_artifact");
-                com.jams.relicforge.artifact.AlloyBook.made(player, a.alloy().named()); // rf489: its guide page
+                com.jams.relicforge.artifact.AlloyBook.made(player, a.alloy().named()); // rf490: its guide page
             }
         }
         if (result.isEmpty()) {

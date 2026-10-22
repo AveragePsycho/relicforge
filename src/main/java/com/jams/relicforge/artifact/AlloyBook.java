@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The named alloys a player has made (rf489, Jams 8A): each one writes its page into their Smith's Guide. Kept under
+ * The named alloys a player has made (rf490, Jams 8A): each one writes its page into their Smith's Guide. Kept under
  * {@link Player#PERSISTED_NBT_TAG}, so death and the End don't lose it, and sent to the client on login and on each new
  * one. Nothing is said when one is found: the piece's name is the news.
  */

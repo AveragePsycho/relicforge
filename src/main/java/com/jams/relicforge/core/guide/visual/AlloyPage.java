@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A named alloy the reader has made (rf489): its name in its colour, what goes into it (each part's materials, turning
+ * A named alloy the reader has made (rf490): its name in its colour, what goes into it (each part's materials, turning
  * through them, and the share of the clutch it may be) and its property's name. The caption says what the property does.
  */
 public final class AlloyPage extends Anim {

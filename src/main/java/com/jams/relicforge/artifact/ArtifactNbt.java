@@ -95,11 +95,11 @@ public final class ArtifactNbt {
         t.put("Affixes", affixes);
         t.putString("Name", g.name());
         if (!g.sigils().isEmpty()) t.put("Sigils", com.jams.relicforge.sigil.SigilNbt.writeAll(g.sigils())); // rf270
-        if (!g.alloy().isEmpty()) t.put("Alloy", writeAlloy(g.alloy())); // rf489
+        if (!g.alloy().isEmpty()) t.put("Alloy", writeAlloy(g.alloy())); // rf490
         return t;
     }
 
-    /** An alloy (rf489): the named alloy's id and each minor material with its share, element, rolls and melt. */
+    /** An alloy (rf490): the named alloy's id and each minor material with its share, element, rolls and melt. */
     private static CompoundTag writeAlloy(ArtifactGenome.Alloy a) {
         CompoundTag t = new CompoundTag();
         if (!a.named().isEmpty()) t.putString("Named", a.named());

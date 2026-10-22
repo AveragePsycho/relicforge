@@ -125,11 +125,6 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private int emptyFor, kiteFor;
     /** Polish package 10: its voice's later layers, {ticks left, sound, volume, pitch}. */
     private final List<Object[]> voiceLater = new ArrayList<>();
-    /** rf485: how it reads the fight (pace, stage lines, plating, adaptation, answers); made on first use (its sheet first). */
-    @Nullable
-    private com.jams.relicforge.entity.boss.HeadFight fight;
-    @Nullable
-    private CompoundTag fightSaved;
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -483,14 +478,26 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         return sheet().moves(parts);
     }
 
-    /** rf485: how it reads the fight it's in. */
-    public com.jams.relicforge.entity.boss.HeadFight fight() {
-        if (fight == null) {
-            fight = new com.jams.relicforge.entity.boss.HeadFight(this);
-            if (fightSaved != null) fight.load(fightSaved);
-            fightSaved = null;
-        }
-        return fight;
+    /** rf485: how it reads the fight it's in (rf489: the shared reader, fight.BossFights). */
+    public com.jams.relicforge.fight.BossFight fight() {
+        return java.util.Objects.requireNonNull(com.jams.relicforge.fight.BossFights.of(this));
+    }
+
+    // rf489: what it tells the shared fight reader beyond a Mutant's lines: its room, its moves, its sheet's pace.
+
+    @Override
+    public boolean fighting(net.minecraft.world.entity.Entity e) {
+        return inRoom(e, 2);
+    }
+
+    @Override
+    public boolean freeToAnswer() {
+        return roomMove == null && move() == null;
+    }
+
+    @Override
+    public double paceSeconds() {
+        return com.jams.relicforge.core.fight.FightRead.paceSeconds(sheet().health());
     }
 
     // --- rf293: for /relicforge backrooms boss info|move|kill --------------------------------------
@@ -539,8 +546,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (room().walksOnWater(this)) walkOnWater();
         if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
         if (tickCount % 20 == 0 && watchEmpty(sl)) return;
-        fight().tick(sl, roomMove == null && move() == null);
-        if (fight().busy()) return;   // an answer being told: its room waits
+        if (com.jams.relicforge.fight.BossFights.busy(this)) return;   // rf485: an answer being told: its room waits
         room().tick(this, sl);
         LivingEntity target = getTarget();
         boolean fighting = target != null && target.isAlive();
@@ -763,13 +769,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** Counted here, not in hurt(): the killing blow's loot is dropped inside hurt, and it has to count. */
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
-        if (level() instanceof ServerLevel sl) {
-            amount = room().hurt(this, source, amount);   // rf289: the Floorwalker's puppets shield it
-            amount = fight().take(sl, source, amount);    // rf485: its hardening and plating
-        }
+        // rf289: the Floorwalker's puppets shield it. (rf485/rf489: its hardening, plating and stage lines are fight.BossFights's.)
+        if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (level() instanceof ServerLevel && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) fight().gate(before);   // rf485 (D3A): its next stage line holds
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
     }
 
@@ -785,9 +788,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             return net.minecraft.world.InteractionResult.FAIL;
         }
         if (!player.getAbilities().instabuild) held.shrink(1);
-        sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + getBbHeight() * 0.7, getZ(), 30, getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.02);
-        sl.sendParticles(new DustParticleOptions(new Vector3f(0.86f, 0.12f, 0.1f), 1.6f), getX(), getY() + getBbHeight() * 0.7, getZ(), 20,
-                getBbWidth() * 0.5, getBbHeight() * 0.4, getBbWidth() * 0.5, 0);
+        // The stakes go up: its stage-line ring snaps shut in the complaint's red, the form burning off in the flash.
+        com.jams.relicforge.cast.Visuals.tinted(sl, 0xDB1F1A, com.jams.relicforge.core.visual.PowerCue.FIGHT_LINE,
+                position().add(0, getBbHeight() * 0.5, 0), position(), getBbWidth(), 0);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.6f);
         voice("hurt", 2.2f);
         if (getTarget() == null) setTarget(player);
@@ -935,8 +938,6 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         for (Map.Entry<UUID, Float> e : damage.entrySet()) dmg.putFloat(e.getKey().toString(), e.getValue());
         tag.put("Damage", dmg);
         tag.put("RoomData", roomData);
-        if (fight != null) tag.put("Fight", fight.save());
-        else if (fightSaved != null) tag.put("Fight", fightSaved);
     }
 
     @Override
@@ -953,8 +954,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (lair != null && lair.length != 3) lair = null;
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         roomData = tag.getCompound("RoomData");
-        fight = null;
-        fightSaved = tag.getCompound("Fight");
+        // rf489: rf485 kept its fight here; it lives in its persistent data now.
+        if (tag.contains("Fight") && !getPersistentData().contains("relicforge_fight")) getPersistentData().put("relicforge_fight", tag.getCompound("Fight"));
         damage.clear();
         CompoundTag dmg = tag.getCompound("Damage");
         for (String k : dmg.getAllKeys()) {

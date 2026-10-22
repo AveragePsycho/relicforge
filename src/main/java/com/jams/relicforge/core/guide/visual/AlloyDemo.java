@@ -6,7 +6,7 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
 /**
- * Alloying (rf489): a clutch of four iron and two copper in the Hearth (the most units is the base metal, three or
+ * Alloying (rf490): a clutch of four iron and two copper in the Hearth (the most units is the base metal, three or
  * more), the Bellows Furnace melting each in its own band, iron's then copper's, and the piece that comes out made of
  * both. Which mixes take a name of their own is not shown: those pages are found by making them.
  */
