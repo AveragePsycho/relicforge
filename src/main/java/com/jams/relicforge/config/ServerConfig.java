@@ -167,6 +167,27 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- crews (the party system) ---------------------------------------------------------------------------------
+    static { BUILDER.comment("Crews: players who play as one side (no harm between them, shared research and credit).").push("crews"); }
+
+    public static final ForgeConfigSpec.IntValue CREW_SIZE = BUILDER
+            .comment("Most players in one Crew.")
+            .translation("relicforge.configgui.crews.size")
+            .defineInRange("size", 4, 2, 16);
+
+    public static final ForgeConfigSpec.IntValue CREW_REJOIN_LOCK = BUILDER
+            .comment("Minutes after leaving (or being put out of) a Crew before a player may join another.")
+            .translation("relicforge.configgui.crews.rejoinLockMinutes")
+            .defineInRange("rejoinLockMinutes", 5, 0, 1440);
+
+    public static final ForgeConfigSpec.BooleanValue CREW_DOWNED = BUILDER
+            .comment("A killing blow leaves a player with a Crew-mate near crawling for 20 s, for the Crew-mate to pick up.",
+                    "Off: death is death.")
+            .translation("relicforge.configgui.crews.downed")
+            .define("downed", true);
+
+    static { BUILDER.pop(); }
+
     // ---- The Abyss (polish: its own switch, as the Annex has; it used to ride backrooms.entry) ----
     static { BUILDER.comment("The Abyss: the drowned level under the Pool Rooms, home of the Sunken Facsimiles and the Leviathan.").push("abyss"); }
 
@@ -291,6 +312,11 @@ public final class ServerConfig {
     public static double chunkBudgetMinutesPerPoint() { return get(CHUNK_BUDGET_REGEN, 10.0); }
 
     public static boolean research() { return get(RESEARCH, true); }
+    public static int crewSize() { return get(CREW_SIZE, 4); }
+
+    public static int crewRejoinLockMinutes() { return get(CREW_REJOIN_LOCK, 5); }
+
+    public static boolean crewDowned() { return get(CREW_DOWNED, true); }
     public static int maxAnchorsPerPlayer() { return get(MAX_ANCHORS, 2); }
 
     public static int maxGrandWorksPerPlayer() { return get(MAX_GRAND, 0); }

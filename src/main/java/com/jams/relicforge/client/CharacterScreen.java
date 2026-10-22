@@ -90,6 +90,12 @@ public class CharacterScreen extends Screen {
                 ModNetwork.CHANNEL.sendToServer(new OpenCorePacket());
                 return true;
             }
+            int[] cb = CharacterSheetArt.crewButton(GuiCanvas.fills(null), left(), top());
+            if (in(mx, my, cb[0], cb[1], cb[2], cb[3])) {
+                click();
+                if (minecraft != null) minecraft.setScreen(new com.jams.relicforge.client.crew.CrewScreen(this));
+                return true;
+            }
         }
         return super.mouseClicked(rawX, rawY, button);
     }
@@ -155,7 +161,7 @@ public class CharacterScreen extends Screen {
         return inst == null ? Double.NaN : inst.getValue();
     }
 
-    private static Component statName(String stat) {
+    public static Component statName(String stat) {
         return Component.translatableWithFallback("stat.relicforge." + stat, stat);
     }
 
@@ -174,7 +180,7 @@ public class CharacterScreen extends Screen {
     }
 
     /** Where a stat's value comes from. */
-    private static List<Component> lineTooltip(StatSheet.Line l, double actual) {
+    public static List<Component> lineTooltip(StatSheet.Line l, double actual) {
         List<Component> out = new ArrayList<>();
         out.add(statName(l.stat()).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
         Stats.Def d = Stats.def(l.stat());

@@ -113,6 +113,8 @@ final class PowerCueVfx {
             case FIGHT_REEL -> FightVfx.reel(f, a, b, theme > 0, rgb);
             case FIGHT_SWEEP -> FightVfx.sweep(f, a, r, theme > 0, rgb);
             case FIGHT_SHRUG -> FightVfx.shrug(f, a, b, r, rgb);
+            case CREW_COMBO -> CrewVfx.combo(f, a, b, r, theme, rgb);
+            case CREW_REVIVE -> CrewVfx.revive(f, a, b, rgb);
         }
     }
 

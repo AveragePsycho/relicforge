@@ -1,0 +1,9 @@
+{
+  "first": "void",
+  "second": "spatial",
+  "ordered": false,
+  "effect": "implode",
+  "power": 0.5,
+  "radius": 5,
+  "colour": "#6A3DB8"
+}

@@ -1,0 +1,9 @@
+{
+  "first": "scalding",
+  "second": "cold",
+  "ordered": false,
+  "effect": "burst",
+  "power": 0.7,
+  "radius": 3,
+  "colour": "#F0D0C0"
+}

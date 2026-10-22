@@ -1,0 +1,9 @@
+{
+  "first": "slashing",
+  "second": "shock",
+  "ordered": false,
+  "effect": "chain",
+  "power": 0.6,
+  "radius": 6,
+  "colour": "#7FC8FF"
+}

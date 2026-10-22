@@ -48,6 +48,11 @@ public final class CastingService {
     public static void press(ServerPlayer player, SpatialCore core, int slot) {
         // rf404: a spectator (a scrying sight among them) casts nothing.
         if (player.isSpectator()) return;
+        // Crews: a downed player casts nothing; the refusal's thunk is all they get.
+        if (com.jams.relicforge.party.CrewDowned.down(player)) {
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
         // rf127: riding what you possess or a Behemoth, a press is its strike; beside your siege engine, its shot.
         if (com.jams.relicforge.rank.Possession.press(player) || com.jams.relicforge.rank.Behemoth.press(player)
                 || com.jams.relicforge.rank.SiegeEngine.press(player, core, slot)

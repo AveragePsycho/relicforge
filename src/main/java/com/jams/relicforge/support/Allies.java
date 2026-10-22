@@ -25,6 +25,10 @@ import java.util.Optional;
  * allied), plus their tamed pets, their thralls and whatever serves them through dominion. With no
  * teams, every player is a friend to heal; that's how most worlds are played. For a mob: whoever its
  * powers spare ({@link Casters#spares}).
+ *
+ * <p>Crews (party.Crews): a Crew-mate, and whatever a Crew-mate owns, is always an ally and never fair game, PvP or
+ * not (G4A). Strangers stay allies for support powers as before (G3A); whether they may be harmed is the server's PvP
+ * rule (Backrooms PvP decides it in ServerPlayer#canHarmPlayer, which {@link #pvp} asks).
  */
 public final class Allies {
     private Allies() {}
@@ -32,6 +36,7 @@ public final class Allies {
     public static boolean of(LivingEntity caster, LivingEntity other) {
         if (other == caster) return true;
         if (!other.isAlive() || other.isSpectator()) return false;
+        if (com.jams.relicforge.party.Crews.same(caster, other)) return true;
         if (!(caster instanceof Player)) return Casters.spares(caster, other);
         if (other instanceof Player) {
             if (caster.getTeam() == null || other.getTeam() == null) return true;
@@ -54,6 +59,7 @@ public final class Allies {
     public static boolean pvp(LivingEntity caster, LivingEntity target) {
         // A Manifest spirit is part of its owner: what may not touch them may not touch it.
         if (target instanceof com.jams.relicforge.entity.ManifestSpirit s && s.owner() != null) target = s.owner();
+        if (com.jams.relicforge.party.Crews.same(caster, target)) return false;
         if (!(target instanceof Player victim) || !(caster instanceof Player by) || victim == by) return true;
         return by.canHarmPlayer(victim);
     }
@@ -111,8 +117,8 @@ public final class Allies {
         BlockHitResult wall = caster.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         double reach = wall.getType() == HitResult.Type.MISS ? SupportRules.FOCUS_RANGE : wall.getLocation().distanceTo(eye);
         Vec3 stop = eye.add(caster.getLookAngle().scale(reach));
-        LivingEntity best = null;
-        double bestDist = Double.MAX_VALUE;
+        LivingEntity best = null, bestMate = null;
+        double bestDist = Double.MAX_VALUE, bestMateDist = Double.MAX_VALUE;
         for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(eye, stop).inflate(SupportRules.FOCUS_SLACK + 0.5), e -> e != caster && of(caster, e))) {
             // Only the ray counts: standing inside a friend's widened box mustn't pick them wherever you look.
@@ -123,7 +129,12 @@ public final class Allies {
                 bestDist = d;
                 best = e;
             }
+            // Crews (5b.1): a Crew-mate on the line comes first, before a stranger or a pet in front of them.
+            if (e instanceof Player && com.jams.relicforge.party.Crews.same(caster, e) && d < bestMateDist) {
+                bestMateDist = d;
+                bestMate = e;
+            }
         }
-        return best;
+        return bestMate != null ? bestMate : best;
     }
 }

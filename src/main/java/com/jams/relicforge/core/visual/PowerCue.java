@@ -165,7 +165,13 @@ public enum PowerCue {
     /** Sweeping summons away (colour): a the boss's feet, radius the sweep, theme 0 the tell, 1 the sweep. */
     FIGHT_SWEEP,
     /** Shaking off a control chain (colour): a its middle, b its feet, radius its width. */
-    FIGHT_SHRUG;
+    FIGHT_SHRUG,
+
+    // --- Crews (party/party-system-design.md) ---------------------------------------------------------------
+    /** Two Crew-mates' elements meeting on one target (colour: the combo's): a its middle, b where the second blow came from, radius the combo's reach, theme the effect (core.party.Combo.EFFECTS order in CrewCombos.EFFECT_ORDER). */
+    CREW_COMBO,
+    /** A downed Crew-mate picked up (colour: the Crew's): a their feet, b the one who picked them up. */
+    CREW_REVIVE;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

@@ -25,30 +25,34 @@ public record StackSyncPacket(int entityId, List<StackEntry> entries) {
         buf.writeVarInt(msg.entityId);
         int n = Math.min(StackEntry.MAX_ROWS, msg.entries.size());
         buf.writeVarInt(n);
-        for (int i = 0; i < n; i++) {
-            StackEntry e = msg.entries.get(i);
-            buf.writeByte(e.kind().ordinal());
-            buf.writeLong(e.key());
-            buf.writeUtf(e.icon(), 32);
-            buf.writeUtf(e.name().length() > NAME ? e.name().substring(0, NAME) : e.name(), NAME);
-            buf.writeInt(e.colour());
-            buf.writeVarInt(e.stacks());
-            buf.writeVarInt(e.max());
-            buf.writeVarInt(e.threshold());
-            buf.writeVarInt(e.ticksLeft());
-            buf.writeBoolean(e.ready());
-        }
+        for (int i = 0; i < n; i++) write(buf, msg.entries.get(i));
+    }
+
+    /** One entry, as this packet writes it (Crews' status reuses it for a Crew-mate's frame). */
+    public static void write(FriendlyByteBuf buf, StackEntry e) {
+        buf.writeByte(e.kind().ordinal());
+        buf.writeLong(e.key());
+        buf.writeUtf(e.icon(), 32);
+        buf.writeUtf(e.name().length() > NAME ? e.name().substring(0, NAME) : e.name(), NAME);
+        buf.writeInt(e.colour());
+        buf.writeVarInt(e.stacks());
+        buf.writeVarInt(e.max());
+        buf.writeVarInt(e.threshold());
+        buf.writeVarInt(e.ticksLeft());
+        buf.writeBoolean(e.ready());
+    }
+
+    public static StackEntry read(FriendlyByteBuf buf) {
+        int kind = buf.readByte();
+        return new StackEntry(KINDS[Math.floorMod(kind, KINDS.length)], buf.readLong(), buf.readUtf(32), buf.readUtf(NAME),
+                buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean());
     }
 
     public static StackSyncPacket decode(FriendlyByteBuf buf) {
         int id = buf.readVarInt();
         int n = Math.min(StackEntry.MAX_ROWS, buf.readVarInt());
         List<StackEntry> entries = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) {
-            int kind = buf.readByte();
-            entries.add(new StackEntry(KINDS[Math.floorMod(kind, KINDS.length)], buf.readLong(), buf.readUtf(32), buf.readUtf(NAME),
-                    buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
-        }
+        for (int i = 0; i < n; i++) entries.add(read(buf));
         return new StackSyncPacket(id, entries);
     }
 

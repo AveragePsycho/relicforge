@@ -43,7 +43,13 @@ public final class CharacterSheetArt {
     public record Sheet(int level, long xpInto, long xpNeed, double progress, int unspent, List<Attr> attrs, List<Line> lines) {}
 
     /** What the mouse is over after a draw. */
-    public record Hover(Attribute attr, Attribute plus, StatSheet.Line line, boolean core, int maxScroll) {}
+    public record Hover(Attribute attr, Attribute plus, StatSheet.Line line, boolean core, int maxScroll, boolean crew) {}
+
+    /**
+     * Crews: someone else's sheet, read only (Inspect): {@code title} replaces the sheet's heading (a literal, their
+     * name), no + plates, and the button opens their Spatial Core view. Null for the player's own sheet.
+     */
+    public record Other(String title) {}
 
     // --- layout, shared with the screen's clicks ---------------------------------------------
 
@@ -55,6 +61,12 @@ public final class CharacterSheetArt {
     /** The Spatial Core button, as {x, y, w, h}. */
     public static int[] coreButton(Canvas c, int x, int y) {
         return new int[] {x + LEFT, y + H - 22, Math.max(80, c.width("screen.relicforge.core.open") + 16), 14};
+    }
+
+    /** Crews: the Crew page button, beside the Spatial Core button, as {x, y, w, h}. */
+    public static int[] crewButton(Canvas c, int x, int y) {
+        int[] core = coreButton(c, x, y);
+        return new int[] {core[0] + core[2] + 6, core[1], Math.max(50, c.width("screen.relicforge.crew") + 16), core[3]};
     }
 
     public static int statRows() {
@@ -97,9 +109,16 @@ public final class CharacterSheetArt {
      * @param millis a clock for the lit points plaque's slow pulse
      */
     public static Hover draw(Canvas c, Sheet s, int x, int y, long seed, int scroll, boolean shift, long millis) {
+        return draw(c, s, x, y, seed, scroll, shift, millis, null);
+    }
+
+    /** As above; with {@code other} set, someone else's sheet, read only (Crews' Inspect). */
+    public static Hover draw(Canvas c, Sheet s, int x, int y, long seed, int scroll, boolean shift, long millis, Other other) {
         ForgeFrame.window(c::fill, x, y, W, H, seed);
+        boolean own = other == null;
+        if (!own) s = new Sheet(s.level(), s.xpInto(), s.xpNeed(), s.progress(), 0, s.attrs(), s.lines());
         // Title between two rules, and the line between the columns.
-        String title = "screen.relicforge.character";
+        String title = own ? "screen.relicforge.character" : Canvas.literal(other.title());
         int tw = c.width(title);
         shadowed(c, title, x + W / 2 - tw / 2, y + 9, ForgeFrame.BRASS_LIGHT);
         ForgeFrame.rule(c::fill, x + 10, x + W / 2 - tw / 2 - 8, y + 13);
@@ -119,7 +138,7 @@ public final class CharacterSheetArt {
             small(c, Canvas.literal(num(100.0 * s.xpInto() / s.xpNeed()) + "%"), lx + 1, y + XP_Y, 0xFF9A80C8);
         }
 
-        points(c, lx, y + POINTS_Y, s.unspent(), millis);
+        if (own) points(c, lx, y + POINTS_Y, s.unspent(), millis);
 
         // Attributes: a plate each, the total before its +, and under the name what was spent and what gear adds.
         heading(c, "screen.relicforge.character.attributes", lx, y + ATTR_HEAD_Y, LEFT_W);
@@ -153,7 +172,7 @@ public final class CharacterSheetArt {
             } else {
                 shadowed(c, Canvas.literal(total), p[0] - 4 - c.width(Canvas.literal(total)), row + 5, ForgeFrame.VALUE);
             }
-            plus(c, p[0], p[1], s.unspent() > 0, overPlus);
+            if (own) plus(c, p[0], p[1], s.unspent() > 0, overPlus);
         }
 
         // Derived stats: a scrolling list in groups, values right-aligned, long names trimmed.
@@ -213,9 +232,19 @@ public final class CharacterSheetArt {
         c.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], overCore ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
         ForgeFrame.outline(c::fill, b[0], b[1], b[2], b[3], overCore ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
         c.fill(b[0] + 1, b[1] + 1, b[0] + b[2] - 1, b[1] + 2, 0x30FFFFFF);
-        String core = "screen.relicforge.core.open";
+        String core = own ? "screen.relicforge.core.open" : "screen.relicforge.crew.inspect.core";
         c.text(core, b[0] + b[2] / 2 - c.width(core) / 2, b[1] + 3, overCore ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
-        return new Hover(hoverAttr, hoverPlus, hoverLine, overCore, maxScroll);
+        boolean overCrew = false;
+        if (own) { // Crews: the way to the Crew page
+            int[] cb = crewButton(c, x, y);
+            overCrew = c.hovering(cb[0], cb[1], cb[2], cb[3]);
+            c.fill(cb[0], cb[1], cb[0] + cb[2], cb[1] + cb[3], overCrew ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+            ForgeFrame.outline(c::fill, cb[0], cb[1], cb[2], cb[3], overCrew ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
+            c.fill(cb[0] + 1, cb[1] + 1, cb[0] + cb[2] - 1, cb[1] + 2, 0x30FFFFFF);
+            String crew = "screen.relicforge.crew";
+            c.text(crew, cb[0] + cb[2] / 2 - c.width(crew) / 2, cb[1] + 3, overCrew ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
+        }
+        return new Hover(hoverAttr, own ? hoverPlus : null, hoverLine, overCore, maxScroll, overCrew);
     }
 
     /**

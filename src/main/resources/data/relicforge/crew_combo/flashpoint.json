@@ -1,0 +1,9 @@
+{
+  "first": "corrosive",
+  "second": "scalding",
+  "ordered": false,
+  "effect": "blaze",
+  "power": 0.7,
+  "radius": 2.5,
+  "colour": "#C8E040"
+}

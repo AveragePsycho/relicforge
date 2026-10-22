@@ -1,0 +1,9 @@
+{
+  "first": "radiant",
+  "second": "umbral",
+  "ordered": false,
+  "effect": "burst",
+  "power": 0.9,
+  "radius": 3.5,
+  "colour": "#C8B8FF"
+}
