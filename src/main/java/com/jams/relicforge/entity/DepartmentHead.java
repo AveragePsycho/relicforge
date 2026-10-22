@@ -125,6 +125,11 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private int emptyFor, kiteFor;
     /** Polish package 10: its voice's later layers, {ticks left, sound, volume, pitch}. */
     private final List<Object[]> voiceLater = new ArrayList<>();
+    /** rf485: how it reads the fight (pace, stage lines, plating, adaptation, answers); made on first use (its sheet first). */
+    @Nullable
+    private com.jams.relicforge.entity.boss.HeadFight fight;
+    @Nullable
+    private CompoundTag fightSaved;
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -185,6 +190,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                     }
             if (fit != null) h.moveTo(fit.x, fit.y, fit.z, h.getYRot(), 0);
         }
+        // rf485 (D2A): it trails the players near it as every mob does (rf382), measured as it rises; nobody near, as it was.
+        com.jams.relicforge.bearer.MobLevels.preset(h, Math.max(0, com.jams.relicforge.bearer.MobLevels.measure(sl, h)));
         sl.addFreshEntity(h);
         if (target != null) h.setTarget(target);
         h.warnFarAndWide(sl);
@@ -476,6 +483,16 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         return sheet().moves(parts);
     }
 
+    /** rf485: how it reads the fight it's in. */
+    public com.jams.relicforge.entity.boss.HeadFight fight() {
+        if (fight == null) {
+            fight = new com.jams.relicforge.entity.boss.HeadFight(this);
+            if (fightSaved != null) fight.load(fightSaved);
+            fightSaved = null;
+        }
+        return fight;
+    }
+
     // --- rf293: for /relicforge backrooms boss info|move|kill --------------------------------------
 
     /** Its lair's region and epoch (BossLairs), or null when it was called up some other way. */
@@ -522,6 +539,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (room().walksOnWater(this)) walkOnWater();
         if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
         if (tickCount % 20 == 0 && watchEmpty(sl)) return;
+        fight().tick(sl, roomMove == null && move() == null);
+        if (fight().busy()) return;   // an answer being told: its room waits
         room().tick(this, sl);
         LivingEntity target = getTarget();
         boolean fighting = target != null && target.isAlive();
@@ -616,6 +635,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
      * taken), forgets who hurt it, its adds and its room's tricks are cleared away, and it goes home.
      */
     private void reset(ServerLevel sl) {
+        fight().end(sl, "reset", damage);   // rf485: the report, and it forgets the fight
         setTarget(null);
         roomMove = null;
         roomGap = 100;
@@ -743,10 +763,35 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** Counted here, not in hurt(): the killing blow's loot is dropped inside hurt, and it has to count. */
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
-        if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);   // rf289: the Floorwalker's puppets shield it
+        if (level() instanceof ServerLevel sl) {
+            amount = room().hurt(this, source, amount);   // rf289: the Floorwalker's puppets shield it
+            amount = fight().take(sl, source, amount);    // rf485: its hardening and plating
+        }
         float before = getHealth();
         super.actuallyHurt(source, amount);
+        if (level() instanceof ServerLevel && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) fight().gate(before);   // rf485 (D3A): its next stage line holds
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+    }
+
+    /** rf485 (D7A): a Formal Complaint filed on it before the fight: harder, and it pays more. */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.is(ModItems.FORMAL_COMPLAINT.get())) return super.mobInteract(player, hand);
+        if (!(level() instanceof ServerLevel sl)) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (!fight().file()) {
+            // Already filed, or it's already begun: the form is waved off.
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.VILLAGER_NO, SoundSource.HOSTILE, 1.0f, 0.5f);
+            return net.minecraft.world.InteractionResult.FAIL;
+        }
+        if (!player.getAbilities().instabuild) held.shrink(1);
+        sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + getBbHeight() * 0.7, getZ(), 30, getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.02);
+        sl.sendParticles(new DustParticleOptions(new Vector3f(0.86f, 0.12f, 0.1f), 1.6f), getX(), getY() + getBbHeight() * 0.7, getZ(), 20,
+                getBbWidth() * 0.5, getBbHeight() * 0.4, getBbWidth() * 0.5, 0);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.6f);
+        voice("hurt", 2.2f);
+        if (getTarget() == null) setTarget(player);
+        return net.minecraft.world.InteractionResult.CONSUME;
     }
 
     /** Taken away without dying (Peaceful, a command): its lair waits for the next one rather than holding still. */
@@ -765,6 +810,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
         if (level() instanceof ServerLevel sl) room().gone(this, sl);
         if (level() instanceof ServerLevel sl && !was) {
+            fight().end(sl, "let go", damage);   // rf485: the fight report
             voice("death", 2.4f);
             BossLairs.defeated(sl, this);
         }
@@ -778,6 +824,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
      */
     /** rf292: how many of its level's material it leaves (rf473: on a player's first kill of it; a rematch leaves one). */
     public static final int MATERIAL_DROP = 2;
+    /** rf485 (D7A): what a filed Formal Complaint adds to its materials (and one more relic, to the top share). */
+    public static final int WRIT_MATERIALS = 1;
 
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
@@ -813,6 +861,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         // forge one); rf473: one on a rematch, so a rematch only pays for the next.
         int materials = firsts.isEmpty() ? com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH
                 : MATERIAL_DROP;
+        if (fight().writ()) materials += WRIT_MATERIALS;   // rf485 (D7A): a complaint filed pays for the trouble
         if (material != null && material != net.minecraft.world.item.Items.AIR) spawnAtLocation(new ItemStack(material, materials));
         if (total <= 0) return;
         RelicBearer b = RelicBearer.get(this).orElse(null);
@@ -838,6 +887,15 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             ItemStack stack = RelicNbt.toStack(g.withLevel(1));
             RelicItem.setProvenance(stack, titleText());
             if (!p.getInventory().add(stack)) p.drop(stack, false);
+        }
+        // rf485 (D7A): with a complaint filed, whoever hurt it most takes another of its rank and origin, rematch or not.
+        if (fight().writ() && top != null && sl.getPlayerByUUID(top) instanceof ServerPlayer p) {
+            RelicGenome g = roll(sheet().relic(), rng.nextLong(), s == null ? Set.of() : s.affinity());
+            if (g != null) {
+                ItemStack stack = RelicNbt.toStack(g.withLevel(1));
+                RelicItem.setProvenance(stack, titleText());
+                if (!p.getInventory().add(stack)) p.drop(stack, false);
+            }
         }
     }
 
@@ -877,6 +935,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         for (Map.Entry<UUID, Float> e : damage.entrySet()) dmg.putFloat(e.getKey().toString(), e.getValue());
         tag.put("Damage", dmg);
         tag.put("RoomData", roomData);
+        if (fight != null) tag.put("Fight", fight.save());
+        else if (fightSaved != null) tag.put("Fight", fightSaved);
     }
 
     @Override
@@ -893,6 +953,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (lair != null && lair.length != 3) lair = null;
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         roomData = tag.getCompound("RoomData");
+        fight = null;
+        fightSaved = tag.getCompound("Fight");
         damage.clear();
         CompoundTag dmg = tag.getCompound("Damage");
         for (String k : dmg.getAllKeys()) {

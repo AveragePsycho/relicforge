@@ -89,7 +89,8 @@ public final class OvertimeClock {
     static void tick(ServerPlayer player) {
         if (player.isCreative() || player.isSpectator()) return;
         if (player.tickCount % STEP == 0) {
-            long ticks = ticks(player) + STEP;
+            // rf485: a player killing what comes for them faster than its pace clocks up to twice as fast (core.backrooms.Habits).
+            long ticks = ticks(player) + Math.round(STEP * com.jams.relicforge.core.backrooms.Habits.clockRate(FightHabits.heat(player)));
             CompoundTag t = new CompoundTag();
             t.putLong("Ticks", ticks);
             t.putLong("Seen", now(player));
@@ -151,6 +152,7 @@ public final class OvertimeClock {
         int met = HiveGrowth.level(StatService.xp(player));
         MobLevels.preset(f, Overtime.mobLevel(shift, met, ServerConfig.mobLevelScaling()));
         if (shift > 0) f.getPersistentData().putInt(MOB_TAG, shift);
+        FightHabits.dress(f, player);   // rf485: hardened against a warm player's habit
     }
 
     /** Late shifts hit harder (O4A): every blow and cast of a Facsimile made on one. */

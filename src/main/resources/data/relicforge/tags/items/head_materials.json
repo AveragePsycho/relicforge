@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "relicforge:ceiling_tile_scrap",
+    "relicforge:lane_rope_float",
+    "relicforge:headlight_lens",
+    "relicforge:pressure_gauge",
+    "relicforge:hotel_room_key",
+    "relicforge:mannequin_hand",
+    "relicforge:library_card",
+    "relicforge:locker_key"
+  ]
+}

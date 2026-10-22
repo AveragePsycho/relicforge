@@ -9029,3 +9029,46 @@ comes in from the opposite edge on the same line, heading the same way; a whole 
 start. A way in already past the safe radius (the apron) is pulled straight in. The Backrooms themselves are untouched
 (still infinite, still shuffle). `SlipMapTest`. Not playtested; the exact way Jams landed beyond the wall is not pinned
 down (rf380's clamp already kept landings ~196 blocks inside), see the thread for the questions asked.
+
+## rf485: Department Heads (and the Backrooms) read the fight, not the build
+
+Jams (2026-10-22): competent builds trivialise even boss fights; Department Heads were the ones played and all were
+trivialised. Design and answers D1-D8 (all A): `/mnt/project-files/difficulty/build-aware-difficulty.md`. Nothing reads
+what a player carries; everything below only fires while a fight is being won faster than its pace, so a slow or new
+player meets the Heads and the Backrooms as before. Not playtested.
+- **Rules:** `core/fight/FightRead` (pace, pressure, plating, adaptation, tactic habits, writ, report, save/load) and
+  `ControlShrug` (two holds land, the third inside 8 s is shrugged and it stays free 6 s). `FightReadTest`.
+- **Level trail (D2A):** `DepartmentHead.summon` presets rf382's level from the players near it (`MobLevels.measure`),
+  so lairs and Requisitions trail the party like any mob (health x2.1, 13% cut at the top); it stays in the
+  `no_level_scaling` tag so nothing else measures it.
+- **Pace:** `FightRead.paceSeconds(sheet health)`, 45 s (Lobby 240) to 90 s (Library 500). Pressure 0-1 = how far the
+  lost bar share is ahead of elapsed/pace, full at 25% ahead.
+- **Stage lines (D3A):** `HeadFight.gate` after every blow: health can't pass the next `Mutant.THRESHOLDS` line until it
+  has changed (while changing, the next line holds). Overflow is lost (logged as "stage lines").
+- **Plating (D4A):** grows 8% of max a second under full pressure, at most 20%; takes 60% of each blow; anything but
+  the element it's hardened against breaks it twice as fast; fades 3%/s off pace. Grey grit and anvil clanks; a burst
+  and a breaking-door crack when it goes.
+- **Adaptation (D5A, D6A):** the element ("physical" for plain harm, `StatEffects.elementOf`) doing over half the
+  recent harm (fades 7%/s) is cut up to 35%, reached in 12 s at full pressure, lost over 24 s off pace; a new dominant
+  element halves it. A ring of the element's colour about it; a shield thud on cut blows.
+- **Answers (D5A):** once a second it samples fliers (`FlightService`, elytra, creative-style flying, 3+ blocks up),
+  anyone over 10 blocks off, and player-owned summons/tames in reach. A habit (share over 0.5) is answered under
+  pressure, each at most every 15 s, with a 24-tick tell (rings under fliers / a rope to the far one / a ring of floor):
+  AIR pulls fliers down and ends their flight, RANGE reels the farthest in, SUMMONS sweeps 35% of their max health.
+  Control chains: `FightHabits.onApplicable` (HIGH, before ControlResistance) asks `HeadFight.letHold`.
+- **Formal Complaint (D7A):** `item/ComplaintItem` (`formal_complaint`, model in `tools/gen_backrooms_boss_items.py`),
+  shapeless: 2 paper, ink sac, red dye, any `relicforge:head_materials`. Used on a Head before it's been hurt
+  (`DepartmentHead.mobInteract`; refused with a villager "no" after): pace x1/0.65, plating cap x1.5, adaptation and
+  answers 1/0.65 quicker; pays +1 material and one more relic of its rank to the top damager. Kept through resets.
+- **Fight report (D8):** every Head kill or reset logs `[fight] <title> (<level>, <hp>): let go/reset after Ns (pace),
+  peak pressure, harm by element, held back by stage lines / plating / adaptation, answers, shrugs; by player [...]` to
+  the server log (`latest.log`). Grep `[fight]` after a playtest to see which Heads still run away.
+- **Backrooms (Jams: "apply this same approach to the backrooms difficulty scaling"):** `core/backrooms/Habits` +
+  `backrooms/FightHabits`. Each player's heat (player tag `relicforge_habits`, wiped on death) is a running average of
+  how far ahead of pace they kill non-Mutant Facsimiles inside (pace: 0.1 s per point of max health, at least 3 s,
+  elites x1.5; timed from the player's first blow). Heat speeds their Overtime clock (x1 to x2, `OvertimeClock.tick`);
+  Facsimiles made for them (`OvertimeClock.prepare` -> `FightHabits.dress`, tag `relicforge_adapt`) from heat 0.15 cut
+  their habitual element (over half their recent harm, half-life 1 min, at least 40 harm) by up to 30%, and from heat
+  0.4 shrug control chains. Same tells as the Heads' (colour ring, shield thud, poof).
+- Not done: the Leviathan and the overworld bosses don't read fights yet; plating is particles and sounds, not a model
+  change on the body.

@@ -121,6 +121,9 @@ public final class ModItems {
             () -> new com.jams.relicforge.item.BossKeepsakeItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CEILING_TILE_SCRAP = ITEMS.register("ceiling_tile_scrap",
             () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    /** rf485 (build-aware difficulty, D7A): a Formal Complaint, filed with a Department Head for a harder fight and more pay. */
+    public static final RegistryObject<Item> FORMAL_COMPLAINT = ITEMS.register("formal_complaint",
+            () -> new com.jams.relicforge.item.ComplaintItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_LOBBY = ITEMS.register("requisition_lobby",
             () -> new com.jams.relicforge.item.RequisitionItem("lobby", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** rf282: the Lifeguard's material (a length of lane rope, its floats on it), and the Pool Rooms' Requisition. */

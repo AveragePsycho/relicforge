@@ -90,6 +90,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.MUTANT_EFFIGY.get());
                 // Backrooms bosses (rf279-rf291; rf292 step 5): the name badge, then each level's Requisition and material, in the levels' order.
                 output.accept(ModItems.NAME_BADGE.get());
+                output.accept(ModItems.FORMAL_COMPLAINT.get());   // rf485
                 output.accept(ModItems.REQUISITION_LOBBY.get());
                 output.accept(ModItems.CEILING_TILE_SCRAP.get());
                 output.accept(ModItems.REQUISITION_PARKADE.get());

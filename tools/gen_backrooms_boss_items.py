@@ -258,6 +258,16 @@ def items():
     ], clip='relicforge:block/mall_chrome')
     write('requisition_mall', t, e, gui=REQUISITION_GUI)
 
+    # rf485 (build-aware difficulty, D7A): a Formal Complaint, filed with a Department Head before its fight. The form on
+    # its clipboard under a red header bar, a red FILED stamp askew, a carbon copy curling out from under it.
+    t, e = clipboard({'header': PALETTE['red'], 'stamp': PALETTE['red'], 'carbon': PALETTE['ink']}, [
+        box([3.5, 12, 7.15], [12.5, 13, 7.2], 'header'),
+        box([5.5, 13, 7], [10.5, 15, 7.6], 'clip'),
+        box([7, 2.5, 7.05], [11.5, 5, 7.12], 'stamp', rot('z', -22.5, [9.25, 3.75, 7.1])),
+        box([12, 2, 7.6], [13.5, 9, 7.9], 'carbon'),
+    ], short_third_line=False)
+    write('formal_complaint', t, e, gui=REQUISITION_GUI)
+
 
 if __name__ == '__main__':
     palette()
