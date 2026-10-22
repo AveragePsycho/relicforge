@@ -113,16 +113,29 @@ public class RelicDropModifier extends LootModifier {
             drop = com.jams.relicforge.rite.FortuneService.treasure(context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER), living,
                     () -> DropTable.roll(rng.fork("cats_eye"), eye, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier()));
         }
+        Set<String> affinity = affinityOf(entity.getType());
+        // Crews (G10A): each Crew-mate who took part rolls their own, at the normal rate, dropped for them alone.
+        Player killer = context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER);
+        if (killer != null) {
+            for (net.minecraft.server.level.ServerPlayer mate : com.jams.relicforge.party.CrewLoot.sharers(killer, living)) {
+                SeededRandom mine = rng.fork("crew:" + mate.getUUID());
+                Optional<DropTable.Drop> extra = DropTable.roll(mine, s, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier());
+                if (extra.isEmpty()) continue;
+                ChunkRelicBudget.spendKill(entity, extra.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
+                com.jams.relicforge.party.CrewLoot.dropFor(mate, living, stack(extra.get(), mine.nextLong(), affinity));
+            }
+        }
         if (drop.isEmpty()) return loot;
         ChunkRelicBudget.spendKill(entity, drop.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
-
-        Set<String> affinity = affinityOf(entity.getType());
-        DropTable.Drop d = drop.get();
-        loot.add(switch (d.kind()) {
-            case RELIC -> RelicNbt.toStack(RelicContent.generator().generate(d.rarity(), rng.nextLong(), affinity));
-            case SHARD -> RelicShardItem.create(d.rarity(), affinity, d.count());
-        });
+        loot.add(stack(drop.get(), rng.nextLong(), affinity));
         return loot;
+    }
+
+    private static ItemStack stack(DropTable.Drop d, long seed, Set<String> affinity) {
+        return switch (d.kind()) {
+            case RELIC -> RelicNbt.toStack(RelicContent.generator().generate(d.rarity(), seed, affinity));
+            case SHARD -> RelicShardItem.create(d.rarity(), affinity, d.count());
+        };
     }
 
     private Set<String> affinityOf(EntityType<?> type) {

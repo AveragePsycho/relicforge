@@ -156,7 +156,20 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.advancementBinder")
             .define("advancementBinder", true);
 
+    public static final ForgeConfigSpec.BooleanValue SHOW_CREW = BUILDER
+            .comment("While you're in a Crew: Crew-mates' frames down the left edge and pips at the screen's edge pointing to them.")
+            .translation("relicforge.configgui.client.showCrew")
+            .define("showCrew", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean showCrew() {
+        try {
+            return SHOW_CREW.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
 
     public static boolean lookingGlassFlip() {
         try {

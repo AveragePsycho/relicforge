@@ -52,6 +52,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -140,7 +141,10 @@ public final class ResearchEvents {
         ServerPlayer p = src.getEntity() instanceof ServerPlayer sp ? sp : target.getKillCredit() instanceof ServerPlayer kc ? kc : null;
         if (p == null || f == null) return;
         long now = target.level().getGameTime();
-        double mine = f.byPlayer.getOrDefault(p.getUUID(), 0.0);
+        // Crews (G9A): the Crew-mates near the kill share it, split evenly, and their work counts as the killer's.
+        List<ServerPlayer> crew = com.jams.relicforge.party.Crews.near(p, target.position(), com.jams.relicforge.core.party.CrewRules.SHARE_RANGE);
+        double mine = 0;
+        for (ServerPlayer c : crew) mine += f.byPlayer.getOrDefault(c.getUUID(), 0.0);
         Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);
         // How it ended.
         boolean worldDidIt = src.getEntity() == null;
@@ -159,19 +163,29 @@ public final class ResearchEvents {
         if (target instanceof Mob m && m.getSpawnType() == MobSpawnType.SPAWNER) legit = 0;
         boolean boss = EffectPrimitives.boss(target);
         if (!boss) legit *= ChunkRelicBudget.share(target);
-        // Their kit for the whole fight.
-        UUID id = p.getUUID();
-        if (!f.armoured.contains(id) && armourPieces(p) == 0) qs.add(Qualifier.UNARMOURED);
-        if (f.melee.contains(id) && !f.handed.contains(id) && src.getDirectEntity() == p) qs.add(Qualifier.BARE_HANDED);
-        if (src.getDirectEntity() == p && oddTool(p.getMainHandItem())) qs.add(Qualifier.ODD_TOOL);
-        if (!f.relicked.contains(id) && relicsSlotted(p) == 0) qs.add(Qualifier.BARE_CORE);
-        Set<String> tags = new LinkedHashSet<>(subjectTags(target));
         int party = party(p, target);
-        if (boss && party == 1) qs.add(Qualifier.SOLO);
-        snapshot(p, qs, tags, false);
         int lvl = MobLevels.level(target);
-        Deed d = new Deed(Verb.SLAY, key(target), name(target), base(target), lvl > 0 ? lvl : -1, Research.level(p), qs, tags, party, legit);
-        Research.observe(p, d);
+        // The killer, and each Crew-mate near who took part (the rest of the Crew near still splits the score).
+        Set<Qualifier> ended = EnumSet.noneOf(Qualifier.class);
+        ended.addAll(qs);
+        for (ServerPlayer s : crew) {
+            if (s != p && !f.byPlayer.containsKey(s.getUUID())) continue;
+            Set<Qualifier> mineQs = EnumSet.noneOf(Qualifier.class);
+            mineQs.addAll(ended);
+            if (s != p) mineQs.remove(Qualifier.ONE_BLOW);
+            // Their kit for the whole fight.
+            UUID id = s.getUUID();
+            if (!f.armoured.contains(id) && armourPieces(s) == 0) mineQs.add(Qualifier.UNARMOURED);
+            if (f.melee.contains(id) && !f.handed.contains(id) && src.getDirectEntity() == s) mineQs.add(Qualifier.BARE_HANDED);
+            if (src.getDirectEntity() == s && oddTool(s.getMainHandItem())) mineQs.add(Qualifier.ODD_TOOL);
+            if (!f.relicked.contains(id) && relicsSlotted(s) == 0) mineQs.add(Qualifier.BARE_CORE);
+            Set<String> tags = new LinkedHashSet<>(subjectTags(target));
+            if (boss && party == 1) mineQs.add(Qualifier.SOLO);
+            if (party > 1) tags.add("crew");
+            snapshot(s, mineQs, tags, false);
+            Deed d = new Deed(Verb.SLAY, key(target), name(target), base(target), lvl > 0 ? lvl : -1, Research.level(s), mineQs, tags, party, legit);
+            Research.observe(s, d);
+        }
         streak(p, target, legit);
     }
 
@@ -460,11 +474,12 @@ public final class ResearchEvents {
         return ("aeiouAEIOU".indexOf(n.isEmpty() ? 'x' : n.charAt(0)) >= 0 ? "an " : "a ") + n;
     }
 
-    /** Players who shared the fight: within the Ledger's party range of the target. */
+    /**
+     * Who shares the kill (G9A): {@code p} and their Crew-mates within the Ledger's party range of the target, split
+     * evenly with no bonus. Strangers near no longer dilute it; without a Crew, a kill is one's own.
+     */
     static int party(ServerPlayer p, LivingEntity target) {
-        int n = 0;
-        for (ServerPlayer o : p.serverLevel().players()) if (!o.isSpectator() && o.distanceTo(target) <= 48) n++;
-        return Math.max(1, n);
+        return com.jams.relicforge.party.Crews.near(p, target.position(), com.jams.relicforge.core.party.CrewRules.SHARE_RANGE).size();
     }
 
     static int armourPieces(Player p) {

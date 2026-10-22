@@ -226,7 +226,10 @@ public final class CrewCombos extends SimpleJsonResourceReloadListener {
     private static void deed(ServerPlayer by, ServerPlayer first, Combo c, LivingEntity target) {
         if (!com.jams.relicforge.research.Research.counts(by)) return;
         String id = c.id().substring(c.id().indexOf(':') + 1);
-        String name = net.minecraft.network.chat.Component.translatable("crew.relicforge.combo." + id).getString();
+        // Named on the server, which has no lang file: the id, title-cased (the lang name is the same words).
+        StringBuilder sb = new StringBuilder();
+        for (String w : id.split("_")) if (!w.isEmpty()) sb.append(sb.isEmpty() ? "" : " ").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        String name = sb.toString();
         for (ServerPlayer p : first == null ? List.of(by) : List.of(by, first)) {
             if (!com.jams.relicforge.research.Research.counts(p)) continue;
             Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);

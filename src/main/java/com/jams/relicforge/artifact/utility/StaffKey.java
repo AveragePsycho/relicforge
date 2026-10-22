@@ -269,7 +269,10 @@ public final class StaffKey {
                 boolean went = Backrooms.inside(p.level()) ? p.level() == level && OPEN.contains(door) && BackroomsPassages.hop(p, to)
                         : Backrooms.drop(p, Backrooms.Cause.SEEPAGE, to);
                 if (!went) return;
-                if (holder != null && holder != p && Backrooms.inside(holder.level()) && holder.level() == p.level()) {
+                // Crews: a holder in a Crew brings their Crew to their side, never a stranger who stepped in behind.
+                boolean follows = holder != null && (com.jams.relicforge.party.Crews.of(holder) == null
+                        || com.jams.relicforge.party.Crews.same(holder, p));
+                if (follows && holder != p && Backrooms.inside(holder.level()) && holder.level() == p.level()) {
                     p.teleportTo(holder.getX(), holder.getY(), holder.getZ());
                 }
             };

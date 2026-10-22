@@ -689,10 +689,22 @@ public final class Breaches extends SavedData {
         }
         Region r = b.region(g.cell);
         if (r == null) return;
+        // Crews: a Breach belongs to the Crew that went in; a stranger can't follow them through.
+        if (!r.party.isEmpty() && !r.party.contains(p.getUUID()) && !crewOf(r, p)) {
+            com.jams.relicforge.juice.Juice.refused(p, Component.translatable("annex.relicforge.not_your_breach"));
+            return;
+        }
         ResourceKey<Level> from = p.level().dimension();
         float yaw = p.getYRot();
         // Home is on top of the gate, not in its pit (an open pit would send you straight back in).
         if (enter(p, r)) DimensionTravel.setReturn(p, from, Vec3.atBottomCenterOf(gatePos.above()), yaw);
+    }
+
+    /** Whether {@code p} is a Crew-mate of anyone in the region's party. */
+    private static boolean crewOf(Region r, ServerPlayer p) {
+        com.jams.relicforge.party.Crews crews = com.jams.relicforge.party.Crews.of(p.server);
+        for (UUID u : r.party) if (crews.same(u, p.getUUID())) return true;
+        return false;
     }
 
     private static boolean travelledLately(ServerPlayer p) {

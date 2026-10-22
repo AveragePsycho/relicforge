@@ -398,7 +398,7 @@ public final class TenetService {
                     }
                 }
                 case Tenet.BOND -> {
-                    if (t.str("echo").equals("shelter") && TenetBook.count(t, g, equipped, slots(e)) >= (int) t.num("most")) ward += t.num("echoValue");
+                    if (t.str("echo").equals("shelter") && TenetBook.count(t, g, equipped, slots(e), crewNear(e)) >= (int) t.num("most")) ward += t.num("echoValue");
                 }
                 case Tenet.LEGACY -> {
                     double tally = tallies.getOrDefault(g.seed(), 0.0);
@@ -431,7 +431,7 @@ public final class TenetService {
 
         if (e instanceof Player p) {
             wander(p, a);
-            SpatialCore.get(p).ifPresent(core -> core.setTenetBook(book(core, a, now)));
+            SpatialCore.get(p).ifPresent(core -> core.setTenetBook(book(core, a, now, crewNear(p))));
         }
     }
 
@@ -485,7 +485,7 @@ public final class TenetService {
     }
 
     /** The profile changes the player's tenets make now. */
-    private static com.jams.relicforge.core.compose.RuleBook book(SpatialCore core, Afflictions a, long now) {
+    private static com.jams.relicforge.core.compose.RuleBook book(SpatialCore core, Afflictions a, long now, int crew) {
         List<TenetBook.Held> held = new ArrayList<>();
         for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = core.genome(i);
@@ -496,7 +496,7 @@ public final class TenetService {
             held.add(new TenetBook.Held(g, tally(core.seatStack(i)), vowHeld, ardent));
         }
         // Solitude counts the ten slots less every other relic held, emblem members each (Emblems): binding can't dodge it.
-        return TenetBook.of(held, SpatialCore.SLOTS);
+        return TenetBook.of(held, SpatialCore.SLOTS, crew);
     }
 
     /** A trail imprint (rf120): left behind every few blocks the bearer moves, players while sprinting. */
@@ -535,6 +535,12 @@ public final class TenetService {
             });
         }
         return out;
+    }
+
+    /** Crew-mates near a player (what a bond counting crew counts); none for anything else. */
+    private static int crewNear(LivingEntity e) {
+        if (!(e instanceof ServerPlayer p)) return 0;
+        return Math.max(0, com.jams.relicforge.party.Crews.near(p, p.position(), com.jams.relicforge.core.party.CrewRules.BOND_RANGE).size() - 1);
     }
 
     private static int slots(LivingEntity e) {

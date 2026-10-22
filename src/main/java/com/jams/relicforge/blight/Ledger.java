@@ -398,7 +398,18 @@ public final class Ledger extends SavedData {
     public static void credit(ServerLevel level, QuestKind kind, long target, BlockPos at, double r, int by) {
         List<ServerPlayer> ps = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(at, r)) ps.add(p);
-        credit(ps, kind, target, by);
+        credit(withCrews(ps), kind, target, by);
+    }
+
+    /** Crews: whoever earned credit, and their Crew-mates anywhere in the same dimension (party credit by Crew). */
+    static List<ServerPlayer> withCrews(List<ServerPlayer> earned) {
+        List<ServerPlayer> out = new ArrayList<>(earned);
+        for (ServerPlayer p : earned) {
+            for (ServerPlayer o : com.jams.relicforge.party.Crews.mates(p)) {
+                if (o.level() == p.level() && !out.contains(o)) out.add(o);
+            }
+        }
+        return out;
     }
 
     static void credit(List<ServerPlayer> players, QuestKind kind, long target, int by) {
@@ -469,13 +480,13 @@ public final class Ledger extends SavedData {
 
     /** A Hold's Sovereign fell: everyone on its floors. */
     static void dethroned(MinecraftServer server, Holds.Hold hold) {
-        credit(Holds.below(server, hold), QuestKind.DETHRONE, hold.hive, 1);
+        credit(withCrews(Holds.below(server, hold)), QuestKind.DETHRONE, hold.hive, 1);
     }
 
     /** A Hegemon fell in its Crucible: everyone in it, and the Unmade gets its name. */
     static void unmade(ServerLevel level, Crucibles.Crucible c, com.jams.relicforge.entity.BlightHegemon h) {
         List<ServerPlayer> in = Crucibles.inside(level, c);
-        credit(in, QuestKind.UNMAKE, c.id, 1);
+        credit(withCrews(in), QuestKind.UNMAKE, c.id, 1);
         StringBuilder party = new StringBuilder();
         for (ServerPlayer p : in) party.append(party.length() == 0 ? "" : ", ").append(p.getGameProfile().getName());
         com.jams.relicforge.core.blight.hegemon.HegemonGenome g = h.genome();
@@ -530,7 +541,7 @@ public final class Ledger extends SavedData {
         if (s == null || s.stage() < Strain.BLIGHTED || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
         List<ServerPlayer> ps = new ArrayList<>();
         for (ServerPlayer p : player.serverLevel().players()) if (p == player || p.distanceTo(player) <= PARTY) ps.add(p);
-        credit(ps, QuestKind.PURGE, s.hive(), 1);
+        credit(withCrews(ps), QuestKind.PURGE, s.hive(), 1);
     }
 
     @SubscribeEvent

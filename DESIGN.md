@@ -3811,3 +3811,16 @@ and you're worth more to whoever kills you. Whoever kills you, you hold a Grieva
 kill of them counts for more. Nothing is said in chat; the Ledger's Research page carries the notes, and a torn
 noticeboard page in the Smith's Guide is the only warning.
 
+## Crews (rf493)
+
+Players group up as a Crew (four by default): sneak-use someone with an empty hand to offer, or invite from the Crew
+page on the character sheet. Crew-mates can't hurt each other, their creatures leave each other alone, and support
+powers favour them. You see your Crew down the left of the screen (health, Mana, Stamina, a few lasting effects), a pip
+at the screen's edge points to each (not in the Backrooms), and you can inspect a Crew-mate's sheet, core and gear.
+A killing blow near a Crew-mate leaves you down for 20 seconds instead: they hold use on you for 3 seconds to pick you
+up, anything else that hits you finishes you. Kills give everyone who took part their own research and their own
+relic roll. Two Crew-mates landing different elements on one target in quick succession set off a combo (18 of
+them, found by playing). Some new bond signatures count Crew-mates nearby. In the Backrooms a Crew shares one Overtime
+clock, and killing a recent Crew-mate pays nothing. Leaving a Crew locks you out of joining another for a few
+minutes. Details in HANDOFF rf493.
+

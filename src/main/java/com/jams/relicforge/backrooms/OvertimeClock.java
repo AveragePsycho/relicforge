@@ -67,9 +67,16 @@ public final class OvertimeClock {
         return Overtime.drain(ticks, away);
     }
 
-    /** A player's shift as of now. */
+    /**
+     * A player's shift as of now. Crews (G14A): one clock for a Crew on a floor, the longest any of them on it has been
+     * inside, so someone fresh joining doesn't reset the floor's danger.
+     */
     public static int shift(ServerPlayer player) {
-        return Overtime.shift(ticks(player));
+        java.util.List<Long> mates = new java.util.ArrayList<>();
+        for (ServerPlayer o : com.jams.relicforge.party.Crews.mates(player)) {
+            if (o.level() == player.level() && !o.isSpectator() && !o.isCreative()) mates.add(ticks(o));
+        }
+        return Overtime.shift(com.jams.relicforge.core.party.CrewRules.sharedOvertime(ticks(player), mates));
     }
 
     /** Sets a player's time inside (the test command), counted from now. */

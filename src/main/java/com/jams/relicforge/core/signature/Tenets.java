@@ -160,8 +160,10 @@ public final class Tenets {
     // --- bond -------------------------------------------------------------------------------------------
 
     /** What a bond counts, and the most of each it counts. */
-    public static final List<String> COUNTS = List.of("kindred", "contrast", "solitude");
-    public static final Map<String, Integer> COUNT_MOST = Map.of("kindred", 5, "contrast", 5, "solitude", 9);
+    public static final List<String> COUNTS = List.of("kindred", "contrast", "solitude", "crew");
+    public static final Map<String, Integer> COUNT_MOST = Map.of("kindred", 5, "contrast", 5, "solitude", 9, "crew", 3);
+    /** Crews: how often a bond counts Crew-mates near the bearer instead (rolled apart, so the other three keep their odds). */
+    public static final double CREW_COUNT_CHANCE = 0.15;
     /** What it grants at its most (value at budget 1 / cap), and the roles each suits. */
     public static final List<String> GIFTS = List.of("force", "haste", "thrift", "reflex", "surge", "lightness");
     public static final Map<String, Double> GIFT_REFERENCE = Map.of("force", 0.35, "haste", 0.3, "thrift", 0.35, "reflex", 0.35,
@@ -372,7 +374,8 @@ public final class Tenets {
             }
             case Tenet.BOND -> {
                 ToIntFunction<String> w = favour(BOND_FAVOURS, element);
-                String count = rng.fork("count").pickWeighted(COUNTS, w);
+                String count = rng.fork("count").pickWeighted(COUNTS.subList(0, 3), w);
+                if (rng.fork("crew").chance(CREW_COUNT_CHANCE)) count = "crew";
                 p.put("count", count);
                 p.put("most", (double) COUNT_MOST.get(count));
                 List<String> gifts = new ArrayList<>(GIFTS);
@@ -524,6 +527,7 @@ public final class Tenets {
             Map.entry("kindred", List.of("Kinship", "Kindred", "Clan")),
             Map.entry("contrast", List.of("Concord", "Mosaic", "Medley")),
             Map.entry("solitude", List.of("Solace", "Lone Star", "Quiet")),
+            Map.entry("crew", List.of("Fellowship", "Company", "Kinship")),
             // legacy, by its deed
             Map.entry("slayer", List.of("Tally", "Trophy", "Reckoning")),
             Map.entry("caster", List.of("Litany", "Canticle", "Practice")),

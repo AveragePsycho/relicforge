@@ -9220,7 +9220,7 @@ disparity. Design `/mnt/project-files/pvp/backrooms-pvp-design.md`, answers P1-P
   harm) splits it and is compared from its strongest member. Health qualifiers count player blows here; 2+ players
   hitting you is Outnumbered.
 - **Pays nothing:** side under half the harm, victim arrived < 2 min ago, idle 30 s (no own movement, no blows),
-  under level 5, a recent Crew-mate (`PvpKills.recentCrew`, false until the party system answers it), or a third kill
+  under level 5, a recent Crew-mate (`PvpKills.recentCrew`, answered by Crews in rf493), or a third kill
   between the same two inside a day (first and revenge pay). Server log lines `[pvp] ... counts|refused: <why>`.
 - **Notice (P7A), Grievance (P8A):** `pvp/PvpData` (overworld SavedData `relicforge_pvp`). A kill 15+ below you is a
   Notice point (fade 1/day); 3 = Noticed: +15 Standing to your killer, idle Facsimiles within 24 drift to you, ink.
@@ -9235,3 +9235,47 @@ disparity. Design `/mnt/project-files/pvp/backrooms-pvp-design.md`, answers P1-P
 - **Told nowhere (P11A):** one torn noticeboard page in the loose pages (`TornPage.colleagues`, after the Backrooms
   advancement). Tests: `PvpRulesTest`.
 
+## rf493: Crews (the party system)
+
+Jams (2026-10-22): a proper group system alongside Backrooms PvP, fully featured (see each other's build and stats,
+relic interactions). Design `/mnt/project-files/party/party-system-design.md`, answers G1-G14 all A. Not playtested.
+- **The Crew (G1A, G2A):** `party/Crews` (overworld SavedData `relicforge_crews`): id, name, colour index, leader,
+  members (joining order). Cap `crews.size` (4, 2-16). Formed by sneak-using another player with an empty hand
+  (`CrewEvents`): an offer lasts 30 s, a reverse offer accepts; or from the Crew page's Nearby list (same dimension).
+  Leaving locks you out of joining for `crews.rejoinLockMinutes` (5); the leader hands over after 10 min away
+  (`CrewRules.nextLeader`); a Crew under two dissolves. No leaving mid-fight (10 s after a player blow). Refusals are
+  `Juice.refused` lines, never chat. `CrewActionPacket` carries page actions; `CrewSyncPacket` the Crew and offers.
+- **Friend or foe (G3A, G4A):** `Crews.same(Entity, Entity)` reads through pets, summons, thralls, Manifest spirits
+  and Dominion servants. `Allies.of` is true and `Allies.pvp` false for Crew-mates; `Targeting.isValidTarget` skips
+  them; `LivingAttackEvent` (HIGHEST) cancels Crew damage and `LivingChangeTargetEvent` stops a Crew's creatures
+  targeting the Crew. Strangers stay allies for support outside PvP zones (unchanged). `Allies.lookedAt` prefers Crew.
+- **Seeing each other (G5A, G6A, G7A):** the J sheet has a Crew button (`CharacterSheetArt.crewButton`) to
+  `client/crew/CrewScreen` (members with level/away, Kick/Lead/Inspect, offers, Nearby list, rename for the leader,
+  Leave and the lock timer). Inspect (Crew-mates only, `InspectPacket`) opens `InspectScreen`: their J sheet read-only
+  (`CharacterSheetArt.Other`), their core, their worn gear, curios and titles. `CrewStatus` sends every 5 ticks
+  (`CrewStatusPacket`): health, Mana, Stamina, level, place, downed/revive, 4 lasting status cells. `CrewHud` draws a
+  frame per mate down the left edge, an edge pip toward each mate in the dimension (none in the Backrooms, G7A), and
+  names tinted in the Crew colour. Client setting `showCrew`.
+- **Downed, not dead (G8A):** `party/CrewDowned`. With a standing Crew-mate within 32, a killing blow leaves you
+  crawling at 1 health for 20 s (no swinging, using or casting); any creature's or player's blow finishes you; a
+  Crew-mate holding use on you for 3 s picks you up at 30% (`CREW_REVIVE` cue). Never in a duel, from the void or
+  /kill; logging out or changing dimension while down bleeds out. Server config `crews.downed`. PvP kill credit is
+  reckoned from when the victim went down (`CrewDowned.reckonFrom`).
+- **Hand-off:** sneak-use a Crew-mate holding a relic or artifact to hold it out; they sneak-use you back empty-handed
+  within 15 s to take it (`CrewHandoff`).
+- **Shared progress (G9A, G10A):** research on a kill: every Crew-mate who struck it, near and on the same level,
+  gets their own deed with the party size (`ResearchEvents`); Crew damage counts as one side for legitimacy. Loot is
+  personal: each mate who struck rolls their own relic drop at the normal rate, dropped for them alone
+  (`CrewLoot`, `RelicDropModifier`). Ledger credit, purges and Hive kills reach Crew-mates on the level
+  (`Ledger.withCrews`); an Annex Breach lets in only its opener's Crew (`Breaches.crewOf`); a Staff Key's follow pull
+  takes only the holder's Crew; the Backrooms Overtime clock is the longest any Crew-mate on the floor has been in
+  (G14A, `CrewRules.sharedOvertime`).
+- **PvP (G11A):** same cap on PvP floors. `PvpZones.allowed` refuses Crew blows; `PvpKills.recentCrew` asks
+  `Crews.recentMates` (current, or parted inside 30 min); the killer's side is filtered to the killer's Crew.
+- **Cross-cast combos (G12A):** `party/CrewCombos` (data `crew_combo/*.json`: first/second damage kind, ordered,
+  effect, power, radius, colour; 18 shipped). Two Crew-mates landing different relic damage kinds on one target
+  within 1.5 s fires the combo (8 effects in `core/party/Combo.EFFECTS`; damage capped at 40), a `CREW_COMBO` cue and a
+  Research deed `crew_combo:<id>` for both. 3 s cooldown per target. No chat.
+- **Crew bond (5b.2):** bond signatures can count `crew` (Crew-mates within 16, most 3; rolled apart at 15% so the
+  other counts keep their odds; `TenetBook.count(..., crew)`, `TenetService.crewNear`). New relics only.
+- Tests: `CrewRulesTest`. Not done: a guide page listing combos you've triggered (G12A's "guide lists" part).
