@@ -25,7 +25,7 @@ final class CrewStatus {
 
     static void send(MinecraftServer server) {
         Crews crews = Crews.of(server);
-        for (Crews.Crew c : crews.crews.values()) {
+        for (Crews.Crew c : List.copyOf(crews.crews.values())) {
             List<ServerPlayer> online = new ArrayList<>();
             for (UUID u : c.members) {
                 ServerPlayer p = server.getPlayerList().getPlayer(u);
