@@ -21,7 +21,6 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -386,16 +385,15 @@ public final class Crews extends SavedData {
     /** Once a second: lapsed offers go, and a leader away too long hands the lead to someone here. */
     void tick(MinecraftServer server) {
         long now = now(server);
-        for (Iterator<Map.Entry<UUID, List<Offer>>> it = offers.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<UUID, List<Offer>> e = it.next();
-            int before = e.getValue().size();
-            e.getValue().removeIf(o -> o.until <= now);
-            if (e.getValue().size() != before) {
-                ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-                if (p != null) sync(p);
-            }
-            if (e.getValue().isEmpty()) it.remove();
+        // Over a snapshot, and syncing after: sync reads offersTo, which drops emptied lists from the map.
+        List<UUID> lapsed = new ArrayList<>();
+        for (UUID to : List.copyOf(offers.keySet())) {
+            List<Offer> list = offers.get(to);
+            if (list == null) continue;
+            if (list.removeIf(o -> o.until <= now)) lapsed.add(to);
+            if (list.isEmpty()) offers.remove(to);
         }
+        for (UUID to : lapsed) sync(server, to);
         for (Crew c : List.copyOf(crews.values())) {
             if (server.getPlayerList().getPlayer(c.leader) != null) {
                 c.leaderSeen = now;
