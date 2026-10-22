@@ -42,6 +42,36 @@ class ShippedPoolTest {
         assertEquals(POOL.size(), r.pool().size());
     }
 
+    /**
+     * rf494: every effect written to a file keeps its own type. A damage effect's damage type ("shock", "steam") once
+     * overwrote it, so the copper property loaded back as an effect nobody knew; it's written "damage_type" now.
+     */
+    @Test
+    void everyWrittenEffectKeepsAKnownType() {
+        Map<String, String> files = new java.util.LinkedHashMap<>(PoolLoader.export(DefaultAxisPool.create(), DefaultAxisPool.synergies()));
+        files.putAll(DefaultArtifactPool.create().export());
+        List<String> bad = new ArrayList<>();
+        files.forEach((path, text) -> walk(path, com.google.gson.JsonParser.parseString(text), false, bad));
+        assertEquals(List.of(), bad);
+    }
+
+    private static void walk(String path, com.google.gson.JsonElement e, boolean effectList, List<String> bad) {
+        if (e.isJsonArray()) {
+            for (com.google.gson.JsonElement x : e.getAsJsonArray()) {
+                if (effectList && x.isJsonObject() && x.getAsJsonObject().has("type")) {
+                    String type = x.getAsJsonObject().get("type").getAsString();
+                    if (!com.jams.relicforge.core.compose.Primitives.known(type)) bad.add(path + ": " + type);
+                }
+                walk(path, x, false, bad);
+            }
+        } else if (e.isJsonObject()) {
+            for (Map.Entry<String, com.google.gson.JsonElement> m : e.getAsJsonObject().entrySet()) {
+                boolean list = m.getKey().equals("do") || m.getKey().equals("effects");
+                walk(path, m.getValue(), list, bad);
+            }
+        }
+    }
+
     /** The artifact pool too (bases, materials, affixes, sets and sigils), and it rolls the same pieces. */
     @Test
     void theArtifactPoolExportsAndLoadsBackIdentically() {

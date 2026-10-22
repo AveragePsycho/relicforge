@@ -23,7 +23,7 @@
           "radius": 3.5,
           "target": "self",
           "effects": [
-            {"type": "steam", "share": 0.4},
+            {"type": "damage", "share": 0.4, "damage_type": "steam"},
             {"type": "knockback", "strength": 1.2}
           ]
         }

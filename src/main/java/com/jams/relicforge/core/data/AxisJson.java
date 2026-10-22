@@ -89,6 +89,9 @@ public final class AxisJson {
     }
 
     @SuppressWarnings("unchecked")
+    /** The JSON key an effect's own "type" param (a damage type) is written under. */
+    public static final String DAMAGE_TYPE = "damage_type";
+
     public static List<EffectSpec> effects(Object v) {
         List<EffectSpec> out = new ArrayList<>();
         if (!(v instanceof List<?> list)) return out;
@@ -99,6 +102,9 @@ public final class AxisJson {
             for (Map.Entry<?, ?> e : m.entrySet()) {
                 String k = String.valueOf(e.getKey());
                 if (k.equals("type")) type = String.valueOf(e.getValue());
+                // A damage effect's damage type is its "type" param, which would clash with the effect's own type in
+                // JSON: there it's written "damage_type" (rf494; before, a written file lost the effect's type).
+                else if (k.equals(DAMAGE_TYPE)) params.put("type", e.getValue());
                 else if (k.equals("effects")) params.put(k, effects(e.getValue()));
                 else params.put(k, e.getValue());
             }
@@ -397,6 +403,7 @@ public final class AxisJson {
             m.put("type", e.type());
             for (Map.Entry<String, Object> p : e.params().entrySet()) {
                 if (p.getKey().equals("effects")) m.put("effects", writeEffects(e.children()));
+                else if (p.getKey().equals("type")) m.put(DAMAGE_TYPE, p.getValue());
                 else m.put(p.getKey(), p.getValue());
             }
             out.add(m);

@@ -32,7 +32,7 @@
             "radius": 3,
             "cue": "storm",
             "effects": [
-              {"type": "shock", "share": 0.3}
+              {"type": "damage", "share": 0.3, "damage_type": "shock"}
             ]
           }
         ]
