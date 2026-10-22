@@ -59,7 +59,9 @@ public final class LedgerErrands {
     /** Wild traps further than this from every player aren't posted; at most this many per dimension. */
     static final int TRAP_NEAR = 384, TRAPS_PER_DIM = 6;
     /** How far a Delve looks from where the book is opened (chunks), and how long what it found stands. */
-    static final int DELVE_CHUNKS = 24;
+    static final int DELVE_CHUNKS = 96;
+    /** How long the Delve search may run each server tick. */
+    static final long DELVE_BUDGET_NANOS = 2_000_000L;
     static final long DELVE_STANDS = 24000;
     static final int DELVE_CELL = 512, DELVE_MAX = 30;
 
@@ -118,7 +120,7 @@ public final class LedgerErrands {
 
     /**
      * The book opened at {@code at}: find the structures a Delve could ask for near it, once a day per stretch of land.
-     * Only queued here (rf399): the search runs a structure per tick in {@link #onServerTick}, as it stalled the server.
+     * Only queued here (rf399): the search runs a little each tick in {@link #onServerTick}, as it stalled the server.
      */
     static void looked(ServerPlayer p, BlockPos at) {
         ServerLevel level = p.serverLevel();
@@ -137,7 +139,7 @@ public final class LedgerErrands {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || event.getServer() == null) return;
         MinecraftServer server = event.getServer();
         // The nearest three places found, for the board.
-        if (DelveSites.of(server).step(server, server.overworld().getGameTime(), DELVE_CHUNKS, 3, DELVE_MAX)) Ledger.of(server).stale();
+        if (DelveSites.of(server).step(server, server.overworld().getGameTime(), DELVE_CHUNKS, 3, DELVE_MAX, DELVE_BUDGET_NANOS)) Ledger.of(server).stale();
     }
 
     // --- credit ----------------------------------------------------------------------------------------------------
