@@ -53,7 +53,10 @@ public final class DataBoonService {
             double magnitude = b.getValue().magnitude();
             if (!entry.effects().isEmpty()) {
                 CastContext ctx = CastContext.of(player, g, profile, 1.0, false, 0);
-                for (EffectSpec fx : entry.effects()) EffectPrimitives.apply(ctx, DataBoons.held(fx, magnitude, b.getKey()), null, player.position());
+                // rf494: a relic set silent keeps its boon up with no sound.
+                com.jams.relicforge.artifact.Muffle.run(core.isSilent(b.getValue().slot()), () -> {
+                    for (EffectSpec fx : entry.effects()) EffectPrimitives.apply(ctx, DataBoons.held(fx, magnitude, b.getKey()), null, player.position());
+                });
                 // rf256: a held boon shows, faintly, every few seconds: on the wearer, and on every ally it covers.
                 if (player.tickCount % CUE_TICKS == 0) {
                     boolean allies = entry.effects().stream().anyMatch(fx -> fx.target().equals("allies"));

@@ -582,6 +582,7 @@ public class RadialMenuScreen extends Screen {
 
     private static Component roleState(RelicGenome g, int slot) {
         if (ClientCoreState.isMuted(slot)) return Component.translatable("screen.relicforge.role.off").withStyle(ChatFormatting.RED);
+        if (ClientCoreState.isSilent(slot)) return Component.translatable("screen.relicforge.role.silent").withStyle(ChatFormatting.GRAY); // rf494
         if (g.isPassive() && !g.boon().isEmpty() && !ClientCoreState.loadout().working(slot)) {
             return Component.translatable("screen.relicforge.role.idle").withStyle(ChatFormatting.YELLOW);
         }

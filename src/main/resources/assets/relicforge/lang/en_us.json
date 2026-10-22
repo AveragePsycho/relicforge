@@ -9767,5 +9767,6 @@
   "crew.relicforge.combo.thermal_shock": "Thermal Shock",
   "tooltip.relicforge.artifact.property.silent": " (silent)",
   "tooltip.relicforge.artifact.property.off": " (off)",
-  "tooltip.relicforge.artifact.property.toggle": "  Right-click in inventory: on / silent / off"
+  "tooltip.relicforge.artifact.property.toggle": "  Right-click in inventory: on / silent / off",
+  "screen.relicforge.role.silent": "Silent (right-click to switch off)"
 }

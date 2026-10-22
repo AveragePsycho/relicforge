@@ -213,7 +213,7 @@ public final class ArtifactRules {
         CastContext ctx = CastContext.of(player, relic, profile, 1.0, false, 0);
         if (target != null && target != player) ctx = ctx.aimed(target.getBoundingBox().getCenter().subtract(player.getEyePosition()));
         final CastContext firing = ctx;
-        RelicScheduler.later(1, () -> Muffle.run(silent, () -> {
+        RelicScheduler.later(1, () -> Muffle.run(silent || Muffle.silentSeed(relic.seed()), () -> {
             if (!player.isAlive() || player.isRemoved() || player.level() != firing.level()) return;
             LivingEntity t = target != null && target.isAlive() && target.level() == player.level() ? target : null;
             Vec3 point = t != null ? t.position() : target != null ? target.position() : at != null ? at : player.position();

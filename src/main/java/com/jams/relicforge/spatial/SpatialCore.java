@@ -96,6 +96,8 @@ public final class SpatialCore {
     private com.jams.relicforge.core.compose.RuleBook book = com.jams.relicforge.core.compose.RuleBook.EMPTY;
     /** Reactive and passive seats switched off from the radial menu (bit i for seat i). Saved. */
     private long mutedMask;
+    /** rf494: reactive and passive seats set silent from the radial menu: they work, with no sound (artifact.Muffle). Saved. */
+    private long silentMask;
     private boolean rolesDirty = true;
     private final int[] reactiveCooldowns = new int[SEATS];
     private boolean gliding, clinging;
@@ -113,6 +115,7 @@ public final class SpatialCore {
     private boolean stateDirty = true;
 
     public SpatialCore() {
+        com.jams.relicforge.artifact.Muffle.watch(this); // rf494: its silent relics' cues go out muted
         Arrays.fill(slots, ItemStack.EMPTY);
         Arrays.fill(seatStacks, ItemStack.EMPTY);
         Arrays.fill(trinkets, ItemStack.EMPTY);
@@ -144,6 +147,7 @@ public final class SpatialCore {
             reactiveCooldowns[seat] = 0;
         }
         mutedMask &= ~Seats.slotMask(i); // a new relic in the slot starts on
+        silentMask &= ~Seats.slotMask(i);
         lastMember[i] = 0;
         if (Seats.slot(selected) == i) selected = Seats.first(i);
         refreshEmblemBook();
@@ -468,6 +472,35 @@ public final class SpatialCore {
 
     public boolean isMuted(int seat) { return (mutedMask & Seats.bit(seat)) != 0; }
 
+    public long silentMask() { return silentMask; }
+
+    public boolean isSilent(int seat) { return (silentMask & Seats.bit(seat)) != 0; }
+
+    /** Whether a relic with this seed sits in a silent seat (rf494). */
+    public boolean silentSeed(long seed) {
+        if (silentMask == 0) return false;
+        for (int i = 0; i < SEATS; i++) if (genomes[i] != null && genomes[i].seed() == seed && isSilent(i)) return true;
+        return false;
+    }
+
+    /**
+     * rf494 (Jams): a reactive or passive seat steps on, silent (works with no sound), off, and on again. Cast relics
+     * can't be (returns false).
+     */
+    public boolean cycleQuiet(int i) {
+        RelicGenome g = genomes[i];
+        if (g == null || !(g.isReactive() || g.isPassive())) return false;
+        long bit = Seats.bit(i);
+        if (isMuted(i)) return toggleMuted(i); // off -> on
+        if (!isSilent(i)) {
+            silentMask |= bit; // on -> silent
+            stateDirty = true;
+            return true;
+        }
+        silentMask &= ~bit; // silent -> off
+        return toggleMuted(i);
+    }
+
     /** Switches a reactive or passive slot off or back on. Cast relics can't be muted (returns false). */
     public boolean toggleMuted(int i) {
         RelicGenome g = genomes[i];
@@ -671,6 +704,7 @@ public final class SpatialCore {
         tag.putIntArray("LastMember", lastMember.clone());
         tag.putLong("ShardRolls", shardRolls);
         tag.putLong("MutedSeats", mutedMask);
+        tag.putLong("SilentSeats", silentMask);
         tag.put("Stats", stats.save());
         ListTag trinketList = new ListTag();
         for (int i = 0; i < TRINKETS; i++) {
@@ -717,6 +751,7 @@ public final class SpatialCore {
         for (int i = 0; i < SLOTS && i < lm.length; i++) lastMember[i] = Math.max(0, Math.min(Seats.MEMBERS - 1, lm[i]));
         shardRolls = tag.getLong("ShardRolls");
         mutedMask = seats ? tag.getLong("MutedSeats") : Seats.fromSlotMask(tag.getInt("Muted"));
+        silentMask = tag.getLong("SilentSeats");
         stats.load(tag.getCompound("Stats"));
         for (int i = 0; i < TRINKETS; i++) setTrinket(i, ItemStack.EMPTY);
         ListTag trinketList = tag.getList("Trinkets", Tag.TAG_COMPOUND);
@@ -746,6 +781,7 @@ public final class SpatialCore {
                 com.jams.relicforge.core.resource.ResourceRules.idOf(k)).map(e -> e.resource().keep()).orElse(false));
         shardRolls = other.shardRolls;
         mutedMask = other.mutedMask;
+        silentMask = other.silentMask;
         stats.copyFrom(other.stats);
         for (int i = 0; i < TRINKETS; i++) setTrinket(i, other.trinkets[i].copy());
         refreshLoadout();

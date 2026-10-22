@@ -296,7 +296,8 @@ public final class BoonInput {
     private static void fx(LocalPlayer player, RoleLoadout l, String boon, BoonCue cue, Vec3 dir) {
         RoleLoadout.Boon b = l.boon(boon);
         if (b == null) return;
-        BoonVfx.local(ClientCoreState.genome(b.slot()), cue, player.position(), dir, (float) b.magnitude());
+        com.jams.relicforge.client.vfx.ClientMuffle.run(ClientCoreState.isSilent(b.slot()), // rf494: a silent relic's boon
+                () -> BoonVfx.local(ClientCoreState.genome(b.slot()), cue, player.position(), dir, (float) b.magnitude()));
     }
 
     /** Which way the movement keys point now (forward if none). */

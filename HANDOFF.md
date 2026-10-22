@@ -9294,3 +9294,9 @@ or switch off the effect with its sound. Not playtested.
   (`PlayLevelSoundEvent`, except HOSTILE/NEUTRAL sources so creatures still cry out), and VfxPackets sent are marked
   `muted`, which `client/vfx/ClientMuffle` plays with sounds dropped. Something an effect schedules for later ticks
   is not muffled.
+- **Relics too (Jams, same day):** right-clicking a reactive or passive relic in the radial menu now steps it on ->
+  silent -> off -> on (`SpatialCore.cycleQuiet`, `silentMask` saved as `SilentSeats`, synced in `CoreStatePacket`,
+  label "Silent" in the radial). Off is the old mute. A silent seat's reactive firing (`ReactiveService.fire`), its data
+  boon's held effects and rules run inside `Muffle`, and every VfxPacket sent with that relic's seed goes out muted
+  (`Muffle.silentSeed`, over every watched core), so impacts and cues ticks later stay quiet too. Its local boon
+  visuals (dash, double jump) are muffled on the client. Cast relics can't be set silent.
