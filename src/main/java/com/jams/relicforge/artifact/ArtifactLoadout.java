@@ -31,7 +31,12 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
      * for the core's slots and "trinket4" on for pieces worn in Curios slots, or (rf398) "title0".."title2" for worn
      * titles.
      */
-    public record Piece(ArtifactProfile profile, String where) {}
+    /** A worn piece; {@code mode} is its property's (rf494, PropertyMode). */
+    public record Piece(ArtifactProfile profile, String where, PropertyMode mode) {
+        public Piece(ArtifactProfile profile, String where) {
+            this(profile, where, PropertyMode.ON);
+        }
+    }
 
     /**
      * A rule a piece (or a set) runs for its wearer.
@@ -41,9 +46,14 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
      * @param as     the relic it fires as when not the piece's own (a sigil stone's rules fire at the stone's rank,
      *               rf270), or null
      */
-    public record GearRule(MotifRule rule, ArtifactProfile source, String key, @javax.annotation.Nullable com.jams.relicforge.core.relic.RelicGenome as) {
+    public record GearRule(MotifRule rule, ArtifactProfile source, String key, @javax.annotation.Nullable com.jams.relicforge.core.relic.RelicGenome as,
+                           boolean silent) {
+        public GearRule(MotifRule rule, ArtifactProfile source, String key, @javax.annotation.Nullable com.jams.relicforge.core.relic.RelicGenome as) {
+            this(rule, source, key, as, false);
+        }
+
         public GearRule(MotifRule rule, ArtifactProfile source, String key) {
-            this(rule, source, key, null);
+            this(rule, source, key, null, false);
         }
 
         /** The relic the rule fires as. */
@@ -83,13 +93,13 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
             ItemStack stack = e.getItemBySlot(slot);
             if (!(stack.getItem() instanceof ArtifactItem item) || ArtifactItem.slotOf(item.kind()) != slot) continue;
             ArtifactProfile p = ArtifactNbt.profile(stack);
-            if (p != null) pieces.add(new Piece(p, slot.getName()));
+            if (p != null) pieces.add(new Piece(p, slot.getName(), PropertyMode.of(stack)));
         }
         for (int i = 0; i < trinkets.size(); i++) {
             ItemStack stack = trinkets.get(i);
             if (!(stack.getItem() instanceof ArtifactItem item) || !item.kind().trinket()) continue;
             ArtifactProfile p = ArtifactNbt.profile(stack);
-            if (p != null) pieces.add(new Piece(p, "trinket" + i));
+            if (p != null) pieces.add(new Piece(p, "trinket" + i, PropertyMode.of(stack)));
         }
         // rf398: worn titles count as pieces too.
         if (e instanceof net.minecraft.world.entity.player.Player player) pieces.addAll(com.jams.relicforge.research.TitleLoadout.pieces(player));
@@ -105,7 +115,12 @@ public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts
         for (Piece piece : pieces) {
             ArtifactProfile p = piece.profile();
             book = book.plus(p.relicBook());
-            for (int i = 0; i < p.gearRules().size(); i++) rules.add(new GearRule(p.gearRules().get(i), p, piece.where() + "/" + i));
+            for (int i = 0; i < p.gearRules().size(); i++) {
+                // rf494: a piece's property can be set silent or off (PropertyMode).
+                boolean property = p.propertyRule(i);
+                if (property && piece.mode() == PropertyMode.OFF) continue;
+                rules.add(new GearRule(p.gearRules().get(i), p, piece.where() + "/" + i, null, property && piece.mode() == PropertyMode.SILENT));
+            }
             // rf270: a sigil stone's rules fire at the stone's own rank and element.
             for (int n = 0; n < p.sigils().size(); n++) {
                 com.jams.relicforge.core.artifact.SigilProfile sp = p.sigils().get(n);

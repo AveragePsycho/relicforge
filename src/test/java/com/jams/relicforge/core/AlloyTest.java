@@ -153,6 +153,13 @@ class AlloyTest {
         ArtifactProfile pp = ArtifactProfile.of(pure, POOL);
         assertNotNull(pp.trait());
         assertEquals("copper", pp.trait().property().id());
+        // rf494: the property's rules are the last gear rules, so a piece's PropertyMode can pick them out.
+        int own = pp.trait().rules().size();
+        assertTrue(own > 0);
+        for (int i = 0; i < pp.gearRules().size(); i++) {
+            assertEquals(i >= pp.gearRules().size() - own, pp.propertyRule(i), "rule " + i);
+            if (pp.propertyRule(i)) assertSame(pp.trait().rules().get(i - (pp.gearRules().size() - own)), pp.gearRules().get(i));
+        }
 
         // Rose gold: copper base, a little gold.
         ArtifactGenome rose = GEN.alloyed(pure, clutch("copper", 3, "gold", 2), Map.of());
