@@ -103,13 +103,23 @@ final class PowerCueVfx {
             case SEAL -> seal(f, a, b, r, theme);
             case RELEASE_AURA -> releaseAura(f, a, r, theme);
             case SPIRIT_CUT -> spiritCut(f, a, b);
+            case FIGHT_PLATE -> FightVfx.plate(f, a, b, r, theme, rgb);
+            case FIGHT_PLATE_HIT -> FightVfx.plateHit(f, a, b, r, rgb);
+            case FIGHT_PLATE_BREAK -> FightVfx.plateBreak(f, a, b, r, rgb);
+            case FIGHT_ADAPT -> FightVfx.adapt(f, a, b, r, theme, rgb);
+            case FIGHT_RESIST -> FightVfx.resist(f, a, b, r, rgb);
+            case FIGHT_LINE -> FightVfx.line(f, a, b, r, rgb);
+            case FIGHT_GROUND -> FightVfx.ground(f, a, b, theme > 0, rgb);
+            case FIGHT_REEL -> FightVfx.reel(f, a, b, theme > 0, rgb);
+            case FIGHT_SWEEP -> FightVfx.sweep(f, a, r, theme > 0, rgb);
+            case FIGHT_SHRUG -> FightVfx.shrug(f, a, b, r, rgb);
         }
     }
 
     // --- helpers --------------------------------------------------------------------------------
 
     /** One of our own sprites (glyphs, shards, leaves...) in set colours. */
-    private static WorldParticleBuilder sprite(RegistryObject<LodestoneWorldParticleType> type, int from, int to, float scale, int life) {
+    static WorldParticleBuilder sprite(RegistryObject<LodestoneWorldParticleType> type, int from, int to, float scale, int life) {
         return WorldParticleBuilder.create(type)
                 .setColorData(Fx.color(from, to))
                 .setScaleData(GenericParticleData.create(scale * 0.6f, scale, 0f).setEasing(Easing.SINE_OUT, Easing.SINE_IN).build())
@@ -122,7 +132,7 @@ final class PowerCueVfx {
     }
 
     /** A soft glowing mote in a set colour. */
-    private static WorldParticleBuilder mote(Fx f, int from, int to, float scale, int life) {
+    static WorldParticleBuilder mote(Fx f, int from, int to, float scale, int life) {
         return f.glow(scale, life).setColorData(Fx.color(from, to));
     }
 
