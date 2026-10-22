@@ -426,7 +426,7 @@ public final class SenseRenderer {
             float hgt = e.getBbHeight(), wid = e.getBbWidth();
             float hx = (float) (at.x - cam.x), hy = (float) (at.y - cam.y + hgt * (e instanceof Player ? 0.68f : 0.58f)),
                     hz = (float) (at.z - cam.z);
-            float size = Mth.clamp(Math.min(wid, hgt) * 0.09f, 0.05f, 0.35f) * (1 + 0.45f * beat);
+            float size = Mth.clamp(Math.min(wid, hgt) * 0.07f, 0.04f, 0.28f) * (1 + 0.45f * beat);
             float alone = drawn == 0 ? 1.6f : 1f;
             cube(m, glow, hx, hy, hz, size * alone, lighten(s.color, 0.35f), Math.min(1, a * (0.6f + 0.6f * beat) * alone));
             Vector3f c = m.transformPosition(hx, hy, hz, new Vector3f());
@@ -536,9 +536,20 @@ public final class SenseRenderer {
 
         private static boolean takes(RenderType type) {
             if (type.mode() != VertexFormat.Mode.QUADS) return false;
-            String n = type.toString();
-            return !(n.contains("text") || n.contains("shadow") || n.contains("glint") || n.contains("eyes")
-                    || n.contains("swirl") || n.contains("outline") || n.contains("relicforge_sense"));
+            String n = name(type);
+            return !(n.startsWith("text") || n.contains("shadow") || n.contains("glint") || n.equals("eyes")
+                    || n.contains("swirl") || n.startsWith("outline") || n.startsWith("relicforge_sense"));
+        }
+
+        /**
+         * A render type's own name. Only the name: the whole string ("RenderType[name:CompositeState[..., outlineProperty=
+         * ...]]") names every shard and texture, so "outline" and "text" are in every one of them, and matching on it
+         * left every model out (rf495 drew hearts alone).
+         */
+        static String name(RenderType type) {
+            String s = type.toString();
+            int open = s.indexOf('['), colon = open < 0 ? -1 : s.indexOf(':', open + 1);
+            return open >= 0 && colon > open ? s.substring(open + 1, colon) : s;
         }
 
         @Override
