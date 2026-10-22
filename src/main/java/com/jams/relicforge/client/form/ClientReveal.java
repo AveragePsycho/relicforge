@@ -25,14 +25,15 @@ import java.util.Set;
 /**
  * What a reveal (rf225, effect.Illusions) lets the local player see through walls, and until when. Creatures and
  * blocks are kept apart, so a relic can show both at once; client.SenseRenderer draws them beside ore and life
- * sense, in the same outlines.
+ * sense, in the same look. Marks (what "marked" names: entity ids) are single creatures a power has fixed on, a
+ * survey's quarry or the mobs hunting you, sensed by this player alone rather than glowing for everyone.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class ClientReveal {
     private ClientReveal() {}
 
-    /** Creatures seen: "creatures", "monsters" or "players". */
-    public record Sight(String what, double radius, long until) {
+    /** Creatures seen: "creatures", "monsters" or "players", tinted towards the relic's {@code color}. */
+    public record Sight(String what, double radius, long until, int color) {
         public boolean sees(LivingEntity e) {
             return switch (what) {
                 case "monsters" -> e instanceof Enemy;
@@ -49,6 +50,11 @@ public final class ClientReveal {
         }
     }
 
+    /** Single creatures marked (entity id), until when, and the tint they're sensed in (0: none). */
+    public record Mark(long until, int color) {}
+
+    private static final java.util.Map<Integer, Mark> MARKS = new java.util.HashMap<>();
+
     @Nullable private static Sight sight;
     @Nullable private static Scan scan;
     private static boolean rescan;
@@ -57,11 +63,18 @@ public final class ClientReveal {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         long until = level.getGameTime() + msg.ticks();
-        if (msg.what().equals("ores") || msg.what().equals("blocks")) {
+        if (msg.what().equals("marked")) {
+            for (String id : msg.blocks()) {
+                try {
+                    MARKS.merge(Integer.parseInt(id), new Mark(until, msg.color()), (a, b) -> b.until() >= a.until() ? b : a);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        } else if (msg.what().equals("ores") || msg.what().equals("blocks")) {
             scan = new Scan(msg.what().equals("ores"), resolve(msg), msg.radius(), until, msg.color());
             rescan = true;
         } else {
-            sight = new Sight(msg.what(), msg.radius(), until);
+            sight = new Sight(msg.what(), msg.radius(), until, msg.color());
         }
     }
 
@@ -100,6 +113,15 @@ public final class ClientReveal {
         return scan;
     }
 
+    /** The creatures marked just now, by entity id (live: don't keep it). */
+    public static java.util.Map<Integer, Mark> marks() {
+        if (!MARKS.isEmpty()) {
+            long now = now();
+            MARKS.values().removeIf(m -> m.until() <= now);
+        }
+        return MARKS;
+    }
+
     /** Whether a new scan began since last asked: it's looked for at once rather than at the next half second. */
     public static boolean takeRescan() {
         boolean r = rescan;
@@ -112,5 +134,6 @@ public final class ClientReveal {
         if (!event.getLevel().isClientSide()) return;
         sight = null;
         scan = null;
+        MARKS.clear();
     }
 }

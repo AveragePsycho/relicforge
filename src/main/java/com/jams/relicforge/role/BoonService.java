@@ -253,12 +253,10 @@ public final class BoonService {
         return true;
     }
 
-    /** Psychic rider: anything hunting you glows faintly for a couple of seconds. */
+    /** Psychic rider: you sense anything hunting you through walls for a couple of seconds (rf495: yours alone, no glow). */
     private static void markHunters(ServerPlayer player) {
-        for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(PSYCHIC_RADIUS),
-                m -> m.getTarget() == player)) {
-            mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0, true, false, false));
-        }
+        com.jams.relicforge.effect.Illusions.mark(player, player.level().getEntitiesOfClass(Mob.class,
+                player.getBoundingBox().inflate(PSYCHIC_RADIUS), m -> m.getTarget() == player), 50, 0);
     }
 
     /** Called on logout, death and dimension change: nothing of the boons is left in the world. */

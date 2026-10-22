@@ -53,11 +53,10 @@ public final class SodiumLantern {
         int ticks = (int) Math.round(seconds * 20);
         double r = Math.min(range, IllusionRules.MAX_SIGHT);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new RevealPacket("monsters", (float) r, ticks, List.of(), COLOUR));
-        int found = 0;
-        for (MimicFacsimile m : level.getEntitiesOfClass(MimicFacsimile.class, player.getBoundingBox().inflate(r), MimicFacsimile::shownDisguise)) {
-            m.addEffect(new MobEffectInstance(MobEffects.GLOWING, ticks, 0, false, false));
-            found++;
-        }
+        // rf495: the disguised are sensed by the holder alone (client.SenseRenderer), not lit for everyone.
+        List<MimicFacsimile> hidden = level.getEntitiesOfClass(MimicFacsimile.class, player.getBoundingBox().inflate(r), MimicFacsimile::shownDisguise);
+        com.jams.relicforge.effect.Illusions.mark(player, hidden, ticks, COLOUR);
+        int found = hidden.size();
         List<double[]> spots = traps(level, player.blockPosition(), r);
         found += spots.size();
         if (!spots.isEmpty()) LIT.put(player.getUUID(), new Lit(level.dimension(), spots, level.getGameTime() + ticks));
