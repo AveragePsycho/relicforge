@@ -43,6 +43,13 @@ public final class WorkState {
     public int reheats;
     /** The player skipped the minigames (accessibility): a fixed Plain result. */
     public boolean skipped;
+    /**
+     * The stage whose minigame is open on this work, or null. Set when a station opens it and cleared when its result
+     * comes back: still set at the next station use means the player walked away from it, which counts (rf486).
+     */
+    public Stage open;
+    /** Stages played again by spending a Phoenix Cinder (rf486): once each, and a retried work never rises into Fabled. */
+    public final java.util.Set<Stage> retried = java.util.EnumSet.noneOf(Stage.class);
 
     public boolean done(Stage s) {
         return scores.containsKey(s);

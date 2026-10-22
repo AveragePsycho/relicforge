@@ -285,6 +285,23 @@ class WorkshopTest {
     }
 
     @Test
+    void aRetriedWorkNeverRisesIntoFabled() {
+        // rf486: a Phoenix Cinder buys a better work at its own rank, never a sure Fabled or Mythic.
+        WorkState relic = scored(1, Rarity.RARE, WorkshopTier.TEMPERED);
+        relic.kind = JobKind.FUSION;
+        relic.retried.add(Stage.SHAPE);
+        assertEquals(Rarity.RARE, Grading.grade(relic).rarity());
+        assertEquals(Quality.PERFECT, Grading.grade(relic).quality());
+        WorkState fabled = scored(1, Rarity.FABLED, WorkshopTier.RESONANT);
+        fabled.kind = JobKind.FUSION;
+        fabled.retried.add(Stage.QUENCH);
+        assertEquals(Rarity.FABLED, Grading.grade(fabled).rarity(), "nor Fabled into Mythic");
+        WorkState low = scored(1, Rarity.UNCOMMON, WorkshopTier.TEMPERED);
+        low.retried.add(Stage.HEAT);
+        assertEquals(Rarity.RARE, Grading.grade(low).rarity(), "below Fabled a Perfect still promotes");
+    }
+
+    @Test
     void reheatingCostsALittlePurity() {
         WorkState w = new WorkState();
         w.scores.put(Stage.HEAT, 1.0);

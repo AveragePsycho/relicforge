@@ -21,7 +21,8 @@ import java.util.List;
  * What every crafting minigame screen shares, the forge's ({@link WorkshopScreen}) and the alchemy lab's
  * (rf113, {@code client.alchemy.LabScreen}): the panel, the title and the hint line, a local shake for hits,
  * sounds, the optional Skip button, and closing once the result is sent. The game itself never pauses: the
- * world goes on around the player. Walking away, or losing the work from the hand, closes it with no result.
+ * world goes on around the player. Walking away, or losing the work from the hand, closes it with no result, and
+ * so does Escape; for the forge that counts as leaving the stage (rf486, {@link #sendLeave}).
  *
  * A finished game shows its results card (rf191: a grade, where the score came from and what cost points, and the
  * personal best, see {@link Bests}) until the player clicks or presses a key. A practice run (sneak with an empty
@@ -79,6 +80,13 @@ public abstract class MinigameScreen extends Screen {
 
     /** Tells the server the player skipped (accessibility). */
     protected abstract void sendSkip();
+
+    /**
+     * The game closed before it sent a result (rf486: leaving counts, so Escape is no free second try). The forge tells
+     * the server; the alchemy lab's games don't need to.
+     */
+    protected void sendLeave() {
+    }
 
     /** A practice run: nothing is held, nothing is sent (rf191). */
     protected boolean practice() {
@@ -180,6 +188,15 @@ public abstract class MinigameScreen extends Screen {
         if (report == null || ticks < reportAt + 6) return false;
         onClose();
         return true;
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (!sent && !practice()) {
+            sent = true;
+            sendLeave();
+        }
     }
 
     private void skip() {

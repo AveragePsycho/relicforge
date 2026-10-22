@@ -372,6 +372,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SatchelRevealPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SatchelRevealPacket::encode).decoder(SatchelRevealPacket::decode)
                 .consumerMainThread(SatchelRevealPacket::handle).add();
+        // rf486: a forging stage's minigame closed without a result (leaving counts).
+        CHANNEL.messageBuilder(StageLeavePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(StageLeavePacket::encode).decoder(StageLeavePacket::decode)
+                .consumerMainThread(StageLeavePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

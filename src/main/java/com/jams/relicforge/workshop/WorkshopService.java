@@ -39,6 +39,7 @@ import com.jams.relicforge.item.RelicShardItem;
 import com.jams.relicforge.network.ForgeFxPacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.StageOpenPacket;
+import com.jams.relicforge.network.StageLeavePacket;
 import com.jams.relicforge.network.StageResultPacket;
 import com.jams.relicforge.network.VfxPacket;
 import com.jams.relicforge.registry.ModItems;
@@ -299,6 +300,12 @@ public final class WorkshopService {
         Stage next = w.next();
         long now = player.level().getGameTime();
         double heat = WorkpieceNbt.heat(stack, now);
+        // rf486: a stage left open (the game closed without a result, the player logged off) is settled first.
+        if (w.open != null) {
+            PENDING.remove(player.getUUID());
+            abandon(player, hand, stack, w, pos, heat, tier.window);
+            return;
+        }
 
         // The furnace also reheats a work that's past its heat stage.
         if (station == Station.BELLOWS_FURNACE && w.done(Stage.HEAT)) {
@@ -388,6 +395,9 @@ public final class WorkshopService {
             }
         }
         PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window, heat));
+        // Marked on the work itself, so leaving the game counts even if the leave never reaches the server (rf486).
+        w.open = stage;
+        WorkpieceNbt.write(stack, w);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
                 window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids,
                 glyphs, false));
@@ -616,12 +626,24 @@ public final class WorkshopService {
             case QUENCH -> quench != null ? quench.ticks() : 0;
         };
         long took = now - p.openedAt;
+        PENDING.remove(player.getUUID());
         if (!msg.skip() && !msg.disaster() && took < honest / 4) {
+            // rf486: not a free second try either; it counts as leaving the game.
             tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
+            abandon(player, hand, stack, w, msg.pos(), p.heat, p.window);
             return;
         }
-        PENDING.remove(player.getUUID());
+        w.open = null;
+        record(player, hand, stack, w, msg, plausible(clamp(msg.score()), took, honest), quench, p.heat, p.window);
+    }
 
+    /**
+     * Writes a stage's result on the work (or finishes or shatters it). {@code quench} is the server's replay of the
+     * quench (null for other stages and skips), {@code heat} and {@code window} what the stage opened with.
+     */
+    private static void record(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, StageResultPacket msg, double score,
+                               @Nullable QuenchGame quench, double heat, double window) {
+        long now = player.level().getGameTime();
         if (msg.skip()) {
             w.skipped = true;
             for (Stage s : Stage.values()) w.scores.putIfAbsent(s, Grading.PLAIN);
@@ -632,7 +654,6 @@ public final class WorkshopService {
             shatter(player, hand, stack, w, msg.pos());
             return;
         }
-        double score = plausible(clamp(msg.score()), took, honest);
         switch (msg.stage()) {
             case HEAT -> {
                 w.scores.put(Stage.HEAT, score);
@@ -666,13 +687,13 @@ public final class WorkshopService {
                         && takeLowestShards(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1))) m = Medium.WATER;
                 // The quench was replayed above from the client's dips and lifts and the heat the trough
                 // opened with, so hardness and strain are the server's own.
-                if (m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, p.heat, p.window, msg.dips());
-                double window = QuenchGame.window(p.window);
+                if (quench == null || m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, heat, window, msg.dips());
+                double band = QuenchGame.window(window);
                 w.medium = m;
                 w.hardness = quench.hardness();
                 w.brittleness = quench.brittleness();
                 // The client's score is taken up to what the accessibility widening (at most 2x) allows.
-                w.scores.put(Stage.QUENCH, Math.max(quench.score(window), Math.min(score, quench.score(window * 2))));
+                w.scores.put(Stage.QUENCH, Math.max(quench.score(band), Math.min(score, quench.score(band * 2))));
                 if (w.score(Stage.QUENCH) >= Grading.PERFECT) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/quench_perfect");
                 WorkpieceNbt.write(stack, w);
                 finish(player, hand, stack, w, msg.pos());
@@ -685,6 +706,55 @@ public final class WorkshopService {
         tell(player, Component.translatable("message.relicforge.workshop.stage_done",
                 Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
                 Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.GOLD);
+    }
+
+    // --- leaving a stage (rf486) ---------------------------------------------------------------
+
+    /** The client closed a stage's game without a result: settle it now (see {@link #abandon}). */
+    public static void leave(ServerPlayer player, StageLeavePacket msg) {
+        Pending p = PENDING.get(player.getUUID());
+        if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
+        PENDING.remove(player.getUUID());
+        InteractionHand hand = msg.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack stack = player.getItemInHand(hand);
+        // Out of the hand, the work keeps its open mark and is settled at the next station it's used on.
+        if (hand != p.hand || !WorkpieceNbt.is(stack)) return;
+        WorkState w = WorkpieceNbt.read(stack);
+        if (w.open != msg.stage()) return;
+        abandon(player, hand, stack, w, msg.pos(), p.heat, p.window);
+    }
+
+    /**
+     * Walking away from a stage's game counts (rf486: Escape used to give a free second try). With a Phoenix Cinder in the
+     * inventory, and the stage not retried before on this work, one burns up and the stage is left to play again: the
+     * cinder flares at the station, nothing is said. Otherwise the stage is botched: it scores nothing (a quench left to
+     * cool in the air, every rune at the table broken) and the work moves on, or finishes after the quench.
+     */
+    static void abandon(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at, double heat, double window) {
+        Stage stage = w.open;
+        w.open = null;
+        if (stage == null || stage != w.next()) {
+            WorkpieceNbt.write(stack, w);
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        if (!w.retried.contains(stage) && take(player.getInventory(), s -> s.is(ModItems.PHOENIX_CINDER.get()), 1)) {
+            w.retried.add(stage);
+            WorkpieceNbt.write(stack, w);
+            level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
+            level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
+            level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 24, 0.2, 0.35, 0.2, 0.06);
+            level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 6, 0.15, 0.1, 0.15, 0);
+            return;
+        }
+        level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4f, 0.5f);
+        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.8f);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.25, 0.2, 0.25, 0.01);
+        StageResultPacket botched = new StageResultPacket(at, stage, hand == InteractionHand.OFF_HAND, false, false, 0, 0, "",
+                List.of(), List.of(), Medium.WATER.ordinal(), List.of(), List.of());
+        QuenchGame quench = stage == Stage.QUENCH ? QuenchGame.replay(Medium.WATER, heat, window, List.of()) : null;
+        record(player, hand, stack, w, botched, 0, quench, heat, window);
     }
 
     /** Least honest time for the anvil's eight strikes, in ticks (a fast smith manages about ten a strike). */

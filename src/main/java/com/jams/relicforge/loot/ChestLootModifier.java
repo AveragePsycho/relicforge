@@ -106,6 +106,7 @@ public class ChestLootModifier extends LootModifier {
                 case SHARD -> out.add(RelicShardItem.create(roll.rarity(), r.affinity(), roll.count()));
             }
         });
+        if (ChestLoot.rollCinder(r.tier(), rng, multiplier)) out.add(new ItemStack(com.jams.relicforge.registry.ModItems.PHOENIX_CINDER.get()));
         for (String kind : ChestLoot.rollUtility(r, rng, multiplier)) {
             UtilityLootModifier.chestPiece(kind, random).ifPresent(out::add);
         }

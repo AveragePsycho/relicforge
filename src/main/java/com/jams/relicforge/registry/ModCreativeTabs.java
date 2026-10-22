@@ -56,6 +56,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.QUENCH_TROUGH.get());
                 output.accept(ModItems.FORGE_TONGS.get());
                 output.accept(ModItems.FORGE_FLUX.get());
+                output.accept(ModItems.PHOENIX_CINDER.get());
                 for (var base : com.jams.relicforge.core.workshop.Blueprints.drawable(RelicContent.artifacts(), null)) {
                     output.accept(com.jams.relicforge.item.BlueprintItem.create(base.id()));
                 }

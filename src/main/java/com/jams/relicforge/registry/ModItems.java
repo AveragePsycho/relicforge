@@ -388,6 +388,10 @@ public final class ModItems {
     /** Spent at a station to widen that stage's timing window (see WorkshopService). */
     public static final RegistryObject<Item> FORGE_FLUX = ITEMS.register("forge_flux",
             () -> new com.jams.relicforge.item.FluxItem(new Item.Properties()));
+    /** Spent when the smith walks away from a stage's minigame, so the stage can be played again (rf486, WorkshopService.abandon). */
+    public static final RegistryObject<Item> PHOENIX_CINDER = ITEMS.register("phoenix_cinder",
+            () -> new com.jams.relicforge.item.PhoenixCinderItem(new Item.Properties().stacksTo(16).fireResistant()
+                    .rarity(net.minecraft.world.item.Rarity.RARE)));
     /** A Blueprint (item.BlueprintItem): one artifact base drawn up, spent at the Forge Anvil to choose the work's base. */
     public static final RegistryObject<Item> BLUEPRINT = ITEMS.register("blueprint",
             () -> new com.jams.relicforge.item.BlueprintItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));

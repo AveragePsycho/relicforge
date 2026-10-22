@@ -9072,3 +9072,46 @@ player meets the Heads and the Backrooms as before. Not playtested.
   0.4 shrug control chains. Same tells as the Heads' (colour ring, shield thud, poof).
 - Not done: the Leviathan and the overworld bosses don't read fights yet; plating is particles and sounds, not a model
   change on the body.
+
+## rf486: leaving a forging stage counts; the Phoenix Cinder buys a second try
+
+Jams (2026-10-22): pressing Escape during a forging minigame let a player play the stage again and again; make that a
+feature, paid for with a rare resource. Not playtested.
+- **Leaving counts:** `WorkshopService.open` marks the stage open on the work (`WorkState.open`, NBT `Open`). Closing the
+  game without a result (Escape, walking off, the work out of hand, dying) sends `StageLeavePacket`
+  (`MinigameScreen.removed` -> `WorkshopScreen.sendLeave`); the server settles it in `abandon`. A work still marked open
+  (no leave packet: a logout, a modded client) is settled the same way at the next station it's used on, before
+  anything else. A result rejected as too fast (rf310) counts as leaving too, so it's no free try either.
+- **Botched:** with no cinder, the stage scores 0 (heat, form, stability), a quench is replayed as left to cool in the
+  air, and every rune at the table is broken; the usual actionbar line shows the 0%. Smoke and a dull anvil thunk.
+- **Phoenix Cinder** (`phoenix_cinder`, `item/PhoenixCinderItem`, Rare, stacks to 16, model in
+  `tools/gen_item_models.py`: a stepped charcoal lump with its core glowing through and a two-block flame): carried in
+  the inventory, one burns when the smith leaves a stage, and the stage stays unplayed to try again (fuel again at
+  the furnace). Once per stage per work (`WorkState.retried`, NBT `Retried`). No chat: a flame burst and a resonant
+  chime at the station. Tooltip only hints ("Some work deserves a second heat").
+- **No sure Fabled+:** `Grading.intoFabled` also stops a Perfect forging lifting a work with any retried stage into
+  Fabled or Mythic (below Fabled it still promotes). `WorkshopTest.aRetriedWorkNeverRisesIntoFabled`.
+- **Source:** chests only, through the chest tiers' new `cinder_chance` (`ChestLoot.rollCinder`, capped at 15% however
+  the server scales chest odds): dungeon 2%, treasure 5%, none in common/default chests.
+
+## rf487: Blueprints choose an artifact's base at the anvil
+
+Jams: "a resource called blueprints for deciding base types of items like armor in the forging stage, used from the
+player's inventory during the anvil stage." The anvil already picked the kind (chestpiece, greatsword); the base
+within it (cloth robe .. heavy warplate, claymore or zweihander) was rolled. Not playtested.
+- **Item:** `item/BlueprintItem` (`relicforge:blueprint`, NBT `Base`, stacks to 16 per base), named "<Base> Blueprint",
+  tooltip the kind and armour class only. Model `tools/gen_blueprint.py` (blue gridded sheet between two rolls, a cord,
+  a plan in white lines). Preview: /mnt/project-files/blueprints/blueprint_model.png.
+- **Anvil:** `WorkshopService.patterns(player, ...)` adds `"<kind>/<base>"` options (`core/workshop/Blueprints`) for
+  each carried blueprint that fits a kind on offer and the work's rank. `AnvilScreen`: kinds with a blueprint are in
+  blueprint blue; picking one asks a second question (its blueprints, or "Leave to chance"). The SHAPE result spends
+  one (creative free) and stores `WorkState.base` (`Base` in the workpiece NBT); a work that already took that base
+  (anvil replayed after a Phoenix Cinder) doesn't pay twice. `planned()` and `finish()` roll through
+  `WorkshopService.artifact`: kind+base, then kind, then anything. Same seed forks, so the table's affix slots still
+  line up; rank is untouched (no new route to Fabled, see rf325).
+- **Sources:** chest tiers' `blueprint_chance` (common 3%, default 4%, dungeon 6%, treasure 8%); a rule can set its own
+  `blueprint_chance` and hold them to one category (`blueprints`): village armourer/weaponsmith/toolsmith chests 30%
+  of their trade (they stay excluded for relics). `village/BlueprintTrades`: Journeyman armourer, weaponsmith and
+  toolsmith sell one base of their trade, 14 emeralds + paper, 2 uses. Only gear kinds with more than one base are
+  drawn (tools: just the awls). Guide: one sentence on the anvil caption.
+- Tests: `BlueprintsTest`.

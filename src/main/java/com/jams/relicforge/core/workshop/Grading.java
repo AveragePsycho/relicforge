@@ -12,7 +12,8 @@ import com.jams.relicforge.core.relic.Rarity;
  *       Flawed below.</li>
  *   <li>Rarity: the inputs' rarity, one down if a Fabled or Mythic work came off the altar barely
  *       stable (under 0.45: the old "partial formation"), one up for a Perfect forging if the
- *       workshop's tier makes it.</li>
+ *       workshop's tier makes it (never into Fabled for an artifact, nor into Fabled or Mythic for a work with a
+ *       retried stage).</li>
  *   <li>Flaws: one for a Flawed forging, one more each for a quench left brittle (0.5, 0.8), and on
  *       Fabled and Mythic work one per rune broken at the Inscription Table (rf191); two at most.</li>
  *   <li>A relic's potency: its rolled potency times quality, hardness (0.96 to 1.04), the medium,
@@ -75,9 +76,11 @@ public final class Grading {
 
     /**
      * rf325: a Perfect forging never lifts an artifact into Fabled. Only a Fabled material (a Lattice Ingot) starts
-     * one there; a piece already Fabled can still go on to Mythic.
+     * one there; a piece already Fabled can still go on to Mythic. rf486: nor does it lift any work that had a stage
+     * retried with a Phoenix Cinder into Fabled or Mythic, so cinders buy better work at its own rank, never a rank up there.
      */
     static boolean intoFabled(WorkState w, Rarity r) {
+        if (!w.retried.isEmpty() && r.promoted().atLeast(Rarity.FABLED)) return true;
         return !w.kind.relic() && !r.atLeast(Rarity.FABLED) && r.promoted().atLeast(Rarity.FABLED);
     }
 
