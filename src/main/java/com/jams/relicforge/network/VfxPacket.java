@@ -25,7 +25,8 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
                         Vec3 a, Vec3 b, float radius, float strength, boolean muted) {
     /** rf494: muted (a silent piece's property, artifact.Muffle) plays its look with no sound. */
     public VfxPacket(Kind kind, long seed, int rarity, String delivery, List<String> elements, Vec3 a, Vec3 b, float radius, float strength) {
-        this(kind, seed, rarity, delivery, elements, a, b, radius, strength, com.jams.relicforge.artifact.Muffle.active());
+        this(kind, seed, rarity, delivery, elements, a, b, radius, strength,
+                com.jams.relicforge.artifact.Muffle.active() || (seed != 0 && com.jams.relicforge.artifact.Muffle.silentSeed(seed)));
     }
 
     public enum Kind {

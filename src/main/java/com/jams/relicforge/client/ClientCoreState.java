@@ -44,6 +44,8 @@ public final class ClientCoreState {
     public static long toggledMask;
     public static int channeling = -1;
     public static long mutedMask;
+    /** rf494: seats set silent (CoreStatePacket). */
+    public static long silentMask;
 
     static {
         Arrays.fill(STACKS, ItemStack.EMPTY);
@@ -204,6 +206,8 @@ public final class ClientCoreState {
     public static int cooldown(int i) { return COOLDOWNS[i]; }
 
     public static boolean isMuted(int seat) { return (mutedMask & Seats.bit(seat)) != 0; }
+
+    public static boolean isSilent(int seat) { return (silentMask & Seats.bit(seat)) != 0; }
 
     public static boolean isToggled(int seat) { return (toggledMask & Seats.bit(seat)) != 0; }
 

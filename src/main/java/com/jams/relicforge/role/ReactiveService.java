@@ -306,6 +306,11 @@ public final class ReactiveService {
      * @param at     where it happened (the victim of a kill; where elemental damage came from)
      */
     public static void fire(ServerPlayer player, SpatialCore core, RoleLoadout.Reactive r, @Nullable Entity source, @Nullable Vec3 at) {
+        // rf494: a relic set silent goes off with no sound.
+        com.jams.relicforge.artifact.Muffle.run(core.isSilent(r.slot()), () -> fireNow(player, core, r, source, at));
+    }
+
+    private static void fireNow(ServerPlayer player, SpatialCore core, RoleLoadout.Reactive r, @Nullable Entity source, @Nullable Vec3 at) {
         int slot = r.slot();
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
