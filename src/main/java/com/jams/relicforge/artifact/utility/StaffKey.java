@@ -254,6 +254,11 @@ public final class StaffKey {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (door.kind == Kind.OUT) {
+            // Out of the Backrooms: Leave / Stay first (out() checks the door is still open).
+            com.jams.relicforge.backrooms.LeaveConfirm.ask(p, door.lower, () -> out(p, level, door));
+            return;
+        }
         MinecraftServer server = level.getServer();
         // Next tick: leaving mid-click would send this door's block updates to the dimension you arrive in.
         Runnable go = switch (door.kind) {
@@ -268,7 +273,7 @@ public final class StaffKey {
                     p.teleportTo(holder.getX(), holder.getY(), holder.getZ());
                 }
             };
-            case OUT -> () -> out(p, level, door);
+            case OUT -> () -> {}; // asked above
             case BACK -> () -> back(p, level, door);
         };
         server.tell(new net.minecraft.server.TickTask(server.getTickCount() + 1, go));
