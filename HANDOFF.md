@@ -9094,6 +9094,39 @@ feature, paid for with a rare resource. Not playtested.
 - **Source:** chests only, through the chest tiers' new `cinder_chance` (`ChestLoot.rollCinder`, capped at 15% however
   the server scales chest odds): dungeon 2%, treasure 5%, none in common/default chests.
 
+## rf487: leaving an alchemy lab stage counts too
+
+Jams (2026-10-22): close the lab's Escape retry the same way as rf486. Not playtested.
+- `BrewState.open`/`retried` (vessel NBT `Open`, `Retried`) as at the forge. `LabService.useStation`/`useAltar` mark the
+  stage open and settle a still-open one first; `LabScreen.sendLeave` sends `LabLeavePacket`, and a brew's altar game
+  sends the forge's `StageLeavePacket`, which `WorkshopService.leave` hands to `LabService.altarLeave`. A result
+  rejected as too fast counts as leaving.
+- `LabService.abandon`: a Phoenix Cinder burns (`WorkshopService.burnCinder`, once per stage per brew) and the stage is
+  left to replay, else it scores 0 (`WorkshopService.botched` fx; a botched seal bottles a draught).
+- `Brewing.grade`: a brew with a retried stage never promotes into Fabled or Mythic (AlchemyTest).
+
+## rf488: Blueprints choose an artifact's base at the anvil
+
+Jams: "a resource called blueprints for deciding base types of items like armor in the forging stage, used from the
+player's inventory during the anvil stage." The anvil already picked the kind (chestpiece, greatsword); the base
+within it (cloth robe .. heavy warplate, claymore or zweihander) was rolled. Not playtested.
+- **Item:** `item/BlueprintItem` (`relicforge:blueprint`, NBT `Base`, stacks to 16 per base), named "<Base> Blueprint",
+  tooltip the kind and armour class only. Model `tools/gen_blueprint.py` (blue gridded sheet between two rolls, a cord,
+  a plan in white lines). Preview: /mnt/project-files/blueprints/blueprint_model.png.
+- **Anvil:** `WorkshopService.patterns(player, ...)` adds `"<kind>/<base>"` options (`core/workshop/Blueprints`) for
+  each carried blueprint that fits a kind on offer and the work's rank. `AnvilScreen`: kinds with a blueprint are in
+  blueprint blue; picking one asks a second question (its blueprints, or "Leave to chance"). The SHAPE result spends
+  one (creative free) and stores `WorkState.base` (`Base` in the workpiece NBT); a work that already took that base
+  (anvil replayed after a Phoenix Cinder) doesn't pay twice. `planned()` and `finish()` roll through
+  `WorkshopService.artifact`: kind+base, then kind, then anything. Same seed forks, so the table's affix slots still
+  line up; rank is untouched (no new route to Fabled, see rf325).
+- **Sources:** chest tiers' `blueprint_chance` (common 3%, default 4%, dungeon 6%, treasure 8%); a rule can set its own
+  `blueprint_chance` and hold them to one category (`blueprints`): village armourer/weaponsmith/toolsmith chests 30%
+  of their trade (they stay excluded for relics). `village/BlueprintTrades`: Journeyman armourer, weaponsmith and
+  toolsmith sell one base of their trade, 14 emeralds + paper, 2 uses. Only gear kinds with more than one base are
+  drawn (tools: just the awls). Guide: one sentence on the anvil caption.
+- Tests: `BlueprintsTest`.
+
 ## rf489: Alloying, artifacts from a clutch of materials
 
 Jams (2026-10-22, design doc "Artifact alloying design", answers 1A-12A with 9A and 11B). Not playtested.

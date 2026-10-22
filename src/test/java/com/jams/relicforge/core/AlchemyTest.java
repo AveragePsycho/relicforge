@@ -201,6 +201,16 @@ class AlchemyTest {
         Brewing.Outcome o = Brewing.grade(s);
         assertEquals(Quality.PERFECT, o.quality());
         assertEquals(Rarity.RARE, o.rarity(), "a Perfect Uncommon brew is promoted");
+        s.retried.add(AlchemyStage.STEEP);
+        assertEquals(Rarity.RARE, Brewing.grade(s).rarity(), "a retried stage still promotes below Fabled (rf487)");
+        s.rarity = Rarity.RARE;
+        s.tier = WorkshopTier.RESONANT;
+        assertEquals(Rarity.RARE, Brewing.grade(s).rarity(), "but never into Fabled");
+        s.retried.clear();
+        assertEquals(Rarity.FABLED, Brewing.grade(s).rarity(), "as an unretried Perfect Rare would");
+        s.rarity = Rarity.UNCOMMON;
+        s.tier = WorkshopTier.TEMPERED;
+        s.retried.clear();
         Brew brew = Brewing.finish(s);
         assertEquals(15, brew.keepDays());
         assertEquals(3, Brewing.flasks(s));

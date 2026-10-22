@@ -77,6 +77,12 @@ public abstract class LabScreen extends MinigameScreen {
     }
 
     @Override
+    protected void sendLeave() {
+        if (practice()) return;
+        ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.LabLeavePacket(open.pos(), open.stage(), open.offhand()));
+    }
+
+    @Override
     protected void sendSkip() {
         if (practice()) return;
         ModNetwork.CHANNEL.sendToServer(new LabResultPacket(open.pos(), open.stage(), open.offhand(), true, 0, 0));

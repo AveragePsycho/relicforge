@@ -38,7 +38,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Relics, artifacts, shards and utility artifacts in chests, every mod's included (rf364). Which chests and how good
+ * Relics, artifacts, shards, utility artifacts and blueprints in chests, every mod's included (rf364). Which chests and how good
  * they are come from the chest tiers ({@link ChestLootData}, {@code data/relicforge/relicforge_chest_loot/}); the
  * server's {@code [loot]} config turns it off or scales the odds. Only chest-like rolls count: a roll with a position and
  * no block, tool, damage or non-player entity behind it (chests, barrels, chest minecarts, Lootr's per-player chests).
@@ -109,6 +109,11 @@ public class ChestLootModifier extends LootModifier {
         if (ChestLoot.rollCinder(r.tier(), rng, multiplier)) out.add(new ItemStack(com.jams.relicforge.registry.ModItems.PHOENIX_CINDER.get()));
         for (String kind : ChestLoot.rollUtility(r, rng, multiplier)) {
             UtilityLootModifier.chestPiece(kind, random).ifPresent(out::add);
+        }
+        if (ChestLoot.rollBlueprint(r, rng, multiplier)) {
+            var base = com.jams.relicforge.core.workshop.Blueprints.draw(RelicContent.artifacts(),
+                    com.jams.relicforge.core.artifact.ArtifactCategory.byId(r.blueprints()), rng);
+            if (base != null) out.add(com.jams.relicforge.item.BlueprintItem.create(base.id()));
         }
         return out;
     }

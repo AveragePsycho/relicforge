@@ -88,7 +88,8 @@ public class WorkpieceItem extends Item {
         tooltip.add(Component.translatable("tooltip.relicforge.workpiece.tier", Component.translatable("workshop.relicforge.tier." + w.tier.id()))
                 .withStyle(ChatFormatting.GRAY));
         if (!w.lean.isEmpty()) {
-            Component lean = Component.translatable(w.kind.patternKey(w.lean));
+            Component lean = w.base.isEmpty() ? Component.translatable(w.kind.patternKey(w.lean))
+                    : Component.translatable("tooltip.relicforge.workpiece.drawn", Component.translatable(w.kind.patternKey(w.lean)), BlueprintItem.baseName(w.base));
             tooltip.add(Component.translatable("tooltip.relicforge.workpiece.pattern", lean).withStyle(ChatFormatting.GRAY));
         }
         for (Stage s : Stage.values()) {

@@ -376,6 +376,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(StageLeavePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(StageLeavePacket::encode).decoder(StageLeavePacket::decode)
                 .consumerMainThread(StageLeavePacket::handle).add();
+        // rf487: an alchemy lab stage's game closed without a result (leaving counts there too).
+        CHANNEL.messageBuilder(LabLeavePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LabLeavePacket::encode).decoder(LabLeavePacket::decode)
+                .consumerMainThread(LabLeavePacket::handle).add();
         // rf489: the named alloys a player has made, for their Smith's Guide.
         CHANNEL.messageBuilder(AlloyBookPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(AlloyBookPacket::encode).decoder(AlloyBookPacket::decode)

@@ -36,6 +36,10 @@ public final class BrewState {
     public String sealWhen = "", sealHow = "";
     /** The player skipped the minigames (accessibility): a fixed Plain result. */
     public boolean skipped;
+    /** The stage whose game is open on this brew, or null: leaving the game counts, as at the forge (rf487). */
+    public AlchemyStage open;
+    /** Stages played again by spending a Phoenix Cinder (rf487): once each, and a retried brew never rises into Fabled. */
+    public final java.util.Set<AlchemyStage> retried = java.util.EnumSet.noneOf(AlchemyStage.class);
 
     public static BrewState of(BrewPlan plan, WorkshopTier tier, long seed) {
         BrewState s = new BrewState();

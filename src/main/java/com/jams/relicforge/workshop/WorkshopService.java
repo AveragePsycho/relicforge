@@ -21,6 +21,7 @@ import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.stats.StatFormat;
+import com.jams.relicforge.core.workshop.Blueprints;
 import com.jams.relicforge.core.workshop.Grading;
 import com.jams.relicforge.core.workshop.HeatGame;
 import com.jams.relicforge.core.workshop.JobKind;
@@ -384,7 +385,7 @@ public final class WorkshopService {
         List<String> glyphs = new ArrayList<>();
         switch (stage) {
             case HEAT -> options.addAll(meltOrder(w)); // rf489: an alloy's materials, in the order they melt
-            case SHAPE -> options.addAll(patterns(stack, w));
+            case SHAPE -> options.addAll(patterns(player, stack, w));
             case INSCRIBE -> {
                 choices.addAll(candidates(player, stack, w));
                 for (RuneScript.Glyph g : script(player, w, choices.size())) glyphs.add(g.encode());
@@ -493,12 +494,25 @@ public final class WorkshopService {
         }
     }
 
-    /** The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. */
-    static List<String> patterns(ItemStack stack, WorkState w) {
+    /**
+     * The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. An
+     * artifact's kinds are followed by a {@code "<kind>/<base>"} option for each blueprint the smith carries that could
+     * lead one of them, and for the base the work already took from a blueprint (an anvil run again needs no second).
+     */
+    static List<String> patterns(ServerPlayer player, ItemStack stack, WorkState w) {
         if (w.kind == JobKind.ARTIFACT) {
+            List<String> out = new ArrayList<>();
             var material = RelicContent.artifacts().material(WorkpieceNbt.material(stack)).orElse(null);
-            if (material == null) return new ArrayList<>();
-            return HearthPlan.patterns(RelicContent.artifacts(), material, w.rarity, w.alloy());
+            if (material == null) return out;
+            out.addAll(HearthPlan.patterns(RelicContent.artifacts(), material, w.rarity, w.alloy())); // rf489: no utility kinds for an alloy
+            Set<String> drawn = new java.util.LinkedHashSet<>();
+            if (!w.base.isEmpty()) drawn.add(w.base);
+            drawn.addAll(com.jams.relicforge.item.BlueprintItem.carried(player));
+            for (String id : drawn) {
+                RelicContent.artifacts().base(id).filter(b -> out.contains(b.kind().id()) && Blueprints.fits(b, b.kind(), w.rarity))
+                        .ifPresent(b -> out.add(Blueprints.option(b.kind(), b.id())));
+            }
+            return out;
         }
         if (w.kind == JobKind.FUSION) return HearthPlan.of(WorkpieceNbt.inputs(stack), 0).patterns();
         if (w.kind == JobKind.MODULE) return com.jams.relicforge.core.exo.ExoModule.ids();
@@ -536,9 +550,18 @@ public final class WorkshopService {
     private static ArtifactGenome planned(ItemStack stack, WorkState w) {
         ArtifactGenerator.Request req = ArtifactGenerator.Request.of(w.rarity, ArtifactGenerator.Source.FORGE)
                 .material(WorkpieceNbt.material(stack)).quality(Quality.FINE);
+        return artifact(w.seed, req, w).orElse(null);
+    }
+
+    /** The artifact {@code req} rolls with the anvil's pattern and blueprint, falling back to what still fits. */
+    private static Optional<ArtifactGenome> artifact(long seed, ArtifactGenerator.Request req, WorkState w) {
+        ArtifactGenerator gen = RelicContent.artifactGenerator();
         ArtifactKind kind = ArtifactKind.byId(w.lean);
-        if (kind != null) req = req.kind(kind);
-        return RelicContent.artifactGenerator().generate(w.seed, req).orElse(null);
+        Optional<ArtifactGenome> g = Optional.empty();
+        if (kind != null && !w.base.isEmpty()) g = gen.generate(seed, req.kind(kind).base(w.base));
+        if (g.isEmpty() && kind != null) g = gen.generate(seed, req.kind(kind));
+        if (g.isEmpty()) g = gen.generate(seed, req);
+        return g;
     }
 
     /** The relic this work makes at {@code rarity}, as variant {@code v} (0 is the plain one). */
@@ -670,11 +693,19 @@ public final class WorkshopService {
                 WorkpieceNbt.heatNow(stack, now);
             }
             case SHAPE -> {
-                List<String> options = patterns(stack, w);
+                List<String> options = patterns(player, stack, w);
                 String lean = msg.lean();
+                // A blueprint's option: spent now (unless the work already took this one), and the work keeps its base.
+                String base = "";
+                if (w.kind == JobKind.ARTIFACT && !Blueprints.base(lean).isEmpty()) {
+                    if (options.contains(lean) && (Blueprints.base(lean).equals(w.base)
+                            || com.jams.relicforge.item.BlueprintItem.take(player, Blueprints.base(lean)))) base = Blueprints.base(lean);
+                    lean = Blueprints.kind(lean);
+                }
                 if (!options.isEmpty() && !options.contains(lean)) lean = w.kind.relic() ? "" : options.get(0);
                 if (options.isEmpty()) lean = "";
                 w.lean = lean;
+                w.base = base;
                 w.scores.put(Stage.SHAPE, score);
             }
             case RESONANCE -> {
@@ -714,6 +745,7 @@ public final class WorkshopService {
 
     /** The client closed a stage's game without a result: settle it now (see {@link #abandon}). */
     public static void leave(ServerPlayer player, StageLeavePacket msg) {
+        if (com.jams.relicforge.alchemy.LabService.altarLeave(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
         PENDING.remove(player.getUUID());
@@ -739,24 +771,40 @@ public final class WorkshopService {
             WorkpieceNbt.write(stack, w);
             return;
         }
-        ServerLevel level = player.serverLevel();
-        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
-        if (!w.retried.contains(stage) && take(player.getInventory(), s -> s.is(ModItems.PHOENIX_CINDER.get()), 1)) {
+        if (!w.retried.contains(stage) && burnCinder(player, at)) {
             w.retried.add(stage);
             WorkpieceNbt.write(stack, w);
-            level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
-            level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
-            level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 24, 0.2, 0.35, 0.2, 0.06);
-            level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 6, 0.15, 0.1, 0.15, 0);
             return;
         }
-        level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4f, 0.5f);
-        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.8f);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.25, 0.2, 0.25, 0.01);
+        botched(player, at);
         StageResultPacket botched = new StageResultPacket(at, stage, hand == InteractionHand.OFF_HAND, false, false, 0, 0, "",
                 List.of(), List.of(), Medium.WATER.ordinal(), List.of(), List.of());
         QuenchGame quench = stage == Stage.QUENCH ? QuenchGame.replay(Medium.WATER, heat, window, List.of()) : null;
         record(player, hand, stack, w, botched, 0, quench, heat, window);
+    }
+
+    /**
+     * Takes one Phoenix Cinder from the inventory and lets it flare at the station (the forge's and the lab's, rf486).
+     * False, with nothing taken, when the player carries none.
+     */
+    public static boolean burnCinder(ServerPlayer player, BlockPos at) {
+        if (!take(player.getInventory(), s -> s.is(ModItems.PHOENIX_CINDER.get()), 1)) return false;
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
+        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
+        level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 24, 0.2, 0.35, 0.2, 0.06);
+        level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 6, 0.15, 0.1, 0.15, 0);
+        return true;
+    }
+
+    /** A stage left with no cinder to spare: smoke and a dull thunk at the station (rf486). */
+    public static void botched(ServerPlayer player, BlockPos at) {
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4f, 0.5f);
+        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.8f);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.25, 0.2, 0.25, 0.01);
     }
 
     /** Least honest time for the anvil's eight strikes, in ticks (a fast smith manages about ten a strike). */
@@ -859,9 +907,7 @@ public final class WorkshopService {
             // line up with the ones the player was shown; the essence's element goes on afterwards.
             ArtifactGenerator.Request req = ArtifactGenerator.Request.of(o.rarity(), ArtifactGenerator.Source.FORGE)
                     .material(WorkpieceNbt.material(stack)).quality(o.quality());
-            ArtifactKind kind = ArtifactKind.byId(w.lean);
-            Optional<ArtifactGenome> g = kind == null ? Optional.empty() : gen.generate(w.seed, req.kind(kind));
-            if (g.isEmpty()) g = gen.generate(w.seed, req);
+            Optional<ArtifactGenome> g = artifact(w.seed, req, w);
             if (g.isPresent()) {
                 ArtifactGenome a = g.get();
                 if (element != null) {

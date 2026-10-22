@@ -35,7 +35,9 @@ import java.util.function.Predicate;
  * }
  * </pre>
  * A tier's {@code rank} orders the ladder a dimension climbs (steps up); a negative rank never climbs and drops nothing but
- * its rule's utility artifacts ({@code exclude}). Match patterns are loot table ids where {@code *} stands for anything;
+ * its rule's utility artifacts and blueprints ({@code exclude}). Blueprints ({@code blueprint_chance} on a tier or a
+ * rule, which a rule's {@code blueprints} can hold to one artifact category) are rolled on their own like the utility
+ * artifacts. Match patterns are loot table ids where {@code *} stands for anything;
  * the most specific matching rule wins (an exact id, then a structure, then the pattern with the most fixed letters, plus
  * the rule's {@code priority}), and a later rule wins a tie, so a datapack overrides the mod. Tables under {@code chests/} that no rule names take the
  * default tier; other tables only count when a rule names them. Mythic never comes from a chest, whatever a file says.
@@ -46,15 +48,17 @@ import java.util.function.Predicate;
 public final class ChestLoot {
 
     public record Tier(String id, int rank, double relicChance, double artifactChance, double shardChance,
-                       Map<Rarity, Integer> rarities, double utilityChance, List<String> utility, double cinderChance) {}
+                       Map<Rarity, Integer> rarities, double utilityChance, List<String> utility, double cinderChance,
+                       double blueprintChance) {}
 
     public record Rule(String tier, List<String> match, List<String> structures, List<String> affinity,
-                       List<String> utility, double utilityChance, int priority) {}
+                       List<String> utility, double utilityChance, int priority, double blueprintChance, String blueprints) {}
 
     public record Keyword(List<String> keywords, List<String> affinity) {}
 
     /** What a chest is: its tier after the dimension's climb, the rule that named it (null for the default), why. */
-    public record Resolved(Tier tier, Rule rule, String reason, Set<String> affinity, List<String> utility, double utilityChance) {}
+    public record Resolved(Tier tier, Rule rule, String reason, Set<String> affinity, List<String> utility, double utilityChance,
+                           double blueprintChance, String blueprints) {}
 
     public enum Kind { RELIC, ARTIFACT, SHARD }
 
@@ -124,7 +128,8 @@ public final class ChestLoot {
             newRules.add(new Rule(string(r.get("tier"), "tier"), match, structures,
                     r.containsKey("affinity") ? strings(r.get("affinity"), "affinity") : List.of(),
                     r.containsKey("utility") ? strings(r.get("utility"), "utility") : null,
-                    num(r, "utility_chance", -1), (int) num(r, "priority", 0)));
+                    num(r, "utility_chance", -1), (int) num(r, "priority", 0), num(r, "blueprint_chance", -1),
+                    r.containsKey("blueprints") ? string(r.get("blueprints"), "blueprints") : ""));
         }
         List<Keyword> newKeywords = new ArrayList<>();
         for (Map<String, Object> k : objects(o.get("keywords"), "keywords")) {
@@ -176,7 +181,8 @@ public final class ChestLoot {
                 rarities,
                 num(o, "utility_chance", old != null ? old.utilityChance() : 0),
                 o.containsKey("utility") ? strings(o.get("utility"), "utility") : old != null ? old.utility() : List.of(),
-                num(o, "cinder_chance", old != null ? old.cinderChance() : 0));
+                num(o, "cinder_chance", old != null ? old.cinderChance() : 0),
+                num(o, "blueprint_chance", old != null ? old.blueprintChance() : 0));
     }
 
     // ---- Matching ----
@@ -265,7 +271,10 @@ public final class ChestLoot {
         // Utility artifacts: the rule's own list and odds when it gives them, else the tier the chest started at.
         List<String> utility = best != null && best.utility() != null ? best.utility() : tier.utility();
         double utilityChance = best != null && best.utilityChance() >= 0 ? best.utilityChance() : tier.utilityChance();
-        return Optional.of(new Resolved(climbed, best, reason, affinity, utility, utilityChance));
+        // Blueprints: the rule's odds when it gives them, else the tier the chest climbed to.
+        double blueprintChance = best != null && best.blueprintChance() >= 0 ? best.blueprintChance() : climbed.blueprintChance();
+        return Optional.of(new Resolved(climbed, best, reason, affinity, utility, utilityChance, blueprintChance,
+                best != null ? best.blueprints() : ""));
     }
 
     /** Moves a tier up the ranked ladder, never past {@code climb_max_rank}; excluded tiers (negative rank) stay put. */
@@ -312,6 +321,11 @@ public final class ChestLoot {
         double chance = Math.min(MAX_CHANCE, r.utilityChance() * multiplier);
         for (String kind : r.utility()) if (rng.nextDouble() < chance) out.add(kind);
         return out;
+    }
+
+    /** Whether this chest holds a blueprint. */
+    public static boolean rollBlueprint(Resolved r, SeededRandom rng, double multiplier) {
+        return r.blueprintChance() > 0 && rng.nextDouble() < Math.min(MAX_CHANCE, r.blueprintChance() * multiplier);
     }
 
     static Optional<Rarity> rarity(Tier tier, SeededRandom rng) {

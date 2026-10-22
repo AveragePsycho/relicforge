@@ -392,6 +392,9 @@ public final class ModItems {
     public static final RegistryObject<Item> PHOENIX_CINDER = ITEMS.register("phoenix_cinder",
             () -> new com.jams.relicforge.item.PhoenixCinderItem(new Item.Properties().stacksTo(16).fireResistant()
                     .rarity(net.minecraft.world.item.Rarity.RARE)));
+    /** A Blueprint (item.BlueprintItem): one artifact base drawn up, spent at the Forge Anvil to choose the work's base. */
+    public static final RegistryObject<Item> BLUEPRINT = ITEMS.register("blueprint",
+            () -> new com.jams.relicforge.item.BlueprintItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     /** The Smith's Guide: every new player gets one; /relicforge guide gives another. */
     public static final RegistryObject<Item> SMITHS_GUIDE = ITEMS.register("smiths_guide",
             () -> new com.jams.relicforge.item.GuideItem(new Item.Properties().stacksTo(1)));
